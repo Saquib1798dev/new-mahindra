@@ -1,0 +1,29 @@
+<h2>Book Request </h2>
+<p> <b>Request#:</b> PR<%= @quote.id %>  --- 
+<b>Reference#:</b> R<%= @quote.requestable.id%><br>
+<b>Response#:</b> <%= @response.map(&:service_provider).map(&:name).join(",")%>
+</p>
+<%= form_for :procurement_request, :url => new_procurement_challan_path(@response.map(&:id)), :html => {:class => 'small_border_form' },:method => "get" do |f| -%>
+	  <ol class="clearfix">
+        <li>
+        <%= f.label :vehicle_requested, "Vehicles Requested : " %>
+        <%= @quote.requestable.number_of_trucks_required %>
+	    </li>
+      <li>
+        <%= f.label :vehicle_requested, "Vehicles booked already : " %>
+        <%= @quote.requestable.number_of_trucks_required - @quote.number_of_trucks_required%>
+      </li>
+	    <li>
+        <%= f.label :vehicle_booked, "Vehicles Pending to Book " %>
+        <%= f.text_field :number_of_trucks_required,:value =>@quote.number_of_trucks_required%>
+	    </li>
+	  </ol>
+    <span class="button"><button type="submit" onclick="return js_validation_();">Book</button></span>
+  <% end -%>
+	</div>
+<script type="text/javascript">
+  function js_validation_(){
+     
+   }
+</script>
+

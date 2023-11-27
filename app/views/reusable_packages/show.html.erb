@@ -1,0 +1,24 @@
+<% if has_privilege?(:manage_reusable_packages) %>
+  <% if params[:shipper_id].present? %>
+    <%= tabnav :customer %>
+  <% else %>
+    <%= show_corporate_tabnav_if_required(true) %>
+  <% end %>
+
+  <h3>Reusable Container(<%= @company_name %>) <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , reusable_packages_path(shipper_id: params[:shipper_id]) %></h3>
+  <table class="data zebra datatable">
+    <thead>
+    <tr>
+      <th>Company</th><th>Container</th><th>Actions</th>
+    </tr>
+    </thead>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= @reusable_package.company.name %></td>
+        <td><%= @reusable_package.label %></td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_reusable_package_path(id: @reusable_package.id, shipper_id: params[:shipper_id])%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), reusable_package_path(id: @reusable_package.id, shipper_id: params[:shipper_id]), :confirm => 'Are you sure?', :method=> :delete %>
+       </td>
+      </tr>
+  </table>
+<% end %>

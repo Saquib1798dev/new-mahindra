@@ -1,0 +1,8 @@
+Request# <%= eventable.reference_number %> booked:
+<%= eventable.origin_full_name %> to <%= eventable.destination_full_name %>,
+<% if eventable.is_ftl? -%>
+<%= "#{eventable.truck_details} truck(s)"%>
+<% end -%>
+<%= eventable.chargable_weight %> <%= eventable.weight_measure %>
+<%= eventable.ready_for_pickup_at.try(:strftime, '%b %d, %I:%M %p') %>
+Arrange pick up.

@@ -1,0 +1,16 @@
+<p>
+  <strong>Total columns</strong>
+  <a href="#" id="total_toggler">show</a>
+</p>
+
+<div id="total_columns" class="hidden-default">
+  <%= collection_select(form_name, :totalable_columns, form_name.sub("_form", "").camelize.constantize::TOTALABLE_ATTRIBUTES, :to_s, :titleize, {selected: curr_form.totalable_columns}, {size: 12, multiple: 'multiple'}) %>
+</div>
+
+<% content_for(:jq) do %>
+  $("#total_toggler").click(function(){
+    $('#total_columns').toggle();
+    $('#total_columns select').chosen();
+    return false;
+  });
+<% end %>

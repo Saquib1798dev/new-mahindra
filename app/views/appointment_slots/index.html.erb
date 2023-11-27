@@ -1,0 +1,68 @@
+<%= show_customer_tabnav_if_required(@customer) %>
+<%= show_title(@company, 'Delivery Appointment Slots', @customer, false) %>
+<p class="bigger_font">Lead days :-
+  <b id='current_lead_days'><%= @company.appointment_lead_days %></b>
+  <%= number_field 'shipper','lead_days_edit',{:value => @company.appointment_lead_days, :style => "width:83px"} %>
+  <%= link_to(image_tag("edit_small.png", :alt => 'Lead Days', :title => 'Edit Lead Days', :class => 'tipsy_tag'), '', remote: true, :id => 'lead_days_change')%>
+  <%= hidden_field_tag 'company' ,@company.is_a?(Shipper)%>
+</p>
+
+<% if @appointment_slots.empty? %>
+<% if @company.is_a?(Shipper) %>
+  <p class="bigger_font"> No Appointment slot found, <%= facebox_link_to "add one", :url => new_shipper_appointment_slot_path(:shipper_id => @company.id), :method => :get, :html => {:class => "highlight"} %></p>
+<% else %>
+  <p class="bigger_font"> No Appointment slot found, <%= facebox_link_to "add one", :url => new_service_provider_appointment_slot_path(:service_provider_id => @company.id), :method => :get, :html => {:class => "highlight"} %></p>
+  <% end %>
+<% else %>
+  <table class="data zebra invisible_table" style="width:50%;">
+    <tr>
+      <th>Name</th>
+      <th>From</th>
+      <th>To</th>
+      <th title ='Number of hours before From' class ='tipsy_tag'>Cut-off</th>
+      <th>Actions</th>
+    </tr>
+    <% for slot in @appointment_slots %>
+      <tr class="<%= cycle('oddq', 'evenq')%>">
+        <td><% if @company.is_a?(Shipper) %><%= link_to my_h(slot.name), shipper_appointment_slot_path(@company, slot) %><% else %><%= link_to my_h(slot.name), service_provider_appointment_slot_path(@company, slot) %> <% end %></td>
+        <td><%= my_h slot.slot_from %></td>
+        <td><%= my_h slot.slot_to %></td>
+        <td><%= my_h slot.cut_off %> </td>
+        <td><% if @company.is_a?(Shipper) %>
+          <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_shipper_appointment_slot_path(:shipper_id => @company.id, :id => slot.id), :method => :get %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), shipper_appointment_slot_path(@company, slot), :confirm => 'Are you sure?', :method => :delete %>
+            <% else %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_service_provider_appointment_slot_path(:service_provider_id => @company.id, :id => slot.id), :method => :get %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), service_provider_appointment_slot_path(@company, slot), :confirm => 'Are you sure?', :method => :delete %>
+
+            <% end %>
+            </td>
+      </tr>
+    <% end %>
+  </table>
+  <%= will_paginate @appointment_slots %>
+  <% if @company.is_a?(Shipper)%>
+  <p><%= facebox_link_to content_tag(:span, 'Add Slot'), :url => new_shipper_appointment_slot_path(:shipper_id => @company.id), :method => :get, :html => {:class => "button"} %></p>
+  <% else %>
+    <p><%= facebox_link_to content_tag(:span, 'Add Slot'), :url => new_service_provider_appointment_slot_path(:service_provider_id => @company.id), :method => :get, :html => {:class => "button"} %></p>
+  <% end %>
+<% end %>
+
+<% content_for (:jq) do %>
+  $('#shipper_lead_days_edit').hide();
+  $('#lead_days_change').click(function(event){
+    $('#shipper_lead_days_edit').toggle();
+    $('#current_lead_days').toggle();
+      if ($("img[alt='Lead Days']").attr('src').includes("/assets/check"))
+      var company = $("#company").val();
+      if(company == "false")
+      {  $.ajax({url: '<%= update_service_provider_service_provider_path(@company) %>', type: 'GET', data: {service_provider: {appointment_lead_days: $("#shipper_lead_days_edit").val()}}, success: function(data) { location.reload(); } });
+      }
+      else if(company == "true"){
+       $.ajax({url: '<%= update_shipper_shipper_path(@company) %>', type: 'GET', data: {shipper: {appointment_lead_days: $("#shipper_lead_days_edit").val()}}, success: function(data) { location.reload(); } });
+    }
+    else{
+      $("img[alt='Lead Days']").attr({ src: '<%= asset_path 'check.png' %>', title: 'Save Lead Days'});
+    }
+  });
+<% end %>

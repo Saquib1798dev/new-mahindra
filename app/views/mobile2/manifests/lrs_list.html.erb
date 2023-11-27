@@ -1,0 +1,107 @@
+<% trip_no = @manifest.try(:number) %>
+
+<% trip_no += "-" + @manifest.try(:reference_number) if @manifest.try(:reference_number).present? %> 
+
+<% if params[:picked].present? %>
+  <div class="btn-group btn-group-justified" style="margin-top: -15px;">
+    <%= link_to 'Summary', consignor_lrs_count_list_mobile2_manifest_path(@manifest), class: "btn  button-color", style: "font-weight: bold; #{params[:action] != 'consignor_lrs_count_list' ? 'background: #d4d4d4' : ''}" %>
+    <%= link_to 'LRs', lrs_list_mobile2_manifest_path(@manifest), class: "btn  button-color", style: "font-weight: bold; #{params[:action] != 'lrs_list' ? 'background: #d4d4d4' : ''}" %>
+  </div>
+  <br/>
+<% end %>
+<div class="row">
+	<div class="col-3">
+		<p>Trip#</p>
+	</div>
+	<div class="col-7">
+		<strong><%= link_to trip_no, trip_details_mobile2_manifest_path(@manifest)  %></strong>
+	</div>  
+  <% if @manifest.allow_lr_creation? %>
+	 <div class="col-2">
+      <%= link_to image_tag("mobile2/create-trip.png"), lr_mobile2_manifest_path(@manifest) %>
+    </div>
+  <% end %>
+</div>
+
+<div class="row"> 
+	<div class="col-12"> 
+    <div class="table-responsive">
+    <table class="table table-bordered minimized-custom-table">
+      <thead>
+        <tr>
+          <th>CN#</th>
+          <% if  @manifest.pickup? %>
+            <th>Consignor</th>
+            <th>Consignor Pin</th>
+          <% elsif @manifest.delivery? %>
+            <th>Consignee</th>
+            <th>Consignee Pin</th>
+          <% end %>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% @lrs.each do |consignment| %>	
+        <tr>
+          <td>
+          	<% lr_no = [consignment.number, consignment.try(:invoice_number)].select(&:present?).join(" / ")%>
+          	<%= link_to lr_no, lr_details_mobile2_manifest_path(@manifest, lr: consignment) %>
+            <% if @manifest.present? && @manifest.first_step_common_errors(consignment).present? %>
+              <%= image_tag('exclamation.png', :alt => 'Invalid', :title => @manifest.first_step_common_errors(consignment).safe_join_for_html(', '), class: 'exception_message') %> </td>
+            <% end %>
+          </td>
+          <% if @manifest.pickup? %>
+            <td ><%= consignment.consignor_company_name.present? ? consignment.consignor_company_name.try(:wrap, 12) : consignment.consignor_company.try(:name).try(:wrap, 12)%><br /><%= show_address(consignment, Lr::CONSIGNOR)%></td>
+            <td ><%= consignment.consignor_pin %></td>
+          <% elsif @manifest.delivery? %>
+            <td ><%= consignment.consignee_company_name.present? ? consignment.consignee_company_name.try(:wrap, 12) : consignment.consignee_company.try(:name).try(:wrap, 12)%><br /><%= show_address(consignment, Lr::CONSIGNEE)%></td>
+            <td ><%= consignment.consignee_pin %></td>
+          <% end %>
+          <td ><%= status(consignment) %></td>
+          <td >
+            <% if @manifest.pickup? && @manifest.is_out_for_pickup? && permitted_to?(:record_pickup_on_handheld, :mobile_lrs) && consignment.created? && consignment.manifest_lrs.find_by_status(ManifestLr::STATUS_ATTEMPTED).blank? %>
+              <%= link_to image_tag("record_pickup.png", style: "display: block;margin: auto;"), record_pickup_mobile2_lr_path(consignment, manifest_id: @manifest.try(:id)) %>
+            <% end %>
+            <% if @manifest.delivery? && consignment.can_be_delivered? %>
+             <%= link_to image_tag("record_delivery.png", style: "display: block;margin: auto;"), entry_mobile2_lrs_path(id: consignment.try(:id), manifest_id: @manifest.try(:id)) %>
+            <% end %>
+            <% if has_privilege?(:can_create_consignments_on_manifest_lr) && consignment.confirmed? && @manifest.pickup? && !@manifest.closed? && !@manifest.try(:lane).try(:operate_from_pickup_location) && !consignment.outsourced_from_lr && !consignment.outsourced? %>
+              <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_additional_lr_mobile2_lr_path(consignment, :manifest_id => @manifest.try(:id))) %>
+            <% end %>
+            <%= link_to image_tag("mobile2/photo-camera.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', style: "display: block; margin: auto;", :class => 'tipsy_tag'),mobile2_attachments_new_path(:attachable_type => 'Lr', :attachable_id => consignment.id) %>
+            <% if current_user.has_privilege?(:print_package_label_from_mobile) %>
+              <% _url = consignment.package_label_print_formats.present? ? get_package_label_print_layout_mobile2_lr_path(consignment) : print_labels_consignment_path(consignment) %>
+              <%= link_to image_tag("package_labels.png", alt: "Print Labels", title: "Print Labels", id: "print_labels_icon", style: "display: block;margin: auto;", class: 'tipsy_tag'), _url %>
+            <% end %>
+            <% if permitted_to?(:manage_trips_on_handheld, :mobile2_manifests) && permitted_to?(:generate_lr_print, :consignments) && consignment.confirmed? && !consignment.canceled?%>
+              <%= link_to image_tag("printer.png", alt: 'Print LR', title: "Print Lr", id: "print_icon", style: "display: block;margin: auto;", class: 'tipsy_tag'), mobile_print_mobile2_lr_path(consignment) %>
+            <% end %>
+          </td>
+        </tr>
+       <% end %> 
+      </tbody>
+    </table>
+  </div>
+</div>  
+</div>
+<div class="row" style="margin-bottom: 1%;">
+  <div class="col-6">
+    <div class="form-group">
+      <% facility_ids = current_user.facility_ids %>
+      <% if @manifest.can_be_dispatched?(facility_ids) && can_add_lrs_to_dispatched_trip_from_origin(@manifest)%>
+      <%= link_to 'Create LR', lr_mobile2_manifest_path(@manifest), class: 'btn  button-color entry_button' %>
+      <% end %>
+    </div> 
+  </div>
+</div>
+
+<script type="text/javascript">
+  $(function(){
+    $('.exception_message').click(function(e) {
+        e.preventDefault();
+        var img_title = $(this,'img').attr('title');
+        alertify.alert(img_title);
+    });
+  });
+</script>

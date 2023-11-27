@@ -1,0 +1,69 @@
+<%= f.fields_for :static_route, @lane.build_static_route do |r| -%>
+  <table class="invisible_table data" id="stop_sequence_table">
+    <tr class="stop_sequence">
+      <td><strong>Create stop sequence</strong></td>
+      <td>
+        <%= r.hidden_field :to_be_created -%>
+    &nbsp;
+  </td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+    <%= r.fields_for :stop_sequences do |s| -%>
+      <tr class="stop_sequence">
+        <td>
+          Stop <%= s.object.position %>
+          <%= s.hidden_field :position %>
+        </td>
+        <td>
+          <%= s.object.facility.try(:full_name) %>
+          <%= s.hidden_field :facility_id %>
+        </td>
+        <td>
+          <%= s.check_box :is_pickup_point, {},"true","false" %>
+          <%= s.check_box :is_drop_point, {},"true","false" %>
+          <%= s.check_box :is_transit_point, {},"true","false" %>
+        </td>
+        <td>
+            <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this stop'), "$(this).parents('.stop_sequence').remove();" %>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+  <%= r.fields_for :stop_sequences, r.object.stop_sequences.build do |s| -%>
+    <table class="invisible_table data">
+      <tr class="stop_sequence1">
+        <td id="stop_sequence_label"><Strong>Select Stop</strong></td>
+        <td>
+          <% if is_operation_type? %>
+            <%= s.autocomplete_field :facility_name,
+                                     '/auto_completes/facility_name',
+                                     fields: { service_provider_id: '#labe_service_provider_id' },
+                                     update_elements: { id: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_id',
+                                                        label: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_name'},
+                                     title: "stop name" %>
+          <% else %>
+            <%= s.autocomplete_field :facility_name,  
+                                     '/auto_completes/facility_name?type=lane_stops',
+                                     fields: { service_provider_id: '#lane_service_provider_id' },
+                                     update_elements: { id: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_id',
+                                                        label: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_name'},
+                                     title: "stop name" %>
+          <% end %>
+       </td>
+         <%= s.hidden_field :facility_id %>
+         <%= s.hidden_field :position %>
+         <%= s.hidden_field :is_pickup_point %>
+         <%= s.hidden_field :is_drop_point %>
+         <%= s.hidden_field :is_transit_point %>
+       <td>&nbsp;</td>
+       <td>&nbsp;</td>
+
+      </tr>
+    </table>
+  <% end -%>
+  <div class="clear">
+    <p id="new_stop_sequence_link"><%= add_stop_sequence(r) %></p>
+  </div>
+<% end -%>

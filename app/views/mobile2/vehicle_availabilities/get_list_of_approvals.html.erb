@@ -1,0 +1,145 @@
+
+<% content_for :title do %>Approvals<% end %>
+<div class="btn-group d-flex mb-3" >
+    <%= link_to 'Gate Check In', '#' , class: 'btn  button-color', style: 'font-weight: bold;', id: 'gate_check_in_link' if @type == "check_in"%>
+    <%= link_to 'Gate Check Out', '#' , class: 'btn  button-color', style: 'font-weight: bold;', id: 'gate_check_out_link' if @type == "check_out"%>
+
+    <%= link_to 'Approvals', '#', class: 'btn  button-color', style: 'font-weight: bold;', id: 'approval_list_link' %>
+  </div>
+<div class="container-fluid" >
+<div class="row" >
+  <div class="col-11 col-md-3" >
+      <form class="navbar-form" role="search">
+        <div class="input-group mb-3">
+          <input class="form-control textbox_alias" placeholder="Search" style="width:82%;" name="srch_term" id="srch_term" type="text">
+          <div class="input-group-append">
+            <button class="btn btn-outline-secondary" type="submit"><img src="<%= asset_path 'mobile2/search.png' %>" class="" style="display: block;margin: auto;"  placeholder="search-icon" id="search-icon"></button>
+          </div>
+        </div>
+    </form>
+  </div>
+</div>
+</div>
+<table class = "table table-striped table-bordered">
+<thead>
+	<tr>
+    <th>Vehicle#</th>
+    <th>Gate</th>
+    <th>status</th>
+    <th>Action</th>
+	</tr>
+</thead>
+<tbody>
+  <% @vehicle_check_ins.each do |vc| %>
+    <tr>
+       <td><%="#{vc.vehicle_number} #{vc.driver.try(:name)} / #{vc.driver.try(:mobile_number)} "%></td>
+       <td><%= vc.gate.try(:name) %></td>
+       <td><%= status_along_with_time(vc) %></td>
+       <% if vc.status == VehicleAvailability::APPROVED %>
+        <% if @type == "check_out"%>
+        <td colspan="3"> <%= link_to 'Check Out', allow_check_out_for_approved_vehicle_mobile2_vehicle_availabilities_path(id: vc.id, gate_id: @gate_id, from_vehicle_detail: @from_vehicle_detail), :method => :put,class: 'btn  button-color' %> </td>
+        <% else %>
+        <td colspan="3"> <%= link_to 'Check In', allow_check_in_for_approved_vehicle_mobile2_vehicle_availabilities_path(id: vc.id), :method => :put,class: 'btn  button-color' %> </td>
+        <% end %>
+       <%elsif vc.status == VehicleAvailability::VEHICLE_REGISTERED %>
+        <td colspan="3"> <%= link_to 'Check In', enter_vehicle_detail_form_mobile2_vehicle_availabilities_path(id: vc.id), :method => :get ,class: 'btn  button-color' %> </td>
+       <% else %>
+       <td colspan="3" ></td>
+       <% end -%>
+    </tr>
+<% end %>
+</tbody>
+</table>
+<script type="text/javascript">
+  $( document ).ready(function() {
+  var url = (window.location).href;
+  if(url.includes("get_list_of_approvals")){
+      $('#gate_check_in_link').css('background','#d4d4d4');
+      $('#gate_check_out_link').css('background','#d4d4d4');
+      $('#srch_term').attr('name', 'vehicle_num');
+    }
+    else{
+      $('#approval_list_link').css('background','#d4d4d4');
+    }
+ });
+
+  $('#gate_check_in_link').click(function(){
+    if('<%= @from_vehicle_detail %>'){
+      get_vehicle_detail_enter_screen();
+    }
+    else{
+   get_gate_in_screen();
+ }
+});
+
+  $('#gate_check_out_link').click(function(){
+    if('<%= @from_vehicle_detail %>'){
+      get_vehicle_checkout_screen();
+    }
+    else{
+   get_gate_in_screen();
+ }
+});
+
+ function get_gate_in_screen(){
+    var _gate_id  = '<%= @gate_id %>';
+    var authenticity_token   = $('#authenticity_token').val();
+
+  $.ajax({
+    url: "/mobile2/vehicle_availabilities/new",
+    method: 'get',
+    data: {  authenticity_token: authenticity_token },
+    success: function(response){
+        window.location.href = "/mobile2/vehicle_availabilities/new?gate_id="+_gate_id
+    }
+});
+}
+
+function get_vehicle_checkout_screen(){
+    var _gate_id  = '<%= @gate_id %>';
+    var authenticity_token   = $('#authenticity_token').val();
+
+  $.ajax({
+    url: "/mobile2/vehicle_availabilities/vehicle_check_out_form",
+    method: 'get',
+    data: {  authenticity_token: authenticity_token },
+    success: function(response){
+        window.location.href = "/mobile2/vehicle_availabilities/vehicle_check_out_form?gate_id="+_gate_id
+    }
+});
+}
+
+function get_vehicle_detail_enter_screen(){
+    var _gate_id  = '<%= @gate_id %>';
+    var authenticity_token   = $('#authenticity_token').val();
+
+  $.ajax({
+    url: "/mobile2/vehicle_availabilities/enter_vehicle_detail_form",
+    method: 'get',
+    data: {  authenticity_token: authenticity_token },
+    success: function(response){
+        window.location.href = "/mobile2/vehicle_availabilities/enter_vehicle_detail_form?gate_id="+_gate_id
+    }
+});
+}
+
+$('#approval_list_link').click(function(){
+   list_of_approval();
+});
+
+ function list_of_approval(){
+    var _gate_id  = '<%= @gate_id %>';
+    var authenticity_token   = $('#authenticity_token').val();
+    var from_vehicle_detail  = '<%= @from_vehicle_detail %>';
+    var type = '<%= @type%>';
+
+  $.ajax({
+    url: "/mobile2/vehicle_availabilities/get_list_of_approvals",
+    method: 'get',
+    data: {  authenticity_token: authenticity_token },
+    success: function(response){
+        window.location.href = "/mobile2/vehicle_availabilities/get_list_of_approvals?gate_id="+_gate_id+"&from_vehicle_detail="+from_vehicle_detail+"&type="+type
+    }
+});
+}
+</script>

@@ -1,0 +1,25 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %>
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :city %>
+  <%= f.autocomplete_field :city,  
+          '/auto_completes/city',
+          update_elements: { state: '#waypoint_state' } %>
+</p>
+<p>
+  <%= f.label :State %>
+  <%= f.select :state, State.selection_list %>
+</p>
+  <%= f.label :Latitude, 'Lat/Lng' %>
+  <%= f.text_field :attr_lat, value: f.object.lat, size: 7 %> <strong>/</strong> <%= f.text_field :attr_lng, value: f.object.lng, size: 7 %>
+<p>
+</p>
+  <%= f.label :geo_fence_radius, 'Geofence (meters)' %>
+  <%= f.text_field :geo_fence_radius, size: 7 %>
+<p>
+</p>
+<button class="text medium">Submit</button>
+<br /> <br />

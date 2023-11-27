@@ -1,0 +1,392 @@
+<%= f.error_messages %>
+
+<%= f.hidden_field :is_operation_lane, :value => is_operation_type?%>
+<%= f.hidden_field :is_service_lane, :value => is_service_type?%>
+<%= f.hidden_field :is_contract_lane, :value => is_contract_type?%>
+
+<table class="invisible_table data">
+  <tr>
+    <td id="name_label"><strong>Name</strong></td>
+    <td><%= f.text_field :name %> </td>
+  </tr>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+  <tr>
+    <td width="250"><strong>Origin</strong></td>
+    <% if @lane.new_record? -%>
+      <td>
+        <table class="invisible_table data">
+          <tr>
+            <td><%= f.radio_button :origin_coordinatable_str, 'facility', :checked => "checked", :onclick => "enable_or_disable_region_block('origin');"%> Facility</td>
+            <td id="origin_by_facility"><%= f.select :origin_coordinatable_str_facility, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "org_facility_drop_down"}%></td>
+          </tr>
+          <tr>
+            <td><%= f.radio_button :origin_coordinatable_str, 'circle', :onclick => "enable_or_disable_region_block('origin');"%> Circle</td>
+            <td id="origin_by_facility_circle"><%= f.select :origin_coordinatable_str_facility, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "org_circle_facility_drop_down"}%></td>
+            <td id="origin_radius"><%= f.text_field :origin_region_radius , :placeholder => 'Radius in Kms', size: 10 %></td>
+          </tr>
+          <tr>
+            <td><%= f.radio_button :origin_coordinatable_str, 'city', :onclick => "enable_or_disable_region_block('origin');"%> City</td>
+            <td id="origin_by_city"><%= f.autocomplete_field_tag "lane[origin_coordinatable_str_city]", "", "/auto_completes/city_with_state", size: 25, disabled: false, class: "origin_by_city"%></td>
+          </tr>
+          <!--tr>
+            <td><%#= f.radio_button :origin_coordinatable_str, 'state', :onclick => "$('#origin_by_city').hide();$('#origin_by_facility').hide();$('#origin_by_region').hide();enable_or_disable_region_block('origin');$('#origin_by_facility_circle').hide();$('#origin_radius').hide();$('#origin_state').show();disable_circle_dropdown();"%>State</td>
+            <td id='origin_state'><%#= f.autocomplete_field_tag "lane[origin_coordinatable_str_state]", '', '/auto_completes/state', size: 25, disabled: false %>
+          </tr-->
+          <tr>
+            <td><%= f.radio_button :origin_coordinatable_str, 'region', :onclick => "enable_or_disable_region_block('origin');"%> Region</td>
+            <td id="origin_by_region"><%= f.select :origin_coordinatable_str_region, current_company.region_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "lane_origin_coordinatable_str_region"}%></td>
+          </tr>
+        </table>
+      </td>
+    <% else -%>
+      <td><%= origin_company_and_facility_name(@lane) %> </td>
+    <% end %>
+  </tr>
+
+  <tr id="origin_attr_list", style="display:none;">
+    <td colspan="2">
+      <%= render 'lanes2/show_addnl_attr_list', :f => f, :collection => @lane.origin_addnl_attrs, :location_type => 'origin' %>
+    </td>
+  </tr>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+  <tr>
+    <td width="250"><strong>Destination</strong></td>
+    <% if @lane.new_record? -%>
+      <td><table class="invisible_table data">
+          <tr>
+            <td><%= f.radio_button :destination_coordinatable_str, 'facility', :checked => "checked", :onclick => "enable_or_disable_region_block('destination');"%> Facility</td>
+            <td id="destination_by_facility"><%= f.select :destination_coordinatable_str_facility, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "dest_facility_drop_down"}%></td>
+          </tr>
+          <tr>
+            <td><%= f.radio_button :destination_coordinatable_str, 'circle', :onclick => "enable_or_disable_region_block('destination');"%> Circle</td>
+            <td id="destination_by_facility_circle"><%= f.select :destination_coordinatable_str_facility, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "dest_circle_facility_drop_down"}%></td>
+            <td id="destination_radius"><%= f.text_field :destination_region_radius, :placeholder => "Radius in Kms", size: 10 %></td>
+          </tr>
+          <tr>
+            <td><%= f.radio_button :destination_coordinatable_str, 'city', :onclick => "enable_or_disable_region_block('destination');"%> City</td>
+            <td id="destination_by_city"><%= f.autocomplete_field_tag "lane[destination_coordinatable_str_city]", "", "/auto_completes/city_with_state", size: 25, disabled: false %></td>
+          </tr>
+          <!--tr>
+            <td><%#= f.radio_button :destination_coordinatable_str, 'state', :onclick => "$('#destination_by_city').hide(); $('#destination_by_facility').hide();$('#destination_by_region').hide();enable_or_disable_region_block('destination');$('#destination_by_facility_circle').hide();$('#destination_radius').hide();$('#destination_state').show();"%> State</td>
+            <td id='destination_state'><%#= f.autocomplete_field_tag "lane[destination_coordinatable_str_state]", "", '/auto_completes/state', size: 25, disabled: false %>
+          </tr-->
+          <tr>
+            <td><%= f.radio_button :destination_coordinatable_str, 'region', :onclick => "enable_or_disable_region_block('destination');"%> Region</td>
+            <td id="destination_by_region"><%= f.select :destination_coordinatable_str_region, current_company.region_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "lane_destination_coordinatable_str_region"}%></td>
+          </tr>
+      </table></td>
+    <%end%>
+  </tr>
+
+  <tr id="destination_attr_list", style="display:none;">
+    <td colspan="2">
+      <%= render 'lanes2/show_addnl_attr_list', :f => f, :collection => @lane.destination_addnl_attrs, :location_type => 'destination' %>
+    </td>
+  </tr>
+  <tr><td colspan="2"></td></tr>
+  <tr id="service_or_operation_lane_setting_id">
+    <td><strong>Customer</strong></td>
+    <td>
+      <%= f.select :shipper_id, current_company.primary_customer_list, {}, {:class => 'chosen', :style => "width:350px"} %>
+    </td>
+  </tr>
+  <tr><td colspan="2"></td></tr>
+  <% if !@lane.new_record? && @lane.enroute_location_type == Lane::SPECIFIC_ENROUTE_LOCATIONS && @lane.static_route.present? && @lane.static_route.stop_sequences.present? -%>
+    <tr>
+      <td><strong>Enroute Locations</strong></td>
+      <td><%= @lane.enroute_location_type.humanize %></td>
+    </tr>
+    <%= f.fields_for :static_route do |r| -%>
+    <% end -%>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <% if @lane.static_route.present? %>
+      <% @lane.static_route.stop_sequences.each do |ss| -%>
+        <tr>
+          <td><strong>Stop <%= ss.position %></strong> </td> <td> <%= ss.facility.try(:full_name) %> </td>
+        </tr>
+      <% end -%>
+    <%end%>
+  <% end -%>
+</table>
+
+<%= f.hidden_field :creator_company_id, :value => @current_company.id %>
+
+<div id="opration_lane_setting_id">
+<div class="clear"></div>
+  <h3>Operation Lane Settings</h3>
+  <table class="invisible_table data">
+    <tr>
+      <td><strong>Consider Permit Hold?</strong></td>
+      <td>
+        <%= f.radio_button :consider_permit_hold, "Y", {} %> Only Held &nbsp;&nbsp;
+        <%= f.radio_button :consider_permit_hold, "N", {} %> Not Held &nbsp;&nbsp;
+        <%= f.radio_button :consider_permit_hold, "", {} %> All
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Draft Lr ?</strong></td>
+      <td>
+        <%= f.radio_button :consider_draft_lr, "Y", {} %> Include &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <%= f.radio_button :consider_draft_lr, "N", {} %> Exclude &nbsp;&nbsp;&nbsp;
+        <%= f.radio_button :consider_draft_lr, "", {} %> Both
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Operation Type</strong></td>
+      <td>
+        <%= f.check_box :is_pickup_lane, {}, 'true', 'false' %> Pickup Lane &nbsp;&nbsp;
+        <%= f.check_box :is_delivery_lane, {}, 'true', 'false' %> Delivery Lane &nbsp;&nbsp;
+        <%= f.check_box :is_line_haul_lane, {}, 'true', 'false' %> Line Haul Lane
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Outsourced Delivery</strong></td>
+      <td>
+        <%= f.check_box :is_outsourced_delivery_lane, {}, 'true', 'false' %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Round Trip?</strong></td>
+      <td>
+        <%= f.check_box :is_round_trip, {}, 'true', 'false' %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Planner Lane</strong></td>
+      <td>
+        <%= f.check_box :is_planner_lane, {}, 'true', 'false' %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Bill at Trip Level</strong></td>
+      <td><%= f.check_box :trip_level_billing, {}, 'true', 'false' %></td>
+    </tr>
+    <tr>
+      <td><strong>Trip settlement required</strong></td>
+      <td><%= f.check_box :trip_settlement_required, {}, 'true', 'false' %></td>
+    </tr>
+    <tr id="default_lane_service_id">
+      <td><strong>Default Trip Service</strong></td>
+      <td>
+        <%= f.select :default_trip_service_id, @lane.lane_sp_ftl_service_option_list, {}, {:class => 'chosen', :style => "width:350px"} %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Operate from Pickup Location</strong></td>
+      <td><%= f.check_box :operate_from_pickup_location, {}, 'true', 'false' %></td>
+    </tr>
+  </table>
+  <hr/>
+</div>
+
+<div class="clear"></div>
+
+<% if @lane.new_record? -%>
+  <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::SPECIFIC_ENROUTE_LOCATIONS, :class => 'enroute_location_type', :onclick => "route_detail_display_function();" %> <strong>Add Stops</strong></p>
+  <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::NO_ENROUTE_LOCATION, :class => 'no_enroute_location', :onclick => "route_detail_display_function();" %> <strong>No Stops</strong></p>
+  
+  <div id="route_details" style="display:none;">
+    <h2>Route Details</h2>
+    <%= render :partial => 'stops_for_lane', :locals => { :f => f } %>
+  </div>
+<% elsif @lane.customer_lane? -%>
+  <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::NO_ENROUTE_LOCATIONS, :disabled => 'true' %> <strong>Add Stops</strong></p>
+<% elsif @lane.enroute_location_type == Lane::SPECIFIC_ENROUTE_LOCATIONS && @lane.static_route.present? && @lane.static_route.stop_sequences.blank? -%>
+  <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::SPECIFIC_ENROUTE_LOCATIONS, :class => 'enroute_location_type', :onclick => "route_detail_display_function();" %> <strong>Add Stops</strong></p>
+  <div id="route_details" style="display:none;">
+    <h2>Route Details</h2>
+    <%= render :partial => 'stops_for_lane', :locals => { :f => f } %>
+  </div>
+<% elsif @lane.enroute_location_type == Lane::SPECIFIC_ENROUTE_LOCATIONS && @lane.static_route.present? && @lane.static_route.stop_sequences.present?-%>
+  <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::NO_ENROUTE_LOCATION, :class => 'no_enroute_location', :onclick => "route_detail_display_function();" %> <strong>No Stops</strong></p>
+  <!-- removed -->
+<% else %>
+    <p class="bigger_font"><%= f.radio_button :enroute_location_type, Lane::SPECIFIC_ENROUTE_LOCATIONS, :class => 'enroute_location_type', :onclick => "route_detail_display_function();" %> <strong>Add Stops</strong></p>
+
+  <div id="route_details" style="display:none;">
+    <h2>Route Details</h2>
+      <%= render :partial => 'stops_for_lane', :locals => { :f => f } %>
+  </div>
+<% end -%>
+
+<hr />
+<p class="bigger_font"><strong>Service Subscription</strong><p>
+<table class="invisible_table">
+  <tr>
+    <td>&nbsp;</td><td><strong>Service</strong></td><td>&nbsp;</td><td><strong>Transit Days</strong></td>
+  </tr>
+  <%= f.fields_for :lane_services do |ls| %>
+    <tr>
+      <td>
+        <%= ls.check_box :is_subscribed, disable_if_customer_lane(@lane),"true","false" %>
+        <%= ls.hidden_field :is_new_record %>
+        <%= ls.hidden_field :provided_service_option_id %>
+        <%= ls.hidden_field :service_option_id %>
+      </td>
+      <td><%= ls.object.name %></td>
+      <td>&nbsp;</td>
+      <td>
+        <%= ls.text_field :transit_days, size: 6, class: "transitDays" %> days
+        <%= ls.text_field :transit_hours, size: 6 %> hours
+      </td>
+    </tr>
+  <% end %>
+</table>
+
+<%= f.hidden_field :service_provider_id %>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+
+
+<%= render 'lanes2/stop_sequence_js' %>
+<%= render 'lanes2/same_city_state_js' %>
+<% content_for(:jq) do -%>
+  var show_or_hide_pickup_settings = function(){
+    if($("#lane_is_operation_lane").is(":checked") && $("#lane_is_pickup_lane").is(":checked")){
+      $("#lane_operate_from_pickup_location").parent().parent().show();
+    } else {
+      $("#lane_operate_from_pickup_location").parent().parent().hide();
+    }
+  }
+  var show_or_hide_trip_level_billing = function(){
+    if($("#lane_is_operation_lane").is(":checked") && $("#lane_is_delivery_lane").is(":checked")){
+      $("#lane_trip_level_billing").parent().parent().show();
+    } else {
+      $("#lane_trip_level_billing").parent().parent().hide();
+    }
+  }
+  var show_or_hide_trip_close_manually = function(){
+    if( <%= is_operation_type? %> ){
+      $("#opration_lane_setting_id").show();
+    } else {
+      $("#opration_lane_setting_id").hide();
+    }
+    show_or_hide_trip_level_billing();
+    show_or_hide_service_or_operation_lane_settings();
+  }
+  var show_or_hide_service_or_operation_lane_settings = function(){
+    if( <%= is_operation_type? %> || <%= is_service_type? %>){
+      $("#service_or_operation_lane_setting_id").show();
+    } else {
+      $("#service_or_operation_lane_setting_id").hide();
+    }
+  }
+
+  $("#lane_is_delivery_lane").change(show_or_hide_trip_level_billing);
+  $("#lane_is_pickup_lane").change(show_or_hide_pickup_settings);
+
+  $("#lane_origin_coordinatable_str_facility").click(function() {
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').show();
+    $('#origin_by_region').hide();
+    $('#origin_by_facility_circle').hide();
+    $('#origin_radius').hide();
+    $('#origin_state').hide();
+    $("#org_circle_facility_drop_down").attr('disabled', true);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  });
+
+  $("#lane_origin_coordinatable_str_circle").click(function() {
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_region').hide();
+    $('#origin_by_facility_circle').show();
+    $('#origin_radius').show();
+    $('#origin_state').hide();
+    $("#org_circle_facility_drop_down").attr('disabled', false);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  });
+  
+  $('#lane_origin_coordinatable_str_city').click(function(){
+    $('#origin_by_city').show();
+    $('#origin_by_facility').hide();
+    $('#origin_by_region').hide();
+    enable_or_disable_region_block('origin');
+    $('#origin_by_facility_circle').hide();
+    $('#origin_radius').hide();
+    $('#origin_state').hide();
+    $("#org_circle_facility_drop_down").attr('disabled', true);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  });
+  
+  $("#lane_origin_coordinatable_str_region").click(function(){
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_region').show();
+    $('#origin_by_facility_circle').hide();
+    $('#origin_radius').hide();
+    $('#origin_state').hide();
+    $("#org_circle_facility_drop_down").attr('disabled', true);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  });
+
+  $('#lane_destination_coordinatable_str_facility').click(function(){
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').show();
+    $('#destination_by_region').hide();
+    $('#destination_by_facility_circle').hide();
+    $('#destination_radius').hide();
+    $('#destination_state').hide();
+    $("#dest_circle_facility_drop_down").attr('disabled', true);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+  });
+
+  $('#lane_destination_coordinatable_str_circle').click(function(){
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').hide();
+    $('#destination_by_region').hide();
+    $('#destination_by_facility_circle').show();
+    $('#destination_radius').show();
+    $('#destination_state').hide();
+    $("#dest_circle_facility_drop_down").attr('disabled', false);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+  });
+
+  $('#lane_destination_coordinatable_str_city').click(function(){
+    $('#destination_by_city').show();
+    $('#destination_by_facility').hide();
+    $('#destination_by_region').hide();
+    $('#destination_by_facility_circle').hide();
+    $('#destination_radius').hide();
+    $('#destination_state').hide();
+    $("#dest_circle_facility_drop_down").attr('disabled', true);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+  });
+
+  $('#lane_destination_coordinatable_str_region').click(function(){
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').hide();
+    $('#destination_by_region').show();
+    $('#destination_by_facility_circle').hide();
+    $('#destination_radius').hide();
+    $('#destination_state').hide();
+    $("#dest_circle_facility_drop_down").attr('disabled', true);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+  });
+
+  $("#origin_by_facility_circle").hide();
+  $("#origin_radius").hide();
+  $("#origin_state").hide();
+  $("#destination_by_facility_circle").hide();
+  $("#destination_radius").hide();
+  $("#destination_state").hide();
+  $("#org_circle_facility_drop_down").attr('disabled', true);
+  $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  $("#dest_circle_facility_drop_down").attr('disabled', true);
+  $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+
+  show_or_hide_pickup_settings();
+  show_or_hide_trip_close_manually();
+  show_or_hide_service_or_operation_lane_settings();
+<% end -%>
+<script type="text/javascript">
+// this is a hack for the popup window. 
+// checking if function defined to ensure javascript file is loaded. 
+// in case of popup from show, this will be true. in case of new, it will be false
+if (typeof enable_or_disable_origin_extended_region_flags == 'function') {
+  enable_or_disable_origin_extended_region_flags();
+  enable_or_disable_destination_extended_region_flags();
+}
+</script>

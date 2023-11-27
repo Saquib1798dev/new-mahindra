@@ -1,0 +1,82 @@
+#!/bin/sh 
+#Startup script for shipx services
+#
+usage () {
+    echo "Usage: $0 (status|start|stop|restart)"
+    exit 1
+}
+
+if [ $# -ne 1 ]; then
+    usage
+fi 
+
+export SHIPX_USER=rails
+export CURRENT=/home/${SHIPX_USER}/apps/transtechindia_shipx_production/current
+export RAILS_ENV=production
+export APP_LOG=${CURRENT}/log/failover.log
+export SYS_LOG=/var/log/shipx.log
+#export GEM_PATH=/var/lib/gems/1.8/bin
+
+start(){ 
+  echo "############################ bringing up `hostname` at `date`" >> ${SYS_LOG}
+  echo "############################ bringing up `hostname` at `date`" >> ${APP_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} bundle exec rake notify:send_sms_on_start 1>>${APP_LOG} 2>&1"
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} script/delayed_job start 1>>${APP_LOG} 2>&1"
+  echo "Delayed Job Started" >> ${SYS_LOG}
+
+  ln -s /etc/apache2/sites-available/shipx_production /etc/apache2/sites-enabled/004-shipx-production
+  apache2ctl restart 1>>${APP_LOG} 2>&1
+  echo "enabled production site" >> ${SYS_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} bundle exec rake whenever:add_active_prod 1>>${APP_LOG} 2>&1"
+  echo "enabled cron for active prod" >> ${SYS_LOG}
+
+  return 0; 
+}
+
+stop(){ 
+  echo "################## shutting down `hostname` at `date`" >> ${SYS_LOG}
+  echo "################## shutting down `hostname` at `date`" >> ${APP_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} script/delayed_job stop 1>>${APP_LOG} 2>&1"
+  echo "Delayed Job Stopped" >> ${SYS_LOG}
+
+  rm /etc/apache2/sites-enabled/004-shipx-production
+  service apache2 status|grep -q "is running"; if [ $? -eq 0 ]; then apache2ctl restart 1>>${APP_LOG} 2>&1; fi 
+  echo "disabled production site" >> ${SYS_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} bundle exec rake whenever:clear_active_prod 1>>${APP_LOG} 2>&1"
+  echo "disabled cron for active prod" >> ${SYS_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} bundle exec rake rsync:shared_without_xapian 1>> ${APP_LOG} 2>&1"
+  echo "synchronized shared folder" >> ${SYS_LOG}
+
+  su ${SHIPX_USER} -l -c "cd ${CURRENT} && RAILS_ENV=${RAILS_ENV} bundle exec rake notify:send_sms_on_stop 1>>${APP_LOG} 2>&1"
+
+  return 0; 
+}
+
+status(){ 
+# always returing "not ok". System will call start() on the switchover since it is "not ok". stop() gets called on switchover irrespective of this method
+#  su ${SHIPX_USER} -c "${CURRENT}/script/delayed_job status ${RAILS_ENV}"|grep -q "DelayedJobWorker is running"
+#  if [ $? -eq 0 ] 
+#  then 
+#    echo "OK"
+#  fi
+  echo "down"
+}
+
+restart(){ 
+  stop;
+  start;
+}
+
+case $1 in 
+  status) status;; 
+  stop) stop;;
+  start) start;;
+  restart) restart;;
+  *) usage;;
+esac

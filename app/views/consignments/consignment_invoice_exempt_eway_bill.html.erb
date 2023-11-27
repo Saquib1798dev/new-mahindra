@@ -1,0 +1,17 @@
+<%= form_for @consignment, :url => update_exemption_for_eway_bill_consignment_path(@consignment,ci: @consignment_invoice) do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr><td><h2>Disable Eway Bill Process of Invoice- <%= @consignment_invoice.invoice_number %></h2></td></tr>
+    <tr><td><strong>Current Status: </strong>Eway Bill process <%= !@consignment_invoice.exempt_eway_bill_process ? "Enabled" : "Disabled" %></td></tr>
+    <tr><td colspan='2'><hr /></td></tr>
+    <tr>
+      <td><%= f.label :reason_code, "Reason Code" %><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= select_tag :reason_code, options_for_select(CategoryCode.list_for(EWAY_BILL_PROCESS_EXEMPT_REASON, true, @current_company.id)), required: true %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :notes %></td>
+      <td><%= f.text_area_tag :exempt_notes %></td>
+    </tr>
+  </table>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end %>

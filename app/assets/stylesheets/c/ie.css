@@ -1,0 +1,31 @@
+#meta-tabs { position: absolute; right: 0px; top: 40%; z-index: 9000;}
+#mini-nav {padding: 4px 0 10px 0;}
+
+body#body-index #primary {display: inline;}
+body#body-index #secondary {display: inline;}
+body#body-index #secondary form#login { width: 160px;}
+body#body-index #usp { width: 700px; left: 20px;}
+body#body-index #testimonial, body#body-index #partners {width: 190px; float: right;}
+
+body#body-index #secondary #login fieldset { width: 190px;}
+
+.confirm h2, .confirm legend {padding-left: 0;}
+
+body#body-index #content{float: left; width: 690px;}
+body#body-index #secondary {float: right;}
+
+table td {position: relative;}
+table td a.button {position: absolute; top: 0px; padding: 0; margin: 0;}
+
+table.non-expand td.first {padding: 10px 0 0 0;}
+table.non-expand tr td.last .button {top: 0; padding: 0; margin: 0;}
+
+table.non-expand tr td.first
+
+{padding-top: 3px;}
+
+table dl dd {width: 180px; _width: 146px;}
+
+td.first input {margin-top: 0px;}
+
+table tr {height: 30px;}

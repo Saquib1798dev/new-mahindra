@@ -1,0 +1,56 @@
+<h3>Add Consignment to Challan <%= link_to @document.number, procurement_challan_path(@response, @document) %></h3>
+
+<%= render :partial => 'summary', :locals => {:challan => @document} %>
+<div class="clear"></div>
+<br/>
+
+<%= form_tag add_lr_form_procurement_challan_path(@response, @document), :method => 'get', :id => 'search' do %>
+  LR # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+  <%= submit_tag "Go", :id => "search_submit" %>
+<% end %>
+<div class="clear"></div>
+<% if @lr.present? %>
+	<%= form_for @document, :url => add_lr_procurement_challan_path(@response, @document), :method => 'get', :html => {:id => 'force_lr_form', :class => 'no_border_form'} do |f|%>
+	<% dispatch_stat = @document.try(&:dispatched?) %>
+		<p class="bigger_font">
+			<table class="invisible_table">
+				<tr>
+	    		<td><strong>Consignment: </strong></td>
+	    		<td><b><%= link_to my_h(@lr.try(:number)), consignment_path(@lr) %><%= hold_status_icon(@lr) %></b></td>
+	    		<td colspan="3"></td>
+	    	</tr>
+	    	<tr>
+	    		<td><strong>Current Status: </strong></td>
+	    		<td><span class="h2_size"><%= @lr.tracking_status %></span></td>
+	    		<td colspan="3"></td>
+	    	</tr>
+	    </table>
+	    <table class="invisible_table">
+	    	<tr>
+	    		<td><strong>Consignor City: </strong></td>
+	    		<td><%= @lr.consignor_city %></td>
+	    		<td style="width:100px"></td>
+	    		<td><strong>Consignee City: </strong></td>
+	    		<td><%= @lr.consignee_city %></td>
+	    	</tr>
+	    	<tr>
+	    		<td><b>Weight: </b></td>
+	    		<td><%= @lr.weight %> <%= @lr.weight_measure %></td>
+	    		<td></td>
+	    		<td><b>Billable Weight:</b></td>
+	    		<td><%=(@lr.weight.to_f > @lr.volumetric_weight.to_f) ? "#{@lr.weight} #{@lr.weight_measure}" : "#{@lr.volumetric_weight} Kgs"%></td>
+	    	</tr>
+	    	<tr>
+	    		<td><b>Total units:</b></td>
+	    		<td><%="#{@lr.total_units}"%></td>
+	    		<td></td>
+	    	</tr>
+	    	<tr>
+				<td colspan="5" style="text-align:left"><span class="button"><%= f.submit "Add", @lr.present? ? {:autofocus => true, id: 'force_add_button'} : {} %></span></td>
+	    	</tr>
+	    </table>
+	  </p>
+	  <%= hidden_field_tag :lr_id, @lr.id %>
+	<% end %>
+<% end %>
+<div class="clear"></div>

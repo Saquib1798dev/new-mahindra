@@ -1,0 +1,16 @@
+<div class="primary">
+    Reference:&nbsp;&nbsp;
+    <strong><% if @quote.is_a?(ProposalRequest) %>
+      <%= [@quote.proposal_request_header.reference, @response.option_number].compact.join('.') %>
+    <% else %>
+      <span style="font-size:24px;"><%= "#{@quote.reference_number}.#{@response.option_number}" %><%= " ( #{@quote.invoice_number} ) " if @quote.invoice_number.present? %></span>
+    <% end %>
+    </strong>
+    <% if request.referer.present? %>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'),  request.referer %>
+    <% elsif @quote.is_a?(ProposalRequest) %>
+			<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+    <% else %>
+			<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), quotes_path %>
+    <% end %>
+</div>

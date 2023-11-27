@@ -1,0 +1,125 @@
+  <%= f.hidden_field :is_full_load_response %>
+
+  <%= f.error_messages %>
+
+  <p><strong>Please enter following details</strong></p>
+  <p>
+    Service Option   :  
+    <% if @response.is_a?(ProposalResponse) || (@response.is_a?(Response) && @response.try(:provided_service_option).present?) %>
+      <%= @response.try(:provided_service_option).try(:name) %>
+    <% else %>
+      <%= f.select :provided_service_option_id, @response.service_provider.provided_service_option_list(for_transportation=true,@response.is_full_load_response) %>
+    <% end %>
+  </p>
+  <% if @response.is_full_load_response -%>
+    <p>
+      Truck Category : 
+      <% if @response.is_a?(ProposalResponse) || (@response.is_a?(Response) && @response.try(:type_of_truck).present?) %>
+        <%= @response.try(:type_of_truck) %>
+        <%= f.hidden_field :type_of_truck %>
+      <% else %>  
+        <%= f.select :type_of_truck, @response.service_provider.serviced_truck_category_name_list %>
+      <% end %>
+      <% if @quote.is_a?(ProposalRequest) -%>
+        <%= f.hidden_field :number_of_trucks_suggested, :value => 1 %>
+        <% if @quote.try(:consignment_value).present? %>
+          <p id="rfp_form_total_value">Total Value : <%= @quote.try(:consignment_value) %></p>
+        <% end %>
+        <p id="rfp_form_round_trip">Round-trip: <%= @quote.try(:is_roundtrip) ? 'Yes' : 'No' %></p>
+      <% else -%>
+        &nbsp;&nbsp;&nbsp;
+        Number of trucks
+        <%= f.text_field :number_of_trucks_suggested, :size => 10 %>
+      <% end -%>
+    </p>
+  <% end -%>
+
+  <% currency_code = currency_code(current_user) %>
+  <table class="invisible_table data zebra box" id="charges_table_response_entry">
+    <tr>
+      <th>Charge Type</th>
+      <th>&nbsp;</th>
+      <th>&nbsp;</th>
+      <th>Unit Charge ( <%= currency_code %> )</th>
+      <th>Unit Measure</th>
+      <% unless @response.is_full_load_response || @quote.is_like_ftl? %> 
+        <th>Fixed Charge ( <%= currency_code %> )</th>
+      <% end %>
+      <th>Total ( <%= currency_code %> )</th>
+    </tr>
+    <%= f.fields_for :charge_line_items, @charges do |c| -%>
+      <%= render '/charges/charge', :c => c, :chargeable => @response, :other_charge => false, :hide_units => true %>
+    <% end -%>
+    <tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(@response) %> total">
+      <td><strong>Total</strong></td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <% unless @response.is_full_load_response || @quote.is_like_ftl? %> 
+        <td>&nbsp;</td>
+      <% end %>
+      <% if @response.try(:request).present? && @response.request.is_a?(ProposalRequest) %>
+        <td><strong><%= currency_code %> <span><%= two_digit_precision(@response.charge_line_items.map(&:unit_charge).sum) %></span></strong></td>
+      <% else %>
+        <td><strong><%= currency_code %> <span id="total_charge"><%= two_digit_precision(@response.charge) %></span></strong></td>
+      <% end %>
+    </tr>
+
+    <% unless @quote.is_a?(ProposalRequest) || @quote.is_a?(Response) %>
+      <tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(@response) %> advance_hire">
+        <td>Advance Hire</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td><%= f.text_field :advance_hire_percentage, :size => 10, :id => :advance_hire_percentage %>&nbsp;<strong>%</strong></td>
+        <td>&nbsp;</td>
+        <% unless @response.is_full_load_response || @quote.is_like_ftl? %> 
+          <td>&nbsp;</td>
+        <% end %>
+        <td><%= currency_code %> <span id="advance_hire_amount"><%= two_digit_precision(@response.advance_hire_amount) %></span></td>
+      </tr>
+    <% end %>
+
+    <% unless @response.is_a?(ProposalResponse) || @response.is_a?(Response) %>
+      <% if @response.is_full_load_response || @quote.is_like_ftl? %>
+        <tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(@response) %> free_detention_hours">
+          <td>Free Detention Hours</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td><%= f.text_field :free_detention_time, :size => 10 %></td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+      <% end -%>
+
+      <tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(@response) %> transit_days">
+        <td>Transit Days</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td><%= f.text_field :transit_time, :size => 10 %></td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <% unless @response.is_full_load_response || @quote.is_like_ftl? %> 
+          <td>&nbsp;</td>
+        <% end %>
+      </tr>
+
+      <tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(@response) %> quote_valid_until">
+        <td>Quote valid until</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td><%= f.text_field :expires_at, :size => 10, :class => 'date', :value => formatted_date2(Date.current) %></td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <% unless @response.is_full_load_response || @quote.is_like_ftl? %> 
+          <td>&nbsp;</td>
+        <% end %>
+      </tr>
+    <% end %>
+  </table>
+  <span class="button"><button type="submit">Submit</button></span>
+  <div class="clear"></div>
+
+  <p class="bigger_font"> <strong>Additional Notes</strong>
+    <%= f.text_area :additional_notes, :rows => 2, :class => 'notes' %>
+  </p>

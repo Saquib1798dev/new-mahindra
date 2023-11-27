@@ -1,0 +1,19 @@
+# == Schema Information
+# Schema version: 20091124153028
+#
+# Table name: provided_services
+#
+#  id                  :integer(4)      not null, primary key
+#  service_provider_id :integer(4)
+#  service_id          :integer(4)
+#  min_weight          :float
+#  max_weight          :float
+#  created_at          :datetime
+#  updated_at          :datetime
+#
+
+ltl_provided_service:
+  service:  ltl_service
+  service_provider: venky
+#min_weight: 500
+#max_weight: 5000

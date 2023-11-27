@@ -1,0 +1,31 @@
+<tr class="provided_vehicles odd" id="pv_0">
+	<td><%= pv_form.select :service_receiver_id, current_company.primary_customers_list_with_codes, {}, {class: 'chosen pv_service_receiver_id', style: 'width:200px', disabled: pv_form.object.service_receiver_id.present? && @attached_vehicle.try(:attached_vehicle_orders).present?} %>
+    <%= pv_form.hidden_field :service_receiver_id, value: pv_form.object.service_receiver_id if pv_form.object.service_receiver_id.present? %>
+		<span class="crimson tipsy_tag" title="Required">*</span>
+	</td>
+	<td><%= pv_form.collection_select :contract_id, current_company.attached_vehicle_contracts_for(pv_form.object.try(:service_receiver_id), 'customer'), :id, :name, {include_blank: true}, {class: 'chosen pv_contract_id', style: 'width:200px', disabled: pv_form.object.contract_id.present? && @attached_vehicle.try(:attached_vehicle_orders).present?} %></td>
+  <%= pv_form.hidden_field :contract_id, value: pv_form.object.contract_id if pv_form.object.contract_id.present? %>
+	<td><%= pv_form.text_field :starts_at, value: formatted_date2(pv_form.object.starts_at, false), class: "date pv_starts_at", size: 10 %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+  <td><%= pv_form.text_field :ends_at, value: formatted_date2(pv_form.object.ends_at, false), class: "date pv_ends_at", size: 10 %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+    <%= pv_form.hidden_field :vehicle_id, class: 'pv_vehicle_id' %>
+    <%= pv_form.hidden_field :name, class: 'pv_name' %>
+    <%= pv_form.hidden_field :truck_category_id, class: 'pv_truck_category_id' %>
+    <%= pv_form.hidden_field :service_provider_id, value: current_company.id %>
+    <%= pv_form.hidden_field :driver_id, class: 'pv_driver_id' %>
+    <%= pv_form.hidden_field :facility_id, class: 'pv_facility_id' %>
+    <%= pv_form.hidden_field :target_distance, class: 'pv_target_distance' %>
+    <%= pv_form.hidden_field :target_distance_uom, class: 'pv_target_distance_uom' %>
+    <%= pv_form.hidden_field :trip_type, class: 'pv_trip_type' %>
+  </td>
+  <td>
+    <% if pv_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this provided vehicle'), "$(this).parents('tr').remove();" %>
+    <% else -%>
+    	<%= link_to image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this provided vehicle", :class => "tipsy_tag"), attached_vehicle_path(pv_form.object), method: :delete, confirm: "Remove this provided vehicle?" %>
+    <% end -%>
+  </td>
+</tr>

@@ -1,0 +1,122 @@
+<h3>Record Receipt <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for setup_consignment_for_delivery(@consignment), :url => delivery_update_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form lr_form', id: 'record_receipt_form'} do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong>Details</strong></p>
+  <hr />
+
+  <table class="data">
+    <tr><th>Product</th><th>Inventory Ref</th><th>Total Units</th><th>Delivered</th><th>Damaged</th><th>Weight</th></tr>
+
+    <%= f.fields_for :lr_contents do |content_form| -%>
+      <tr class="<%= cycle('odd','even') %>">
+        <td>
+          <%= my_h content_form.object.product_name %>
+        </td>
+        <td>
+          <%= content_form.text_field :inventory_reference, :size => 13 %>
+        </td>
+        <td>
+          <%= my_h content_form.object.units %>
+          <%= my_h content_form.object.unit_type %>
+          <%= content_form.hidden_field :units %>
+        </td>
+        <td>
+          <%= content_form.text_field :units_delivered, :size => 3 %>
+        </td>
+        <td>
+          <%= content_form.text_field :units_damaged, :size => 3 %>
+        </td>
+        <td>
+          <% if content_form.object.line_weight %>
+            <%= my_h content_form.object.line_weight %>&nbsp;<%= my_h content_form.object.unit_weight_measure %>
+            (<%= my_h content_form.object.units %> X <%= my_h content_form.object.unit_weight%>)
+          <% else -%>
+            &nbsp;
+          <% end -%>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+
+  <div class="primary">
+    <% if @consignment.track_inventory_by_location_at_target? -%>
+      <p>
+        <%= f.label :location, "Location" %>
+        <%= f.select :receiving_dock_location, @consignment.target_inventory_facility.receivable_locations_list %>
+      </p>
+    <% end -%>
+    <p>
+      <%= f.label :delivered_to_contact_name, "Received by" %>
+      <%= f.text_field :delivered_to_contact_name %>
+    </p>
+
+    <% if @consignment.is_full_load -%>
+      <p> <%= f.hidden_field :vehicle_arrived_at_destination_at, :value => formatted_date2(@consignment.vehicle_arrived_at_destination_at, with_time=true), :class => "date_with_time" %></p>
+    <% end -%>
+
+    <p>
+      <%= f.label :delivered_at, "Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time" %>
+    </p>
+  </div>
+
+  <div class="secondary">
+    <p><%= f.hidden_field :delivered_at_location, :value => default_delivery_location(@consignment) %></p>
+  </div>
+
+  <% if false %>
+    <% if @consignment.seal_number.present? -%>
+      <div class="clear"></div>
+      <br />
+      <p>
+        <strong>Seal#</strong> <%= @consignment.seal_number %> &nbsp;&nbsp;&nbsp;
+        <strong>Seal Broken</strong><%= f.check_box(:seal_broken, {}, "true", "false") %>
+      </p>
+    <% end -%>
+  <% end -%>
+
+  <% if @barcoded_items.present? -%>
+    <div class="clear"></div>
+    <br />
+
+    <table class="data">
+      <tr><th>Barcode</th><th>Received</th></tr>
+          <%= f.fields_for :barcoded_items, @barcoded_items do |item_form| -%>
+            <tr>
+              <td><%= item_form.object.barcode %></td>
+              <td><%= item_form.check_box(:received, {}, "true", "false") %></td>
+            </tr>
+      <% end -%>
+    </table>
+  <% end -%>
+
+
+  <br class="clear"/> <br />
+  <p>
+    <%= f.label :notes %>
+    <%= f.text_area :delivery_notes, :rows => 3, :class => 'notes' %>
+  </p>
+
+  <% if check_for_pending_charge_updates?(f.object) %>
+    <%= render 'check_for_pendinng_charge_updates', :consignment => f.object, :form => f %>
+  <% end -%>
+
+  <p>
+    <%= render 'datetime_mismatch', consignment: f.object, form: f %>
+  </p>
+
+  <br />
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /> <br />
+
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<% content_for(:jq) do %>
+  $(".date_with_time").datetimeselect({time: true});
+<% end %>
+

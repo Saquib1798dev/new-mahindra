@@ -1,0 +1,11 @@
+---
+  :for_nil: :legacy
+  :for_new: :legacy
+  :legacy:
+    :storage: :fog
+    :fog_credentials:
+      :provider: "Local"
+      :local_root: "public"
+    :fog_directory: "system"
+    :fog_host: "/system"
+    :path: ":class/:attachment/:id_partition/:style/:filename"

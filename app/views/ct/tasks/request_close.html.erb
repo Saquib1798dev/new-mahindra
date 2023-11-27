@@ -1,0 +1,11 @@
+<h2>Task: <%= @task.reference %></h2>
+<%= form_tag close_ct_task_path(@task.id), method: :put, class: "twoCol" do %>
+<table style="width:100%;border: 0px;">
+  <tr>
+    <td><label>Closing Comments</label></td>
+    <td><%= text_area_tag "reason", '', size: '70x3' %></td>
+  </tr>
+</table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Close task</button></span>
+<% end %>

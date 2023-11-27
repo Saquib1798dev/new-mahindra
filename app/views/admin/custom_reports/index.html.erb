@@ -1,0 +1,28 @@
+<h3>Custom Reports</h3>
+
+<p><%= facebox_link_to content_tag(:span, 'New'), {:url => new_admin_custom_report_path, :method => :get}, {:class => 'button' } %></p>
+<table class="data zebra invisible_table">
+  <thead><tr>
+    <th>Name</th>
+    <th>Privilege</th>
+    <th>Url</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+  </tr></thead>
+  <tbody>
+    <% if @custom_reports.empty? %>
+      <tr><td>No Custom Reports</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+    <% else %>
+      <% for custom_report in @custom_reports %>
+        <tr>
+          <td><%=h custom_report.name %></td>
+          <td><%=h custom_report.privilege_description %></td>
+          <td><%=h custom_report.report_url %></td>
+          <td><%= facebox_link_to "Edit", :url => edit_admin_custom_report_path(custom_report), :method => :get %></td>
+          <td><%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Code", :class => "tipsy_tag"), admin_custom_report_path(custom_report), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+

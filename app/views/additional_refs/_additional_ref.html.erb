@@ -1,0 +1,41 @@
+<div class="card">
+  <div class="card-header">Additional References
+    <div class="float-right">
+      <% if  entity.can_user_manage_additional_ref?(current_user) %>
+        <%= facebox_link_to image_tag('edit_small.png', alt: "Edit Additional References", title: "Edit Additional References", class: "tipsy_tag px-3"), url: edit_ref_additional_refs_path(referenceable_type: entity.class.base_class.name, referenceable_id: entity.id), method: :get, :html => {:id => "additional_ref"} %>
+      <% end %>
+      <a class="collapsed " data-toggle="collapse" href="#collapse-additional-ref" aria-expanded="true" aria-controls="additional-ref-collapsed" id="heading-additional-ref"><i class="fa fa-chevron-down " id="show_additional_ref"></i></a>
+    </div>
+  </div>
+  <div id="collapse-additional-ref" class="collapse" aria-labelledby="heading-additional-ref">
+    <div class="card-body additional-ref">
+      <% additional_refs_by_group = entity.additional_ref_with_config.group_by{|k,v| v["ui_group_name"] }.sort_by{|k,v| k.to_s}.to_h %>
+      <% additional_refs_by_group.each do |group_name, additional_refs_for_each_group| %>
+        <div class="card" >
+          <div class="card-header m-2"><strong><%= group_name.to_s.titleize %></strong></div>
+          <div class="card-body" >
+            <% additional_refs_for_each_group = additional_refs_for_each_group.sort_by{|z| z[0].to_s&.downcase}  %>
+            <% (0..additional_refs_for_each_group.size - 1).step(2).map do |a| %>
+              <div class="row my-2">
+                <div class="col-2" %>
+                  <strong><%= additional_refs_for_each_group[a][0].to_s.titleize %>: </strong>
+                </div>
+                <div class="col-4" %>
+                  <%= additional_refs_for_each_group[a][1]["value"].presence || "" %>
+                </div>
+                <% if a < additional_refs_for_each_group.size-1 %>
+                  <div class="col-2" %>
+                    <strong><%= additional_refs_for_each_group[a+1][0].to_s.titleize %>: </strong>
+                  </div>
+                  <div class="col-4" %>
+                    <%= additional_refs_for_each_group[a+1][1]["value"].presence || "" %>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

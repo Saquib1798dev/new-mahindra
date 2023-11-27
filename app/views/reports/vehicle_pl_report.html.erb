@@ -1,0 +1,58 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:vehicle_pl_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:vehicle_pl_report_form]), :referer => 'reports#vehicle_pl_report_form', :base_report_name => 'Vehicle P&L Report'), :method => :get %>
+      <%= link_to(image_tag('message.png', :alt => 'Send Mail', :title => 'Send Mail', :class => 'tipsy_tag'), @reports, remote: true, :id => 'send_report') %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<p class="bigger_font"><strong>
+Print Date: <%= get_datetime(Time.current) %><br/>
+  From <%= get_date_for_criteria(@report.start_date) %>
+  to <%= get_date_for_criteria(@report.end_date) %>
+  <% if @report.date_range_type.present? then -%> ( <%= @report.date_range_type.titleize -%> ) <% end -%></strong><br/>
+
+    <b>Shipper : </b><%= current_user.employed_by.try(:name) %><br/>
+</p>
+
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <% if k == VehiclePlReport::TOTAL_TRIPS && index != 0 %>
+          <td>
+            <%= link_to (e.send k), vehicle_pl_report_trip_list_path(:list => [ ["start_date", @report.start_date],["end_date", @report.end_date],["date_range_type", @report.date_range_type],["vehicle_number",(e.send VehiclePlReport::VEHICLE.to_sym)],["type",@report.type]].to_h) %>
+          </td>
+        <% else %>
+          <td><%= e.send k %> </td>
+        <% end %>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+
+<% content_for(:jq) do %>
+  var email_id = '<%= current_user.email.to_s %>';
+  var attributes = JSON.stringify({attributes: <%= encoded_template(@report.list_of_attributes).to_s.html_safe %>});
+  $("#send_report").one('click', (function(e){
+    alert("We will send mail to " + email_id + " within 5 minutes");
+    $(this).hide();
+    $.ajax({type: "GET",
+           url: '/send_report',
+           data: { report_name: 'proc_efficiency_report', attributes: attributes},
+           dataType: "json"});
+    return false;
+    e.preventDefault();
+    }));
+
+  <% if @report.totalable_columns.present? && @report.totalable_columns.size > 0 %>
+    $("table.data tr:last").css("font-weight", "bold");
+  <% end %>
+
+<% end %>

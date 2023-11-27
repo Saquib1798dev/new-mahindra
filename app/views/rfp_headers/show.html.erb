@@ -1,0 +1,90 @@
+<%= tabnav :proposal_requests %>
+
+<div class="primary">
+  <h2>RFP Details</h3>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <% if current_user.employed_by_id == @rfp_header.requester_id %>
+      <%= send_reminders_rfp_header_link(@rfp_header) %>
+      <%= edit_rfp_header_link(@rfp_header) %>
+      <%= link_to(image_tag('plus_small.png',
+                            alt: 'Lanes',
+                            title: 'Add Lanes',
+                            class: 'tipsy_tag'),
+                  full_rfp_header_path(@rfp_header)) %>
+      <%= facebox_link_to(image_tag('attach.png',
+                                    alt: 'Attach Documents',
+                                    title: 'Attach Documents',
+                                    id: 'btn_attach',
+                                    class: 'tipsy_tag'),
+                          url: new_attachment_path(attachable_type: base_model_name(@rfp_header),
+                                                   attachable_id: @rfp_header.id),
+                          method: :get) %>
+      <%= facebox_link_to(image_tag('truck_small.png',
+                                    alt: 'Add Service Provider',
+                                    title: 'Add Service Provider',
+                                    class: 'tipsy_tag'),
+                          url: add_service_provider_form_rfp_header_path(@rfp_header),
+                          method: :get) %>
+      <%= delete_rfp_header_link(@rfp_header) %>
+    <% end %>
+    <%= link_to image_tag('back.png', alt: 'back', title: 'Go back to RFP list', class: 'tipsy_tag'), rfp_headers_path %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<%= render "rfp_header_brief", rfp_header: @rfp_header %>
+
+<h5>Lanes</h5>
+
+<table class="zebra data" cellspacing="0" id="show_rfp_header">
+  <tr>
+    <th>Consignment</th>
+    <th class='rfp_requests_contents'>Contents</th>
+    <th class='rfp_requests_weight'>Weight</th>
+    <th class='rfp_requests_weight_measure'>Weight Measure</th>
+    <th>Round Trip</th>
+    <th id="h_target_price">Target Price</th>
+    <th class="hidden-default" id="h_total_value">Total Value</th>
+  </tr>
+  <% @rfp_header.proposal_requests.each do |proposal_request| -%>
+    <tr class="<%= cycle('odd', 'even') %>" id="proposal_request_<%=proposal_request.id%>">
+      <td class="first">
+        <%= shipment_summary(proposal_request) %>
+      </td>
+      <td class="rfp_requests_contents">
+        <%= proposal_content_summary(proposal_request) %>
+      </td>
+      <td class="rfp_requests_weight">
+        <%= proposal_request.weight %>
+      </td>
+      <td class="rfp_requests_weight_measure">
+        <%= proposal_request.weight_measure %>
+      </td>
+      <td>
+        <%= proposal_request.is_roundtrip ? "Yes" : "No"  %>
+      </td>
+      <td id="h_target_price">
+        <%= proposal_request_target_price(proposal_request) %>
+      </td>
+      <td class="hidden-default" id="h_total_value">
+        <%= proposal_request.try(:consignment_value) %>
+      </td>
+    </tr>
+  <% end -%>
+</table>
+
+<p>
+  <% if @rfp_header.closed %>
+    <br />
+    This RFP is <strong>closed</strong>.
+  <% elsif @rfp_header.requester_id == current_user.employed_by_id %>
+    <%= close_rfp_header_link(@rfp_header, content_tag(:span, 'Close RFP'), {class: 'button'}) %>
+  <% end %>
+</p>
+
+<div class="clear"></div>
+
+<%= render 'common_partials/attachments', {:attachments => @rfp_header.attachments } %>

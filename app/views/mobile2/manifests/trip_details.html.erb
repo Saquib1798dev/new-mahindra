@@ -1,0 +1,334 @@
+<!-- Trip Details -->
+<% content_for :title do %>Trip Details<% end %>
+<% content_for :description do %>Details Information about Trip <% end %>
+<% facility_ids = current_user.facility_ids %>
+<%= form_for @manifest, :url => attachments_mobile2_manifests_path, :method => :post, :html => {:id => 'trip_details_form'} do |f| %>
+
+<div class="alert alert-warning" role="alert" style="display: none;" id="assign_vehicle1">
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <strong> Warning!</strong> Cannot dispatch empty trip
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>Type</p>
+  </div>
+  <div class="col-6">
+    <strong><%= @manifest.try(:procurement_type) %></strong>
+  </div>
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>Trip#</p>
+  </div>
+  <div class="col-6">
+    <strong><%= @manifest.try(:number) %></strong>
+  </div>
+  <div class="col-1">
+      <label for="fileToUpload">
+      <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="display: block;margin: auto;", placeholder: "camera">
+      </label>
+      <%= hidden_field_tag :id, params[:id] %>
+      <%= f.hidden_field :document_type, :value=> Attachment::GENERAL_DOCUMENT_TYPE %>
+      <%= f.file_field :document , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload', :style => 'display:none', :onchange=>"taken_pod()" %>      
+    </div>
+    <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-pod"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+    </div>
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Vehicle#</p>
+	</div>
+	<div class="col-8">
+    <strong>
+    <% if @manifest.try(:vehicle_number).present? %>
+		  <%= @manifest.try(:vehicle_number) %><%= ' / ' + @manifest.try(:truck_category).try(:name) %>
+    <% if @manifest.challan.present? && @manifest.challan.vehicle_placed_time.present? %>
+      Placed at <%= formatted_date2(@manifest.challan.vehicle_placed_time,true) %>
+    <% end %>
+    <% end %> 
+    </strong>
+	</div>	
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>Service Option</p>
+  </div>
+  <div class="col-8">
+    <strong><%= TransportOrder.service_option_name_for(@manifest, current_company) %></strong>
+  </div>
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Lane</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:lane).try(:name) %></strong>
+	</div>	
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>Procurement Notes</p>
+  </div>
+  <div class="col-8">
+    <strong><%= @manifest.procurement_notes %></strong>
+  </div>  
+</div>
+<% shipper_name = @manifest.try(:shipper_name) %>
+<% company_group_name = CompanyGroup.find_by_id(@manifest.try(:lane).try(:company_group_id)).try(:name) %>
+<%# potential_shipper_name = Company.where(id: @manifest.try(:shipper_ids)).pluck(:name).join(",") %>
+
+<% if shipper_name.present? || company_group_name.present? %>
+  <div class="row" id="shipper_name_row">
+    <div class="col-4">
+      <p><%= shipper_name.present? ? "Shipper" : "Shipper (Company Group)" %><p>
+    </div>
+    <div class="col-8">
+      <strong> <%= shipper_name.presence || company_group_name.presence%> </strong>
+    </div>
+  </div>
+<% end %>
+
+<% if @manifest.try(:challan).try(:service_provider).try(:name).present? %>
+<div class="row">
+  <div class="col-4">
+    <p>Service Provider</p>
+  </div>
+  <div class="col-8">
+    <strong><%= @manifest.challan.service_provider.name %></strong>
+  </div>  
+</div>
+<% end %>
+<% if @manifest.try(:challan).try(:gps_device_display_name).present? %>
+<div class="row">
+  <div class="col-4">
+    <p>GPS Device ID</p>
+  </div>
+  <div class="col-8">
+    <strong><%= @manifest.challan.gps_device_display_name %></strong>
+  </div>  
+</div>
+<% end %>
+<div class="row">
+	<div class="col-4">
+		<p>Driver1</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:challan).try(:driver1).try(:name)  %> / <%= @manifest.try(:challan).try(:driver1).try(:mobile_number)  %></strong>
+	</div>	
+</div>
+<% if @manifest.try(:challan).try(:driver2).try(:name).present? %>
+<div class="row">
+	<div class="col-4">
+		<p>Driver2</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:challan).try(:driver2).try(:name)  %> / <%= @manifest.try(:challan).try(:driver2).try(:mobile_number)  %></strong>
+	</div>	
+</div>
+<% end %>
+<div class="row">
+	<div class="col-4">
+		<p>Scheduled Start</p>
+	</div>
+	<div class="col-8">
+		<strong> <%= @manifest.try(:manifest_date).try(:strftime, "%d %b %Y %H:%M:%S") %> </strong>
+	</div>
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>#LRs</p>
+	</div>
+	<div class="col-8">
+		<strong>
+ <% if @manifest.try(:lrs).try(:count) == 1 %>     
+  <%= link_to @manifest.try(:lrs).try(:count), lr_details_mobile2_manifest_path(@manifest, lr: @manifest.lrs.first) %>
+<% else %>
+  <%= link_to @manifest.try(:lrs).try(:count), lrs_list_mobile2_manifest_path(@manifest) %>
+<% end %>
+      <%#= @manifest.try(:lrs).try(:count)%> </strong>
+	</div>	
+</div>
+<hr />
+
+<div class="row " style="margin-top: 10%;">
+  <%= f.submit 'Submit', id: 'fileToUploadSubmit', style: 'display: none;' %>
+
+    <div class="col">
+      <div class="form-group">
+        <% if has_privilege?(:can_create_consignments_on_manifest) && @manifest.allow_lr_creation? && can_add_lrs_to_dispatched_trip_from_origin(@manifest)%>
+        <%= link_to 'Create LR', lr_mobile2_manifest_path(@manifest), class: 'btn  button-color' %>
+        <% end %>
+      </div>
+    </div>
+    <div class="col">
+      <div class="form-group ">
+        <% if @manifest.can_be_dispatched?(facility_ids) && @manifest.challan.present? && !@manifest.invalid_lr_present? %>
+        <% if @manifest.vehicle_is_on_hold? || @manifest.holds.present? || @manifest.challan&.holds.present? || (@manifest.gate_check_in_required?(current_user) && @manifest.gate_check_in_not_recorded?) %>
+       <%= link_to 'Dispatch', "#", class: 'btn button-color msg-alert', style: "height: 55px; padding-top: 15px;" %>
+          <script type="text/javascript">
+            var message = '<%= @manifest.first_step_trip_errors(current_user) %>';
+            $('.msg-alert').click(function(){
+              alert(message)
+            });
+          </script>
+        <% else %>
+          <%= link_to 'Dispatch',dispatch_trip_form_mobile2_manifest_path(@manifest.id), class: 'btn button-color', style: "height: 57px; padding-top: 15px;" %>
+        <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="form-group">
+        <% if  @manifest.can_be_dispatched?(facility_ids) && @manifest.challan.present? && !@manifest.challan.vehicle_placed_time && @manifest.is_full_load? %>
+          <%= link_to 'Place Vehicle',place_vehicle_mobile2_manifest_path(@manifest.id), class: 'btn button-color' %>
+        <% end %>
+      </div>
+    </div>
+    <div class="col">
+      <div class="form-group">
+        <% if  @manifest.can_be_closed?(facility_ids) %>
+        <%= link_to  'Close trip', update_close_form_mobile2_manifest_path(@manifest.id), class: 'btn  button-color' %>
+        <% end %>
+      </div>
+    </div>
+
+    <p style="display: none;color: red;" id="assign_vehicle"> Please assign the vehicle before dispatch </p>
+
+  <% end %>
+</div>
+
+<% if !@manifest.can_create_outsourced_lr_with_secondary? && @manifest.shipper_id.present? && @manifest.can_be_dispatched?(facility_ids) && @manifest.allow_lr_creation? && @manifest.try(:vehicle_number).present? && !@manifest.closed? && permitted_to?(:can_create_lr_and_dispatch_trip, :mobile_lrs) %>
+  <div class="row">
+    <div class="col">
+      <div class="form-group">
+        <% if @manifest.vehicle_is_on_hold? || @manifest.holds.present? || @manifest.challan&.holds.present? || (@manifest.gate_check_in_required?(current_user) && @manifest.gate_check_in_not_recorded?) %>
+       <%= link_to 'Create LR and Dispatch', "#", class: 'btn  button-color msg-alert', style: "height: 55px; padding-top: 14px;" %>
+          <script type="text/javascript">
+            var message = '<%= @manifest.first_step_trip_errors(current_user) %>';
+            $('.msg-alert').click(function(){
+              alert(message)
+            });
+          </script>
+        <% else %>
+        <%= link_to 'Create LR and Dispatch', add_lr_dispatch_trip_mobile2_manifest_path(@manifest), class: 'btn  button-color', style: "height: 55px; padding-top: 14px;" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>
+  <!-- Trip Details --> 
+
+  <script>
+
+$('#assign_vehicle_link1,#assign_vehicle_link2').click(function(){
+$('#assign_vehicle').show();  
+  return false;
+
+});
+$('#assign_vehicle_link3').click(function(){
+$('#assign_vehicle1').show();  
+  return false;
+
+});
+  $("#fileToUpload").change(function(){
+		$('#fileToUploadSubmit').click(); 
+});
+// Image Compression
+  $("#fileToUploadSubmit").click(function(){
+	
+document.getElementById('fileToUpload').click();
+//It work only in firefox
+
+var fileinput = document.getElementById('fileToUpload');
+var max_width = 1000;
+var max_height = 1000;
+var f = document.getElementById('trip_details_form');
+
+// this is where it starts. event triggered when user selects files
+fileinput.onchange = function(){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alertify.error('The File APIs are not fully supported in this browser.');
+    return false;
+    }
+  readfiles(fileinput.files);
+}
+
+function readfiles(files) {
+  var existinginputs = document.getElementsByName('images[]');
+  while (existinginputs.length > 0) {
+    f.removeChild(existinginputs[0]);
+  }
+  for (var i = 0; i < files.length; i++) {
+    processfile(files[i]); // process each file at once
+  }
+  fileinput.value = ""; //remove the original files from fileinput
+  // TODO remove the previous hidden inputs if user selects other files
+}
+
+function processfile(file) {
+  if( !( /image/i ).test( file.type ) ){
+    alertify.error( "File "+ file.name +" is not an image." );
+    return false;
+  }
+  // read the files
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+  reader.onload = function (event) {
+    // blob stuff
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+    // helper Image object
+    var image = new Image();
+    image.src = blobURL;
+    image.onload = function() {
+      // have to wait till it's loaded
+      var resized = resizeMe(image, file.type); // send it to canvas
+      var newinput = document.createElement("input");
+      newinput.type  = 'hidden';
+      newinput.id    = 'new_attachment_document';
+      newinput.name = 'images[]';
+      newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+      f.appendChild(newinput);
+      if (newinput.value != '') {
+         /*document.getElementById("delivery_btn").click();
+         $('#delivery_btn').hide();*/
+      }
+    }
+  };
+}
+
+// === RESIZE ====
+function resizeMe(img, file_type) {
+  var canvas = document.createElement('canvas');
+  var width = img.width;
+  var height = img.height;
+  // calculate the width and height, constraining the proportions
+  if (width > height) {
+    if (width > max_width) {
+      //height *= max_width / width;
+      height = Math.round(height *= max_width / width);
+      width = max_width;
+    }
+  }
+  else {
+    if (height > max_height) {
+      //width *= max_height / height;
+      width = Math.round(width *= max_height / height);
+      height = max_height;
+    }
+  }
+  // resize the canvas and draw the image data into it
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+}
+});  
+</script>
+

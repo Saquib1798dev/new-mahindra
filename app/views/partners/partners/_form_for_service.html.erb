@@ -1,0 +1,116 @@
+  <%= f.error_messages %>
+
+  <% if customer? -%>
+    <%= f.hidden_field :frequency_of_shipping, {:value => Shipper::FREQUENCY_OF_SHIPPING.last} %>
+  <% end %>
+
+  <table class="invisible_table data table-with-border">
+    <tr>
+      <td><%= f.label :company_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+      <td>
+        <% type_variable = @partner_type == 'vendor' ? 'service_provider' : 'shipper' %>
+        <%= f.autocomplete_field :name,  
+                                    "/auto_completes/partner_name?partner=#{@partner_type}",
+                                    update_elements: { id: '#company_id',
+                                                       name: "##{type_variable}_name",
+                                                       code: "##{type_variable}_code" },
+                                    class: "company_name",
+                                    tabindex: 10 %>
+        <%= f.hidden_field :id, :id => 'company_id' %>
+        <%= # f.hidden_field :company_already_exist, :id => 'company_already_exist'
+        %>
+      </td>
+      <td><%= f.label :code %></td>
+      <td><%= f.text_field :code ,:tabindex=>10 %></td>
+    </tr>
+
+    <%= f.fields_for relationship_name, setup_company_relationship(@partner) do |cr|  %>
+        <%= cr.hidden_field :customer_id -%>
+        <%= cr.hidden_field :is_primary_customer, :value => true -%>
+    <% end %>
+  </table>
+
+  <table class="invisible_table data table-with-border">
+    <%= f.fields_for :facilities, @facility do |facility| %>
+      <%= facility.hidden_field :name, {:value => "Corporate Office"}%>
+      <%= facility.hidden_field :is_primary, {:value=>true} %>           
+      <tr>
+          <td><%= facility.label :address_line1 %></td>
+          <td><%= facility.text_field :address_line1, :class => 'text' ,:tabindex => 10 %></td>
+          <td><%= facility.label :city %> <span class="red tipsy_tag" title="required field">*</span></td>
+          <td>
+            <%= facility.autocomplete_field :city,  
+                                          '/auto_completes/city',
+                                          update_elements: { state: '#company_state' },
+                                          class: 'text',
+                                          tabindex: 40 %>
+            <%= facility.hidden_field :is_ship_to_address, :value => true %>
+            <%= facility.hidden_field :is_ship_from_address, :value => true %>
+          </td>
+      </tr>
+      <tr>
+          <td><%= facility.label :address_line2 %></td>
+          <td><%= facility.text_field :address_line2, :class => 'text' ,:tabindex => 20%></td>
+          <td><%= facility.label :state %> <span class="red tipsy_tag" title="required field">*</span></td>
+          <td><%= facility.select :state, [@requestable&.origin_state], {}, {:tabindex => 50, :id => 'company_state'} %></td>
+          
+      </tr>
+      <tr>
+          <td><%= facility.label :address_line3 %></td>
+          <td><%= facility.text_field :address_line3, :class => 'text' ,:tabindex => 30 %></td>
+          <td><%= facility.label :pin %> <span class="red tipsy_tag" title="required field">*</span></td>
+          <td>
+            <%= facility.autocomplete_field :pin,  
+                                  '/auto_completes/pin',
+                                  fields: { state: '#company_state' },
+                                  class: 'text',
+                                  tabindex: 60 %>
+          </td>
+      </tr>
+      <%= facility.fields_for :facility_users, @facility_user do |fu| %>
+        <%= fu.fields_for :user, @facility_primary_user do |u| %>
+        <tr>
+          <td><%= facility.label :phone_number %></td>
+            <td><%= facility.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user))  %>
+              <%= facility.text_field :phone_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(facility.object.try(:phone_number))%></td>
+          <td></td>
+          <td></td>
+        </tr>
+  </table>
+  <table class="invisible_table data table-with-border">      
+          <tr>
+            <td><%= u.label :primary_contact_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+            <td><%= u.text_field :name, :class => 'text' ,:tabindex => 70 %></td>
+            <td><%= u.label :email %> <span class="red tipsy_tag" title="either email or mobile number is required" >+</span></td>
+            <td><%= u.text_field :email, :class => 'text' ,:tabindex => 70 %></td>
+          </tr>
+          <tr>            
+            <td><%= u.label :mobile_number %> <span class="red tipsy_tag" title="Either email or mobile number is required" >+</span></td>
+            <td><%= u.select :country_code, options_for_select(State.country_with_prefix, :selected => u.object.default_country_code(current_user))%>
+            <%= u.text_field :mobile_number , :size=>12 ,:value =>  TranstechHelper.parse_mobile_number(u.object.try(:mobile_number))%></td>
+            <td></td>
+            <td></td>            
+          </tr>
+    </table>
+      <table class="invisible_table data table-with-border">
+      <tr>
+          <td><b>PAN#</b></td>
+          <td><%= facility.text_field :tin, :class => 'text' ,:tabindex=>10 %></td>
+          <td><b>GST#</b></td>
+          <td><%= facility.text_field :gst_no, :class => 'text' ,:tabindex=>10 %></td>
+      </tr>
+  </table>
+
+    <table class="invisible_table data table-with-border">
+          <tr>
+            <td><%= f.label :accounting_category %></td>
+            <td><%= f.text_field :accounting_category, :class => 'text' ,:tabindex => 80 %></td>
+            <td></td>
+            <td></td>
+          </tr>  
+        <%  end %>
+      <%  end %>
+    <% end %>
+</table>
+<br/>
+

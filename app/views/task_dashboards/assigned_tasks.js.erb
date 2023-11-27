@@ -1,0 +1,9 @@
+$("#task_notice").html("<%= flash[:notice] %>");
+if ("<%= flash[:notice] %>" != ""){
+	$("#task_notice").show();
+} else {
+	$("#task_notice").hide();
+}
+$("#message_tasks").html("<%=escape_javascript(render(:partial => 'assigned_tasks', :locals => {:received_messages => @tasks}))%>");
+$("#search_form_tasks").html("<%=escape_javascript(render(:partial => 'assigned_tasks_search_form'))%>");
+$('#assigned_tasks').tablesorter();

@@ -1,0 +1,40 @@
+## Commenting out consolidate/deconsolidate related code ##
+
+<!-- <h3>Consolidate Consignments</h3>
+<%#= form_for @parent_lr, :url => consolidate_lane_path(@lane), :html => {:class => 'twoCol'} do |f| -%>
+  <%= f.error_messages %>
+
+  <p class="clear"/>
+  <table class="invisible_table">
+    <tbody>
+      <tr>
+        <td><%#= f.label :number %></td>
+        <td><%#= f.text_field :number %></td>
+      </tr>
+      <tr>
+        <td><%#= f.label :ready_for_pickup_at, "Ready for pickup on" %></td>
+        <td><%#= f.text_field :ready_for_pickup_at, :value => formatted_date2(f.object.ready_for_pickup_at, true), :class => 'datetime' %></td>
+      </tr>
+<%# if false %>
+      <tr>
+	      <td><%#= f.label :provided_service_option_id, "Service Option" %></td>
+	      <td><%#= f.select :provided_service_option_id, @parent_lr.service_provider.provided_service_option_list(for_transportation=true), :id => 'lr_provided_service_option_id' %></td>
+      </tr>
+      <tr>
+	      <td><%#= f.label :truck_category_id, "Truck Category" %></td>
+	      <td><%#= f.select :truck_category_id, @parent_lr.service_provider.truck_category_list, :id => 'lr_truck_category_id' %></td>
+      </tr>
+<%# end %>
+      <tr>
+        <td>&nbsp;</td>
+        <td>
+          <%#= hidden_field 'lr_ids', 'ids', {:value => @lr_ids_str} %>
+          <span class="button"><button tabindex="90" class="text medium">Save</button></span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+<%#= render 'hidden_fields', :f => f %>
+
+<%# end -%>
+ -->

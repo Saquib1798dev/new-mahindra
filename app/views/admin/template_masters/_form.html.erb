@@ -1,0 +1,54 @@
+<%= f.error_messages %>
+
+<table class="invisible_table data">
+  <% if @template_master.new_record? %>
+    <tr>
+    <td id = "type_label"><strong>Template Type </strong></td>
+    <td><%= f.select :template_type, @template_types.sort.map { |a| [a.humanize, a] }, 
+            {:selected => @template_type_selected},
+            {:onchange => "change_template_sub_types()", 
+             :class => 'chosen', :style => 'width:150px;' } %></td>
+    </tr>
+    <tr id="template_sub_types">
+    <%= render 'template_sub_types' %>
+    </tr>
+  <% else %>
+    <tr>
+    <td id = "template_type_label"><strong>Template Type </strong></td>
+    <td> <%= @template_master.template_type.titleize %></td>
+    </tr>
+    <tr>
+    <td id = "template_sub_type_label"><strong>Template Sub Type </strong></td>
+    <td> <%= @template_master.template_name.titleize %></td>
+    </tr>
+  <% end %>
+  <tr>
+  <td id= "name_label" > <strong>Name</strong></td>
+  <td > <%= f.text_field  :name %> </td>
+  </tr>
+
+  <tr>
+  <td id= "desc_label" > <strong>Description</strong></td>
+  <td > <%= f.text_field  :description %> </td>
+  </tr>
+
+  <tr>
+  <td id= "file_name_label" > <strong>File Name</strong></td>
+  <td > <%= f.text_field  :file_name %> </td>
+  </tr>
+  
+
+  </table> 
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+<script type="text/javascript">
+  function change_template_sub_types() {
+    $.ajax({
+      data:"template_type="  + $('#template_master_template_type').val(),
+      dataType:"script", 
+      url: "<%= update_template_sub_types_admin_template_masters_url %>"
+    })
+  };
+
+</script>
+

@@ -1,0 +1,18 @@
+<h2> Un-Suspend Contract </h2>
+<p><strong>Contract Name:  <%= @contract.name %></strong> 
+<p><strong>Suspended on:  <%= @contract.suspended_at %></strong> 
+
+<%= remote_or_normal_form_for @contract, :use_remote_form => @use_remote_form, :url => activate_contract_path(@contract, :type => @contract_type), :html => {:class => 'small_border_form'} do |f| -%>
+  <table class="invisible_table">
+    <tr>
+      <td><b>Notes</b><td>
+      <td><%= text_area_tag 'event[notes]', '', :rows => 2, :cols => 30 %></td>
+    </tr>
+    <tr><td colspan="8"><span class="button"><button tabindex="90" class="text medium" float="right">Submit</button></span></td></tr>
+  </table>
+
+<% end %>
+
+<script type="text/javascript">
+  $(".date").datetimeselect();
+</script>

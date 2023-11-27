@@ -1,0 +1,82 @@
+require File.expand_path('../boot', __FILE__)
+
+require 'rails/all'
+require 'ostruct'
+require 'csv'
+require 'will_paginate/array'
+
+# If you have a Gemfile, require the gems listed there, including any gems
+# you've limited to :test, :development, or :production.
+if defined?(Bundler)
+  # If you precompile assets before deploying to production, use this line
+  Bundler.require *Rails.groups(:assets => %w(development test))
+  # If you want your assets lazily compiled in production, use this line
+  # Bundler.require(:default, :assets, Rails.env)
+end
+
+if Rack::Utils.respond_to?("key_space_limit=")
+  Rack::Utils.key_space_limit = 1048576 # 16 times the default size
+end
+
+module Migration
+  class Application < Rails::Application
+    # Settings in config/environments/* take precedence over those specified here.
+    # Application configuration should go into files in config/initializers
+    # -- all .rb files in that directory are automatically loaded.
+
+    # Custom directories with classes and modules you want to be autoloadable.
+    # config.autoload_paths += %W(#{config.root}/extras)
+    config.autoload_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh)
+
+    # Only load the plugins named here, in the order given (default is alphabetical).
+    # :all can be used as a placeholder for all plugins not explicitly named.
+    # config.plugins = [ :exception_notification, :ssl_requirement, :all ]
+
+    # Activate observers that should always be running.
+    # config.active_record.observers = :cacher, :garbage_collector, :forum_observer
+    config.active_record.observers = :event_observer
+
+    # Set Time.zone default to the specified zone and make Active Record auto-convert to this zone.
+    # Run "rake -D time" for a list of tasks for finding time zone names. Default is UTC.
+    # config.time_zone = 'Central Time (US & Canada)'
+    config.time_zone = 'Kolkata'
+
+    # The default locale is :en and all translations from config/locales/*.rb,yml are auto loaded.
+    # config.i18n.load_path += Dir[Rails.root.join('my', 'locales', '*.{rb,yml}').to_s]
+    # config.i18n.default_locale = :de
+
+    # JavaScript files you want as :defaults (application.js is always included).
+    # config.action_view.javascript_expansions[:defaults] = %w(jquery rails)
+
+    # Configure the default encoding used in templates for Ruby 1.9.
+    config.encoding = "utf-8"
+
+    # Configure sensitive parameters which will be filtered from the log file.
+    config.filter_parameters += [:password]
+
+    #action mailer
+    config.action_mailer.delivery_method = :smtp
+    mailer_file_path = Rails.root.join('config', 'mailer.yml')
+    config.action_mailer.smtp_settings = YAML.load(File.open(mailer_file_path)) if File.exists?(mailer_file_path)
+
+=begin
+    config.action_controller.session = {
+      :session_key => '_transtech_session',
+      :secret      => 'b585da46ba31a94937bf9cd9c4533905c82030f34085ea964ba3a79294f335c23035edc8d75a7df4735883b80fa5f2e7c343ee0d26313483a1ef8181f782163e'
+    }
+=end
+    config.assets.enabled = true
+    config.assets.version = '1.0'
+    config.i18n.enforce_available_locales = false
+    config.middleware.use Rack::ContentLength
+
+    config.nodbprepare = true
+
+    #cache config loader
+    cache_config_path = Rails.root.join('config', 'cache.yml')
+    cache_settings = YAML.load_file(cache_config_path) if File.exists?(cache_config_path)
+    cache_store = cache_settings[Rails.env] if cache_settings.present?
+    config.cache_store = cache_store if cache_store.present?
+  end
+end
+require 'shipx'

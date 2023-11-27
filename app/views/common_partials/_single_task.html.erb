@@ -1,0 +1,14 @@
+<tr class="<%= cycle('', 'odd') %> event">
+  <td><%= link_to task.id, show_task_detail_path(task, :from_entity => "true") %></td>
+  <td><%= task.task_type.name %></td>
+  <td><%= task.location.name if task.location.present? %></td>
+  <td><%= formatted_date2(task.created_at, true) %></td>
+  <td><%= task.status.humanize %></td>
+  <td><%= task&.execution_status&.humanize %></td>
+  <% if task.closed_at.present? %>
+  <td><%= formatted_date2(task.closed_at, true) %></td>
+  <% else %>
+  <td></td>
+  <% end %>
+  <td><%= link_to image_tag('reassign.png', :alt => 'Re-Request For Approval', :title => 'Re-Request For Approval', :class => 'tipsy_tag') , re_create_approval_task_path(:id => task.id) if has_privilege?(:can_recreate_task) && can_recreate_approval_task?(task) %></td>
+</tr>

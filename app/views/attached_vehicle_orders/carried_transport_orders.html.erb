@@ -1,0 +1,16 @@
+<h3>LR/VHC carried on Vehicle <%= @avo.try(:display_name) %></h3>
+
+<table class="data zebra">
+  <tr>
+    <th style="width:80px;">Lr#/VHC#</th>
+    <th>Vehicle#</th>
+    <th>Summary</th>
+  </tr>
+  <% @avo.filtered_transport_orders.each do |transport_order| %>
+    <tr>
+      <td><%= transport_order_reference_with_link(transport_order) %></td>
+      <td><%= vehicle_number_for_transport_order(transport_order) %></td>
+      <td><%= transport_order.summary_with_delivery %></td>
+    </tr>
+  <% end %>
+</table>

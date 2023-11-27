@@ -1,0 +1,7 @@
+#### We can restrict concurrent requests for any controller#action with
+#### following configuration.
+####      :manifests:
+####        - :lrs
+####      :another_controller:
+####        - :action1
+####        - :action2

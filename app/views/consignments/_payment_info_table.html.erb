@@ -1,0 +1,16 @@
+<table class="invisible_table data">
+  <% if show_advance_hire?(consignment, current_company) %>
+    <tr><td id="advance_hire_amount"><strong>Advance Hire Amount</strong> </td><td id="advance_hire_amount"><strong><%= currency_code(current_user) %> <%= two_digit_precision(consignment.advance_hire_amount.to_f) %>&nbsp;(<%= consignment.advance_hire_percentage %>%)</strong></td></tr>
+  <% end -%>
+  <% if show_receipts?(consignment, current_company) %>
+    <tr class="odd"><td id="total_advance_received_name"><strong>Total Receipt</strong> </td><td id="total_advance_received_value" style="float:right;"><strong><%= currency_code(current_user) %> <%= two_digit_precision(total_receipts(consignment, current_company)) %></strong></td></tr>
+    <tr><td id="total_balance_receivable_name"><strong>Balance Receivable</strong> </td><td id="total_balance_receivable_value" style="float:right;"><strong><%= currency_code(current_user) %> <%= two_digit_precision(balance_receivable(consignment, current_company),nil,true) %></strong></td></tr>
+  <% end %>
+
+  <% if show_payments?(consignment, current_company) %>
+    <% total_payment = challan_charge_is_aplicable(@document) ? "#{currency_code(current_user)} #{two_digit_precision(total_payments(consignment, current_company))}" : "Not Applicable" %>
+    <tr class="odd"><td id="total_advance_paid_name"><strong>Total Payment</strong> </td><td id="total_advance_paid_value" style="float:right;"><strong> <%= total_payment %></strong></td></tr>
+    <% _balance_payable = challan_charge_is_aplicable(@document) ? "#{currency_code(current_user)} #{two_digit_precision(balance_payable(consignment, current_company),nil,true)}" : "Not Applicable" %>
+    <tr><td id="total_balance_payable_name"><strong>Balance Payable</strong> </td><td id="total_balance_payable_value" style="float:right;"><strong><%= _balance_payable %></strong></td></tr>
+  <% end %>
+</table>

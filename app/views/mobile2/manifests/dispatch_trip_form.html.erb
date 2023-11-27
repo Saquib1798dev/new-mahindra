@@ -1,0 +1,274 @@
+<!-- Dispatch Trip -->
+<style>
+<% if @manifest.seal_number_required? %>
+.calendar_date_select
+{
+    position: absolute;
+    top: 218.891px !important;
+    left: 111.656px;
+    padding: 10px;
+    width:  64%;
+}
+<%else%>
+.calendar_date_select
+{
+    position: absolute;
+    top: 190.891px !important;
+    left: 111.656px;
+    padding: 10px;
+    width:  64%;
+}	
+<%end%>
+</style>
+
+    </script>  
+<% content_for :title do %>Dispatch<% end %>
+<% content_for :description do %>Dispatch Trip<% end %>     
+<%= form_for @challan, :url => dispatch_trip_mobile2_manifest_path(@manifest), :method => :put, :html => {:id => 'update_dispatch_trip_form', :multipart => true} do |f| %>
+
+<div class="alert alert-warning  error" role="alert" style="display: none;" id="assign_vehicle1">
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <strong> Warning!</strong> Invalid Date
+</div>
+<div class="alert alert-warning futute_date_validation" role="alert" style="display: none;" id="assign_vehicle1">
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <strong> Warning!</strong> Date should not be future date
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Trip#</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:number) %></strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Vehicle#</p>
+	</div>
+	<div class="col-8">
+		<% if @manifest.try(:vehicle_number).present? %>
+		<strong>
+			<%= @manifest.try(:vehicle_number) %><%= ' / ' + @manifest.try(:truck_category).try(:name) %>
+		</strong>
+		<% end %>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Lane</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:lane).try(:name) %></strong>
+	</div>	
+</div>
+<% vehicle_placed_date = @manifest.challan.events.where(event_type: Event::VEHICLE_PLACED).try(:last).try(:occurred_at) %>
+<% if vehicle_placed_date.present? %>
+<div class="row">
+  <div class="col-4">
+    <p>Vehicle Placed At</p>
+  </div>
+  <div class="col-8">
+    <strong><%= formatted_date2(vehicle_placed_date, true) %></strong>
+  </div>
+</div>
+<% end %>
+<% if @manifest.seal_number_required? %>
+<div class="row">
+	<div class="col-4">
+		<p>Seal#</p>
+	</div>
+	<div class="col-4">
+		<%= f.text_field :seal_number, class: 'form-control textbox_alias',value: params["seal_number"] %>
+	</div>
+  <div class="col-2">
+    <% url =  "zxing://scan/?ret=#{ShipxConfig::CURRENT_HOST_NAME}/mobile2/manifests/#{params[:id]}/get_seal_number_by_scan?seal_number=%7BCODE%7D%26seal_number2=#{params[:seal_number2]}" %>
+    <%= link_to image_tag("mobile2/barscode-with-a-magnifier-business-symbol.png", :width => 40, :alt => '', :title => ''), url, :class => 'dock-item' %>
+  </div>
+</div>
+<% if @manifest.seal_number_count > 1 %>
+	<div class="row">
+		<div class="col-4">
+			<p>Seal2#</p>
+		</div>
+		<div class="col-4">
+			<%= f.text_field :seal_number2, class: 'form-control textbox_alias',value: params["seal_number2"] %>
+		</div>
+    <div class="col-2">
+    <% url =  "zxing://scan/?ret=#{ShipxConfig::CURRENT_HOST_NAME}/mobile2/manifests/#{params[:id]}/get_seal_number2_by_scan?seal_number2=%7BCODE%7D%26seal_number=#{params[:seal_number]}" %>
+    <%= link_to image_tag("mobile2/barscode-with-a-magnifier-business-symbol.png", :width => 40, :alt => '', :title => ''), url, :class => 'dock-item' %>
+  </div>
+	</div>
+<% end %>
+<% end %>
+<div class="row" style="margin-top: 1%;">
+	<div class="col-4">
+		<p>Dispatch Time</p>
+	</div>
+	<div class="col-8">
+		<%= f.text_field :dispatch_date, :value => formatted_date2(Time.current, true), class: 'datetime form-control textbox_alias', size: 22, id: 'datetimepicker' %>
+	</div>	
+</div>
+
+<div class="row">
+  <div class="col-12">
+  <table class="table table-hover table-bordered table-striped" style="width: 100%;">
+    <% if !@list_details.nil? %>
+    <% @list_details.each do |list_detail| %>
+    <tr class="checklist_entries">
+      <td class="acceptable_values" style="display:none">
+        <%= hidden_field "acceptable_values", list_detail.id, :value => list_detail.acceptable_values %>
+      </td >
+      <td class="questions"><%= list_detail.question %></td>
+      <td class="option_types" id='<%= "data_entry_#{list_detail.id}" %>'>
+      <% case list_detail.response_type %>
+        <% when "Radio" %>
+          <% list_detail.type_option.split(",").each do |value| %>
+            <%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+          <% end %>
+        <% when "Ok" %>
+          <%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+        <% when "Number" %>
+          <%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+        <% when "Attachment" %>
+         <div class="col-6" id="images_for_dock_in">
+           <label for='<%= "file_data_entry_#{list_detail.id}"%>'>
+             <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+           </label>
+           <%= file_field "data_entry", list_detail.id, :capture=>"camera", style: "display: none;", :id => "file_data_entry_#{list_detail.id}", class: "cl_attachment"%>
+           &nbsp; &nbsp;
+           <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon check-mark" style="display: none;" id='<%= "check_data_entry_#{list_detail.id}" %>' >
+        <% else %>
+          <%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+      <% end %>
+      </td>
+    </tr>
+    <% end %>
+    <% end %>
+  </table>   
+  </div>
+</div>  
+  <%= hidden_field_tag :check_list_header_id, @check_lists.try(:id) %>
+  <%= hidden_field_tag :response_type_id, nil %>
+  <%= hidden_field_tag :response_type, 'Event' %>
+
+<div class="row">
+	<div class="col-12">
+		<%= f.submit 'Submit',class: 'btn  button-color delivery_button', id: 'assign_vehicle_submit' %>
+	</div>					
+</div>
+<% end %>
+<script>
+	$(".datetime").datetimeselect({time: true});
+</script>
+<script>	
+
+var resize_file = function(event){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alertify.error('The File APIs are not fully supported in this browser.');
+    // Shall we really return false here? Or just continue without resizing file?
+    return false;
+  }
+  attachment_elem = event.target;
+  existing_files=attachment_elem.files;
+  if (existing_files.length < 1) {
+    return;
+  };
+  file = existing_files[0]; //assuming only one file per input.
+  if( !( /image/i ).test( file.type ) ){
+    parent_node = attachment_elem.parentNode;
+    check_elem = parent_node.getElementsByClassName("check-mark");
+    check_elem.style.display = "block";
+    return;  // don't want to touch files that are not images
+  };
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+  reader.onload = function (event) {
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+    // helper Image object
+    var img = new Image();
+    img.src = blobURL;
+    img.onload = function() {
+      // have to wait till it's loaded
+      var canvas = document.createElement('canvas');
+      var width = img.width;
+      var height = img.height;
+      var max_width = 1000;
+      var max_height = 1000;
+      // calculate the width and height, constraining the proportions
+      if (width > height) {
+        if (width > max_width) {
+          //height *= max_width / width;
+          height = Math.round(height *= max_width / width);
+          width = max_width;
+        }
+      }
+      else {
+        if (height > max_height) {
+          //width *= max_height / height;
+          width = Math.round(width *= max_height / height);
+          height = max_height;
+        }
+      }
+      // resize the canvas and draw the image data into it
+      canvas.width = width;
+      canvas.height = height;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(function(blob) {
+        resized = new File([blob], file.name, file);
+        parent_node = attachment_elem.parentNode;
+        attachment_elem.change = null;
+        attachment_elem.files = new FileListItem([resized]);
+        attachment_elem.change = resize_file;
+        check_elem = parent_node.getElementsByClassName("check-mark")[0];
+        check_elem.style.display = "inline";
+      }, file.type, 0.7);
+    }
+  }
+}
+
+function FileListItem(a) {
+  a = [].slice.call(Array.isArray(a) ? a : arguments)
+  for (var c, b = c = a.length, d = !0; b-- && d;) d = a[b] instanceof File
+  if (!d) throw new TypeError("expected argument to FileList is File or array of File objects")
+  for (b = (new ClipboardEvent("")).clipboardData || new DataTransfer; c--;) b.items.add(a[c])
+  return b.files
+}
+
+$('.cl_attachment').on('change', resize_file);
+
+
+$('#assign_vehicle_submit').click(function(event){
+  var now = new Date();
+  var currenttime = now.getDate()+'-'+(now.getMonth()+1)+'-'+now.getFullYear(); 
+  currenttime += ' '+now.getHours()+':'+now.getMinutes();
+  var actual_selected_time=$('#datetimepicker').val();
+  var pos1 = actual_selected_time.indexOf("-");
+  var pos2 = actual_selected_time.lastIndexOf("-");
+  var pos = actual_selected_time.lastIndexOf(":");
+  var len =actual_selected_time.length;
+
+  if(new Date(actual_selected_time) > new Date()){
+   	
+    $('.futute_date_validation').css('display','block');
+	 setTimeout(
+	    function() {
+		$('.futute_date_validation').css('display','none');
+	    }, 1000);
+	   	return false;
+	}
+
+  let unacceptable_values = find_unacceptable_values($('tr.checklist_entries'));
+  if (unacceptable_values.length > 0) {
+    let error_mesaages = "Response unacceptable for the following:\n";
+    error_mesaages += unacceptable_values.filter(q => q && q.question).map(q => q.question).join("\n");
+    alert(error_mesaages);
+    return false;
+  }
+
+});
+</script>
+<!-- Dispatch Trip -->

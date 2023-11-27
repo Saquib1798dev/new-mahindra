@@ -1,0 +1,14 @@
+# == Schema Information
+# Schema version: 20091118122352
+#
+# Table name: hubs
+#
+#  id         :integer(4)      not null, primary key
+#  name       :string(255)
+#  created_at :datetime
+#  updated_at :datetime
+#
+
+bangalore_hub:
+  id: 1
+  name: Bangalore

@@ -1,0 +1,25 @@
+Hello,
+
+<%= @eventable.booked_with_service_provider.try(:name) %> has been selected and assigned for the request# <%=@eventable.reference_number%>. Service Provider will co-ordinate for consignment pick up.
+
+Additional details of this request are as below.
+
+Origin                : <%= @eventable.origin_full_name %>
+Destination           : <%= @eventable.destination_full_name %>
+Ready for pickup date : <%= @eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= @eventable.chargable_weight %> <%= @eventable.weight_measure %>
+Total pieces          : <%= @eventable.number_of_packages %>
+<% if @eventable.is_ftl? -%>
+Type of Vehicle       : <%= @eventable.truck_details %>
+<% end -%>
+
+For more details on the request, please click on the link below:
+<% if @eventable.is_a?(ProposalRequest) -%>
+  <%#= proposal_request_url(@eventable, :host => @eventable.default_host) -%>
+  <%= root_url(:host => @eventable.default_host) %>
+<% else -%>
+  <%#= quote_response_url(@eventable, @eventable.booked_service_provider_response, :host => @eventable.default_host) -%>
+  <%= root_url(:host => @eventable.default_host) %>
+<% end -%>
+--
+Powered by www.shipx.in

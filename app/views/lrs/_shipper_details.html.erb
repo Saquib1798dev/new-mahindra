@@ -1,0 +1,47 @@
+<%if !@lr.requires_consignor_address_entry -%>
+  <div id="floating_text">
+    <div class="box">
+      <p>
+        <strong>Consignor Company</strong><br />
+        <%= @quote.consignor_company_name %><br />
+        <%= print_if_not_blank(@quote.origin_facility.try(:address_line1)) %>
+        <%= print_if_not_blank(@quote.origin_facility.try(:address_line2)) %>
+        <%= print_if_not_blank(@quote.origin_facility.try(:address_line3)) %>
+        <%= print_if_not_blank(@quote.origin_facility.try(:city)) %>
+        State: <%= my_h @quote.origin_facility.try(:state) %> <br />
+        Pin: <%= my_h @quote.origin_facility.try(:pin) %> <br />
+        Phone: <%= my_h @quote.origin_facility.try(:phone_number) %> <br />
+      </p>
+      <p>
+        <strong>Contact Name</strong> <br />
+        <%= @quote.consignor_user.try(:name) %> <br />
+        <%= print_if_not_blank(@quote.consignor_user.try(:mobile_number)) %>
+        <%= print_if_not_blank(@quote.consignor_user.try(:email)) %>
+      </p>
+    </div>
+  </div>
+<% end -%>
+
+<%if !@lr.requires_consignee_address_entry %>
+  <div id="floating_text">
+    <div class="box">
+      <p>
+        <strong>Consignee Company</strong> <br />
+        <%= @quote.consignee_company_name %> <br />
+        <%= print_if_not_blank(@quote.destination_facility.try(:address_line1)) %>
+        <%= print_if_not_blank(@quote.destination_facility.try(:address_line2)) %>
+        <%= print_if_not_blank(@quote.destination_facility.try(:address_line3)) %>
+        <%= print_if_not_blank(@quote.destination_facility.try(:city)) %>
+        State: <%= my_h @quote.destination_facility.try(:state) %> <br />
+        Pin: <%= my_h @quote.destination_facility.try(:pin) %> <br />
+        Phone: <%= my_h @quote.destination_facility.try(:phone_number) %> <br />
+      </p>
+      <p>
+        <strong>Contact Name</strong> <br />
+        <%= @quote.consignee_user.try(:name) %> <br />
+        <%= print_if_not_blank(@quote.consignee_user.try(:mobile_number)) %>
+        <%= print_if_not_blank(@quote.consignee_user.try(:email)) %>
+      </p>
+    </div>
+  </div>
+<% end -%>

@@ -1,0 +1,138 @@
+<%= f.error_messages %>
+<%= f.hidden_field :company_id, value: current_company.id %>
+<%= f.hidden_field :facility_id, value: @facility.id %>
+</br>
+<table class="data invisible_table" >
+  <tr>
+    <td>
+      <%= f.label :trigger_activity %>
+    </td>
+    <td>
+      <%= f.select :activity, @list_of_activities, {}, {:class => "chosen"} %>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <%= f.label :cut_off_time %>
+    </td>
+    <td>
+      <%= f.text_field :cut_off_time, size:4 %>
+    </td>
+  </tr>
+  </tr>
+  <tr>
+    <td><%= f.label :next_activity1 %> </td>
+    <% if @activity_sla.next_activity1.present? %>
+        <td><%= f.select :next_activity1, options_for_select(@next_activities, selected:  @activity_sla.next_activity1), {}, { :class => 'chosen'} %></td>
+    <% else %>
+      <td><%= f.select :next_activity1, []  %> </td>
+    <% end %>
+    
+
+    <td><%= f.label :'+days' %></td>
+    <td><%= f.text_field :next_activity1_target_days, size: 2 %></td>
+
+    <td><%= f.label :time %></td>
+    <td><%= f.text_field :next_activity1_target_time, size: 4 %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :next_activity2 %> </td>
+    <% if @activity_sla.next_activity2.present? %>
+      <td><%= f.select :next_activity2, options_for_select(@next_activities, selected:  @activity_sla.next_activity2), {}, { :class => 'chosen'} %></td>
+    <% else %>
+      <td><%= f.select :next_activity2,[]  %> </td>
+    <% end %>
+   
+ 
+    <td><%= f.label :'+days' %></td>
+    <td><%= f.text_field :next_activity2_target_days, size: 2 %></td>
+  
+    <td><%= f.label :time %></td>
+    <td><%= f.text_field :next_activity2_target_time, size: 4 %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :next_activity3 %> </td>
+    <% if @activity_sla.next_activity3.present? %>
+      <td><%= f.select :next_activity3, options_for_select(@next_activities, selected:  @activity_sla.next_activity3), {}, { :class => 'chosen'}  %></td>
+    <% else %>
+      <td><%= f.select :next_activity3, [] %> </td>
+    <% end %>
+    
+  
+    <td><%= f.label :'+days' %></td>
+    <td><%= f.text_field :next_activity3_target_days, size: 2 %></td>
+  
+    <td><%= f.label :time %></td>
+    <td><%= f.text_field :next_activity3_target_time, size: 4 %></td>
+  </tr>
+</table>
+<div class="clear"></div>
+<em style="font-size: 10px; font-style: italic;">* All times in 24 hours HH:MM format</em> <br/>
+<em style="font-size: 10px; font-style: italic;">*0 for the same day, 1 for next day etc..</em>
+<br />
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<script type="text/javascript">
+  $('body').on('focus',".datetime", function(){
+    $(this).datetimeselect({time: true});
+  });
+
+  $(document).ready(function(){
+    if ($('#activity_sla_activity').val()){
+      $.ajax({
+        type: 'GET',
+        url: '<%= next_activities_list_activity_slas_path %>',
+        data: {facility_id: '<%= @facility.id%>',company_id: '<%= current_company.id %>', activity: $('#activity_sla_activity').val()},
+        dataType: 'json',
+        success: function(data){
+          $.each(data, function(index, item){
+
+
+            if (!$('#activity_sla_next_activity1').val()){
+              $('#activity_sla_next_activity1').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+            }
+            if (!$('#activity_sla_next_activity2').val()){
+              $('#activity_sla_next_activity2').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+            }
+            if (!$('#activity_sla_next_activity3').val()){
+              $('#activity_sla_next_activity3').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+            }
+            //At first iteration ID values set to null and it'll remove null values
+            if ($('#activity_sla_next_activity1').val() == "null"){
+              $('#activity_sla_next_activity1').val('');
+            }
+            if ($('#activity_sla_next_activity2').val() == "null"){
+              $('#activity_sla_next_activity2').val('');
+            }
+            if ($('#activity_sla_next_activity3').val() == "null"){
+              $('#activity_sla_next_activity3').val('');
+            }
+          });
+        }
+      });
+    }
+  });
+
+  $('#activity_sla_activity').change(function(){
+    $.ajax({
+      type: 'GET',
+      url: '<%= next_activities_list_activity_slas_path %>',
+      data: {facility_id: '<%= @facility.id%>',company_id: '<%= current_company.id %>', activity: $(this).val()},
+      dataType: 'json',
+      success: function(data){
+        $('#activity_sla_next_activity1').empty();
+        $('#activity_sla_next_activity2').empty();
+        $('#activity_sla_next_activity3').empty();
+        $.each(data, function(index, item){
+          $('#activity_sla_next_activity1').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+          $('#activity_sla_next_activity2').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+          $('#activity_sla_next_activity3').append("<option value='"+ item[1] + "'>"+ item[0] +"</option>");
+        });
+        $('#activity_sla_next_activity1').val('');
+        $('#activity_sla_next_activity2').val('');
+        $('#activity_sla_next_activity3').val('');
+      }
+    });
+  })
+</script>

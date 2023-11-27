@@ -1,0 +1,109 @@
+<div class ="header">
+  <table class="invisible_table"><tbody>
+    <tr><td><strong>Current Status: </strong></td><td class="h2_size"><strong><%= @consignment.tracking_status %>
+      <span style="display: inline-block; vertical-align: middle; position: relative; right: 0px;"><%= link_to(image_tag('number.png', alt: 'Track', size: '16x16'), @consignment.tracking_url, target: "_blank") if @consignment.tracking_url.present? && (@consignment.delivered? || @consignment.dispatched?)%><strong></td></tr>
+      <% if record_present_in_consignment_invoice_table?(@consignment) %>
+        <tr><td><strong>Product Invoice: </strong></td><td><%= @consignment.display_invoice_number %></td></tr>
+      <% else %>
+        <tr><td><strong>Product Invoice: </strong></td><td><%= @consignment.invoice_number %></td></tr>
+      <% end %>
+    <tr><td><strong>Summary: </strong></td> <td><%= consignment_summary(@consignment) %></td></tr>
+    <tr><td><strong>Service Provider: </strong></td> <td><%= service_provider_name_for_track(@consignment) %></td></tr>
+    <% if @consignment.ref1.present? %>
+      <tr class="gray">
+        <td><strong>Ref 1: </strong></td>
+        <td><%= @consignment.ref1 %></td>
+      </tr>
+    <% end %>
+    <tr><td><strong>Service Option: </strong></td> <td><%= @consignment.provided_service_option.try(:name) %></td></tr>
+    <tr>
+      <% if @consignment.publish_original_eta.blank? %>
+        <td id="provisional_eta"><strong>Provisional ETA:</strong></td>
+      <% else %>
+        <td><strong>ETA: </strong></td>
+      <% end %>
+      <td>
+        <%= @consignment.display_original_eta %>
+      </td>
+    </tr>
+    <% if !@consignment.delivered? && @consignment.show_revised_eta? %>
+      <tr>
+        <td><strong>Revised ETA: </strong></td>
+        <td><%= @consignment.display_current_eta %></td>
+      </tr>
+    <% end %>
+  </tbody></table>
+</div>
+<div class="clear"></div>
+
+<div class="primary">
+  <h3>Consignor</h3>
+  <hr />
+    <div id="consignor_details">
+      <table class="invisible_table">
+        <%= render_table_value("#{@consignment.consignor_company_name}", "Consignor") %>
+        <%= render_table_value(@consignment.consignor_name, "Contact") %>
+        <%= render_table_value(@consignment.consignor_address_line1, ["Address", safe_empty_string].safe_join_for_html(' ')) %>
+        <%= render_table_value(@consignment.consignor_address_line2) %>
+        <%= render_table_value(@consignment.consignor_address_line3) %>
+        <%= render_table_value(@consignment.consignor_pin) %>
+        <%= render_table_value(@consignment.consignor_city) %>
+        <%= render_table_value(@consignment.consignor_state) %>
+      </tbody>
+    </table>
+  </div> 
+</div>
+
+<div class="secondary">
+  <h3>Consignee</h3>
+  <hr />
+    <div id="consignee_details">
+      <table class="invisible_table">
+        <tbody>
+        <%= render_table_value("#{@consignment.consignee_company_name}", "Consignee") %>
+        <%= render_table_value(@consignment.consignee_name, "Contact") %>
+        <%= render_table_value(@consignment.consignee_phone, "Phone") %>
+        <%= render_table_value(@consignment.consignee_address_line1, ["Address", safe_empty_string].safe_join_for_html(' ')) %>
+        <%= render_table_value(@consignment.consignee_address_line2) %>
+        <%= render_table_value(@consignment.consignee_address_line3) %>
+        <%= render_table_value(@consignment.consignee_pin) %>
+        <%= render_table_value(@consignment.consignee_city) %>
+        <%= render_table_value(@consignment.consignee_state) %>
+      </tbody>
+    </table>
+  </div> 
+</div>
+
+<div class="clear"></div>
+<div class="primary">
+  <h4>Consignment Contents</h4>
+  <hr />
+  <p class="bigger_font"> Weight: <%= @consignment.weight %> <%= @consignment.weight_measure %> </p>
+  <% if @consignment.volumetric_weight.present? %>
+    <p class="bigger_font"> Volumetric Weight: <%= @consignment.volumetric_weight %> Kgs </p>
+  <% end -%>
+  <p class="bigger_font"> Total units: <%="#{@consignment.number_of_pieces}"%></p>
+  <table class="invisible_table"><tbody>
+    <% @consignment.display_lr_contents.each do |lr_content| -%>
+      <tr> 
+        <td><%= consignment_content_summary(lr_content) %></td>
+        <td><%= "#{lr_content.length} x #{lr_content.width} x #{lr_content.height} #{lr_content.uom}" %></td>
+        <% if @consignment.delivered_without_damage_and_shortage? -%>
+          <td title="damaged" class="mimic_link tipsy_tag"><%= lr_content.units_damaged %></td>
+          <td title="short" class="mimic_link tipsy_tag"><%= lr_content.units_short %></td>
+        <% end -%>
+      </tr>
+    <% end -%>
+  </tbody></table>
+</div>
+
+<% if @consignment.delivered? %>
+  <%= render '/consignments/delivery_information' %>
+<% end %>
+<div class="clear"></div>
+<br/>
+<% unless @consignment.is_draft? %>
+  <%= render 'common_partials/track_events', {:events => @consignment.all_events(nil, true), show_temp: @consignment.temperature_controlled? } %>
+<% end %>
+<%= render 'common_partials/attachments', {:attachments => @consignment.all_pod_attachments } %>
+<div class="clear"></div>

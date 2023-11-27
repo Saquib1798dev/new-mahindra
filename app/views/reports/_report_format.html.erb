@@ -1,0 +1,52 @@
+<tr>
+  <td style='padding-top:20px;'>Report Format</td>
+  <td style='padding-top:20px;'>
+    <%= radio_button(form_name, 'report_format', HTML_FORMAT, :checked => (curr_form.try(:report_format) == HTML_FORMAT), :id => 'html_format') %>
+    HTML
+    <%= radio_button(form_name, 'report_format', XLS_FORMAT, :checked => (curr_form.try(:report_format) == XLS_FORMAT), :id => 'xls_format') %>
+    XLS
+    <%= radio_button(form_name, 'report_format', CSV_FORMAT, :checked => (curr_form.try(:report_format) == CSV_FORMAT), :id => 'csv_format') %>
+    CSV
+  </td>
+</tr>
+<% unless defined?(hide_report_delivery_row) && hide_report_delivery_row %> 
+<tr>
+  <td style='padding-top:20px;'>Report Delivery</td>
+  <td style='padding-top:20px;'>
+    <%= radio_button(form_name, 'report_delivery', HTML_FORMAT, :checked => true, :id => 'run_now') %>
+    Run Now
+    <% unless defined?(hide_report_delivery_email_row) && hide_report_delivery_email_row %>
+    <%= radio_button(form_name, 'report_delivery', SEND_REPORT, :checked => (curr_form.try(:report_format) == SEND_REPORT), :id => 'send_report') %>
+    Send Mail
+    <% end %>
+    <%= radio_button(form_name, 'report_delivery', SAVE_REPORT, :checked => (curr_form.try(:report_format) == SAVE_REPORT), :id => 'save_report') %>
+    Save Report
+  </td>
+</tr>
+<% end %>
+<tr class="emails_row" style="display: none">
+  <td style='padding-top:20px;'>Send blank report ?</td>
+  <td style='padding-top:20px;'>
+    <%= radio_button(form_name, 'send_blank_report', 'true', :checked => (curr_form.try(:send_blank_report).blank? ||curr_form.try(:send_blank_report) == 'true')) %> Yes
+    <%= radio_button(form_name, 'send_blank_report', 'false', :checked => (curr_form.try(:report_format) == 'false')) %> No
+  </td>
+</tr>
+<tr class="emails_row" style="display: none">
+  <td style='padding-top:20px;'>Email</td>
+  <td style='padding-top:20px;'>
+    <%= text_field '', 'emails', :value => current_user.email, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS , :id => "multiemailcheck" %>  <br />
+          <p>commas separate each email</p>
+  </td>
+</tr> 
+
+<% content_for(:jq) do %>
+
+  $("#send_report").click(function(){
+    $(".emails_row").show();
+  });
+  $("#run_now").click(function(){
+    $(".emails_row").hide();
+  });
+
+
+<% end %>

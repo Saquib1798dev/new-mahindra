@@ -1,0 +1,5 @@
+<% if @facilities_list_with_full_name.present? && @facilities_list_with_full_name.count == 1  %>
+	$('#quote_creator_shipper_facility_id').html('<%= escape_javascript(options_for_select(@facilities_list_with_full_name)) %>').attr("selected",true).trigger("chosen:updated");
+<% else %>
+	$('#quote_creator_shipper_facility_id').html('<%= escape_javascript(options_for_select(@facilities_list_with_full_name.unshift(["Select", nil]))) %>').attr("data-placeholder", "Select Facility List").trigger("chosen:updated");
+<% end %>

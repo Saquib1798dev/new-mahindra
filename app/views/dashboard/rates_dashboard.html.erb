@@ -1,0 +1,217 @@
+<% content_for(:jq) do -%>
+  var mypolylines = Array();
+<% end -%>
+	  <div class="clearfix">
+      <h1 class="fltLeft">Manage Truck Rates</h1>
+      <form id="search" action="post"><fieldset><input type="text" class="fltRight" /></fieldset></form>
+    </div>
+
+    <br />
+
+    <div id="gmap_div">
+      <%= GMap.header  :key => GoogleDirection.get_google_api_key(current_company.id, client_side=true) %>
+      <%= @map.to_html %>
+      <%= @map.div(:width => 400, :height => 400) %>
+    </div>
+
+    <div id="branch_div" class="tblRight">
+     <form id="rates_form">
+     <h3>Branches </h3>
+      <table id="branch_table" cellspacing="0">
+        <tr> <th>Name</th> <th>Address</th> <th>Phone</th> <th>Contact</th> <th>Parent Branch</th> </tr>
+        <tr> <td>Bangalore</td> <td>Kalasipalyam, Bangalore</td> <td>080 28427458</td> <td>Amar Kalale <br /> 991234 56789</td> <td>--</td> </tr>
+        <tr> <td>Mysore</td> <td>Shanthepet, Mysore</td> <td>0821 2889899</td> <td>Mahesh <br /> 981234 56789</td> <td>Bangalore</td> </tr>
+        <tr> <td>Mumbai</td> <td>Bandra, Mumbai</td> <td>022 28898912</td> <td>Sundar <br /> 971234 56789</td> <td>--</td> </tr>
+      </table>
+    </form>
+    </div>
+
+    <div id="blr_rates_table_div" class="tblRight" style="display: none;" >
+
+     <form id="rates_form">
+       <h3>Bangalore Branch &nbsp; &nbsp; April 1st to June 30th 2009 <i><a href="#">Prev</a> <a href="#">Next</a></i></h3>
+      <table  cellspacing="0">
+        <tr>
+          <th class="first">Lane<a href="#"><%= image_tag('i/Toggle.png' , :alt => "Change Sort Order", :title => "Change Sort Order") %></a> </th>
+          <th>9 Ton Normal</th>
+          <th>16 Ton Normal</th>
+          <th>27 Ton Normal</th>
+        </tr>
+        <tr>
+          <td>BLR &raquo; BOM</td>
+          <td>
+            Rs. 0.00<%#= in_place_editor_field :quote, :pickup_pin_code_id, {}, :url => url_for(:controller => "quotes", :action => "set_quote_pickup_pin_code_id", :id => Quote.first.id) %>
+            <br/>
+            Min: 50 KMS
+          </td>
+          <td>
+            Rs. 10
+            <br/>
+            Min: 100 KMS
+          </td>
+          <td>
+            Rs. 18
+            <br/>
+            Min: 150 KMS
+          </td>
+        </tr>
+        <tr>
+          <td>BLR &raquo; IND </td>
+          <td>
+            Rs. 7
+            <br/>
+            Min: 50 KMS
+          </td>
+          <td>
+            Rs. 10
+            <br/>
+            Min: 80 KMS
+          </td>
+          <td>
+            Rs. 20
+            <br/>
+            Min: 150 KMS
+          </td>
+        </tr>
+        <tr>
+          <td>BLR &raquo; CHN </td>
+          <td>
+            Rs. 5
+            <br/>
+            Min: 50 KMS
+          </td>
+          <td>
+            Rs. 7
+            <br/>
+            Min: 100 KMS
+          </td>
+          <td>
+            Rs. 15
+            <br/>
+            Min: 100 KMS
+          </td>
+        </tr>
+       <tr>
+         <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+         <td>
+           <a href="#">Add more</a>
+         </td>
+       </tr>
+      </table>
+      </form>
+    </div>
+
+    <div id="retention_link" style="display: none;">
+      <p> &nbsp; Retention Charges <span id="plus1"><a href="#" id="btn_show1"><img src="/images/plus.png" alt="" width="14" height="14" /></a></span> <span id="minus1" style="display:none;"><a href="#" id="btn_hide1"><img src="/images/minus.png" alt="" width="14" height="14" /></a></span>
+          &nbsp; &nbsp; Exceptions <span id="plus2"><a href="#" id="btn_show2"><img src="/images/plus.png" alt="" width="14" height="14" /></a></span> <span id="minus2" style="display:none;"><a href="#" id="btn_hide2"><img src="/images/minus.png" alt="" width="14" height="14" /></a></span> </p>
+    </div>
+    <div id="blr_retention_table_div" class="tblRight" style="display: none;">
+      <form id="rates_form">
+        <table cellspacing="0">
+          <tr>
+            <th class="first">Lane<a href="#"><%= image_tag('i/Toggle.png' , :alt => "Change Sort Order", :title => "Change Sort Order") %></a> </th>
+            <th>&nbsp;</th>
+            <th>9 Ton Normal</th>
+            <th>16 Ton Normal</th>
+            <th>27 Ton Normal</th>
+          </tr>
+          <tr>
+            <td>BLR &raquo; BOM</td>
+            <td>
+              <dt>Free</dt>
+              <dt>After</dt>
+            </td>
+            <td>
+              <dd>12 hours</dd>
+              <dd>500 Rs/day</dd>
+            </td>  
+            <td>
+              <dd>18 hours</dd>
+              <dd>750 Rs/day</dd>
+            </td>  
+            <td>
+              <dd>18 hours</dd>
+              <dd>900 Rs/day</dd>
+            </td>  
+          </tr>
+          <tr>
+            <td>BLR &raquo; IND</td>
+            <td>
+              <dt>Free</dt>
+              <dt>After</dt>
+            </td>
+            <td>
+              <dd>12 hours</dd>
+              <dd>600 Rs/day</dd>
+            </td>  
+            <td>
+              <dd>24 hours</dd>
+              <dd>800 Rs/day</dd>
+            </td>  
+            <td>
+              <dd>24 hours</dd>
+              <dd>900 Rs/day</dd>
+            </td>  
+          </tr>
+          <tr>
+            <td>BLR &raquo; CHN</td>
+            <td>
+              <dt>Free</dt>
+              <dt>After</dt>
+            </td>
+            <td>
+              <dd>12 hours</dd>
+              <dd>500 Rs/day</dd>
+            </td>
+            <td>
+              <dd>24 hours</dd>
+              <dd>750 Rs/day</dd>
+            </td>
+            <td>
+              <dd>24 hours</dd>
+              <dd>900 Rs/day</dd>
+            </td>
+          </tr>
+         </table>
+      </form>
+    </div>
+
+    <div id="blr_exception_table_div" class="tblRight" style="display: none;">
+      <form id="rates_form">
+        <table>
+          <tr><th>&nbsp;</th></tr>
+          <tr><td>Loading and unloading charges extra</td></tr>
+          <tr><td>Service tax extra charged at 3.04 % of freight</td></tr>
+          <tr><td>Quotes are based on the estimated distance, weight and other information as specified in quote request..Rates are based on the actual distance, actual weight and volume and other considerations.</td></tr>
+          <tr><td>Octroi and toll charges extra (based on actuals)</td></tr>
+          <tr><td>FOHV would be extra</td></tr>
+          <tr><td>Rates quoted are for prepaid shipments only. If payment term is “to pay”, add additional 0.5% on the freight charge. No credit days.</td></tr>
+          <tr><td>&nbsp; &nbsp; &nbsp; &nbsp; <a href=#">Add more</a></td></tr>
+        </table>
+      </form>
+    </div>
+
+<% content_for(:jq) do -%>
+  $(document).ready(function(){
+    $('#btn_show1').click(function(){
+      $('#blr_retention_table_div').show();
+      $('#minus1').show();
+      $('#plus1').hide();
+    });
+    $('#btn_hide1').click(function(){
+      $('#blr_retention_table_div').hide();
+      $('#plus1').show();
+      $('#minus1').hide();
+    });
+    $('#btn_show2').click(function(){
+      $('#blr_exception_table_div').show();
+      $('#minus2').show();
+      $('#plus2').hide();
+    });
+    $('#btn_hide2').click(function(){
+      $('#blr_exception_table_div').hide();
+      $('#plus2').show();
+      $('#minus2').hide();
+    });
+  });
+<% end -%>

@@ -1,0 +1,84 @@
+<%= tabnav :corporate %>
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<h3><%= @region.name %><%= "( #{@region.state} )" if @region.state.present? %> </h3>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(action: 'detail_search', method: :get, id: params[:id]), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+<%= show_search_note_if_required(@partners, DEFAULT_SEARCH_PAGE_SIZE) if @search_result%>
+<div class="clear"></div>
+<br>
+<%= form_for @region_detail, :url => add_region_details_service_provider_region_path(@service_provider), :html => {:class => "laneForm"} do |f| -%>
+<%= f.error_messages %>
+  <table class="invisible_table data">
+  <tr>
+  <%= f.hidden_field :region_id %>
+  <%= f.hidden_field :region_state, :value => @region.state %>
+  <% if @region.region_type == Region::STATE %>
+    <td><strong>State</strong></td>
+      <td>    
+       <%= f.autocomplete_field :state,  
+                                  '/auto_completes/state',
+                                  title: "State",
+                                  id: "name",
+                                  required: "required"
+                                   %>
+      </td>
+<% elsif @region.region_type == Region::CITY %>  
+	<td><strong>City</strong></td>
+    <td>    
+       <%= f.autocomplete_field :city,  
+                                  '/auto_completes/city_with_state',
+                                  title: "State",
+                                  id: "name",
+                                  required: "required"
+                                   %>
+    </td>
+<% elsif @region.region_type == Region::PIN %>
+	<td><strong>Pincode</strong></td>
+      <td>    
+       <%= f.autocomplete_field :pincode,  
+                                  '/auto_completes/pin',
+                                  title: "State",
+                                  id: "name",
+                                  required: "required"
+                                   %>
+    </td>
+<% end %>
+</tr>
+<tr>
+  <td><strong>Reference</strong></td>
+  <td><%= f.text_field :reference %></td>
+	<td>
+		<span class="button"><button type="submit">Add</button></span>
+	</td>
+  </tr>
+  </table>
+<% end -%>
+<div class="clear"></div>
+<div class="primary">
+<%= will_paginate @region_details %>
+<% tableize @region_details, :generate_css => 'true', :cols => 10 do |details| %>
+  <h3><%= details.send(@region.region_type.to_sym)  %></h3>
+  <% if @region.region_type == Region::PIN %>
+    <% pin = PinCode.find_by_code(details.pincode) %>
+    <h5><%= pin.description if pin.present? %></h5>
+  <% elsif @region.region_type == Region::CITY %>
+    <h5><%= details.state %></h5>
+  <% end %>
+  <%= details.reference %>
+  <h3>
+    <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => "Delete this #{@region.region_type}", :class => 'tipsy_tag'), delete_details_service_provider_region_path(service_provider_id: @service_provider.id,region_id: @region.id,id:details.id), :confirm => "Are you sure want to delete this #{@region.region_type} ?", :method => :delete %>
+  </h3>
+<% end %>
+</div>
+
+
+
+
+

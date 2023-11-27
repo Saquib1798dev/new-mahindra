@@ -1,0 +1,15 @@
+<%= tabnav :corporate unless @vendor%>
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= show_title(@service_provider, 'Create new Lane', @vendor) %>
+
+<%= form_for setup_lane(@lane), :url => service_provider_lanes_path(@service_provider), :html => {:class => "laneForm threeCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>
+
+<% content_for (:jq) do %>
+	$('#origin_by_city').hide();
+	$('#origin_by_region').hide();
+	$('#destination_by_city').hide();
+	$('#destination_by_region').hide();
+<% end %>

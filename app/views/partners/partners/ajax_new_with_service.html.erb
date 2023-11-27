@@ -1,0 +1,36 @@
+<h3>Create <%= @partner_type %> </h3>
+<%= remote_form_with_spinner_for @partner, :url => create_with_service_partners_path(:partner => @partner_type, :field => params[:field], :form_class => params[:form_class]), :html => {:class => 'small_border_form threeCol'} do |f| -%>
+  <%= render 'form_for_service', :f => f %>
+    <%
+      if @requestable.is_a?(Quote)
+        service_id = @requestable.service_option.try(:service_id)
+        service_option_id = @requestable.service_option_id
+      elsif @requestable.is_a?(Lr)
+        service_id = @requestable.provided_service_option.service_option.service_id
+        service_option_id = @requestable.provided_service_option.service_option_id
+      elsif @requestable.is_a?(Manifest)
+        service_id = @requestable.service_option.service_id
+        service_option_id = @requestable.service_option_id
+      end
+      truck_category_id = params[:truck_category_id].presence
+      truck_category_id = @requestable.truck_category_id if truck_category_id.blank? && @requestable.respond_to?(:truck_category)
+    %>
+    <%= hidden_field_tag :service_id, service_id %>
+    <%= hidden_field_tag :service_option_id, service_option_id  %>
+    <%= hidden_field_tag :truck_category_id, truck_category_id %>
+    <%= hidden_field_tag :requestable_id, params[:requestable_id] %>
+    <%= hidden_field_tag :requestable_type, params[:requestable_type] %>
+  <div class="clear"></div>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end -%>
+
+<script type="text/javascript">
+$("#shipper_vendor_relationships_attributes_0_primary_company_id_for_secondary_customer").change(function(){
+	var is_primary_customer = false;
+	if ("<%= current_company.id %>" == $(this).val()){
+		is_primary_customer = true;
+	}
+	$("#shipper_vendor_relationships_attributes_0_is_primary_customer").val(is_primary_customer);
+});
+
+</script>

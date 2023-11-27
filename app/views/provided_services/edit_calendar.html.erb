@@ -1,0 +1,10 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<h3>Edit Service Calendar<%= " : #{@service_provider.try(:name)}" if @vendor %>
+<%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), request.referer) %></h3>
+
+<%= form_for @calendar, url: update_calendar_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: @provided_service_option.id), html: {method: :post, class: "calendar_form primary box", style: "width: 100%"} do |f| %>
+  <%= f.error_messages %>
+  <%= render "common_partials/edit_calendar", f: f %>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Update</button></span>
+<% end %>

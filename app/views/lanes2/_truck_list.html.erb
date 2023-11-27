@@ -1,0 +1,125 @@
+<table id="ps_tc_table" class="data tablesorter zebra" width="100%">
+  <thead>
+    <tr>
+      <th>Truck Category</th>
+      <th>Number of Vehicles</th>
+      <th width="12"></th>
+    </tr>
+  </thead>
+  <tr id="lr_content_0">
+  <td>
+    <%= select_tag "manifest_truck_category_list[0][id]", [].selectify, {onchange: "update_truck_list()"} %>
+  </td>
+  <td>
+    <%= text_field_tag "manifest_truck_category_list[0][no_of_vehicles]", @max_limit ,{type: "number", min: 0,max: @max_limit, oninput: "set_max();"}%>
+  </td>
+  <td>
+    <!-- <a onclick="remove_column();"><img alt="Remove" src="/assets/plus_small.png" title="Remove"></a> -->
+  </td>
+  </tr>
+</table>
+<div class="clearfix"> </div>
+<a id="add_truck" style="float:left" onclick="add_column();"><img alt="Add" src="/assets/plus_small.png" title="Add"></a><span style="float:right;""> Total Number of Selected Vehicles: <span style="color:red;" id="updated_nos"><%= @max_limit%></a></span>
+
+<script type="text/javascript">
+  var trucks = <%= @truck_lists.to_json.html_safe %>
+  var max_limit = <%= @max_limit%>
+  if(trucks.length == 1){
+    $("#add_truck").hide();
+  }
+  trucks.forEach(function(value){
+    $("#manifest_truck_category_list_0_id").append($('<option>', {value: value[1], text: value[0]}));
+  });
+  d_tc_id = <%= @lane.lane_planning_attribute.try(:truck_category_id)%>
+  $("#manifest_truck_category_list_0_id option[value='"+d_tc_id+"']").prop('selected', true)
+
+  function set_max() {
+    next_limit = (parseInt(max_limit) - parseInt(event.target.value) < 0) ? 0 : parseInt(max_limit) - parseInt(event.target.value)
+    $("input[id*='no_of_vehicles']").toArray().forEach(function(obj){
+      if(event.target.id != obj.id && parseInt(obj.max) > next_limit){
+        obj.max = next_limit
+        if(parseInt(obj.value) > next_limit){
+          obj.value = 0
+        }
+      }else if(event.target.id != obj.id){
+        obj.max = next_limit
+      }
+      if(max_limit > parseInt(event.target.value) && event.target.id == obj.id){
+        obj.max = parseInt(max_limit)
+        next_max = parseInt(event.target.value)
+        $("input[type='number']").toArray().forEach(function(obj){
+          if(obj.id != event.target.id){
+            next_max = parseInt(obj.value) + parseInt(next_max)
+            if(next_max > max_limit){
+              next_max = next_max - parseInt(obj.value)
+              obj.value = 0
+            }else if(next_max == max_limit){
+              obj.max = parseInt(obj.value)
+            }
+          }
+        })
+      }
+    })
+    updated_nos = 0
+    $("[id*='no_of_vehicles']").toArray().filter(function(obj){return updated_nos += (parseInt(obj.value) || 0) })
+    $("#updated_nos").text(updated_nos);
+    if(updated_nos == max_limit){
+      $("#updated_nos").css("color", "black");
+    }else{
+      $("#updated_nos").css("color", "red");
+    }
+
+    if(parseInt(event.target.value) == 0){
+      alert("Truck Category was blank so system we will consider Attached available vehicle truck category ?")
+    }
+
+  }
+
+  function add_column(){
+    ob = $("[id^='lr_content_'] ").last()
+    // ob.prop('disabled', true);
+    last_id = parseInt($("[id^='lr_content_'] ").last().prop('id').replace ( /[^\d.]/g, ''));
+    next_id = last_id + 1;
+    last_tc_id = "#manifest_truck_category_list_" + last_id + '_id';
+    last_nv = "#manifest_truck_category_list_" + last_id + "_no_of_vehicles"
+    // $(last_tc_id).prop('disabled', true)
+    tc_id = $(last_tc_id + " option:selected").val()
+    var new_limit = 0
+    $("[id*='no_of_vehicles']").toArray().filter(function(obj){return new_limit += parseInt(obj.value)})
+    limit = (parseInt(max_limit) - parseInt(new_limit) < 0) ? 0 : (parseInt(max_limit) - parseInt(new_limit))
+    ob.parent().append('<tr id="lr_content_'+ next_id +'"><td><select id="manifest_truck_category_list_'+next_id+'_id" name="manifest_truck_category_list['+next_id+'][id]" onChange="update_truck_list()"/></td><td><input id="manifest_truck_category_list_'+next_id+'_no_of_vehicles" name="manifest_truck_category_list['+next_id+'][no_of_vehicles]" value=0 min=0 type="number" oninput="set_max()"/></td><td></td></tr>').ready(function(){
+      truck_list_update(tc_id, next_id)
+      $('#manifest_truck_category_list_' +next_id+ '_no_of_vehicles').prop('max', limit)
+    })
+  }
+
+  function truck_list_update(tc_id, next_id){
+    _trucks = trucks.filter(function(val){return val[1] != tc_id})
+    _trucks.forEach(function(value){
+      $("#manifest_truck_category_list_" + next_id + '_id').append($('<option>', {value: value[1], text: value[0]}));
+    });
+    if(_trucks.length == 1){
+      $("#add_truck").hide();
+    }
+  }
+
+  function update_truck_list(){
+    current_id = event.target.id
+    current_value = event.target.value
+    $.each($("[id*='manifest_truck_category_list_'][id$='_id']").toArray().filter(function(obj){return obj.id != current_id}), function(index, obj){
+      selected = obj.value
+      $(obj).empty();
+      _trucks = trucks.filter(function(val){return val[1] != current_value});
+      _trucks.forEach(function(value){
+        $(obj).append($('<option>', {value: value[1], text: value[0]}));
+      });
+      $("#" + obj.id + " option[value=" + selected + "]").prop("selected", true);
+    })
+  }
+
+  jQuery(function ($) {        
+    $('form').bind('submit', function () {
+      $(this).find(':input').prop('disabled', false);
+    });
+  });
+</script>

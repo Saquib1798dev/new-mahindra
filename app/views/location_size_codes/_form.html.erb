@@ -1,0 +1,31 @@
+<%= f.error_messages %>
+<p class="bigger_font"><strong><%= @location_size_code.facility.try(:full_name) %></strong></p>
+<hr />
+<p>&nbsp;<p>
+<table class="invisible_table data">
+  <tbody>
+    <td><%= f.hidden_field :facility_id %></td>
+    <tr>
+      <% if new %>
+        <td><strong>Size Code :</strong></td>
+        <td><%= f.text_field :name %></td>
+      <% else %>
+        <td><strong>Size Code :</strong></td>
+        <td><%= @location_size_code.name %></td>
+      <% end %>
+    </tr>
+    <tr>
+      <td><strong>Description :</strong></td>
+      <td><%= f.text_field :description %></td>
+    </tr>
+    <tr>
+      <td><strong>Dimensions (L x W x H):</strong></td>
+      <td><%= f.text_field :length, class: 'w30', title: 'L' %> <strong>x</strong> <%= f.text_field :width, class: 'w30' %> <strong>x</strong> <%= f.text_field :height, class: 'w30'%> &nbsp; <%= f.select :dimension_uom, LocationSizeCode::ALLOWED_DIMENSION_UOMS %></td>
+    </tr>
+    <tr>
+      <td><strong>Max Weight :</strong></td>
+      <td><%= f.text_field :max_weight, class: 'w1' %> &nbsp; <%= f.select :weight_uom, LocationSizeCode::ALLOWED_WEIGHT_MEASURES %></td>
+    </tr>
+  </tbody>
+</table>
+<p><span class="button"><button type="submit">Submit</button></span></p>

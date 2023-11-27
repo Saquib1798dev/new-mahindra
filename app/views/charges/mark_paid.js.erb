@@ -1,0 +1,2 @@
+$('#<%="payment_#{@item.id}_status"%>').html("Paid");
+$('#<%="payment_#{@item.id}_action"%>').html("<%= escape_javascript link_to( image_tag('printer.png', :alt => 'Print Payment', :title => 'Print Payment', :class => 'tipsy_tag'), print_advance_paid_charges_path(chargeable_params(@item.payment_entity).merge(:advance_paid_line_item_id => @item.id))) %>");

@@ -1,0 +1,54 @@
+<div class="table-responsive">
+	<table class="invisible_table data">
+		<tbody>
+		  <tr><td>Challan# :  <%= @document.number %></td><td><%= mobile_go_back_link(loading_supervisor_path) %></td></tr>
+		  <tr><td>Summary :  <%= @document.request.origin %> - <%= @document.request.destination %></td></tr>
+		  <tr><td>Vehicle # : <%= @document.vehicle_number %> </td></tr>
+		  <tr><td>Hired from : <%= @document.fleet_owner %> </td></tr>
+		  <tr><td>Driver :  <%= @document.driver1_name %> / <%= @document.driver1_mobile_number %>&nbsp;<a href="tel:<%= @document.driver1_mobile_number%>"><i class="fa fa-phone" aria-hidden="true"></i></a></td></tr>
+          <tr><td>Ready for pickup on : <%= formatted_date2(@document.requestable_pickup_at,true) %> </td></tr>
+          <tr><td>Checklist : <%= CheckListResponseHeader.fetch_active("Challan",@document.id).present? ? "Completed" : "Not Completed" %> </td></tr>
+		</tbody>
+  	</table>
+  	<table class="table table-striped">
+    <tr>
+    	<th>LR #</th>
+    	<th>Weight</th>
+    	<th># Packages</th>
+    	<th>&nbsp;</th>
+    </tr>
+    <% lr_id = "" %>
+    <% if @document.requestable.is_a?(Quote) %>
+        <% if @document.try(:requestable).try(:lrs).present? -%>
+            <% @document.requestable.lrs.each do |lr| %>
+                <% if lr.state == Lr::CREATED %>
+                    <tr>
+                        <td><%= lr.number %></td>
+                        <td><%= lr.weight.to_f %> <%= lr.weight_measure%></td>
+                        <td><%= lr.number_of_pieces %></td>
+                        <td><%= link_to content_tag(:i, "", class: 'fa fa-camera'), mobile_attachments_new_path(:attachable_type=>base_model_name(lr),:attachable_id=>lr.id, :direct_capture=>true, :type => "LR_COPY") %></td>
+                        <% lr_id = lr.id %>
+                    </tr>
+                <% end -%>
+            <% end -%>
+        <% end -%>
+    <% end %>
+    </table>
+    <%= link_to "Edit Vehicle", mobile_edit_vehicles_path(:response_id => @document.response.id, :id => @document.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+    <%= check_list_vehcile_dispatch(@document) %>
+    <% if @document.requestable.is_a?(Request) -%>
+        <% if @document.can_create_lr? %>
+        <%= link_to "Create LR", create_lr_procurement_challan_path(@document.response.id, @document.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+      <% elsif @document.can_create_trip_lr? -%>
+        <%= link_to "Add LR", create_trip_lr_procurement_challan_path(@document.response.id, @document.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+      <% end -%>
+        
+        <%#= link_to "Dispatch", dispatch_form_consignment_path(lr_id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+    <% elsif @document.requestable.is_a?(Manifest) && can_add_lrs_to_dispatched_trip_from_origin(@document.requestable) -%>
+        <%= link_to "Create LR", new_from_manifest_consignments_path(:manifest_id => @document.requestable.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+        <%#= link_to "Dispatch", dispatch_form_manifest_path(@document.requestable.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+    <% end -%>
+    <% if lr_id.present? -%>
+        <%= link_to "Dispatch", mobile_manage_dispatch_path(:manifest_id => @document.requestable.id, :lr => lr_id, :type => @document.requestable.class.name, :challan_id => @document.id, :id => @document.id),:class => "btn btn-danger btn-sm active",:role=> "button", "aria-pressed"=> "true" %>
+    <% end -%>
+</div>

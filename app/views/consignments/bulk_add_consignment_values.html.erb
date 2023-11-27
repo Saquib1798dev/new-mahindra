@@ -1,0 +1,192 @@
+<%= form_tag bulk_add_consignment_consignments_path, :id => 'bulk_record_delivery', :class => 'no_border_form full_width' do %>
+<div class="wrapper">
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Criteria', :class => 'tipsy_tag'), bulk_add_consignment_criteria_consignments_path%>
+  </span>
+</div>
+<div class="primary">
+  <table class="invisible_table data">
+    <tr>
+      <td><strong><span class="h2_size">Delivery Order#</span></strong></td>
+      <td><span class="h2_size">
+        <%= params[:lr][:do_number] %>
+        <%= hidden_field_tag "params[lr][do_number]", params[:lr][:do_number] %>
+      </span></td>
+    </tr>
+    <tr>
+      <td><strong><span class="h2_size">Pickup Branch</span></strong></td>
+      <td><span class="h2_size">
+        <%= Facility.find(params[:lr][:pickup_branch_id]).name %>
+        <%= hidden_field_tag "params[lr][pickup_branch_id]", params[:lr][:pickup_branch_id] %>
+      </span></td>
+    </tr>
+    <tr>
+      <td><strong><span class="h2_size">Service</span></strong></td>
+      <td><span class="h2_size">
+        <%= ProvidedServiceOption.find(params[:lr][:service_id]).name %>
+        <%= hidden_field_tag "params[lr][service_id]", params[:lr][:service_id] %>
+      </span></td>
+    </tr>
+    <tr>
+      <td><strong><span class="h2_size">Ready for Pickup</span></strong></td>
+      <td><span class="h2_size">
+        <%= params[:lr][:ready_for_pickup] %>
+        <%= hidden_field_tag "params[lr][ready_for_pickup]", params[:lr][:ready_for_pickup] %>
+      </span></td>
+    </tr>
+    <tr>
+      <td><strong><span class="h2_size">Consignor Company</span></strong></td>
+      <td><span class="h2_size">
+        <%= params[:lr][:consignor_company_name] %>
+        <%= hidden_field_tag "params[lr][consignor_company_name]", params[:lr][:consignor_company_name] %>
+      </span></td>
+    </tr>
+    <tr>
+      <td><strong><span class="h2_size">Consignee Company</span></strong></td>
+      <td><span class="h2_size">
+        <%= params[:lr][:consignee_company_name] %>
+        <%= hidden_field_tag "params[lr][consignee_company_name]", params[:lr][:consignee_company_name] %>
+      </span></td>
+    </tr>
+  </table>
+</div>
+<br /><br />
+
+<hr>
+
+<br />
+<div>
+  <table class="invisible_table data">
+    <tr class="odd">
+      <td><strong>Service Option : &nbsp;</strong><%= select_tag "service_id", options_from_collection_for_select(current_company.provided_service_option_list(true, nil, "all", ProvidedService::SELL_SIDE), :last, :first), :class => "s_id" %></td>
+      <td><strong>BA : &nbsp;</strong><%= select_tag "service_provider_id", options_from_collection_for_select(current_company.self_and_vendor_list, :last, :first), :class => "pso"  %></td>
+      <td id="auto_assign_lr_number"><strong>Auto Assign LR#&nbsp;&nbsp;</strong><input type="checkbox", name="auto_assign", id="auto_assign_lr_no", value='true'/></td>
+      <td id="select_lr_lrs_size"/>
+      <td>&nbsp;</td>
+    </tr>
+
+    </tr>
+  </table>
+</div>
+<br /><br />
+
+<br />
+<div id="bulk_add_consignment">
+  <table class="data invisible_table">
+      <thead>
+      <tr>
+        <th></th>
+        <th>Consignor Company Name</th>
+        <th>Consignee Company Name</th>
+        <th>Consignee City</th>
+        <th>ETA</th>
+        <th>Weight</th>
+        <th>No. of Boxes</th>
+        <th>LR#</th>
+      </tr>
+      </thead>
+      <tbody>
+      <%unless @consignments.blank?%>
+        <% @consignments.each do |consignment| %>
+        <div class="field_wrapper">
+          <tr class="<%= cycle('odd', 'even')%>">
+            <td><%= check_box_tag "consignments[selected][#{consignment.id}][selected]", "1", false, class: "lr_select" %></td>
+            <td><%= consignment.consignor_company_name %></td>
+            <td><%= consignment.consignee_company_name %></td>
+            <td><%= consignment.consignee_city %></td>
+            <td><%= consignment.eta %></td>
+            <td><%= consignment.weight.to_f %></td>
+            <td><%= consignment.number_of_pieces %></td>
+            <td><%= text_field_tag "consignments[selected][#{consignment.id}][number]", "", size: 15, disabled: true, class: "number" %>
+          </tr>
+        </div>
+        <% end %>
+      <% end %>
+      </tbody>
+   </table>
+
+</div>
+</div>
+
+<br />
+  <span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<% end -%>
+
+<style>
+  body { width: 1050px;}
+  form.full_width { width: 970px;}
+</style>
+
+<% content_for (:jq) do %>
+  <!-- ---------------------CONSIGNMENT SELECT COUNT----------------------- -->
+
+    update_select_lr_summary = function() {
+      $checkbox = $(this);
+      update_select_lr_summary_for_one($checkbox);
+      $('#select_lr_lrs_size').closest('tr').effect('highlight', {}, 1000);
+    }
+
+    update_select_lr_summary_for_one = function($checkbox) {
+    var lr_items = parseFloat($checkbox.closest('td'));
+
+      if ($checkbox.is(':checked')) { 
+        add_lr(lr_items);
+      } else {
+        remove_lr(lr_items);
+      }
+    };
+
+    $('.lr_select').click(update_select_lr_summary);
+
+    current_select_lr_lrs_size = 0;
+
+    repaint_select_lr_summary = function() {
+      $('#select_lr_lrs_size').html("<b>Consignments: </b>" + current_select_lr_lrs_size);
+    };
+
+    set_lrs_data = function(size) {
+      current_select_lr_lrs_size = size;
+      repaint_select_lr_summary();
+    };
+
+    set_lrs_data_to_orignal = function() {
+      current_select_lr_lrs_size = original_select_lr_lrs_size;
+      repaint_select_lr_summary();
+    };
+
+    add_lr = function(items) {
+      current_select_lr_lrs_size += 1 ;
+      repaint_select_lr_summary();
+    };
+
+    remove_lr = function(items) {
+      current_select_lr_lrs_size -= 1 ;
+      repaint_select_lr_summary();
+    };
+
+  <!-- --------------------CONSIGNMENT SELECT COUNT END---------------------- -->
+
+  <!-- -------------SUBMIT WITHOUT SELECTING ANYTHING-------------- -->
+
+    $("form#bulk_record_delivery").submit(function(){
+      if($('input:checkbox[class="lr_select"]:checked').length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      } else {
+        return true;
+      }
+    });
+
+    <!-- ------------ENABLE/DISABLE VALUES ON INDI SELECT-------------- -->
+
+    $(".lr_select").click(function(){
+      if($(this).is(':checked')){
+        $(this).parents('tr').find('.number').prop('disabled', false);
+      } else {
+        $(this).parents('tr').find('.number').prop('disabled', true);
+      }
+    });
+<%end%>

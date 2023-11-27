@@ -1,0 +1,36 @@
+<% content_for :title, "Record Location"%>
+<%= form_for @lr, :url => record_location_update_mobile2_lr_path(@lr), :method => :put, :html => {:class => ''} do |f| %>
+  <div class="row">
+    <div class="col-4">
+      <p>LR</p>
+    </div>
+    <div class="col-8">
+      <strong><%= @lr.try(:number) %></strong>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p>Unload at</p>
+    </div>
+    <div class="col-8">
+      <strong><%= select_tag "lr[unloaded_at_facility_id]", options_for_select(current_user.facility_list),'data-width' => "100%" %></strong>
+    </div>
+  </div>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+      <p>Time</p>
+    </div>
+    <div class="col-8">
+      <%= f.text_field :unload_date_and_time, :value => formatted_date2(Time.current, true), class: 'datetime form-control textbox_alias', size: 22, id: 'datetimepicker' %>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-12">
+      <%= f.submit 'Submit', class: 'btn  button-color delivery_button', id: 'record_location_update_link'%>
+    </div>
+  </div>
+<% end %>
+
+<script>
+  $(".datetime").datetimeselect({time: true});
+</script>

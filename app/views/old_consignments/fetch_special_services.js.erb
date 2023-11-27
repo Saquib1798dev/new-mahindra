@@ -1,0 +1,28 @@
+<% ss_tds = @special_service_lines.each_with_index.map{|ss, index| "<td class='special_service_#{ss.special_service.try(:name)}'>
+  #{check_box 'lr[special_service_lines_attributes]['+index.to_s+']', 'added', {checked: ss.id.present?}, '1', '0'}
+  #{hidden_field_tag('lr[special_service_lines_attributes]['+index.to_s+'][_destroy]')}
+  #{hidden_field_tag('lr[special_service_lines_attributes]['+index.to_s+'][special_service_id]', ss.special_service_id)}
+  #{hidden_field_tag('lr[special_service_lines_attributes]['+index.to_s+'][id]', ss.id) if ss.id.present? }
+  #{label_tag('lr[special_service_lines_attributes]['+index.to_s+'][added]', ss.special_service.try(:name))}
+</td>"}.join('  ').gsub("\"", "'") %>
+var a = $.trim("<%= escape_javascript(ss_tds).html_safe %>");
+$("#lr_special_services").html(a);
+
+var show_hide_details = function(){
+  if($(this).is(":checked")){
+    $(this).next("input[type=hidden]").val("false");
+  } else {
+    $(this).next("input[type=hidden]").val("true");
+  }
+}
+
+$("#lr_special_services td input[type=checkbox]").each(function(){
+  if($(this).is(":checked")){
+    $(this).next("input[type=hidden]").val("false");
+  } else {
+    $(this).next("input[type=hidden]").val("true");
+  }
+});
+
+$("#lr_special_services td input[type=checkbox]").change(show_hide_details);
+show_hide_details();

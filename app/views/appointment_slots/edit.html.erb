@@ -1,0 +1,16 @@
+<% if @company.is_a?(Shipper)%>
+<%= form_for @appointment_slot, :url => shipper_appointment_slot_path(:shipper_id => @company.id, :id => @appointment_slot.id), :html => { :class => "twoCol" } do |f| %>
+  <%= render 'form', :f => f %>
+<% end -%>
+
+<% else %>
+<%= form_for @appointment_slot, :url => service_provider_appointment_slot_path(:service_provider_id => @company.id, :id => @appointment_slot.id), :html => { :class => "twoCol" } do |f| %>
+  <%= render 'form', :f => f %>
+<% end -%>
+
+<% end %>
+
+
+
+
+

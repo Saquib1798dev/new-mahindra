@@ -1,0 +1,19 @@
+<p>
+  <%= f.error_messages %>
+</p>
+<p>
+  <%= f.label :name %><span class="red tipsy_tag"  title="required field"> *</span>
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :customers_list, "Customers" %>
+  <%= f.collection_select :customers_list, current_user.employed_by.primary_customers, :id, :name, {}, multiple: true, class: "chosen" %>
+</p>
+<p>
+  <%= f.label :sequence_number %>
+  <%= f.text_field :sequence_number %>
+</p>
+<p>
+  <%= f.label :subscribed_tags, "Subscribed Tags" %>
+  <%= select_tag :customer_classification_tags, options_for_select(@tags.map{|t| [t.tag, t.id]}, @group.customer_classification_tag_ids), {class: 'chosen', multiple: true, style: "width: 350px"} %>
+</p>

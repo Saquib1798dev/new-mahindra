@@ -1,0 +1,46 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<h2><%= link_to image_tag('back.png', :alt => 'Reconcile List', :title => 'Reconcile List', :class => 'tipsy_tag'), reconciliations_path(:type => @invoice_type) %></h2>
+<% if [ReconcileDetail::PENDING, ReconcileDetail::IN_PROGRESS].include?(params[:state]) && @reconcile.can_recompute? %>
+  <%= link_to content_tag(:span, 'Recompute', :title => 'Recompute all Pending'), recompute_reconciliation_path(@reconcile), :confirm => 'Contract Based charges will appear. Do you want to continue?', :class => 'button', :id => :recompute_charges %>
+<% end %>
+<table class="data zebra invisible_table">
+  <tr>
+    <td><strong>File Name</strong></td>
+    <td><%= @reconcile.file_name %></td>
+    <td width="50px"></td>
+    <td><strong>Status</strong></td>
+    <td><%= @reconcile_details.try(:first).try(:state).try(:titleize) %></td>
+    <td width="50px"></td>
+    <% if @reconcile.invoice_type == VENDOR %>
+      <td><strong>Vendor Name  </strong></td>
+      <td><%= @reconcile.vendor_name %></td>
+    <% elsif @reconcile.invoice_type == CUSTOMER %>
+      <td><strong>Customer Name  </strong></td>
+      <td><%= @reconcile.customer_name %></td>
+    <% end %>
+  </tr> 
+<tr>
+  <% if @reconcile.criteria? %>
+    <td><strong><%= @reconcile.date_type.try(:titleize) %>: </strong></td>
+    <td colspan="4"  width="200px"><%= TranstechHelper.notify_date_without_time(@reconcile.start_date) %> <b>TO</b>
+        <%= TranstechHelper.notify_date_without_time(@reconcile.end_date) %></td>
+  <% end %>
+  <% if params[:state] == ReconcileDetail::ERROR && @reconcile.error_file.present? && @reconcile.file_upload.error_file_path.present? %>
+    <td><strong>Error File  </strong></td>
+    <td colspan="5"><%= link_to @reconcile.file_upload.error_file_path.split('/').last.try(:titleize), @reconcile.file_upload.error_file_path %></td>
+  <% end %>
+  <% if params[:state] == ReconcileDetail::ERROR && %>
+    <td><strong>Reprocessable:</strong></td>
+    <td><div type="button" class="icon-refresh" id="refresh" style="float: left;   border-style: groove; border-width: 0.0;">
+      <%= @reconcile.reprocessable_count %>&nbsp;&nbsp;
+          <%= link_to(image_tag('icons-refresh.png', alt: 'Reprocess', title: "Reprocess Error", :id => "refresh"), reprocess_errored_reconcile_details_reconcile_details_path(reconcile_id: @reconcile&.id), method: :put ) if @reconcile&.reprocessable_count > 0 %>
+          </div>
+    </td>
+    <td colspan="2"><strong>Not Reprocessable: </strong></td>
+    <td><%= @reconcile.none_reprocessable_count %></td>
+  <% end %>
+  </tr>
+</table>
+<div class="clear"></div>

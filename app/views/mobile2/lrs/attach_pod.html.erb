@@ -1,0 +1,63 @@
+<% @access_key = 0 %>
+<% content_for :title do %>Attach POD<% end %>
+<% content_for :description do %>Attach POD<% end %>
+<% _status = @barcode_values.count > 1 ? "More than one barcode found" : @barcode_values.count < 1 ? "No barcodes Found" : @attachable.present? ? "Lr# - #{@attachable.try(:number)}" : "Invalid Lr" %>
+<div id='processing_block'>
+  <h3><center>Processing... <a href="#" onClick="window.location.reload(true);"><%= image_tag 'spinner.gif' %></a></center></h3>
+</div>
+
+<div id='attach_pod_m2' style='display:none' >
+<table>
+  <h4><strong><%= _status %></strong>
+      <% if permitted_to?(:scan_pod_for_mobile2, :mobile2_lrs) %>
+        <a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile2/lrs/attach_pod?number=%7BCODE%7D%26aip_id=<%=@attachment_inprogress.try(:id)%>" accesskey="<%= @access_key+=1 %>"><%= image_tag 'mobile2/barcode_mini.png', id: 'scan_pod_icon' %></a>
+      <% end %>
+  </h4>
+  <% if permitted_to?(:scan_pod_by_lr_entry_for_mobile2, :mobile2_lrs) %>
+    <%= form_tag attach_pod_mobile2_lrs_path, :method => :put, :id => 'with_lr_attach_pod_form' do  %>
+      <%= label_tag :lr_number %>  
+      <%= text_field_tag 'number' %>
+      <%= hidden_field_tag :aip_id , @attachment_inprogress.try(:id) %>
+      <input type="submit" value="Go" class="btn  button-color" /></br></br>
+    <% end %>
+  <% end %>
+
+  <% if @attachable.present? %>
+    <strong>Service Provider: </strong><p style='font-size: 12px'><%= display_service_provider_name(@attachable)%></p>
+    <%= form_for @attachable, :url => upload_attachment_mobile2_lr_path(@attachable, barcode_value: @barcode_values.last, inprogress_id: @attachment_inprogress.try(:id)), :method => :put, :html => {:id => 'upload_attachment'} do |f| %>
+      <strong>Notes:</strong></br>
+      <%= f.text_area_tag :description, "", style: 'width:100%', class: 'form-control textbox_alias user-textbox', placeholder: 'Notes' %>
+      <input type="submit" value="Confirm" class="btn  button-color" style="width:50%" />
+    <% end %>
+  <% end %>
+  <%= form_tag attach_pod_mobile2_lrs_path, :method => :put, :id => 'attach_pod_form' do  %>
+    <%= hidden_field_tag :open_camera%>
+
+    <%= link_to '<button type="button" class="btn  button-color" style="width:50%">Cancel</button>'.html_safe, attach_pod_redirect_mobile2_loading_supervisors_path%>
+
+  <%end%>
+</table>
+</div>
+<script>
+  <%= render 'mobile2/lrs/capture_through_camera.js' %>
+  <%= render 'mobile2/lrs/upload_from_gallery.js' %>
+
+  function hide_all_elements(){
+    $('#attach_pod_m2').hide();
+    $('#processing_block').show();
+  }
+
+  $('#re_take_btn').click(function(){
+    hide_all_elements();
+  });
+
+  $('#scan_pod_icon').click(function(){
+    hide_all_elements();
+  });
+
+  $(window).bind("load", function(){
+   $('#attach_pod_m2').show();
+    $('#processing_block').hide();
+  });
+
+</script>

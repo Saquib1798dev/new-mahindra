@@ -1,0 +1,41 @@
+<% if received_message.message_detail.sender %>
+  <td> <%= received_message.message_detail.sender.name %> </td>
+<% else %>
+   <td> Unknown</td>
+<% end %>
+<td><%= messageable_reference_link(received_message.message_detail.messageable) %> </td>
+<td><%= received_message.message_detail.message_type.try(:humanize) %></td>
+<% if received_message.created? %>
+   <td>
+     <strong>
+        <%=link_to h(received_message.message_detail.subject), show2_message_path(received_message.message_detail,
+                                                               messageable_params(received_message.message_detail) ) %>
+     </strong>
+   </td>
+<% else %>
+   <td>
+     <%=link_to h(received_message.message_detail.subject), show2_message_path(received_message.message_detail,
+                                                            messageable_params(received_message.message_detail) ) %>
+   </td>
+<% end %>
+<td> <%= time_ago_in_words(received_message.created_at) %> ago </td>
+<td> <%= received_message.yanked? ? received_message.yanker.name : 'no one' %></td>
+<td>
+  <span class="action_links">
+    <span class="float_right">
+      <%= task_links(received_message.message_detail, "span", INBOX) %>
+      <%= yank_and_archive_link(received_message.message_detail, "span", INBOX) %>
+      <%= task_status(received_message.message_detail)%>
+      <%#= show_task_icon(received_message.message_detail.is_task) %>
+    </span>
+  </span>
+</td>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+<% end %>

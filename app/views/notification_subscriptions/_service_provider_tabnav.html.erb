@@ -1,0 +1,12 @@
+<hr />
+<div class="notification_nav">
+  <span class='<%= highlight_notification_nav(EventNotificationSubscription::SERVICE_PROVIDER) %>'>
+    <%= link_to_unless_current 'As a Service Provider', multi_edit_notification_subscriptions_path(:company_id => current_company.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE,
+                :company_role_type => EventNotificationSubscription::SERVICE_PROVIDER)%>
+    </span>
+    <span class="blue">&nbsp; | &nbsp;</span>
+    <span class='<%= highlight_notification_nav(EventNotificationSubscription::SERVICE_USER) %>'>
+      <%= link_to_unless_current 'As a Service User', multi_edit_notification_subscriptions_path(:company_id => current_company.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE,
+      :company_role_type => EventNotificationSubscription::SERVICE_USER)%>
+    </span>
+</div>

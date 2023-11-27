@@ -1,0 +1,594 @@
+
+<% if current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<div class="primary">
+  <% if @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE && @invoice_type == "customer"%>
+  <h1>Credit Note Detail</h1>
+  <% elsif @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE && @invoice_type == "vendor"%>
+  <h1>Debit Note Detail</h1>
+  <% else %>
+  <h1>Invoice Detail
+    <%= image_tag("warning.png", :alt => @invoice.warning_indicator,  :title  => @invoice.warning_indicator, :class => 'tipsy_tag') if @invoice.warning_indicator.present?%>
+  </h1>
+  <% end %>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <% unless Invoice::INVOICE_CREDIT_DEBIT_TYPES.include? @invoice.invoice_type %>
+    <% if @invoice.editable? %>
+      <%= link_to image_tag('circle_check.png', :alt => 'Verify Attachments', :title => 'Verify Attachments', :class => 'tipsy_tag'), verify_attachment_attachments_path(invoice_id: @invoice.try(:id), type: @invoice_type) if current_user.has_privilege?(:can_verify_attachments) %>
+    <% end %>
+    <% if @invoice_type == "customer" && has_privilege?(:edit_pod) && @invoice.received_pod? %>
+    <%= link_to image_tag('pod_dashboard1.png', :alt => 'PODs', :title => 'PODs', :class => 'tipsy_tag'),show_pods_invoice_path(@invoice, :type => @invoice_type), :method => :get  %>
+    <% end %>
+    <%= common_hold_link(@invoice, "Invoice") if current_user.has_privilege?(:add_invoice_hold) %>
+    <%= common_unlock_link(@invoice,"Invoice")if current_user.has_privilege?(:remove_invoice_hold) %>
+    <%= invoice_record_payment_link(@invoice) if can_see_options?(@invoice, current_company) %>
+    <% if has_privilege?(:can_mark_as_short_term_credit) && @invoice_type == CUSTOMER && @invoice.is_valid_for_short_term_credit? %>
+      <%= facebox_link_to image_tag("dollar.png", :alt => "Mark as Short Term Credit", :title => "Mark as Short Term Credits", :class => "tipsy_tag"), :url =>mark_as_short_term_credit_form_invoice_path(@invoice, :type => @invoice_type), :method => :get  %>
+    <% end %> 
+    <% if has_privilege?(:can_create_credit_or_debit_notes) && @invoice.is_valid_for_creating_credit_or_debit_notes? %>
+         <%= facebox_link_to image_tag("vehicle_orders.png", :alt => "Credit/Debit Note", :title => "Credit/Debit Notes", :class => "tipsy_tag"), :url =>new_cr_or_deb_against_invoice_form_invoices_path(:id => @invoice.id, :type => @invoice_type), :method => :get  %>
+    <% end %>
+    <% if can_request_revise?(current_company) %>
+      <%= link_to(image_tag('reassign.png', :alt => 'Request Revise', :title => 'Request Revise invoice', :class => 'tipsy_tag'), revise_invoice_path(@invoice, :type => @invoice_type, :request => true)) if @invoice.can_be_revised_by?(current_company) && can_see_options?(@invoice, current_company) && has_privilege?(:revise_invoice) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices)))%>
+    <% else %>
+      <%= link_to(image_tag('reassign.png', :alt => 'Revise', :title => 'Revise invoice', :class => 'tipsy_tag'), revise_invoice_path(@invoice, :type => @invoice_type)) if !@invoice.is_equivalent_invoice? && @invoice.can_be_revised_by?(current_company) && can_see_options?(@invoice, current_company) && has_privilege?(:revise_invoice) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices)))%>
+    <% end %>
+    <%if @invoice.revision_pending?%>
+     <%= facebox_link_to image_tag("check_list.png", :alt => "Pending Revisions", :title => "Pending Revisions", :class => "tipsy_tag"), :url =>show_pending_revisions_invoice_path(@invoice, :type => @invoice_type), :method => :get  %>
+    <% end%>
+    <% if has_privilege?(:add_lrs_to_invoice) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices))) && @invoice.editable? && @invoice.can_add_lrs_to_invoice?%>
+     <%= link_to image_tag('add.png', :alt => 'Add', :title => 'Add Lr/Challan/SO to invoice', :class => 'tipsy_tag'), add_lr_to_invoice_invoices_path(id: @invoice.try(:id), type: @invoice_type) %>
+     <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Add Lr/Challan/SO to invoice through File', :class => 'tipsy_tag'), new_file_upload_path(upload_type: FileUpload::ADD_LR_TO_INVOICE, reference_id: @invoice.try(:id),add_lr_to_invoice: true,invoice_type: @invoice_type) %>
+    <% end %>
+  <%end %>
+    <% if Invoice::INVOICE_CREDIT_DEBIT_TYPES.include? @invoice.invoice_type %>
+        <%= facebox_link_to image_tag("edit.png", :alt => 'Edit', :title => 'Edit Invoice', :class => 'tipsy_tag'), :url => edit_invoice_path(@invoice, :type => @invoice_type, :invoice_type => @invoice.invoice_type), :method => :get if @invoice.editable? && can_see_options?(@invoice, current_company) && ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes))) %>
+    <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Invoice', :attachable_id => @invoice.id), :method => :get if can_see_options?(@invoice, current_company)  && ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes))) %>
+
+    <%= prepare_link(@invoice, @invoice_type) if can_see_options?(@invoice, current_company) && ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+    <%= export_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company) && has_privilege?(:can_submit_invoices)  && ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+    <%= approve_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company) if ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+    <%= reject_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company) if ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+    <%= link_to(image_tag('close_invoice.png', :alt => 'close', :title => 'Close invoice', :class => 'tipsy_tag'), close_invoice_path(@invoice, :type => @invoice_type)) if @invoice.submitted? && can_see_options?(@invoice, current_company)  && ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+    <%= e_invoice_link(@invoice, @invoice_type) if Invoice::INVOICE_TYPE_NEGATIVE_NOTE.include? @invoice.invoice_type %>
+    
+        <%= link_to image_tag('add.png', :alt => 'Add', :title => 'Add Lr/Challan/SO to invoice', :class => 'tipsy_tag'), add_tos_to_credit_or_debit_note_invoices_path(id: @invoice.try(:id), type: @invoice_type, invoice_type: @type) if ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes))) && @invoice.editable? && !@invoice.is_credit_or_debit_note_against_invoice?%>
+
+        <% if @invoice.printable?(current_user,@invoice_type) && !@invoice.is_equivalent_invoice?%>
+          <%= link_to image_tag("printer.png", :alt => 'Print', :title => 'Print Invoice', :class => 'tipsy_tag'), print_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true if ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+        <% elsif @invoice.proforma_printable?(current_user,@invoice_type) && !@invoice.is_equivalent_invoice?%>
+          <%= link_to image_tag("printer.png", :alt => 'Print Proforma Invoice', :title => 'Print Proforma Invoice', :class => 'tipsy_tag'), print_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true if ((has_privilege?(:can_manage_credit_notes) && @invoice_type == "customer") || (@invoice_type == "vendor" && has_privilege?(:can_manage_debit_notes)))%>
+        <% end -%>
+
+    <% end %>
+  
+  <% unless Invoice::INVOICE_CREDIT_DEBIT_TYPES.include? @invoice.invoice_type %>
+        <%= facebox_link_to image_tag("edit.png", :alt => 'Edit', :title => 'Edit Invoice', :class => 'tipsy_tag'), :url => edit_invoice_path(@invoice, :type => @invoice_type, :invoice_type => @invoice.invoice_type), :method => :get if @invoice.editable? && can_see_options?(@invoice, current_company) && ((@invoice_type == CUSTOMER && has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:can_edit_vendor_invoice)) || (@invoice_type == INTERNAL && has_privilege?(:can_edit_internal_invoice))) %>
+    <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Invoice', :attachable_id => @invoice.id), :method => :get if can_see_options?(@invoice, current_company) %>
+
+    <%= prepare_link(@invoice, @invoice_type) if can_see_options?(@invoice, current_company) && ((@invoice_type == CUSTOMER && has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:can_edit_vendor_invoice)) || (@invoice_type == INTERNAL && has_privilege?(:can_edit_internal_invoice)))%>
+    <%= export_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company) && has_privilege?(:can_submit_invoices) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_vendor_invoices)))%>
+    <%= approve_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company)%>
+    <%= reject_link(@invoice, @invoice_type, current_company) if can_see_options?(@invoice, current_company)%>
+    <%= link_to(image_tag('close_invoice.png', :alt => 'close', :title => 'Close invoice', :class => 'tipsy_tag'), close_invoice_path(@invoice, :type => @invoice_type)) if @invoice.submitted? && can_see_options?(@invoice, current_company)%>
+
+    <%= link_to image_tag("tax.png", :alt => 'Recompute Tax', :title => 'Recompute Tax', :class => 'tipsy_tag'), recompute_tax_invoice_path(@invoice, :type => @invoice_type), confirm: "Can Recompute Taxes?" if @invoice.editable? && @invoice.can_recompute_tax? && can_see_options?(@invoice, current_company) && !@invoice.tax_exempt?%>
+    <% if @invoice.can_record_event? %>
+      <%= facebox_link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag') , :url => new_event_path(:eventable_type => 'Invoice', :eventable_id => @invoice.id), :method => :get %>
+    <% end %>
+
+    <% if has_privilege?('prepare_invoice_pods_zip') && can_see_options?(@invoice, current_company) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) ) %>
+      <% if @invoice.pod_zip_attachment.present? %>
+        <%= link_to image_tag("zip.png", :alt => 'Request PODs zip', :title => 'Request PODs zip', :class => 'tipsy_tag'), request_pods_zip_invoice_path(@invoice, :type=>@invoice_type), confirm: "Existing PODs zip will be deleted" %>
+      <% else %>
+        <%= link_to image_tag("zip.png", :alt => 'Request PODs zip', :title => 'Request PODs zip', :class => 'tipsy_tag'), request_pods_zip_invoice_path(@invoice, :type=>@invoice_type) %>
+      <% end %>
+    <% end %>
+    <%= e_invoice_link(@invoice, @invoice_type) %>
+    <% if @invoice.printable?(current_user,@invoice_type) && !@invoice.is_equivalent_invoice?%>
+      <% if @invoice.invoice_print_formats.present? %>
+       <%= facebox_link_to image_tag("printer.png", :alt => 'Print', :title => 'Print Invoice', :class => 'tipsy_tag'), :url => get_invoice_print_layout_invoice_path(@invoice, :type => @invoice_type), :method => :get %>
+      <% else %>
+      <%= link_to image_tag("printer.png", :alt => 'Print', :title => 'Print Invoice', :class => 'tipsy_tag'), print_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true %>
+      <% end %>
+    <% elsif @invoice.proforma_printable?(current_user,@invoice_type) && !@invoice.is_equivalent_invoice?%>
+      <%= link_to image_tag("printer.png", :alt => 'Print Proforma Invoice', :title => 'Print Proforma Invoice', :class => 'tipsy_tag'), print_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true %>
+    <% end -%>
+    <% end %>
+
+    <% if Invoice::INVOICE_CREDIT_DEBIT_TYPES.include? @invoice.invoice_type  %>
+    <%= facebox_link_to image_tag("cross.png", :alt => 'cancel', :title => 'Cancel invoice', :class => 'tipsy_tag'), :url => cancel_form_invoice_path(@invoice, :type => @invoice_type), :method => :get  if @invoice.can_cancel_invoice? && ((@invoice_type == CUSTOMER && has_privilege?(:can_manage_credit_notes)) || (@invoice_type == VENDOR && has_privilege?(:can_manage_debit_notes)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices)))%>
+    <% end %>
+
+    <% unless Invoice::INVOICE_CREDIT_DEBIT_TYPES.include? @invoice.invoice_type %>
+        <%= facebox_link_to image_tag("cross.png", :alt => 'cancel', :title => 'Cancel invoice', :class => 'tipsy_tag'), :url => cancel_form_invoice_path(@invoice, :type => @invoice_type), :method => :get  if @invoice.can_cancel_invoice? && has_privilege?(:cancel_invoice) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices)))%>
+    <% end%>
+
+      <%= link_to image_tag('enable.png', :alt => 'Sign Invoice', :title => 'Sign Invoice', :class => 'tipsy_tag', :id => "invoice_sign"),sign_invoice_path(@invoice, :type => @invoice_type), :method => :get  if has_privilege?(:sign_invoice)  && @invoice.printable?(current_user, @invoice_type) && can_see_options?(@invoice, current_company) && @invoice.can_digitally_sign? %>
+    <%= facebox_link_to image_tag("message.png", :alt => 'Email', :title => 'Email Invoice', :class => 'tipsy_tag'), :url => email_form_invoice_path(@invoice, :type => @invoice_type), :method => :get  if !@invoice.is_equivalent_invoice? && has_privilege?('email_invoice') && @invoice.printable?(current_user,@invoice_type) && can_see_options?(@invoice, current_company) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices) && has_privilege?(:can_edit_internal_invoice)))%>
+      <%  if has_privilege?(:view_customer_invoices) || has_privilege?(:view_vendor_invoices) || has_privilege?(:view_mediated_invoices) || has_privilege?(:can_edit_customer_invoice) || has_privilege?(:can_edit_vendor_invoice) %>
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back', :class => 'tipsy_tag'), 'javascript:window.history.back();'%>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+  <% log_time_taken "Header 1" do -%>
+    <div class="_summary">
+      <p>
+          <strong>Billed by:</strong> <%= "#{@invoice.vendor_name} (#{@invoice.vendor_code}): #{@invoice.vendor_facility_name}" %><br/>
+          <strong>Shipper:</strong> <%= "#{@invoice.shipper_name} (#{@invoice.shipper_code}): #{@invoice.customer_facility_name}" %><br/>
+          <strong>Customer:</strong> <%= "#{@invoice.customer_name} (#{@invoice.customer_code})" %><br/>
+          <% if @invoice.is_generic_customer_invoice? %>
+          <strong>Customer Name:</strong> <%= "#{@invoice.company_name}"%><br>
+          <% end %>
+          <% unless @invoice.is_equivalent_invoice? %>
+          <% template_name = @invoice.actual_template_name(current_company) %>
+          <strong>Template:</strong> <%= "#{template_name}" %> &nbsp; <%= facebox_link_to image_tag("edit_small.png", :alt => 'Edit', :title => 'Edit Print Layout', :class => 'tipsy_tag'), :url => edit_invoice_print_layout_invoice_path(@invoice, :type => @invoice_type), :method => :get if (@invoice_type == CUSTOMER && has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:can_edit_vendor_invoice)) %><br/>
+          <%  end %>
+          <strong>Billing Cycle:</strong> <%= billing_cycle_name(@invoice.billing_cycle_code) %> (<%= billing_period(@invoice.billing_cycle_code) %>)<br/>
+          <strong>Invoice Group:</strong> <%= invoice_group_or_facility_name(@invoice, @invoice_type) %><br/>
+          <strong>Contract name:</strong> <%= checking_contract(@invoice).name if checking_contract(@invoice).present? %><%= " (#{checking_contract(@invoice).id})" if checking_contract(@invoice).present? %><br/>
+          <strong>Internal Order#:</strong> <%= checking_contract(@invoice).try(:internal_order).number if (checking_contract(@invoice).present? && checking_contract(@invoice).try(:internal_order).present?) %><br/>
+          <% unless @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+          <strong>Tax Service: </strong><%= @invoice.invoice_provided_service_option.try(:name)%> <%= facebox_link_to image_tag("edit.png", :alt => 'Edit', :title => params[:type] == "customer" ? 'Override Tax Service' : 'Override Tax Service/Cost Center', :class => 'tipsy_tag', :id => 'overridden_service'), :url => edit_invoice_service_invoice_path(@invoice, :type => @invoice_type), :method => :get if @invoice.editable? && can_see_options?(@invoice, current_company) if has_privilege?(:can_override_invoice_service) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices) && has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices) && has_privilege?(:can_edit_vendor_invoice)) ||(@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices) && has_privilege?(:can_edit_vendor_invoice)))%>
+          <% end %>
+          <br>
+          <strong>Shipx generated Invoice: </strong><%= @invoice.is_equivalent_invoice? ? "No" : "Yes"%>
+          <% _service_code =  @invoice.overridden_service.try(:code) %>
+          <% _service_desc =  @invoice.overridden_service.try(:description) %>
+          <% if _service_code.present? ||  _service_desc.present? %>
+             <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong><%= "#{_service_desc} "%><%= "(#{_service_code})" %><br>
+          <% end %>
+          <% if @invoice.overridden_service.present? %>
+             <% if @invoice.overridden_service.effective_start2 < Date.current %>
+             <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>
+               CGST <%= @invoice.overridden_service.cgst_rate2 %>%,
+               SGST <%= @invoice.overridden_service.sgst_rate2 %>%,
+               IGST <%= @invoice.overridden_service.igst_rate2 %>%
+            <% else %>
+            <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>
+               CGST <%= @invoice.overridden_service.cgst_rate1 %>%,
+               SGST <%= @invoice.overridden_service.sgst_rate1 %>%,
+               IGST <%= @invoice.overridden_service.igst_rate1 %>%
+            <%end %>
+            <br>
+          <% end %>
+      </p>
+    </div>
+    <div class="gst_details">
+      <p>
+      <%
+       override_address_line = [@invoice.invoice_addressline_1, @invoice.invoice_addressline_2, @invoice.invoice_addressline_3, @invoice.invoice_pincode, @invoice.invoice_city, @invoice.invoice_state].select(&:present?).present?
+        current_company.id == @invoice.shipper_id ? is_vendor = true : is_customer = true
+      %>
+         <strong>Invoice From Gst# :</strong> <%= "#{@invoice.read_attribute(:vendor_gst_number)}"%> <%= "(#{ @invoice.get_print_address(is_vendor && override_address_line, [@invoice.invoice_city, @invoice.invoice_state], @invoice.vendor_address.try(:city_name))})" %><br/>
+         <strong>Invoice To Gst# :</strong>
+         <%= "#{@invoice.read_attribute(:customer_gst_number)}"%> <%= "(#{ @invoice.get_print_address(is_customer && override_address_line, [@invoice.invoice_city, @invoice.invoice_state], @invoice.customer_address.try(:city_name))})"%><br/>
+      </p>
+      <% unless params[:type] == "customer" %>
+        <strong>Cost Center: </strong>
+        <%= @invoice.cost_center %>
+      <% end %><br/>
+      <% if @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+      <p>
+        <strong>Invoice Type: </strong><%= @invoice&.invoice_type&.upcase %><br>
+        <strong>Reason Code: </strong><%= @invoice.reason_for_credit_debit_notes %><br>
+        <strong>Possible Recovery option: </strong><%= @invoice.possible_recovery_option_name %><br>
+      </p>
+
+      <% end %>
+      <% unless @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+      <strong>Tax Exempt: </strong>
+      <% if  @invoice.tax_exempt == true %>
+        <%= image_tag("check.png", :alt => '', :title => 'Invoice without Tax', :class => 'tipsy_tag')%>
+      <% else %>
+        <%= image_tag("cross.png", :alt => '', :title => 'Invoice with Tax', :class => 'tipsy_tag')%>
+      <% end %>
+      <br>
+      <p>
+        <strong>Invoice From PAN#</strong><%= @invoice.vendor_pan_number %><br>
+        <strong>Invoice To PAN#</strong><%= @invoice.customer_pan_number %><br>
+        <strong>Payment Terms: </strong><%= @invoice.payment_terms %>
+      </p>
+      <% end %>
+    </div>
+    <% end -%>
+<hr />
+  <% log_time_taken "Header 2 invisible_table data" do -%>
+<table class="invisible_table data">
+  <tr class="odd">
+    <td><strong>shipX Ref#:</strong> <%= @invoice.id %><%= common_hold_status_icon(@invoice) %></td>
+    <td><strong>Vendor Invoice#:</strong> <span id="number"><%= @invoice.number %></span> <%= generate_or_regenerate_inovice_number(@invoice,"invoice_ref_number", params[:type]) if params[:type] == "customer" %></td>
+    <td><strong>Customer Ref#:</strong> <span id="ref_number"><%= @invoice.customer_ref_number%></span> <%= generate_or_regenerate_inovice_number(@invoice,"invoice_customer_ref_number", params[:type]) if params[:type] == "vendor" %> </td>
+    <td><strong>Total:</strong><%= currency_code(current_user)%> <%= two_digit_precision(@invoice.total_charge, apply_for_negative = true) %></td>
+    <td><strong>Invoice Date:</strong> <%= formatted_date2(@invoice.invoice_date) %></td>
+    <% if @type != Invoice::INVOICE_TYPE_NEGATIVE_NOTE && @invoice.status.in?(Invoice::CUSTOMER_DASHBOARD_STATUSES)%>
+    <td><strong>Due Date:</strong> <%= formatted_date2(@invoice.due_date) %></td>
+    <% end %>
+    <td><strong>State:</strong> <%= @invoice.status.humanize %></td>
+    <td><strong>Publish to Customer:</strong> 
+      <% if @invoice.publish_to_customer %>
+        Y <%= link_to image_tag("cross.png", :alt => 'Unpublish', :title => 'Unpublish', :class => 'tipsy_tag'), unpublish_to_customer_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true if @invoice.submitted? && has_privilege?(:can_mark_invoice_not_published_to_customer_or_vendor)%>
+      <% else %>
+        N
+      <% end %>
+    </td>
+    <td><strong>Publish to Vendor:</strong> 
+      <% if @invoice.publish_to_vendor %>
+          Y <%= link_to image_tag("cross.png", :alt => 'Unpublish', :title => 'Unpublish', :class => 'tipsy_tag'), unpublish_to_vendor_invoice_path(@invoice, :type => @invoice_type), 'data-popup' => true if @invoice.submitted? && has_privilege?(:can_mark_invoice_not_published_to_customer_or_vendor) %>
+      <% else %>
+          N
+      <% end %>
+    </td>
+  </tr>
+  <tr class="odd">
+    <td ><strong>Notes:</strong> <%= @invoice.additional_notes %></td>
+    <td ><strong><span id="invoice_ref1">Ref 1:</span></strong> <%= @invoice.invoice_ref1 %></td>
+    <td ><strong><span id="invoice_ref2">Ref 2:</span></strong> <%= @invoice.invoice_ref2 %></td>
+    <td colspan="8"><strong><span id="invoice_ref3">Ref 3:</span></strong> <%= @invoice.invoice_ref3 %></td>
+  </tr>
+
+    
+  
+</table>
+  <% end -%>
+<div class="clear"></div>
+
+<% if @invoice.submitted? %>
+  <br />
+  <%= render 'einvoice_fields', invoice: @invoice %>
+  <br />
+<% end %>
+
+<% if @invoice.additional_ref_with_config.present? %>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@invoice) %>
+  <br />
+<% end %>
+
+<% log_time_taken "Render Charge Summary" do -%>
+<%= render 'charge_summary', :invoice => @invoice, :type => @invoice.invoice_type %>
+<% end -%>
+
+<div class="clear"></div>
+<br/>
+<% log_time_taken "Render Invoice Charge lines" do -%>
+<% if @invoice.in_progress? && @invoice.minimum_charges.present? -%>
+  <%#= render 'invoice_minimum_charges', :invoice => @invoice, :invoice_type => @invoice_type %>
+<% elsif @invoice.invoice_charge_line_items.present? %>
+  <%= render 'invoice_charge_lines', :invoice => @invoice , :invoice_type => @invoice_type %>
+<% end -%>
+<% end -%>
+<div class="clear"></div>
+
+<% if @invoice.credit_or_debit_notes.present? %>
+  <br />
+    <div class="card-group" style="padding-top: 15px;">
+
+    <%= render '/common_partials/credit_or_debit_notes' , :id=> @invoice&.id%>
+  </div>
+  <br />
+<% end %>
+
+
+<div class="float_right">
+  <div id="search">
+    <%=  text_field_tag :search, params[:search], :id => "invoice_search_text_field", :title => "Search by Number", :placeholder => "Search by Number" %>
+    <%= button_tag 'search', :id => "search_submit", :onclick=>"ajax_search()"%>
+  </div>
+</div>
+<h3>Added LRs/VHCs/VOs/SOs</h3>
+  <%if @invoice.count_of_transport_orders.present? %>
+    <td><%= link_to("Count of Transport Orders" , '#', :class => "popover-history", :"data-trigger" => "hover" ,  :rel => "popover", :"data-toggle" => "popover", :"data-placement" => "right", :"data-container"=> "#wrapper" , :title => "Count of Transport Orders", :"data-content" => "#{render 'count_transport_orders'}") %></td></tr>
+  <% end %>
+  <br/>
+  <fieldset style="width: 100%;">
+    <table class="invisible_table data">
+      <tr>
+        <tr class="odd">
+            <td id="invoice_selected_txos_size"></td>
+            <td id="invoice_selected_txos_charge"></td>
+        </tr>
+      </tr>
+    </table>
+  </fieldset>
+<%= form_tag move_consignments_invoice_path(@invoice), class: "nostyle", id: "move_consignments" do %>
+  <%= hidden_field_tag "type", params[:type] %>
+  <div id="invoice_table">
+    <%= render 'invoice_table' %>
+  </div>
+  <div id="events">
+    <% events = @invoice.all_events(current_user,nil,nil,10) %>
+    <%= render 'common_partials/events', {:events => events,:show_more => events.count >= 10, _controller: params["controller"], obj: @invoice} %>
+  </div>
+<% end %>
+<% tasks = @invoice.ct_tasks %>
+<% if tasks.present? %>
+<br>
+<div class="card">
+  <div class="card-header">Tasks :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_tasks"></i></a>
+  </div>
+  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="tasks">
+      <%= render 'common_partials/tasks', {:tasks => tasks, :show_more => tasks.count >= 10,  _controller: params["controller"], obj: @invoice } %>
+    </div>
+  </div>
+</div><br/>
+<% end %>
+<% log_time_taken "Render Common Partial Attachments" do -%>
+<%= render 'common_partials/attachments', {:attachments => @invoice.attachments } %>
+<% end -%>
+<div class="clear"></div>
+
+<% if @export %>
+  <% content_for(:jq) do %>
+    export_file = function() {
+      $.ajax({
+        beforeSend:function(request){$('#redbox_spinner').show();},
+        data: window.location.search.substr(1) + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+        dataType:'script', 
+        success:function(result){$('#redbox_spinner').hide();},
+        type:'get',
+        url:'/invoices/<%=@invoice.id%>/request_export_file'});
+    };
+    export_file();
+  <%  end -%>
+<% end -%>
+
+<% if consignments_moveable?(@invoice) -%>
+  <% content_for(:jq) do %>
+    var is_single_invoice = '<%= @invoice.contract.try(:billing_cycle_period) == Contract::BILLING_CYCLE_PERIOD_SINGLE %>';
+    var is_generic_customer_invoice = '<%=@invoice.is_generic_customer_invoice?%>';
+    if($("#move_target option[value!='']").length == 0 || is_single_invoice == 'true' || is_generic_customer_invoice == 'true' ){
+      $("#move_command option[value=SELECTED_INVOICE]").attr("disabled", "disabled");
+    }
+    $("#move_target").hide();
+    $("#move_command").change(function(){
+      if($(this).val() == "SELECTED_INVOICE"){
+        $("#move_target").show();
+      } else {
+        $("#move_target").hide();
+      }
+    });
+    $("form#move_consignments").submit(function(){
+      if($("form#move_consignments input[type=checkbox]:checked").length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      }else if($("#move_command").val() ==""){
+        alert("Please select action");
+        $("#move_command").focus();
+        return false;
+      }else {
+        return true;
+      }
+    });
+<% end %>
+<% end %>
+
+<% content_for(:jq) do %>
+
+  $(document).ready(function() {
+   $('.pagination > a').attr('data-remote', 'true');
+   $('.pagination > a').attr('onclick', 'ajax_spinner()');
+  });
+
+  ajax_search = function(){
+    search_param = $("#invoice_search_text_field").val();
+    url = '<%= "#{invoice_path(@invoice)}?type=#{params[:type]}&search=" %>'+search_param+'&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>');
+    console.log(url);
+      $.ajax({
+      beforeSend:function(request){$('#invoice_spinner').show();},
+      url: url,
+      dataType: "script",
+      type:'get',
+      success:function(result){$('#invoice_spinner').hide();}
+        
+    });
+  };
+
+  ajax_spinner = function(){
+    $('#invoice_spinner').show();
+  }
+
+  <!-- to show total charges of consignment/SO selected - start -->
+  current_txos_size = 0;
+  current_txos_charges = 0.0;
+
+  repaint_selected_txos_summary = function() {
+    $('#invoice_selected_txos_size').html("<b>Selected: </b>" + current_txos_size);
+    $('#invoice_selected_txos_charge').html("<b>Total Charges: </b>" + "<span>&#8377; </span>" + current_txos_charges.toFixed(3));
+  };
+
+  add_txo_to_selected_list = function(charges) {
+    current_txos_size += 1;
+    current_txos_charges += charges;
+    repaint_selected_txos_summary();
+  };
+
+  remove_txo_from_selected_list = function(charges, flag) {
+    if (flag == false){
+      current_txos_size = 0;
+      current_txos_charges = 0;
+    }
+    else
+    {
+      current_txos_size -= 1;
+      current_txos_charges -= charges;
+    }
+    repaint_selected_txos_summary();
+  };
+
+  get_txo_charge = function($checkbox) {
+    return $checkbox.closest('td').siblings('.invoice_table_total_charges').find('a').contents().filter( function() {
+      return this.nodeType === 3;
+    }).text().trim()
+  }
+
+  set_txo_data_to_orignal = function() {
+    current_txos_size = 0;
+    current_txos_charges = 0;
+  }
+
+  add_multiple_txos_to_selected_list = function($checkboxes) {
+    set_txo_data_to_orignal();
+    $checkboxes.each(function(index, checkbox) {
+      var txo_charge = parseFloat(get_txo_charge($(checkbox)));
+      current_txos_size += 1;
+      current_txos_charges += txo_charge
+    });
+    repaint_selected_txos_summary();
+
+    $('#invoice_selected_txos_size').closest('tr').effect('highlight', {}, 1000);
+  }
+
+  <!-- event listener for all checkbox -->
+  selector_function = function() {
+    $(document).on("click", "#all_invoices", function() {
+      if ($(this).is(':checked')) {
+        $(".invoice_checkbox").prop("checked", true);
+        add_multiple_txos_to_selected_list($('.invoice_checkbox:checked'));
+      }
+      else {
+        $(".invoice_checkbox").prop("checked", false);
+        remove_txo_from_selected_list(0, false);
+      }
+    });
+  };
+
+  <!-- event listener for single checkbox -->
+  $('.invoice_checkbox').click(function(){
+    if ( $('.invoice_checkbox').is(':checked') == false)
+    {
+      $("#all_invoices").prop("checked", false);
+    }
+
+    $checked = $(this);
+    var txo_charge = parseFloat(get_txo_charge($checked));
+
+    if ($(this).is(':checked')) {
+      add_txo_to_selected_list(txo_charge);
+    }else{
+      remove_txo_from_selected_list(txo_charge);
+    }
+
+    $('#invoice_selected_txos_size').closest('tr').effect('highlight', {}, 1000);
+  });
+
+  selector_function();
+  repaint_selected_txos_summary();
+  <!-- to show total charges of consignment/SO selected - end -->
+
+<% end %>
+<script type="text/javascript">
+
+  $("#invoice_ref_number").click(function(){
+    if (confirm("You really want to regenerate?")) {
+      var _invoice_id = <%= params[:id]; %>
+      $("#invoice_ref_number").hide();
+      $.ajax('<%= generate_invoice_reference_invoice_path %>',{
+        data: { invoice_id: _invoice_id},
+        dataType: 'json',
+        success:function(data) {
+          $("#number").text(data["data"])
+          $("#invoice_ref_number").show();
+        },
+        error:function(data){
+          alert(data.responseText)
+          $("#invoice_ref_number").show();
+        }
+      });
+    }else{return false}   
+  });
+
+  $("#invoice_customer_ref_number").click(function(){
+    if (confirm("You really want to regenerate?")) {
+      var _invoice_id = <%= params[:id]; %>
+      $("#invoice_customer_ref_number").hide();
+      $.ajax('<%= generate_vendor_invoice_reference_invoice_path %>',
+            {
+              data: { invoice_id: _invoice_id},
+              dataType: 'json',
+              success:function(data) {
+                $("#ref_number").text(data["data"]);
+                $("#invoice_customer_ref_number").show();
+              },
+              error:function(data){
+                alert(data.responseText)
+                $("#invoice_customer_ref_number").show();
+              }
+            });    
+    }else{return false} 
+  });
+
+   $(".submit_invoice").click(function () {
+    var currentDate = new Date()
+    var day = currentDate.getDate();
+      options = {
+        month: "long"
+    }
+    var month = currentDate.toLocaleString("en-GB", options).substring(0, 3);
+    var year = currentDate.getFullYear();
+    var my_date = day+"-"+month+"-"+year;
+
+    var invoice_date = '<%= @invoice.invoice_date %>';
+    var _my_date =  new Date(my_date);
+    var _invoice_date = new Date(invoice_date)
+      if(_invoice_date > _my_date)
+     {
+        alert("Invoice Date cannot be greater than current Date.");
+        return false;
+      }
+
+    });
+
+    $("#invoice_sign").click(function(){
+      <% if @invoice.signed_pdf_attachment.present? -%>
+        if (confirm("Digital signature is already done. Do you want to send it again?")) {
+          return true
+        }else{
+          return false
+        }
+      <% end%>
+    });
+
+  $(function () {
+
+    $.fn.popover.Constructor.Default.whiteList.table = [];
+    $.fn.popover.Constructor.Default.whiteList.tr = [];
+    $.fn.popover.Constructor.Default.whiteList.td = [];
+    $.fn.popover.Constructor.Default.whiteList.div = [];
+    $.fn.popover.Constructor.Default.whiteList.tbody = [];
+    $.fn.popover.Constructor.Default.whiteList.thead = [];
+
+$('.popover-history').popover({ html :true,
+    content: function() {
+      var content = $(this).attr("data-popover-content");
+      return $(content).children(".popover-body").html();
+    }});
+
+});
+
+</script>
+<style type="text/css">
+._summary{
+  width: 50%;
+  float: left;
+}
+.gst_details{
+  width: 50%;
+  float: left;
+}
+#overridden_service{
+width: 17px;
+}
+
+.popover{
+    max-width:400px;
+    max-height:1000px;
+    }
+  
+</style>

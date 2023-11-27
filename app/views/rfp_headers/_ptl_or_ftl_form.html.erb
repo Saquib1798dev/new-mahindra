@@ -1,0 +1,19 @@
+<fieldset class="radio Left padding-left40">
+  <legend>By Truck/Consignment</legend>
+  <ol>
+    <li>
+      <%= form.radio_button :is_full_load, false, id: 'ltl_checkbox', onclick: "$('.ftl').hide();"%>
+      <%= form.label :is_full_load, "Request by consignment" %>
+    </li>
+  </ol>
+</fieldset>
+
+<fieldset class="Right370 radio">
+  <legend>&nbsp;</legend>
+  <ol>
+    <li>
+      <%= form.radio_button :is_full_load, true, id: 'ftl_checkbox', onclick: "$('.ftl').show();" %>
+      <%= form.label :is_full_load, "Request by trucks" %>
+    </li>
+  </ol>
+</fieldset>

@@ -1,0 +1,195 @@
+==30 June 2010==
+* Upgraded jquery (to 1.4.2) and jquery UI (to 1.8.2
+* Fixed exception notifier (which was not working in Rails 2.3.5)
+* SMTP parser was modified in Rails 2.3.5 and it was not allowing email ids with angled brackets - "abhinav"<abhinav@shipx.in> Therefore corrected email ids at all the places.
+* Disabled submit button after click for all the forms & now we show 'in process' overlay
+* Minor modification in ajax usage (because of change of a few function names)
+* Disabled Invoice edit for delivered quotes
+* Manifest dispatch event and logic based around it ( no lr addition or removal after this event)
+* Minor dashboard changes (reference # in pickup dashboard, servicing branch inside brackets - consignments dashboard)
+* Added mm in units & whirlpool products upload.
+* Delivery Report - querying for end_date plus 1 to include end_date's shipments.
+
+* * * * * *
+
+==1 July 2010==
+* Added service_id in LR and data migration script
+* Modified old code to use service_id instead of service_name
+* Added ability to modify service
+* New general FAQ
+* Small icon for corporate facility
+
+==2 July 2010==
+* Resucue ActionController::InvalidAuthenticityToken error, throwing up login
+  page whenever this exception is raised.
+* Minor modification to FAQ.
+* Added user facility subscription.
+* Added FAQ pdf for service provider users.
+* Closing flash messages by clicking on delete icon.
+* Javascript fix (autocomplete and logo rollover)
+
+==5 July 2010==
+* Using Ready for pickup date for report generation.
+
+==6 July 2010==
+* Renamed delivery report column 'Request Date' to 'Ready for Pickup Date'
+* Ready for Pickup data fix for GSK quotes.
+* Service provider reassignment is now a company privilege.
+* Delivery Report: Using Ready for pickup in transit days calculations.
+* Fixed ready_for_pickup propagation bug.
+* Delivery Report Form: Unblock after 4 seconds.
+
+==7 July 2010==
+* Added sanitize_pin to remove spaces from pin.
+* Added set_coordinate at several places to ensure lat_lng.
+* Fixed shipment_by_customers report to consider start & end dates.
+
+==8 July 2010==
+* Invoice number validation was not happening, changed it to a popup.
+* Added Invoice value.
+* Delivery_date validation in Lr.
+* Fixed delivery_report.
+=======
+
+==13 July 2010==
+* Contract Rate.
+* Added uniqueness condition in facilities_users.
+* Fixed response view screen.
+* Renamed FacilitiesUser to FacilityUser
+* Fixed the duplicate FacilityUser record creation problem.
+* FacilityUser now accepts nested attributes for user, was required to fix the
+  owned_users vs users issue where duplicate entries were getting created while
+  using users and using owned_users was incorrect.
+* Add weight range.
+
+==15 July 2010==
+* Fixed Consignment unit bug in pickup request creation.
+* Rate calculation algorithm in lr & rating_rule
+
+==18 July 2010==
+* Contract enhancements
+* Added contract.editable? at various places to avoid editing of contract by
+  non-creator companies.
+* StarDirect Logo.
+* Fix in delivery_report: consignee_user was nil somewhere, added try.
+* Lanes#show for other parties(companies).
+* Bug fix in partners#update.
+
+==23 July 2010==
+* Service option in lane service instead of provided service option.
+* Ordered Rules Set.
+* Rating rule fix.
+* iquote for secondary Lr.
+* Saved search.
+
+==26 July 2010==
+* Fixed dashboard search issues
+* Quote booking dasboard: Show pickup requests to users based on delivery branch as well.
+
+==27 July 2010==
+* lib/proxy.rb: renamed variable names for better readability.
+* models/user.rb: show manifests for all subscribed facilities.
+
+==30 July 2010==
+* Added vehicle_type & vehicle_number in delivery report.
+* Modified transporter list to show only vendors in the network.
+* Solutions page.
+* Shipment Summary Report
+
+
+==2 August 2010==
+* Reprocure button for procurement request.
+
+==3 August 2010==
+* Bug fix in shipment delivery report.
+* Renamed response_line_items to charge_line_items.
+
+==4 August 2010==
+* Removed cancel button for canceled pickup request.
+* Fixed rating_rule deleting bug - which was deleting lane_service and contract
+  as well.
+* ResponseLineItem => ChargeLineItem in tasks_controller#clear_transactions
+* Products autocomplete in quotes#new
+* Ability to fill response on service providers' behalf
+* Ability to send sms
+* Change in SMS format if service provider can see shipper name.
+* Modifications in bookings form.
+* Fixed Contract bug.
+* Responses tab in quotes dashboard in shipper portal.
+
+==5 August 2010==
+* Fixed events view: displaying created time as well.
+* New frontpage.
+* Added response summary.
+* Show Average Rate (for demo.)
+
+==6 August 2010==
+* Fixed quote.distance nil bug.
+* Assign vehicle for booked quotes.
+* Shimpment Summary Report: Removed dispatched_consignments from created.
+* Fixed db_backup rake tasks to backup staging data also.
+
+
+==10 August 2010==
+* Using webrupee.com for displaying new rupee symbol.
+
+==11 August 2010==
+* Charge Calculation for LR.
+* Added facility category in Rating Rule.
+* Javascript to calculate charges.
+
+==16 August 2010==
+* Trigger recomputation of charge when service, truck, or weight is modified.
+
+==17 August 2010==
+* Add handling charge as well in charge recomputation.
+* Removed wrong detention charge calculation.
+* Consolidation of requests.
+
+==23 August 2010==
+* Removed periods controller & view.
+
+==1 Sepetember 2010==
+* Addtional loading & unloading charges.
+* Define ftl rates by consignment.
+* Trying to make challan rate calculation for manifest work.
+
+==3 September 2010==
+* Vendor Payment Report
+
+==8 September 2010==
+* Rate calculation for quote responses.
+* Auto-complete bug fix.
+* Copy charges from responses if present.
+* Companies, Transporters management for shipper portal.
+
+==9 September 2010==
+* New request creation forms for shipper portal.
+
+==10 September 2010==
+* 360 degree fixes for shipper portal.
+
+==14 September 2010==
+* Create LR link in shipper portal.
+* Record Delivery in shipper portal.
+* Consignment search.
+* Prompting primary customer for secondary customers.
+
+==21 September 2010==
+* Invoices - initial push
+
+==22 September 2010==
+* Procurements for shippers - initial push.
+
+==27 September 2010==
+* Consigment dashboard - remove dispatched consignments.
+* Ability to delete company relationship.
+* Rating Rule fixes - way unit break is defined.
+* Dashboard saved queries.
+
+==7 October 2010
+* Ability to create manifest using lanes.
+* Manifest all_eligible_lrs method.
+* Bug fix in Partners#create2.
+* ShipXCustomer model to store shipx customers.
+

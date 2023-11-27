@@ -1,0 +1,182 @@
+<div class="primary">
+  <h3>Record Pickup
+  </h3>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => pickup_update2_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong>Number: <%= f.text_field :number %></strong></p>
+  <%= f.hidden_field :shipper_id, :id => 'lr_shipper_id' %>
+
+  <% if @consignment.requires_consignor_address_entry %>
+    <p class="clear"/>
+    <p class="bigger_font"><strong>Consignor Details</strong></p>
+    <hr />
+    <%= render :partial => "lrs/consignor_detail_entry", :locals => {:f => f}%>
+  <% else -%>
+    <%= render :partial => "lrs/hidden_consignor_detail_entry", :locals => {:f => f}%>
+  <% end -%>
+
+  <% if @consignment.requires_consignee_address_entry %>
+    <p class="clear"/>
+    <p class="bigger_font"><strong>Consignee Details</strong></p>
+    <hr />
+    <%= render :partial => "lrs/consignee_detail_entry", :locals => {:f => f}%>
+  <% else -%>
+    <%= render :partial => "lrs/hidden_consignee_detail_entry", :locals => {:f => f}%>
+  <% end -%>
+
+  <p class="clear"/>
+  <p class="bigger_font"><strong>Pickup Details</strong></p>
+  <hr />
+
+  <div class="primary">
+    <% if !@consignment.manifest_created? -%>
+      <p>
+        <%= f.label :vehicle_number, "Vehicle Number" %>
+        <%= f.text_field :vehicle_number, :value => @consignment.pickup_vehicle_number %>
+      </p>
+    <% end -%>
+
+    <p>
+      <% if @consignment.is_full_load -%>
+        <%= f.label :loading_supervisor_id, "Loading Supervisor" %>
+      <% else -%>
+        <%= f.label :loading_supervisor_id, "Picked up from" %>
+      <% end -%>
+      <%= f.select("loading_supervisor_id", @consignment.supervisor_name_and_id_list) %>
+    </p>
+  </div>
+
+
+  <div class="secondary">
+    <% if @consignment.is_full_load -%>
+      <p>
+        <%= f.label :vehicle_arrived_at, "Arrived at pickup" %>
+        <%= f.text_field :vehicle_arrived_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime" %>
+      </p>
+
+      <p>
+        <%= f.label :loading_finished_at, "Loading finished at" %>
+        <%= f.text_field :loading_finished_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime" %>
+      </p>
+   <% else -%>
+      <p>
+        <%= f.label :loading_finished_at, "Pickup time" %>
+        <%= f.text_field :loading_finished_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime" %>
+      </p>
+   <% end -%>
+
+  </div>
+
+  <div class="clear"></div>
+  <% if !@consignment.manifest_created? -%>
+  <hr />
+  <div class="primary">
+
+    <p>
+      <%= f.label :driver_name, "Driver Name" %>
+      <%= f.text_field :driver_name %>
+    </p>
+
+    <p>
+    <%= f.label :driver_license_number, "Driver License Number" %>
+    <%= f.text_field :driver_license_number %>
+    </p>
+
+    <p>
+    <%= f.label :driver_mobile_number, "Driver Mobile Number" %>
+    <%= f.text_field :driver_mobile_number %>
+    </p>
+
+    <p class="mimic_link" id="driver_2">Driver2/Escort details</p>
+  </div>
+
+  <div id="driver2_div" style="display:none;" class="secondary">
+    <p>
+    <%= f.label :driver2_name, "Driver2/Escort Name" %>
+    <%= f.text_field :driver2_name, :id => 'driver2_name' %>
+    </p>
+
+    <p>
+    <%= f.label :driver2_license_number, "Driver2/Escort License Number" %>
+    <%= f.text_field :driver2_license_number, :id => 'driver2_license_number' %>
+    </p>
+
+    <p>
+    <%= f.label :driver2_mobile_number, "Driver2/Escort Mobile Number" %>
+    <%= f.text_field :driver2_mobile_number, :id => 'driver2_mobile_number'%>
+    </p>
+  </div>
+  <% end -%>
+
+  <div class="clearfix"> </div>
+  <br />
+  <div>
+    <table id="lr_contents_table" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Reference</th>
+          <th>Units</th>
+          <th>Dimensions</th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+
+      <%= f.fields_for :lr_contents, @lr_contents do |content_form| -%>
+        <%= render :partial => 'added_lr_content', :locals => { content_form: content_form, record_internal: @consignment.internal? } %>
+      <% end -%>
+      <%= f.fields_for :lr_contents, @consignment.lr_contents.build do |content_form| -%>
+        <%= render :partial => 'lr_content', :locals => { content_form: content_form, record_internal: @consignment.internal? } %>
+      <% end -%>
+    </table>
+  </div>
+  <div class="clear"> </div>
+  <p id="new_consignment_link_bottom">&nbsp;&nbsp;<%= add_lr_content_link(f, bottom=true) %></p>
+
+  <div class="clear"> </div>
+  <br />
+
+
+  <p class="clear">
+  <%= f.label :current_location_facility_id, "Current Location" %>
+  <%= f.select :current_location_facility_id, @consignment.current_location_facility_list %>
+
+  <%= f.label :pickup_notes %>
+  <%= f.text_area :pickup_notes, :rows => 3, :class => 'notes' %>
+  </p>
+  <%= f.hidden_field :current_user_id, :value => current_user.id %>
+  <%= f.hidden_field :pickup_reported_by, :value => current_user.name %>
+
+  <br />
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /> <br />
+<% end %>
+
+<%= render 'shipper_details' %>
+<%= render 'lr_content_js' %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+
+  <% if !@consignment.manifest_created? -%>
+    $('#driver_2').click(function () {
+     $('#driver2_div').toggle();
+    });
+
+    if($('#driver2_name').val().trim() || $('#driver2_mobile_number').val().trim() || $('#driver2_license_number').val().trim()) {
+      $('#driver2_div').toggle();
+    }
+  <% end -%>
+<% end %>
+

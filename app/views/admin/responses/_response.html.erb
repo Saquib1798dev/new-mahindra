@@ -1,0 +1,49 @@
+<tr class="<%= cycle('odd', 'even') %>">
+  <td class="first">
+    <% if response.option_number %>
+      <%= check_box_tag "response_ids[]", response.id, false, :id => "response_#{response.id}"%> 
+      Option <%= response.option_number %>
+    <% else -%>
+      &nbsp;
+    <% end -%>
+   </td>
+
+<% if response.responded? -%>
+  <%  # Rs. <%= h response.total 
+ %>
+  <td>
+    <dl class="rate">
+      <% if add_on_required? -%>
+        <dt>Basic</dt>
+        <dd><%= h response.basic_charge%></dd>
+      <% end -%>
+      <%= print_insurance_charge(response) %>
+      <%= print_drop_charge(response) %>
+      <%= print_pickup_charge(response) %>
+      <dt><strong>Total</strong></dt>
+      <dd><strong><%= link_to display_total(response), admin_quote_response_path(@quote, response) %></strong></dd>
+    </dl>
+  </td>
+  <td><%= link_to "#{service_provider(response).name} <br/> Contact: #{contact_details(response)}", admin_service_provider_path(service_provider(response)) %></td>
+  <td>
+    <% unless @quote.is_booked? -%>
+      <%= link_to "Book", book_admin_quote_response_path(@quote, response) %>/ 
+    <% end -%>
+    <%= link_to 'Edit', edit_admin_quote_response_path(@quote, response) %>
+    /
+    <%= link_to 'Add a new Response',  {:action => 'new', :controller => 'admin/responses', :quote_id => @quote, :service_provider_id => service_provider(response)}%>
+  </td>
+  <td> &nbsp;</td>
+
+
+<% else -%>
+  <td> <strong>Response awaited </strong> </td>
+  <td><%= link_to "#{service_provider(response).name} <br/> Contact: #{contact_details(response)}", admin_service_provider_path(service_provider(response))%></td>
+  <td><%= link_to "Enter Response", edit_admin_quote_response_path(@quote, response) %></td>
+  <td>
+    <%= link_to "Email", :action => 'sp_email_form', :controller => '/admin/quotes', :id => @quote.id, :sp_response_id => response.id %>
+    / <%= link_to "SMS", :action => 'sp_sms_form', :controller => '/admin/quotes', :id => @quote.id, :sp_response_id => response.id %>
+  </td>
+<% end -%>
+
+</tr>

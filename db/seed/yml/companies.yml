@@ -1,0 +1,33 @@
+---
+companies_001:
+    id: 1
+    name: HUB ORGANIZATION
+    type: Transtech
+    tt_marketing_channel: 
+    terms_and_conditions: 
+    state: created
+    website: 
+    is_booking_agent: 
+    frequency_of_shipping: 
+    show_names: false
+    logo_file_name: 
+    logo_content_type: 
+    logo_file_size: 
+    generate_customer_invoices: 
+    generate_self_billing_invoices: 
+    should_auto_book_requests: 
+    cst_number: 
+    st_number: 
+    generate_documentation_info: false
+    is_payment_enabled: false
+    is_mediator: false
+    is_transporter: false
+    is_fleet_owner: false
+    is_broker: false
+    outbound_api_url: 
+    email_notification_sender_id: 
+    theme: 
+    short_code: 
+    host_url: 
+    sms_sender_id: 
+    password_scheme: 

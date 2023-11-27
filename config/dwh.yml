@@ -1,0 +1,57 @@
+---
+  :entity_info:
+    'ConsignmentInvoice':
+      :table_name: consignment_invoice
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: ConsignmentInvoiceDwh
+    'Lr':
+      :table_name: consignment
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: ConsignmentDwh
+    'Challan':
+      :table_name: challan
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: ChallanDwh
+    'Invoice':
+      :table_name: invoice
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: InvoiceDwh
+    'InvoiceDetail':
+      :table_name: invoice_detail
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: InvoiceDetailDwh
+    'TransportOrderCostRevenue':
+      :table_name: transport_order_cost_revenues
+      :id_field: id
+      :chunk_size: 500
+      :entity_processor: TransportOrderCostRevenueDwh
+    'Pod':
+      :table_name: pods
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: PodDwh
+    'DepsIncident':
+      :table_name: deps_incident
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: DepsIncidentDwh
+    'Quote':
+      :table_name: quote
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: QuoteDwh
+    'OperationalReason':
+      :table_name: operational_reason
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: OperationalReasonDwh
+    'SupplementaryServiceOrder':
+      :table_name: supplementary_service_order
+      :id_field: id
+      :chunk_size: 200
+      :entity_processor: SupplementaryServiceOrderDwh

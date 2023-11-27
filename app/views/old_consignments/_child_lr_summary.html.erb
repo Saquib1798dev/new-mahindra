@@ -1,0 +1,26 @@
+<% delivery = false unless defined?(delivery) %>
+<div class="clear"></div>
+
+  
+<h4>Child LR Info</h4>
+
+ <div id="summary">
+  <% if transport_orders.present? -%>
+    <table class="invisible_table data"><tbody>
+      <th>LR#</th>
+      <th>Current Status</th>
+      <% transport_orders.each do |transport_order| -%>
+        <tr class="<%=cycle('odd','even')%>">
+          <td>
+            <%= link_to(transport_order.number, consignment_path(transport_order)) %>
+          </td>
+          <td>
+            <%= transport_order.tracking_status %>
+          </td>
+        </tr>
+    <% end -%>
+  </tbody></table>
+
+    <div class="clear"></div>
+  <% end -%>
+</div>

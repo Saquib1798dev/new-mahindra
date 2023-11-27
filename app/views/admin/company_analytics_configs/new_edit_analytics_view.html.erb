@@ -1,0 +1,47 @@
+<div>
+<h3>Edit Analytics Config <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to Company Analytics Config', :class => 'tipsy') , admin_company_analytics_config_path(@company_analytics_config) %>  </h3>
+
+<%= form_tag   create_analytics_view_admin_company_analytics_config_path(@company_analytics_config), :method => :put, :html => {:class => "TemplateMasterForm twoCol"} do  -%>
+
+<table class="invisible_table data">
+  <tr>
+  <td id = "custom_label"><strong>Custom View</strong></td>
+  <td> <%= check_box_tag :custom,  @view[:custom]  %></td>
+  </tr>
+  <tr>
+  <td id = "view_type_label"><strong>View Type</strong></td>
+  <td>Dashboard &nbsp;  
+    <%= radio_button_tag 'view_type', CompanyAnalyticsConfig::VIEW_TYPE_DASHBOARD , [nil, CompanyAnalyticsConfig::VIEW_TYPE_DASHBOARD ].include?(@view[:view_type]) %>
+    Report &nbsp;  
+    <%= radio_button_tag 'view_type', CompanyAnalyticsConfig::VIEW_TYPE_QUESTION , CompanyAnalyticsConfig::VIEW_TYPE_QUESTION == @view[:view_type] %>
+  </td>
+  </tr>
+  <tr>
+  <td id = "view_name_label"><strong>View Name</strong> </td>
+  <td> <%= text_field_tag :view_name, @view[:name], size: 50 %> </td>
+  </tr>
+  <tr>
+  <td id = "metbase_id_label"><strong>Metabase Id</strong></td>
+  <td> <%= text_field_tag :metabase_id, @view[:metabase_id], size: 50 %></td>
+  </tr>
+  <tr>
+  <td id = "extra_parameters_labels"><strong>Extra Parameters (comma separated)</strong></td>
+  <td> <%= text_field_tag :view_params, @view[CompanyAnalyticsConfig::VIEW_PARAMS], size: 50 %>
+  </tr>
+  <tr>
+  <td id = "view_group_label"><strong>Menu Group</strong></td>
+  <td> <%= text_field_tag :view_group, @view[CompanyAnalyticsConfig::VIEW_GROUP], size: 50 %></td>
+  </tr>
+  <tr>
+  <td id = "height_group_label"><strong>Height</strong> (Reports only)</td>
+  <td> <%= text_field_tag :view_height, @view[CompanyAnalyticsConfig::VIEW_HEIGHT].presence || "520" , size: 50 %></td>
+  </tr>
+  </table>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>
+</div>
+
+<div class="clear"></div>
+

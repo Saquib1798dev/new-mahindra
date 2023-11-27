@@ -1,0 +1,25 @@
+<p id="notice"><%= notice %></p>
+
+<p>
+  <b>Name:</b>
+  <%= @check_list_header.name %>
+</p>
+
+<p>
+  <b>Cl type:</b>
+  <%= @check_list_header.cl_type %>
+</p>
+
+<p>
+  <b>Start date:</b>
+  <%= @check_list_header.start_date %>
+</p>
+
+<p>
+  <b>End date:</b>
+  <%= @check_list_header.end_date %>
+</p>
+
+
+<%= link_to 'Edit', edit_check_list_header_path(@check_list_header) %> |
+<%= link_to 'Back', check_list_headers_path %>

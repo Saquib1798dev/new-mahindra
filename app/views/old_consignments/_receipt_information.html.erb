@@ -1,0 +1,17 @@
+<div class="secondary">
+  <h4>
+    Receipt Information
+    <% if @consignment.delivered_without_damage_and_shortage? -%>
+      <%= image_tag('ok.png', :alt => 'all receieved', :title => 'all items received without any damage or shortage', :class => 'tipsy_tag') %>
+    <% else -%>
+      <%= image_tag('exclamation.png', :alt => 'received with damage', :title => shortage_or_damaged_text(@consignment),
+                    :class => 'tipsy_tag') %>
+    <% end -%>
+  </h4>
+  <hr />
+  <table class="invisible_table"></tbody>
+      <%= render_table_value(@consignment.delivered_to_contact_name, "Received by") %>
+      <%= render_table_value(@consignment.try(:delivered_at).try(:strftime, '%e %b %Y, %I %M %p'), "Time") %>
+      <%= render_table_value(@consignment.try(:delivery_notes), "Notes") %>
+  </tbody></table>
+</div>

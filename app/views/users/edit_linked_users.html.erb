@@ -1,0 +1,179 @@
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<% if @user.primary_user.present? %>
+  <h3>Primary User of <%= @user.name %></h3>
+  <div class="clearfix"> </div>
+  <div class="twoCol laneForm">
+    <div>
+      <table id="linked_users_table" width="100%" cellspacing="0">
+        <thead>
+          <tr>
+            <th>Company Name</th>
+            <th>User</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tr>
+          <td><%= @user.primary_user.try(:company).try(:name)%></td>
+          <td><%= @user.primary_user.try(:name)%></td>
+          <td><%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this primary User", :class => "tipsy_tag"), :url => delete_linked_user_user_path(:company_id => @company.id, id: @user.id, :primary_user_id => @user.primary_user_id), :method => :put, :html => {}, :confirm => 'Are you sure?' %>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+  <div class="clear"></div>
+<% else %>
+  <h3>Linked Users: <%= @user.name %></h3>
+  <%= form_for @user, :url => update_linked_users_user_path(:company_id => @company.id, :id => @user.id), :method => :put, :html => {:class => 'twoCol laneForm'} do |f| -%>
+    <div class="clearfix"> </div>
+    <div>
+        <div>
+          <table id="linked_users_table" width="100%" cellspacing="0">
+            <thead>
+              <tr>
+                <th>Company Name</th>
+                <th>User</th>
+                <th></th>
+              </tr>
+            </thead>
+            <%= f.fields_for :linked_users, f.object.linked_users.presence || [f.object.linked_users.build] do |_linked_user| -%>
+              <%= render :partial => 'linked_users', :locals => { :linked_users => _linked_user} %>
+            <% end %>
+          </table>
+        </div>
+        <div class="clear"> </div>
+        <p id="new_user_link_bottom">&nbsp;&nbsp;<%= link_new_user_link(f,false) %></p>
+        <%= f.hidden_field_tag :linked_user_ids %>
+    <div class="clear"></div>
+    <span class="button"><button type="submit" value="Update">Update</button></span>
+  <% end -%>
+<% end %>
+<script type="text/javascript">
+  // $("#first_row_0_remove").hide();
+  function get_companies(event, company_id, user_id){
+    if(event == undefined){
+      var company_element = $("#user_linked_users_attributes_0_company_id")
+    }else if(event.target != null && event.target.length > 0){
+      var company_element = event.target
+    }
+    else{
+      var company_element = $(event)
+    }
+    var company_ids = $(".company_id").map(function() { if($(this).get(0) != company_element.get(0)){return $(this).val();} });
+    company_ids = company_ids.length > 0 ? company_ids.toArray() : []
+    c_selected = company_id != null ? company_id : company_element.val();
+    if(company_element.length > 0)
+    {
+      $.ajax({url : "<%= fetch_linkable_companies_user_path %>",
+      type : "get",
+      data : { company_ids: company_ids},
+      success: function(data) {
+        set_company_slot(company_element, data, c_selected);
+        return get_users($(company_element), user_id);
+      }
+    });
+    }
+  }
+  function set_company_slot(company_element, data, c_selected){
+    if(data === " ") {
+      $(company_element).empty(); 
+    }else{
+      $(company_element).empty();
+      $.each(data, function(key, value) {
+        if(value["company"]["id"] == c_selected){
+         $(company_element).append($('<option>', {selected: true, value: value["company"]["id"], text: value["company"]["name"]})); 
+        }else{
+        $(company_element).append($('<option>', {value: value["company"]["id"], text: value["company"]["name"]}));}
+      });
+      if(data.length == 1){
+        $("#new_user_link_bottom").hide();
+      }else{
+        $("#new_user_link_bottom").show();
+      }
+      $(company_element).trigger("chosen:updated");
+    }
+  }
+  async function someFunction() {
+    for (let i = 0; i < $("select[id*='user_linked_users_attributes_'][id$='_company_id']").length; i++) {
+        ev = $("select[id*='user_linked_users_attributes_'][id$='_company_id']")[i]
+        await new Promise(function(resolve){setTimeout(function(){resolve(get_companies($(ev), ev.name.split(',')[0], ev.name.split(',')[1]));}, 250);})
+    }
+  }
+  someFunction();
+
+  function get_users(event, user_id){
+    if(event == undefined){
+      var user_element = $("#user_linked_users_attributes_0_linked_user")[0]
+      var company_id = $("#user_linked_users_attributes_0_company_id").val()
+    }else if(event.target != null && event.target.length > 0){
+      var user_element = $(event.target).parent().next().children()[0]
+      var company_id = event.target.value
+    }
+    else if($(event).closest('tr')[0].closest('select') != null){
+      var user_element = $(event).closest('tr')[0]
+      var company_id = event.value
+    }else{
+      var user_element = $(event).parent().next().children('select')[0]
+      var company_id = $(event).val()
+    }
+    user_element = $(user_element)
+    u_selected = user_id != null ? user_id : user_element.val();
+    if(company_id != null && company_id.length > 0)
+    {
+      $.ajax({url : "<%= fetch_linkable_users_user_path %>",
+      type : "get",
+      data : { linkable_company_id: company_id},
+      success: function(data) {
+        return set_users_slot(user_element, data, u_selected);
+      }
+    });
+    }
+  }
+  function set_users_slot(user_element, data, u_selected){
+    if(data === " ") {
+      $(user_element).empty(); 
+    }else{
+      $(user_element).empty();
+      if(u_selected == null || u_selected.length == 0){$(user_element).prepend("<option value='' selected='selected'>Select User</option>");}
+      else{$(user_element).prepend("<option value=''>Select User</option>");}
+      $.each(data, function(key, value) {
+        if(value["user"]["id"] == u_selected){
+          $(user_element).append($('<option>', {selected: 'selected', value: value["user"]["id"], text: value["user"]["name"]+ " | " + value["user"]["login"]}));
+        }else{
+          $(user_element).append($('<option>', {value: value["user"]["id"], text: value["user"]["name"]+ " | " + value["user"]["login"]}));
+        }
+      });
+      $(user_element).trigger("chosen:updated");
+    }
+    return new Promise(function(resolve){setTimeout(function(){resolve();}, 250);})
+  }
+  $(".laneForm").on('submit', function(e) {
+    var input = $("#linked_user_ids")
+    var user_ids = $(".user_id").map(function() { return $(this).val(); }).toArray();
+    input.val(user_ids);
+    true
+  })
+  $("#add_user").click( function() {
+    $("#first_row_0_remove").show();
+    var length = $('.linked_user').length;
+    copy_content_line(length-1);
+  }); 
+  function row_remove(event){
+    $(event).parent().parent('tr').remove()
+    company_element = $($('.linked_user').last()).children("td:nth-child(1)").children('select')[0]
+    get_companies(company_element);
+    get_users(company_element);
+  }
+  copy_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var old_id= $('.linked_user').first().prop('id').split("_")[2];
+    var html_content = $('.linked_user')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.linked_user')[to_element].innerHTML = html_content;
+    company_element = $($('.linked_user').last()).children("td:nth-child(1)").children('select')[0]
+    user_element = $($('.linked_user').last()).children("td:nth-child(2)").children('select')[0]
+    get_companies(company_element);
+    get_users(company_element);
+    $(company_element).trigger("chosen:updated");
+    $(user_element).trigger("chosen:updated");
+  }
+</script>

@@ -1,0 +1,55 @@
+
+<p class="bigger_font">
+   <table class="data zebra">
+    <tr>
+     <th style="width:10%">All<br><input type="checkbox" id="all_sos"/></th>
+     <th style="width:25%">SO#</th>
+     <th style="width:35%">Contract Name</th>
+     <th style="width:30%">Summary</th>
+     </tr>
+    <% log_time_taken "Generate Transport Order SO Lines" do -%>
+      <% to_list.each do |transport_order| -%>
+      
+        <tr>
+          <td><%= check_box_tag "so_list[]", transport_order.id ,false ,:class => 'invoice_checkbox' if can_see_options?(@invoice, current_company)%></td>
+          <% if transport_order.is_a?(Lr) %>
+            <td><b><%= link_to my_h(transport_order.try(:number)), consignment_path(transport_order) %><%= hold_status_icon(transport_order) %></b></td>
+          <% elsif transport_order.is_a?(Challan) %>
+            <% if transport_order.response.present? %>
+              <td><%= link_to transport_order.number, procurement_challan_path(transport_order.response, transport_order) %></td>
+            <% else %>
+              <td><%= link_to transport_order, consignment_path(transport_order, :tab => 'challans') %></td>
+            <% end %>
+          <% elsif transport_order.is_a?(SuppServiceOrderBill) %>
+            <%if has_privilege?(:view_supplementary_service_orders) %>
+              <td><b><%=link_to my_h(transport_order.try(:supplementary_service_order).try(:number)), service_order_path(transport_order.try(:supplementary_service_order)) %></b></td>
+            <% else %>
+              <td><b> <%= transport_order.try(:supplementary_service_order).try(:number) %> </b></td>
+            <% end %>
+          <%else%>
+            <td><b><%=link_to my_h(transport_order.try(:manifest).try(:number)), transport_order.try(:manifest) %></b></td>
+          <% end %>
+          <td><%=transport_order.try(:contract_name)%></td>
+          <td><%= transport_order.summary_with_delivery %></td>
+          
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+  <table class="invisible_table">
+    <tr>
+      <td colspan="5" style="text-align:left"><span class="button"><%= f.submit "Add", @lr.present? ? {:autofocus => true, id: 'force_add_button'} : {} %></span></td>
+    </tr>
+  </table>
+    
+</p>
+<script type="text/javascript">
+     $("#all_sos").click(function() {
+    if ($(this).prop('checked')) {
+      $(".invoice_checkbox").prop("checked", true);
+      }
+    else
+       $(".invoice_checkbox").prop("checked",false);
+  });
+
+</script>

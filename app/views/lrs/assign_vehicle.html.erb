@@ -1,0 +1,67 @@
+<div class="primary">
+  <h3>Assign Vehicle
+</div>
+
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment list', :class => 'tipsy_tag'), booking_link_for_lrs %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<%= render 'service_provider_details' %>
+
+<%= form_for setup_lr(@lr), :url => update_vehicle_quote_lrs_path(@quote), :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <%= f.error_messages :header_message => 'Please correct the following errors before we can proceed' %>
+  <%= f.fields_for :lr_contents do |content_form| -%>
+     <%= content_form.hidden_field :product_name %>
+     <%= content_form.hidden_field :units %>
+     <%= content_form.hidden_field :unit_type %>
+     <%= content_form.hidden_field :product_id %>
+     <%= content_form.hidden_field :length %>
+     <%= content_form.hidden_field :width %>
+     <%= content_form.hidden_field :height %>
+     <%= content_form.hidden_field :uom %>
+     <%= content_form.hidden_field :is_full_load %>
+  <% end %>
+  <%= render 'hidden_fields', :f => f %>
+  <%= f.hidden_field :should_generate_lr_number, :value => false %>
+  <%= f.hidden_field :driver_assignment_form, :value => true %>
+
+  <div class="primary">
+    <p>
+      <%= f.label :vehicle_number, "Vehicle Number" %>
+      <%= f.text_field :vehicle_number, :value => @lr.pickup_vehicle_number %>
+    </p>
+    <p>
+      <%= f.label  :truck_category_id, "Truck Category" %>
+      <%= f.select :truck_category_id, @lr.service_provider.truck_category_list %>
+    </p>
+    <p>
+      <br/>
+      <%= f.check_box :all_documents_for_quote_created, {:checked => @lr.last_document_for_request?}, "true", "false" %>
+      <strong>Last vehicle for the request?</strong>
+    </p>
+  </div>
+
+  <div class="secondary">
+    <p>
+      <%= f.label :driver_name, "Driver Name" %>
+      <%= f.text_field :driver_name %>
+    </p>
+
+    <p>
+      <%= f.label :driver_mobile_number, "Driver Mobile Number" %>
+      <%= f.select :driver_country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(f.object.try(:driver_mobile_number)))  ,{},:id=>"country_code" %>
+      <%= f.text_field :driver_mobile_number %>
+    </p>
+  </div>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<hr />
+<p class="clear bigger_font"><%= link_to prefix_with_ltlt('back to bookings'), booking_link_for_lrs %></p>
+

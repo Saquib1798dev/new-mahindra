@@ -1,0 +1,27 @@
+<h2>Dashboards and Reports</h2>
+<p><%= link_to content_tag(:span, 'Add New Analytics View'), new_edit_analytics_view_admin_company_analytics_config_path(@company_analytics_config), :class => :button %></p>
+
+<div>
+<% if @views.present? %>
+  <table class="data zebra">
+  <tr>
+  <th> View Type </th> <th> View Name </th> <th> Metabase Id </th> <th> Custom </th> <th> Extra Params </th> <th> Menu Group </th> <th> Height </th>  <th> Action </th>
+  </tr>
+  <% @views.each do  |k,v| %>
+    <tr>
+    <td> <%= v[CompanyAnalyticsConfig::VIEW_TYPE] == CompanyAnalyticsConfig::VIEW_TYPE_QUESTION ? "Report" : "Dashboard" %>
+    <td> <%= k.to_s %> </td>
+    <td> <%= v['metabase_id'] %> </td>
+    <td> <%= v['custom'].present?.to_s.humanize  %> </td>
+    <td> <%= CompanyAnalyticsConfig.view_params(v[CompanyAnalyticsConfig::VIEW_PARAMS]).join(',') %> </td>
+    <td> <%= v[CompanyAnalyticsConfig::VIEW_GROUP] %> </td>
+    <td> <%= v[CompanyAnalyticsConfig::VIEW_HEIGHT] %> </td>
+    <td> <%= link_to image_tag("cross.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), destroy_analytics_view_admin_company_analytics_config_path({name: k.to_s}), :confirm => 'Are you sure?', :method => :delete %> </td>
+    </tr>
+  <% end %>
+  </table>
+<% end %>
+</div>
+
+<div class="clear"></div>
+

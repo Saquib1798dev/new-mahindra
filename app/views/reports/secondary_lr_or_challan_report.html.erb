@@ -1,0 +1,104 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:secondary_lr_or_challan_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:secondary_lr_or_challan_report_form]), :referer => 'reports#secondary_lr_or_challan_report_form', :base_report_name => 'Secondary Lr/Challan Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+<p>
+  <strong>Print Date: </strong><%= get_datetime(Time.current) %>
+</p>
+<p><strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+  <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %>
+</p>
+
+
+<%states = []
+  states << TransportOrder::CREATED if @report.created == 'true'
+  states << TransportOrder::DISPATCHED if @report.dispatched == 'true'
+  states << TransportOrder::DELIVERED if @report.delivered == 'true'
+  states_str = states.map { |state| "#{state}" }.join(', ') %>
+<p><b>State: </b><%= states_str.titleize %></p>
+<p><b>Chargeable: </b><%= params["secondary_lr_or_challan_report_form"]["chargeable"]%></p>
+<% if @report.vendor_name.present? -%>
+  <p><strong>Vendor: </strong> <%= @report.vendor_name %></p>
+<% end -%>
+<% if @report.customer_facility_name.present? -%>
+  <p><strong>Customer Location: </strong> <%= @report.customer_facility_name %></p>
+<% end -%>
+
+<% if @report.origin_is_user_location == 'yes' -%>
+  <p><b>Primary Facility: </b><%= current_user.facility.name %></p>
+<% elsif @report.origin.present? -%>
+  <p><b>Origin Facility: </b><%= Facility.find(@report.origin).try(:name) %></p>
+<% end -%>
+
+<% if @report.provided_service_option_id.present? -%>
+  <p><b>Service Option: </b> <%= ProvidedServiceOption.find_by_id(@report.provided_service_option_id).try(:name) %></p>
+<% end -%>
+</div>
+
+<div class="secondary">
+
+
+<% if @report.vehicle_no.present? -%>
+  <p><b>Vehicle #: </b><%= @report.vehicle_no %></p>
+<% end -%>
+
+<% if @report.vehicle_type.present? -%>
+  <p><b>Vehicle Type: </b><%= TruckCategory.find(@report.vehicle_type).try(:name) %></p>
+<% end -%>
+
+<% if @report.procured_for.present? -%>
+  <p><b>Trip #: </b><%= @report.procured_for %></p>
+<% end -%>
+
+<% if @report.manifest_route.present? -%>
+  <p><b>Lane : </b><%= Lane.find(@report.manifest_route).try(:name) %></p>
+<% end -%>
+
+<% if @report.is_pickup_lane == 'true' || @report.is_line_haul_lane == 'true' || @report.is_delivery_lane == 'true'-%>
+  <%lane_operation_types = []
+    lane_operation_types << 'Pickup Lane' if @report.is_pickup_lane == 'true'
+    lane_operation_types << 'Line Haul Lane' if @report.is_line_haul_lane == 'true'
+    lane_operation_types << 'Delivery Lane' if @report.is_delivery_lane == 'true'
+    lane_operation_types_str = lane_operation_types.map { |lane_operation_type| "#{lane_operation_type}" }.join(', ') %>
+  <p><b>Lane Operation Type: </b><%= lane_operation_types_str.titleize %></p>
+<% end -%>
+
+<% if @report.delayed_by_eta.present? -%>
+  <p><b>Delay: </b></strong><%= @report.delayed_by_eta.titleize %></p>
+<% end -%>
+
+<% if @report.reason_for_delay_code_id.present? -%>
+  <p><b>Delay Reason: </b></strong><%= CategoryCode.find_by_id(@report.reason_for_delay_code_id).try(:name) %></p>
+<% end -%>
+
+<% if params["secondary_lr_or_challan_report_form"]["payment_recording"].present? %>
+  <p><b>Payment Recording: </b><%= params["secondary_lr_or_challan_report_form"]["payment_recording"]%></p>
+<% end %>
+<% if params["secondary_lr_or_challan_report_form"]["shipper_id"].present? %>
+  <p><b>Customer: </b><%= Company.find_by_id(params["secondary_lr_or_challan_report_form"]["shipper_id"]).try(:name)%></p>
+<% end %>
+</div>
+
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

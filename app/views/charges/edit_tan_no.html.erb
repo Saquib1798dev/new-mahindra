@@ -1,0 +1,14 @@
+<h3>Edit TAN#</h3>
+<%= form_tag update_tan_no_charge_path(@chargeable), method: :get, class: "inline-form" do %>
+
+  <table class="invisible_table data">
+    <tr> 
+    <td>TAN# :</td>
+    <td><%= text_field_tag :tan_no,'', :required => true%> </td>
+    </tr>
+    <%= hidden_field_tag :chargeable_id, @chargeable.id%>
+    <%= hidden_field_tag :chargeable_type, @chargeable.class.base_class.name%>
+      </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+<div class="clear"></div>

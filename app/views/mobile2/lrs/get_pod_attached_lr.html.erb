@@ -1,0 +1,42 @@
+<% content_for :title do %>Attach Documents<% end %>
+<% content_for :description do %>Attach Documents<% end %>
+
+<div id='processing_block'>
+  <h3><center>Processing... <a href="#" onClick="window.location.reload(true);"><%= image_tag 'spinner.gif' %></a></center></h3>
+</div>
+<div id='attach_more_m2' style='display:none' >
+  <table style='width:100%'>
+    <h4><%= "Lr# - #{@attachable.try(:number)}" %>&nbsp;&nbsp;<%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag', style: 'margin-bottom: 8px;'), params[:request_to] || request.referer) %></h4>
+    <strong>Service Provider: </strong><p style='font-size: 12px'><%= display_service_provider_name(@attachable)%></p>
+    <!--strong>Total Documents attached: </strong><%#= _lr.attachments.count %> 
+    <br/><br/-->
+    <%= form_tag add_more_attachments_mobile2_lr_path(@attachable, other_attachment: true, request_to: params[:request_to] || request.referer), :method => :put, :id => 'attach_pod_form' do %>
+      Document Type:<br/>
+      <%= select_tag :document_type, options_for_select(document_type_list(@attachable, current_company.try(:id))), class: "selectpicker",'data-width' => "100%" %><br/><br/>
+    <%end%>
+  </table>
+</div>
+
+<div id='two_btn_block'>
+  <table style="width:100%">
+    <tr style="width:100%">
+      <td style="width:50%"><label for="podUpload" class='btn  button-color' id='add_more_cam' style="width:100%">Capture</label></td>
+      <%= file_field_tag "document" , {:accept=>"image/*" ,:capture=>"camera", :id => 'podUpload', :style => 'display:none'} %>
+      <% if permitted_to?(:upload_from_gallery, :mobile2_lrs) %>
+        <td style="width:50%"><label for="openGallery" class='btn  button-color' id='add_more_upload' style="width:100%">Upload</label></td>
+        <%= file_field_tag "document" , {:accept=>"image/*", :id => "openGallery", :style => 'display:none'} %>
+      <% end %>
+    </tr>
+  </table>
+</div>
+<script>
+  <%= render 'mobile2/lrs/capture_through_camera.js' %>
+  <%= render 'mobile2/lrs/upload_from_gallery.js' %>
+
+  $(window).bind("load", function(){
+   $('#attach_more_m2').show();
+    $('#processing_block').hide();
+  });
+
+</script>
+

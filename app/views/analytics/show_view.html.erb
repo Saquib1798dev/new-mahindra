@@ -1,0 +1,11 @@
+<% if @view_type == CompanyAnalyticsConfig::VIEW_TYPE_QUESTION %>
+  <div>
+    <iframe  src="<%= @iframe_url %>" style="width:100%; min-height:<%= "#{@view_height}px;"%>" frameborder=0 allowtransparency=true %>
+  </div>
+<% else %>
+  <div>
+    <script src="<%= @metabase_base_url.to_s + "/app/iframeResizer.js" -%>"></script>
+    <iframe src="<%= @iframe_url %>" style="width:100%;" frameborder = 0 onload="iFrameResize({}, this)" />
+  </div>
+<% end %>
+

@@ -1,0 +1,64 @@
+<%= form_for @facility_pair, :url => distances_path(:facility_id => @facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @facility.full_name %></strong></p>
+  <hr />
+  <p class="bigger_font"><strong>Distance</strong></p>
+  <table class="invisible_table data1">
+  <tr><td><strong>Type</strong></td>
+    <td>
+      <input type="radio" id="inbound" name="bound" value="yes" />Inbound&nbsp;&nbsp;&nbsp;
+      <input type="radio" id="outbound" name="bound" value="no" checked="checked"  />Outbound<br/>
+    </td>
+  </tr>
+  <tr id="origin">
+    <td><strong>Origin Facility Name</strong></td>
+    <td>
+      <%= f.autocomplete_field :facility_name,
+                               '/auto_completes/consignment_company_name?type=both',
+                               update_elements: { id: '#origin_coordinate_id' },
+                               size: 30 %>
+       <%= f.hidden_field :origin_coordinate_id, :id => 'origin_coordinate_id' %>
+     </td>
+  </tr>
+  <tr id="destination">
+    <td><strong>Destination Facility Name</strong></td>
+    <td>
+      <%= f.autocomplete_field :facility_name,
+                               '/auto_completes/consignment_company_name?type=both',
+                               update_elements: { id: '#destination_facility_id' },
+                               size: 30 %>
+       <%= f.hidden_field :destination_coordinate_id, :id => 'destination_facility_id' %>
+
+     </td>
+  </tr>
+  <tr>
+    <td><strong>Distance (Kms)</strong></td>
+    <td>
+      <%= f.text_field :map_distance, :size => 10 %>
+      <%= f.hidden_field :service_provider_id, :value => current_company_id %>
+     </td>
+  </tr>
+  <tr>
+    <td>&nbsp;</td>
+    <td><span class="button"><button type="submit">Submit</button></span></td>
+  </tr>
+  </table>
+<% end %>
+<div class="clear"></div>
+
+<script type="text/javascript">
+  var facility_pair = function(){  
+      if($("input[type=radio]:checked").val() == 'yes'){
+        $("#origin").show();
+        $("#destination").hide();
+      }else{
+        $("#origin").hide();
+        $("#destination").show();
+      }
+  };
+  $("input:radio[name='bound']").change(function(){
+     facility_pair();
+  });
+  $(document).bind('change', facility_pair);
+  facility_pair();
+</script>

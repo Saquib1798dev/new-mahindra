@@ -1,0 +1,14 @@
+<h1> Bulk Delivery</h1>
+<%= form_for :lr, :url => bulk_record_delivery_values_consignments_path(:id => @manifest.try(:id),:form_manifest => true ), :html => {:class => 'small_border_form settings_form threeCol'} do |f| %>
+  <div class="primary" style="width: 50%;">
+  <table class="invisible_table data">
+    <tr>
+      <td ><b><%= f.label :delivery_branch, "Delivery Branch" %></b></td>
+      <td><%= f.select :delivery_branch_id, @facility_list, selected: current_user.facility_list.first %></td>
+      <td><%= f.hidden_field :manifest_number, value: @manifest.try(:number) %></td>
+    </tr>
+  </table>
+</div>
+<div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>

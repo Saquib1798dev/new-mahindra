@@ -1,0 +1,13 @@
+$('#added_lrs').replaceWith("<%= escape_javascript(render(partial: 'added_lrs', locals: {added_lrs: @added_lrs, show_procure: !@manifest.ftl?}))%>");
+$('#summary').replaceWith("<%= escape_javascript(render(:partial => 'summary', :locals => {:manifest => @manifest}))%>");
+$('#lrs_list_form').replaceWith("<%= escape_javascript(render(:partial => 'lrs_list_form', :locals => {:lrs => @lrs}))%>");
+// effects working.. ?
+$('#lrs_list_form').effect("highlight", {startcolor: '#3CC5DE', duration: 50});
+$('#added_lrs').effect("highlight", {startcolor: '#3CC5DE', duration: 50});
+$('#lrs_list_form').fadeIn();
+$('#manifest_procure_link').html("<%= escape_javascript(manifest_procurement_link(@manifest)) %>");
+selector_function();
+sorter_function();
+set_lrs_data(<%= @manifest.added_lrs.size %>, <%= @manifest.added_lrs_total_items %>, <%=  @manifest.added_lrs_total_weight_in_kgs.round(3) %>, <%= @manifest.weight_percentage %>, <%= @manifest.added_lrs_total_volume_in_cft.round(3) %>, <%= @manifest.volume_percentage %>);
+$('.lr_select').click(update_manifest_summary);
+$.unblockUI();

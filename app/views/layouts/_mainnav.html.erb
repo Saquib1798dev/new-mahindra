@@ -1,0 +1,11 @@
+<% if !current_user || current_user.blank? || shipper? -%>
+  <ul id="main-nav">
+   </ul>
+<% elsif service_provider? -%>
+  <ul id="main-nav">
+  <%= form_tag search_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%= submit_tag 'find', :id => "search_submit" %>
+  <% end %>
+   </ul>
+<% end -%>

@@ -1,0 +1,42 @@
+<h1><%= @pulse_config.name %><%= link_to image_tag('back.png', alt: 'Go back', title: 'Go back', class: 'tipsy'), :back %></h1>
+<%= form_for @scheduled_pulse, url: update_metabase_schedule_report_saved_report_path(), :html => { :class => "" } do |f| %>
+  <%= f.error_messages %>
+  <table class='invisible_table twoCol', style='width:100%'>
+    <tr>
+      <td><strong>Name</strong></td>
+      <td><%= f.text_field :name, style: "width: 420px;%;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Periodicity</strong></td>
+      <% periodicity_list = SavedReport.periodicity_for_report_execution(@pulse_config.company_id) %>
+      <td><%= f.select :periodicity, periodicity_list.to_h.keys %></td>
+    </tr>
+    <%= f.hidden_field :is_active, value: true %>
+    <tr>
+      <td><strong>Recepient</strong></td>
+      <td><%= f.collection_select :recepients, current_company.users.map{|u| [u.id, "#{u.name} (#{u.email})"]}, :first, :last, {}, multiple: true, class: "chosen", style: "width: 100%;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Additional Recepient</strong></td>
+      <td><%= f.text_field :additional_recepients, value: @scheduled_pulse&.additional_recepients.join(", "), placeholder: "comma separated email ids", style: "width: 420px;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Customer</strong></td>
+      <td><%= f.select :customer_id, current_company.primary_customer_list, {}, {class: "chosen", style: "width:420px;", onchange: 'update_customer_recepient();'} %></td>
+    </tr>
+    <tr id='customer_recepient_list_dropdown'>
+      <td><strong>Customer Recepients</strong></td>
+      <td><%= f.collection_select :customer_recepients, [], :first, :last , {}, multiple: true, class: 'chosen', style: 'width:420px;', id: 'customer_recepients_list' %>
+    </tr>
+     <th colspan=2>Criterias:</th>
+      <% @scheduled_pulse.saved_criteria_json.each do |k,v| %>
+        <tr>
+          <td><strong><%= k %></strong></td>
+          <td><%= v.presence || '-' %></td>
+        </tr>
+      <% end %> 
+  </table>
+    <div>
+      <span class = 'button'> <button type = "submit">Save</button></span>
+  </div>
+<% end %>

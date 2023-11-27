@@ -1,0 +1,33 @@
+<tr class="<%= cycle('', 'odd') %> event">
+  <td>
+    <% if !logged_in? || !current_user.admin? || event.is_a?(FakeEvent) -%>
+      <%= event.event_type.humanize %>
+    <% else -%>
+      <%= link_to event.humanized_event_type, notification_audits_event_path(event, :eventable_type => event.eventable.class.name, :eventable_id => event.eventable.id) %>
+    <% end -%>
+  </td>
+  <% if CheckListResponseHeader.fetch_active('Event', event&.id).present? && (event.event_type == "Docked" || event.event_type == Event::DOCK_OUT )
+  %>
+    <td> <%= facebox_link_to event.description, :url => show_header_detail_check_list_path(event.id,:type=> 'Event',:vehicle_id => event.id), :method => :get %></td>
+  <% elsif CheckListResponseHeader.fetch_active('Event', event&.id).present? && event.is_gate_out_event? && event.eventable.respond_to?(:vehicle_number)%>
+  <% va = VehicleAvailability.find_by_vehicle_number(event.eventable.vehicle_number)%>
+    <td> <%= facebox_link_to event.description, :url => show_header_detail_check_list_path(va.vehicle.id,:type=> 'Vehicle'), :method => :get %></td>
+    
+  <% else %>
+    <td><%= event.description %></td>
+  <% end %>
+  <td class="hide_for_phone"><%= event.location(current_company) %></td>
+  <% if defined?(show_temp) && show_temp %>
+    <td class="hide_for_phone"><%= event.show_temperature %></td>
+  <% end -%>
+  <td class="hide_for_phone"><%= # event.occurred_at.try(:strftime, '%e %b %Y, %I:%M %p') 
+          # event.occurred_at.try(:strftime, '%d-%m-%Y, %I:%M %p')
+      %>
+      <%= formatted_date2(event.occurred_at, true) %>
+    </td>
+  <td class="hide_for_phone"><%= formatted_date2(event.created_at, true) %></td>
+  <% if logged_in? -%>
+    <td class="hide_for_phone"><%= event.reported_by.presence || event.creator.try(:name) %></td>
+    <td class="hide_for_phone"><%= event.creator.try(:name)%>
+  <% end -%>
+</tr>

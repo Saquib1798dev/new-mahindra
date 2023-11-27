@@ -1,0 +1,61 @@
+<h1> Request Status Report </h1>
+<%= form_tag request_status_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'request_status_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Date Type</td>
+       <td>
+         <%= collection_select('request_status_report_form', :date_type, RequestStatusReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => (@form.try(:date_type)||RequestStatusReportForm::CREATED_DATE)}, {:id => 'date_type'}) %>
+       </td>
+    </tr>
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('request_status_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'request_status_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'request_status_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+    <tr>
+      <td style='padding-top:20px;'>Request Status</td>
+      <td style='padding-top:20px;'>
+        <%= check_box 'request_status_report_form', 'status_created', {:checked => (@form.try(:status_created) == 'true')}, "true", "false" %> Created
+        <%= check_box 'request_status_report_form', 'status_assigned', {:checked => (@form.try(:status_assigned) == 'true')}, "true", "false" %> Assigned
+        <%= check_box 'request_status_report_form', 'status_consignments_created', {:checked => (@form.try(:status_consignments_created) == 'true')}, "true", "false" %> Consignments Created
+        <%= check_box 'request_status_report_form', 'status_closed', {:checked => (@form.try(:status_closed) == 'true')}, "true", "false" %> Closed
+      </td>
+    </tr>
+    <tr>
+       <td style='padding-top:20px;'>Service Provider</td>
+       <td style='padding-top:20px;'>
+         <%= collection_select('request_status_report_form', :service_provider_id, current_company.service_provider_list, :last, :first, {:selected => @form.try(:service_provider_id).try(:to_i)}, {:id => 'service_provider_id'}) %>
+      </td>
+    </tr>
+     <%= render "report_format", form_name: 'request_status_report_form', curr_form: @form %>
+  </table>
+  <%= hidden_field 'request_status_report_form', 'shipper_id', :value => current_company.id %>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('request_status_report_form', @form, request_status_report_allowed_attrs)%>
+  <%= enable_sort('request_status_report_form', @form, request_status_report_allowed_attrs)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#request_status_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+<% end %>

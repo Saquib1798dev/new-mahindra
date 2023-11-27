@@ -1,0 +1,39 @@
+<h3>Edit POD</h3>
+
+<p><strong>Lr#: </strong> <%= @consignment.number%></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<% if @pod.present?%>
+<p><strong>Current Status: </strong> <%=  @pod.fetch_description_pod(@pod.status) %>  </p>
+<% if @pod.received_at_branch_date.present?%>
+<p><strong>POD Branch: </strong><%= @pod.branch_facility_name(@pod.try(:pod_branch_id)) %>  (<%= formatted_date(@pod.received_at_branch_date, true) %>)</p>
+<% end %>
+<p>
+  <strong>Expected Branch:</strong> <%= @pod.branch_facility_name(@pod.try(:expected_branch_id)) %></p></p>
+<% end %>
+<%= form_tag update_pod_pods_path(:pod_id=> @pod.id, :consignment=> @consignment),:method => :put, :html => {:class => 'small_border_form twoCol'} do %>
+    <table class="invisible_table">
+    <tbody>
+      <tr><td style="width:150px;">
+          <b>Clean POD</b>
+          </td>
+        <td>
+        <div class="custom-control custom-switch">
+        <% if @pod.clean_pod %>
+        <input type="checkbox" class="custom-control-input" id="customSwitches" name="clean_pod" checked="checked">
+        <% else %>
+        <input type="checkbox" class="custom-control-input" id="customSwitches" name="clean_pod">
+        <% end %>
+        <label class="custom-control-label" for="customSwitches"></label>
+        </div>
+        </td>
+      </tr>
+      <tr><td><b>POD Notes</b></td> <td><%= text_area :pod, :notes, :rows => 2, :cols => 20, :value => @pod.pod_notes.presence || "" %></td></tr>
+      <% if @pod.status != Pod::CLOSED%>
+      <tr><td><%= check_box_tag 'close_pod'%><b>Close POD</b></td>
+        </tr>
+      <% end %>
+    </tbody>
+    </table>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span> 
+<%end%>
+

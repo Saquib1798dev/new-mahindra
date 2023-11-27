@@ -1,0 +1,304 @@
+# == Schema Information
+#
+# Table name: transport_orders
+#
+#  id                                   :integer          not null, primary key
+#  number                               :string(50)
+#  is_full_load                         :boolean
+#  notes                                :text
+#  response_id                          :integer
+#  service_provider_pickup_contact_id   :integer
+#  service_provider_delivery_contact_id :integer
+#  vehicle_id                           :integer
+#  driver1_id                           :integer
+#  driver2_id                           :integer
+#  loading_supervisor_id                :integer
+#  pickup_reported_by                   :string(100)
+#  vehicle_arrived_at                   :datetime
+#  loading_finished_at                  :datetime
+#  pickup_notes                         :text
+#  pickup_location                      :string(100)
+#  delivered_by_driver_id               :integer
+#  delivered_by_vehicle_id              :integer
+#  delivered_at_location                :string(100)
+#  is_damaged                           :boolean
+#  is_shortage                          :boolean
+#  delivery_notes                       :text
+#  delivered_to_contact_name            :string(100)
+#  delivery_reported_by                 :string(100)
+#  delivered_at                         :datetime
+#  vehicle_arrived_at_destination_at    :datetime
+#  creator_id                           :integer
+#  updater_id                           :integer
+#  created_at                           :datetime
+#  updated_at                           :datetime
+#  request_id                           :integer
+#  state                                :string(20)
+#  consignor_address_id                 :integer
+#  consignee_address_id                 :integer
+#  is_pickup_from_door                  :boolean
+#  is_drop_to_door                      :boolean
+#  weight                               :decimal(12, 3)
+#  weight_measure                       :string(255)
+#  payment_mode                         :string(255)
+#  truck_category_id                    :integer
+#  serving_facility_at_origin_id        :integer
+#  serving_facility_at_destination_id   :integer
+#  base_charge                          :decimal(12, 3)
+#  gc_or_lr_charge                      :decimal(12, 3)
+#  service_charge                       :decimal(12, 3)
+#  total_charge                         :decimal(12, 3)
+#  service_provider_id                  :integer
+#  distance                             :decimal(12, 3)
+#  consignor_company_id                 :integer
+#  consignor_company_name               :string(150)
+#  consignor_address_line1              :string(255)
+#  consignor_address_line2              :string(255)
+#  consignor_city                       :string(50)
+#  consignor_state                      :string(50)
+#  consignor_pin                        :string(8)
+#  consignor_name                       :string(100)
+#  consignor_email                      :string(50)
+#  consignor_phone                      :string(20)
+#  consignee_company_id                 :integer
+#  consignee_company_name               :string(150)
+#  consignee_address_line1              :string(255)
+#  consignee_address_line2              :string(255)
+#  consignee_city                       :string(50)
+#  consignee_state                      :string(50)
+#  consignee_pin                        :string(8)
+#  consignee_name                       :string(100)
+#  consignee_email                      :string(50)
+#  consignee_phone                      :string(20)
+#  shipper_id                           :integer
+#  consignor_address_line3              :string(255)
+#  consignee_address_line3              :string(255)
+#  is_pickup_recorded                   :boolean
+#  creator_shipper_facility_id          :integer
+#  service_name                         :string(20)
+#  provided_service_option_id           :integer
+#  invoice_number                       :string(1000)
+#  type                                 :string(20)
+#  fleet_owner                          :string(50)
+#  fleet_owner_contact                  :string(100)
+#  number_of_stops                      :integer
+#  dispatch_date                        :datetime
+#  due_date                             :datetime
+#  reason_for_canceling                 :integer
+#  reason_for_canceling_additional_text :string(255)
+#  ready_for_pickup_at                  :datetime
+#  original_eta                         :datetime
+#  service_id                           :integer
+#  consignment_value                    :decimal(12, 3)
+#  rating_rule_id                       :integer
+#  contract_id                          :integer
+#  is_rate_copied_from_response         :boolean
+#  invoice_id                           :integer
+#  lane_id                              :integer
+#  current_location_facility_id         :integer
+#  volume                               :decimal(12, 3)
+#  weight_per_cft                       :decimal(12, 3)
+#  mediator_id                          :integer
+#  number_of_pieces                     :string(20)
+#  lr_contents_count                    :integer          default(0)
+#  is_secondary                         :boolean          default(FALSE)
+#  current_eta                          :datetime
+#  tracking_hash                        :string(21)
+#  seal_number                          :string(20)
+#  seal_broken                          :boolean
+#  parent_lr_id                         :integer
+#  receiving_dock_location              :string(255)
+#  shipping_dock_location               :string(255)
+#  from_challan_id                      :integer
+#  weight_updated_manually              :boolean
+#  pending_charge_updates               :boolean
+#  service_lane_id                      :integer
+#  last_known_transit_point_id          :integer
+#  advance_hire_percentage              :decimal(12, 3)
+#  consignee_country_code               :string(2)
+#  consigonor_country_code              :string(2)
+#  ref1                                 :string(255)
+#  ref2                                 :string(255)
+#  pickup_expected_at                   :datetime
+#  reason_for_delay                     :integer
+#  reason_for_delay_text                :string(255)
+#  volumetric_weight_input              :decimal(12, 3)
+#  volumetric_weight_input_measure      :string(255)
+#  attached_vehicle_id                  :integer
+#  distance_ran                         :decimal(12, 3)
+#  odometer_start                       :decimal(12, 3)
+#  odometer_end                         :decimal(12, 3)
+#  extra_hours                          :decimal(12, 3)
+#  outsourced_from_lr_id                :integer
+#  print_count                          :integer          default(0)
+#  package_print_count                  :integer          default(0)
+#  reason_for_delay_code_id             :integer
+#  last_event_at                        :datetime
+#  attached_vehicle_order_id            :integer
+#  extn_attrs                           :binary(16777215)
+#  archive                              :boolean          default(FALSE)
+#  is_closed                            :boolean
+#  volume_measure                       :string(10)
+#
+# Indexes
+#
+#  idx_transport_orders_on_sp_current_location               (service_provider_id,current_location_facility_id)
+#  index_transport_orders_on_consignee_address_id            (consignee_address_id)
+#  index_transport_orders_on_consignor_address_id            (consignor_address_id)
+#  index_transport_orders_on_consignor_company_id            (consignor_company_id)
+#  index_transport_orders_on_invoice_id                      (invoice_id)
+#  index_transport_orders_on_invoice_number                  (invoice_number)
+#  index_transport_orders_on_parent_lr_id                    (parent_lr_id)
+#  index_transport_orders_on_request_id                      (request_id)
+#  index_transport_orders_on_service_provider_id_and_number  (service_provider_id,number)
+#  index_transport_orders_on_shipper_id_and_number           (shipper_id,number)
+#  index_transport_orders_on_tracking_hash                   (tracking_hash)
+#
+
+class LrsController < DesktopController
+  before_filter :get_booked_service_provider_response
+  before_filter :set_menu_to_bookings
+  before_filter :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle]
+  before_filter :check_access_for_multiple_lrs_create, only: [:new_lrs, :create_lrs]
+  filter_access_to [:new, :create]
+
+=begin
+  def show
+  end
+=end
+
+  def new
+    challan = Challan.find_by_id params[:challan_id]
+    if challan.present? && challan.can_create_trip_lr? && params[:lane_id].blank?
+      flash[:error] = "Valid Lane is not present."
+      redirect_to_referer_or_default(bookings_quotes_path)
+    else
+      @lr = Lr.build_lr_from_quote(@quote)
+      @lr.build_lr_contents
+      @lr_contents = @lr.lr_contents.select { |s| s.product_name.present? }
+      @lr.from_challan_id = params[:challan_id] if params[:challan_id]
+      @lr.lane_id = params[:lane_id] if params[:lane_id]
+    end
+  end
+
+  def create
+    params[:lr][:number] = nil if params[:lr].present? && params[:lr][:draft_lr] == "true"
+    @lr = @quote.lrs.build(params[:lr]) if params[:lr].present?
+    @lr.calculate_billable_weight(params[:lr])
+    if @lr.present?
+      repeated_inv = @lr.consignment_invoice.map(&:invoice_number).count_by{ |e| e }.select { |k, v| v > 1 }.keys
+      if repeated_inv.blank? && @lr.create_and_record_pickup_if_required(current_user)
+        slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
+        @lr.update_delivery_slot!({appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i}) if date.present? && slot.present?
+        @lr.create_or_update_transport_order_extension!(params[:toe])
+        @lr.close_pickup_request_only if params[:lr][:draft_lr] != "true"
+        flash[:notice] = "Successfully created consignment #{@lr.number}."
+        challan = Challan.find_by_id params[:lr][:from_challan_id]
+        if challan.present?
+          challan.sync_lr_data
+          redirect_to procurement_challan_path(challan.try(:response), challan )
+        else
+          redirect_to pickup_request_path(@quote)
+        end
+      else
+        flash[:error] = "Duplicate Invoice Number entered - #{repeated_inv}" if repeated_inv.present?
+        @lr.attributes = @quote.lrs.build(params[:lr]).attributes #flushing out all default values set by before create/save
+        params["consignment_type"]= params["toe"]["consignment_type"]
+        render :action => 'new'
+      end
+    else
+      redirect_back_or_default(bookings_path)
+    end
+  end
+
+  def new_lrs
+    @consignments = [Lr.build_lr_from_quote(@quote)]
+    @consignments.first.build_lr_contents
+    @lr_contents = @consignments.first.lr_contents.select { |s| s.product_name.present? }
+  end
+
+  def create_lrs
+    lrs_attrs = params[:quote].present? && params[:quote][:lrs_attributes].present? && params[:quote][:lrs_attributes].to_h.map{|k,v| v}
+
+    if lrs_attrs.present? && @quote.create_lrs_from_quote(lrs_attrs, current_user, params[:draft] == "true", params[:compute_charge] == "true")
+      flash[:notice] = "Successfully created consignments"
+      redirect_back_or_default(bookings_path)
+    else
+      flash[:error] = "Unable to Create Consignmnets"
+      redirect_to new_lrs_quote_lrs_path(@quote)
+    end
+  end
+
+  def cancel_draft_lr
+    lr = @quote.lrs.find_by_id(params[:id])
+    if lr.present? && lr.destroy
+      flash[:notice] = "Successfully cancelled consignments"
+    else
+      flash[:error] = "Unable to Cancel Consignmnets"
+    end
+    redirect_to new_lrs_quote_lrs_path(@quote)
+  end
+
+  def assign_vehicle
+    if @quote.is_ftl?
+      @lr = Lr.build_lr_from_quote(@quote)
+      @lr.build_lr_contents
+    else
+      flash[:error] = "Vehicle can only be assigned for FTL requests."
+      redirect_to bookings_path
+    end
+  end
+
+  def update_vehicle
+    if @quote.is_ftl?
+      @lr = @quote.lrs.build(params[:lr]) if params[:lr].present?
+      if @lr.present? && @lr.create_as_vehicle
+        flash[:notice] = "Successfully assigned vehicle."
+        redirect_to bookings_path
+      else
+        render :action => 'assign_vehicle'
+      end
+    else
+      flash[:error] = "Vehicle can only be assigned for FTL requests."
+      redirect_to bookings_path
+    end
+  end
+
+  private
+
+  def get_booked_service_provider_response
+    @quote = Quote.find(params[:quote_id]) 
+    @booked_service_provider_response = @quote.booked_service_provider_response if @quote.is_booked
+    if @booked_service_provider_response.nil?
+      flash[:notice] = "Quote R#{params[:quote_id]} is not booked."
+      redirect_back_or_default(bookings_path)
+    end
+  end
+
+  # TODO hack
+  def bookings_path
+    if current_user.is_tt?
+      bookings_admin_quotes_path
+    else
+      if @quote.present? && @quote.is_booked? && @quote.booked_response.try(:service_provider_id) == current_company_id
+        pickup_request_path(@quote)
+      elsif @quote.is_full_load? 
+        dashboard_quotes_path
+      else
+        bookings_quotes_path
+      end
+    end
+  end
+
+  def get_lr
+    @lr = @quote.lrs.find(params[:id])
+  end
+
+  def check_access_for_multiple_lrs_create
+    unless @current_user.has_privilege?(:create_consignment_from_request) && @quote.present?
+      flash[:error] = "Sorry, you don't have access to create quote lr"
+      redirect_back_or_default(bookings_path)
+    end
+  end
+
+end

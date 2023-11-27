@@ -1,0 +1,83 @@
+<h2>Rate Revision </h2>
+<div id="div_form">
+  <%= form_for @rating_rule, :url => create_or_revise_rates_contract_rating_rule_path(@contract, :type => @contract_type), :html => {:class => 'twoCol', :action => 'update'} do |f| -%>
+  <table class="invisible_table">
+  	<tr>
+	  <td><%= f.label :contract_id, "Contract" %></td>
+	  <td>&nbsp;</td>
+	  <td><strong><%= @contract.name %> : <%= @contract.provided_service_option.name %></strong></td>
+	</tr>
+	<% unless @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) || @contract.defined_by_supplementary_service? %>
+	  <tr>
+	    <td><%= f.label :lane_service_id, 'Lane' %></td>
+	    <td>&nbsp;</td>
+	    <td><%= link_to @rating_rule.try(:lane).try(:name), service_provider_lanes2_path(@current_company, @rating_rule.lane, lane_type: Lane::CONTRACT) %></td>
+	  </tr>
+	<% end %>
+	<% if @rating_rule.try(:serviced_truck_category).present?%>
+	  <tr>
+	    <td> <%= f.label :vehilce_type, "Truck Category" %></td>
+	    <td>&nbsp;</td>
+	    <td> <%= @rating_rule.serviced_truck_category.try(:name) %></td>
+	  </tr>
+	<% end %>
+  <% unless @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) %>
+    <tr>
+      <td><%= f.label :current_freight_charge, 'New Rate' %></td>
+      <td>&nbsp;</td>
+      <td><%= @contract.defined_by_supplementary_service? ? 'Charges Per Unit : ' : 'Freight Charge : ' %><%= f.text_field :forward_transportation_charges_per_unit, :size => '10' %>
+      	  <%= 'Min Charge : ' %><%= f.text_field :min_charges, :size => '10' %>
+      	  <%= @rating_rule.try(:unit) %><br/>
+           <%= 'Fixed Charge : ' %>&nbsp;&nbsp;<%= f.text_field :fixed_charges, :size => '10' %>
+      </td>
+    </tr>
+  <% else %>
+    <% if @rating_rule.charge_type_freight? %>
+      <tr>
+        <td><%= f.label :current_freight_charge, 'New Rate' %></td>
+        <td>&nbsp;</td>
+        <td>
+          <table class="invisible_table">
+            <tr>
+              <td><%= f.label :min_charges, "#{@contract.attached_vehicle_attachment_period} Minimum Charge"%></td>
+              <td><span class="WebRupee"> <%= currency_code(current_user) %> </span><%= f.text_field :min_charges, :size => '8' %></td>
+            </tr>
+            <tr>
+              <td><%= f.label :higher_unit_limit, "#{@contract.attached_vehicle_free_km_period} Free KMs" %></td>
+              <td>&nbsp;&nbsp;&nbsp;<%= f.text_field :higher_unit_limit, :size => '8' %> Kms</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    <% else %>
+      <tr>
+        <td><%= f.label :current_freight_charge, 'New Rate' %></td>
+        <td>&nbsp;</td>
+        <td>
+          <table class="invisible_table">
+            <tr>
+              <td><%= f.label :fixed_charges_per_unit, "Charge/Unit"%></td>
+              <td><span class="WebRupee"> <%= currency_code(current_user) %> </span><%= f.text_field :fixed_charges_per_unit, :size => '8' %></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    <% end %>
+  <% end %>
+    <tr>
+      <td><%= f.label :start_date, 'Effective Start Date' %></td>
+      <td>&nbsp;</td>
+      <td><%= f.text_field :start_date, :size => '15', :value => formatted_date2(current_date.to_date), :class => "date" %></td>
+    </tr>
+    <%= f.error_messages %>
+    <%= f.hidden_field :charge_type %>
+    <%= f.hidden_field :is_for_full_load %>
+    <%= f.hidden_field :id %>
+    <tr>
+	  <td>&nbsp;</td>
+	  <td>&nbsp;</td>
+	  <td><span class="button"><button type="submit">Submit</button></span></td>
+	</tr>
+  </table>
+  <% end %>
+</div>

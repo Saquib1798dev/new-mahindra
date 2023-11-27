@@ -1,0 +1,18 @@
+<div class="primary">
+  <h3>Challan:  <%= @transport_order.number %></h3>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Challan', :class => 'tipsy_tag'), procurement_challan_path(@transport_order.response, @transport_order.id)%>
+  </span>
+</div>
+<div class="clear"></div>
+<%= render 'record_weight' %>
+
+<div id="recorded_weights">
+  <%= render 'recorded_weights', :recorded_weights => @transport_order.vehicle_weight_records %>
+</div>
+
+<% content_for(:jq) do -%>
+  $(".datetime").datetimeselect({time: true});
+<% end -%>

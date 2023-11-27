@@ -1,0 +1,22 @@
+<% available_vehicles_count = @count_list.map{|tc, v_count| 
+  content_tag(:tr,
+    content_tag(:td, tc.last).
+    concat(
+      content_tag(:td,
+        link_to_if(!(v_count[VehicleAvailability::AVAILABLE].presence || []).map(&:id).size.zero?, (v_count[VehicleAvailability::AVAILABLE] || []).map(&:id  ).size, procure_attached_vehicle_lanes2_path(@lane, status: VehicleAvailability::AVAILABLE, tc_id: tc.first), remote: true)
+      )
+    ).
+    concat(
+      content_tag(:td,
+        link_to_if(!(v_count[VehicleAvailability::BOOKED].presence || []).map(&:id).size.zero?, (v_count[VehicleAvailability::BOOKED] || []).map(&:id).size, procure_attached_vehicle_lanes2_path(@lane, status: VehicleAvailability::BOOKED, tc_id: tc.first), remote: true)
+      )
+    )
+  )
+} %>
+<% total_vehicle_count =  "<tr style=\"border-top: 2.5px solid #000000\"><td><strong>Total</strong></td><td>#{link_to_if !@available_vehicle_count.to_i.zero?, @available_vehicle_count, all_available_or_booked_vehicles_lanes2_path(@lane, status: VehicleAvailability::AVAILABLE), remote: true}</td><td>#{link_to_if !@assigned_count.to_i.zero?, @assigned_count, all_available_or_booked_vehicles_lanes2_path(@lane, status: VehicleAvailability::BOOKED), remote: true}</td></tr>".gsub("\"", "'") %>
+$("#lane_attached_vehicles").html("");
+<% available_vehicles_count.each do |_content| %>
+    $("#lane_attached_vehicles").append($.trim('<%= _content %>'));
+<% end %>
+$("#lane_attached_vehicles").append($.trim('<%= escape_javascript(total_vehicle_count).html_safe %>'));
+$('#spinner_for_lane_attached_vehicles').hide();

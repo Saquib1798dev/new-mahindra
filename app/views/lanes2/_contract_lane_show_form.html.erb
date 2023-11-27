@@ -1,0 +1,79 @@
+<div class="secondary">
+  <% # if !@lane.customer_lane? && @lane.service_provider_id == @current_company.id 
+  -%>
+  <% if (@lane.creator_company_id == @service_provider.id || @lane.service_provider_id == @service_provider.id) && ( current_user.is_management? || has_privilege?(:can_manage_lane)) -%>
+    <span style="float:right;">
+       <%= facebox_link_to(image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: audits_service_provider_lanes2_path(:id => @lane.id, 
+         :service_provider_id => @service_provider.id),:method => :get )%>
+       <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this lane', :class => 'tipsy_tag') , edit_service_provider_lanes2_path(:id => @lane.id, :service_provider_id => @service_provider.id, lane_type: @lane_type), {:method => :get} %>
+      <%= link_to image_tag("cross.png", :alt => "Cancel", :title => "Delete this lane", :class => "tipsy_tag") , {:action => :destroy, :id => @lane.id, :service_provider_id => @service_provider.id, lane_type: @lane_type}, :confirm => 'Are you sure?', :method => :delete %>
+    </span>
+   <% end -%>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+  <div class="box">
+    <table class="invisible_table">
+      <tr>
+        <td><strong>Origin</strong></td>
+        <td><%= my_h @lane.get_origin_display(current_company_id) %>
+            <%=" ("+(print_radius @lane.origin_region_radius)+")" if @lane.origin_region_radius.present?%></td>
+      </tr>
+
+      <tr>
+        <td><strong>Destination</strong></td>
+        <td><%= my_h @lane.get_destination_display(current_company_id) %>
+            <%= " ("+(print_radius @lane.destination_region_radius)+")" if @lane.destination_region_radius.present? %></td>
+      </tr>
+      <tr>
+        <td><strong>Sort Order</strong></td>
+        <td><%= @lane.lane_priority %> </td>
+      </tr>
+
+      <tr>
+        <td><strong>Subscribed Services</strong></td>
+        <td>
+          <dl>
+             <% ps_ids = @lane.provided_services_for_non_operation_lane(@service_provider, @lane_type).map(&:id) %>
+            <% if @lane.lane_services.size > 0 -%>
+              <% @lane.lane_services.each do |ls| -%>
+                <%if ps_ids.include?(ls.provided_service_option.try(:provided_service_id)) %>
+                  <dd><%= ls.name %>
+                  <% if ls.transit_days.present? && ls.transit_days > 0 %>
+                    ( <%= ls.transit_days %> days transit )
+                  <% elsif ls.transit_hours.present? %>
+                    ( <%= ls.transit_hours %> hours transit )
+                  <% end -%>
+                  </dd>
+                <% end -%>
+              <% end -%>
+            <% else -%>
+              --
+            <% end -%>
+          </dl>
+        </td>
+
+      </tr>
+    </table>
+  </div>
+  <div id="directions" style="display:none;"></div>
+  <% if params[:view] == 'lane' || current_user.is_management? -%>
+    <% if @lane.customer_contracts.present? -%>
+      <div class="box">
+        <strong>Customer Contracts</strong>
+        <%= render partial: 'contracts', locals: { contracts: @lane.customer_contracts, contract_type: CUSTOMER } %>
+      </div>
+    <% end -%>
+    <% if @lane.vendor_contracts.present? -%>
+      <div class="box">
+        <strong>Vendor Contracts</strong>
+        <%= render partial: 'contracts', locals: { contracts: @lane.vendor_contracts, contract_type: VENDOR } %>
+      </div>
+    <% end -%>
+  <% end -%>
+
+</div>
+<%= render 'lanes2/stop_sequence_js' %>
+<%= render 'lanes2/same_city_state_js' %>

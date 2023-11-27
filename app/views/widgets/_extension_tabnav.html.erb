@@ -1,0 +1,30 @@
+<p><%
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do
+  add_tab do |t|
+    t.named 'Specific'
+    t.titled 'Specific Extension'
+    t.links_to  extensions_path(:extension_type => "Specific")    
+    t.highlights_on :controller => 'extensions', action:  'index', extension_type: "Specific"
+  end
+
+  add_tab do |t|
+    t.named 'Property Extension'
+    t.titled 'Property Extension'
+    t.links_to  extensions_path(:extension_type => "Property Extension") 
+    t.highlights_on :controller => 'extensions', action:  'index', extension_type: "Property Extension"
+  end
+  add_tab do |t|
+    t.named 'Notifier'
+    t.titled 'Notifier'
+    t.links_to  extensions_path(:extension_type => "Notifier") 
+    t.highlights_on :controller => 'extensions', action:  'index', extension_type: "Notifier"
+  end
+  add_tab do |t|
+    t.named 'Interface Mapping'
+    t.titled 'Interface Mapping'
+    t.links_to  extensions_path(:extension_type => "Interface Mapping") 
+    t.highlights_on :controller => 'extensions', action:  'index', extension_type: "Interface Mapping"
+  end
+end %>
+</p>

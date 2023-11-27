@@ -1,0 +1,107 @@
+<% content_for(:jq) do -%>
+  var range_allowed_unit_types = function() {
+    return <%= RatingRule.unit_types_with_ranges(@contract.try(:shipx_customer), @contract.defined_by).map(&:singularize).to_json.html_safe %> //Safe
+  }
+
+  var minimum_units_allowed_unit_types = function() {
+    return <%= RatingRule.unit_types_with_minimum_units(@contract.try(:shipx_customer)).map(&:singularize).to_json.html_safe %> //Safe
+  }
+
+  var percentage_unit_types = function() {
+    return <%= RatingRule.percentage_unit_types.map(&:singularize).to_json.html_safe %> //Safe
+  }
+
+  var lower_limit_allowed = function(charge_type, unit) {
+    <% if @contract.defined_by_attached_vehicle? %>
+      return ['<%= RatingRule::ADDITIONAL_KMS_CHARGE %>', '<%= RatingRule::ADDITIONAL_HOURS_CHARGE %>'].includes(charge_type)
+    <% else %>
+      return true;
+    <% end -%>
+  }
+
+  var higher_limit_allowed = function(charge_type, unit) {
+    <% if @contract.defined_by_attached_vehicle? %>
+      return ['<%= RatingRule::FREIGHT_CHARGE %>', '<%= RatingRule::ADDITIONAL_KMS_CHARGE %>', '<%= RatingRule::ADDITIONAL_HOURS_CHARGE %>'].includes(charge_type)
+    <% else %>
+      return true;
+    <% end -%>
+  }
+
+  var minimum_units_allowed = function(unit) {
+    return minimum_units_allowed_unit_types().includes(unit)
+  }
+
+  var minimum_units_handler = function(unit) {
+    var unit_str = unit.startsWith('Per ') ? unit.substring(4) : unit;
+    var target_str = 'Minimum ' + unit_str;
+    $('#minimum_units_label').text(target_str);
+
+    if(!minimum_units_allowed(unit)) {
+      $('#minimum_units_label').closest('tr').hide();
+      $('input#rating_rule_minimum_units').val('');
+    } else {
+      $('#minimum_units_label').closest('tr').show();
+    }
+  }
+
+  charges_label_generator = function() {
+    var unit = $('#rating_rule_unit option:selected').text(); 
+    var unit_str = unit.startsWith('Per ') ? unit.substring(4) : unit;
+    var charge_type = $('#rating_rule_charge_type').val();
+    var charge_prefix = (charge_type === 'freight_charge') ? 'Freight ' : '';
+
+    if(unit === 'Absolute') {
+      $('#freight_charges_label').text(charge_prefix + 'Charge');
+    }
+    else if(percentage_unit_types().includes(unit)) {
+      $('#freight_charges_label').text(charge_prefix + "Charge %");
+    }
+    else {
+      var freight_str = charge_prefix + 'Charge/' + unit_str;
+      $('#freight_charges_label').text(freight_str);
+    }
+
+    if(!lower_limit_allowed(charge_type, unit)) {
+      $('label[for="rating_rule_lower_unit_limit"]').closest('tr').hide();
+      $('input#rating_rule_lower_unit_limit').val('');
+      $('label[for="rating_rule_range_uom"]').closest('tr').hide();
+      $('input#rating_rule_range_uom').val('');
+    } else {
+      $('label[for="rating_rule_lower_unit_limit"]').closest('tr').show();
+      $('label[for="rating_rule_range_uom"]').closest('tr').show();
+    }
+
+    if(!higher_limit_allowed(charge_type, unit)) {
+      $('label[for="rating_rule_higher_unit_limit"]').closest('tr').hide();
+      $('input#rating_rule_higher_unit_limit').val('');
+      $('label[for="rating_rule_range_uom"]').closest('tr').hide();
+      $('input#rating_rule_range_uom').val('');
+    } else {
+      $('label[for="rating_rule_higher_unit_limit"]').closest('tr').show();
+      $('label[for="rating_rule_range_uom"]').closest('tr').show();
+    }
+
+    minimum_units_handler(unit);
+
+  };
+
+  charges_label_generator();
+  $(document).on('change', '#rating_rule_unit', charges_label_generator);
+
+
+  charge_type_form_refresh = function() {
+    contract_id = <%= @contract.id %>;
+    contract_type = '<%= @contract_type %>';
+    $.ajax({
+      beforeSend:function(request){$('#redbox_spinner_own').show();},
+      data:'type=' + contract_type +
+      '&charge_type=' + $('#additional_charge_type')[0].value + 
+      '&authenticity_token=' +
+      encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+      dataType:'script', success:function(request){$('#redbox_spinner_own').hide()},
+      type:'post',
+      url:'/contracts/'+ contract_id + '/rating_rules/refresh_form'})
+  };
+
+  $(document).on('change', '#additional_charge_type', charge_type_form_refresh);
+<% end -%>

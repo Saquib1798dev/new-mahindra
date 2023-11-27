@@ -1,0 +1,81 @@
+--- 
+cities_016: 
+  name: Nanjangud
+  id: "135"
+  state: Karnataka
+cities_005: 
+  name: Chennapatna
+  id: "749"
+  state: Karnataka
+cities_017: 
+  name: Pune
+  id: "2562"
+  state: Maharashtra
+cities_006: 
+  name: Delhi
+  id: "911"
+  state: Delhi
+cities_018: 
+  name: Ramanagara
+  id: "2643"
+  state: Karnataka
+cities_007: 
+  name: Hospet
+  id: "1289"
+  state: Karnataka
+cities_019: 
+  name: Suryapet
+  id: "3026"
+  state: Andhra Pradesh
+cities_008: 
+  name: Hosur
+  id: "1290"
+  state: Tamil Nadu
+cities_021: 
+  name: Vellore
+  id: "3250"
+  state: Tamil Nadu
+cities_010: 
+  name: Hyderabad
+  id: "1305"
+  state: Andhra Pradesh
+cities_009: 
+  name: Hubli
+  id: "1293"
+  state: Karnataka
+cities_011: 
+  name: Indore
+  id: "1317"
+  state: Madhya Pradesh
+cities_012: 
+  name: Kolkata
+  id: "1730"
+  state: West Bengal
+cities_001: 
+  name: Bangalore
+  id: "328"
+  state: Karnataka
+cities_013: 
+  name: Lucknow
+  id: "1870"
+  state: Uttar Pradesh
+cities_002: 
+  name: Bhopal
+  id: "544"
+  state: Madhya Pradesh
+cities_014: 
+  name: Mumbai
+  id: "2123"
+  state: Maharashtra
+cities_015: 
+  name: Mysore
+  id: "2151"
+  state: Karnataka
+cities_004: 
+  name: Chennai
+  id: "748"
+  state: Tamil Nadu
+cities_kanyakumari:
+  name: Kanyakumari
+  id: "442"
+  state: Tamil Nadu

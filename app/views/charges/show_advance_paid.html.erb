@@ -1,0 +1,7 @@
+<% if payment_enabled?(@chargeable) -%>
+  <% if can_record_receipts?(@chargeable, current_company) %>
+    <%= render "record_receipts", :chargeable => @chargeable %>
+  <% elsif can_record_payments?(@chargeable, current_company) && !can_record_receipts?(@chargeable, current_company)  %>
+    <%= render "record_payments", :chargeable => @chargeable %>
+  <% end %>
+<% end -%>

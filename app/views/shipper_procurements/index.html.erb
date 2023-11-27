@@ -1,0 +1,65 @@
+<%= tabnav :quotes %>
+
+<div class="primary">
+</div>
+
+<div class="secondary w410 float_right">
+  <span style="float:right;">
+    <%= form_tag search_quotes_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to requests', :class => 'tipsy_tag'), quotes_path %>
+    <% end %>
+  </span>
+</div>
+<div class="clear"></div>
+<br />
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Ref</th>
+    <th>Service Provider</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <th>Consignments</th>
+    <th>Total Weight</th>
+    <th>Total Pieces</th>
+    <th>Created on</th>
+    <th>Status</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% if @search_result && @procurement_requests.empty? -%>
+    <tr>
+      <td colspan="9" style="text-align: center">
+        No relevant request found
+      </td>
+    </tr>
+  <% elsif !@procurement_requests || @procurement_requests.empty? %>
+    <tr>
+      <td colspan="9" style="text-align: center">
+        No Procurements found.
+      </td>
+    </tr>
+  <% else -%>
+    <% @procurement_requests.each do |procurement_request| -%>
+      <tr class="<%= cycle('odd', 'even') %>" >
+        <td class="first">
+          <%= link_to "#{requestable_type(procurement_request.requestable)} #{procurement_request.requestable.number}", procurements_path(requestable_params(procurement_request.requestable)) %>
+        </td>
+        <td> <%= procurement_request.requester.try(:name) %> </td>
+        <td> <%= procurement_request.consignor_company_name %></td>
+        <td> <%= procurement_request.consignee_company_name %></td>
+        <td> <%= link_to procurement_request.number_of_consignments, consignments_shipper_procurement_path(procurement_request.id) %> </td>
+        <td> <%= procurement_request.total_weight %> </td>
+        <td> <%= procurement_request.number_of_packages %> </td>
+        <td> <%= formatted_date2(procurement_request.created_at) %> </td>
+        <td> <%= procurement_request.readable_status %> </td>
+        <td> <%= procurement_request_document_action(procurement_request) %> </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+<%= will_paginate @procurement_requests %>

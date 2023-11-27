@@ -1,0 +1,15 @@
+<h4>Edit details of the staff</h4>
+<div>
+  <%= form_for :staff, :url => admin_staff_path(@staff), :html => { :method => :put } do |f| %>
+    <%= f.error_messages %>
+    <p>Login: <strong><%= @staff.login %></strong></p>
+    <p>Name:<br /><%= f.text_field :name, :class => 'text' %></p>
+    <p>Email:<br /><%= f.text_field :email, :class => 'text' %></p>
+    <p>Mobile:<br /><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected =>  @staff.default_country_code(current_user)) %>
+      <%= f.text_field :mobile_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(@staff.try(:mobile_number))%></p>
+    
+    <button class="text medium">Update</button>
+    <%= link_to content_tag(:button, 'Cancel'), admin_staffs_path%>
+    <br /> <br />
+  <% end %>
+</div>

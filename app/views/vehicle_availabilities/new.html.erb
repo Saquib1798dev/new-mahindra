@@ -1,0 +1,155 @@
+<%= tabnav :vehicle_availability %>
+<%#= tabnav :vehicles %>
+
+<h2>New Vehicle Availability Status<%= go_back_or_to_default(vehicle_availabilities_path) %></h2>
+<%= form_for @vehicle_availability, :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+
+  <%= f.hidden_field :is_check_in, value: false %>
+
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :vehicle_number, "Vehicle Number" %></td>
+      <td>
+        <%= f.autocomplete_field :vehicle_number,
+                                 '/auto_completes/vehicle',
+                                  update_elements: {truck_category_id: "#vehicle_availability_truck_category_id",
+                                                    service_provider_id: "#vehicle_availability_service_provider_id",
+                                                    driver_id: "#driver_id", driver_number: "#driver_number",country_code: "#country_code",
+                                                    available_at_facility_id: "#vehicle_availability_available_at_facility_id",
+                                                    available_at_city: "#vehicle_availability_available_at_city",
+                                                    available_at_state: "#vehicle_availability_available_at_state"} %>
+      <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+
+    <% if current_company_is_mediator_or_broker -%>
+      <tr>
+        <td><%= f.label :service_provider_id, "Service Provider" %></td>
+        <td><%= f.select :service_provider_id, @current_company.vendor_list.selectify('Company'),{},{:class=>"chosen"} %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+        </td>
+      </tr>
+    <% else -%>
+      <tr>
+        <td><%= f.label :service_provider_id, "Service Provider" %></td>
+        <td><%= f.select :service_provider_id, @current_company.self_and_vendor_list.selectify('Company'), {selected: @current_company.id}, {:class=>"chosen"} %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+        </td>
+      </tr>
+    <% end -%>
+
+    <tr>
+      <td><%= f.label :truck_category_id, "Truck Category" %></td>
+      <td>
+        <%= f.select :truck_category_id, @current_company.truck_category_list, {}, {:class=>"chosen"} %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :model_number, "Model Number" %></td>
+      <td><%= f.text_field :model_number %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :tyre_number, "Tyre Number" %></td>
+      <td><%= f.text_field :tyre_number %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :driver_number, "Driver Number" %></td>
+      <td>
+
+        <%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(@vehicle_availability.try(:driver_mobile_number))), {}, :id => "country_code"  %>
+        <%= f.autocomplete_field :driver_number, '/auto_completes/driver', update_elements: {id: '#driver_id',country_code: 
+        '#country_code'},
+            id: 'driver_number',  value:TranstechHelper.parse_mobile_number(@vehicle_availability.try(:driver_mobile_number))  %>
+        <%= f.hidden_field :driver_id, {value: @vehicle_availability.try(:driver_id), id: 'driver_id'} %>
+        <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val(),country_code: $('#country_code').val()},type: 'POST'})})" %>
+      </td>
+    </tr>
+
+    <tr class="<%= @vehicle_availability.try(:driver).present? ? '' : 'hidden-default'%>"><td></td><td id="driver_detail"><%= @vehicle_availability.try(:driver).try(:name_and_license) %></td></tr>
+
+    <tr>
+      <td><%= f.label :status, "Status" %></td>
+      <td><%= f.select :status, VehicleAvailability.dropdown_status_list %></td>
+    </tr>
+
+      <tr>
+        <td><%= f.label :available_date, "Available on" %></td>
+        <td><%= f.text_field :available_date, :value => formatted_date2(f.object.available_date), :class => "date" %></td>
+      </tr>
+  
+      <tr>
+        <td><%= f.label :available_at_facility, "Available at Facility" %><span class="red tipsy_tag" title="Specify either facility or city">+</span></td>
+        <td><%= f.select :available_at_facility_id, current_company.self_and_primary_customer_branch_list, {}, class: 'chosen' %></td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td>
+        <td><strong style="text-align:center;">OR</strong></td>
+      </tr>
+      <tr>
+        <td><%= f.label :available_at_city, "Available at City" %><span class="red tipsy_tag" title="Specify either facility or city">+</span></td>
+        <td>
+          <%= f.autocomplete_field :available_at_city,  
+                                   '/auto_completes/city',
+                                   update_elements: { state: '#vehicle_availability_available_at_state' },
+                                   class: 'w250' %>
+           <%= f.select :available_at_state, State.selection_list(current_company.country_codes), {}%>
+         </td>
+      </tr>
+
+    <tr>
+      <% if false -%>
+        <td><%= f.label :notes, "Asking Price" %></td>
+      <% else -%>
+        <td><%= f.label :notes, "Notes" %></td>
+      <% end -%>
+      <td><%= f.text_area :notes, :rows => "2", :class => "notes" %></td>
+    </tr>
+
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+
+  </table>
+<% end -%>
+
+
+<%= render 'checkin_time_helper_js' %>
+<% content_for(:jq) do %>
+  $(".date").datetimeselect();
+  $(".datetime").datetimeselect({time: true});
+
+  <% if mediator? %>
+    $('#vehicle_availability_available_at_facility_id').val("").trigger("chosen:updated");
+  <% end %>
+
+  show_or_hide_check_in_time();
+  $(document).on('change', '#vehicle_availability_status', show_or_hide_check_in_time);
+
+  $('#vehicle_availability_vehicle_number').on('railsAutocomplete.select', function(event, data) {
+    $("#vehicle_availability_service_provider_id").trigger("chosen:updated");
+    $("#vehicle_availability_truck_category_id").trigger("chosen:updated");
+    $("#vehicle_availability_available_at_facility_id").trigger("chosen:updated");
+  });
+
+  $("#vehicle_availability_available_at_facility_id").val(<%= current_user.facility.try(:id) %>).trigger("chosen:updated");
+
+  $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+
+  $("#vehicle_availability_vehicle_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.driver_id){
+      $("#driver_detail").html(ui.item.driver_name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+<% end -%>

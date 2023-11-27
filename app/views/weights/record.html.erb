@@ -1,0 +1,189 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+
+<div class="primary">
+  <h3>Consignment:  <%= @transport_order.number %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), consignment_path(@transport_order) %></h3>
+</div>
+<div class="secondary">
+  <span >
+  </span>
+</div>
+<div class="clear"></div>
+  </table>
+
+<%= form_for @transport_order, :url => update_weight_weights_path(:update_weight => true, :transport_order_id => @transport_order.id), :html => {:class =>'volume_or_weight'} do |f| -%>
+<p>
+  <table class="invisible_table">
+    <tr>
+      <td><input type="radio" id="lr_weight_volume" name="transport_order_type" value="weight_or_volume" checked = "true"/>Weight/Volume</td>
+      <td><input type="radio" id="lr_billable_weight" name="transport_order_type" value="billable_weight"/>Billable Weight</td>
+    </tr>
+  </table>
+</p>
+<br>
+<div class="volume_or_weight_h_s">
+<h2 class="volume_or_weight" ><strong> Record weight/volume:</strong> </h2>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :weight, 'Weight' %></td>
+      <td><%= f.text_field :weight, :size => '10' %><%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure %></td>
+      <%= f.hidden_field :original_weight %>
+    </tr>
+    <tr>
+      <td><%= f.label :volume, 'Volume' %></td>
+      <td><%= f.text_field :volume, :id => 'volume', :size => '10' %><%= f.select :volume_measure, Quote::ROAD_VOLUME_MEASURES, {}, id: 'volume_measure' %></td>
+      <%= f.hidden_field :original_volume %>
+    </tr>
+      <tr>
+        <td><%= f.label :weight_per_cft, 'Weight Per CFT' %></td>
+        <td>
+          <span id='weight_per_cft_span' %><%= f.object.display_weight_per_cft %></span> Kgs
+        </td>
+      </tr>
+      <% if f.object.volumetric_weight_input.blank? %>
+      <tr>
+        <td><%= f.label :volumetric_weight, 'Volumetric Weight' %></td>
+        <td><span id='volumetric_weight' %>0</span> Kgs</td>
+      </tr>
+      <% else %>
+        <td><%= f.label :volumetric_weight, 'Volumetric Weight' %></td>
+        <td><span id='volumetric_weight_entered' %><%= f.object.volumetric_weight_input%></span> Kgs</td>
+      <% end %>
+    <tr>
+      <td><%= f.label :billable_weight, 'Billable Weight' %></td>
+      <td><%= (@transport_order.weight_in_kgs.to_f > @transport_order.volumetric_weight_in_kgs.to_f) ? "#{@transport_order.weight} #{@transport_order.weight_measure}" : "#{@transport_order.volumetric_weight} #{@transport_order.volumetric_weight_input_measure}" %></td>
+      
+    </tr>
+    <% if @transport_order.rating_freight_minimum_unit_measure.present? %>
+      <tr>
+        <td><b>Minimum Weight:</b></td>
+        <td><%= @transport_order.rating_freight_minimum_units %>  <%= @transport_order.rating_freight_minimum_unit_measure %></td>
+      </tr>
+      <% end %> 
+    <% if request.referer.present? %>
+      <%= hidden_field_tag "return_url", request.referer %>
+    <% end %>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button" style="margin-right:60px;margin-bottom: 10px;"><button type="submit">Update</button></span>
+</div>
+<div class="billable_weight">
+<h2 class="billable_weight_head" ><strong> Record Billable weight:</strong> </h2>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+  <tr><td></td></tr>
+  <tr>
+  <td><%= f.label :volumetric_weight_input, "Billable Weight" %></td>
+      <td>
+        <%= f.text_field :volumetric_weight_input, size: 10 %>
+        <%= f.select :volumetric_weight_input_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}%>
+      </td>
+  </tr>
+    <% if request.referer.present? %>
+      <%= hidden_field_tag "return_url", request.referer %>
+    <% end %>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button" style="margin-right:50px;margin-top: 80px;"><button type="submit">Update</button></span>
+</div>
+<% end -%>
+<div class="clear"></div>
+<%= render 'record_weight' %>
+
+<div id="recorded_weights">
+  <%= render 'recorded_weights', :recorded_weights => @transport_order.vehicle_weight_records %>
+</div>
+
+<% content_for(:jq) do -%>
+  
+  $(".datetime").datetimeselect({time: true});
+
+
+  volumetric_weight_calculator = function() {
+   var volume = covertToCFT($("#volume")[0].value, $("#volume_measure :selected").val());
+   var weight_per_cft = myParseFloat($('span#weight_per_cft_span').text());
+   
+   var volumetric_weight = (volume * weight_per_cft).toFixed(3);
+   $('#volumetric_weight').text(volumetric_weight);
+  };
+
+  volumetric_weight_calculator();
+  $(document).on('change', '#volume', volumetric_weight_calculator);
+  $(document).on('change', '#volume_measure', volumetric_weight_calculator);
+<% end -%>
+<style type="text/css">
+  .volume_or_weight{
+  width: 580px;
+  }
+  .billable_weight{
+    width: 580px;
+    height: 200px;
+  }
+  .errorExplanation{
+    width: 500px;
+  }
+</style>
+<script type="text/javascript">
+   $(function(){
+    var flag = <%= @transport_order.errors.present? %>;
+    if (flag == true)
+    {
+    $('#lr_weight_volume').prop('checked', localStorage['my.weight_volume_checkbox'] == 'true');
+    $('#lr_billable_weight').prop('checked', localStorage['my.billable_weight_checkbox'] == 'true');
+    }
+      if($('#lr_weight_volume').is(':checked')) {
+       $('.volume_or_weight_h_s').show();
+       $('.billable_weight').hide();
+       $('.billable_weight_head').hide();
+      }
+      else if($('#lr_billable_weight').is(':checked')) {
+       $('.billable_weight').show();
+       $('.volume_or_weight_h_s').hide();
+       $('.billable_weight_head').show();
+      }
+      else{
+        $('.billable_weight').hide();
+        $('.volume_or_weight_h_s').hide();
+        $('.billable_weight_head').hide();
+      }
+    });
+
+   $('#lr_weight_volume').change(function() {
+      if(this.checked) {
+       $('.volume_or_weight_h_s').show();
+       $('.billable_weight').hide();
+       $('.billable_weight_head').hide();
+      }
+    });
+    $('#lr_billable_weight').change(function() {
+      if(this.checked) {
+       $('.billable_weight').show();
+       $('.volume_or_weight_h_s').hide();
+       $('.billable_weight_head').show();
+      }
+    });
+
+ $('#lr_weight_volume').change(function () {
+    if(this.checked) {
+     localStorage['my.weight_volume_checkbox'] = this.checked;
+     localStorage['my.billable_weight_checkbox'] = 'false';
+   }
+});
+    $('#lr_billable_weight').change(function () {
+    if(this.checked) {
+     localStorage['my.billable_weight_checkbox'] = this.checked;
+    localStorage['my.weight_volume_checkbox'] = 'false';
+   }
+});
+if ($("#lr_weight_volume").prop("checked") == false && $('#lr_billable_weight').prop("checked") == false)
+{
+  $("#lr_weight_volume").prop("checked",true);
+  $('#lr_billable_weight').prop("checked",false);
+}
+</script>

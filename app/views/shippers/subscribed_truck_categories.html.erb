@@ -1,0 +1,26 @@
+<h3><%= "#{Service.ftl_service_name} : update the truck types requested" -%><%= go_back_link %></h3>
+
+<%= form_for @shipper, :url => update_subscribed_truck_categories_shipper_path(@shipper), :method => :put, :html =>
+  {:class => 'box primary'} do |f| %>
+  <%= f.error_messages %>
+
+  <table class="data zebra">
+    <tr>
+      <th>&nbsp;</th>
+      <th>Truck Categories</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% i = 0 %>
+
+    <% @truck_categories.each do |serviced_truck_category| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= check_box "shipper[subscribed_truck_categories][#{i}]", :should_be_saved_in_db, {:checked => serviced_truck_category.should_be_saved_in_db}, "true", "false" %>
+          <td><%= my_h serviced_truck_category.name %></td>
+        <td><%= hidden_field "shipper[subscribed_truck_categories][#{i}]", :truck_category_id, :value => serviced_truck_category.truck_category_id%></td>
+        <%= hidden_field "shipper[subscribed_truck_categories][#{i}]", :id, :value => serviced_truck_category.id%></td>
+        <% i = i + 1 -%>
+      </tr>
+    <% end %>
+  </table>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+<% end %>

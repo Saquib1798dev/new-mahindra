@@ -1,0 +1,35 @@
+<%= form_for(@check_list_header) do |f| %>
+<%= f.error_messages %>
+
+<table class="invisible_table">
+  <tr>
+    <td><%= f.label :name %></td><td> <%= f.text_field :name %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :cl_type, 'Type' %></td><td> <%= f.select :cl_type, get_cl_type %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :start_date %></td><td><%= text_field 'check_list_header', 'start_date', :value =>  formatted_date2(f.object.try(&:start_date)) ||  formatted_date2(Date.today) , :class => "date", :id => 'start_date', :style => "width:90px"%></td>
+  </tr>     
+ <tr>
+    <td><%= f.label :end_date %></td><td><%= text_field 'check_list_header',  'end_date', :value => formatted_date2(f.object.try(&:end_date)) || formatted_date2(Date.today), :class => "date", :id => 'end_date', :style => "width:90px"%></td>
+  </tr>
+  <% if current_user.is_tt?%>
+  
+  <%= f.hidden_field :company_id,:value => nil%>
+  <% else %>
+  <tr>
+    <td><%= f.label :default %></td><td><%= f.check_box :is_default,:value=> 0 %></td>
+  </tr>
+    <%= f.hidden_field :company_id,:value => current_company.try(:id)%>
+  <% end %>
+   <% if params[:action] == "edit" %>
+  <tr><td>
+    <%= f.label :status %></td><td>
+    <%= f.select :status, get_status %></td>
+  </tr>
+  <% end %>
+  <tr><td><span class="button"><button type="submit">Submit</button></span></td><td>&nbsp;</td></tr>
+</table>
+  <% end %>
+

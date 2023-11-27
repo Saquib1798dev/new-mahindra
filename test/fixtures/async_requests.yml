@@ -1,0 +1,15 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  criteria: MyText
+  action: MyString
+  status: MyString
+  creator_company_id: 1
+  model_name: MyString
+
+two:
+  criteria: MyText
+  action: MyString
+  status: MyString
+  creator_company_id: 1
+  model_name: MyString

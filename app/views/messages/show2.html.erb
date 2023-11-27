@@ -1,0 +1,15 @@
+<div class="primary">
+  <%= tabnav :messages %>
+  <h3>Message</h3>
+  <p>Reference: <%= messageable_reference_link(@message.messageable) %></p>
+</div>
+<div class="secondary float_right">
+  <p class="float_right">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+  </p>
+</div>
+<div class="clear"></div>
+
+<div id="message_detail">
+  <%= render 'message_detail', :message_detail => @message %>
+</div>

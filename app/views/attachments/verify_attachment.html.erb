@@ -1,0 +1,99 @@
+<% total_pod_attachments = @invoice.pod_transport_orders.map{|to| to.is_a?(TransportOrder) ? to.all_pod_attachments : to.attachments}.flatten.compact.uniq %>
+<% verifiable_attachments = total_pod_attachments.reject(&:is_verified).compact.flatten %>
+
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div class="primary">
+  <h3>Unverified Attachments</h3> 
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', alt: 'back', title: 'Go back to Invoice', class: 'tipsy_tag'), invoice_path(@invoice.try(:id) , type: @invoice_type) %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<table class="invisible_table ">
+  <tr><td><strong>Invoice#</strong></td><td><b> :  <%= @invoice.try(:id) %></b></td></tr>
+  <tr><td><strong>Total attachments</strong></td><td><b> :  <%= total_pod_attachments.count %></b></td></tr>
+  <tr><td><strong>Unverified attachments</strong></td><td><b> :  <%= verifiable_attachments.count %></b></td></tr>
+  <tr><td><strong>Verified attachments</strong></td><td><b> :  <%= total_pod_attachments.count - verifiable_attachments.count %></b></br></br></td></tr>
+</table>
+
+<table class="data zebra tablesorter datatable">
+  <thead>
+    <tr>
+      <th>Attachment Name</th>
+      <th>Attachment Type</th>
+      <th>Document Type</th>
+      <th>Attached To</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% verifiable_attachments.each do |attachment| %>
+      <% attachable = attachment.attachable%> 
+      <% is_clickable = [attachable.shipper_id, attachable.service_provider_id].include?(current_company_id) && current_user.has_privilege?(:view_consignments)%>
+      <tr>
+        <td><a href="<%= attachment.document.url%>" rel="popover" data-img="<%= attachment.document.url%>"><%= attachment.document_file_name.split('.').first %></a></td>
+        <td><%= attachment.document_file_name.split('.').last %></td>
+        <td><%= attachment.document_type %></td>
+        <% if attachable.is_a?(Manifest) %>
+          <% if is_clickable %>
+            <td><a href="<%= manifest_path(attachable) %>"><%= "#{attachable.try(:number)}"%></a></td>
+          <% else %>
+            <td><%= "#{attachable.try(:number)}"%></td>
+          <% end %>
+        <% else %>
+          <% if is_clickable %>
+            <td><a href="<%= consignment_path(attachable) %>"><%= "#{attachable.try(:type)}" + "-" + "#{attachable.try(:number)}"%></a></td>
+          <% else %>
+            <td><%= "#{attachable.try(:type)}" + "-" + "#{attachable.try(:number)}"%></td>
+          <% end %>
+        <% end %>
+        <td>
+          <%= facebox_link_to(image_tag('confirm_v1.1.png', alt: "Verify Attachment", title: "Verify Attachment", class: 'tipsy_tag'), url: view_verification_status_attachment_path(attachment.id, invoice_id: @invoice.id, type: @invoice_type), :method => :get) %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<script type="text/javascript">
+  $('a[rel=popover]').popover({
+    html: true,
+    trigger: 'manual',
+    content: function(){
+      if($(this).data('img').includes('.pdf')){
+        return '<iframe src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }else{
+        return '<img src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }
+    }
+  }).on("mouseenter", function () {
+    var _this = this;
+    $(this).popover("show");
+    $(".popover").on("mouseleave", function () {
+        $(_this).popover('hide');
+    });
+  }).on("mouseleave", function () {
+    var _this = this;
+    setTimeout(function () {
+      if (!$(".popover:hover").length) {
+          $(_this).popover("hide");
+      }
+    }, 300);
+});
+</script>
+<style type="text/css">
+
+<% content_for(:jq) do %>
+  $(".tablesorter").tablesorter();
+  $('.datatable').DataTable( {"dom":'lfrtp', "order": [[1, "asc"]],  "pageLength": 25, stateSave: true} );
+<%  end %>
+

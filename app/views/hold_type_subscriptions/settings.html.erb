@@ -1,0 +1,51 @@
+<%= tabnav :corporate %>
+<br />
+<div class="clear"></div>
+
+<div class="primary">
+  <hr />
+  <h2>Tasks <%= link_to 'Manage tasks', ct_settings_task_types_path(:type => TASK) %> &raquo;</h2>
+  <p>Configure task types and their tracking rules</p>
+</div>
+
+<div class="secondary">
+  <hr />
+  <h2>Groups <%= link_to 'Manage groups', ct_settings_groups_path(:type => TASK) %> &raquo;</h2>
+  <p>Configure groups by customers and vendors.</p>
+</div>
+
+<div class="primary hold_and_task_mapping_view" style="display:none;">
+  <hr />
+  <h2>Hold and Task Type <%= link_to 'Mapping hold and task type', show_hold_type_subscriptions_list_path %> &raquo;</h2>
+  <p>Configure hold types and task types rules</p>
+</div>
+
+<div class="secondary revision_and_task_mapping_view" style="display:none;">
+  <hr />
+  <h2>Revision and Task Type <%= link_to 'Mapping Revision and task type', show_revision_type_subscriptions_list_path %> &raquo;</h2>
+  <p>Configure Revision and task types rules</p>
+</div>
+
+<div class="primary default_hold_config_view" style="display:none;">
+  <hr />
+  <h2>Default Hold Type <%= link_to 'Create Default Hold', show_default_hold_subscriptions_list_path %> &raquo;</h2>
+  <p>Configure default hold types rules</p>
+</div>
+
+<div class="secondary">
+  <hr />
+  <h2>Activity and Task Type <%= link_to 'Mapping Activity and Task Type', show_vehicle_check_type_subscriptions_list_path %> &raquo;</h2>
+  <p>Configure Activity and Task Types Rules</p>
+</div>
+
+<div class="primary">
+  <hr />
+  <h2>Task Generation Rules <%= link_to 'Manage task generation rules', task_rules_path %> &raquo;</h2>
+  <p>Configure task generation rules</p>
+</div>
+
+<div class="secondary">
+  <hr />
+  <h2>Tracking rules <%= link_to 'Manage Tracking rules', ct_settings_tracking_rules_path(:type => TASK) %> &raquo;</h2>
+  <p>Configure tracking method and frequency rules</p>
+</div>

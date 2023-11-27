@@ -1,0 +1,8 @@
+<%= collection_select(:nil, :transport_order_id, transport_orders, :transport_order_id, :transport_order_number,
+                      {:prompt  => false},
+                      {:name => 'vehicle_weight_record[transport_order_id]',
+                       :data => {:remote => true,
+                                 :url => update_facilities_weights_url
+                                }
+                      }) %>
+

@@ -1,0 +1,16 @@
+$('#<%="payment_#{@item.id}_status"%>').html("Canceled")
+$('#<%="payment_#{@item.id}_action"%>').html("")
+$('#<%="payment_#{@item.id}"%>').attr('style', 'color:#AAAAAA')
+<% if can_record_payments?(@chargeable, current_company) -%>
+  $('#total_advance_paid').html("<%= total_payments(@chargeable, current_company) %>");
+  $('#total_advance_paid_visible').html("<%= total_payments(@chargeable, current_company) %>");
+  $('#total_balance_payable_visible').html("<%= balance_payable(@chargeable, current_company) %>");
+
+  advance_paid_calculator();
+<% end -%>
+<% if can_record_receipts?(@chargeable, current_company) -%>
+  $('#total_advance_received').html("<%= total_receipts(@chargeable, current_company)%>");
+  $('#total_advance_received_visible').html("<%= total_receipts(@chargeable, current_company)%>");
+  $('#total_balance_receivable_visible').html("<%= balance_receivable(@chargeable, current_company)%>");
+  advance_received_calculator();
+<% end -%>

@@ -1,0 +1,12 @@
+<table class="invisible_table holds">
+  <tbody>
+    <p class="bigger_font">
+      <strong>Unload at</strong>
+      <%= select('lr', :unloaded_at_facility_id, current_user.facility_list) %>
+     </p>
+     <p>
+      <strong>Time</strong>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= f.text_field :unload_date_and_time, :value => formatted_date2(DateTime.now, true), :class => "datetime"  %>
+    </p>
+  </tbody>
+</table>

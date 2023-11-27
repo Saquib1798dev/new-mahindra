@@ -1,0 +1,73 @@
+<%= form.error_messages header_message: "Please correct the following errors before we can proceed:" %>
+<fieldset class="Left padding-left40">
+  <%= form.label  :service_option_id, "Service Option" %>
+  <%= form.select :service_option_id, ServiceOption.list %>
+</fieldset>
+
+<fieldset class="Left padding-left40">
+  <ol>
+    <li>
+      <strong>Reference</strong><br/>
+      <%= form.text_field :reference %>
+    </li>
+
+    <li>
+      <strong>Start Date</strong><br/>
+      <%= form.text_field :starts_at, value: form.object.starts_at.try(:strftime, '%d-%b-%Y'), class: 'datetime' %>
+    </li>
+  </ol>
+</fieldset>
+
+<fieldset class="Right370">
+  <ol>
+    <li>
+      <strong>Due Date</strong><br/>
+      <%= form.text_field :due_at, value: form.object.due_at.try(:strftime, '%d-%b-%Y'), class: 'datetime' %>
+    </li>
+    <li>
+      <strong>End Date</strong><br/>
+      <%= form.text_field :ends_at, value: form.object.ends_at.try(:strftime, '%d-%b-%Y'), class: 'datetime' %>
+    </li>
+  </ol>
+</fieldset>
+
+<div class="clear"></div>
+<br />
+<div class="padding-left40">
+  <p><strong>Additional Notes:</strong></p>
+  <%= form.text_area :notes, class: 'prompt notes', rows: 2 %>
+</div>
+
+<div class="clear"></div>
+<br />
+<div class="padding-left40">
+  <p><strong>Special Instructions:</strong></p>
+  <%= form.text_area :special_instructions, class: 'prompt notes', rows: 2 %>
+  <em class="small">(visible to transporters)</em>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="padding-left40">
+  <p>
+    <strong>Show lowest quote to service providers:</strong>
+    <%= form.check_box :show_lowest_quote %>
+  </p>
+  <em class="small">(check this if you want to display the lowest quote to service providers)</em>
+</div>
+<br />
+
+<% if form.object.new_record? %>
+  <div class="padding-left40">
+    <p>
+      <strong>Review before sending:</strong>
+      <%= form.check_box :review_before_sending %>
+    </p>
+    <em class="small">(check this if you do not want to send requests to matching service providers automatically)</em>
+  </div>
+  <br />
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+<% end %>

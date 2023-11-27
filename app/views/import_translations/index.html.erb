@@ -1,0 +1,29 @@
+<%= tabnav :corporate %>
+<h3> Import Translations for <%= @service_provider.name %></h3>
+<p><%= facebox_link_to content_tag(:span, 'Add'), :url => new_import_translation_path, :method => :get, :html => {:class => "button"} %></p>
+<table id="list_template_masters"  class="data zebra datatable">
+  <thead><tr>
+    <th>Template</th>
+    <th>Type</th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+    <% for temp in @templates %>
+      <tr>
+        <td><%= link_to temp.template_name,import_translation_path(temp) %></td>
+        <td><%= temp.import_type %></td>
+        <td>
+        <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_import_translation_path(temp.id), :method => :get %>
+        <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), import_translation_path(temp.id), :confirm => 'Are you sure?', :method => :delete %> </td>
+
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<style>
+.dataTables_wrapper .dataTables_paginate{float:left;}
+</style>
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>
+

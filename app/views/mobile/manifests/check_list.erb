@@ -1,0 +1,47 @@
+<h3>Check List : <%= @list_details.first.check_list_header.name%><%= link_to image_tag("back.png", :alt => "Trips", :title => "Trip List", :class => "tipsy_tag"), mobile_trip_show_path(@manifest) %></h3>
+  Trip# &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <%= @manifest.try(:number) %> - <%= @manifest.try(:reference_number) %><br/>
+  Vehicle# : <%= @manifest.try(:vehicle_number) %></br>
+<%= form_tag mobile_trip_update_check_list_path(@manifest), :class => "twoCol lr_form" do -%>
+	<table class="invisible_table">
+		<% @list_details.each do |list_detail| %>
+			<tr>
+				<td width="150px";><%= list_detail.question %></td>
+				<td>
+					<% case list_detail.response_type %>
+					<% when "Radio" %>
+						<% list_detail.type_option.split(",").each do |value| %>
+							<%= radio_button "cl[data_entry]", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+						<% end %>
+					<% when "Ok" %>
+						<%= check_box "cl[data_entry]", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+					<% when "Number" %>
+						<%= text_field "cl[data_entry]", list_detail.id, :onkeypress=> "return isNumberKey(event)", style: "width: 150px", value: list_detail.default_type_option.presence || '' %>
+					<% else %>
+						<%= text_field "cl[data_entry]", list_detail.id, style: "width: 150px", value: list_detail.default_type_option.presence || '' %>
+					<% end %>
+				</td>
+			</tr>
+		<% end %>
+		<tr>
+			<td>
+				<%= hidden_field_tag "cl[response_type]", 'Challan' %>
+				<%= hidden_field_tag "cl[response_type_id]", @manifest.try(:challan).try(:id) %>
+				<%= hidden_field_tag "cl[check_list_header_id]", @check_list_header.try(:id) %>
+			</td>
+			<td></td><td><span class="button" style="float:right"> <button type="submit">Submit</button></span></td>
+		</tr>
+	</table>
+<% end %>
+
+<script type="text/javascript">
+  function isNumberKey(evt)
+  {
+     var charCode = (evt.which) ? evt.which : event.keyCode
+     if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+         return false;
+     }
+
+     return true;
+  }
+
+</script>

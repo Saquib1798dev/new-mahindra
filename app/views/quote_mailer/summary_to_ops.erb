@@ -1,0 +1,9 @@
+Reference: <%= @quote.id %>
+<%= "#{@quote.type} - #{@quote.origin_city} to #{@quote.destination_city} / #{@quote.chargable_weight} #{@quote.weight_measure}" %>.
+Created by: <%= @quote.shipper.name %>
+Pickup ready: <%= "#{@quote.ready_for_pickup_at.strftime('%d %m')}" %>
+For more details click here: www.shipx.in<%= admin_quote_responses_path(@quote) %>
+
+--
+shipX.in
+For any questions or concerns, please contact us at: +91 80 40966027

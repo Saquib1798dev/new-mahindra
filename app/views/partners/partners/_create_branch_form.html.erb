@@ -1,0 +1,72 @@
+<%= f.error_messages %>
+<table class="invisible_table data table-with-border ">
+  <tr>
+    <td><%= f.label :name %></td>
+    <td> <%= f.text_field :name, :class => 'text' %> </td>
+    <td> <%= f.label :code %> </td>
+    <td> <%= f.text_field :code, :class => 'text' %> </td>
+    <td><%= f.hidden_field :parent_company,:value => '' %>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line1, "Address line1" %></td>
+    <td><%= f.text_field :address_line1, :class => 'text' %></td>
+    <td><%= f.label :pin,  "Pin <span class='red tipsy_tag' title='required field'> *</span>".html_safe  %></td>              
+    <td><%= f.autocomplete_field :pin,  
+                               '/auto_completes/pin',
+                               update_elements: { city: '#facility_city', state: '#facility_state' }%></td>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line2, "Address line2" %></td>
+    <td><%= f.text_field :address_line2, :class => 'text' %></td>
+    <td><%= f.label :city, "City <span class='red tipsy_tag' title='required field'> *</span>".html_safe %></td>
+    <td><%= f.autocomplete_field :city,'/auto_completes/city', update_elements: { state: '#facility_state' } %></td>
+    <%= f.hidden_field :is_ship_to_address, :value => true %>
+    <%= f.hidden_field :is_ship_from_address, :value => true %>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line3, "Address line3" %></td>
+    <td><%= f.text_field :address_line3, :class => 'text' %></td>
+    <td><%= f.label :state,  "State <span class='red tipsy_tag'  title='required field'> *</span>".html_safe %></td>         
+    <td><%= f.select :state, State.selection_list(current_company.country_codes), :class => 'text', :id => 'facility_state'%></td>
+  </tr>
+  <tr>
+    <td><%= f.label :phone_number %></td>
+    <td> <%= f.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))  %>
+    <%= f.text_field :phone_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(f.object.try(:phone_number))%></td>
+    <td><%= f.label :facility_ref2, "Ref 2" %></td>
+    <td><%= f.text_field :facility_ref2 %></td>
+  </tr>
+</table>
+
+  <table class="invisible_table data table-with-border">
+    
+      <%= f.fields_for :facility_users, @facility_user do |fu| %>
+        <%= fu.fields_for :user, @facility_primary_user do |u| %>
+          <tr>
+            <td><%= u.label :primary_contact_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+            <td><%= u.text_field :name, :class => 'text' ,:tabindex => 70 %></td>
+            <td></td>
+            <td></td>            
+          </tr>
+          <tr>            
+            <td><%= u.label :mobile_number %> <span class="red tipsy_tag" title="Either email or mobile number is required" >+</span></td>
+            <td><%= u.select :country_code, options_for_select(State.country_with_prefix, :selected =>  u.object.default_country_code(current_user))%>
+            <%= u.text_field :mobile_number ,:tabindex=>80, :value => TranstechHelper.parse_mobile_number(u.object.try(:mobile_number)) %></td>
+            <td><%= u.label :email %> <span class="red tipsy_tag" title="either email or mobile number is required" >+</span></td>
+            <td><%= u.text_field :email, :class => 'text' ,:tabindex => 70 %></td>
+          </tr>
+        <% end %>
+      <% end %>
+  </table>
+
+<table class="invisible_table data table-with-border">
+    <tr>
+      <td><%= f.label :tin, "PAN#" %></td>
+      <td><%= f.text_field :tin, :class=> 'text'%></td>
+      <td><%= f.label :gst_no, "GST#" %></td>
+      <td><%= f.text_field :gst_no, :class=> 'text'%></td>
+      <td><%= f.label :tan_no, "TAN#" %></td>
+      <td><%= f.text_field :tan_no, :class=> 'text'%></td>
+    </tr>
+</table>
+

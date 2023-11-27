@@ -1,0 +1,4 @@
+<h3>Add Lane Service Provider</h3> 
+<%= form_for @lane_service_provider, :url => create_lane_service_provider_service_provider_lanes2_path(:lane_service_provider_id => @lane_service_provider.id, from_customer: params[:from_customer]), :html => {:class => "settings_form"} do |f| %>
+    <%= render :partial => 'form_lane_service_provider', :locals => { :f => f } %>
+<% end %>

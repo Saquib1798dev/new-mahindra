@@ -1,0 +1,18 @@
+
+<style type="text/css">
+  .tui-full-calendar-week-container {
+    min-height: <%= "#{@operators.present? ? ((@operators.size + 2) * 30) : 375;}px" %>;
+  }
+</style>
+<% if @groups.blank? %>
+<%= tabnav :ct %>
+        <p><br/>
+        	You are not associated with any Group.
+        </p>
+<% else %>
+<%= render 'rostering_tab_nav' %>
+	<div id="root">
+	  <%= react_component('Rostering', company_id: @company_id, groups: @groups.map{ |g| {label: g.name, value: g.id} },
+	    operators: @operators, shifts: @shifts, group: @group, is_read_only: !has_privilege?(:ct_manage_rostering)) %>
+	</div>
+<% end %>

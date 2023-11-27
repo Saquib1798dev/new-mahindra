@@ -1,0 +1,4 @@
+var opt_elem = $('<%= @selector %>').find("option[value=<%= @facility.id %>]");
+<% @data_attrs.each do |attr, val| -%>
+opt_elem.attr('<%= attr %>', '<%= escape_javascript(val.to_s) %>');
+<% end -%>

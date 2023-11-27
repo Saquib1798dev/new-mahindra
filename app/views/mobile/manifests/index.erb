@@ -1,0 +1,61 @@
+<p>
+  <strong>Active Trips <%= link_to image_tag("back.png", :alt => "Trips", :title => "Trip List", :class => "tipsy_tag"), 'javascript:window.history.back();' %></strong>
+  <%= form_tag mobile_trips_search_path, :method => 'get', :id => 'search', :style => "margin-top:-10px;" do %>
+    Trip/Vehicle # <%= text_field_tag :number, '',{style: 'width:100px;'} %>
+    <%= submit_tag "Search", :id => "search_submit" %>&nbsp;&nbsp;
+    <a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile/manifests/search?number=%7BCODE%7D" accesskey="1">
+      <%= image_tag("barcode_scan.png", :alt => 'Scan Number', :title => 'Scan Number', :id => 'btn_attach', :class => 'tipsy_tag') %>
+    </a>
+  <% end %>
+</p><br/>
+<div class="clear"></div><br/>
+<table style="width:350px;">
+<thead>
+	<tr>
+    <th>Trip#</th>
+		<th id="trip_ref_label">Ext-Reference#</th>
+		<th>Vehicle#</th>
+		<th>Action</th>
+	</tr>
+</thead>
+<tbody>
+<% facility_ids = current_user.facility_ids %>
+<% if @manifests.present? %>
+  <% @manifests.each do |m| %>
+    <tr>
+    	<td><%= link_to m.number, mobile_trip_show_path(manifest_id: m.id) %></td>
+    	<td><%= m.reference_number %></td>
+    	<td>
+    		<%= m.try(:vehicle_number) %>
+    		<% if m.challan.present? %><br/>
+    			<%= "#{m.challan.driver_name}, " if m.challan.driver_name.present? %>
+    			<%= "#{m.challan.driver_mobile_number}" if m.challan.driver_mobile_number.present? %>
+    		<% end %>
+    	</td>
+    	<td>
+    		<% if @check_list_header.present? && !m.dispatched? %>
+    			<%= link_to image_tag("check_list.png", :alt => "Check List", :title => "Check List", :class => "tipsy_tag"), mobile_trip_check_list_path(manifest_id: m.id) %>
+    		<% end %>
+    		<%= link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), mobile_attachments_new_path(:attachable_type=>base_model_name(m),:attachable_id=>m.id, :direct_capture=>true) %>
+    		<% if m.can_be_dispatched?(facility_ids) && !m.invalid_lr_present? %>
+    			<%= link_to image_tag("right.png", :alt => "Dispatch", :title => "Dispatch Trip", :class => "tipsy_tag"), mobile_trip_dispatch_trip_path(manifest_id: m.id) %>
+    		<% end %>
+    		<% if m.can_be_closed?(facility_ids) %>
+    			<%= link_to image_tag("unload.png", :alt => "Close", :title => "Close Trip", :class => "tipsy_tag"), mobile_trip_close_path(manifest_id: m.id) %>
+    		<% end %>
+    	</td>
+    </tr>
+  <% end %>
+<% end %>
+</tbody>
+</table><br/>
+<%= link_to content_tag(:span, 'Create Trip'), mobile_trips_get_vehicle_number_path, :class => 'button' %>
+<style type="text/css">
+	table {
+      border-collapse: collapse;
+  }
+
+  tr {
+      border-bottom: 1px solid #ccc;
+  }
+</style>

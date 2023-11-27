@@ -1,0 +1,127 @@
+<tr class="<%=cycle('odd','even')%> charge_line_item <%= chargeable_class(chargeable) %> <%= other_charge_class(other_charge) %> <%= c.object.description %>" id="<%=get_charge_id('charge_line_item', c.object.sequence_number)%>">
+  <td>
+    <% if c.object.rating_rule.present? %>
+      <%= facebox_link_to(display_charge_description(c.object.description) , url: show_rule_on_charge_charges_path(charge_line_item_id: c.object.id), method: :get) %>
+    <% else %>
+      <%= display_charge_description(c.object.description) %>
+    <% end %>
+    <%= display_notes_for(c.object) %>
+    <%= display_free_and_used_kms_if_available(c.object) %>
+    <%= c.hidden_field :description, id: get_charge_id('description', c.object.sequence_number) %>
+    <%= c.hidden_field :sequence_number %>
+  </td>
+
+  <% visibility = (hide_units || c.object.unit_measure == RatingRule::ABSOLUTE) ? 'hidden' : 'visible' %>
+  <td class="estimated_units" style="visibility:<%=visibility%>">
+    <%= two_digit_precision(c.object.estimated_units) %>
+    <%= c.hidden_field :estimated_units %>
+  </td>
+
+  <% unless @response.is_a?(ProposalResponse) %>
+    <td class="units" id="<%=get_charge_id('units', c.object.sequence_number)%>" style="visibility:<%=visibility%>">
+      <%= c.text_field :units, size: 6 %>
+    </td>
+  <% else %>
+    <td class="units" id="<%=get_charge_id('units', c.object.sequence_number)%>" style="visibility:<%=visibility%>">
+      <%= c.text_field :units, size: 6, readonly: 'readonly' %>
+    </td>
+  <% end %>
+
+  <td  class="unit_charge">
+    <% if c.object.read_only %>
+      <%= two_digit_precision(c.object.unit_charge) %>
+      <span  id="<%=get_charge_id('unit_charge', c.object.sequence_number)%>"><%= c.hidden_field :unit_charge %></span>
+    <% else -%>
+      <span  id="<%=get_charge_id('unit_charge', c.object.sequence_number)%>"><%= c.text_field :unit_charge, :size => 6 %></span>
+    <% end -%>
+  </td>
+
+  <td  class="unit_measure">
+    <% if c.object.fixed -%>
+      <span id="<%=get_charge_id('unit_measure', c.object.sequence_number)%>"><%= c.hidden_field :unit_measure %></span>
+    <% else -%>
+      <% if c.object.read_only || c.object.fixed || !c.object.new_record? || c.object.rating_rule_id.present? -%>
+        <%= display_units(c.object.unit_measure) %>
+        <span id="<%=get_charge_id('unit_measure', c.object.sequence_number)%>"><%= c.hidden_field :unit_measure %></span>
+      <% elsif (@response.is_a?(ProposalResponse) || (@response.try(:request).present? && @response.request.is_a?(ProposalRequest))) %>
+        <% if @response.try(:request).try(:response_uom).present? %>
+          <%= display_units(@response.request.response_uom) %>
+        <% else %>
+          <%= unit_measure_list_or_value(chargeable, c).gsub('Absolute', 'Per Trip').gsub('Per Ton Km', 'PTPK').html_safe %>
+        <% end %>
+      <% else %>
+        <span id="<%=get_charge_id('unit_measure', c.object.sequence_number)%>">
+          <%= unit_measure_list_or_value(chargeable, c) %>
+        </span>
+      <% end -%>
+    <% end -%>
+  </td>
+
+  <td class="fixed_charge">
+    <%= two_digit_precision(c.object.fixed_charge) %>
+    <span  id="<%=get_charge_id('fixed_charge', c.object.sequence_number)%>"><%= c.hidden_field :fixed_charge %></span>
+  </td>
+
+  <td  class="total">
+    <% if @response.try(:request).present? && @response.request.is_a?(ProposalRequest) %>
+      <span><%= two_digit_precision(c.object.unit_charge, false, true) %></span>
+    <% else %>
+      <span  id="<%=get_charge_id('total', c.object.sequence_number)%>"><%= two_digit_precision(c.object.total_charge, false, true) %></span>
+    <% end %>
+    <span id="<%=get_charge_id('minimum_charge', c.object.sequence_number)%>"><%= c.hidden_field :is_minimum_charge %></span>
+    <span id="<%=get_charge_id('maximum_charge', c.object.sequence_number)%>" class="hidden-default"><%= c.object.is_maximum_charge? %></span>
+    <span id="<%=get_charge_id('rating_rule_minimum_charge', c.object.sequence_number)%>" class="hidden-default"><%= c.object.rating_rule&.min_charges.to_f %>
+    </span>
+    <span id="<%=get_charge_id('rating_rule_maximum_charge', c.object.sequence_number)%>" class="hidden-default"><%= c.object.rating_rule&.max_charges.to_f %>
+    </span>
+    <% if c.object.is_minimum_charge == true %>
+      <%= image_tag("star_small.png", :alt => 'minimum', :title => 'Minimum Charge', :class => 'tipsy_tag') %>
+    <% elsif c.object.is_maximum_charge?  %>
+      <%= image_tag("star_small.png", :alt => 'maximum', :title => 'Maximum Charge', :class => 'tipsy_tag') %>
+    <% end -%>
+    <%= c.hidden_field :total_charge %>
+  </td>
+  <td>
+    <% unless c.object.chargeable.blank? || c.object.chargeable.is_a?(Response) %>
+      <% unless ((c.object.chargeable.is_a?(AttachedVehicleOrder) && c.object.description.eql?(RatingRule::FREIGHT_CHARGE)) || [TransportOrder::ADDITIONAL_KMS_CHARGE[:description], TransportOrder::ADDITIONAL_HOURS_CHARGE[:description]].include?(c.object.description)) %>
+        <% if c.object.notes.present? %>
+          <%= link_to_function image_tag("write.png", :alt => 'note', :title => 'Edit Note', :class => 'tipsy_tag', :id => "#{get_charge_id('edit_img', c.object.sequence_number)}"), '', {:id => "#{get_charge_id('add_note', c.object.sequence_number)}"} %>
+        <% else %>
+          <%= link_to_function image_tag("document.png", :alt => 'note', :title => 'Add Note', :class => 'tipsy_tag', :id => "#{get_charge_id('add_img', c.object.sequence_number)}"), '', {:id => "#{get_charge_id('add_note', c.object.sequence_number)}"} %>
+        <% end %>
+      <% end %>
+      <% unless (c.object.description.eql?(RatingRule::FREIGHT_CHARGE) || c.object.is_tax_line) %>
+        <% if c.object.id.present? && @description_wise_seq.to_a.include?(c.object.sequence_number) %>
+          <%= add_dup_charge_link(f, c.object, chargeable, other_charge) %>
+        <% elsif !@description_wise_seq.to_a.include?(c.object.sequence_number) %>
+            <% if c.object.id.present? %>
+              <%= link_to_with_remote_and_spinner(image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), {url: charge_path(c.object, chargeable_params(chargeable)), :html => {:id => "delete_charge_#{c.object.try(:id)}"}, :confirm => 'Are you sure?', method: :delete}) %>
+            <% else %>
+              <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this charge'), "$(this).parents('tr').next('tr').remove();$(this).parents('tr').remove();total_charge_calculator();" %>
+            <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </td>
+</tr>
+<tr id="<%=get_charge_id('note', c.object.sequence_number)%>" class="charge_notes hidden-default"><td colspan="4"></td>
+  <% show_transport_order_drop_down_for_ref = can_show_transport_order_dropdown(chargeable) %>
+  <% if !@description_wise_seq.to_a.include?(c.object.sequence_number) && show_transport_order_drop_down_for_ref %>
+    <td colspan="2"><%= c.text_field :notes, size: 25, placeholder: 'Notes', class: show_transport_order_drop_down_for_ref ? 'charge_notes_with_ref_textbox' : nil %></td>
+    <td colspan="2">
+      <% ref_selected_value = c.object.find_transport_order_reference %>
+      <% if chargeable.is_a?(TripOrder)%>
+        <%= c.collection_select :notes_ref, chargeable&.lrs, :id, :transport_order_reference, {:include_blank => "Select Ref", selected: ref_selected_value}, {class: 'charges_notes_ref_list', style: 'width:96%', disabled: chargeable&.lrs.blank?} %>
+      <%elsif (chargeable.is_a?(Challan) || chargeable.is_secondary) && chargeable.requestable_for_billing.present? && chargeable.requestable_for_billing.is_a?(Manifest) %> 
+          <%= c.collection_select :notes_ref, chargeable&.requestable_for_billing&.lrs , :id, :transport_order_reference, {:include_blank => "Select Ref", :selected => ref_selected_value}, {class: 'charges_notes_ref_list', style: 'width:96%', disabled: chargeable&.requestable_for_billing.try(:lrs).blank?} %>
+      <% elsif chargeable.is_a?(AttachedVehicleOrder) %>
+        <%= c.collection_select :notes_ref, chargeable&.all_tos_part_of_avo, :id, :display_to_ref_or_number, {:include_blank => "Select Ref", selected:ref_selected_value}, {class: 'charges_notes_ref_list', style: 'width:96%', disabled: chargeable&.all_tos_part_of_avo.blank?} %>
+      <%end%>
+    </td>
+  <% else %>
+    <td colspan="2"><%= c.text_field :notes, size: 25, placeholder: 'Notes' %></td>
+  
+  <% end %>
+</tr>
+

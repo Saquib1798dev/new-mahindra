@@ -1,0 +1,33 @@
+<style type="text/css">
+#facebox{
+    left: 100px !important;
+  }
+  form.threeCol {
+    width: 1100px;
+}
+</style>
+<h3>Assign Invoice Number</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+  <%= form_for @consignment, :url => invoice_update_in_ci_consignment_path, :html => {:class => 'small_border_form threeCol'} do |f| %>
+    <%= f.error_messages %>
+    <% unless record_present_in_consignment_invoice_table?(@consignment)
+        @ci = @consignment.consignment_invoice.build
+        @ci.invoice_date = formatted_date2(Time.now, false)
+        type = Lr::DELIVERY_ORDER_NEW_NUMBER_TEXT
+      else 
+        @ci = @consignment.consignment_invoice
+        type = Lr::DELIVERY_ORDER_DUMMY_NUMBER_TEXT
+      end 
+    %>
+    <% if can_user_edit_invoice_number? %>
+      <%= render 'consignment_invoice_details', :type =>type, :f => f, :consignment_invoice => @ci %>
+    <% else %>
+      <%= render 'show_consignment_invoice_details', :f => f, :consignment_invoice => @ci %>
+    <% end %>
+    <div class="clear"></div>
+    <% if can_user_edit_invoice_number? %>
+      <span class="button"><button type="submit">Submit</button></span>
+    <% end %>
+  <% end %>
+<div class="clear"></div>

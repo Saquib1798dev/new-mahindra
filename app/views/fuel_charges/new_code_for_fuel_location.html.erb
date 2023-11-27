@@ -1,0 +1,11 @@
+<h3> Create new Category Code</h3>
+<%= form_for @category_code, :url => create_code_for_fuel_location_fuel_charges_path do |f| %>
+  <%= f.error_messages %>
+	<p>
+	  <%= f.label :name %><br />
+	  <%= f.text_field :name %>
+	  <%= f.hidden_field(:category, :value => 'FuelLocation') %>
+	</p>
+	<span class="button"><button type="submit">Submit</button></span>
+	<br /> <br />
+<% end %>

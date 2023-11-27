@@ -1,0 +1,11 @@
+<h1>Edit Company Privilege</h1>
+
+<%= form_for @company_privilege, :url => admin_company_privilege_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<div class="clear"></div>
+<p>
+  <%= link_to "Show", [:admin, @company_privilege] %> |
+  <%= link_to "View All", admin_company_privileges_path %>
+</p>

@@ -1,0 +1,136 @@
+<h3>Detailed information about the Shipper</h3>
+<%= form_for :shipper, :url => admin_shipper_path(@shipper), :html => { :method => :put } do |f| %>
+    <p> <%= f.error_messages %> </p>
+
+    <table class='invisible_table'>
+      <tbody>
+      <tr>
+        <td>
+          <%= f.label :name %><br />
+        </td>
+        <td>
+          <%= f.text_field :name, :class => 'text' %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :tt_marketing_channel, "Came through marketing channel" %><br />
+        </td>
+        <td>
+          <%= f.select :tt_marketing_channel, Shipper::MARKETING_CHANNELS, :include_blank => true %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :website %><br />
+        </td>
+        <td>
+          <%= f.text_field :website, :class => 'text' %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :outbound_api_url, "Outbound API URL" %><br />
+        </td>
+        <td>
+          <%= f.text_field :outbound_api_url, :class => 'text' %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :email_notification_sender_id, "Email Notification Sender Id" %><br />
+        </td>
+        <td>
+          <%= f.text_field :email_notification_sender_id, :class => 'text' %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :eway_bill_process_required, "Eway Bill Process Required" %><br />
+        </td>
+        <td>
+          <%= f.select :eway_bill_process_requirement, EwayApi::EWAY_BILL_PROCESS, :include_blank => false%>
+        </td>
+      </tr>
+      <tr>
+        <td><%= f.label :e_invoice_integration_class %></td>
+        <td><%= f.text_field :e_invoice_integration_class %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :time_zone, "Time Zone" %><br /></td>
+        <td><%= f.time_zone_select :time_zone, ActiveSupport::TimeZone.all, default: Rails.application.config.time_zone %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :sso_config, "SSO Config" %><br /></td>
+        <td><%= f.select :sso_config_id, SsoConfig.all.map{|c| [c.name, c.id]}, {include_blank: true} %></td>
+      </tr>
+      <% if @shipper.shipx_customer? %>
+        <tr>
+          <td><%= f.label :gst_pan_number_validation_type, "GST/PAN Number Validation Type" %><br /></td>
+          <td>
+            <%= f.radio_button :gst_pan_number_validation_type, Company::GST_PAN_NUMBER_VALIDATION_TYPE_NONE, {} %> None&nbsp;&nbsp;
+            <%= f.radio_button :gst_pan_number_validation_type, Company::GST_PAN_NUMBER_VALIDATION_TYPE_COMPANY, {} %> Company &nbsp;&nbsp;
+            <%= f.radio_button :gst_pan_number_validation_type, Company::GST_PAN_NUMBER_VALIDATION_TYPE_COMPANY_GROUP, {} %> Company Group
+          </td>
+        </tr>
+      <% end %>
+      <tr><td colspan='2'><hr/></td></tr>
+      <tr>
+        <td>
+          <%= f.label :show_names, "Should auto-book requests?" %><br />
+        </td>
+        <td>
+          <%= f.check_box :should_auto_book_requests, {},"true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :show_names, "Should be able to see service provider names?" %><br />
+        </td>
+        <td>
+          <%= f.check_box :show_names, {},"true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :is_payment_enabled, "Allowed to record payments?" %><br />
+        </td>
+        <td>
+          <%= f.check_box :is_payment_enabled, {},"true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :generate_self_billing_invoices, "Generate self-billing invoices?" %><br />
+        </td>
+        <td>
+          <%= f.check_box :generate_self_billing_invoices, {},"true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :generate_documentation_info, "Generate documentation info?" %><br />
+        </td>
+        <td>
+          <%= f.check_box :generate_documentation_info, {},"true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= f.label :accepted_term_required %><br />
+        </td>
+        <td>
+          <%= f.check_box :accepted_term_required, {}, "true","false" %>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>
+          <button class="text medium">Update</button>
+          <%= link_to content_tag(:button, 'Cancel'), admin_shippers_path,  :class => 'negative' %>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+<% end %>
+</div>

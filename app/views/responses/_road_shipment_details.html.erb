@@ -1,0 +1,73 @@
+<% content_for(:jq) do %>
+  $('#close_box_1').click(function(){
+    $('#box_1').fadeOut("slow");
+  });
+  $('#close_box_2').click(function(){
+    $('#box_2').fadeOut("slow");
+  });
+  $('#close_box_4').click(function(){
+    $('#box_4').fadeOut("slow");
+  });
+  $('#close_box_3').click(function(){
+    $('#box_3').animate({ top:"+=15px",opacity:0 }, "slow");
+  });
+  var name = "#floating_text";
+  var menuYloc = null;
+  menuYloc = parseInt($(name).css("top").substring(0,$(name).css("top").indexOf("px")))
+  $(window).scroll(function () {
+    offset = menuYloc+$(document).scrollTop()+"px";
+    $(name).animate({top:offset},{duration:500,queue:false});
+  });
+<% end %>
+
+<div id="floating_text">
+  <div class="grey_box" id="box_1">
+    <img id="close_box_1" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+    <p><strong>Request</strong>: <%= @quote.reference_number%>
+    <p> <strong>Shipment From</strong>: <%= shipment_from(@quote) %> </p>
+    <p> <strong>Shipment To</strong>: <%= shipment_to(@quote) %> </p>
+    <p> <strong>Total Weight</strong>: <span id="wt"> <%= @quote.chargable_weight %></span> <%= @quote.weight_measure %> </p>
+    <span style="display:none;" id="wt_in_kgs"><%= @quote.chargable_weight_in_kgs %></span>
+    <p><strong>Distance</strong>: Approx <%= @quote.distance_with_no_precision %> kms </p>
+
+    <% if @quote.is_ftl? -%>
+      <p><strong>Truck Type</strong>: <%= @quote.truck_category.try(:name) %></p>
+      <p id="road_shipment_detail_no_of_truck_required" class="hidden-default"><strong>Number of Trucks Required</strong>: <%= @quote.number_of_trucks_required %></p>
+    <% elsif @quote.is_ltl? -%>
+      <p><strong>Pickup</strong>: <%= pickup_area(@quote) %></p>
+      <p><strong>Delivery</strong>:<%= delivery_area(@quote) %></p>
+    <% end -%>
+
+    <% if @quote.is_a?(ProposalRequest) %>
+      <p id="road_shipment_detail_round_trip" class="hidden-default"><strong>Round-trip </strong>: <%= @quote.is_roundtrip ? 'Yes' : 'No' %></p>
+    <% end %>
+  </div>
+
+  <% pr = @quote.procurement_requests.where(is_booked: true).first if @quote.respond_to?(:procurement_requests) && @quote.procurement_requests.present? %>
+  <% if pr.present? -%>
+    <% b_res = pr.booked_response %>
+    <div class="grey_box" id="box_4">
+      <img id="close_box_4" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+      <p> <strong>Proposal Request</strong>: <%= pr.reference_number %></p>
+      <p> <strong>Service Provider</strong>: <%= b_res.try(:service_provider).try(:name) %></p>
+      <table class="invisible_table">
+        <% b_res.charge_line_items.select{|cl| cl.total_charge.to_f > 0}.each do |cl| -%>
+          <tr><td><strong><%= cl.description.try(:titleize) %></strong></td>
+          <td style="text-align: right;"><%= cl.total_charge %></td></tr>
+        <% end -%>
+        <tr><td><strong>Total Charge</strong></td><td style="text-align: right;"><%= b_res.total_charge.to_f %></td></tr>
+      </table>
+    </div>
+  <% end -%>
+
+  <% if @quote.consignment_contents.size > 0 -%>
+    <div class="grey_box" id="box_2">
+      <img id="close_box_2" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+        <p> <strong>Consignment Details</strong>:</p>
+          <% @quote.consignment_contents.each do |consignment_content| -%>
+            <p>
+              <%= "#{consignment_content.description} - #{consignment_content.units} #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom}" %>
+            </p>
+          <% end -%>
+    </div>
+  <% end -%>

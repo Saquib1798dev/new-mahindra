@@ -1,0 +1,36 @@
+<h1>Delivery Feedback Details</h1>
+<div style="">
+<table class="class" style="width:700px;">
+  <tr>
+    <th>Check</th>
+    <th>Response</th>
+  </tr>
+	<% @list_details.sort_by(&:response_type).each do |list_detail| %>
+		<tr>
+			<% if list_detail.response_type == "Text Area" %>
+             <td colspan=""><strong><%= list_detail.question %>:</strong></td>
+            <% else %>
+			 <td><strong><%= list_detail.question %>:</strong></td>
+           <% end %>
+			<td>
+				<% case list_detail.response_type %>
+				<% when "Radio" %>
+					<%=  @check_list_response_header.response_details_for(list_detail.id) %>
+				<% when "Ok" %>
+					<%= @check_list_response_header.response_details_for(list_detail.id) %>
+				<% when "Number" %>
+					<%=  @check_list_response_header.response_details_for(list_detail.id)%>
+			  <% when "Text" %>
+					<%= text_field "data_entry", list_detail.id, value: @check_list_response_header.response_details_for(list_detail.id) || '', disabled: true, style: 'width: 300px'%>
+        <% when "Attachment"%>
+        <%attachment = list_detail.check_list_response_details.detect { |rd| rd.check_list_header_detail_id == list_detail.id && rd.check_list_response_header_id == @check_list_response_header.id}&.attachment%>
+        <% if attachment.present? %>
+        <%= link_to image_tag(attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]"), attachment.document.url %>
+				<% end %>
+				<% end %>
+				<%= text_area "data_entry", list_detail.id, value: @check_list_response_header.response_details_for(list_detail.id) || '', disabled: true, class: 'form-control textbox_alias', style: 'height: 150px; width: 300px;' if list_detail.response_type == "Text Area" %>
+			</td>
+		</tr>
+	<% end %>
+</table>
+</div>

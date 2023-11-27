@@ -1,0 +1,12 @@
+<h3>Notes</h3>
+<%= form_for @consignment, :url => update_notes_consignment_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+  <table class="invisible_table data">
+    <tr> 
+    <td>Notes :</td>
+    <td><%= f.text_field :notes%> </td>
+    </tr>
+      </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+<div class="clear"></div>

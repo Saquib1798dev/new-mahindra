@@ -1,0 +1,82 @@
+<p><strong>Create Trip</strong><%= link_to image_tag("back.png", :alt => "Trips", :title => "Trip List", :class => "tipsy_tag"), mobile_trips_path %></p>
+<%= form_for @challan, :url => mobile_trip_create_path(@challan), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+	<%= f.error_messages %>
+	<table class="invisible_table">
+		<tr>
+			<td><b><%= f.label :vehicle_number, 'Vehicle #'  %></b></td>
+			<td>&nbsp;</td>
+			<td><%= @challan.try(:attr_vehicle_number) %></td>
+		</tr>
+		<tr>
+			<td><b><%= f.label :service_provider_name, 'Transporter'  %></b></td>
+			<td>&nbsp;</td>
+			<td><%= @challan.try(:service_provider_name) %></td>
+		</tr>
+		<tr>
+			<td><b><%= f.label :service_lane_id, 'Lane'  %></b></td>
+			<td>&nbsp;</td>
+			<td><%= f.select :service_lane_id, @lane_list, {}, { class: 'chosen', style: "width: 200px", :required => true} %></td>
+		</tr>
+		<tr>
+			<td><b>Provided Vehicle</b></td>
+			<td>&nbsp;</td>
+			<td><%= image_tag("cross.png", id: 'provided_vehicle') %></td>
+		</tr>
+		<tr>
+			<td><b id="trip_ref_label">Ext-Reference #:</b></td>
+			<td>&nbsp;</td>
+			<td><%= text_field_tag 'manifest[reference_number]', '', style: "width: 150px" %></td>
+		</tr>
+		<tr>
+			<td><b>Odometer Start</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.number_field :odometer_start, style: "width: 150px" %></td>
+		</tr>
+		<% if @challan.try(:truck_category).try(:seal_number_required?) %>
+			<tr>
+				<td><b>Seal Number</b></td>
+				<td>&nbsp;</td>
+				<td><%= f.text_field :seal_number, style: "width: 150px", :required => true %></td>
+			</tr>
+		<% end %>
+		<tr>
+			<td><b>Driver</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.autocomplete_field :driver_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver_id'}, 
+										 'min-length' => 3, style: "width: 150px", :value => @challan.try(:driver_mobile_number) %>
+	            <%= f.hidden_field :driver1_id, {value: @challan.try(:driver1_id), id: 'driver_id'} %>
+	        </td>
+		</tr>
+		<tr>
+			<%= f.hidden_field :truck_category_id %>
+			<%= f.hidden_field :attr_vehicle_number %>
+			<%= f.hidden_field :service_provider_id %>
+			<%= hidden_field_tag 'manifest[manifest_date]', :value => Time.current %>
+		</tr>		
+		<tr>
+			<td><b>Notes</b></td>
+			<td>&nbsp;</td>
+			<td><%= text_field_tag 'manifest[notes]', '', style: "width: 150px" %></td>
+		</tr>
+		<tr>
+			<td colspan="2"></td>
+			<td align="right"><span class="button"><input type="submit" value="Submit" /></span></td>
+		</tr>
+	</table>
+<% end %>
+<div class="clear"></div>
+<script type="text/javascript">	
+  var shipper_ids = <%= @pr_vehicle_service_reciver_ids %>
+  var toggle_provided_vehicle = function(){
+    if(jQuery.inArray($("#challan_service_lane_id option:selected").data("shipper_id"), shipper_ids ) > -1){
+      $("#provided_vehicle").attr({ src: "<%= asset_path 'check.png' %>"});
+    } else { 
+      $("#provided_vehicle").attr({ src: "<%= asset_path 'cross.png' %>"});
+    }
+  };
+
+  $("#challan_service_lane_id").change(function(){
+     toggle_provided_vehicle();
+  });
+</script>
+<div class="clear"></div>

@@ -1,0 +1,48 @@
+<h2> Close Consignment </h2>
+<p><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<p><strong>Transporter: </strong> <%= @consignment.service_provider.try(:name) %>/ <%= facility_contact(@consignment.serving_facility_at_origin) %></p>
+<% if @consignment.invoice_number.present? -%>
+  <p><strong>Reference #: </strong> <%= @consignment.invoice_number %> </p>
+<% end %>
+<% if @consignment.invoice.present? %>
+  <p><strong>Invoice #: </strong> <%= @consignment.invoice_id %><%= "( #{@consignment.invoice&.status&.humanize} )" %></p>
+<% end %>
+
+<%= remote_or_normal_form_for @consignment, :use_remote_form => @use_remote_form, :url => close_consignment_path(@consignment), :html => {:class => 'small_border_form'} do |f| -%>
+  <table class="invisible_table">
+      <tr>
+        <td><%= f.label :close_type, 'Purpose for closing' %><td>
+        <%= f.radio_button :close_type, Lr::UNCLAIMED_GOODS, class: "lr_close_tag" %><label style="display :inline">UGD</label>
+        <%= f.radio_button :close_type, Lr::LOST_GOODS, class: "lr_close_tag" %><label style="display :inline">LGD</label>
+        <% if !@consignment.has_active_manifest? && !(@consignment.dispatched? || @consignment.delivered?) && @consignment.cancelable? %>
+          <%= f.radio_button :close_type, Lr::CANCELED, class: "lr_close_tag" %><label style="display :inline">CANCEL</label><br />
+        <% end %>
+      </tr>
+      <tr>
+        <td><%= f.label :occurred_at, "Date of Occurrence" %></td>
+        <td><%= f.text_field :occurred_at, :value => formatted_date2(Time.current, true), :class => 'date_with_time datetime' %></td>
+      </tr>
+      <tr>
+        <td><%= f.label  :reason_for_canceling, 'Reason for closing' %></td>
+        <td><%= f.select :reason_for_canceling,  Lr.reason_for_canceling_list(@consignment.shipx_customer_id), {}, :onchange=>'selected_f()' %></td>
+         <%= f.fields_for :transport_order_extension do |extensions_form| -%>
+              <%= extensions_form.hidden_field :reason_for_canceling_text %>
+       <% end -%>
+      </tr>
+      <tr>
+        <td><%= f.label :reason_for_canceling_additional_text, 'Additional information' %></td>
+        <td><%= f.text_area :reason_for_canceling_additional_text, :rows => 2, :cols => 65 %></td>
+      </tr>
+      <tr><td>&nbsp;</td><td><span class="button"><button tabindex="90" class="text medium" float="right">Submit</button></span></td></tr>
+  </table>
+
+<% end %>
+<script type="text/javascript">
+ function selected_f() {
+    var s_val = $("#lr_reason_for_canceling option:selected").text();
+    $("#lr_transport_order_extension_attributes_reason_for_canceling_text").val(s_val);
+  }
+
+</script>
+

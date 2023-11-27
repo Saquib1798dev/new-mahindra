@@ -1,0 +1,22 @@
+<h4>Package Label Print Layout<%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag'), params[:return_url].presence || request.referer) %></h4>
+<%= form_for @lr, :url => print_labels_consignment_path(@lr), method: :get, :html => { :class => 'threeCol' }   do |f| %>  
+  <%= f.error_messages %>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <br>
+      <tr>
+        <td style="width:350px;"><strong>Consignment#:</strong></td>
+        <td><%= @lr.number %></td>
+      </tr>      
+      <tr>
+        <td><strong>Print Format:</strong></td>
+        <td id="print_layout" ><%= f.select :print_format_name, @print_format_names.unshift(["Select an Option", nil]), {},  {:class => '', style: "width: 200px;", :include_blank => true} %></td>
+      </tr>
+      <%= hidden_field_tag 'packages', params[:packages] %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <br>
+  <strong class="button" ><button type="submit" class="btn btn-defalult button-color" , id="add_attachment">Submit</button>&nbsp;</strong>
+<% end -%>

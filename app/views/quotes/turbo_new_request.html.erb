@@ -1,0 +1,14 @@
+<div class="success" style="display:none;"></div>
+<div class="primary"><h2>Create Request /Quote </h2></div>
+<div class="secondary float_right"><span style="float:right;"><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></span></div>
+
+<%= form_for setup_quote(@quote), :url => create_request_quotes_path({form_type: params[:form_type]}), :html => {:class => 'full_width sp_form'} do |f| -%>
+<%= f.error_messages :header_message => "Please correct the following errors before we can proceed :"   %>
+<%= render :partial => '/quotes/requestnew', :locals => { :f => f, :quote => @quote } %>
+ <%= f.hidden_field :is_full_load %>
+ <%= f.hidden_field :pickup_area %>
+ <%= f.hidden_field :delivery_area %>
+ <%= f.hidden_field :is_service_provider_created_request, :value => true %>
+<% end -%>
+
+<%= render :partial => '/requests/consignment_content_js' %>

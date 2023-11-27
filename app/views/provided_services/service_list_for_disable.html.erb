@@ -1,0 +1,29 @@
+
+<span class="primary" style="width:380px;">
+<%= show_title(@service_provider, "Enable / Disable Service Options", @vendor, nil, false) %>
+</span>
+<span class="secondery">
+<%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy') , service_provider_provided_services_path(current_user.employed_by.id, :service_category_id => current_company.service_categories.first.id) %>
+</span>
+<table class='visible_table'  style="width:700px;">
+  <tbody>
+    <tr>
+      <th>Name</th>
+      <th>Service Option</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+    <% @psos.each do |pso| %>
+   <tr>
+      <td><%= pso.provided_service.name%></td>
+      <td><%= pso.name%></td>
+      <td><%= pso.is_disabled? ? "Disabled" : "In Use" %></td>
+      <% if pso.is_disabled? %>
+        <td><%= link_to image_tag('enable.png', alt: 'Enable Service', title: 'Enable Service', id: 'enable_service_icon'), enable_service_service_provider_provided_service_path(pso_id: pso.try(:id)) %></td>
+      <% else %>
+        <td><%= link_to image_tag('disable.png', alt: 'Disable Service', title: 'Disable Service', id: 'disable_service_icon'), disable_service_service_provider_provided_service_path(pso_id: pso.try(:id)) %></td>
+      <% end %>
+   </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,39 @@
+<h3> New Payment TID <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , payment_tids_path %>  </h3>
+<%= form_for @payment_tid, :url => payment_tids_path do |f| %>
+<%= f.error_messages %>
+<table class="invisible_table">
+<tr>
+  <td><%= f.label :name %><span class="crimson tipsy_tag" title="Required">*</span></td>
+  <td><%= f.text_field :name %></td>
+</tr>
+<tr>
+  <td><%= f.label :payment_account %></td>
+  <td><%= f.select :payment_account_id, current_company.self_and_facilities_payment_accounts_list(only_active=true) %></td>
+</tr>
+<tr>
+  <td><%= f.label :impl_class %><span class="crimson tipsy_tag" title="Required">*</span></td>
+  <td><%= f.select :impl_class, Payment::AVAILABLE_IMPLEMENTATIONS, :prompt => "Select" %></td>
+</tr>
+<tr id="config_attributes">
+  <td><%= f.label :config %></td>
+</tr>
+<tr>
+<td><span class="button"><button type="submit">Submit</button></span></td>
+</tr>
+</table>
+<br /> <br />
+<% end %>
+<script type="text/javascript">
+  $('#payment_tid_impl_class').change(function() { 
+    refresh_config_attributes();
+  });
+
+  function refresh_config_attributes() {
+    $('tr#config_attributes').empty();
+    $.ajax({
+      data: {impl_class: $("#payment_tid_impl_class").val() },
+      dataType: "script",
+      url: "<%= default_config_payment_tids_path %>"
+     });
+  };
+</script>

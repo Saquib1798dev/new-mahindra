@@ -1,0 +1,72 @@
+<h3>Record COD Payment </h3>
+<%= form_for @consignment, :url => cod_payment_consignment_path(@consignment), :html => {:class => "small_border_form twoCol"} do |f| -%>
+  <table class="invisible_table">
+  <tbody>
+    <tr>
+      <%= f.fields_for :cod_payment do |c| -%>
+        <tr>
+          <td><span style="font-size: 16px;"><b><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= @consignment.cod_amount %></b></span></td>
+          <td> is Received ? <%= c.check_box :is_payment_received, {}, 'true', 'false' %></td>
+          <td>&nbsp;</td>
+          <td>Payment Mode : </td>
+          <td><%= c.select :payment_mode, CategoryCode.payment_modes_for_cod_payment %></td>
+        </tr>
+        <tr class="payment_ref">
+          <td id="payment_ref1">Ref1 : </td>
+          <td><%= c.text_field :ref1, :size => '16' %></td>
+          <td>&nbsp;</td>
+          <td id="payment_ref2">Ref2 : </td>
+          <td><%= c.text_field :ref2, :size => '16' %></td>
+        </tr>
+        <tr>
+          <td>Notes : </td>
+          <td colspan="5">
+            <%= c.text_area :notes, :rows => 3, :class => 'notes' %>
+          </td>
+        </tr>
+      <% end -%>
+      <% if request.referer.present? %>
+        <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+      <% end %>
+  </tbody>
+  </table>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<script type="text/javascript">
+  $('.payment_ref').hide();
+  $('#lr_cod_payment_attributes_payment_mode').change(function() {
+    if($('#lr_cod_payment_attributes_payment_mode').val() == "Cheque"){
+      $('#lr_cod_payment_attributes_ref1').val('');
+      $('#lr_cod_payment_attributes_ref2').val('');
+      $('#payment_ref1').text("Cheque# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('.payment_ref').show();
+    }else if($('#lr_cod_payment_attributes_payment_mode').val() == "Fuel Card"){
+      $('#lr_cod_payment_attributes_ref1').val('');
+      $('#lr_cod_payment_attributes_ref2').val('');
+      $('#payment_ref1').text("Card# :");
+      $('#payment_ref2').text("Issued By :");
+      $('.payment_ref').show();
+    }else if($('#lr_cod_payment_attributes_payment_mode').val() == "Card"){
+      $('#lr_cod_payment_attributes_ref1').val('');
+      $('#lr_cod_payment_attributes_ref2').val('');
+      $('#payment_ref1').text("Card# :");
+      $('#payment_ref2').text("Issued By :");
+      $('.payment_ref').show();
+    }else if($('#lr_cod_payment_attributes_payment_mode').val() == "NEFT"){
+      $('#lr_cod_payment_attributes_ref1').val('');
+      $('#lr_cod_payment_attributes_ref2').val('');
+      $('#payment_ref1').text("Account# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('.payment_ref').show();
+    }else if($('#lr_cod_payment_attributes_payment_mode').val() == "DD"){
+      $('#lr_cod_payment_attributes_ref1').val('');
+      $('#lr_cod_payment_attributes_ref2').val('');
+      $('#payment_ref1').text("DD# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('.payment_ref').show();
+    }else{$('.payment_ref').hide();}
+  });
+</script>

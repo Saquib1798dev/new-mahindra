@@ -1,0 +1,80 @@
+# Read about fixtures at http://ar.rubyonrails.org/classes/Fixtures.html
+
+tt_blr:
+  name: Transtech Bangalore Facility
+  phone_number: 080-4112 3421
+  company: transtech
+  address_line1: Jayanagar
+  address_line2:
+  address_line3:
+  city: Bangalore
+  state: Karnataka
+  pin: 560025
+  is_primary: 1
+
+fe_blr:
+  name: Flower Bangalore Office
+  phone_number: 080-22344321
+  company: flower
+  address_line1: Koramangla
+  address_line2:
+  address_line3:
+  city: Bangalore
+  state: Karnataka
+  pin: 560078
+  is_primary: 1
+
+fe_blr_address:
+  name: Bangalore office
+  company: flower
+  is_address_book: true
+  is_ship_to_address: true
+  is_ship_from_address: true
+  pin: 560001
+  city: Bangalore
+  state: Karnataka
+
+eshop_blr:
+  name: Eshop Bangalore Office
+  phone_number: 080-22344321
+  company: eshop
+  address_line1: Koramangla
+  address_line2:
+  address_line3:
+  city: Bangalore
+  state: Karnataka
+  pin: 560078
+  is_primary: 1
+
+
+# == Schema Information
+#
+# Table name: facilities
+#
+#  id                        :integer(4)      not null, primary key
+#  name                      :string(255)
+#  phone_number              :string(255)
+#  company_id                :integer(4)
+#  created_at                :datetime
+#  updated_at                :datetime
+#  address_line1             :string(60)
+#  address_line2             :string(60)
+#  address_line3             :string(60)
+#  city                      :string(50)
+#  state                     :string(20)
+#  pin                       :string(8)
+#  creator_id                :integer(4)
+#  updater_id                :integer(4)
+#  fax_number                :string(20)
+#  is_primary                :boolean(1)
+#  is_address_book           :boolean(1)
+#  is_ship_to_address        :boolean(1)      default(FALSE)
+#  is_ship_from_address      :boolean(1)      default(FALSE)
+#  primary_user_id           :integer(4)
+#  is_booking_address        :boolean(1)      default(FALSE)
+#  district                  :string(30)
+#  facility_category_id      :integer(4)
+#  provides_weighing_service :boolean(1)      default(FALSE)
+#  tin                       :string(25)
+#
+

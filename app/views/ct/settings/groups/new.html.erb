@@ -1,0 +1,15 @@
+<%= tabnav set_tabnav_task_or_default_setting %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  New Group
+  <span class="right"><%= link_to [safe_laquo, 'Back to groups'].safe_join_for_html(' '), set_task_setting_action(ct_settings_groups_path) %></span>
+</h2>
+
+<%= form_for(@group, as: :group, url: set_task_setting_action(ct_settings_groups_path), html: {class: 'threeCol'}) do |f| -%>
+  <%= render "form", f: f %>
+  <div class="clear">
+    <span class="button"><button type="submit">Create</button></span>
+  </div>
+<% end -%>

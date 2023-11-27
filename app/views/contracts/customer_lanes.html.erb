@@ -1,0 +1,33 @@
+<%= render 'summary', :contract => @contract, :contract_type => @contract_type %>
+
+<h3> Lanes for the contract </h3>
+
+<% if @lanes.empty? %>
+  <p class="bigger_font">No lanes present </p>
+<% else %>
+  <table class="data zebra invisible_table" style="width:800px;">
+    <tr>
+      <th>Name</th><th>Origin</th><th>Locations Within</th><th>Origin Radius</th><th>Destination</th><th>Locations Within</th><th>Destination Radius</th><th>En-route locations</th><th>Service</th><th>Transit Days</th><th>&nbsp;</th>
+    </tr>
+    <% for lane in @lanes %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= lane.name %></td>
+        <td><%= my_h(lane.origin.try(:name)) %></td>
+        <td><%= my_h lane.origin_extended_region_description %></td>
+        <td><%= print_radius lane.origin_region_radius %></td>
+        <td><%= my_h(lane.destination.try(:name)) %></td>
+        <td><%= my_h lane.destination_extended_region_description %></td>
+        <td><%= print_radius lane.destination_region_radius %></td>
+        <td><%= bool_to_img(lane.should_consider_enroute_locations) %></td>
+        <td><%= lane.lane_services.first.try(:name) %></td>
+        <td><%= lane.lane_services.first.try(:transit_days) %> days</td>
+        <% if @contract.editable?(@current_company.id) -%>
+          <td><%= link_to image_tag("i/Icon-Delete.png", :alt => "Cancel", :title => "Delete this lane", :class => "tipsy_tag") , destroy_customer_lane_contract_path(@contract, :customer_lane_id => lane.id, :type => @contract_type),
+                          :confirm => 'Are you sure?' %></td>
+        <% else -%>
+          <td>&nbsp;</td>
+        <% end -%>
+      </tr>
+    <% end %>
+ </table>
+<% end -%>

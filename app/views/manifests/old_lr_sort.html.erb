@@ -1,0 +1,92 @@
+<h2>Sort Consignments form <%= @manifest.number %> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+
+<p style="font-size: 15px;">
+	<% if current_user.facilities.count > 1 %>Unloaded at :  <%= select_tag :unloaded_at, options_for_select(current_user.facilities.map{|f| [f.name, f.id]}) %><br/><% end %>
+	Pending<b> <span id="lr_scanned_count"></span>/<%= @lrs_count %></b><br/>
+	Consignment # <%= text_field_tag :lr_number, '', size: 10 %>
+	<%= button_tag "Submit", :id => "search_submit" %><br/>
+</p>
+<div class="clear"></div>
+<br/>
+<div id="lr_sort_details" class="hidden-default">
+	Scanned # :- 	<b>
+									<span id="scanned_lr_number"></span>  <span id="scanned_lr_delivery_hub" style="font-size: 22px;"></span>
+									<%= image_tag('lock-orange.png', alt: 'On Hold', class: 'tipsy_tag_html hidden-default', id: 'scanned_lr_hold') %>
+							 	</b>
+</div>
+<div class="clear"></div>
+<div style="height:50%;width:50%;overflow:auto;">
+	<h2>Pending Consignments</h2>
+	<table id="lr_sort_lr_table" class="zebra data tablesorter">
+		<thead>
+			<th>Lr #</th>
+			<th>Delivery Hub</th>
+			<th>Hold Status</th>
+		</thead>
+		<tbody>
+			<% @sm_lrs.each do |sm_lrs| %>
+				<% sm_lrs.each do |unloaded_at, lrs| %>
+					<% lrs.each do |lr| %>
+						<tr id="lr_<%= lr.number %>" class="lr_unloaded_at_<%= unloaded_at %>">
+							<td><%= lr.number %></td>
+							<td><%= lr.serving_facility_at_destination.try(:name) %> (<%=lr.serving_facility_at_destination.try(:code) %>)</td>
+							<td><%= lr.consignment_holds.map { |h| "#{h.hold_type} (#{h.remarks})"}.safe_join_for_html(', <br/>') %></td>
+						</tr>
+					<% end %>
+				<% end %>
+			<% end %>
+		</tbody>
+	</table>
+</div>
+
+<% content_for (:jq) do %>
+	var scan = function() {
+		var rowCount = $('tr:visible#lr_'+$('#lr_number').val()).length;
+		if(rowCount){
+			$('#lr_sort_details').show();
+			$('#scanned_lr_number').html($('tr:visible#lr_'+$('#lr_number').val() + ' td:eq(0)').html());
+			var regExp = /\(([^)]+)\)/;
+			var codes = regExp.exec($('tr:visible#lr_'+$('#lr_number').val() + ' td:eq(1)').html())
+			$('#scanned_lr_delivery_hub').html(codes ? codes[0] : $('tr:visible#lr_'+$('#lr_number').val() + ' td:eq(1)').html());
+			var hold = $('tr:visible#lr_'+$('#lr_number').val() + ' td:eq(2)').html();
+			if(hold){$('#scanned_lr_hold').show(); $('#scanned_lr_hold').attr({ title: hold});}
+			else{$('#scanned_lr_hold').hide();}
+			$('#lr_'+$('#lr_number').val()).hide();
+			update_lrs_count();
+		}else{
+			$('#lr_sort_details').hide();
+			alert('Enter Valid Lr Number');
+		}
+	}
+
+	var update_lrs_count = function() {
+		var rowCount = $('#lr_sort_lr_table tbody tr:visible').length;
+		$('#lr_number').val('');
+		$('#lr_scanned_count').html(rowCount);
+	}
+
+	var show_facility_lrs = function() {
+		if($('#unloaded_at').val() && $("#lr_sort_lr_table tbody tr.lr_unloaded_at_"+$('#unloaded_at').val()).length != 0){
+			$("#lr_sort_lr_table tbody tr.lr_unloaded_at_"+$('#unloaded_at').val()).show();
+		}	else {
+			$("#lr_sort_lr_table tbody tr").hide();
+		} 
+		update_lrs_count();
+	}
+
+	var many_facility = '<%= current_user.facilities.count > 1 %>';
+	if(many_facility == 'true'){
+		$("#lr_sort_lr_table tbody tr").hide();
+		show_facility_lrs();
+	}
+
+	$('#lr_number').focus();
+	$('#lr_number').keypress(function (e) {
+		var keyCode = e.keyCode || e.which
+		if((keyCode == 13) || (keyCode == 9)){scan()}
+	});
+	$('button#search_submit').click(scan);
+	$('#unloaded_at').change(show_facility_lrs);
+	$('#lr_scanned_count').html($('#lr_sort_lr_table tbody tr:visible').length);
+	$("#lr_sort_lr_table").tablesorter();
+<% end -%>

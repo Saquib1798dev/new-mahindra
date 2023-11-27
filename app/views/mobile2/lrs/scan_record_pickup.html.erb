@@ -1,0 +1,137 @@
+<% content_for :title do %>Record Pickup<% end %>
+<% content_for :description do %>Record Pickup<% end %>
+<audio id="beep"></audio>
+<div class="btn-group btn-group-justified" style="margin-top: -15px;">
+  <%= link_to 'Summary', consignor_lrs_count_list_mobile2_manifest_path(@manifest), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/manifests' ? 'background: #d4d4d4' : ''}" %>
+  <%= link_to 'Scan', scan_record_pickup_mobile2_lrs_path(manifest_id: @manifest.try(:id)), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/lrs' ? 'background: #d4d4d4' : ''}" %>
+</div>
+<br/>
+<% if @manifest.present? %>
+  <table class="invisible_table">
+    <tr>
+      <td>Trip#</td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><b><%= link_to @manifest.try(:number) , trip_details_mobile2_manifest_path(@manifest)%></b></td>
+    </tr>
+    <tr>
+      <td>Lr's Count</td>
+      <td></td>
+      <td><b><%= "#{@manifest.lrs.select(&:pickup_recorded?).count} / #{@manifest.lrs.count}" %></b></td>
+    </tr>
+  </table>
+  <br/>
+<% end %>
+<%= form_for '', :url => scan_update_pickup_mobile2_lrs_path, :method => :get, :html => {:id => 'update_pickup_form'} do |f| %>
+  <div class="row">
+    <div class="col-8">
+      <div class="form-group">
+        <label for="lr">Consignment#</label>
+        <%= f.text_field 'lr[number]', class: 'form-control textbox_alias',:required => true, value: params[:number] %>
+        <%= hidden_field_tag :manifest_id, @manifest.try(:id) %>
+      </div> 
+    </div>
+    <div class="col-4">
+      <div class="form-group">
+        <label for="lr"></label>
+        <a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile2/lrs/scan_update_pickup%3Fmanifest_id%3D<%=@manifest.try(:id)%>%26lr%5Bnumber%5D%3D%7BCODE%7D" accesskey="1" id="barcode_scan"><%= image_tag 'mobile2/barscode-with-a-magnifier-business-symbol.png', style: "margin-top: 20%;" %>
+        </a>
+      </div> 
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-12">
+      <div class="form-group">
+        <input type="submit" value="Go" class="btn  button-color" style="width: 20%" />
+      </div> 
+    </div>
+  </div>
+<% end %>
+<br/>
+<% if @lr.present? %>
+  <table class="invisible_table">
+    <tr>
+      <td>Consignment#</td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><b><%= @lr.try(:number) %></b></td>
+    </tr>
+    <tr>
+      <td>#Packages:</td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><strong style="font-size: 23px;" id="number_of_packages"> <%= @lr.try(:number_of_packages) %> </strong></td>
+    </tr>
+    <tr>
+      <td valign="top">Consignor:</td>
+      <td></td>
+      <td>
+        <% if @lr.consignor_address_id.present? %>
+          <span style="font-size:13px"><b>MR. <%= @lr.consignor_name %></b></span><br/>
+          <span style="font-size:10px">
+            <%= image_tag 'mobile2/phone-call.png', class: "user-icon", style: "width:16px;height:16px;" %>&nbsp;
+            <%= @lr.consignor_address.try(:contact_user_phone) %><br/>
+          <b><%= @lr.consignor_company_name %></b><br/>
+          <%= @lr.consignor_address.try(:short_address) %></span>
+        <% else %>
+          <strong> <%= @lr.consignor_company_name %></strong><br /><%= show_address(@lr, Lr::CONSIGNOR)%>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td>Consignee:</td>
+      <td></td>
+      <td><strong> <%= @lr.consignee_name %> <br> <%= @lr.consignee_company_name %> </strong></td>
+    </tr>
+  </table>
+<% end %>
+<script>
+var beeper = document.getElementById('beep');
+beeper.src = '/beep-05.wav';
+
+<% if @lr.present? && flash[:success].present? %>
+  beeper.play();
+<% elsif flash[:warning].present? || flash[:error].present? %>  
+  beeper.play();
+  var count = 1
+  beeper.onended = function() {
+    if(count <= 1){
+      count++;
+      this.play();
+    }
+  };
+<% end %>
+
+$(document).ready(function(){
+  var options = {
+    enableHighAccuracy: true,
+    timeout: 5000,
+    maximumAge: 0
+  };
+
+  function success(pos) {
+    var crd   = pos.coords;
+    var f     = document.getElementById('update_pickup_form');
+    var lat   = document.createElement("input");
+    var link  = $('#barcode_scan');
+    lat.type  = 'hidden';
+    lat.id    = 'lat';
+    lat.name  =  'lr[lat]';
+    lat.value = crd.latitude;
+    f.appendChild(lat);
+    var lng   = document.createElement("input");
+    lng.type  = 'hidden';
+    lng.id    = 'lng';
+    lng.name  =  'lr[lng]';
+    lng.value = crd.longitude;
+    f.appendChild(lng);
+    link.attr('href', link.attr('href') + '%26lr%5Blat%5D%3D'+crd.latitude+'%26lr%5Blng%5D%3D'+crd.longitude);
+  };
+
+  function error(err) {
+    console.warn(`ERROR(${err.code}): ${err.message}`);
+  };
+
+  navigator.geolocation.getCurrentPosition(success, error, options);
+  <% if params[:number].present? %>
+    $('input[type="submit"]').click();
+  <% end %>
+});
+</script>

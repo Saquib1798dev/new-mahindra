@@ -1,0 +1,64 @@
+<h1>Delivery Summary Report</h1>
+<%= form_tag delivery_summary_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Date Type</td>
+       <td>
+         <%= collection_select('criteria', :date_type, DeliveryReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => DeliveryReport::DELIVERY_DATE}, {:id => 'date_type'}) %>
+       </td>
+    </tr>
+    <tr>
+      <td>Start Date</td>
+      <td>
+        <%= text_field_tag "criteria[start_date]", current_date, :class => "datetime", :id => 'start_datetime' %>
+          <%= # image_tag('datetime.png', :title => 'Click here to select a date from calendar', :class => 'date mimic_link', :id => 'start_datetime_button' , :onclick => "$('#start_datetime').datetimeselect();")
+          %>
+      </td>
+    </tr>
+    <tr>
+       <td>End Date</td>
+       <td>
+         <%= text_field_tag "criteria[end_date]", current_date, :class => "datetime", :id => 'end_datetime' %>
+          <%= # image_tag('datetime.png', :title => 'Click here to select a date from calendar', :id => 'end_datetime_button', :onclick => "$('#end_datetime').datetimeselect();") 
+          %>
+       </td>
+    </tr>
+    <tr>
+      <td>Customer</td>
+      <td>
+        <%= collection_select('criteria', 'shipper_id', current_company.primary_customer_list, :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:id => 'shipper_id', :style => "width:320px", :class => "chosen"}) %>
+      </td>
+    </tr>
+    <tr>
+      <td>Mode</td>
+      <td>
+        <%= radio_button_tag "criteria[mode]", Lr::PARTIAL_SERVICE %> Parcels
+        <%= radio_button_tag "criteria[mode]", Lr::FTL_SERVICE %> FTL
+        <%= radio_button_tag "criteria[mode]", Lr::BOTH, :checked => true %> Both
+      </td>
+    </tr>
+    <tr>
+      <td>Origin Branch</td>
+      <td><%= collection_list(:criteria, :branch_id) %></td>
+    </tr>
+    <tr>
+      <td>Report Format</td>
+      <td>
+        <%= radio_button_tag 'criteria[format]',  CSV_FORMAT, :id => 'csv_format' %> CSV
+        <%= radio_button_tag 'criteria[format]',  HTML_FORMAT, :checked => 'checked', :id => 'html_format' %> HTML
+      </td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+  $('form').submit(function() {
+    setTimeout($.unblockUI, 4000); 
+  });
+
+<% end %>

@@ -1,0 +1,25 @@
+# == Schema Information
+# Schema version: 20100504084823
+#
+# Table name: cities
+#
+#  id         :integer(4)      not null, primary key
+#  name       :string(255)
+#  state      :string(255)
+#  created_at :datetime
+#  updated_at :datetime
+#
+
+delhi:
+  id: 1
+  name: New Delhi
+  state: Delhi
+
+bangalore:
+  id: 2
+  name: Bangalore
+  state: Karnataka
+
+bhopal:
+  name: Bhopal
+  state: Madhya Pradesh

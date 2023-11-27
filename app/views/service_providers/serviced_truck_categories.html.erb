@@ -1,0 +1,26 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= show_title(@service_provider, "#{Service.ftl_service_name} : update the truck types available", @vendor) %>
+
+<%= form_for @service_provider, :url => update_serviced_truck_categories_service_provider_path(@service_provider), :method => :put, :html =>
+  {:class => 'box primary'} do |f| %>
+  <%= f.error_messages %>
+
+  <table class="data zebra">
+    <tr>
+      <th>&nbsp;</th>
+      <th>Truck Categories</th>
+      <th>&nbsp;</th>
+    </tr>
+
+    <% i = 0 %>
+    <%= f.fields_for :serviced_truck_categories do |serviced_truck_category| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= serviced_truck_category.check_box :should_be_saved_in_db, {},"true","false" %>
+          <td><%= my_h serviced_truck_category.object.name %></td>
+        <td><%= serviced_truck_category.hidden_field :truck_category_id%></td>
+        <% i = i + 1 -%>
+      </tr>
+    <% end %>
+  </table>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+<% end %>

@@ -1,0 +1,15 @@
+<h3>Record Location <%= go_back_link %></h3>
+
+<% m = @consignment.last_active_manifest.present? ? @consignment.last_active_manifest.last : nil %>
+<h2>Trip# : <%= m.present? ? m : ' Not a part of any trip ' %></h2>
+
+<%= form_for @consignment, :url => update_recorded_location_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol', method: :put} do |f| %>
+  <%= render 'record_location_form', :f => f %>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>

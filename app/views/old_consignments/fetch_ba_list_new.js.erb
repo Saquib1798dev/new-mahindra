@@ -1,0 +1,21 @@
+$("#lr_secondary_service_provider_id").html("<%= escape_javascript options_for_select(@service_providers) %>");
+<% if @ftl %>
+	<% if @provided_service.try(:outsourced?) %>
+		$('#vehicle_number').show();
+	<% else %>
+		$('#vehicle_number').hide();
+	<% end %>
+	$('#truck_category').show();
+<% else %>
+	$('#vehicle_number').hide();
+	$('#truck_category').hide();
+<% end %>
+<% if @service_providers.count >= 1 && !(@service_providers.try(:first)[1] == current_company.id)%>
+	$("#service_provider_tr").show();
+	$("#lr_secondary_service_provider_id").prop('disabled', false);	
+  $("#lr_secondary_service_provider_id").trigger("chosen:updated");
+<% elsif @service_providers.blank? %>
+	$("#service_provider_tr").hide();
+	$("#lr_secondary_service_provider_id").prop('disabled', true);	
+<% end %>
+

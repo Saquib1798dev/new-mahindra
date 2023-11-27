@@ -1,0 +1,5 @@
+<h2>Edit Identifier</h2>
+<%= form_for @gps, :url => service_provider_gps_device_path(:id=> @gps.id,:service_provider_id => @service_provider.id),:html => {:class => "settings_form"},:method => :put   do |f| %>
+<br />
+<%= render 'form', :f => f %>
+<% end %>

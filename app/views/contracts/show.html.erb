@@ -1,0 +1,262 @@
+<div>
+  <h3><%= "#{@contract.try(:name)} Contract"  %></h3>
+  <hr>
+  <table class = "invisible_table data" style = "width: 800px;">
+  <% if @contract_type == CUSTOMER -%>
+    <tr>
+        <td><strong>Customer Name:</strong></td>
+        <td><%= @contract.customer.try(:name) %> <%= @contract.customer_code.present? ? "(#{@contract.customer_code})" : "" %></td>
+    </tr>
+    <% elsif @contract_type == VENDOR -%>
+    <tr>
+        <td><strong>Vendor Name:</strong> <br /></td>
+        <td><%= @contract.vendor.try(:name) %> <%= @contract.vendor_code.present? ? "(#{@contract.vendor_code})" : "" %></td>
+    </tr>
+    <% end -%>
+  <tr>
+    <td><strong>Contract Name</strong></td>
+    <td><%= @contract.try(:name) %></td>
+  </tr>
+  <tr>
+    <td><strong>Category</strong></td>
+    <td><%= @contract.category%></td>
+  </tr>
+  <tr>
+    <td><strong>Priority</strong></td>
+    <td><%= @contract.try(:priority)%></td>
+  </tr>
+  <tr style="border-bottom: 1px solid;">
+  <td></td>
+  <td></td>
+  </tr>
+  <tr>
+    <td colspan="2"><h6>Criteria for Contract Selection :</h6></td>
+  </tr>
+    <td><strong>Start Date</strong></td>
+    <td><%= @contract.try(:start_date)%></td>
+  </tr>
+  <tr>
+    <td><strong>End Date</strong></td>
+    <td><%= @contract.try(:end_date) %></td>
+  </tr>
+  <tr>
+    <td><strong>Service</strong></td>
+    <td><%= @contract.provided_service_option_name %></td>
+  </tr>
+  <% if @contract_type == CUSTOMER -%>
+  <tr>
+    <td><strong>Billing Type</strong></td>
+    <td><%= @contract.try(:payment_mode) %></td>
+  </tr>
+  <% else -%>
+    <tr>
+      <td><strong> Original Customer:</strong></td>
+      <td><%= @contract.original_customer.try(:code).present? ? "#{@contract.original_customer.name}(#{@contract.original_customer.code})" : @contract.original_customer.try(:name) %></td>
+    </tr>
+    <tr>
+      <td><strong> Original Customer Group:</strong></td>
+      <td><%= @contract.original_shipper_group_id.present? ? @contract.original_customer_group.name : "" %></td>
+    </tr>
+  <% end -%>
+   <tr>
+    <td><strong>Lane</strong></td>
+    <td><%= @contract&.lane.try(:name)%></td>
+  </tr>
+  <tr style="border-bottom: 1px solid;">
+    <td></td>
+    <td></td>
+  <tr>
+  <tr>
+    <td colspan="2"><h6>Rating Considerations :</h6></td>
+  </tr>
+   <% if @contract_type == VENDOR -%>
+  <tr>
+    <td><strong>Daily Adhoc Vehicle:</strong></td>
+    <td><%= bool_to_img(@contract.is_adhoc) %></td>
+  </tr>
+  <% end -%>
+  <tr>
+    <td><strong>Defined By</strong></td>
+    <td><%= defined_by_humanized(@contract, @contract_type) %></td>
+  </tr>
+  <tr>
+    <td><strong>Freight charges inherited from</strong></td>
+    <td><%= @contract.try(:inherit_contract_info) %></td>
+  </tr>
+  <tr>
+    <% if @contract.defined_by_supplementary_service? -%>
+      <td><strong>Additional Charges inherited from</strong></td>
+    <% else -%>
+            <td><strong>Charges inherited from</strong></td>
+    <% end -%>    
+      <td><%= @contract.try(:inherit_contract_info) %></td>
+  </tr>
+   <tr>
+      <td><strong>Rounding:</strong></td>
+        <% if @contract.rounding_logic == "U" -%>
+          <td>Round Up</td>
+        <% elsif @contract.rounding_logic == "D" -%>
+          <td> Round Down</td>
+        <% elsif @contract.rounding_logic == "O" -%>
+          <td>Round Off</td>
+        <% else -%>
+          <td>None</td>
+        <%end -%>
+    </tr>
+  <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE -%>
+    <% if @contract.is_cost_plus_model == true -%>
+      <tr>
+          <td><strong> Cost Plus %:</strong></td>
+          <td> <%= @contract.cost_plus_percentage.to_i %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+  <tr>
+    <td><strong>Weight Per CFT:</strong></td>
+    <td><%= @contract.weight_per_cft.to_f %>Kgs</td>
+  </tr>
+  <tr>
+    <td><strong>Tax Applicable</strong></td>
+    <td><%=bool_to_img(@contract.is_taxable) %></td>
+  </tr>
+   <% if [Contract::DEFINED_BY_CONSIGNMENT, Contract::DEFINED_BY_TRUCK].include?(@contract.defined_by) -%>
+    <tr>
+      <td><strong>Rate by Heaviest Load</strong></td>
+      <td><%= bool_to_img(@contract.rate_by_heaviest_load)%></td>
+    </tr>
+  <% end -%>
+   <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td colspan="2"><h6>Invoice Considerations :</h6></td>
+    </tr>
+    <% unless  @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE -%>
+      <tr>
+        <td><strong>when to invoice</strong></td>
+        <td><%= @contract.try(:when_to_invoice) %></td>
+      </tr>
+    <% end -%>
+  <tr>
+    <td><strong>when to provision</strong></td>
+    <td><%= @contract.try(:when_to_provision) %></td>
+  </tr>
+  <tr>
+    <td><strong>Payment Terms<strong></td>
+    <td><%= @contract.try(:payment_terms) %></td>
+  </tr>
+    <tr>
+      <td><strong>Invoice From</strong></td>
+      <td><%=  @contract.try(:invoice_from).try(:full_name_with_gst_and_code) %></td>
+    </tr>
+    <tr>
+      <td><strong>Invoice To</strong></td>
+      <td><%=  @contract.try(:invoice_to).try(:full_name_with_gst_and_code) %></td>
+    </tr>
+  <% if @contract_type == VENDOR %>
+  <tr>
+    <td><strong> Allow trip level charges:</strong></td>
+    <td> <%= bool_to_img(@contract.trip_level_charge_required )%> </td>
+  </tr>
+  <% end -%>
+  <tr>
+    <td><strong>Invoice Group</strong></td>
+    <td><%= @contract.invoice_group %></td>
+  </tr>
+  <tr>
+    <td><strong>Invoice Print Layout</strong></td>
+    <td><%= @contract.invoice_print_group %></td>
+  </tr>
+  <% if @contract.billing_cycle_period !="daily" && @contract.billing_cycle_period !="weekly" -%>
+    <tr>
+        <td><strong>Billing Cycle Period: </strong> </td>
+        <td><%=@contract.billing_cycle_period %></td>
+    </tr>
+    <% end -%>
+    <% if @contract.billing_cycle_period =="monthly" -%>
+    <tr>
+        <td style="width: 40%;"><strong>Number of Invoices In The Period:</strong></td>
+        <td><%= @contract.billing_cycle_number_of_invoices_in_the_period%> Per Month(Starting From Date <%= @contract.billing_cycle_starting_date%>) </td>
+    </tr>
+    <% end -%>
+    <% if @contract.billing_cycle_period =="weekly" ||  @contract.billing_cycle_period=="daily"  -%>
+    <td><strong>Billing Cycle Period </strong> </td>
+    <% days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] %>
+    <td><%=@contract.billing_cycle_period %> (Starting from <%= days[@contract.billing_cycle_starting_day] %>)</td>
+  <% end -%>
+   <% if @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE -%>
+    <tr>
+        <td><b>Attachment Period:</b></td>
+        <% if @contract.attached_vehicle_period.present? -%>
+        <td><%= @contract.attached_vehicle_period %></td>
+        <% else -%>
+        <td>As per Billing Cycle Period</td>
+        <% end -%>
+    </tr>
+    <tr>
+        <td><b>Free Kms Period:</b></td>
+        <td><%= @contract.free_km_period %></td>
+    </tr>
+    <% end -%>
+    <% if  [Contract::DEFINED_BY_ATTACHED_VEHICLE, Contract::DEFINED_BY_TRUCK].include?(@contract.defined_by) -%>
+    <tr>
+        <% if defined_by_humanized(@contract, @contract_type)!= "Consignment" -%>
+        <td><strong>Calender:</strong> </td>
+        <td><%= @contract.calendar.try(:name)%></td>
+        <% end -%>
+    </tr>
+    <tr>
+        <td><b>Free Hours:</b></td>
+        <% if @contract.free_hours_per_day.present? -%>
+        <td><%= @contract.free_hours_per_day %> Hours</td>
+        <% else -%>
+        <td> As per Calendar Hours</td>
+        <% end -%>
+    </tr>
+  <% end -%>
+
+  <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+  </tr>
+    <tr>
+      <td colspan="2"><h6>Additional Information :</h6></td>
+    </tr>
+    <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE -%>
+    <tr>
+      <td><strong>Risk<strong></td>
+      <td><%= @contract.is_shipper_risk? ? "Shipper Risk" : "Carrier Risk" %></td>
+    </tr>
+    <%end -%>
+    <tr>
+      <td><strong>POD Destination Facility</strong></td>
+      <td><%= @contract.try(:pod_destination_facility).try(:full_name_with_code)%></td>
+    </tr>
+    <tr>
+      <td><strong>Bill Processing Facility</strong></td>
+      <td><%= @contract.try(:bill_processing_facility).try(:full_name_with_code) %></td>
+    </tr>
+    <tr> 
+      <td><strong>Accounting Facility</strong></td>
+      <td><%= @contract.try(:accounting_facility).try(:full_name_with_code) %></td>
+    </tr>
+    <tr>
+      <td><strong>Profit Center</strong></td>
+      <td><%=@contract.try(:profit_center) %></td>
+    </tr>
+    <tr>
+      <td><strong>Business Area</strong></td>
+      <td><%= @contract.try(:business_area) %></td>
+    </tr>
+    <tr>
+      <td><strong>Credit Days<strong></td>
+      <td><%= @contract.try(:credit_days) %></td>
+    </tr>
+    <tr>
+      <td><strong>Notes</strong></td>
+      <td><%= @contract.try(:notes)%></td>
+    </tr>
+  </table>
+
+</div>

@@ -1,0 +1,52 @@
+<h3>Charge Data
+  <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit Charge', :class => 'tipsy_tag'), multi_edit_charges_path(chargeable_params(@reconcilable)) if can_edit_reconcilable?(@reconcile_detail) && @reconcile_detail.can_recompute? %>
+</h3>
+<table class="invisible_table">
+  <tr>
+    <td><b>Contract</b></td>
+    <td><%= @reconcilable.try(:contract).present? ? (link_to @reconcilable.try(:contract_name), contract_path(@reconcilable.try(:contract), type: @invoice_type)) : "NA" %></td>
+    <td></td>
+    <td><b>Invoice</b></td>
+    <td><%= @reconcilable.try(:invoice).present? ? (link_to @reconcilable.try(:invoice_id), invoice_path(@reconcilable.try(:invoice))) : "NA*" %><%= "( #{@reconcile_detail.invoice_number} )" if @reconcile_detail.invoice_number.present?%></td>
+    <td></td>
+    <td><strong>Difference</strong></td>
+    <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= @reconcile_detail.state == ReconcileDetail::AUTO_RESOLVED ? "0.0 ( 0.0 %)" : "#{@reconcile_detail.charge_difference}  ( #{@reconcile_detail.total_charge_difference_percentage} %)" %></td>
+  </tr>
+</table>
+<table class="data zebra visible_table" style="width:85%">
+  <tr>
+    <th>Charge Type</th>
+    <th>Contract Rate</th>
+    <th>System</th>
+    <th><%= @reconcile.invoice_type.try(:titleize) %></th>
+    <th>Matched ?</th>
+  </tr>
+  <% charge_list_for(@reconcilable, @reconcile_detail).each do |cl_des| %>
+    <tr>
+      <td><%= display_charge_name_by(cl_des) %></td>
+      <td><%= contract_rate_for(@reconcilable, cl_des) %></td>
+      <td><%= @reconcilable.charge_for(cl_des) %></td>
+      <td><%= @reconcile_detail.charges_hash[cl_des] %></td>
+      <td><%= compare_two_data(@reconcilable.charge_for(cl_des).to_f, @reconcile_detail.charges_hash[cl_des]) %></td>
+    </tr>
+  <% end %>
+  <tr style="font-weight:bold">
+    <td>Total Charge</td>
+    <td></td>
+    <td><%= @reconcilable.total_charge %></td>
+    <td><%= @reconcile_detail.total_charge %></td>
+    <td><%= compare_two_data(@reconcilable.total_charge, @reconcile_detail.total_charge) %></td>
+  </tr>
+</table>
+
+<% if @reconcile_detail.charge_references.present? && !@reconcilable.is_a?(SuppServiceOrderBill) %>
+<h4>Additional <%= @reconcile.invoice_type.try(:titleize) %> Charge Data</h4>
+<table class="visible_table">
+  <% @reconcile_detail.charge_references.each do |ref| %>
+    <tr>
+      <td><b><%= ref.keys.last %></b></td>
+      <td><%= ref.values.last %></td>
+    </tr>
+  <% end %>
+</table>
+<% end %>

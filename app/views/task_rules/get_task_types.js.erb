@@ -1,0 +1,1 @@
+$("#task_rule_task_type_id").html('<%= escape_javascript(options_for_select(Ct::TaskType.get_task_types_for_event_type(params[:event_type], current_user), params[:selected_task_type_id])) %>').attr("data-placeholder", "Select Hold Type").trigger("chosen:updated");

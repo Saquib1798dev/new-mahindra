@@ -1,0 +1,95 @@
+<h3>Revision for Consignment </h3>
+<div class="primary">
+  <h3>Consignment:  <%= @transport_order.number%></h3>
+</div>
+<div class="clear"></div>
+<%= form_tag update_weight_revision_path(:chargeable_id => params[:chargeable_id],:chargeable_type => params[:chargeable_type], :type_id => params[:type_id], :type => params[:type]), :class => "twoCol" do -%>
+<table class="invisible_table data zebra box">
+      <tr>
+        <th><%= check_box :checked, :all, {}, true, false %></th>
+        <th><%= params[:type] %> Type</th>
+        <th>Current</th>
+        <th>New</th>
+        <th>Unit Measure</th>
+        <th>&nbsp;</th>
+      </tr>
+    <% @consignment_lists.each_with_index do |c,i| %>
+      <% object = @field_names.find{|v| v[c]} %>
+      <% apply_style = !object.blank? %>
+      <tr style="<%= apply_style ? 'background: lightblue;' : '' %>">
+        <td align="center">
+            <% if !apply_style %>
+              <%= check_box_tag "revision_check[]", i, false, {:class => "revision-check-box"} %>
+            <% end -%>
+        </td>
+        <td><%= c.humanize %><%= hidden_field "revision[#{i}]", "field_name", :value => c %></td>
+        <td><%= @transport_order[c] %><%= hidden_field "revision[#{i}]", "current_value", :value => @transport_order[c] %></td> 
+        <td>
+          <%if apply_style %>
+            <%= object[c][0] %>
+          <% else %>
+              <%= text_field "revision[#{i}]", "requested_value", :value => 0, :size => 6, :disabled => true %>
+          <% end %>
+        </td>
+        <td>
+        <%if apply_style %>
+          <%= object[c][3] %>
+        <% else %>
+          <% if c == "weight" || c == "volumetric_weight_input" %>
+            <%= hidden_field "revision[#{i}]", :current_unit_measure, :value => @transport_order.weight_measure %><%= select "revision[#{i}]", :requested_unit_measure, Quote::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure %>
+          <% else %>
+            CFT
+          <% end -%>
+        <% end -%>
+        </td>
+      </tr> 
+    <% end -%>
+</table>
+<div class="clearfix"></div>
+<ol class="clearfix">
+  <li><strong>Reason</strong></li>
+  <li>
+    <%= text_area :revision, :notes, :rows => 2, :cols => 50, :value => "" %>
+  </li>
+</ol>
+<div class="clear"></div>
+<span class="button"><button type="submit" id="revision_button_id">Submit</button></span>
+<br />
+<% end -%>
+<script type="text/javascript">
+  $("#checked_all").click(function(){
+    $(".revision-check-box").prop("checked",$(this).prop("checked"));
+    if ($(this).prop("checked")){
+      $(".revision-check-box").parent().parent().find("input[type='text']").removeAttr("disabled");
+    } else {
+      $(".revision-check-box").parent().parent().find("input[type='text']").attr("disabled","disabled");
+    }
+  });
+  $("#revision_button_id").click(function(e){
+    if ($(".revision-check-box:checked").length == 0){
+      if (!confirm("Please select aleast one checkbox for revision")){
+        $("#facebox").hide();
+      }
+      return false;
+    }
+  });
+
+  $(".revision-check-box").click(function(){
+    if ($(this).prop("checked")){
+      $(this).parent().parent().find("input[type='text']").removeAttr("disabled");
+    } else{      
+      $(this).parent().parent().find("input[type='text']").attr("disabled","disabled");
+    }
+  });
+  
+  $("img.plus-image").click(function(event){
+      event.preventDefault();
+      var tr_id = $(this).parent().attr('id').replace("add_","");
+      $('tr#'+tr_id).toggle();
+      if ($(this).attr('src').includes("/assets/minus")){
+        $(this).attr({ src: "<%= asset_path 'plus_small.png' %>", title: 'Add Note'});
+      } else {
+        $(this).attr({ src: "<%= asset_path 'minus.png' %>", title: 'Hide Note'});
+      }
+  });
+</script>

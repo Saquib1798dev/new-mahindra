@@ -1,0 +1,58 @@
+<div class="card">
+  <div class="card-header">Attached Documents :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-attachments" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-attachments"><i class="fa fa-chevron-down " id="show_attachments"></i></a>
+  </div>
+  <div id="collapse-attachments" class="collapse" aria-labelledby="heading-attachments">
+    <div class="card-body attachments">
+      <% tableize attachments, :generate_css => 'false', :cols => 6 do |attachment| %>
+        <div id="attachment_<%=attachment.id%>">
+          <a href="<%= attachment.document.url%>"><%= image_tag(attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]") %></a><br/>
+          <%= attachment.document_type.try(:humanize) %>
+          <% if attachment.is_verified %>
+            <%= image_tag("tick.png", :alt => "verified", :title => "Verified by #{attachment.try(:verified_by)}", :class => "tipsy_tag") %>
+          <% elsif Attachment::VERIFIABLE_DOC_TYPES.include?(attachment.document_type) %>
+            <%= image_tag("exclamation.png", :alt => "verified", :title => "Not Verified", :class => "tipsy_tag", :size => '16x16') %>
+          <% end %>
+          <a href="<%= attachment.document.url%>" download><%= image_tag("down.png", :alt => "Download", :title => "Download this attachment", :class => "tipsy_tag", size: '14x14') %></a>      
+          <%= facebox_link_to image_tag("event_icon.png", :alt => "Attachment Event", :title => "Event", :class => "tipsy_tag"), :url => attachment_events_path(attachment.id), :method => :get %>
+          <% if current_user.present? && (!defined?(attachable_id) || attachment.attachable_id == attachable_id) && current_user.can_user_manage_attachment?(attachment) -%>
+            <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete this attachment", :class => "tipsy_tag"), :url => attachment_path(attachment, attachable_params(attachment.attachable)), :method => :delete, :html => {:id => "remove_attachment_#{attachment.id}", :title => "Click here to delete this attachment"}, :confirm => 'Do you really want to delete this attachment?' %>
+          <% end -%>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div><br/>
+
+<script type="text/javascript">
+  $('a[rel=popover]').popover({
+    html: true,
+    trigger: 'manual',
+    placement: 'top',
+    content: function(){
+      if($(this).data('img').includes('.pdf')){
+        return '<iframe src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }else{
+        return '<img src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }
+    }
+  }).on("mouseenter", function () {
+    var _this = this;
+    $(this).popover("show");
+    $(".popover").on("mouseleave", function () {
+        $(_this).popover('hide');
+    });
+  }).on("mouseleave", function () {
+    var _this = this;
+    setTimeout(function () {
+      if (!$(".popover:hover").length) {
+          $(_this).popover("hide");
+      }
+    }, 300);
+});
+</script>
+<style type="text/css">
+  .popover{
+    max-width: 100%; /* Max Width of the popover (depending on the container!) */
+  }
+</style>

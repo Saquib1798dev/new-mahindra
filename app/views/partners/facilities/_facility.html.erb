@@ -1,0 +1,197 @@
+
+  <table class="invisible_table data table-with-border table-without-bottom-margin">
+    <tr>
+      <td><%= facility.label :branch_name %></td>
+      <td><%= facility.text_field :name, :class => 'text' ,:tabindex=>10 %></td>
+      <td><%= facility.label :code %></td>
+      <td><%= facility.text_field :code, :class => 'text' ,:tabindex=>10 %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label :address_line1 %></td>
+      <td><%= facility.text_field :address_line1, :class => 'text' ,:tabindex=>10 %></td>
+        <td><%= facility.label :pin %></td>
+        <td>
+          <%= facility.autocomplete_field :pin,  
+                                '/auto_completes/pin',
+                                update_elements: { state: '#facility_state', city: '#facility_city' },
+                                class: 'text',
+                                tabindex: 60 %>
+        </td>
+    </tr>
+    <tr>
+        <td><%= facility.label :address_line2 %></td>
+        <td><%= facility.text_field :address_line2, :class => 'text' ,:tabindex=>20%></td>
+      <td><%= facility.label :city %></td>
+      <td>
+        <%= facility.autocomplete_field :city,  
+                                       '/auto_completes/city',
+                                       update_elements: { state: '#facility_state' },
+                                       class: 'text',
+                                       tabindex: 40 %>
+      </td>
+    </tr>
+    <tr>
+        <td><%= facility.label :address_line3 %></td>
+        <td><%= facility.text_field :address_line3, :class => 'text' ,:tabindex=>30 %></td>
+        <td><%= facility.label :state %></td>
+        <td><%= facility.select :state, State.selection_list(current_company.country_codes), {}, {:tabindex=>50} %></td>
+        <td><%= facility.hidden_field :parent_company,:value => current_user.employed_by.id %>
+            <%= facility.hidden_field :created_for,:value => current_company.shipx_customer_company_relation(facility.object.company) %>
+    </tr>
+    <tr>
+    <td></td>
+    <td></td>
+    <td><%= facility.label :facility_ref1, "Ref 1" %></td>
+    <td><%= facility.text_field :facility_ref1 %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label :phone_number %></td>
+      <td><%= facility.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user)) %>
+      <%= facility.text_field :phone_number, :class => 'text' ,:tabindex=>60,:value=>TranstechHelper.parse_mobile_number(facility.object.try(:phone_number))%></td> 
+    <td><%= facility.label :facility_ref2, "Ref 2" %></td>
+    <td><%= facility.text_field :facility_ref2 %></td>
+    </tr>
+    <tr>
+    <td></td><td></td>
+    <td><%= facility.label :facility_ref3, "Ref 3" %></td>
+    <td><%= facility.text_field :facility_ref3 %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label  :attr_lat, "Latitude" %></td>
+      <td><%= facility.text_field :attr_lat, value: facility.object.lat, :tabindex => 90%></td>
+      <td><%= facility.label  :attr_lng, "Longitude" %></td>
+      <td><%= facility.text_field :attr_lng, value: facility.object.lng, :tabindex => 100%></td>
+      <% if @facility.new_record? %>
+        <%= facility.hidden_field :created_through, value: THROUGH_UI %>
+      <% else %>
+        <%= facility.hidden_field :updated_through, value: THROUGH_UI %>
+      <% end %>
+    </tr>
+  </table>  
+
+  <% unless @facility.primary_user_id.blank?  %>
+    <table class="invisible_table data table-with-border table-without-bottom-margin">    
+      <td><%= facility.label :primary_user %></td>
+      <td>
+        <%= facility.select :primary_user_id, @facility.users.collect {|u| [u.try(:name), u.try(:id)]}, {}, {}%>
+      </td>         
+    </table>
+  <% end %>
+  
+  <% unless params[:action] == "edit"  %>
+    <%= render :partial => 'create_contact', :locals => {:facility => facility} %>
+  <% end %>
+
+  <table class="invisible_table data table-with-border">
+    <tr>
+    <td><%= facility.label  :tin, "PAN#" %></td>
+    <td><%= facility.text_field :tin, :tabindex => 80%></td>
+    <td><%= facility.label  :gst_no, "GST#" %></td>
+    <td><%= facility.text_field :gst_no %></td>
+    <td><%= facility.label :tan_no, "TAN#" %></td>
+    <td><%= facility.text_field :tan_no, :class=> 'text'%></td>
+
+    </tr>
+    <tr>
+      <td><%= facility.label :is_sez, "SEZ" %></td>
+      <td><%= facility.check_box :is_sez, {},"true","false" %>
+    </tr>
+
+  </table>
+
+  <table class="invisible_table data table-with-border">
+    <th>Execution Parameters<th>
+    <th></th>
+    <th></th>
+    <tr>
+      <% if @partner_type == CUSTOMER || @partner_type == HUB_COMPANY-%>
+        <td><%= facility.label  :facility_category_id, "Facility Category" %></td>
+        <td><%= facility.select :facility_category_id, CategoryCode.list_for(FACILITY, true, @current_company.id), :tabindex => 70%></td>
+      <%end -%>
+      <td><%= facility.label :theme %></td>
+      <td><%= facility.text_field :theme, :class => 'text' ,:tabindex=>10 %></td>
+    </tr>
+    <tr>
+      <tr>
+      <% if  !current_company.secondary_customer?(@partner) %>
+        <td><b>Accounting Code</b></td>
+        <td><%= facility.text_field :accounting_code, :class => 'text' , placeholder: "Accounting Code" %></td>
+      <% end %>
+        <td><%= facility.label :is_invoice_facility, "Facility For Invoice" %></td>
+        <td><%= facility.check_box :is_invoice_facility, {},"true","false" %></td>
+    </tr>
+    <tr id="payment_terms" style="display:none;" >
+      <td><%= facility.label :payment_terms, "Payment Terms" %></td>
+      <td><%= facility.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+    </tr>
+    <tr>
+      <td><%= facility.label  :geo_fence_radius, "Geofence (meters)" %></td>
+      <td><%= facility.text_field :geo_fence_radius, :tabindex => 110%></td>
+      <td></td>
+      <td></td>
+    </tr>    
+      <% if @partner_type == VENDOR -%>
+        <tr>
+          <td><p><%= facility.check_box :is_ship_from_address %> <strong>Pickup allowed from this branch</strong></p></td>
+          <td><p><%= facility.check_box :is_ship_to_address %> <strong>Delivery allowed from this branch</strong></p></td>
+        </td>
+      <% else -%>
+        <% if service_provider? %>
+          <tr>
+            <td><%= facility.label :inventory_facility_id, "Service Provider Facility" %></td>
+            <td><%= facility.select :inventory_facility_id, service_provider_facility_list, {:selected => @facility.inventory_facility_show_id}, {class:"chosen"}%></td>
+            <td></td>
+            <td></td>
+          </tr>
+        <% end -%>
+        <tr>
+          <td><p><%= facility.check_box :is_ship_from_address %> <strong>Ship-from Address</strong></p></td>
+          <td><p><%= facility.check_box :is_ship_to_address %> <strong>Ship-to Address</strong></p></td>          
+          <td></td>
+          <td></td>          
+        </tr>
+        <!-- <tr>
+          <td><p><%= facility.check_box :track_inventory %> <strong>Track inventory at this branch</strong></p></td>
+          <td><p><%= facility.check_box :track_inventory_by_location %> <strong>Track location level inventory</strong></p></td>
+          <td></td>
+          <td></td> 
+        </tr> -->
+      <% end -%>
+  </table>
+  <% if @partner_type != VENDOR && !current_company.secondary_customer?(@partner) && @partner_type != HUB_COMPANY %>
+    <table class="invisible_table data table-with-border">    
+      <th>Consignment creation</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <tr>
+        <td><%= facility.check_box :is_product_invoice_required_for_consignments %> <strong>Product invoice is required</strong></td>
+        <td><%= facility.check_box :is_consignment_value_required_for_consignments %> <strong>Consignment Value is required</strong></td>
+        <td></td>
+        <td></td>
+      </tr> 
+      <tr>
+        <td><%= facility.check_box :is_ref1_required_for_consignments %> <strong>Ref #1 is required</strong></td>
+        <td><%= facility.check_box :is_ref2_required_for_consignments %> <strong>Ref #2 is required</strong></td> 
+        <td></td>
+        <td></td>   
+      </tr>
+    </table>
+  <% end %>
+
+  <script type="text/javascript">
+  function show_hide_payment_terms(){
+    if($("#facility_is_invoice_facility").is(":checked")){
+      $("#payment_terms").show();
+      $('.chosen').chosen("destroy").chosen();
+    }else{
+      $("#payment_terms").hide();
+      $('.chosen').chosen("destroy").chosen();
+    }
+  }
+  $("#facility_is_invoice_facility").click(function(){
+    show_hide_payment_terms();
+  })
+
+  show_hide_payment_terms();
+</script>

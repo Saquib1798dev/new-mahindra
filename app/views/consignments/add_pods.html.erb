@@ -1,0 +1,94 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+  <h3>Scan PODs to <%= link_to @consignment.number, consignment_path(@consignment) %></h3>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), get_internal_consignment_pods_consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+<%= form_for :lr, :url => add_pods_consignment_path, :html => {:class => 'small_border_form ', :style => 'margin-bottom: 25px; width: 750px;' }  do |f| %>
+<%= f.error_messages %>
+
+
+<table class="table" id="podTable" style="display: none">
+    
+  <thead>
+    <tr>
+      <th>Lr#</th>
+      <th>POD Branch</th>
+      <th>Current Branch</th>
+      <th>POD Received Date</th>
+      <th>Customer</th>
+    </tr>
+  </thead>
+</table>
+<br><br>
+<table class="invisible_table data">
+  <tr> <td><b>Total Scanned PODs:</td> <td id="total_count"> <%= @pods.count%></td> </b></tr>
+  <tr>
+    <%= f.hidden_field :internal_consignment_number , value: @consignment.id %>
+     <td><b><%= f.label :lr_number, "Consignment/LR#" %></b></td>
+     <td><%= f.text_field :lr_number, :autofocus => true%></td>
+  </tr>
+</table>
+
+<div class="clear"></div>
+
+<% end -%>
+
+<% content_for (:jq) do %>
+   $("div.facebox").css('width', 'auto');    
+
+document.getElementById('lr_lr_number').focus();
+if($('.notice').text() != "" ) { alert($('.notice').text()); }
+
+$('#lr_lr_number').keydown(function(event){
+var keycode = (event.keyCode ? event.keyCode : event.which);
+var internal_consignment_id = $("#lr_internal_consignment_number").val();
+    if(keycode == '13' || event.key === "Tab"){
+          $.ajax({url : "<%= add_pods_to_internal_consignment_pods_path %>",
+          type : "get",
+          data : { 
+          lr_number: $("#lr_lr_number").val(),internal_consignment_id: internal_consignment_id },
+          success: function(data) {
+          console.log(data);
+          set_lr_details(data);}
+          });
+          return false; 
+    }                                   
+});
+function set_lr_details(data){
+  var error = data["error"];
+  if(error){
+    alert(error);
+    $("#lr_lr_number").val("");
+    return false;
+  }
+  var pod_branch = data["pod_branch"];
+  var current_branch = data["current_branch"];
+  var lr_number = data["lr_number"];
+  var customer = data["customer"];
+  date = $.datepicker.formatDate('dd-M-yy', new Date(data["received_at_branch_date"]));
+  var received_date = date;
+  var total_count = data["total_count"];
+
+  $('#podTable').show();
+  
+
+  $('#total_count').html(total_count);
+  $('#podTable').append("<tr><td>"+ lr_number+ "</td><td>"+ pod_branch+ "</td><td>"+ current_branch+ "</td><td>"+ received_date+ "</td><td>"+ customer+ "</td></tr>");
+
+  
+
+  $("#lr_lr_number").val("");
+  if($("#podTable").find("tr").length > 4){
+  $("tr:eq(1)").remove();
+  }
+}
+<% end %>

@@ -1,0 +1,71 @@
+<h3><%= "Transit Time For Service: #{@consignment&.provided_service_option&.name}" %> <%=link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), fetch_transit_time_of_service_form_consignments_path)%></h3>
+<div class="">
+  <div class="box" style="">
+    <table class="invisible_table data">
+      <% if @service_lane.present? %>
+      <tr>
+        <td><strong>Origin:</strong></td>
+        <td><%= "#{@consignment&.consignor_city}, #{@consignment&.consignor_state}" %></td>
+        <td></td>
+        <td></td>
+      </tr>
+
+      <tr>
+        <td><strong>Destination:</strong></td>
+        <td><%= "#{@consignment&.consignee_city}, #{@consignment&.consignee_state}" %></td>
+        <td></td>
+        <td></td>
+      </tr>
+
+      <tr>
+        <td><hr></td>
+        <td><hr></td>
+        <td><hr></td>
+        <td><hr></td>
+      </tr>
+
+      <tr>
+         <th></th><th>Transit Time</th><th>Lane Name</th><th>Shipper</th>
+       </tr>
+      <tr>
+        <td><strong>Pickup transit days: </strong></td>
+        <td><%= "#{@pickup_transit_tm&.first.presence || 0 } Days, #{@pickup_transit_tm&.last.presence || 0} Hours"  %></td>
+        <td><%= @service_lanes[1]&.name %></td>
+        <td><%= @service_lanes[1]&.shipper_name %></td>
+      </tr>
+
+      <tr>
+        <td><strong>Middle mile transit days: </strong></td>
+        <td><%= "#{@middle_mile_transit_tm&.first.presence || 0 } Days, #{@middle_mile_transit_tm&.last.presence || 0 } Hours"  %></td>
+        <td><%= @service_lane&.name %></td>
+        <td><%= @service_lane&.shipper_name %></td>
+      </tr>
+
+      <tr>
+        <td><strong>Delivery transit days: </strong></td>
+        <td><%= "#{@delivery_transit_tm&.first.presence || 0 } Days, #{@delivery_transit_tm&.last.presence || 0} Hours"  %></td>
+        <td><%= @service_lanes.last&.name %></td>
+        <td><%= @service_lanes.last&.shipper_name %></td>
+      </tr>
+
+      <tr>
+        <td><hr></td>
+        <td><hr></td>
+        <td><hr></td>
+        <td><hr></td>
+      </tr>
+       <tr>
+        <td><strong>Total Transit Time:</strong></td>
+        <td><strong><%= "#{@total_days} Days, #{@total_hours} Hours" %><strong></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <% else %>
+       <tr>
+        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+        <td>NO RESULTS FOUND</td>
+      </tr>
+      <% end %>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,7 @@
+<%= f.error_messages %>
+<% if @facility.present? %>
+  <p><strong><%= @facility.full_name %></strong></p>
+<% else %>
+  <p><strong><%= @company.try(:name) %></strong></p>
+<% end %>
+<%= render :partial => 'common_partials/numeric_range', :locals => {:f => f} %>

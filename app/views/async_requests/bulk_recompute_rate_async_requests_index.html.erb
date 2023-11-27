@@ -1,0 +1,28 @@
+<div id="root">
+<h4>Bulk Recompute Rate Requests <i class="fa fa-reply tipsy_tag" title="Back" style="color: blue; cursor: pointer;"  onClick="javascript:window.history.back();" ></i>
+</h4>
+<div class="table-responsive">
+<table class="table table-striped">
+    <tr>
+      <th style="text-align: center">Number</th>
+      <th style="text-align: center">Request Type</th>
+      <th style="text-align: center">Status</th>
+      <th style="text-align: center">Requested Date</th>
+      <th style="text-align: center">Requested By</th>
+      <th style="text-align: center">Remarks</th>
+    </tr>
+      <%unless @async_requests.nil? %>
+        <% @async_requests.each do |req|%>
+        <tr>
+          <td style="text-align: center"><%= link_to req.id, bulk_recompute_rate_async_request_show_async_requests_path(id: req.id)%></td>
+          <td style="text-align: center;"><%= req.request%></td>
+          <td style="text-align: center;"><%= req.status.to_s.humanize%></td>
+          <td style="text-align: center"><%= formatted_date2(req.created_at, true)%></td>
+          <td style="text-align: center;"><%= req.try(&:creator).try(:name)%></td>
+          <td style="text-align: center;"><%= req.remarks%></td>
+        </tr>
+        <% end%>
+      <% end %>
+</table>
+</div>
+</div>

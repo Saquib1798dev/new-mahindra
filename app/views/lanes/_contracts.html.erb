@@ -1,0 +1,18 @@
+<table class="invisible_table data">
+  <thead>
+    <th><%= company_name_title(contract_type) %></th>
+    <th>Contract Name</th>
+    <th>Start Date</th>
+    <th>End Date</th>
+    <th>Service</th>
+  </thead>
+  <% contracts.each do |contract| -%>
+    <tr>
+      <td><%= company_name(contract, contract_type) %> </td>
+      <td><%=link_to(my_h(contract.name), edit_rates_contract_path(contract, :type => contract_sub_type(contract, contract_type))) %></td>
+      <td><%=my_h formatted_date2(contract.start_date) %></td>
+      <td><%=my_h formatted_date2(contract.end_date) %></td>
+      <td><%=my_h contract.provided_service_option.name %></td>
+    </tr>
+  <% end -%>
+</table>

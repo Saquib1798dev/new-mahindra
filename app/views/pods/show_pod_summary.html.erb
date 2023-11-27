@@ -1,0 +1,79 @@
+<div class="primary">
+<h3>POD Summary</h3>
+
+<p><strong>LR#: </strong> <%= @consignment.number%></strong> <span class="highlight"> - <%= @consignment.state.humanize %></span> (</strong> <%= consignment_summary(@consignment) %>)</p>
+<% if @consignment.pod.present?%>
+<p><strong>Current Status: </strong> <%= @pod.fetch_description_pod(@pod.status) %>  </p>
+<% if @pod.received_at_branch_date.present?%>
+<p><strong>POD Branch: </strong><%= @pod.branch_facility_name(@pod.try(:pod_branch_id)) %>  (<%= formatted_date(@pod.received_at_branch_date, true) %>)</p>
+<% end %>
+<p>
+  <strong>Expected Branch:</strong> <%= @pod.branch_facility_name(@pod.try(:expected_branch_id)) %></p>
+<p>
+  <strong>Current Branch:</strong> <%= @pod.branch_facility_name(@pod.try(:current_branch_id)) %></p>
+<p>
+  <strong>Processing Branch:</strong> <%= @pod.branch_facility_name(@consignment.contract.try(:pod_destination_facility)) %>
+</p>
+<p><strong>Clean POD:</strong>
+  <% if !@pod.clean_pod.nil? %>
+      <% if @pod.clean_pod?  %>
+        <%= image_tag('tick.png') %>
+      <% else %>
+        <%= image_tag('cross.png') %>
+      <% end %>
+  <% end %>
+        </p>
+<% if @pod.pod_notes.present?%>
+<p><strong>Notes:</strong> <%= @pod.try(:pod_notes)%></p>
+<% end %>
+</div>
+
+<div class="secondary float_right">
+<br><br>
+<% lrs = TransportOrder.find(InternalConsignmentPod.where(pod_id: @consignment.pod.id).map(&:lr_id))%>
+<h6> Internal Consignment Summary</h6>
+
+<%lrs.each do |lr| %>
+ <p><b>LR#:</b>
+  <% if current_company == lr.service_provider%>
+     <%=  link_to lr.number, consignment_path(lr)%></td>
+  <% else %>
+     <%= lr.number%>
+  <% end %>
+   - <%= lr.state.humanize%> (<%= consignment_summary(lr)%>)</p>
+<% end %>
+        
+</div>
+
+<% if @events.present?%>
+<div class="table-responsive">
+<table class="data zebra">
+<tr>
+    <th style="width:200px">POD Status</th>
+    <th style="width:200px">Event Location</th>
+    <th style="width:200px">Event DateTime</th>
+    <th style="width:200px">Recorded at</th>
+    <th style="width:200px">Recorded By</th>
+</tr> 
+<% @events.each do |event| %>
+  <tr class="<%= cycle('', 'odd') %> event" >
+    <td style="width:200px">
+      <%if event.is_notifiable? %>
+        <%= link_to event.humanized_event_type, notification_audits_event_path(event, :eventable_type => event.eventable.class.name, :eventable_id => event.eventable.id) %>
+      <% else -%>
+        <%= event.description %>
+      <%end%>
+    </td>
+  <td class="hide_for_phone" style="width:100px"><%= event.event_location %></td>
+  <td class="hide_for_phone" style="width:100px"><%= formatted_date2(event.occurred_at, true) %></td>
+    <td class="hide_for_phone" style="width:100px"><%= formatted_date2(event.created_at, true) %></td>
+
+  <% if logged_in? -%>
+    <td class="hide_for_phone" style="width:100px"><%= event.creator.try(:name) %></td>
+  <% end -%>
+</tr>
+<% end %>
+</table>
+<% end%>
+</div><div class="clear"></div>
+<% end %>

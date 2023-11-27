@@ -1,0 +1,37 @@
+<div class="primary"><h2>Edit Driver</h2></div>
+<div class="secondary"><div class="float_right"></div></div>
+<div class="clear"></div>
+
+<%= form_for @driver, :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <%= render "form", f: f %>
+    <tr>
+      <% if current_company.sms_notifier_class.present? %>
+        <td><b>OTP</b> <span class="crimson tipsy_tag" title="Required">*</span></td>
+        <td><%= text_field_tag 'otp','', size: 7, required: true%>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= link_to_function 'Generate OTP', "send_otp($('#driver_mobile_number').val())" %></td>
+        <td colspan="2">&nbsp;</td>
+      <% else %>
+        <td colspan="4">&nbsp;</td>
+      <% end %>
+      <td><span class="button" style="float:right"><button type="submit">Save</button></span></td>
+    </tr>
+  </table>
+<% end -%>
+
+<script type="text/javascript">
+  var send_otp =  function(mobile_number){
+    var mnum_length = mobile_number.length;
+    if($.isNumeric(mobile_number) && $.inArray(mnum_length, [10,12]) != -1)
+    {
+      $.ajax({
+        url:'<%= generate_otp_driver_path(@driver) %>',
+        dataType: 'script',
+        data: {mobile_number: mobile_number},
+        type: 'GET',
+        success: function( data ){alert("OTP was sent to " + mobile_number)}
+      });
+    }
+    else{alert("Enter valid Mobile Number");}
+  };
+</script>

@@ -1,0 +1,218 @@
+---
+documentations_001:
+    id: 1
+    state: Andhra Pradesh
+    movement_type: Out
+    form_numbers: FORM 10
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_002:
+    id: 2
+    state: Andhra Pradesh
+    movement_type: Out
+    form_numbers: FORM 600
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_003:
+    id: 3
+    state: Assam
+    movement_type: Out
+    form_numbers: FORM 60, 61, 62, 63
+    remarks: ! "Form 60 for temporary public goods\r\nForm 61 for Business\r\nForm
+      62 for Govt goods"
+    rule: 
+    country_code: 
+documentations_004:
+    id: 4
+    state: Bihar
+    movement_type: In
+    form_numbers: FORM D-IX
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_005:
+    id: 5
+    state: Bihar
+    movement_type: Out
+    form_numbers: FORM D-X
+    remarks: Not required if value is less than Rs.10,000.
+    rule: 
+    country_code: 
+documentations_006:
+    id: 6
+    state: Gujarat
+    movement_type: Out
+    form_numbers: FORM 402
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_007:
+    id: 7
+    state: Gujarat
+    movement_type: In
+    form_numbers: FORM 403
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_008:
+    id: 8
+    state: Haryana
+    movement_type: Out
+    form_numbers: VAT D3
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_009:
+    id: 9
+    state: Haryana
+    movement_type: Out
+    form_numbers: FORM ST 38
+    remarks: Not required if value is less than Rs.25,000
+    rule: 
+    country_code: 
+documentations_010:
+    id: 10
+    state: Himachal Pradesh
+    movement_type: Out
+    form_numbers: FORM XXVI
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_011:
+    id: 11
+    state: Jharkhand
+    movement_type: In
+    form_numbers: VAT 504 G
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_012:
+    id: 12
+    state: Jharkhand
+    movement_type: Out
+    form_numbers: VAT 502 B
+    remarks: Not required if value is less than Rs.50,000
+    rule: 
+    country_code: 
+documentations_013:
+    id: 13
+    state: Karnataka
+    movement_type: Out
+    form_numbers: esugam / FORM 505
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_014:
+    id: 14
+    state: Kerala
+    movement_type: Out
+    form_numbers: FORM 27B
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_015:
+    id: 15
+    state: Kerala
+    movement_type: Out
+    form_numbers: FORM 15
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_016:
+    id: 16
+    state: Manipur
+    movement_type: Out
+    form_numbers: FORM ST36
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_017:
+    id: 17
+    state: Orissa
+    movement_type: Out
+    form_numbers: FORM 402
+    remarks: For unregistered shippers
+    rule: 
+    country_code: 
+documentations_018:
+    id: 18
+    state: Orissa
+    movement_type: Out
+    form_numbers: FORM XXXII
+    remarks: For registered shippers
+    rule: 
+    country_code: 
+documentations_019:
+    id: 19
+    state: Rajasthan
+    movement_type: Out
+    form_numbers: VAT 49
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_020:
+    id: 20
+    state: Rajasthan
+    movement_type: In
+    form_numbers: VAT 47
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_021:
+    id: 21
+    state: Tamil Nadu
+    movement_type: Out
+    form_numbers: FORM JJ
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_022:
+    id: 22
+    state: Tripura
+    movement_type: Out
+    form_numbers: FORM 26
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_023:
+    id: 23
+    state: Uttar Pradesh
+    movement_type: In
+    form_numbers: FORM 38
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_024:
+    id: 24
+    state: Uttar Pradesh
+    movement_type: Out
+    form_numbers: FORM 39
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_025:
+    id: 25
+    state: West Bengal
+    movement_type: Out
+    form_numbers: FORM 50
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_026:
+    id: 26
+    state: Meghalaya
+    movement_type: Out
+    form_numbers: FORM 37
+    remarks: ''
+    rule: 
+    country_code: 
+documentations_027:
+    id: 28
+    state: Karnataka
+    movement_type: In
+    form_numbers: FORM 505
+    remarks: ''
+    rule: 
+    country_code: 

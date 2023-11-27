@@ -1,0 +1,97 @@
+<% content_for :title do %>Consignment Details<% end %>
+<% content_for :description do %>Consignment Details<% end %>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <p><strong> Consignment#:</strong> </p>
+  </div>
+  <div class="col-8">
+    <strong style="font-size: 23px;"> <%= @searched_record.try(:number) %>  </strong>(<%= consignment_summary(@searched_record) %>)
+  </div>    
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <strong>Current Status:</strong>
+  </div>
+  <div class="col-8">
+      <%= @searched_record.tracking_status %>
+  </div>
+</div>
+
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <strong>Shipper:</strong>
+  </div>
+  <div class="col-8"><strong><%= @searched_record.shipper_name %></strong></div>
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <strong>Service Option:</strong>
+  </div>
+  <div class="col-8">
+        <%= @searched_record.provided_service_option.name unless @searched_record.provided_service_option.blank? %><%= display_star_if_special_services(@searched_record) %>
+  </div>
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <strong>Ready for pickup:</strong>
+  </div>
+  <div class="col-8"><%= formatted_date(@searched_record.lr_date, true) %></div>
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <% if @searched_record.show_revised_eta? %>
+      <strong>Revised ETA:</strong>
+    <% else %>
+      <strong>ETA:</strong>
+    <% end %>
+  </div>
+    <div class="col-8">
+      <% if @searched_record.show_revised_eta? %>
+        <strong><%= formatted_date(@searched_record.actual_current_eta, true) %></strong>
+      <%else %>
+        <strong><%= formatted_date(@searched_record.actual_original_eta, true) %></strong>
+      <% end %>
+    </div>
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <p> <strong>Consignor:</strong> </p>
+  </div>
+  <div class="col-8">
+      <strong> <%= @searched_record.consignor_company_name %></strong>,<br>
+       <%= @searched_record.consignor_city_text %>,<%= @searched_record.consignor_state_text %><br>
+  </div>    
+</div>
+
+<div class="row lr-enquiry" >
+  <div class="col-4">
+    <p> <strong>Consignee :</strong> </p>
+  </div>
+  <div class="col-8">
+      <strong><%= @searched_record.consignee_company_name %></strong>,
+      <br>
+      <%= @searched_record.consignee_city_text %>,<%= @searched_record.consignee_state_text %><br>
+  </div>    
+</div>
+<% if current_user.has_privilege?(:print_package_label_from_mobile) %>
+  <%= link_to 'Print Labels', print_labels_consignment_path(@searched_record), class: "btn  button-color",style: "float: left", onclick: "return print_check();"%>
+<% end %>
+<%= link_to "Back", request.referer, class: "btn  button-color", style: "float: right"%>
+
+<script>
+  function print_check(){
+    if(<%= @searched_record.display_package_items.blank? || @searched_record.display_package_items.size == @searched_record.number_of_package_labels || @searched_record.display_package_items.size == @searched_record.display_lr_contents.sum(&:no_of_packages) %>){
+      return true;
+    }else{
+      alertify.error('All the Package Labels not created');
+      return false;
+    }
+  }
+</script>

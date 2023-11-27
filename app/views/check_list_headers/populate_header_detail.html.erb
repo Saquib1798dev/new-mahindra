@@ -1,0 +1,67 @@
+<div class="table-responsive">
+<div>
+  <h2>
+  	<%if @list_details.present?%>
+  	Checklist : <%= @list_details.first.check_list_header.name%>
+  	<% end%>
+  	<% if params[:type] == "Challan" %>
+	  	<%= mobile_go_back_link(list_lr_detail_path(:id => params[:common_id])) %>
+	  <% end %>
+  </h2>
+  <h4><%= show_header_detail({"response_type" => params[:type],"response_type_id" => params[:common_id]}) %></h4>
+</div>
+<%= form_tag check_list_header_create_data_entry_path(params[:id],params[:common_id],params[:type]), :class => "twoCol", :id => "inspection_form", :multipart => true do -%>
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Check</th>
+    <th>Response</th>
+  </tr>
+	<% @list_details.each do |list_detail| %>
+		<tr>
+			<td><%= list_detail.question %></td>
+			<td>
+				<% case list_detail.response_type %>
+				<% when "Radio" %>
+					<% list_detail.type_option.split(",").each do |value| %>
+						<%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+					<% end %>
+				<% when "Ok" %>
+					<%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+				<% when "Number" %>
+					<%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '' %>
+				<% when "Attachment" %>
+            <label for="fileToUpload">
+              <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+            </label>
+           <%= file_field "data_entry", list_detail.id, :capture=>"camera", :id => 'fileToUpload' %> 
+				<% else %>
+					<%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '' %>
+				<% end %>
+			</td>
+		</tr>
+	<% end %>
+</table>   
+	<% if params[:type] == 'Vehicle' %>
+		<input type="hidden" id="last_inspected_status" value="Accepted" name="last_inspected_status">
+		<% @vehicle = Vehicle.find_by_id(params[:common_id]) %>
+		<span class="button" style="float:left"> <button type="submit" id="accept_button">Accept</button></span>
+		<span class="button" style="float:left"> <button type="submit" id="reject_button">Reject</button></span>
+	<% else %>
+		<span class="button" style="float:left"> <button type="submit">Save</button></span>
+	<% end %>
+<% end %>
+</div>
+<script type="text/javascript">
+  function isNumberKey(evt)
+  {
+     var charCode = (evt.which) ? evt.which : event.keyCode
+     if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+         return false;
+     }
+
+     return true;
+  }
+$('#reject_button').click(function(){
+	$('#last_inspected_status').val('Rejected')
+});  
+</script>

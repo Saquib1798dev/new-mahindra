@@ -1,0 +1,59 @@
+<h1>Operator Logout Report</h1>
+<%= form_tag operator_logout_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+<%= error_messages_for 'operator_logout_report_form'  %>
+<% groups = Ct::Group.selectable_groups(current_user, current_company.try(:id)) %>
+  <table class="invisible_table data">
+    <tr>
+      <td><b>Group</b></td>
+      <td>
+        <%= select 'operator_logout_report_form', 'group_id', groups.map{|group| [group.name, group.id] }, {:selected => @form.try(:group_id)}, {:class => 'chosen', style: "width: 190px"}%>
+        <%= hidden_field 'operator_logout_report_form', 'current_company_id', :value => current_company.try(:id) %>
+      </td>
+    </tr>
+    <tr>
+      <td><b>Operator</b></td>
+      <td>
+        <%= select 'operator_logout_report_form', 'operator_id', groups.map(&:operator_assignments).flatten.map{|op| ["#{op.try(:operator).try(:name)} (#{op.try(:group).try(:name)})", op.try(:operator).try(:id)]}.selectify, {:selected => @form.try(:operator_id)}, {:class => 'chosen', style: "width: 190px"}%>
+      </td>
+    </tr>
+    <tr>
+        <td><b>Date</b></td>
+         <td>
+           <%= collection_select('operator_logout_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :style => "width:190px", :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>&nbsp;
+           <%= text_field 'operator_logout_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:150px"%>
+           <span id='to_literal'>to</span>
+           <%= text_field 'operator_logout_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:150px"%>
+         </td>
+      </tr>
+
+    <%= render "report_format", form_name: 'operator_logout_report_form', curr_form: @form %>
+
+  </table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('operator_logout_report_form', @form, OperatorLogoutReport::ALL_ATTRIBUTES.sort) %>
+  <%= enable_sort('operator_logout_report_form', @form, OperatorLogoutReport::ALL_ATTRIBUTES.sort) %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'operator_logout_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+  $('form').submit(function() {
+    if ($('#from_date').val() == '' && $('#to_date').val() == '' && $('#group_id').val() == ''){
+      alert("Please Select Options given");
+      return false;}
+    $("#operator_logout_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+<% end %>

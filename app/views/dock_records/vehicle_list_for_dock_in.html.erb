@@ -1,0 +1,67 @@
+<div class="primary float_left">
+ <h3>Dock In: <%= @dock.try(:name) %></h3>
+</div>
+<div class="secondary float_right">
+  <span style="float:right;">
+   <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %></h3>
+ </span>
+</div>
+
+  <div class="table">
+  <table class=" zebra data " id="manifest_table">
+  <thead>
+     <tr>
+        <th>Trip/Challan#</th>
+        <th>&nbsp;</th>
+        <th>Vehicle#</th>
+        <th>&nbsp;</th>
+        <th>Lane</th>
+        <th>&nbsp;</th>
+        <% if @hamali_vendor_require %>
+        <th>Hamali Service</th>
+        <th>&nbsp;</th>
+         <th>Hamali Vendor</th>
+        <% end %>
+        <th>&nbsp;</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <% if @vehicle_availability.present? %>
+    <% for av in @vehicle_availability %>
+    <% if av.manifest.present? && av.manifest.is_a?(Manifest) %>
+      <tr id="manifest_<%= @dock.id%>" class="<%=cycle('odd', 'even')%>">
+       <td><%=link_to my_h(av.manifest.try(:number)), av.manifest %></td>
+       <td>&nbsp;</td>
+       <td><%= "#{av.vehicle_number} #{driver_details(av)}" %></td>
+       <td>&nbsp;</td>
+       <td><%= av.manifest.try(:lane_name) %> </td>
+       <td>&nbsp;</td>
+       <% if av.manifest&.hamali_service.present? %>
+        <td><%= av.manifest&.hamali_service&.name %> </td>
+        <td>&nbsp;</td>
+        <td><%= select_tag :hamali_vendor_id, options_for_select(av.manifest&.get_hamali_vendors(@current_user)), {:onchange => "update_assign_link(this, #{@dock.id}, #{av.id})", :include_blank => "Select", class: 'chosen', id: "hamali_vendor_#{av.id}"} %></td>
+       <% end %>
+      <td>
+        <span class="bookings_tabnav">
+        <%= link_to "Assign", record_dock_dock_record_path(:id => @dock.id, :av_id => av.id), method: :post, id: "assign_#{av.id}_link"%>
+        </span>
+      </td>
+  <% end %>
+  <% end %>
+  <% else %>
+    <tr>
+      <td colspan=7>
+        No vehicles present.
+      </td>
+    </tr>
+  <% end %>
+</tbody>
+</table>
+</div>
+<script type="text/javascript">
+  function update_assign_link(eventObject, dock, av){
+    var hamali_vendor_id = $('#hamali_vendor_'+av).val()
+    $('#assign_'+av+'_link').attr("href", "/dock_records/"+dock+"/record_dock?av_id="+av+"&hamali_vendor_id="+hamali_vendor_id);
+  }
+</script>

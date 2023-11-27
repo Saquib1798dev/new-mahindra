@@ -1,0 +1,62 @@
+<div class="primary">
+  <h3> <%= @calendar.name %> Calendar for <%= @calendar.company.try(:name) %></h3>
+</div>
+<div class="secondary" style="float:right;">
+  <% if current_user.is_management? %>
+    <%= link_to image_tag("edit.png", :alt => "Edit", :title => "Edit", :class => "tipsy_tag"), edit_calendar_path(@calendar), :method => :get %>
+  <% end %>
+  <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , calendars_path %>
+</div>
+<div class="clear"></div>
+
+<table class="invisible_table">
+  <tr>
+    <th>Type</th>
+    <th width="102px">Monday</th>
+    <th width="102px">Tuesday</th>
+    <th width="102px">Wednesday</th>
+    <th width="102px">Thursday</th>
+    <th width="102px">Friday</th>
+    <th width="102px">Saturday</th>
+    <th width="102px">Sunday</th>
+  </tr>
+  <tr>
+    <td>Opens at</td>
+    <td><%= @calendar.monday_opens_at %></td>
+    <td><%= @calendar.tuesday_opens_at %></td>
+    <td><%= @calendar.wednesday_opens_at %></td>
+    <td><%= @calendar.thursday_opens_at %></td>
+    <td><%= @calendar.friday_opens_at %></td>
+    <td><%= @calendar.saturday_opens_at %></td>
+    <td><%= @calendar.sunday_opens_at %></td>
+  </tr>
+  <tr>
+    <td>Closes at</td>    
+    <td><%= @calendar.monday_closes_at %></td>
+    <td><%= @calendar.tuesday_closes_at %></td>
+    <td><%= @calendar.wednesday_closes_at %></td>
+    <td><%= @calendar.thursday_closes_at %></td>
+    <td><%= @calendar.friday_closes_at %></td>
+    <td><%= @calendar.saturday_closes_at %></td>
+    <td><%= @calendar.sunday_closes_at %></td>
+  </tr>
+</table>
+
+<% if @calendar.calendar_exceptions.present? %>
+  <div class="clear"></div>
+  <hr />
+
+  <h4>Exceptions</h4>
+  <div id="calendar_exceptions">
+    <table class="invisible_table">
+      <tr><th>Type</th><th>Date</th><th>Reason</th></tr>
+    <% @calendar.calendar_exceptions.sort_by{|a| Date.parse(a.effective_on) }.each do |exception| %>
+      <tr><td><%= exception.try(:exception_type) %></td>
+      <td><%= exception.effective_on %></td>
+      <td><%= exception.reason %></td></tr>
+    <% end %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <hr />
+<% end %>

@@ -1,0 +1,60 @@
+### dwh.yml.sample is sample file with configuration for dwh at company level.
+### This file should not be used to replace dwh.yml which is shipped along with
+### product. dwh.yml contains product configuration for dwh.
+
+---
+  # Sample for Azure sql server
+  '1060':
+    :entities:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :entities_for_delete:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :dwh_type: 'azure_db_v0.1'
+    :size: 1000
+    :storage:
+      :account_name: 'mlldwhuat' #Only applicable for Azure
+      :bucket: 'shipx-dwh' #In Azure terminology this is container
+      :access_key: '<add your access_key here'
+      :secret_key: 'Required for s3' #Only required for s3
+    :db:
+      :host: 'example.database.windows.net'
+      :port: 1433
+      :username: ''
+      :password: ''
+      :database: ''
+      :azure: true
+    :schema_name: 'shipx_dwh'
+
+  #Sample for redshift
+  '1060':
+    :entities:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :entities_for_delete:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :dwh_type: 'redshift_v0.1'
+    :size: 1000
+    :storage:
+      :account_name: '' #Only applicable for Azure
+      :bucket: 'shipx-bucket' #In Azure terminology this is container
+      :access_key: 'AKKESSKEYGoesHere'
+      :secret_key: 'shhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh' #Only required for s3
+      :region: "us-east-2"
+    :db: #Remember parameters are different for Redshift and SQL Server
+      :host: 'sample-cluster.us-east-2.redshift.amazonaws.com'
+      :port: 5439
+      :user: 'rs_user'
+      :password: 'rs_password'
+      :dbname: 'rs_db_name'
+    :schema_name: 'staging'
+    :iam_role: 'arn:aws:iam::Company_id:role/role_name'
+
+  #Sample for file
+   1060':
+    :entities:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :entities_for_delete:
+      ['ConsignmentInvoice', 'Lr', 'Challan', 'Invoice', 'InvoiceDetail']
+    :dwh_type: 'file_v0.1'
+    :size: 1000
+    :storage:
+      :destination: "/home/shipx/dwh_test_files"

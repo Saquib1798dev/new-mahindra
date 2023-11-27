@@ -1,0 +1,12 @@
+<% if @template_masters_list.present? && @custom_file_name.present? %>
+  <label><%= radio_button nil, :template_master_or_custom_file_radio, 'template_master' , {:onclick=>"change_template_master_or_custom_file()" } %> Master List</label>
+  <label> <%= radio_button nil, :template_master_or_custom_file_radio, 'custom_file', {:onclick=>"change_template_master_or_custom_file()", :checked => "checked" } %> Custom File </label>
+
+<% elsif !@template_masters_list.present?  %>
+  <label style='opacity:0.5;'> <%= radio_button nil, :template_master_or_custom_file_radio, 'template_master' , {:onclick=>"change_template_master_or_custom_file()", :disabled => "disabled" } %> Master List </label>
+  <label> <%= radio_button nil, :template_master_or_custom_file_radio, 'custom_file', {:onclick=>"change_template_master_or_custom_file()", :checked => "checked" } %> Custom File </label>
+<% else %>
+  <label><%= radio_button nil, :template_master_or_custom_file_radio, 'template_master' , {:onclick=>"change_template_master_or_custom_file()", :checked=> "checked" } %> Master List</label>
+  <label><%= radio_button nil, :template_master_or_custom_file_radio, 'custom_file', {:onclick=>"change_template_master_or_custom_file()"} %> Custom File</label>
+<% end %>
+

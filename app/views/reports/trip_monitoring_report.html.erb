@@ -1,0 +1,94 @@
+
+<div style="margin: auto; width: 65%; padding: 10px;">
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:trip_monitoring_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:trip_monitoring_report_form]), :referer => 'reports#trip_monitoring_report_form', :base_report_name => 'Trip Monitoring Report'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+<p class="bigger_font">
+  <b>Print Date: </b><%= get_datetime(Time.current) %><br />
+  <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+  <b>to </b><%= get_date_for_criteria(@report.end_date) %>(Dispatch Date)<br/>
+
+  <% if @report.current_location.present? %>
+    <b>Current Location: </b><%= Facility.find(@report.current_location).name %><br/>
+  <% end %>
+
+</p>
+</div>
+<div class="secondary">
+<p class="bigger_font">
+  <% if @report.service_provider_id.present? %>
+    <b>Service Provider: </b><%= Company.find(@report.service_provider_id).name %><br/>
+  <% end %>
+
+  <%  lane_types = []
+      lane_types << "Pickup Lane" if @report.is_pickup_lane.to_s == 'true'
+      lane_types << "Line Haul Lane" if @report.is_line_haul_lane.to_s == 'true'
+      lane_types << "Delivery Lane" if @report.is_delivery_lane.to_s == 'true'
+      lane_str = lane_types.map { |type| "#{type}" }.join(', ')%>
+  <% if @report.is_pickup_lane.to_s == 'true' || @report.is_line_haul_lane.to_s == 'true' || @report.is_delivery_lane.to_s == 'true' %>
+    <b>Lane Type: </b><%= lane_str.try(:titleize) %>
+  <% end %><br/>
+</p>
+</div>
+
+<div class="clear"></div>
+  <table style="width:100%;">
+    <thead>
+      <tr>
+        <th>Facility</th>
+        <th style="text-align: center;">Active</th>
+        <th style="text-align: center;">1 Day </th>
+        <th style="text-align: center;">2 Days </th>
+        <th style="text-align: center;">3 Days</th>
+        <th style="text-align: center;">4 Days</th>
+        <th style="text-align: center;">5 Days</th>
+        <th style="text-align: center;">More than 5 Days </th>
+        <th style="text-align: center;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+    <% sums = [0,0,0,0,0,0,0,0] %>
+    <% @report.lists.each do |f, counts| %>
+      <% if counts.compact.sum != 0 %>
+        <tr class="<%=cycle('odd', 'even')%>">
+          <td><%= my_h f.first %> </td>
+          <% counts.each_with_index do |count, index| %>
+            <% sums[index] += count %>
+            <td>
+            <% if index == 7 %>
+              <%= link_to_if !count.zero?, count, trip_monitoring_report_trip_list_path(list: {current_location: f.last, date_difference: index, service_provider_id: @report.service_provider_id, start_date: @report.start_date, end_date: @report.end_date, date_range_type: @report.date_range_type, is_pickup_lane: @report.is_pickup_lane, is_delivery_lane: @report.is_delivery_lane, is_line_haul_lane: @report.is_line_haul_lane}),  style: 'color:blue'%>
+            <% else %>
+              <%= link_to_if !count.zero?, count, trip_monitoring_report_trip_list_path(list: {current_location: f.last, date_difference: index, service_provider_id: @report.service_provider_id, start_date: @report.start_date, end_date: @report.end_date, date_range_type: @report.date_range_type, is_pickup_lane: @report.is_pickup_lane, is_delivery_lane: @report.is_delivery_lane, is_line_haul_lane: @report.is_line_haul_lane})%>
+            <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    <% end %>
+    <tr>
+      <td style="text-align: center;"><b>Total</b></td>
+      <% sums.each_with_index do |sum, index| %>
+        <td><b>
+        <% if index == 7 %>
+          <%= link_to_if !sum.zero?, sum, trip_monitoring_report_trip_list_path(list: {current_location: nil, date_difference: index, service_provider_id: @report.service_provider_id, start_date: @report.start_date, end_date: @report.end_date, date_range_type: @report.date_range_type, is_pickup_lane: @report.is_pickup_lane, is_delivery_lane: @report.is_delivery_lane, is_line_haul_lane: @report.is_line_haul_lane}),  style: 'color:red'%>
+        <% else %>
+          <%= link_to_if !sum.zero?, sum, trip_monitoring_report_trip_list_path(list: {current_location: nil, date_difference: index, service_provider_id: @report.service_provider_id, start_date: @report.start_date, end_date: @report.end_date, date_range_type: @report.date_range_type, is_pickup_lane: @report.is_pickup_lane, is_delivery_lane: @report.is_delivery_lane, is_line_haul_lane: @report.is_line_haul_lane}),  style: 'color:green'%>
+        <% end %>
+        </b></td>
+      <% end %>
+    </tr>
+    </tbody>
+  </table>
+</div>

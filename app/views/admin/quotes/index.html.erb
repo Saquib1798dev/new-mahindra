@@ -1,0 +1,107 @@
+<div class="clearfix">
+  <h1 class="fltLeft">Quotes</h1>
+</div>
+
+<% if @search_result %>
+  <p><%= link_to "go back", admin_quotes_path %></p>
+<% end %>
+
+<%= form_tag search_admin_quotes_path, :method => :get, :id => "search" do -%>
+  <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+  <% # <input type="image" src="/images/i/Icon-Search.png" alt="search" />
+  %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>
+
+<br />
+<table id = "quotes_dashboard" class = "tablesorter" cellspacing="0">
+  <thead>
+  <tr>
+    <th width="40" class="first">Ref</th>
+    <th width="80">Date</th>
+    <th width="160">Shipper</th>
+    <th width="200">Consignment</th>
+    <th width="80">Status</th>
+  </tr>
+ </thead>
+
+ <tbody>
+  <% if @search_result && @quotes.empty? -%>
+    <tr class="odd">
+      <td colspan="5" style="text-align: center">
+        No relevant quote found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.empty? %>
+    <tr class="odd">
+      <td colspan="5" style="text-align: center">
+        You do not have any saved quote.
+      </td>
+      <td> &nbsp; </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |quote| -%>
+      <tr class="<%= cycle('odd', 'even') %>" >
+        <td class="first">
+          <%= reference_number(quote) %>
+        </td>
+        <td> <%= quote.created_at.strftime("%d %b %Y")%> </td>
+        <td>
+             <% if !quote.shipper.active? -%>
+               <%= image_tag("a_response.gif") %>
+             <% end -%>
+             <%= link_to shipper_contact_details(quote), admin_shipper_path(quote.shipper)
+             # Bug: if a not signed-in user requests a quote, submits an RFQ/saves
+             # an iQuote after signing in - creator/updater ids are not set properly 
+             %> 
+        </td>
+        <td> <%= link_to shipment_summary(quote) , admin_quote_responses_path(quote) %> </td>
+        <td> 
+          <%= rfq_status(quote, true) %>
+          <% if quote.is_booked? -%>
+            <%= link_to "Booked", admin_quote_response_path(quote, quote.booked_service_provider_response) %>
+          <% elsif quote.is_closed? -%>
+            Closed
+          <% else -%>
+            <%= link_to "Close", :url => closing_form_admin_quote_path(quote), :remote => true %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+  </tbody>
+</table>
+
+<%= will_paginate @quotes %>
+
+<% #
+# <div id="pager" class="pager">
+#	<form>
+#		<img src="/images/first.png" class="first"/>
+#		<img src="/images/previous.png" class="prev"/>
+#		<input type="text" class="pagedisplay"/>
+#		<img src="/images/next.png" class="next"/>
+#		<img src="/images/last.png" class="last"/>
+#		<select class="pagesize">
+#			<option selected="selected"  value="5">5</option>
+#			<option value="10">10</option>
+#			<option value="20">20</option>
+#			<option  value="40">40</option>
+#   </select>
+# </form>
+# </div>
+-%>
+
+<% content_for(:jq) do -%>
+
+  $(document).ready(function() {
+    $("#quotes_dashboard")
+    .tablesorter()
+
+    /*.tablesorterPager({container: $("#pager"), positionFixed: false }) */
+    ;
+    });
+
+<% end -%>
+
+

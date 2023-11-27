@@ -1,0 +1,35 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Shifts
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), ct_settings_path %></span>
+</h2>
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th>Name</th>
+      <th>Calendar</th>
+      <th>Actions</th>
+    </tr>
+    <% @shifts.each do |shift| %>
+      <tr>
+        <td><%= shift.name %></td>
+        <td><%= shift.calendar.to_s %></td>
+        <td>
+          <%= link_to edit_ct_settings_shift_path(shift) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+          <% end %>
+          <%= link_to ct_settings_shift_path(shift), method: :delete, confirm: 'Delete this shift?' do -%>
+            <%= image_tag("cross.png", alt: "Cancel", title: "Cancel", class: "tipsy_tag") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to "+ Add a shift", new_ct_settings_shift_path %>
+  </p>
+</div>
+<div class="clear"></div>

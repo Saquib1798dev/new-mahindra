@@ -1,0 +1,19 @@
+<%
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do
+
+    add_tab do |t|
+      t.named 'Products'
+      t.titled "Manage Products for #{@partner.try(:name)}"
+      t.links_to shipper_products_path(@partner.id)
+      t.highlights_on :controller => 'products'
+    end if current_user.is_management? || has_privilege?(:manage_products)
+
+    add_tab do |t|
+      t.named 'Excursions'
+      t.titled "Manage Excursions for #{@partner.try(:name)}"
+      t.links_to shipper_allowable_excursions_path(:shipper_id => @partner.id)
+      t.highlights_on :controller => 'allowable_excursions', :action => 'index'
+    end if current_user.is_management?
+end
+%>

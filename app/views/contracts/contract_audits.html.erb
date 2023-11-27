@@ -1,0 +1,4 @@
+<%= tabnav :contract%>
+<% url =  (@contract_type== VENDOR ? has_privilege?("edit_vendor_contract") : has_privilege?("edit_customer_contract")) ? edit_rates_contract_path(@contract, :type => @contract_type) : show_rates_contract_path(@contract, :type => @contract_type) %>
+<%= render '/common_partials/contract_audits', {audits: @audits, back_url: url } %>
+<%= will_paginate @audits %>

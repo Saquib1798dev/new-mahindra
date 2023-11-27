@@ -1,0 +1,35 @@
+<% attachable = @attachment.attachable %>
+
+<table class = 'invisible_table' style='width:100%'>
+  <tr>
+    <td><h3><%= "Confirm Attachment" %></h3></td>
+  </tr>
+<table class = 'invisible_table'>
+  <tr>
+    <td><strong><%="#{attachable.respond_to?(:type) ? attachable.try(:type) : "Trip"}# " %></strong></td>
+    <td><%=": #{attachable.try(:number)}" %></td>
+  </tr>
+  <% if attachable.is_a?(Lr) %>
+    <tr>
+      <td><strong>Summary</strong></td>
+      <td><%= ": #{consignment_summary(attachable)}" %></td>
+    </tr>
+  <% end %>
+  <tr>
+    <td><strong>Service Provider </strong></td>
+    <td><%= ": #{attachable.is_a?(Lr) ? display_service_provider_name(attachable) : attachable.try(:service_provider_name)}"%></td>
+  </tr>
+</table>
+
+<table class='invisible_table'>
+  <tr>
+    <td>
+      <iframe src="<%= @attachment.document.url %>" width="700px" height="400px"/></iframe>
+    </td>
+  </tr>
+  <tr>
+    <td align='right'>
+      <%= link_to content_tag(:span, 'Confirm'), modify_verification_status_attachment_path(@attachment.id, _action: "confirm" ,invoice_id: params[:invoice_id], type: @invoice_type), :class => 'button' %>
+    </td>
+  </tr>
+</table>

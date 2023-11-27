@@ -1,0 +1,432 @@
+<p><strong><%= page_title %></strong></p>
+<div class="error mobile_error" style="color:red"></div>
+<audio id="beep"></audio>
+
+<%= form_tag submit_target, class: 'twoCol lr_form' do %>
+  <div id="manifest-entry" class="visible">
+    <p>
+      <%= label_tag "Trip#" %>
+      <%= text_field_tag :manifest_number, '', id: "manifest-number-entry" %>
+    </p>
+    <p>
+      <%= link_to ["continue ", safe_laquo].safe_join_for_html(''), "#", id: "manifest-submit" %>
+    </p>
+    <%= link_to "Reset", (params["action"] == "load_trailer_by_package_scan") ? '' : '', id: "m_reset" %>
+  </div>
+
+  <div id="package-entry" class="hidden-default">
+    <p id="counts"></p>
+    <p>
+      <%= label_tag "Pending scan count : " %>
+      <%= link_to '', '', id: "pending-count" %>
+    </p>
+    <p>
+      Scanned count : <span id="scanned-count"></span>
+    </p>
+    <p>
+      Trip# <span id="manifest-number-display"><%= @manifest.try(:number) %></span>
+    </p>
+    <p>
+      Vehicle: <span id="vehicle-number-display"><%= @manifest.try(:vehicle_number) %></span>
+    </p>
+    <p>
+      <%= label_tag "Package#" %>
+      <%= text_field_tag :package_label, '', id: "package-entry-field", class: "submit-on-tab" %>
+      <%= hidden_field_tag :lr_id, ''%>
+      <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+    </p>
+    <p>
+      Delivery Branch : <span id="delivery-branch"></span>
+    </p>
+    <p id="show-holds" class="hidden">
+      <%= image_tag('lock-orange.png', alt: 'On Hold', class: 'tipsy_tag_html') %> : <span id="holds-on-lr"></span>
+    </p>
+    <p id="show-lr-scan-count" class="hidden">
+      Scanned Lr Package Count : <span id="scanned-lr-pkgs-count"></span>
+    </p>
+    <input type="submit" value="Submit" />
+    <%#= link_to "Reset", (params["action"] == "load_trailer_by_package_scan") ? mobile_load_trailer_by_package_scan_path : mobile_unload_trailer_by_package_scan_path, id: "reset" %>
+    <%= link_to "Reset", (params["action"] == "load_trailer_by_package_scan") ? '' : '', id: "lu_reset" %>
+  </div>
+
+  <div id="pending-pkg-table" class="hidden-default"></div>
+  <div id="back-to-pkg" class="hidden-default">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= link_to 'Back', '', id: "back-to-package-entry" %></div>
+
+<% end %>
+
+<script type="text/javascript">
+
+    if(window.location.hash.substr(1,2) == "zx"){
+        var bc = window.location.hash.substr(3);
+        localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+        window.close();
+        self.close();
+        window.location.href = "about:blank";//In case self.close isn't allowed
+    }
+</script>
+<SCRIPT type="text/javascript" >
+    var changingHash = false;
+    function onbarcode(event){
+        switch(event.type){
+            case "hashchange":{
+                if(changingHash == true){
+                    return;
+                }
+                var hash = window.location.hash;
+                if(hash.substr(0,3) == "#zx"){
+                    hash = window.location.hash.substr(3);
+                    changingHash = true;
+                    window.location.hash = event.oldURL.split("\#")[1] || ""
+                    changingHash = false;
+                    processBarcode(hash);
+                }
+
+                break;
+            }
+            case "storage":{
+                window.focus();
+                if(event.key == "barcode"){
+                    window.removeEventListener("storage", onbarcode, false);
+                    processBarcode(event.newValue);
+                }
+                break;
+            }
+            default:{
+                console.log(event)
+                break;
+            }
+        }
+    }
+    window.addEventListener("hashchange", onbarcode, false);
+
+    function getScan(){
+        var href = window.location.href;
+        var ptr = href.lastIndexOf("#");
+        if(ptr>0){
+            href = href.substr(0,ptr);
+        }
+        window.addEventListener("storage", onbarcode, false);
+        setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+        localStorage.removeItem("barcode");
+        //window.open  (href + "#zx" + new Date().toString());
+
+        if(navigator.userAgent.match(/Firefox/i)){
+            //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+            window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }else{
+            //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+            window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }
+    }
+
+    function processBarcode(bc){
+        $("#package-entry-field").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-entry-field').focus();
+        $('#package-entry-field').trigger(e);
+        //put your code in place of the line above.
+    }
+
+</SCRIPT>
+
+<% content_for(:jq) do %>
+  var beeper = document.getElementById('beep');
+  var form = $("form.lr_form");
+
+  $('#manifest-number-entry').bind('keydown', function(e) {
+    var keyCode = e.keyCode || e.which;
+    if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+      clearMobileError();
+      e.preventDefault();
+      manifest_continue();
+    }
+  });
+
+  function scanCount(fetched_count, apc, action){
+    var apc = apc;
+    var spc = fetched_count;
+    var uspc = (apc - spc);
+    if (action.match('/load_trailer_by_package_scan')) {
+      document.getElementById("pending-count").innerHTML = uspc;
+      document.getElementById("scanned-count").innerHTML = spc;
+    } else if (action.match('/unload_trailer_by_package_scan')) {
+      document.getElementById("pending-count").innerHTML = spc;
+      document.getElementById("scanned-count").innerHTML = uspc;
+    }
+  }
+
+  function shownLocation(location){
+    var loc = location;
+    document.getElementById("delivery-branch").innerHTML = loc;
+  }
+
+  function showHolds(hold){
+    var hold = hold;
+    if (hold != ''){
+      $('#show-holds').show();
+      document.getElementById("holds-on-lr").innerHTML = hold.bold();
+    } else {
+      $('#show-holds').hide();
+    }
+  }
+
+  function showScannedPakages(can_show, docs){
+    var can_show = can_show || false;
+    var docs = docs;
+    if (can_show && docs != '' && $.isArray(docs) && docs.length > 1){
+      $('#show-lr-scan-count').show();
+      document.getElementById("scanned-lr-pkgs-count").innerHTML = docs.length;
+    } else {
+      $('#show-lr-scan-count').hide();
+    }
+  }
+
+  function getPendingPks(pending_pkgs) {
+    var pendingPkgs = pending_pkgs;
+    var jsonObj = JSON.stringify(pendingPkgs);
+    var lr_numbers = _.pluck(pending_pkgs, 'lr_number');
+    var unique_lr_numbers = _.uniq(lr_numbers);
+    var arr = [];
+    var acn = form.attr('action')
+    unique_lr_numbers.forEach(function (lrNo) {
+      var tc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo; }).length;
+      if (acn.match('/load_trailer_by_package_scan')) {
+        var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == "loaded"}).length;
+      } else if (acn.match('/unload_trailer_by_package_scan')) {
+        var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == ""}).length;
+      }
+      if (sc != tc) { 
+        arr.push({
+                  lr_number: lrNo,
+                  count: sc.toString().concat(' / ').concat(tc.toString())
+                });
+      }
+    });
+    showTablePkgs(arr);
+  }
+
+  function showTablePkgs(arr){
+    var div = document.getElementById("pending-pkg-table");
+    var str = "<table border='1' align='left'><tr><th>Lr Number</th>"+
+      "<th>Count</th>";
+    for(var i = 0; i<arr.length; i++)
+      {
+        str += "<tr><td>"+arr[i].lr_number+
+                      "</td><td>"+arr[i].count+"</td></tr>"
+      }
+      str += "</table>";
+      div.innerHTML = str;
+      $('#manifest-entry').hide();
+      $('#package-entry').hide();
+      $('#pending-pkg-table').show();
+      $('#back-to-pkg').show();
+  }
+
+  function getDetailsFromLocalDb(m_no, acn){
+    var acn = acn
+    var db = new PouchDB('api');
+    db.find({
+      selector : {apiName : {'$exists' : true}, input : {'$exists' : true} , url : {'$exists' : true}, m_no : {'$exists' : true}  }
+    }).then(function (result){
+      if (result.docs.length == 0 ) {
+        manifest_submit_and_handle_result();
+      } else {
+        var all_docs = result.docs;
+        var all_mnos = _.pluck(all_docs, 'm_no');
+        var url = _.pluck(all_docs, 'url')[0]; 
+        var unique_mnos = _.uniq(all_mnos);
+        unique_mnos = unique_mnos.filter(function( element ) {
+           return element !== undefined;
+        });
+        if (url.includes('/load_trailer_by_package_scan')) {
+          var local_db_acn = 'Loading'
+        } else {
+         var local_db_acn = 'Unloading'
+        }
+        if (acn.includes('/load_trailer_by_package_scan')) {
+          var actual_acn = 'Loading'
+        } else {
+         var actual_acn = 'Unloading'
+        }
+        if ((unique_mnos.length > 1) || (unique_mnos["0"].toLowerCase() != m_no.toLowerCase()) || (actual_acn != local_db_acn)) {
+          var unique_mnos_string = unique_mnos.toString().toUpperCase();
+          alert("Pending submission for " + unique_mnos_string + " " + local_db_acn + ". Please complete the pending tasks before proceeding.");
+        } else {
+          manifest_submit_and_handle_result();
+        }
+      }
+    });
+  }
+
+  $("#pending-count").click(function(e){
+    getPendingScanPkgsData(getPendingPks);
+    e.preventDefault();
+  });
+
+  $("#lu_reset").click(function(e){
+    var result = confirm("Are you sure if you want to completely flush scan entries?");
+    if (result){
+      forceFlushLocal();
+    }
+    e.preventDefault();
+  })
+
+  $("#m_reset").click(function(e){
+    var result = confirm("Are you sure if you want to completely flush scan entries?");
+    if (result){
+      forceFlushLocal();
+    }
+    e.preventDefault();
+  })
+
+  $("#back-to-package-entry").click(function(e){
+    $('#manifest-entry').hide();
+    $('#package-entry').show();
+    $('#pending-pkg-table').hide();
+    $('#back-to-pkg').hide();
+    e.preventDefault();
+  });
+
+  var manifest_submit_and_handle_result = function(){
+    beeper.play(); // Play the empty element to get control
+    $.ajax({
+      type: form.attr('method'),
+      url: form.attr('action'),
+      data: form.serialize(),
+      cache: false,
+      success: function(data){
+        var all_pkgs = data["pkgs"];
+        var mno = data["manifest_number"];
+        var action = form.attr('action');
+        if(data["message"] != undefined && data["message"] != ''){
+           setMobileError(data["message"]);
+        } else {
+           stageApiInputPackages(all_pkgs, scanCount, action);
+           
+           beeper.src = '/beep-05.wav'; // Set the real audio source
+           $("#manifest-entry").hide();
+           $("#manifest-number-display").html(data["manifest_number"]);
+           $("#vehicle-number-display").html(data["vehicle_number"]);
+           $("#package-entry").show();
+
+           // bind TAB key to trigger form submit. Via: http://stackoverflow.com/a/6605696/5336
+           $('#package-entry-field').bind('keydown', function(e) {
+             var keyCode = e.keyCode || e.which;
+             if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+               clearMobileError();
+               if ( this.value != '' ) { 
+                e.preventDefault();
+               }
+               package_submit_and_handle_result(all_pkgs, action);
+             }
+           });
+        }
+      }
+    });
+  };
+
+  var get_count_of_loaded_data = function(){
+    var allPkg = new PouchDB('allPkg');
+    allPkg.createIndex({
+      index: {fields: ['label', 'status']}
+    }).then(function () {
+      allPkg.find({
+        selector: {label: {$exists: true}, status: {$eq: 'loaded'}}
+      }).then(function (result){
+        return result.docs.length;
+     });
+    });
+  };
+
+  var synchronize = function() { 
+    callStagedApis(form.serializeArray(),function(outputs) { 
+      var data = ''; 
+      outputs.forEach(function(output){
+        if (output.output.message && output.output.message != '') {
+          data = data + output.output.message
+        }
+      });
+      if (data != '') { 
+        setMobileError(data);
+        beeper.play();
+      }
+      $('#manifest-number-entry').val('');
+      forceFlushLocal();
+
+      $('#manifest-entry').show();
+      $('#package-entry').hide();
+      $('#pending-pkg-table').hide();
+      $('#back-to-pkg').hide();
+    },function(errors){
+           var data = 'Seems like you are offline' ; 
+           errors.forEach(function(error){
+                data = data + error.message ;
+           });
+           //Useless errors show up. Just dumbing the error.
+           if (data != '') { 
+              alert('User needs to be in the network region before clicking on submit!');
+              beeper.play();
+           } else {
+              setMobileError(data);
+              beeper.play();
+           }
+           $("#package-entry-field").val('').focus();
+    });
+  }
+
+  var package_submit_and_handle_result = function(allPkgs, action){
+    var form = $("form.lr_form");
+    var a = form.serializeArray();
+    var data = {};
+    $(a).each(function(index, obj){
+      data[obj.name] = obj.value;
+    });
+    var pkgs = allPkgs.map(function(x) {return x._id});
+    var lr_numbers = _.uniq(allPkgs.map(function(x) {return x.lr_number}));
+    $.merge(pkgs, lr_numbers);
+    var b = data['package_label'];
+    var x = b.toString();
+    var c = _.intersection(pkgs, [x]);
+    if (c.length > 0) {
+      stageApiInput('package_submit_and_handle_result', form.attr('action'),  form.serializeArray(), allPkgs, scanCount, action, shownLocation, showHolds, showScannedPakages);
+      $("#package-entry-field").val('').focus();
+    } else if (x != '') {
+      beeper.play();
+      var count = 1
+      beeper.onended = function() {
+        if(count <= 1){
+          count++;
+          this.play();
+        }
+      };
+      setTimeout(function(){alert(x + ' : Invalid package')}, 1000);
+      $("#package-entry-field").val('').focus();
+    }
+  };
+
+  var manifest_continue = function() {
+    var manifest_no = document.getElementById('manifest-number-entry').value;
+    var acn = $(document).find('form[action*=trailer_by_package]')[0].action;
+    if (manifest_no != "") {
+      getDetailsFromLocalDb(manifest_no, acn);
+    } else {
+      alert('Please enter the Trip Number'); 
+    }
+  }
+
+  $("#manifest-submit").click(function(event){
+    clearMobileError();
+    event.preventDefault();
+    manifest_continue();
+  });
+
+
+  form.submit(function(event){
+    clearMobileError();
+    event.preventDefault();
+    if ($("#package-entry-field").val() != '' ) { 
+      stageApiInput('package_submit_and_handle_result' , form.attr('action'),  form.serializeArray(), '', scanCount, form.attr('action'), shownLocation, showHolds, showScannedPakages); 
+    }
+    synchronize();
+  });
+<% end -%>

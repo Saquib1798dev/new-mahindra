@@ -1,0 +1,10 @@
+<ul>
+  <% @suggested_drivers.each do |driver| %>
+    <li>
+      <div class= "element_show"><%= driver.name %> | <%= driver.mobile_number.present? ? driver.mobile_number : '--' %> </div>
+      <div class= "element_name" style="display: none;"><%= driver.name %></div>
+      <div class= "element_license" style="display: none;"><%= driver.license %></div>
+      <div class= "element_mobile_number" style="display: none;"><%= driver.mobile_number %></div>
+    </li>
+  <% end %>
+</ul>

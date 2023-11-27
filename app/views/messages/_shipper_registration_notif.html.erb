@@ -1,0 +1,9 @@
+<p>
+A new shipper registered at 
+<%= shipper.created_at.to_s(:explicit_datetime) %>.
+</p>
+
+<p>
+  Click here for account details and approval: 
+  <%= link_to shipper.name, admin_shipper_path(shipper) %>
+</p>

@@ -1,0 +1,363 @@
+  $("#consignments_list").html("<%= escape_javascript(render 'unloadable_consignments_list', manifest: @manifest, unloadable_mlrs: @unloadable_mlrs ) %>");
+  var delivery_trip = <%= @manifest.delivery? %>;
+  if (delivery_trip == true){
+  var a = $(document.getElementsByClassName('remarks')[0]).parents().find('.input_remarks').toArray();
+  var b = $(document.getElementsByClassName('remarks')[0]).parents().find('.select_remarks').toArray();
+  }
+  //var unload_time = $("#manifest_unload_time").val();
+  var unload_time = $("#pickup_at_time").val();
+
+  $('.attempt_at').datetimeselect();
+  if($("#unload_action :selected").val() == "Pickup Attempt")
+  {
+    $('th.unloadable_unload_fields').addClass('hidden-default');
+    $('td.unloadable_unload_fields').addClass('hidden-default');
+    $('th.unloadable_pickup_fields').removeClass('hidden-default');
+    $('td.unloadable_pickup_fields').removeClass('hidden-default');
+    $('th.unloadable_pickup_at').addClass('hidden-default');
+    $('td.unloadable_pickup_at').addClass('hidden-default');
+
+    if ($(".attempt_at").val() != '' && typeof $(".attempt_at").val() != "undefined")
+    {
+      $('#manifest_unload_time').val($(".attempt_at").val());
+    }
+  }
+  else if($("#unload_action :selected").val() == "Unload")
+  {
+    $('th.unloadable_pickup_at').addClass('hidden-default');
+    $('td.unloadable_pickup_at').addClass('hidden-default');
+    hide_for_unload_and_pickup();
+  }
+  else if($("#unload_action :selected").val() == "Pickup & Unload")
+  {
+    $('th.unloadable_pickup_at').removeClass('hidden-default');
+    $('td.unloadable_pickup_at').removeClass('hidden-default');
+    hide_for_unload_and_pickup();
+  }
+  else
+  {
+    $('th.unloadable_pickup_at').addClass('hidden-default');
+    $('td.unloadable_pickup_at').addClass('hidden-default');
+    hide_for_unload_and_pickup();
+  }
+
+  function hide_for_unload_and_pickup()
+  {
+    $('th.unloadable_unload_fields').removeClass('hidden-default');
+    $('td.unloadable_unload_fields').removeClass('hidden-default');
+    $('th.unloadable_pickup_fields').addClass('hidden-default');
+    $('td.unloadable_pickup_fields').addClass('hidden-default');
+  }
+
+      $("a#show-all").click(function(){
+      $("tr.hidden-default td .ok, tr.hidden-default td .notok").prop('checked', false);
+      $("tr.hidden-default td .units_unloaded:visible").val('').prop('disabled', true);
+      $("tr.hidden-default td .units_damaged:visible").val('').prop('disabled', true);
+      $("tr.hidden-default td .remarks:visible").val('').prop('disabled', true);
+      $("tr.hidden-default td .reason:visible").prop('disabled', true);
+      $("tr.hidden-default td .attempt_at:visible").prop('disabled', true);
+      $("tr.hidden-default").toggle();
+      action_based_value();
+      return false;
+      });
+
+    $("#select_all_ok").click(function(){
+      if($(this).is(':checked')) {
+        $(".ok:visible").prop('checked', true);
+        $(".un_delivered:visible").prop('checked', true);
+        $(".notok:visible").prop('checked', false);
+        $(".units_unloaded:visible").val('').prop('disabled', true);
+        $(".units_damaged:visible").val('').prop('disabled', true);
+        $(".reason:visible").val('').prop('disabled', true);
+        $(".attempt_at:visible").val('').prop('disabled', true);
+        $(".select_all_notok").prop('checked', false);
+        $("#select_all_un_delivered").prop('checked', false);
+        if(delivery_trip == true){
+          $(".input_remarks:visible").val('').prop('disabled', true);
+          $(".select_remarks:visible").val('').prop('disabled', false);
+
+          $(".custom_text").prop('disabled', true);
+          $(".custom_text").hide();
+        }
+        $(".datepickupat").prop('disabled', false);
+        $(".datepickupat").val(unload_time);
+      }
+      else {
+        $(".ok:visible").prop('checked', false);
+        $(".un_delivered:visible").prop('checked', false);
+        if(delivery_trip == true){
+          $(".select_remarks:visible").val('').prop('disabled', true);
+        }
+        $(".datepickupat").val('');
+        $(".datepickupat").prop('disabled', true);
+      }
+    });
+
+    $(".select_all_notok").click(function(){
+      if($(this).is(':checked')) {
+        $(".notok:visible").prop('checked', true);
+        $(".un_delivered:visible").prop('checked', true);
+        $(".ok:visible").prop('checked', false);
+        $(".units_unloaded:visible").val(set_unloaded_units).prop('disabled', false);
+        $(".units_damaged:visible").val('0').prop('disabled', false);
+        $(".reason:visible").prop('disabled', false);
+        $(".attempt_at:visible").prop('disabled', false);
+        $("#select_all_ok").prop('checked', false);
+        $(".custom_text").prop('disabled', true);
+        $(".custom_text").hide();
+        // var id_rename = $(".remarks:visible").attr('id').replace("un_delivered", "notok");
+        var name_rename = $(".remarks:visible").attr('name').replace("un_delivered", "notok");
+        if(delivery_trip == true){
+            $(".input_remarks:visible").val('').prop('disabled', false);
+          $(".select_remarks:visible").val('').prop('disabled', false);
+        }
+        // $(".remarks:visible").attr('id', id_rename);
+        // $(".remarks:visible").attr('name', name_rename);
+        $(".datepickupat").prop('disabled', false);
+        $(".datepickupat").val(unload_time);
+      }
+      else {
+        $(".notok:visible").prop('checked', false);
+        $(".un_delivered:visible").prop('checked', false);
+        $(".units_unloaded:visible").val('').prop('disabled', true);
+        $(".units_damaged:visible").val('').prop('disabled', true);
+        $(".reason:visible").val('').prop('disabled', true);
+        $(".attempt_at:visible").prop('disabled', true);
+        if(delivery_trip == true){
+          $(".input_remarks:visible").val('').prop('disabled', true);
+          $(".select_remarks:visible").val('').prop('disabled', true);
+        }
+        $(".datepickupat").val('');
+        $(".datepickupat").prop('disabled', true);
+      }
+    });
+
+    $("#select_all_un_delivered").click(function(){
+      if($(this).is(':checked')) {
+        $(".un_delivered:visible").prop('checked', true);
+        $(".ok:visible").prop('checked', false);
+        $(".notok:visible").prop('checked', false);
+        $(".units_unloaded:visible").val('').prop('disabled', true);
+        $(".units_damaged:visible").val('').prop('disabled', true);
+        $(".remarks:visible").prop('disabled', false);
+        $(".reason:visible").prop('disabled', false);
+        $(".attempt_at:visible").prop('disabled', false);
+        $("#select_all_ok").prop('checked', false);
+        $(".select_all_notok").prop('checked', false);
+        var id_rename = $(".remarks:visible").attr('id').replace("notok", "un_delivered");
+        var name_rename = $(".remarks:visible").attr('name').replace("notok", "un_delivered");
+        $(".remarks:visible").attr('id', id_rename);
+        $(".remarks:visible").attr('name', name_rename);
+        if(delivery_trip == true){
+          $(".select_remarks:visible").val('').prop('disabled', false);
+          var i = 0;
+          $(a).each(function (index, value) {
+            value.replaceWith(b[i++]);
+            b[i-1].disabled = false;
+        })}
+      }
+      else {
+        $(".custom_text").prop('disabled', true);
+        $(".custom_text").hide();
+        $(".un_delivered:visible").prop('checked', false);
+        $(".reason:visible").val('').prop('disabled', true);
+        $(".attempt_at:visible").val('').prop('disabled', true);
+        var id_rename = $(".remarks:visible").attr('id').replace("un_delivered", "notok");
+        var name_rename = $(".remarks:visible").attr('name').replace("un_delivered", "notok");
+        $(".remarks:visible").attr('id', id_rename);
+        $(".remarks:visible").attr('name', name_rename);
+        if(delivery_trip == true){
+          $(".input_remarks:visible").val('').prop('disabled', true);
+          $(".select_remarks:visible").val('').prop('disabled', true);
+
+          if($(document.getElementById(id_rename)).hasClass('select_remarks') == true){
+          var i = 0;
+          $(b).each(function (index, value) {
+            value.replaceWith(a[i++])
+            // a[i-1].disabled = true;
+        })}}
+      }
+    });
+
+    set_unloaded_units = function() {
+      return $(this).parents('tr').find('.number_of_packages').html(); 
+    }
+
+    $(".ok").click(function(){
+      $("#select_all_ok").prop('checked', false);
+      $(".select_all_notok").prop('checked', false);
+      if($(this).is(':checked')){
+        $(this).parents('tr').find('.notok').prop('checked', false);
+        $(this).parents('tr').find('.un_delivered').prop('checked', true);
+        $(this).parents('tr').find('.units_unloaded').val('').prop('disabled', true);
+        $(this).parents('tr').find('.units_damaged').val('').prop('disabled', true);
+        $(this).parents('tr').find('.reason').val('').prop('disabled', true);
+        $(this).parents('tr').find('.attempt_at').val('').prop('disabled', true);
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.input_remarks:visible').prop('disabled', true);
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', false);
+          $(this).parents("tr").next().find(".custom_text").prop("required", false);
+          $(this).parents("tr").next().find(".custom_text").prop('disabled', true);
+          $(this).parents("tr").next().find(".custom_text").parents('tr').hide();
+        }
+        $(this).parents('tr').find(".datepickupat").prop('disabled', false);
+        $(this).parents('tr').find(".datepickupat").val(unload_time);
+      }
+      else{
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', true);
+        }
+        $(this).parents('tr').find(".datepickupat").val('');
+        $(this).parents('tr').find(".datepickupat").prop('disabled', true);
+      }
+    });
+
+    $(".notok").click(function(){
+      $("#select_all_ok").prop('checked', false);
+      $(".select_all_notok").prop('checked', false);
+      $("#select_all_un_delivered").prop('checked', false);
+      if($(this).is(':checked')){
+        $(this).parents('tr').find('.ok').prop('checked', false);
+        $(this).parents('tr').find('.un_delivered').prop('checked', true);
+        $(this).parents('tr').find('.units_unloaded:visible').val(set_unloaded_units).prop('disabled', false);
+        $(this).parents('tr').find('.units_damaged:visible').val('0').prop('disabled', false);
+        $(this).parents('tr').find('.remarks:visible').prop('disabled', false);
+        $(this).parents('tr').find('.reason:visible').prop('disabled', false);
+        $(this).parents('tr').find('.attempt_at:visible').prop('disabled', false);
+        // var id_rename = $(this).parents('tr').find('.remarks').attr('id').replace("un_delivered", "notok");
+        // var name_rename = $(this).parents('tr').find('.remarks').attr('name').replace("un_delivered", "notok");
+        // $(this).parents('tr').find('.remarks').attr('id', id_rename);
+        // $(this).parents('tr').find('.remarks').attr('name', name_rename);
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.input_remarks:visible').prop('disabled', false);
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', false);
+          $(this).parents("tr").next().find(".custom_text").prop("required", false);
+          $(this).parents("tr").next().find(".custom_text").prop('disabled', true);
+          $(this).parents("tr").next().find(".custom_text").parents('tr').hide();
+          // $('#'+id_rename).prop('selectedIndex',0);
+          if($(document.getElementById(id_rename)).hasClass('select_remarks') == true){
+            $(b).each(function (index, value) {
+              if(value.id == id_rename){
+              value.replaceWith(a[index]);}
+        })}}
+        $(this).parents('tr').find(".datepickupat").prop('disabled', false);
+        $(this).parents('tr').find(".datepickupat").val(unload_time);
+      } else {
+        $(this).parents("tr").next().find(".custom_text").prop("required", false);
+        $(this).parents("tr").next().find(".custom_text").prop('disabled', true);
+        $(this).parents("tr").next().find(".custom_text").parents('tr').hide();
+        $(this).parents('tr').find('.units_unloaded:visible').val('').prop('disabled', true);
+        $(this).parents('tr').find('.units_damaged:visible').val('').prop('disabled', true);
+        $(this).parents('tr').find('.remarks:visible').val('').prop('disabled', true);
+        $(this).parents('tr').find('.reason:visible').val('').prop('disabled', true);
+        $(this).parents('tr').find('.attempt_at:visible').prop('disabled', true);
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.input_remarks:visible').prop('disabled', true);
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', true);
+        }
+        $(this).parents('tr').find(".datepickupat").val('');
+        $(this).parents('tr').find(".datepickupat").prop('disabled', true);
+      }
+    });
+
+    $(".un_delivered").click(function(){
+      $("#select_all_ok").prop('checked', false);
+      $(".select_all_notok").prop('checked', false);
+      $("#select_all_un_delivered").prop('checked', false);
+      if($(this).is(':checked')){
+        $(this).parents('tr').find('.ok').prop('checked', false);
+        $(this).parents('tr').find('.notok').prop('checked', false);
+        $(this).parents('tr').find('.units_unloaded').val('').prop('disabled', true);
+        $(this).parents('tr').find('.units_damaged').val('').prop('disabled', true);
+        $(this).parents('tr').find('.remarks').prop('disabled', false);
+        $(this).parents('tr').find('.reason').prop('disabled', false);
+        $(this).parents('tr').find('.attempt_at').prop('disabled', false);
+        var id_rename = $(this).parents('tr').find('.remarks').attr('id').replace("notok", "un_delivered");
+        var name_rename = $(this).parents('tr').find('.remarks').attr('name').replace("notok", "un_delivered");
+        $(this).parents('tr').find('.remarks').attr('id', id_rename);
+        $(this).parents('tr').find('.remarks').attr('name', name_rename);
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.reason').prop('disabled', true);
+          $(this).parents('tr').find('.attempt_at').prop('disabled', true);
+          $(this).parents('tr').find('.input_remarks:visible').prop('disabled', false);
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', false);
+          $(a).each(function (index, value) {
+            if(value.id == id_rename){
+              value.replaceWith(b[index]);
+              b[index].disabled = false;
+            }
+        })}
+      } else {
+        // $(this).parents("tr").next().find(".custom_text").prop("required", false);
+        // $(this).parents("tr").next().find(".custom_text").prop('disabled', true);
+        // $(this).parents("tr").next().find(".custom_text").parents('tr').hide();
+        $(this).parents('tr').find('.remarks').val('').prop('disabled', true);
+        $(this).parents('tr').find('.reason').val('').prop('disabled', true);
+        $(this).parents('tr').find('.attempt_at').val('').prop('disabled', true);
+        var id_rename = $(this).parents('tr').find('.remarks').attr('id').replace("un_delivered", "notok");
+        var name_rename = $(this).parents('tr').find('.remarks').attr('name').replace("un_delivered", "notok");
+        $(this).parents('tr').find('.remarks').attr('id', id_rename);
+        $(this).parents('tr').find('.remarks').attr('name', name_rename);
+        if(delivery_trip == true){
+          $(this).parents('tr').find('.input_remarks:visible').prop('disabled', true);
+          $(this).parents('tr').find('.select_remarks:visible').prop('disabled', true);
+          $(b).each(function (index, value) {
+            if(value.id == id_rename){
+              value.replaceWith(a[index]);
+              a[index].disabled = true;
+            }
+        })}
+      }
+    });
+
+    $(".select_remarks").change(function(){
+      var remark =  $(this).parents('tr').find('.select_remarks option:selected')
+      if (remark.val() == "0"){
+        $(this).parents("tr").next().find(".custom_text").parents('tr').show();
+        $(this).parents("tr").next().find(".custom_text").css("display", "block");
+        $(this).parents("tr").next().find(".custom_text").prop('disabled', false);
+        $(this).parents("tr").next().find(".custom_text").prop("required", true);
+      }else{
+        $(this).parents("tr").next().find(".custom_text").prop("required", false);
+        $(this).parents("tr").next().find(".custom_text").prop('disabled', true);
+        $(this).parents("tr").next().find(".custom_text").parents('tr').hide();
+      }
+    })
+
+$(".units_unloaded").blur(function(){
+  var currentRow=$(this).parents("tr"); 
+  col1=currentRow.find(".number_of_packages").text(); 
+  
+  var entered_value = parseInt(this.value);
+  var lr_units = parseInt(col1);
+
+  if (entered_value < 0){
+    alert("Negative units not accepted");
+    $(this).parents('tr').find('.units_unloaded:visible').val(set_unloaded_units).prop('disabled', false);
+  }
+
+  if (entered_value > lr_units){
+    alert("Unloaded units cannot be more than units present in Consignment");
+    $(this).parents('tr').find('.units_unloaded:visible').val(set_unloaded_units).prop('disabled', false);
+  }
+
+});
+
+$(".units_damaged").blur(function(){
+  currentRow=$(this).parents("tr"); 
+  col1=currentRow.find(".number_of_packages").text(); 
+
+  var entered_value = parseInt(this.value);
+  var lr_units = parseInt(col1);
+
+  if (entered_value < 0){
+    alert("Negative units not accepted");
+    $(this).parents('tr').find('.units_damaged:visible').val('0').prop('disabled', false);
+  }
+  
+  if (entered_value > lr_units){
+    alert("Damaged units cannot be more than units present in Consignment");
+    $(this).parents('tr').find('.units_damaged:visible').val('0').prop('disabled', false);
+  }
+
+});

@@ -1,0 +1,12 @@
+<h3>Vehicle Type</h3>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @truck_type.name %><br/>
+  <strong>Temperature?:</strong>
+  <%=bool_to_img(@truck_type.is_temperature_controlled?)%>
+</p>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_truck_type_path(@truck_type) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_truck_type_path(@truck_type), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_truck_types_path %>
+</p>

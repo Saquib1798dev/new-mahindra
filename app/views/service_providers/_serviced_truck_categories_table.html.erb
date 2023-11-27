@@ -1,0 +1,12 @@
+<% if @serviced_truck_categories.empty? %>
+  <p class="bigger_font">No truck categories were found, <%= link_to "create", serviced_truck_categories_service_provider_path(@service_provider) %></p>
+<% else %>
+  <p class="bigger_font"><strong>Truck Categories</strong></p>
+  <table class="zebra data">
+    <% for serviced_truck_category in @serviced_truck_categories %>
+      <tr class="<%= cycle('even', 'odd') %>"> 
+        <td><%= my_h serviced_truck_category.name %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

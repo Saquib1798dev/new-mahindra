@@ -1,0 +1,356 @@
+{
+   "id":"driver_app_label_print_template",
+   "layout_width": "100",
+   "background": "rect_bg_black_without_radius",
+   "orientation": "vertical",
+   "layout_height": "wrap_content",
+   "packageLabelView": {
+      "layout_width": "match_parent",
+      "layout_height": "0.5dp",
+      "background": "black"
+   },
+   "custom_rows":
+      [ 
+         {
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"label_logo_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                  
+                     "type" : "image",
+                     "id": "company_logo",
+                     "layout_width": "0",
+                     "layout_height": "60",
+                     "layout_weight": "0.45",
+                     "padding": "2",
+                     "gravity": "start",
+                     "layout_gravity": "start",
+                     "scaleType": "fitStart",
+                     "src": "label_logo"
+                     
+                  },
+                  {
+                  
+                     "type" : "text",
+                     "id": "payment_mode",
+                     "layout_width": "0",
+                     "layout_height": "wrap_content",
+                     "layout_weight": "0.55",
+                     "padding": "1",
+                     "gravity": "end",
+                     "layout_gravity": "end",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+                  
+
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"consignment_number_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                     "type" : "text",
+                     "id": "consignment_no_label",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.45",
+                     "padding": "1",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "RXB NO:",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  },
+                  {
+                  
+                     "type" : "text",
+                     "id": "consignment_no_value",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.55",
+                     "padding": "2",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"consignment_from_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                     "type" : "text",
+                     "id": "from_label",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.45",
+                     "padding": "1",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "FROM:",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  },
+                  {
+                  
+                     "type" : "text",
+                     "id": "from_value",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.55",
+                     "padding": "2",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"consignment_to_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                     "type" : "text",
+                     "id": "to_label",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.45",
+                     "padding": "1",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "TO:",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  },
+                  {
+                  
+                     "type" : "text",
+                     "id": "to_value",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.55",
+                     "padding": "2",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"no_of_packages_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                     "type" : "text",
+                     "id": "no_of_packages_label",
+                     "layout_width": "0",
+                     "layout_height": "wrap_content",
+                     "layout_weight": "0.45",
+                     "padding": "2",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "NO OF PACKAGES:",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  },
+                  {
+                  
+                     "type" : "text",
+                     "id": "no_of_packages_value",
+                     "layout_width": "0",
+                     "layout_height": "match_parent",
+                     "layout_weight": "0.55",
+                     "padding": "1",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "horizontal",
+               "weightSum": "1",
+               "id":"package_id_row",
+               "background" : "rect_bg_black_without_radius",
+               "custom_cols":
+               [
+                  {
+                     "type" : "text",
+                     "id": "package_id_label",
+                     "layout_width": "0",
+                     "layout_height": "wrap_content",
+                     "layout_weight": "1",
+                     "padding": "1",
+                     "gravity": "center",
+                     "layout_gravity": "center_vertical",  
+                     "text_str": "PACKAGE ID:",
+                     "text_color": "black",
+                     "text_size": "12",
+                     "text_style": "bold",
+                     "background" : "rect_bg_black_without_radius",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+                  
+               ]
+   
+            
+         },
+         {
+            
+               "layout_width": "match_parent",
+               "layout_height": "wrap_content",
+               "orientation": "vertical",
+               "weightSum": "2",
+               "id":"package_label_details_row",
+               "background" : "",
+               "custom_cols":
+               [
+                  {
+                  
+                     "type" : "image",
+                     "id": "package_label_image",
+                     "layout_width": "600",
+                     "layout_height": "150",
+                     "layout_weight": "0",
+                     "padding": "5",
+                     "gravity": "center_vertical",
+                     "layout_gravity": "center",
+                     "scaleType": "fitCenter",
+                     "src": "barcode"
+                     
+                  },
+                  {
+                     "type" : "text",
+                     "id": "package_label",
+                     "layout_width": "match_parent",
+                     "layout_height": "wrap_content",
+                     "layout_weight": "0",
+                     "padding": "1",
+                     "gravity": "center",
+                     "layout_gravity": "center_vertical",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "10",
+                     "text_style": "normal",
+                     "background" : "",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  },
+                  {
+                     "type" : "text",
+                     "id": "website_url",
+                     "layout_width": "match_parent",
+                     "layout_height": "wrap_content",
+                     "layout_weight": "0",
+                     "padding": "1",
+                     "gravity": "center_horizontal",
+                     "layout_gravity": "center_vertical",  
+                     "text_str": "",
+                     "text_color": "black",
+                     "text_size": "7",
+                     "text_style": "normal",
+                     "background" : "",
+                     "text_type_face" : "sans_serif_medium"
+                     
+                  }
+
+               ]
+   
+            
+         }
+         
+         
+      ]
+
+}

@@ -1,0 +1,25 @@
+<h3>
+  Edit Lane: <%= @lane.name %>
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+</h3>
+<%= form_for @lane, :url => service_provider_lane_path(:service_provider_id => @service_provider.id, :id => @lane.id), :html => {:class=>"laneForm lane_settings_form"}, :method => :put do |f| %>
+  <%= f.hidden_field :is_from_lanes_controller, value: true %>
+  <%= render 'form', :f => f %>
+  <% if f.object.origin_coordinate.present? && f.object.origin_coordinate.coordinatable_type == "Region" %>
+  <% content_for(:jq) do -%>
+  	disable_field("origin", 'state');
+      disable_field("origin", 'city');
+      $("#lane_has_origin_attrrs").attr('checked', false);
+      $("#lane_has_origin_attrs").attr('disabled', true);
+  <% end %>
+  <% end %>
+  <% if f.object.destination_coordinate.present? && f.object.destination_coordinate.coordinatable_type == "Region" %>
+  <% content_for(:jq) do -%>
+  	disable_field("destination", 'state');
+      disable_field("destination", 'city');
+      $("#lane_has_destination_attrrs").attr('checked', false);
+      $("#lane_has_destination_attrs").attr('disabled', true);
+  <% end %>
+  <% end %>
+<% end %>
+<div class="clear"></div>

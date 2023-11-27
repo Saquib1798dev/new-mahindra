@@ -1,0 +1,51 @@
+<%  
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+      if current_user.is_management?
+        add_tab do |t|
+          t.named 'Branch'
+          t.titled "Manage Branch #{@facility.try(:name)}"
+          t.links_to edit_partner_facility_path(@partner, @facility, :partner => CUSTOMER)
+          t.highlights_on :controller => 'partners/facilities', :action => 'edit'
+        end
+
+        add_tab do |t|
+          t.named 'Schedule'
+          t.titled "Manage Schedule for #{@facility.try(:name)}"
+          t.links_to schedules_path(:facility_id => @facility.id)
+          t.highlights_on :controller => 'schedules', :action => 'index'
+        end
+
+        add_tab do |t|
+          t.named 'LR Range'
+          t.titled "LR Range for #{@facility.try(:name)}"
+          t.links_to lr_ranges_path(:facility_id => @facility.id)
+          t.highlights_on :controller => 'lr_ranges'
+        end
+
+        add_tab do |t|
+          t.named 'Distance'
+          t.titled "Manage Distance for #{@facility.try(:name)}"
+          t.links_to distances_path(:facility_id => @facility.id)
+          t.highlights_on :controller => 'distances', :action => 'index'
+        end
+
+        if @facility.track_inventory_by_location?
+          add_tab do |t|
+            t.named 'Locations'
+            t.titled "Locations for #{@facility.try(:name)}"
+            t.links_to locations_path(:facility_id => @facility.id)
+            t.highlights_on :controller => 'locations'
+          end
+        end
+        if current_company.customer?(@facility.company.id).present?
+          add_tab do |t|
+            t.named 'SLA'
+            t.titled "SLA for #{@facility.try(:name)}"
+            t.links_to activity_slas_path(:facility_id => @facility.id)
+            t.highlights_on :controller => 'activity_slas'
+          end
+        end
+      end
+    end
+%>

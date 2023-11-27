@@ -1,0 +1,172 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<h2><%= @reconcilable.try(:transport_order_reference) %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+<%= form_for @reconcilable, {:url => update_reconcilable_reconcile_detail_path(@reconcile_detail), :html => {:class => 'small_border_form'}} do |f| %>
+  <%= f.error_messages %>
+<% if params[:weight].present? %>
+<%= hidden_field :weight, true %>
+<h3>Update Weight</h3>
+<table class="invisible_table">
+  <tr>
+    <th>Data</th>
+    <th><%= @reconcile_detail.reconcile.try(:invoice_type).try(:titleize) %> Weight</th>
+    <th>System Weight</th>
+  </tr>
+  <tr>
+    <td>Weight</td>
+    <%sys_wt_m = "weight_in_"+ "#{@reconcilable.weight_measure}"%>
+    <td><%= "#{@reconcile_detail.send("#{sys_wt_m.downcase}")} #{@reconcilable.weight_measure}" if @reconcile_detail.weight.present? %></td>
+    <td><%= f.text_field :weight, :id => 'weight', :size => '7' %><%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {}, {disabled: true} %></td>
+  </tr>
+  <tr>
+    <td>Billable Weight</td>
+    <%sys_wt_m = "billable_weight_in_"+ "#{@reconcilable.weight_measure}"%>
+    <td><%= "#{@reconcile_detail.send("#{sys_wt_m.downcase}")}  #{@reconcilable.weight_measure}" if @reconcile_detail.billable_weight.present? %></td>
+    <td><%= f.text_field :volumetric_weight_input, :id => 'volumetric_weight_inputs', :size => '7' %><%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {}, {disabled: true} %></td>
+  </tr>
+  <% if f.object.volume.to_f > 0 %>
+  <tr>
+    <td>Volume</td>
+    <%sys_v_m = "volume_in_"+ "#{@reconcilable.volume_measure}"%>
+    <td><%= "#{@reconcile_detail.send("#{sys_v_m.downcase}")} #{@reconcilable.volume_measure}" if @reconcile_detail.volume.present?   %>
+      </td>
+    <td><%= f.text_field :volume, :id => 'volume', :size => '7'%> <%= f.select :volume_measure, Quote::ROAD_VOLUME_MEASURES, {}, {disabled: true, id: 'volume_measure'} %></td>
+    <%= f.hidden_field :original_volume %>
+  </tr>
+  <% end %>
+</table>
+<hr/>
+<br/>
+<table class="invisible_table">
+  <% if f.object.display_weight_per_cft.to_f > 0 %>
+    <tr>
+      <td>Weight Per CFT</td>
+      <td><span id='weight_per_cft_span' %><%= f.object.display_weight_per_cft %></span> Kgs
+      </td>
+    </tr>
+  <% end %>
+</table>
+<% elsif params[:vehicle].present? %>
+<%= hidden_field :vehicle, true %>
+<h3>Re-Assign Truck Category</h3>
+  <table class="invisible_table">
+    <tr>
+      <td><%= @reconcile_detail.reconcile.try(:invoice_type).try(:titleize) %> Truck Category </td>
+      <td>&nbsp;</td>
+      <td>
+        <%= @reconcile_detail.vehicle_type %>
+      </td>
+    </tr>
+    <tr>
+      <td>System Truck Category</td>
+      <td>&nbsp;</td>
+      <td>
+        <%= @reconcilable.truck_category.try(:name) %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label  :truck_category_id, "New Truck Category" %></td>
+      <td>&nbsp;</td>
+      <td>
+        <%= f.select :truck_category_id, @service_provider.truck_category_list, {:selected => @reconcile_detail.truck_category_id}, {class: "chosen"} %>
+      </td>
+    </tr>
+  </table>
+<% elsif params[:product].present? %>
+<%= hidden_field :product, true %>
+<h3>Update Product Category/Units</h3>
+  <table class="invisible_table">
+    <tr>
+      <td><%= @reconcile_detail.reconcile.try(:invoice_type).try(:titleize) %> No of Units:- </td>
+      <td>
+        <%= @reconcile_detail.no_of_units %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= @reconcile_detail.reconcile.try(:invoice_type).try(:titleize) %> Product Category:- </td>
+      <td>
+        <%= @reconcile_detail.product_category %>
+      </td>
+    </tr>
+  </table>
+  <table id="lr_contents_table" width="100%" cellspacing="0">
+    <%= f.hidden_field :consignor_company_id, :id => 'lr_consignor_company_id' %>
+    <%= f.hidden_field :consignor_address_id, :id => 'lr_consignor_address_id' %>
+    <%= f.hidden_field :consignee_company_id, :id => 'lr_consignee_company_id' %>
+    <%= f.hidden_field :consignee_address_id, :id => 'lr_consignee_address_id' %>
+    <%= f.hidden_field :service_provider_id, :id => 'lr_service_provider_id' %>
+    <%= f.hidden_field :shipper_id, :id => 'lr_shipper_id' %>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th>Product Category Name</th>
+        <th>Units</th>
+      </tr>
+    </thead>
+    <%= f.fields_for :lr_contents, @reconcilable.lr_contents do |content_form| -%>
+      <tr>
+        <td>
+          <%= content_form.autocomplete_field :product_name,  
+                                  '/auto_completes/consignment_product_name',
+                                  fields: { consignor_company_id: '#lr_consignor_company_id',
+                                            consignor_address_id: '#lr_consignor_address_id',
+                                            consignee_company_id: '#lr_consignee_company_id',
+                                            consignee_address_id: '#lr_consignee_address_id',
+                                            shipper_id: '#lr_shipper_id',
+                                            service_provider_id: '#lr_service_provider_id'},
+                                  update_elements: { length: "#length_#{content_form.object.try(:id)}",
+                                                     height: "#height_#{content_form.object.try(:id)}",
+                                                     width: "#width_#{content_form.object.try(:id)}",
+                                                     uom: "#uom_#{content_form.object.try(:id)}",
+                                                     unit_type: "#unit_type_#{content_form.object.try(:id)}",
+                                                     id: "#product_id_#{content_form.object.try(:id)}",
+                                                     unit_weight: "#unit_weight_#{content_form.object.try(:id)}",
+                                                     unit_weight_measure: "#unit_weight_measure_#{content_form.object.try(:id)}",
+                                                     product_category_name: "#product_category_name_#{content_form.object.try(:id)}" },
+                                  size: 18%>
+          <%= content_form.hidden_field :product_id, :id => "product_id_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :unit_weight_measure, :id => "unit_weight_measure_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :unit_weight, :id => "unit_weight_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :length, :id => "length_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :height, :id => "height_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :width, :id => "width_#{content_form.object.try(:id)}" %>
+          <%= content_form.hidden_field :uom, :id => "uom_#{content_form.object.try(:id)}" %>
+        </td>
+        <td>
+          <%= text_field :product_category_name, '', :id => "product_category_name_#{content_form.object.try(:id)}", disabled: true,size: 17, value: content_form.object.try(:product).try(:product_category_name) %>
+        </td>
+        <td>
+          <%= content_form.text_field :units , :class => 'number populate w30', :id => "units_#{content_form.object.try(:id)}", :title => '1'%>
+          <%= content_form.select("unit_type", ConsignmentContent.road_unit_types(current_company), {},{:id => "unit_type_#{content_form.object.try(:id)}", :disabled => true }) %>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+<% end %>
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+<% end %>
+<div class="clear"></div>
+<% if params[:weight].present? %>
+<% content_for(:jq) do %>
+  volumetric_weight_calculator = function() {
+   var volume = covertToCFT($("#volume")[0].value, $("#volume_measure :selected").val());
+   var weight = myParseFloat($("#weight")[0].value);
+   var weight_per_cft = myParseFloat($('span#weight_per_cft_span').text());
+   var volumetric_weight_input = myParseFloat($("#volumetric_weight_input")[0].value);
+
+   var volumetric_weight = (volume * weight_per_cft).toFixed(3);
+   var chargeable_weight = Math.max.apply(Math,[weight, volumetric_weight_input, volumetric_weight])
+   $('#chargeable_weight').text(chargeable_weight);
+   $('#volumetric_weight_input').val(chargeable_weight);
+
+  };
+
+  volumetric_weight_calculator();
+  $(document).on('change', '#volume', volumetric_weight_calculator);
+  $(document).on('change', '#weight', volumetric_weight_calculator);
+  $(document).on('change', '#volumetric_weight_input', volumetric_weight_calculator);
+<% end %>
+<% end %>

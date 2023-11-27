@@ -1,0 +1,39 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:rfp_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:rfp_report_form]), :referer => 'reports#rfp_report_form', :base_report_name => @base_report_title), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<p class="bigger_font">
+  <br />
+  <b>Print Date: </b><%= get_datetime(Time.current) %><br/>
+  <% if @report.service_provider_id.present? -%>
+    <b>Service Provider: </b><%= ServiceProvider.find_by_id(@report.service_provider_id).try(:name) %><br/>
+  <% end -%>
+  <%states = []
+    states << Response::UNDER_REVIEW if @report.response_under_review == 'true'
+    states << Response::INITIALIZED if @report.waiting_for_response == 'true'
+    states << Response::RESPONDED if @report.response_provided == 'true'
+    states << 'accepted' if @report.response_accepted == 'true'
+    states << Response::REJECTED if @report.response_rejected == 'true'
+
+    states_str = states.map { |state| "#{state}" }.join(', ')%>
+  <b>Status: </b><%= states_str.titleize %><br/>
+</p>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, RfpReport::SERVICE_PROVIDER, "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

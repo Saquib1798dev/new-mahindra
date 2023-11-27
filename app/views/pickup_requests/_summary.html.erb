@@ -1,0 +1,62 @@
+<div class="card">
+  <div class="card-body">
+    <table class="invisible_table"><tbody>
+      <tr><td><b>Summary </b></td><td colspan="2"><%= mode_icon(@quote) %> / <%= @quote.summary %></td></tr>
+      <tr>
+      	<td><b>Status </b></td><td style="width:49%"><%= @quote.readable_status %></td>
+        <td><b>Shipper </b></td>
+        <td><%= @quote.shipper.try(:name) %>
+          <% if @response.present? && @quote.pending_ba? && can_be_editable_by_ba(@quote, current_company) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit shipper detail', :class => 'tipsy_tag'), :url => edit_shipper_detail_quote_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+          <% end %>
+        </td>
+      </tr>
+      <tr><td><b>Service Option: </b></td>
+      <td><%= @response.try(:provided_service_option).try(:name) %>
+      		<%= " ( #{@quote.truck_category.try(:name)} ) " if @quote.is_ftl? %>
+          <% if @quote.pending_ba? && @response.present? && can_be_editable_by_ba(@quote, current_company) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit service option', :class => 'tipsy_tag'), :url => edit_service_option_quote_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+          <% end %>
+      	</td>
+      	<td><b>Ready for Pickup </b></td>
+      	<td><%= formatted_date2(@quote.ready_for_pickup_at, true) %>
+          <% if !@quote.is_a?(ProposalRequest) -%>
+          <% if @quote.created? && @quote.pending_ba? && @response.present? && can_be_editable_by_ba(@quote, current_company) -%>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit ready for pickup date', :class => 'tipsy_tag'), :url => correct_edit_ready_for_pickup_date_request_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+          <% end -%>
+          <% end -%>
+      	</td>
+      </tr>
+      <tr>
+      	<td><b>Payment Mode </b></td>
+		    <td><%= @quote.payment_mode.humanize %>
+			    <% if @quote.respond_to?(:lrs) && @quote.valid_lrs.blank? && @response.present? && can_be_editable_by_ba(@quote, current_company) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment mode', :title => 'Payment mode', :class => 'tipsy_tag'), :url => edit_payment_mode_quote_path(@quote, response_id: @response.try(:id)), :method => :get %>
+			    <% end %>
+		  	</td>
+		    <% if @quote.pickup_request_type.present? || @quote.system_request_type.present?  %>
+	      	<td><b>Request Type </b></td><td><%= @quote.pickup_request_type %>(<%= @quote.system_request_type %>)</td>
+	      <% end %>
+       </tr>
+      <% if @quote.try(:creator_shipper_facility).present? %>
+       <tr class="facility">
+        <td><b>Shipper Facility:</b></td>
+        <td><%=@quote.try(:creator_shipper_facility).try(:full_name)%></td>
+        <td><b>Service Lane: </b></td>
+        <% if @quote.service_lane_name.present? -%>
+            <td><%= link_to @quote.service_lane_name, url_for(:controller => "lanes2", :action => "show", :service_provider_id => @service_provider, :id => @quote.service_lane.try(:id), lane_type: Lane::SERVICE) %> </td>
+        <% end %>
+      </tr>
+      <% end %>
+      <%if @quote.is_booked && !shipper? %>
+      <tr>
+        <td><strong>Booked with:</strong></td>
+        <td><%=@quote.procured_from_service_provider_names%></td>
+      </tr>
+      <% end %>
+	    <% if @quote.additional_notes.present? %>
+      	<tr><td><b>Notes </b></td><td colspan="2"><%= @quote.additional_notes %></td></tr>
+	    <% end %>
+    </tbody></table>
+  </div>
+</div>

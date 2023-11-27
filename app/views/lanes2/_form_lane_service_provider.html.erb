@@ -1,0 +1,26 @@
+<%= f.error_messages %>
+<br />
+<table class="data invisible_table" >
+
+  <tr><td>
+    <%= f.label :service_provider %>
+  </td>
+  <td>
+    <%= f.autocomplete_field :service_provider_id,  
+                                    "/auto_completes/lane_service_providers?lane_id=#{@lane.id}",
+                                    update_elements: { id: '#service_provider_id',
+                                                       name: "#name" },
+                                    class: "company_name",
+                                    tabindex: 10 %>
+        <%= f.hidden_field :service_provider_id, :id => 'service_provider_id' %>
+        <%= f.hidden_field :lane_id, :id => 'lane_id', :value => @lane.id %>
+  </td></tr>
+  <tr><td>
+    <%= f.label :priority %>
+  </td>
+  <td>
+    <%= f.number_field :priority %>
+  </td></tr>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />

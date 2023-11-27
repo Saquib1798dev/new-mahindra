@@ -1,0 +1,91 @@
+
+<div class="primary">
+  <% head = @tasks.first&.task_type_category_name == "Execution" ? "Bulk Completion" : "Bulk Approve / Reject" %>
+ <h3><%= "#{head}:" %><%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), tasks_summary_task_dashboards_path %></h3>
+</div>
+<%= form_tag edit_note_path(:id => @tasks&.first&.id, :type => "bulk_approve_or_reject", :is_open_tasks =>params["is_open_tasks"], :is_assigned_tasks =>params["is_assigned_tasks"]), :id => 'bulk_approve_or_reject', :class => 'full_width small_border_form', remote: true do %>
+<div class="table-responsive">
+  <table class="data zebra tablesorter", cellspacing="0", id="inbox_tasks">
+    <thead>
+      <tr>
+        <h2>Task Type:- <%= @tasks&.first&.task_type&.name %></h2>
+        <% if @tasks.first&.task_type_category_name != "Revision" && @tasks.first&.trackable_type != "MarketVehicleAuth" %>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+        <% end %>
+        <th width="75px">Task #</th>
+        <th>Task Reference</th>
+        <th>Requested By</th>
+        <th>Priority</th>
+        <th>Requested At</th>
+        <th>Status</th>
+        <th>Group</th>
+        <th>Assigned to</th>
+        <th>Location</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if @tasks.present? %>
+        <% @tasks.each do |received_task| %>
+          <tr class="<%=cycle('odd', 'even')%>" id="received_task_<%=received_task.id%>">
+            <% if @tasks.first&.task_type_category_name != "Revision" && @tasks.first&.trackable_type != "MarketVehicleAuth" %>
+            <% if can_start_or_execute_task(received_task) && (received_task.trackable_type != "MarketVehicleAuth" || has_privilege?(:can_approve_market_vehicle)) %>
+            <td><input type="checkbox" name="tasks[<%=received_task.id%>]" class="task_select"/></td>
+            <% else %>
+            <td></td>
+            <% end %>
+            <% end %>
+            <td><div><p><%= link_to received_task.id, show_task_detail_path(received_task,:type=>"inbox") %></p></div>
+              </td>
+              <td> <%= dynamic_display_name(received_task) %> </td>
+              <td> <%= received_task.creator.name if received_task.creator.present? %> </td>
+              <td> <%= received_task.task_priority.humanize %> </td>
+              <td> <%= time_ago_in_words(received_task.created_at) %> ago </td>
+              <td> <%= received_task.status.humanize %> </td>
+              <td> <%= received_task.group&.name %> </td>
+              <td> <%= received_task.operator.name if received_task.operator.present? %> </td>
+              <td> <%= received_task.location.name if received_task.location.present? %> </td>
+              <td>
+          </tr>
+        <% end -%>
+      <% else -%>
+        <tr class="odd"><td colspan='11' style="text-align: center">You have no new tasks in the inbox.</td></tr>
+      <% end -%>
+    </tbody>
+  </table>
+</div>
+<% if !@search_result && @tasks.present? %>
+  <%= will_paginate @tasks %>
+<% end %>
+<% if permitted_to?(:execute_task,:tasks) && @tasks.first&.task_type_category_name != "Revision" && @tasks.first&.trackable_type != "MarketVehicleAuth" %>
+  <% if @tasks.first&.task_type_category_name == "Execution" %>
+  <span class="button"><button  class="complete" type="submit" value="completed" name="state" >Complete</button></span>
+  <% else %>
+  <span class="button"><button  class="reject" type="submit" value="rejected" name="state" >Reject</button></span>
+  <span class="button"><button type="submit" class="approve" value="approved" name="state" >Approve</button></span>
+  <% end %>
+ <% end %>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $('#inbox_tasks').tablesorter();
+
+  selector_function = function() {
+  $(document).on("click", "#select_all", function() {
+    if ($(this).is(':checked')) {
+      $(".task_select").prop("checked", true);
+    }
+    else{
+      $(".task_select").prop("checked", false);
+    }
+  });
+};
+
+ $("form#bulk_approve_or_reject").submit(function(){
+      if($('input:checkbox[class="task_select"]:checked').length == 0){
+        alert("Please select one or more Task.");
+        return false;
+      }
+   });
+selector_function();
+<% end -%>

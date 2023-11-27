@@ -1,0 +1,101 @@
+<h3>Record Pickup <span class="highlight"><%= link_to "back to bookings", booking_link_for_lrs %></span></h3>
+
+<%= render 'service_provider_details' %>
+
+<%= form_for @lr, :url => pod_update_quote_lr_path(@quote, @lr), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <p class="bigger_font"><strong>LR Number: <%= @lr.number %></strong></p>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong>Delivery Details</strong></p>
+  <hr />
+
+  <div class="primary">
+    <p>
+      <%= f.label :delivery_vehicle_number, "Vehicle Number" %>
+      <%= f.text_field :delivery_vehicle_number, :value => @lr.pickup_vehicle_number %>
+    </p>
+
+    <p>
+      <%= f.label :delivered_to_contact_name, "Delivery contact" %>
+      <%= f.text_field :delivered_to_contact_name %>
+    </p>
+
+    <p>
+      <%= f.label :delivered_at_location, "Delivery location" %>
+      <%= f.text_field :delivered_at_location %>
+    </p>
+  </div>
+
+  <div class="secondary">
+    <p>
+      <%= f.label :vehicle_arrived_at_destination_at, "Destination Arrival Time" %>
+      <%= f.text_field :vehicle_arrived_at_destination_at, :value => formatted_date(Time.current, with_time=true), :class => "datetime" %>
+    </p>
+
+    <p>
+      <%= f.label :delivered_at, "Delivery Completion Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date(Time.current, with_time=true),:class => "datetime" %>
+    </p>
+  </div>
+
+  <p class="clear"><strong>Delivered contents</strong></p>
+  <table class="data">
+    <tr><th>Product</th><th>Total Units</th><th>Delivered</th><th>Damaged</th><th>Dimensions</th></tr>
+
+    <%= f.fields_for :lr_contents do |content_form| -%>
+      <tr class="<%= cycle('odd','even') %>">
+        <td>
+          <%= my_h content_form.object.product_name %>
+        </td>
+        <td>
+          <%= my_h content_form.object.units %>
+          <%= my_h content_form.object.unit_type %>
+          <%= content_form.hidden_field :units %>
+        </td>
+        <td>
+          <%= content_form.text_field :units_delivered, :size => 3 %>
+        </td>
+        <td>
+          <%= content_form.text_field :units_damaged, :size => 3 %>
+        </td>
+        <td>
+          <%= my_h content_form.object.length %> X
+          <%= my_h content_form.object.width %> X
+          <%= my_h content_form.object.height %>
+          <%= my_h content_form.object.uom %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+
+  <br class="clear"/> <br />
+  <p>
+    <%= f.label :delivery_notes %>
+    <%= f.text_area :delivery_notes, :rows => 3, :cols => 81 %>
+  </p>
+
+  <br />
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /> <br />
+
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<hr />
+<p class="clear bigger_font"><%= link_to prefix_with_ltlt('back to bookings'), booking_link_for_lrs %></p>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+  $(".small_border_form.lr_form").submit(function(){
+    var vehicle_arrived_at_destination_at = $('#lr_vehicle_arrived_at_destination_at').val();
+    if(vehicle_arrived_at_destination_at.trim().length > 0){
+      try{
+        $.datepicker.parseDate( "d-M-yy",vehicle_arrived_at_destination_at);
+      } catch( error){
+        alert('Invalid Destination Arrival Time');
+        return false;
+      }
+    }
+    })
+<% end %>
+

@@ -1,0 +1,6 @@
+<h3>Edit Wallet <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , ledgers_path(entity_type: @entity_type) %>  </h3>
+<%= form_for @ledger, :url => ledger_path(id: @ledger.id, entity_type: @entity_type ), :method => :put, :html => {:class => "PaymentAccountForm twoCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+  <% end -%>
+<div class="clear"></div>
+

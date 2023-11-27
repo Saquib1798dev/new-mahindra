@@ -1,0 +1,35 @@
+<div id="root">
+	<div><h4>Request Details <i class="fa fa-reply tipsy_tag" title="Back" style="color: blue; cursor: pointer;"  onClick="javascript:window.history.back();" ></i>
+ 
+	</h4></div>
+	<div class="card">
+		<div class="card-header">
+			<div class="row">
+				<div class="col-sm-4">Bulk Recompute Request:&nbsp;&nbsp;  <b style="font-size: 24px;"> <%= @async_requests.id%> </b>
+				</div>
+			</div>
+		</div>
+		<div class="card-body">
+		    <table class="invisible_table" style="width: 100%"><tbody>
+	  			<tr>
+	  				<td><b>Request Type</b></td><td><%= @async_requests.request%></td>
+	  				<td><b>Request Status</b></td><td><%= @async_requests.status.humanize%></td>
+				</tr>
+				<tr>
+					<td><b>Contract Name</b></td><td>
+						<% if @contract.present? %>
+						<%= @contract&.name %> (<%= @contract&.provided_service_option&.name%>)<% end %>
+					</td>
+					<% if @contract_type == "CUSTOMER"%>
+					<td><b>Customer Name</b></td><td><%= @cus_or_ven&.name%></td>
+					<% else %>
+					<td><b>Vendor Name</b></td><td><%= @cus_or_ven&.name%></td>
+					<% end %>
+				</tr>
+				<tr>
+					<td><b>Start Date</b></td><td><%= @start_date%></td>
+					<td><b>End Date</b></td><td><%= @end_date%></td>
+				</tr>
+			</tbody></table>
+		</div>
+	</div>

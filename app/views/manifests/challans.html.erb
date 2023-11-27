@@ -1,0 +1,89 @@
+<%= tabnav :bookings %>
+<div class="primary">
+  <h2>Challans / Secondary LRs</h2>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'challan_search', :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "manifests#challans" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result %>
+      <%=  facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Challan, Lr', :display_query => @display_query, :referer => @referer), :method => :get 
+      %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to challans', :class => 'tipsy_tag back_link'), challans_manifests_path %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<%= show_search_note_if_required(@challans) %>
+<div class="table-responsive"><table id="challan_table" class="invisible_table data zebra tablesorter">
+  <thead>
+    <tr><th>Number</th><th>Vehicle</th><th>Hired From </th> <th> Consignor</th><th>Driver</th><th>Summary</th><th>Dispatched on</th><th>Status</th><th>Procured For</th><th class="actions">&nbsp;</th></tr>
+    </thead><tbody>
+    <% if @challans.present? -%>
+      <% @challans.each do |challan| -%>
+        <tr class="<%= cycle('odd', 'even')%>">
+
+          <% if challan.response.present? %>
+            <td><%= link_to challan.number, procurement_challan_path(challan.response, challan) %><%= common_hold_status_icon(challan) %></td>
+          <% else %>
+            <td><%= link_to challan.number, consignment_path(challan, :tab => 'challans') %><%= common_hold_status_icon(challan) %></td>
+          <% end %>
+
+          <td>
+            <%= challan.vehicle_number %><%= truck_details(challan) %>
+            <%= attached_vehicle_icon_if_present(challan) %>
+          </td>
+
+          <% if challan.response.present? %>
+            <td><%= challan.service_provider.try(:name) %> </td>
+          <% else %>
+            <td><%= challan.service_provider.try(:name) %> </td>
+          <% end %>
+
+          <td><%= challan.consignor_company_name_and_city %> </td>
+          <td><%= challan.driver_name %> / <%= challan.driver_mobile_number %></td>
+          <td><%= challan.consignor_city.to_s + " -> " + challan.consignee_city.to_s %></td>
+          <td><%= formatted_date2(challan.dispatch_date,true)%></td>
+          <td><%= challan.readable_state %> </td>
+          <% if challan.requestable.is_a?(Manifest)%>
+            <td><%= link_to challan.requestable_number, manifest_path(challan.requestable) %></td>
+          <% elsif challan.requestable.is_a?(Lr)%>
+            <td><%= link_to challan.requestable_number, consignment_path(challan.requestable) %></td>
+          <% elsif challan.requestable.is_a?(Quote)%>
+            <td><%= link_to challan.requestable_number, pickup_request_path(challan.requestable) %></td>
+          <% elsif challan.requestable.is_a?(VehicleOrder)%>
+            <td><%= link_to challan.requestable_number, procurement_challan_path(challan.requestable.response, challan.requestable) %></td>
+          <% end %>
+          <% if challan.is_a?(VehicleOrder) %>
+            <td></td>
+          <% else %>
+            <td class="actions"><%= show_trip_details_icon(challan.response, challan) %>
+              <%= show_challans_create_lr_link(challan.response, challan) %>
+              <%= show_challans_add_lr_link(challan.response, challan) %>
+            </td>
+          <% end %>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr><td colspan='4' style="text-align: center">No active challan present</td></tr>
+    <% end -%>
+  </tbody>
+</table></div>
+
+<% unless @challans.blank? %>
+  <%= will_paginate @challans %>
+<% end %>
+
+<% content_for(:jq) do -%>
+  (function() {
+    var action_pos = $("#challan_table th.actions").index();
+    var header_options = {};
+    header_options[action_pos] = {sorter: false};
+    $("#challan_table").tablesorter({headers: header_options});
+  })();
+<% end -%>

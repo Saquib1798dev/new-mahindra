@@ -1,0 +1,561 @@
+---
+company_privileges_001:
+    id: 3
+    name: create_pickup_request
+    description: Can create pickup request
+    privilege_classification: Pick up Request
+company_privileges_002:
+    id: 4
+    name: reassign_transporter
+    description: Can reassign transporter
+    privilege_classification: Pick up Request
+company_privileges_003:
+    id: 21
+    name: create_consignment
+    description: Can create consignment
+    privilege_classification: Consignments
+company_privileges_004:
+    id: 22
+    name: edit_charges
+    description: Can edit charges
+    privilege_classification: Freight Billing
+company_privileges_005:
+    id: 23
+    name: view_charges
+    description: Can view charges
+    privilege_classification: Freight Billing
+company_privileges_006:
+    id: 24
+    name: record_delivery
+    description: Can Record Delivery
+    privilege_classification: Consignments
+company_privileges_007:
+    id: 25
+    name: create_consignment_from_request
+    description: Can create consignment from request
+    :privilege_classification: Pick up Request
+company_privileges_008:
+    id: 26
+    name: manage_procurements
+    description: Manage Procurements
+company_privileges_009:
+    id: 27
+    name: manage_rfp
+    description: Manage RFP
+    privilege_classification: RFP
+company_privileges_010:
+    id: 28
+    name: view_initiated_rfps
+    description: Can view initiated RFPs
+    privilege_classification: RFP
+company_privileges_011:
+    id: 29
+    name: view_received_rfps
+    description: Can view received RFPs
+    privilege_classification: RFP
+company_privileges_012:
+    id: 30
+    name: view_initiated_quotes
+    description: Can view initiated Quotes
+    privilege_classification: Pick up Request
+company_privileges_013:
+    id: 31
+    name: view_received_quotes
+    description: Can view received Quotes
+    privilege_classification: Pick up Request
+company_privileges_014:
+    id: 32
+    name: view_pickup_requests
+    description: Can view Pickup Requests
+    privilege_classification: Pick up Request
+company_privileges_015:
+    id: 33
+    name: manage_manifests
+    description: Manage Manifests
+    privilege_classification: Manifests
+company_privileges_016:
+    id: 34
+    name: view_customer_invoices
+    description: Can view Customer Invoices
+    privilege_classification: Freight Billing
+company_privileges_017:
+    id: 35
+    name: view_vendor_invoices
+    description: Can view Vendor Invoices
+    privilege_classification: Freight Billing
+company_privileges_018:
+    id: 36
+    name: view_mediated_invoices
+    description: Can view Mediated Invoices
+    privilege_classification: Freight Billing
+company_privileges_019:
+    id: 37
+    name: manage_vehicle_availabilities
+    description: Manage Vehicle Availabilities
+    privilege_classification: Vehilces
+company_privileges_020:
+    id: 38
+    name: can_cancel_requests
+    description: Can Cancel Requests
+    privilege_classification: Pick up Request
+company_privileges_021:
+    id: 39
+    name: view_inventory
+    description: Can view Inventory tab
+    privilege_classification: Inventory
+company_privileges_022:
+    id: 40
+    name: view_consignments
+    description: Can view Consignments tab
+company_privileges_023:
+    id: 41
+    name: create_multiple_requests
+    description: Can create multiple requests
+company_privileges_024:
+    id: 42
+    name: view_planner
+    description: Can view manifest planner
+    privilege_classification: Manifests
+company_privileges_025:
+    id: 60
+    name: adjust_inventory
+    description: Can adjust inventory
+    privilege_classification: Inventory
+company_privileges_026:
+    id: 86
+    name: procure_against_consignment
+    description: Procure against consignment
+    privilege_classification: Consignments
+company_privileges_027:
+    id: 88
+    name: procure_against_manifest
+    description: Procure against manifest
+    privilege_classification: Manifests
+company_privileges_028:
+    id: 90
+    name: procure_against_request
+    description: Procure against request
+    privilege_classification: Pick up Request
+company_privileges_029:
+    id: 92
+    name: create_consignment_from_challan
+    description: Create consignment from challan
+# company_privileges_030:
+#     id: 94
+#     name: book_consignment
+#     description: Can book consignment
+#     privilege_classification: Consignments
+company_privileges_031:
+    id: 96
+    name: procure_against_delivered_consignments
+    description: Can procure against delivered consignments
+    privilege_classification: Consignments
+company_privileges_032:
+    id: 98
+    name: record_events
+    description: Can record event for consignment
+    privilege_classification: Consignments
+company_privileges_033:
+    id: 100
+    name: record_pick
+    description: Can record pick for consignment
+    privilege_classification: Consignments
+company_privileges_034:
+    id: 101
+    name: book_turbo_consignment
+    description: Can book turbo consignment
+    privilege_classification: Consignments
+company_privileges_035:
+    id: 102
+    name: edit_hold
+    description: Can edit hold
+company_privileges_036:
+    id: 103
+    name: generate_package_labels
+    description: Can generate package labels
+company_privileges_037:
+    id: 104
+    name: record_pickup_on_handheld
+    description: Can Record Pick up on handheld
+    privilege_classification: Mobile - Browser
+company_privileges_038:
+    id: 105
+    name: record_delivery_on_handheld
+    description: Can Record Delivery on handheld
+    privilege_classification: Mobile - Browser
+company_privileges_039:
+    id: 106
+    name: scan_delivery_on_handheld
+    description: Can Scan Delivery on handheld
+    privilege_classification: Mobile - Browser
+# company_privileges_040:
+#     id: 107
+#     name: record_secondary_on_handheld
+#     description: Can Record Secondary on handheld
+#     privilege_classification: Mobile - Browser
+company_privileges_041:
+    id: 108
+    name: load_trailer_on_handheld
+    description: Can Load trailer on handheld
+    privilege_classification: Mobile - Browser
+company_privileges_042:
+    id: 109
+    name: unload_trailer_on_handheld
+    description: Can Unload Trailer on handheld
+    privilege_classification: Mobile - Browser
+company_privileges_043:
+    id: 110
+    name: load_trailer_by_package_scan_on_handheld
+    description: Can Load Trailer by Package Scan
+    privilege_classification: Mobile - Browser
+company_privileges_044:
+    id: 111
+    name: unload_trailer_by_package_scan_on_handheld
+    description: Can Unload Trailer by Package Scan
+    privilege_classification: Mobile - Browser
+company_privileges_045:
+    id: 112
+    name: record_turbo_consignment
+    description: Can record turbo consignment
+    privilege_classification: Consignments
+company_privileges_046:
+    id: 113
+    name: record_internal_consignment
+    description: Can record internal consignment
+    privilege_classification: Consignments
+company_privileges_047:
+    id: 114
+    name: manage_vehicles
+    description: Manage Vehicles
+    privilege_classification: Vehilces
+company_privileges_049:
+    id: 116
+    name: book_turbo_outsourced_consignment
+    description: Can book turbo outsourced consignment
+    privilege_classification: Consignments
+company_privileges_050:
+    id: 117
+    name: cancel_consignment
+    description: Can cancel consignment
+    privilege_classification: Consignments
+company_privileges_051:
+    id: 118
+    name: book_turbo_outsourced_manual_consignment
+    description: Can book turbo manual outsourced consignment
+    privilege_classification: Consignments
+company_privileges_052:
+    id: 119
+    name: edit_consignment_after_dispatch
+    description: Can edit consignment after dispatch
+    privilege_classification: Consignments
+company_privileges_053:
+    id: 120
+    name: shipment_and_delivery_detail_report
+    description: Can execute shipment and delivery detail report
+company_privileges_054:
+    id: 121
+    name: delivery_summary_report
+    description: Can execute delivery summary report
+company_privileges_055:
+    id: 122
+    name: shipment_summary_report
+    description: Can execute shipment summary report
+company_privileges_056:
+    id: 123
+    name: secondary_lr_or_challan_report
+    description: can execute Secondary LR/Challan Report
+company_privileges_057:
+    id: 124
+    name: procurement_efficiency_report
+    description: Can execute procurement efficiency report
+company_privileges_058:
+    id: 125
+    name: request_status_report
+    description: Can execute request status report
+company_privileges_059:
+    id: 126
+    name: monthly_target_report
+    description: Can execute monthly target report
+company_privileges_060:
+    id: 127
+    name: inventory_report
+    description: Can execute inventory report
+company_privileges_061:
+    id: 128
+    name: inventory_audit_report
+    description: Can execute inventory audit report
+company_privileges_062:
+    id: 129
+    name: empty_locations_report
+    description: Can execute empty locations report
+company_privileges_063:
+    id: 130
+    name: display_response_price
+    description: allow spot procurement
+company_privileges_064:
+    id: 131
+    name: consignment_status_report
+    description: Can execute consignment status report
+    privilege_classification: Reports
+company_privileges_065:
+    id: 132
+    name: service_provider_delivery_performance_report
+    description: Can execute on service provider delivery performance report
+    privilege_classification: Reports
+company_privileges_066:
+    id: 133
+    name: customer_delivery_performance_report
+    description: Can execute on customer delivery performance report
+    privilege_classification: Reports
+company_privileges_067:
+    id: 133
+    name: edit_eta
+    description: Can edit eta for consignments
+    privilege_classification: Consignments
+company_privileges_068:
+    id: 134
+    name: send_message_to_c
+    description: Can send messages to customer
+    privilege_classification: Consignments
+company_privileges_069:
+    id: 135
+    name: send_message_to_sp
+    description: Can send messages to service provider
+    privilege_classification: Consignments
+company_privileges_070:
+    id: 136
+    name: consignment_events_report
+    description: Can execute consignment events report
+    privilege_classification: Reports
+comapny_privileges_071:
+    id: 137
+    name: manage_branches
+    description: Can manage branches
+    privilege_classification: Settings
+comapny_privileges_072:
+    id: 138
+    name: manage_secondary_customers
+    description: Can manage secondary customers
+    privilege_classification: Settings
+company_privileges_073:
+    id: 139
+    name: search_consignments
+    description: Can search consignments
+    privilege_classification: Consignments
+company_privileges_074:
+    id: 139
+    name: trip_schedule_performance_report
+    description: Can execute Trip Schedule Performance report
+    privilege_classification: Reports
+company_privileges_075:
+    id: 140
+    name: secondary_customer_report
+    description: Can execute Secondary Customer report
+    privilege_classification: Reports
+company_privileges_076:
+    id: 141
+    name: service_lane_report
+    description: Can execute Service Lane report
+    privilege_classification: Reports
+company_privileges_077:
+    id: 142
+    name: city_report
+    description: Can execute City report
+    privilege_classification: Reports
+company_privileges_078:
+    id: 143
+    name: freight_contract_report
+    description: Can execute Freight Contract Report
+    privilege_classification: Reports
+company_privileges_079:
+    id: 144
+    name: view_challan_tab
+    description: Can view challan tab
+    privilege_classification: Consignments
+company_privileges_080:
+    id: 145
+    name: can_dispatch_part_load_consignments
+    description: Can dispatch part load consignments
+    privilege_classification: Consignments
+company_privileges_081:
+    id: 146
+    name: can_force_unload_consignments
+    description: Can force unload consignments
+    privilege_classification: Consignments
+company_privileges_082:
+    id: 147
+    name: zero_freight_charge_report
+    description: Can execute Zero Freight Charge Report
+    privilege_classification: Reports
+company_privileges_083:
+    id: 148
+    name: can_edit_service_on_consignments
+    description: Can edit service on consignments
+    privilege_classification: Consignments
+company_privileges_084:
+    id: 149
+    name: can_dispatch_ftl_consignments
+    description: Can dispatch FTL consignments
+    privilege_classification: Consignments
+company_privileges_085:
+    id: 150
+    name: can_record_location_for_consignments
+    description: Can record location for consignments
+    privilege_classification: Consignments
+company_privileges_086:
+    id: 151
+    name: rfp_report
+    description: Can execute RFP report
+    privilege_classification: Reports
+company_privileges_087:
+    id: 152
+    name: delivery_delay_analysis_report
+    description: Can execute Delivery Delay Analysis report
+    privilege_classification: Reports
+company_privileges_088:
+    id: 153
+    name: consignment_monitoring_report
+    description: Can execute Consignment Monitoring report
+    privilege_classification: Reports
+company_privileges_089:
+    id: 154
+    name: freight_invoice_monitoring_report
+    description: Can execute Freight Invoice Monitoring report
+    privilege_classification: Reports
+comapny_privileges_090:
+    id: 155
+    name: can_capture_fuel_rates
+    description: Can capture fuel rates
+comapny_privileges_100:
+    id: 156
+    name: vehicle_utilization_report
+    description: Can execute Vehicle Utilization Report
+    privilege_classification: Reports
+comapny_privileges_101:
+    id: 157
+    name: vehicle_or_driver_performance_report
+    description: Can execute Vehicle or Driver Performance Report
+    privilege_classification: Reports
+company_privileges_102:
+    id: 158
+    name: freight_invoice_report
+    description: Can execute Freight Invoice Report
+    privilege_classification: Reports
+comapny_privileges_103:
+    id: 159
+    name: temperature_compliance_report
+    description: Can execute Temperature Compliance Report
+    privilege_classification: Reports
+company_privileges_104:
+    id: 160
+    name: manage_trip_on_handheld
+    description: Can Manage Trip on handheld
+    privilege_classification: Mobile - Browser
+comapny_privileges_105:
+    id: 160
+    name: revenue_report
+    description: Can execute Revenue Report
+    privilege_classification: Reports
+company_privileges_106:
+    id: 161
+    name: trip_monitoring_report
+    description: Can execute Trip Monitoring report
+    privilege_classification: Reports
+company_privileges_107:
+    id: 162
+    name: vehicle_time_utilization_report
+    description: Can execute Vehicle Time Utilization Report
+    privilege_classification: Reports
+company_privileges_108:
+    id: 161
+    name: consignment_content_report
+    description: Can execute Consignment Content Report
+    privilege_classification: Reports
+company_privileges_106:
+    id: 162
+    name: vehicle_distance_utilization_report
+    description: Can execute Vehicle Distance Utilization Report
+    privilege_classification: Reports
+company_privileges_107:
+    id: 163
+    name: bypass_date_validations_on_lr_create
+    description: Can Bypass Date Validations on Consignment Create
+    privilege_classification: Consignments
+company_privileges_109:
+    id: 164
+    name: close_consignment
+    description: Can close consignment
+    privilege_classification: Consignments
+company_privileges_110:
+    id: 165
+    name: split_consignment
+    description: Can split consignment
+    privilege_classification: Consignments
+company_privileges_111:
+    id: 166
+    name: inspect_vehicle_on_handheld
+    description: Inspect Vehicles
+    privilege_classification: Vehilces
+company_privileges_112:
+    id: 167
+    name: view_service_provider_challan
+    description: View service provider challan
+    privilege_classification: Consignments
+company_privileges_113:
+    id: 166
+    name: recompute_trip_distance
+    description: Recompute Trip Distance
+    privilege_classification: Manifests
+company_privileges_118:
+    id: 171
+    name: can_request_rto
+    description: Can Request RTO
+    privilege_classification: Consignments
+company_privileges_119:
+    id: 172
+    name: can_edit_attached_vehicle
+    description: Can Edit Attached Vehicle
+    privilege_classification: Vehicles
+company_privileges_120:
+    id: 173
+    name: can_view_attached_vehicles
+    description: Can View Attached Vehicles
+    privilege_classification: Vehicles
+company_privileges_121:
+    id: 175
+    name: can_recompute_attached_vehicle
+    description: Can Recompute Attached Vehicle
+    privilege_classification: Vehilces
+ company_privileges_122:
+    id: 176
+    name: can_change_lr_number
+    description: Can Change Lr Number
+    privilege_classification: Consignments
+company_privileges_123:
+    id: 177
+    name: edit_consignment_before_dispatch
+    description:  Can edit consignment before dispatch
+    privilege_classification: Consignments
+company_privileges_124:
+    id: 178
+    name: can_manage_attachment
+    description:  Can manage attachment
+    privilege_classification: Attachments
+company_privileges_125:
+    id: 179
+    name: can_manage_lane
+    description:  Can manage lane
+    privilege_classification: Lanes
+company_privileges_126:
+    id: 180
+    name: add_load_trailer_by_package_scan_on_handheld
+    description: Can Add & load Trailer by Package Scan
+    privilege_classification: Mobile - Browser
+comapny_privileges_127:
+    id: 181
+    name: cancel_invoice
+    description: Can cancel invoice
+comapny_privileges_128:
+    id: 182
+    name: revice_invoice
+    description: Can revice invoice

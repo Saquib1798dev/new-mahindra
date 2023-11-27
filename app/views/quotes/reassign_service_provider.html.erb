@@ -1,0 +1,19 @@
+<h2>Reassign Service Provider</h2>
+<%= form_tag assign_new_service_provider_quote_path(@quote), :class => "twoCol" do -%>
+  <p class="bigger_font"><strong>Reference:</strong> Quote <%= @quote.id %></p>
+  <p class="bigger_font">
+    <strong>Shipment:</strong>
+    <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %>
+  </p>
+
+  <% if @quote.is_booked -%>
+    <p class="bigger_font"><strong>Current service provider:</strong> <%= @current_service_provider.try(:name) %></p>
+  <% end -%>
+
+  <p class="bigger_font">
+    <strong>New service provider</strong>
+    <%= select_tag "pickup_request_transporter_id", options_for_select(current_company.transporter_selection_list(@current_service_provider)) %>
+   </p>
+   <span class="button" style="float:left"> <button type="submit">Reassign</button> </span>
+<% end -%>
+<div class="clear"></div>

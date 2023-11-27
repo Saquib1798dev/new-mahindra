@@ -1,0 +1,63 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:trip_schedule_performance_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:trip_schedule_performance_report_enhanced_form]), :referer => 'reports#trip_schedule_performance_report_enhanced_form', :base_report_name => 'Trip Schedule Performance Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <b>Print Date: </b><%= get_datetime(Time.current) %><br />
+
+    <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+    <b>to </b><%= get_date_for_criteria(@report.end_date) %><br />
+    <b>Trip Status: </b><%= @report.trip_status.try(:humanize) %><br>
+
+    <% if !@report.service_provider.blank?-%>
+      <b>Service provider: </b><%= Company.find(@report.service_provider).try(:name) %><br />
+    <% end -%>
+
+    <% if !@report.manifest_route.blank?-%>
+      <b>Route/Lane:</b> <%= Lane.find(@report.manifest_route).try(:name) %><br />
+    <% end -%>
+  </p>
+</div>
+<div class="secondary">
+  <p class="bigger_font">
+    
+    <% if @report.origin_is_user_location == 'yes' -%>
+      <b>Origin Facility: </b><%= current_user.facility.name %><br />
+    <% elsif @report.origin.present? -%>
+      <b>Origin Facility: </b><%= Facility.find(@report.origin).try(:name) %><br />
+    <% end -%>
+
+    <% if !@report.stop.blank?-%>
+      <b>Stop Facility: </b><%= Facility.find(@report.stop).try(:name) %><br />
+    <% end -%>
+
+    <% if !@report.vehicle_type.blank?-%>
+      <b>Vehicle Type: </b><%= TruckCategory.find(@report.vehicle_type).try(:name) %><br />
+    <% end -%>
+
+    <% if !@report.vehicle_no.blank?-%>
+      <b>Vehicle #: </b><%= @report.vehicle_no %><br />
+    <% end -%>
+  </p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

@@ -1,0 +1,60 @@
+<% if current_company.customer?(@facility.company.id).present? %>
+  <%= tabnav :customer_facility %>
+<% end %>
+<% if current_company.vendor?(@facility.company.id).present? %>
+  <%= tabnav :vendor_facility %>
+<% end %>
+<h3>
+  <%= @facility.show_name(current_company.try(:id)) %>
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+</h3>
+
+<%= link_to content_tag(:span, 'New Activity SLA'), new_activity_sla_path(:facility_id => @facility.id), :class => "button" %>
+<table class="data zebra tablesorter" style="width: 100%;" id="ranges">
+  <thead>
+    <tr>
+      <th>Trigger Activity</th>
+      <th>Cut off Time</th>
+      <th>Next activity-1</th>
+      <th>Next activity-2</th>
+      <th>Next activity-3</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if @activity_slas.present? %>
+      <% @activity_slas.each do |sla| %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= sla.read_attribute(:activity) %></td>
+          <td><%= sla.cut_off_time %></td>
+          <td>
+            <% if sla.next_activity1_target_time.present? %>
+              <%= sla.next_activity1 %>( <%= get_activity1_days_and_time(sla) %>)
+            <% else %>
+              <%= sla.next_activity1 %>
+            <% end %>
+          </td>
+          <td>
+            <% if sla.next_activity2_target_time.present? %>
+              <%= sla.next_activity2 %>(<%= get_activity2_days_and_time(sla) %>)
+            <% else %>
+              <%= sla.next_activity2 %>
+            <% end %>
+          </td>
+          <td>
+            <% if sla.next_activity3_target_time.present? %>
+              <%= sla.next_activity3 %>(<%= get_activity3_days_and_time(sla) %>)
+            <% else %>
+              <%= sla.next_activity3 %>
+            <% end %>
+          </td>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => sla.id, :facility_id=>@facility.id, :company_id => current_company.id}, :method => :get %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this SLA', :class => 'tipsy_tag'), {:action => "destroy", :id => sla.id, :facility_id=> @facility.id}, :method => :delete,data: {confirm: "Are you sure?"} %>
+          </td>
+        </tr>
+
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+  

@@ -1,0 +1,173 @@
+<div class="primary">
+	<h3>
+		<%= @provision_detail.is_cost?  ? "Cost" : "Revenue" %> Provision Detail: 
+		<%= facebox_link_to image_tag('edit_small.png', title: "edit", alt: "edit"), :url => edit_provision_detail_path(@provision_detail), :method => :get if has_privilege?(:manage_provision_detail) %>
+	</h3>
+</div>
+<div class="secondary float_right">
+	<p class="float_right">
+	<% if has_privilege?(:manage_provision_detail) && ProvisionDetail::FAILED.include?(@provision_detail.status) %>
+	<%= link_to content_tag(:span, 'Close'),provision_close_provision_detail_path(@provision_detail), :confirm => 'Do you want to Close the provision?', :class => 'button', :id => :close_provision%> &nbsp;&nbsp;
+	<%= link_to content_tag(:span, 'Re-Trigger'),provision_retrigger_provision_detail_path(@provision_detail), :confirm => 'Do you want to continue?', :class => 'button', :id => :retrigger_provision  %>
+	<% end %>
+    <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , provision_details_path(transport_order: @provision_detail.transport_order, type: @provision_detail.is_cost?  ? "Cost" : "Revenue")%>
+  	</p>
+</div>
+<div class="clear"></div>
+<div class="card-group">
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Details</b>
+        		<a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-header" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-header"><i class="fa fa-chevron-down"></i></a>
+      		</div>
+      		<div id="collapse-header" class="collapse show" aria-labelledby="heading-header">
+			  <div class="card-body">
+			  	<table class="invisible_table"><tbody>
+			  		<tr>
+			  			<td><b>Status </b></td>
+			  			<td><%= @provision_detail.status.try(:humanize)%></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Chargeable #</b></td>
+			  			<td><%= transport_order_reference_with_link(@provision_detail.transport_order) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Transport Order #</b></td>
+			  			<td><%= @provision_detail.transport_order_number%></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Transaction Date </b></td>
+			  			<td><%= @provision_detail.transaction_date.try(:strftime, "%d-%m-%Y")%></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Provision Date</b></td>
+			  			<td><%= @provision_detail.provision_date.try(:strftime,"%d-%m-%Y")%></td>
+			  		</tr>
+			  		<tr id="pd_io_tr">
+                        <td><b>Internal Order Number</b></td>
+                        <td><%= @provision_detail.internal_order_number %></td>
+                    </tr>
+                    <tr id="pd_facility_ref1_tr" style="display: none;">
+                        <td><span id="pd_facility_ref1_label"><b>Facility Ref1</b></span></td>
+                        <td id="pd_facility_ref1_value"><%= @provision_detail.try(:facility).try(:facility_ref1)%></td>
+          			</tr>
+			  		<tr>
+			  			<td><span id="provision_detail_ref1"><b>Ref1</b></span></td>
+			  			<td><%= @provision_detail.ref1%></td>
+			  		</tr>
+			  		<tr>
+			  			<td><span id="provision_detail_ref2"><b>Ref2</b></span></td>
+			  			<td><%= @provision_detail.ref2%></td>
+			  		</tr>
+			  		<tr>
+			  			<td><span id="provision_detail_ref3"><b>Ref3</b></span></td>
+			  			<td><%= @provision_detail.ref3%></td>
+			  		</tr>
+			  		<tr>
+					<td><span id="provision_detail_ref4"><b>Ref4</b></span></td>
+						<td><%= @provision_detail.ref4%></td>
+					</tr>
+					<tr>
+						<td><span id="provision_detail_ref5"><b>Ref5</b></span></td>
+						<td><%= @provision_detail.ref5%></td>
+					</tr>
+					<tr>
+						<td><span id="provision_detail_ref6"><b>Ref6</b></span></td>
+						<td><%= @provision_detail.ref6%></td>
+					</tr>
+					<tr>
+						<td><span id="provision_detail_ref7"><b>Ref7</b></span></td>
+						<td><%= @provision_detail.ref7%></td>
+					</tr>
+					<tr>
+						<td><span id="provision_detail_ref8"><b>Ref8</b></span></td>
+						<td><%= @provision_detail.ref8%></td>
+					</tr>
+					<tr>
+					<td><span id="provision_detail_ref9"><b>Ref9</b></span></td>
+						<td><%= @provision_detail.ref9%></td>
+					</tr>
+				</tbody></table>
+			  </div>
+			</div>
+		</div>
+	</div>
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Additional Details</b>
+        <a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-additional" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-additional"><i class="fa fa-chevron-down"></i></a>
+      </div>
+      <div id="collapse-additional" class="collapse show" aria-labelledby="heading-additional">
+			  <div class="card-body">
+			  	<table class="invisible_table"><tbody>
+			  		<tr>
+			  			<td><b>Period</b></td>
+			  			<td><%= @provision_detail.provision_period.start_date.strftime("%d-%m-%Y") %> To <%= @provision_detail.provision_period.end_date.strftime("%d-%m-%Y") %></td>
+			  		</tr>
+			  		<% if @provision_detail.is_cost? && @provision_detail.contract.present? %>
+			  		<tr>
+			  			<td><b>Vendor</b></td>
+			  			<td><%= @provision_detail.contract.try(:vendor_name) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Facility</b></td>
+			  			<td><%= @provision_detail.contract.try(:invoice_from).try(:full_name_with_gst_and_code) %></td>
+			  		</tr> 
+			  		<% elsif @provision_detail.is_revenue? && @provision_detail.contract.present? %>
+			  		<tr>
+			  			<td><b>Customer</b></td>
+			  			<td><%= @provision_detail.contract.try(:customer_name) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Facility</b></td>
+			  			<td><%= @provision_detail.contract.try(:invoice_to).try(:full_name_with_gst_and_code)%></td>
+			  		</tr>  
+			  		<% end %>
+			  	</tbody></table>
+			  </div>
+			</div>
+		</div>
+	</div>
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Charge Details</b>
+        		<a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-charge" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-charge"><i class="fa fa-chevron-down"></i></a>
+      		</div>
+	        <div id="collapse-charge" class="collapse show" aria-labelledby="heading-charge">
+				<div class="card-body">
+				  	<table class="invisible_table" style="width: 100%"><tbody>
+				  			<tr>
+		  						<th>Charge Type</th>
+		  						<th>Total ( <%= currency_code %> )</th>
+							</tr>
+							<% @charges.each do |k,v| %>
+								<tr>
+			  						<td><%= display_charge_description(k) %></td>
+			  						<td><%= currency_code %> <span id="total_charge"><%= v.to_f%></span></td>
+								</tr>
+							<% end %>
+							<tr>
+								<td><b>Total Charge</b></td>
+								<td><b><span class="WebRupee"><%= currency_code %></span><%= two_digit_precision(@charges.sum{|k,v| v != 0 ? v : 0 }) %></b></td>
+							</tr>
+				  	</tbody></table>
+			  	</div>
+			</div>
+		</div>
+	</div>
+</div>
+</br></br>
+<div class="card">
+  <div class="card-header">Events :
+   <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse show" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = @provision_detail.events.order('created_at DESC') %>
+      <%= render 'common_partials/provision_detail_events', {:events =>events.first(10), :show_more => events.count > 10} %>
+    </div>
+  </div>
+</div>

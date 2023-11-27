@@ -1,0 +1,60 @@
+<tr>
+  <td><%= f.label :contract_id, "Contract" %></td>
+  <td>&nbsp;</td>
+  <td><strong><%= @contract.name %> : <%= @contract.provided_service_option&.name %></strong></td>
+</tr>
+<% if @rating_rule.is_for_additional_charge? -%>
+  <tr>
+    <td><%= f.label :charge_type, "Charge Type" %></td>
+    <td>&nbsp;</td>
+    <td><strong><%= display_charge_description(@rating_rule.charge_type) %></strong></td>
+  </tr>
+<% end %>
+<% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service?%>
+  <tr>
+    <td><%= f.label :lane_service_id, 'Lane' %></td>
+    <td>&nbsp;</td>
+    <td><%= link_to @rating_rule.try(:lane).try(:name), service_provider_lanes2_path(@current_company, @rating_rule.lane, lane_type: Lane::CONTRACT) %></td>
+  </tr>
+<% end %>
+<% unless @contract.defined_by_attached_vehicle? %>
+  <tr>
+    <td><%= f.label :facility_category_id, 'Facility Category' %></td>
+    <td>&nbsp;</td>
+    <td><%= f.select :facility_category_id , CategoryCode.list_for(FACILITY, true, @current_company.id) %></td>
+  </tr>
+<% end -%>
+<% if  @contract.defined_by_supplementary_service? %>
+  <tr>
+    <td><%= f.label :facility_id, "Facility" %></td>
+    <td>&nbsp;</td>
+    <td>
+      <%= autocomplete_field_tag :facility_name, @rating_rule&.facility&.name,
+        "/auto_completes/facility_name?vendor_id=#{@contract.vendor_id}&customer_id=#{@contract.customer_id}",
+        {fields: { service_provider_id: "#company_id", type: "#facility_type" },
+        update_elements: { id: '#rating_rule_facility_id', name: '#facility_name' } } %>
+      <%= hidden_field_tag :company_id, current_company.id %>
+      <%= hidden_field_tag :facility_type, "lane_stops" %>
+      <%= f.hidden_field :facility_id %>
+    </td>
+  </tr>
+<% end %>
+
+<% partial = @rating_rule.is_for_additional_charge? ? 'additional' : 'base' -%>
+<%= render partial, :f => f, :defined_by => @rating_rule.contract.defined_by %>
+    <td><%= f.label :review_required %></td><td><%= f.check_box :is_review_required,:value=> 0 %></td></tr>
+    <tr><td><%= f.label :lane_matching_extended? %></td><td><%= f.check_box :is_lane_match_external, value: 0 %></td></tr>
+    <tr><td><%= f.label :rateable_units_extended? %></td><td><%= f.check_box :is_rateable_units_external, value: 0 %></td></tr>
+<tr>
+  <td>&nbsp;</td>
+  <td>&nbsp;</td>
+  <td>&nbsp;</td>
+  <td><span class="button"><button type="submit">Submit</button></span></td>
+</tr>
+<script type="text/javascript">
+  $('#facility_name').change(function(){
+    if (this.value.length == 0){
+      $('#rating_rule_facility_id').val('');
+    }
+  });
+</script>

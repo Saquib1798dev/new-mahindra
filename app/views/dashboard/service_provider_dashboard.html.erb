@@ -1,0 +1,38 @@
+<div class="secondary float_right">
+  <span style="float:right;">
+  <%= link_to image_tag('email_and_print.jpg', :alt => 'Email LRs', :title => 'Email Multiple LRs', :class => 'tipsy_tag'), email_multiple_lrs_form_path if current_user.has_privilege?(:can_email_and_print_multiple_lrs_by_numbers)%>
+
+<!-- physical_pod -->
+  <%= link_to image_tag('inquiry.png', :alt => 'Rate Inquiry', :title => 'Rate Inquiry', :class => 'tipsy_tag', size: '22x22'), rate_inquiry_form_consignments_path if current_user.has_privilege?(:can_inquire_rate) || current_user.has_privilege?(:can_inquire_buy_side_rate)%>
+  <%= link_to image_tag('calendar.png', :alt => 'Inquire transit days', :title => 'Inquire transit days', :class => 'tipsy_tag', size: '22x22'), fetch_transit_time_of_service_form_consignments_path %>
+  <% if has_privilege?(:can_scan_physical_pod) %>
+    <%= link_to image_tag('barcode_scan.png', :alt => 'Physical POD Scan', :title => 'Physical POD Scan', :class => 'tipsy_tag'), record_physical_pod_by_scanning_pods_path %>
+  <% end%>
+    <%= link_to image_tag('record_pickup.png', :alt => 'POD Copy Scan', :title => 'POD Copy Scan', :class => 'tipsy_tag'), record_pod_event_by_scanning_consignments_path %>
+
+  <% if has_privilege?(:can_bulk_recompute_charges) %>
+    <%= link_to image_tag('record_receipt.png', :alt => 'Recompute', :title => 'Bulk Recompute Charges', :class => 'tipsy_tag'), bulk_recompute_form_path %>
+  <% end %>
+  <% if permitted_to?(:record_delivery, :consignments) %>
+	  	<%= link_to image_tag('record_delivery.png', :alt => 'Record Delivery', :title => 'Record Delivery', :class => 'tipsy_tag', :id => 'sp_dashboard_record_delivery'), bulk_record_delivery_criteria_consignments_path %>
+  	<% end %>
+	  <%= link_to image_tag('prepare.png', :alt => 'Add Invoices', :title => 'Add Invoices', :class => 'tipsy_tag'), bulk_add_invoice_criteria_consignments_path %>
+    <%= link_to image_tag('write.png', :alt => 'Record In Transit Update', :title => 'Record In Transit Update', :class => 'tipsy_tag'), bulk_record_transit_update_criteria_consignments_path %>
+    <%= facebox_link_to image_tag('message.png', :alt => 'Send Message', :title => 'Send Message', :class => 'tipsy_tag'), {:url => new_message_path(:messageable_type => 'user', :messageable_id => current_user.id), :method => :get}, {}%>
+    <% if permitted_to?(:create_task, :tasks) %>
+    <%= facebox_link_to image_tag('task-blue.png', :alt => 'Create Task', :title => 'Create Task', :class => 'tipsy_tag'), :url => create_execute_task_path(:trackable_type => 'user', :trackable_id => current_user.id), :method => :get %>
+    <% end -%>
+    <%= link_to image_tag('weighing_scale.png', :alt => 'Record Weight', :title => 'Record Weight', :class => 'tipsy_tag', :id => 'sp_dashboard_record_weight'), new_weight_path %>
+    <%= generate_package_labels_icon %>
+    <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Upload File', :class => 'tipsy_tag'), new_file_upload_path %>
+    <% if has_privilege?(:can_capture_fuel_rates) %>
+      <%= link_to image_tag('fuel-pump.jpg', :alt => 'Fuel Charge', :title => 'Fuel Charge', :class => 'tipsy_tag'), fuel_charges_path %>
+    <% end %>
+    <%#= link_to image_tag('record_pickup.png', :alt => 'Add Consignment', :title => 'Add Consignment', :class => 'tipsy_tag'), bulk_add_consignment_criteria_consignments_path %>
+    <% if has_privilege?(:can_access_support_utility) %>
+      <%= link_to image_tag('support_upload_icon.png', :alt => 'Support Utility', :title => 'Support Utility', :class => 'tipsy_tag'), new_support_util_path %>
+    <% end %>
+  </span>
+</div>
+<div class="clear"></div>
+<%= render 'dashboard' %>

@@ -1,0 +1,23 @@
+<h1> Subscribed Service Categories: <%= @company.name %></h1>
+
+
+<%= form_for @company, :url => update_subscribed_service_categories_admin_company_path(@company), :method => :put, :html => {:class => 'threeCol'} do |f| -%>
+  <% f.error_messages %>
+  <table class="data"> 
+    <tr><th>&nbsp;</th><th>Category</th></tr>
+
+    <%= f.fields_for :subscribed_service_categories do |s| -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= s.check_box :is_subscribed, {},"true","false" %></td>
+        <td>
+          <%= s.object.name %>
+          <%= s.hidden_field :service_category_id %>
+          <%= s.hidden_field :is_new_record %>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+
+<% end -%>

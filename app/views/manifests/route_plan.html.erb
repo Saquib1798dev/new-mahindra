@@ -1,0 +1,175 @@
+<div class="notice" id="notice" style="display:none;">Route plan was updated successfully.</div>
+<div class="primary">
+  <h3>Trip <%= @manifest.number %> <span class="noprint"><%= customer_delivery_icon %></span> </h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% unless @manifest.closed? %>
+      <%= facebox_link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag') , :url => new_event_path(:eventable_type => 'manifest', :eventable_id => @manifest.id), :method => :get %>
+    <% end %>
+    <%#= link_to image_tag('globe.png', :alt => 'Show in Map', :title => 'Show consignments in map', :class => 'tipsy_tag'), map_manifest_path(@manifest), :method => :get %>
+    <% if has_privilege?(:show_route_map) && @manifest.ftl? && @manifest.dispatched?-%>
+      <a href="<%= route_map_manifest_path(:manifest_id => @manifest.id) %>"><i class='fa fa-map-marker-alt fa-2x' style = "position:relative; top:6px;""></i></a>
+    <% end %>
+    <%= link_to image_tag('printer.png', :alt => 'Print Trip', :title => 'Print Trip', :class => 'tipsy_tag') , route_plan_manifest_path(@manifest,:print => true), 'data-popup' => true%>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'),manifest_path(@manifest) %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+<br />
+
+<%= form_tag skip_stops_manifest_path, :id => 'bulk_record_delivery', :class => 'no_border_form full_width' do %>
+<table class="invisible_table zebra sort_table data" id="manifest_stops_table">
+  <thead><tr>
+    <%if @manifest.line_haul_or_feeder? %>
+    <th><input type="checkbox" id="all_stop"/>&nbsp; <br />All</th>
+    <% end %>
+    <% if !@manifest.line_haul_or_feeder? %>
+    <th>Consignment#</th>
+    <% end %>
+    <th>Type</th>
+    <% if !@manifest.line_haul_or_feeder? %>
+    <th>City</th>
+    <% else %>
+    <th>Facility/Code</th>
+    <% end %>
+    <th>Company</th>
+    <th>Number of Consignments</th>
+    <th>Distance</th>
+    <th>Expect Date/Time</th>
+    <% if @manifest.lane.vehicle_request_only? %>
+      <th></th>
+    <% end %>
+  </tr></thead>
+  <tbody>
+    <% @manifest_stops.each do |manifest_stop| -%>
+      <% _is_predefined = manifest_stop.is_predefined_stop? &&
+                            (manifest_stop.stop_type == ManifestStop::PICKUP || manifest_stop.stop_type == ManifestStop::DROP) %>
+      <tr class="<%= cycle 'odd', '' %> <%= _is_predefined ? 'nodrag nodrop' : '' %>", id="manifest_stop-<%=manifest_stop.id %>">
+        <%if @manifest.line_haul_or_feeder? %>
+        <% if manifest_stop.is_skipped %>
+        <td> <%= image_tag('exclamation.png', alt: 'This stop has been skipped.', title: 'This stop has been skipped.', class: "tipsy_tag", size: '17x17') if manifest_stop.is_skipped %></td>
+        <% else %>
+        <td><%= check_box_tag "to_be_skipped_stops[]", manifest_stop.id, false, :id => "manifest_stop_#{manifest_stop.id}", :class=> "manifest_stop" if @manifest.can_show_skip_stop_check_box?(manifest_stop)  %></td>
+        <% end -%>
+        <% end -%>
+        <% if !@manifest.line_haul_or_feeder? %>
+        <td>
+          <%= manifest_stop.transport_order.try(:number) if manifest_stop.transport_order.present? %>
+        </td>
+        <% end -%>
+        <td>
+          <% if manifest_stop.stop_type == ManifestStop::PICKUP -%>
+            <%= image_tag("pickup.png", :alt => 'P ', :title => 'Pickup Stop', :class => 'tipsy_tag') %>
+          <% else -%>
+            <%= image_tag("drop.png", :alt => 'D ', :title => 'Delivery Stop', :class => 'tipsy_tag') %>
+          <% end -%>
+        </td>
+        <% if !@manifest.line_haul_or_feeder? %>
+        <td><%= manifest_stop.stop_area %> </td>
+        <% else %>
+        <td><%= "#{manifest_stop.facility&.name} (#{manifest_stop.facility&.code})" %> </td>
+        <% end %>
+        <td><%= manifest_stop.stop_company %></td>
+        <td><%= manifest_stop.number_of_consignments %></td>
+        <% if manifest_stop.is_skipped %>
+        <td>-</td>
+        <% else %>
+        <td><%= manifest_stop.distance_in_kms %></td>
+        <% end %>
+        <td><%= formatted_date(manifest_stop.expected_to_reach_at, true) %></td>
+        <% if @manifest.lane.vehicle_request_only? %>
+          <% if (@manifest.lane.single_pick? && (manifest_stop.facility == @manifest.lane.origin_facility)) ||
+                  (@manifest.lane.single_drop? && (manifest_stop.facility == @manifest.lane.destination_facility))%>
+            <td></td>
+          <% else %>
+            <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), delete_manifest_stop_manifest_path(stop_id: manifest_stop.id), :confirm => 'Are you sure?', :method => :delete %></td>
+          <% end %>
+        <% end %>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<%= # link_to_with_remote_and_spinner content_tag(:span, 'Save Sequence'),   :url  => sort_manifest_path(@manifest),
+  # :html => {:id => "save_manifest_stops", :title => "Click here to save stop sequence for manifest", :class => 'button'} 
+  # <p class="mimic_link" id="save_manifest_stops"> <%=  content_tag(:span, 'Save Sequence') % ></p>
+%>
+<% unless @manifest.lane.compute_trip_distance? %>
+  <% if !@manifest.lane.vehicle_request_only? %>
+    <% if @manifest.manifest_stops.present? && !@manifest.line_haul_or_feeder? %>
+      <%= link_to content_tag(:span, 'Re-Generate Stops'), route_plan_manifest_path(@manifest, regenerate_stops: true), :class => 'button', :style=>"float:left;"%>
+    <% else %>
+      <%= link_to content_tag(:span, 'Generate Stops'), route_plan_manifest_path(@manifest, regenerate_stops: false), :class => 'button', :style=>"float:left;" if !@manifest.line_haul_or_feeder?%>
+    <% end %>
+  <% end %>
+
+  <% if @manifest.can_create_trip_stop? %>
+    <%= facebox_link_to content_tag(:span, "Add Stops"), url: new_manifest_stop_manifest_path(@manifest.try(:id)),
+                                                                html: {:class => 'button', :style=>"float:left;"}, :method => :get %>
+  <% end %>
+<% end %>
+
+<% if @manifest.manifest_stops.count > 1 && !@manifest.lane.compute_trip_distance? && !@manifest.line_haul_or_feeder? %>
+  <%= link_to_with_remote_and_spinner content_tag(:span, 'Save Sequence'),   :url  => route_plan_manifest_path(@manifest),:style=>"float:left;", :html => {:id => "save_manifest_stops", :title => "Click here to save stop sequence for manifest", :class => 'button'}%>
+<% end %>
+<% if @manifest.line_haul_or_feeder? %>
+  <span class="button" style="float:left"><button type="submit" >Skip Stop</button></span>
+<% end %>
+<% end %>
+<% content_for(:jq) do -%>
+  <% if @print == true -%>
+    print();
+  <% else -%>
+    //$('#manifest_stops').tableDnD();
+    <% if !@manifest.lane.compute_trip_distance? && !@manifest.line_haul_or_feeder? %>
+      $('#manifest_stops_table').tableDnD({
+         onDrop: function(table, row) {
+           $.ajax({
+            type: "POST",
+            url: "<%= sort_manifest_path(@manifest) %>",
+            processData: false,
+            data: $.tableDnD.serialize() + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+            success: function(msg) {
+             //alert("The stop sequences have been updated")
+            }
+          });
+        }
+      });
+    <% end %>
+    $('#save_manifest_stops').click(function() {
+         $.ajax({
+          type: "POST",
+          url: "<%= route_plan_manifest_path(@manifest, type: "sequencing") %>",
+          processData: false,
+          data: $.tableDnD.serialize() + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+          success: function(msg) {
+           //alert("The stop sequences have been updated")
+          }
+        });
+    });
+
+    $('#create_trip_stop').click(function(){
+      $.ajax({
+        type: "POST",
+        url: "<%= route_plan_manifest_path(@manifest) %>",
+        processData: false,
+        data: $.tableDnD.serialize() + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+        success: function(msg) {
+        }
+      });
+    });
+  <% end -%>
+  $("#all_stop").click(function() {
+    if ($(this).prop('checked')) {
+      $(".manifest_stop").prop("checked", true);
+      }
+    else
+       $(".manifest_stop").prop("checked",false);
+  });
+<% end %>

@@ -1,0 +1,79 @@
+<h1>Register Now</h1>
+<p> <em> If you are already registered, please click <%= link_to content_tag(:b, 'here', :style=> "text-decoration: underline;"), '/login' %>  to login</em></p>
+
+<%= form_for setup_user_for_registration(@user), :url => register_users_path, :html => {:class => 'twoCol sp_form primary', :style => 'margin-right: 20px'} do |user_form| -%>
+  <%= user_form.fields_for :facility do |facility_form| -%>
+    <%= facility_form.fields_for :company do |company_form| -%>
+      <%= user_form.error_messages :header_message => "Please correct following errors before we can proceed :" %>
+  <p style="color: red">(all fields are required to be filled in)</p>
+  <fieldset>
+    <ol>
+      <li>
+        <%= company_form.label :name, "Company Name" %>
+         <%= company_form.text_field :name, :class => "w250" %>
+      </li>
+	    <li>
+        <%= facility_form.label :city %>
+        <%= facility_form.autocomplete_field :city,  
+                                       '/auto_completes/city',
+                                       update_elements: { state: '#user_facility_attributes_state' },
+                                       class: 'w250' %>
+                                       
+      </li>
+      <li>
+        <%= facility_form.label  :state %>
+        <%= facility_form.select :state, State.selection_list, :class => 'text w250', :id => 'user_facility_attributes_state' %>
+        <%= facility_form.hidden_field :is_created_by_registration_page, :value => true %>
+      </li>
+      <li>
+        <%= facility_form.label :phone_number, "Land-line Number" %>
+        <%= facility_form.text_field :phone_number, :class => "w250" %>
+      </li>
+      <li>
+        <strong>How frequently do you ship freight?</strong> <br />
+        <% Shipper::FREQUENCY_OF_SHIPPING.each do |freq_choice| -%>
+          <% if freq_choice == "Occasionally" -%>
+            <%= company_form.radio_button :frequency_of_shipping, freq_choice, :checked => true %> <%= freq_choice %><br />
+          <% else -%>
+            <%= company_form.radio_button :frequency_of_shipping, freq_choice %> <%= freq_choice %><br />
+          <% end -%>
+        <% end -%>
+      </li>
+    </ol>
+  </fieldset>
+  <fieldset class="Right">
+    <ol >
+      <li>
+        <%= user_form.label :name, "Your Name" %>
+        <%= user_form.text_field :name, :class => "w250" %>
+      </li>
+      <li>
+        <%= user_form.label :email %>
+        <%= user_form.text_field :email, :class => "w250" %>
+      </li>
+      <li>
+        <%= user_form.label :mobile_number, "Mobile Number" %>
+        <%= user_form.text_field :mobile_number, :class => "w250" %>
+      </li>
+      <li>
+        <strong>How did you hear about us?</strong> <br />
+        <% Shipper::MARKETING_CHANNELS.each do |channel_choice| -%>
+            <%= company_form.radio_button :tt_marketing_channel, channel_choice %> <%= channel_choice.humanize%><br />
+        <% end -%>
+      </li>
+    </ol>
+  </fieldset>
+	<%= show_simple_captcha(:object=>"user") %>
+  <fieldset>
+    <ol>
+      <li>
+        <%= company_form.check_box :terms_and_conditions %>
+        I agree to shipX <%= link_to "terms of service", '/about/tos', 'data-popup' => true %>
+      </li>
+  </fieldset>
+  
+  <span class="button"><button type="submit">Register</button></span>
+
+    <% end %>
+  <% end %>
+<% end %>

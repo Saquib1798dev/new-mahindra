@@ -1,0 +1,30 @@
+<%= hidden_field_tag "shift_id", @shift.id %>
+<%= hidden_field_tag "group_id", @group.id %>
+
+<table class="data zebra">
+  <tr>
+    <th class="grey1">&nbsp;</th>
+    <th class="grey1">Customer</th>
+    <th class="grey1">Transporter</th>
+    <th class="grey1">Task type</th>
+    <th class="grey1">Priority</th>
+    <th class="grey1"># Tasks</th>
+    <th class="grey1">Hours</th>
+  </tr>
+  <% if data_list.blank? %>
+    <tr><td colspan="7" style="text-align: center;">No tasks</td></tr>
+  <% end %>
+  <% data_list.each do |data| %>
+    <tr>
+      <td><input type="checkbox" name="tasks[]" value="<%= data[:tasks_selector] %>" /></td>
+      <td><%= data[:customer] %></td>
+      <td><%= data[:transporter] %></td>
+      <td><%= data[:task_type] %></td>
+      <td><%= data[:priority].humanize %></td>
+      <td>
+        <%= link_to data[:tasks_total], ct_tasks_path(group_id: @group.id, shift_id: @shift.id, customer_id: data[:customer_id], transporter_id: data[:transporter_id], task_type_id: data[:task_type_id], priority: data[:priority], status: Ct::Task::OPEN, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_assignment_dashboard_path(shift_group: params[:shift_group])) %>
+      </td>
+      <td><%= hours_and_mins(data[:tasks_hours]) %></td>
+    </tr>
+  <% end %>
+</table>

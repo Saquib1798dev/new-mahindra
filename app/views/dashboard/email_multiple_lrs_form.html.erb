@@ -1,0 +1,20 @@
+<h2> Email LR's   <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %> </h2>
+<%= form_tag email_multiple_lrs_path, :method => :get, html: {:class => 'small_border_form'} do-%>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS %></li>
+    <li><strong>File Type :</strong> <%= select_tag :file_type, options_for_select(["ZIP", "Consolidated ZIP"], "ZIP") %> </li>
+    <li><strong>Attachment As Link </strong><input type="checkbox", name="attachment_as_link", id="attachment_as_link", value='true'/></li>
+  </ol>
+  <p class="bigger_font">
+<b>Enter LR No's</b>  </p>
+<%= text_area_tag "[lrs_numbers]", "",  :rows => 7, :cols => 50 , required: true%>    
+<br/>
+<em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
+
+<div class="clearfix" align="center">
+   <span class="button">
+      <button type="submit" onclick="">Email LR's</button>
+   </span>
+</div>
+<% end %>

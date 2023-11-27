@@ -1,0 +1,8 @@
+$('#lr_truck_category_id').html('<%= escape_javascript(options_for_select(@truck_list.sort_by(&:max_weight).map { |s| [s.name, s.truck_category_id] }.unshift(["Select", nil]))) %>').attr("data-placeholder", "Select vehicle category").trigger("chosen:updated");
+$('#lr_truck_category_id').val('<%= params[:truck_category_id] %>').trigger("chosen:updated");
+<% if @shipper_facility.present? %>
+  $("#lr_invoice_number").data("is_required1", <%= @shipper_facility.is_product_invoice_required_for_consignments %>);
+  $("#lr_consignment_value").data("is_required1", <%= @shipper_facility.is_consignment_value_required_for_consignments %>);
+  $("#lr_ref1").data("is_required", <%= @shipper_facility.is_ref1_required_for_consignments %>);
+  $("#lr_ref2").data("is_required", <%= @shipper_facility.is_ref2_required_for_consignments %>);
+<% end %>

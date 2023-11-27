@@ -1,0 +1,21 @@
+<h3>State - <%=  @serviced_state.name %> </h3>
+<%= form_for(@serviced_state, url: update_calendar_service_provider_serviced_state_path(@service_provider.try(:id), @serviced_state.try(:id)),  html: {method: :put, class: "primary box" ,style: "width: 100%;"}) do |f| -%>
+  <table class="data invisible_table" id="form_table">
+      <thead>
+        <th>Option</th>
+        <th>Pickup Calendar</th>
+        <th>Delivery Calendar</th>       
+      </thead>
+      <%= f.fields_for :serviced_state_calendars do |calendar_form| -%>
+        <tr>
+          <td><%= calendar_form.object.try(:provided_service_option).try(:name) %>
+              <%= calendar_form.hidden_field :provided_service_option_id %></td>
+          <td><%= calendar_form.select :pickup_calendar_id, current_company.calendars.map { |c| [c.name, c.id] }, {prompt: '---'} %></td>
+          <td><%= calendar_form.select :delivery_calendar_id, current_company.calendars.map { |c| [c.name, c.id] }, {prompt: '---'} %></td>
+        </tr>
+      <% end %>
+    </table>
+    <div class="clear">
+      <span class="button"><button type="submit">Update</button></span>
+    </div>
+<% end %>

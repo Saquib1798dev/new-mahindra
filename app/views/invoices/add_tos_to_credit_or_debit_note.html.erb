@@ -1,0 +1,448 @@
+<% if current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div class="primary">
+  <% if !@invoice.is_credit_or_debit_note_against_invoice? %>
+      <% if @invoice_type == "customer" %>
+      <% if @invoice.is_transport_order_required_for_credit_or_debit_note?%>
+      <h3>Add Lrs/Trip To Customer Credit Note</h3><br>
+      <% else %>
+      <h3>Customer Credit Note</h3>
+      <% end %>
+      <% else%>
+        <% if @invoice.is_transport_order_required_for_credit_or_debit_note?%>
+        <h3>Add Lrs/Challans To Vendor Debit Note</h3><br>
+        <% else %>
+        <h3>Vendor Debit Note</h3>
+        <% end %>
+      <% end %>
+  <% else %>
+      <% if @invoice_type == "customer" %>
+      <h3>Add Charges to Customer Credit Note</h3><br>
+      <% else %>
+      <h3>Add Charges to Vendor Debit Note</h3><br>    
+      <% end %>
+  <% end %>
+</div>
+
+<div class="secondary w410">
+  <div style="float:right;">
+    <%  if has_privilege?(:view_customer_invoices) || has_privilege?(:view_vendor_invoices) || has_privilege?(:view_mediated_invoices) || has_privilege?(:can_edit_customer_invoice) || has_privilege?(:can_edit_vendor_invoice)%>
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to credit/debit note', :class => 'tipsy_tag'), invoice_path(@invoice, type: @invoice_type, invoice_type: @invoice.invoice_type)%>
+    <% end %>
+  </div>
+</div>
+
+<div class="clear"></div>
+
+<table class="invisible_table data" style="background: #F5F5F5;" >
+  <tr><td><strong>Shipx Ref: </strong><%= @invoice.shipx_reference%></td></tr>
+  <tr>
+  <td><strong>Customer:</strong> <%= "#{@invoice.customer_name}" %></td>
+  <td><strong>Service Provider:</strong> <%= "#{@invoice.vendor_name}: #{@invoice.vendor_facility_name}" %></td>    
+  <td><strong>Shipper:</strong> <%= "#{@invoice.shipper_name}: #{@invoice.customer_facility_name}" %></td>
+  </tr>
+  <tr>
+  <td><strong>Service:</strong> <%= "#{@invoice.provided_service_option&.service&.name}" %></td>
+  <td><strong>Reason:</strong> <%= "#{@invoice.reason_for_credit_debit_notes}" %></td>
+  <td><strong>Invoice Group:</strong> <%= invoice_group_or_facility_name(@invoice, @invoice_type) %></td>
+  </tr>
+  <tr>
+  <td><strong>Bill From Facility:</strong> <%= @invoice.bill_from_facility_name %></td>
+  <td><strong>Bill To Facility:</strong> <%= @invoice.bill_to_facility_name %></td>
+  <td><strong>Additional Notes:</strong> <%= @invoice.additional_notes_1 %></td>
+  </tr>
+  <tr>
+  <td><strong>Invoice Date:</strong> <%= formatted_date2(@invoice.invoice_date) %></td>
+  </tr>
+</table>
+
+<br>
+<hr />
+<br>
+
+<% if @invoice.is_transport_order_required_for_credit_or_debit_note?%>
+  <% if @invoice_type == "customer" %>
+    <h5>Add LR/Trip  </h5>
+  <% else%>
+  <h5>Add LR/Challan  </h5>
+  <% end %>
+<% else %> 
+  <h5>Create Bill  </h5>
+<% end %>
+<br/>
+
+<% if !@invoice.is_credit_or_debit_note_against_invoice? %>
+<%= form_tag inspect_to_add_tos_credit_or_debit_note_invoice_path(@invoice, type: @invoice_type, invoice_type: @invoice.invoice_type), :method => 'get',:class=>'primary' ,:id => 'search_lr_for_invoice' do %>
+  <% if @invoice_type == "customer" %>
+    LR/Trip # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+    <%= hidden_field_tag :type, @invoice_type %>
+    <%= hidden_field_tag :invoice_type, @invoice.invoice_type%>
+  <% else %>
+    LR/Challan # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+    <%= hidden_field_tag :type, @invoice_type %>
+    <%= hidden_field_tag :invoice_type, @invoice.invoice_type%>
+  <% end %>
+<%= submit_tag "Go", :id => "search_submit" %>
+<% end %>
+<div id= "create_bill">
+<%= form_tag create_bill_credit_or_debit_note_invoice_path(@invoice, type: @invoice_type, invoice_type: @invoice.invoice_type), :method => 'get',:html => {:class=>'small_border_form twoCol' } do %>
+    <%= hidden_field_tag :type, @invoice_type %>
+    <%= hidden_field_tag :invoice_type, @invoice.invoice_type%>
+        <p class="bigger_font">
+        <table class="invisible_table">
+        <tr><td><strong>Service:</strong></td>
+          <td><%= "#{@invoice.provided_service_option&.service&.name}" %></td>
+          <td><strong>Customer:</strong></td>
+          <td><%= @invoice.customer.name%></td>
+        </tr>
+        <tr><strong><td><strong>Vendor:</strong></td></strong>
+        <td><%= @invoice.vendor.name%></td>
+        <td><strong>Bill From:</strong></td>
+        <td> <%= @invoice.bill_from_facility_name %></td>
+        </tr>
+        <tr><strong><td><strong>Bill To:</strong></td></strong>
+        <td> <%= @invoice.bill_to_facility_name %></td>
+            <% charges = @invoice.provided_service&.subscribed_charge_types%>
+        <td><strong>Charge Types:</strong></td>
+        <td>
+          <% currency_code = currency_code(current_user) %>
+          <table class="">
+            <tr>
+              <th>Charge Type</th>
+              <th>Amount ( <span class="WebRupee"> <%= currency_code %> </span>)</th>
+            </tr>
+            <% if charges.present? %>
+            <% charges.each do |charge| -%>
+              <tr class="<%=cycle('odd', 'even')%>">
+                <td><%= display_charge_description(charge) %></td>
+                <td><%= text_field_tag "#{charge}"+"_unit_charge", "",size: 20%></td>
+              </tr>
+            <% end -%>
+            <% end %>
+          </table>
+        </td>
+
+        </tr>
+        <tr>
+        <td colspan="4" style="text-align:left;" ><span class="button"><%= submit_tag "Add", :id => "" %></span></td>
+        </tr>
+      </table>
+    </p>
+<% end %>
+</div>
+<br>
+<br>
+<br>
+<div class="clear"></div>
+
+<% if @transport_order.present?%>
+<%= form_tag add_tos_credit_or_debit_note_invoice_path(@invoice, type: @invoice_type, invoice_type: @invoice.invoice_type), :method => 'get',:class=>'small_border_form twoCol' ,:id => 'force_lr_form' do %>
+    <%= hidden_field_tag :type, @invoice_type %>
+    <%= hidden_field_tag :invoice_type, @invoice.invoice_type%>
+        <p class="bigger_font">
+        <table class="invisible_table">
+        <tr>
+        <% if @transport_order.respond_to?(:response) && @transport_order.response.present? %>
+        <td> <strong>
+          <% if @invoice_type == "customer"%>
+            Consignment #: 
+          <% else %>
+            LR/Challan #:
+          <% end %> </strong>
+        </td>
+         <td><b><%= link_to @transport_order.number, procurement_challan_path(@transport_order.response, @transport_order) , 'data-popup' => true, :target => "_blank" %></b></td>
+        <% elsif @transport_order.is_a?(Lr) %>
+        <td><strong>Consignment #: </strong></td>
+        <td><b><%= link_to my_h(@transport_order.try(:number)), consignment_path(@transport_order), 'data-popup' => true, :target => "_blank" %><%= hold_status_icon(@transport_order) %></b></td>
+        <% elsif @transport_order.is_a?(Challan) %>
+        <td><strong>Challan #: </strong></td>
+          <% if @transport_order.response.present? %>
+            <td><%= link_to @transport_order.number, procurement_challan_path(@transport_order.response, @transport_order), 'data-popup' => true, :target => "_blank" %></td>
+          <% else %>
+            <td><%= link_to @transport_order, consignment_path(@transport_order, :tab => 'challans'), 'data-popup' => true, :target => "_blank" %></td>
+          <% end %>
+        <td></td>
+        <%else%>
+        <td><strong>Manifest #: </strong></td>
+        <td><b><%= @transport_order.try(:manifest).try(:number)%></b></td>
+        <% end %>
+        <td><strong>Original Invoice #:</strong></td>
+        <td><b><% if @transport_order&.invoice_id.present? %>&nbsp;
+            <%= @transport_order&.invoice_id%> (<%= @transport_order&.invoice&.number%>)
+            <% end %></b>
+        </td>
+        </tr>
+
+        <tr>
+        <td><strong>Summary: </strong></td>        
+        <td><%= @transport_order.summary_with_delivery %></td>
+
+        <td><strong>Original Invoice Amount: </strong></td>
+        <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong><%= @transport_order&.invoice&.total_charge %></td>
+        </tr>
+        <% if @transport_order.is_a? (Lr)  || @transport_order.is_a?(TripOrder)%>
+        <tr>
+        <td><strong>DEPS Incidents: </strong></td>        
+        <td><% if @transport_order.deps_incidents.count > 0%>
+          <%=link_to @transport_order.deps_incidents.count, get_deps_incidents_consignment_path(@transport_order), 'data-popup' => true, :target => "_blank"%>
+          <% else%>
+          <%= @transport_order.deps_incidents.count%>
+          <% end %>    
+        </td>
+        <% end %>
+        <td><strong>
+        <% if @invoice_type == "customer"%>
+        LR/Trip Charges: 
+        <% else %>
+        LR/Challan Charges:
+        <% end %>
+        </strong></td>
+        <td><strong> <span class="WebRupee"> <%= currency_code(current_user) %> </span></strong><%= @transport_order&.total_invoice_amount %></td>
+        </tr>
+        <tr>
+         <td><strong>Original Invoice Bill from Facility:</strong></td>
+         <td><%=@transport_order&.invoice.vendor_facility_name%></td>
+         <td><strong>Original Invoice To from Facility:</strong></td>
+         <td><%=@transport_order&.invoice.customer_facility_name%></td>
+       </tr>
+       
+        <tr>
+         <td><strong>Contract Name:</strong></td>
+         <td><%=@transport_order.try(:contract_name)%></td>
+                  <td><strong>Charge Types:</strong></td>
+         <% charges = @invoice.provided_service&.subscribed_charge_types%>
+        <td>
+          <% currency_code = currency_code(current_user) %>
+          <table class="">
+            <tr>
+              <th>Charge Type</th>
+              <th>Amount ( <strong><span class="WebRupee"> <%= currency_code %> </span></strong>)</th>
+            </tr>
+            <% if charges.present? %>
+            <% charges.each do |charge| -%>
+              <tr class="<%=cycle('odd', 'even')%>">
+                <td><%= display_charge_description(charge) %></td>
+                <td><%= text_field_tag "#{charge}"+"_unit_charge", "",size: 20%></td>
+              </tr>
+            <% end -%>
+            <% end %>
+          </table>
+        </td>
+       </tr>
+        <tr>
+        <td colspan="5" style="text-align:left;" ><span class="button"><%= submit_tag "Add", :id => "search_submit" %></span></td>
+        </tr>
+        </table>
+        </p>
+        <%= hidden_field_tag :to_id, @transport_order.id  %>
+    <% end %>
+<% elsif @transport_order_list.present? %>
+  <%= form_for @invoice, :url => add_service_orders_invoice_path(@invoice,type: @invoice_type), :method => 'get', :html => {:id => 'force_so_form', :class => 'no_border_form'} do |f|%>
+  <%= render 'form_add_so_to_invoice', :f => f, :to_list =>@transport_order_list %>
+  <%= hidden_field_tag :type, @invoice_type %>
+  <% end %>
+<% end %>
+<% else %>
+
+<%= form_tag create_bill_against_invoice_invoice_path(@invoice, type: @invoice_type, invoice_type: @invoice.invoice_type), :method => 'get',:html => {:class=>'small_border_form twoCol' } do %>
+    <%= hidden_field_tag :type, @invoice_type %>
+    <%= hidden_field_tag :invoice_type, @invoice.invoice_type%>
+    <% if @org_inv.present? %>
+
+    <p class="bigger_font">
+        <table class="invisible_table">
+        <tr>
+        <td> <strong>Original Invoice#:</strong>
+        </td>
+         <td><b><%= @org_inv.number.present? ? @org_inv.number : @org_inv.id%></b></td>
+        <td></td>
+        </tr>
+        <tr>
+        <td><strong>Original Invoice Amount: </strong></td>
+        <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong><%= @org_inv&.total_charge %></td>
+        </tr>
+        
+        <tr>
+         <td><strong>Original Invoice Bill from Facility:</strong></td>
+         <td><%=@org_inv.bill_from_facility_name%></td>
+         <td><strong>Original Invoice To from Facility:</strong></td>
+         <td><%=@org_inv.bill_to_facility_name%></td>
+       </tr>
+       
+        <tr>
+         <td><strong>Contract Name:</strong></td>
+         <td><%=@org_inv.try(:contract_name)%></td>
+        <td><strong>Charge Types:</strong></td>
+         <% charges = @invoice.provided_service&.subscribed_charge_types%>
+        <td>
+          <% currency_code = currency_code(current_user) %>
+          <table class="">
+            <tr>
+              <th>Charge Type</th>
+              <th>Amount ( <strong><span class="WebRupee"> <%= currency_code %> </span></strong>)</th>
+            </tr>
+            <% if charges.present? %>
+            <% charges.each do |charge| -%>
+              <tr class="<%=cycle('odd', 'even')%>">
+                <td><%= display_charge_description(charge) %></td>
+                <td><%= text_field_tag "#{charge}"+"_unit_charge", "",size: 20%></td>
+              </tr>
+            <% end -%>
+            <% end %>
+          </table>
+        </td>
+       </tr>
+        <tr>
+        <td colspan="5" style="text-align:left;" ><span class="button"><%= submit_tag "Add", :id => "search_submit" %></span></td>
+        </tr>
+        </table>
+  </p>
+    <%= hidden_field_tag :org_inv_id, @org_inv.id  %>
+  <% end %>
+
+<% end %>
+</div>
+
+<% end %>
+<div class="clear"></div>
+
+<style type="text/css">
+div#invoice_spinner {
+position: absolute;
+padding-left: 50%;
+width: auto;
+padding-top: 15%;
+opacity: 0.7;
+height: 100%;
+width: 44%;
+z-index: 9;
+background: white;
+}
+</style>
+<% if @transport_orders.present? && @invoice.is_transport_order_required_for_credit_or_debit_note?%>
+<div id="invoice_spinner" style="display:none;" >
+<%= image_tag "redbox_spinner.gif", alt: "Spinner" %>
+</div>
+  <table class="data zebra">
+  <tr>
+  <% if @invoice_type == "customer"%>
+  <th>LR/Trip #</th>
+  <% else %>
+  <th>LR/Challan #</th>
+  <% end %>
+  <th>SO#</th>
+  <th>Summary</th>
+  <th>Original Invoice#</th>
+  <th>Original Invoice Amount</th>
+  <% if @invoice_type == "customer"%>
+  <th>LR/Trip Charges</th>
+  <% else %>
+  <th>LR/Challan Charges</th>
+  <% end %>
+  <% if @invoice_type == "customer"%>
+  <th>Total Credit Amount</th>
+  <% else %>
+  <th>Total Debit Amount</th>
+  <% end %>
+  <th>Action</th>
+  </tr>
+
+  <% if @transport_orders.count.zero? -%>
+  <tr><td colspan="6" style="text-align:center">None</td></tr>
+  <% end -%>
+  <% log_time_taken "Generate Transport Order Lines" do -%>
+  <p><strong>Added List of LR's/Trip's</strong></p>
+  <% @transport_orders.each do |transport_order| -%>
+  <%to = transport_order&.supplementary_service_order&.provided_for%>
+  <% if to.present? %>
+  <tr class="<%= cycle('odd', 'even') %>">
+  <% log_time_taken "f3" do -%>
+  <td>
+    <% if to.is_a?(Manifest) %>
+    <% to = to.trip_order%>
+    <% end %>
+     <%= transport_order_reference_with_link(to)%>
+      </td>
+    <% if has_privilege?(:view_supplementary_service_orders) %>
+        <td><%= transport_order_reference_with_link(transport_order) %></td>
+      <% else -%>
+        <td><%= transport_order.transport_order_reference %></td>
+      <% end -%>  
+    <% end -%>
+    
+  <td><%= to&.summary_with_delivery %></td>
+  <td> <%= link_to_if [to.shipper_id, to.service_provider_id].include?(current_company.id),
+                    " <b title='Invoice #', class ='tipsy_tag'>".html_safe + "#{to.invoice_id}" + "</b> ".html_safe, invoice_path(to.invoice_id, :type => to.invoice_type(current_company.id), 'data-popup' => true, :target => "_blank")%> (<%= to.invoice.number%>)</td>
+                    <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong><%= to&.invoice&.total_charge %></td>
+          <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong><%= to.total_invoice_amount %></td>
+  <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong>
+  <%= facebox_link_to transport_order.total_charge.to_f, :url => get_charges_for_credit_or_debit_note_invoices_path(:id => @invoice.id, :type => @invoice_type, :invoice_type => @invoice.invoice_type, :sso_id => transport_order.id), :method => :get  if transport_order.get_charge_line_items.present?%>
+
+  <td><%= link_to image_tag('minus.png', :alt => 'Remove', :title => 'Remove from Credit Note'),delete_to_from_credit_or_debit_note_invoice_path(:id => @invoice.id,  :type => @invoice_type, :invoice_type => @invoice.invoice_type, :sso_id => transport_order.id),
+        :confirm => 'Are you sure?', :method => :delete %>
+  </td>
+  </tr>
+  <% end %>
+  <% end -%>
+  <% end -%>
+  </table>
+
+<%= will_paginate(@transport_orders) %>
+<% end %>
+
+<% if @transport_orders.present? && !@invoice.is_transport_order_required_for_credit_or_debit_note?%>
+  <table class="data zebra">
+  <tr>
+  <th>SO#</th>
+  <% if @invoice_type == "customer"%>
+  <th>Total Credit Amount</th>
+  <% else %>
+  <th>Total Debit Amount</th>
+  <% end %>
+  <th>Action</th>
+  </tr>
+
+  <% if @transport_orders.count.zero? -%>
+  <tr><td colspan="6" style="text-align:center">None</td></tr>
+  <% end -%>
+
+  <% log_time_taken "Generate Transport Order Lines" do -%>
+  <p><strong>Added List of SSO</strong></p>
+  <% @transport_orders.each do |transport_order| -%>
+  <tr class="<%= cycle('odd', 'even') %>">
+  <% log_time_taken "f3" do -%>
+    <% if has_privilege?(:view_supplementary_service_orders) %>
+        <td><%= transport_order_reference_with_link(transport_order) %></td>
+      <% else -%>
+        <td><%= transport_order.transport_order_reference %></td>
+      <% end -%>  
+    <% end -%>
+    
+  <td><strong><span class="WebRupee"> <%= currency_code(current_user) %> </span></strong>
+  <%= facebox_link_to transport_order.total_charge.to_f, :url => get_charges_for_credit_or_debit_note_invoices_path(:id => @invoice.id, :type => @invoice_type, :invoice_type => @invoice.invoice_type, :sso_id => transport_order.id), :method => :get  if transport_order.get_charge_line_items.present?%>
+
+  <td><%= link_to image_tag('minus.png', :alt => 'Remove', :title => 'Remove from Credit Note'),delete_to_from_credit_or_debit_note_invoice_path(:id => @invoice.id,  :type => @invoice_type, :invoice_type => @invoice.invoice_type, :sso_id => transport_order.id),
+        :confirm => 'Are you sure?', :method => :delete %>
+  </td>
+  </tr>
+  <% end %>
+  <% end -%>
+  </table>
+
+<% end %>
+<script type="text/javascript">
+  $(document).ready(function() {
+  var to = '<%= @invoice.is_transport_order_required_for_credit_or_debit_note?%>';
+if(to == "true") {
+$('#search_lr_for_invoice').show();
+$('#create_bill').hide();
+}
+else {
+$('#search_lr_for_invoice').hide();
+$('#create_bill').show();
+}
+
+});
+</script>

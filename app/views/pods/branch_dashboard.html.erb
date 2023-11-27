@@ -1,0 +1,28 @@
+<h1>POD Dashboard <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h1>
+<%= show_pod_dashboard_tabnav_if_required %>
+
+<div class="table-responsive">
+<table class="table">
+  <% unless @facilities.blank? %>
+
+	<tr>
+		<th style="text-align: center">Branch</th>
+		<th style="text-align: center">To Be Received</th>
+		<th style="text-align: center">Delivered < <%= @min%> days</th>
+		<th style="text-align: center">Delivered < <%= @max%> days</th>
+		<th style="text-align: center">Delivered > <%= @max%> days</th>
+		<th style="text-align: center">Received At Branch </th>
+	</tr>
+	<% @facilities.each do |fac|%>
+	<tr>
+		<td style="text-align: left"><%= fac.name%></td>
+		<td style="text-align: center"><%= count_with_link_for_branch(fac, @total_to_be_received[fac.id], "Total to be received") %></td>
+		<td style="text-align: center"><%= count_with_link_for_branch(fac, @less_than_min_days[fac.id], "Delivered < #{@min} days") %></td>
+		<td style="text-align: center"><%= count_with_link_for_branch(fac, @less_than_max_days[fac.id], "Delivered < #{@max} days") %></td>
+		<td style="text-align: center"><%= count_with_link_for_branch(fac, @greater_than_max_days[fac.id], "Delivered > #{@max} days") %></td>
+		<td style="text-align: center"><%= count_with_link_for_branch(fac, @received[fac.id], "Received at branch") %></td>
+	</tr>
+	<% end %>
+    <%end%>
+</table>
+</div>

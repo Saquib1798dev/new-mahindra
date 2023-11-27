@@ -1,0 +1,319 @@
+<%= content_for :title,"Challan Details" %>
+<table class="invisible_table data">
+  <tbody>
+    <tr>
+      <td><b>Challan# :</b></td>
+      <td><%= @document.number %>&nbsp;&nbsp;
+        <%if current_user.has_privilege?('email_lr')%>
+          <% if @document.first_step_common_errors_for_email_lr.blank? %>
+            <%= link_to image_tag("message.png", :alt => 'Email', :title => 'Email All Lr', :class => 'tipsy_tag', :id => 'lrs_email', style: 'vertical-align:top'), email_lrs_form_mobile2_loading_supervisors_path(:id=>@document.id)%>
+            <% else %>
+              <%= link_to image_tag("message.png", :alt => 'Email', :title => '', :class => 'tipsy_tag message-alert', email_msg: @document.first_step_common_errors_for_email_lr, :id => 'lrs_email', style: 'vertical-align:top'),'#' %>
+            <% end %>
+        <% end %>
+        <%= mobile_go_back_link(mobile2_loading_supervisors_path) %>
+      </td>
+    </tr>
+    <tr>
+      <td><b>Summary :</b></td>
+      <td><%= @document.request.origin %> - <%= @document.request.destination %></td>
+    </tr>
+    <tr id="loading_supervisor_challan_details_vehicle">
+      <td><b>Vehicle :</b></td>
+      <td><%= "#{@document.vehicle_number} - #{@document.truck_category.try(:name)}"%>
+          <% if @document.vehicle_placed_time.present? %>
+              Placed at <%= formatted_date2(@document.vehicle_placed_time,true) %>
+          <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td><b>Service Option:</b></td>
+      <td><%= TransportOrder.service_option_name_for(@document.requestable_for_billing.presence || @document.requestable, current_company) %> </td>
+    </tr>
+    <tr>
+      <td><b>Hired From:</b></td>
+      <td><%= @document.try(:service_provider_name) %> </td>
+    </tr>
+    <tr>
+      <td><b>Driver :</b></td>
+      <td><%= @document.driver1_name %> / <%= @document.driver1_mobile_number %>&nbsp;
+      <a href="tel:<%=@document.driver1_mobile_number%>">
+        <%= image_tag 'mobile2/phone-call.png', class: "user-icon", style: "width:16px;height:16px;" %>
+      </a></td>
+    </tr>
+    <tr>
+      <td><b> GPS Device ID </b></td>
+      <td> <%= @document.gps_device_display_name %> </td>
+    </tr>
+     <tr>
+      <td><b> Vendor PAN # </b></td>
+      <td> <%= @document.transport_order_extension.try(:vendor_pan_number) %> </td>
+    </tr>
+    <tr>
+      <td style="width:40%"><b>Ready for pickup on :</b></td>
+      <td><%= formatted_date2(@document.requestable_pickup_at,true) %> </td>
+    </tr>
+  </tbody>
+  </table>
+  <%= form_for @document, :url => attachments_mobile2_loading_supervisors_path(:id=>@document.id), :method => :post,multipart: true, :html => {:id => 'lrs_list_form'} do |f| %>
+  <%= f.error_messages %>
+  <table class="table table-striped">
+  <tr>
+    <th>LR #</th>
+    <th>Weight</th>
+    <th># Packages</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% lr_id = "" %>
+  <%= hidden_field_tag :lr_id  %>
+  <% if @document.requestable.respond_to?(:lrs)%>
+  <%
+   case @document.requestable_for_billing
+      when Lr
+         _lrs = [@document.requestable_for_billing]
+      when Manifest
+         _lrs = @document.requestable_for_billing.lrs
+      else
+         _lrs= []
+   end
+  %>
+  <% end %>
+  <% if _lrs.present? -%>
+      <% _lrs.each do |lr| %>
+
+          <% if lr.state == Lr::CREATED %>
+              <tr>
+                  <td><%= lr.number %></td>
+                  <td><%= lr.weight.to_f %> <%= lr.weight_measure%></td>
+                  <td><%= lr.number_of_pieces %></td>
+                  <td>
+                    <%if current_user.has_privilege?('email_lr')%>
+                    <% if @document.first_step_common_errors_for_email_lr.blank? %>
+                      <%= link_to image_tag("message.png", :alt => 'Email', :title => 'Email Lr', :class => 'tipsy_tag', :id => 'lr_email', style: 'vertical-align:top'), email_form_mobile2_loading_supervisors_path( :id => lr)%>
+                    <% else %>
+                       <%= link_to image_tag("message.png", :alt => 'Email', :title => '', :class => 'tipsy_tag message-alert', email_msg: @document.first_step_common_errors_for_email_lr, :id => 'lr_email', style: 'vertical-align:top'), '#'%>
+                    <% end %>
+                   <% end %>
+                    <!--<%= link_to image_tag('printer.png', :alt => 'Print', :title => 'Print Lr', :class => 'tipsy_tag', :id => 'lr_print', style: 'vertical-align:top'), print_mobile2_loading_supervisors_path(:id => lr)%>-->
+                    <%= hidden_field_tag :id, params[:id] %>
+                    <%= hidden_field_tag :lr_id , lr.id %>
+                    <%= f.hidden_field :document_type, :value=> Attachment::LR_COPY_DOCUMENT_TYPE %>
+                    <%= link_to image_tag("mobile2/photo-camera.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'),mobile2_attachments_new_path(:attachable_type => 'Lr', :attachable_id => lr.id) %></td>
+                    <td><%= image_tag 'mobile2/check.png', class: "user-icon", style: "display: none;", id: "show-pod" %></td>
+                    </td>
+              </tr>
+          <% end -%>
+      <% end -%>
+  <% end -%>
+  </table>
+  <div class="row ">
+  <%= f.submit 'Submit', id: 'fileToUploadSubmit', style: 'display: none;' %>
+<%if !@document.dispatched? && !@document.delivered? -%>
+  <div class="col-3">
+  <%= link_to "Edit Vehicle", edit_vehicle_mobile2_loading_supervisors_path(:response_id => @document.response.id, :id => @document.id),:class => "btn  btn-block h-100 button-color",:role=> "button", "aria-pressed"=> "true" %>
+</div>
+<% end %>
+<% if !@document.dispatched? && !@document.delivered? %>
+  <% unless @document.vehicle_placed_time.present? %>
+  <div class="col-3">
+    <%= link_to "Place Vehicle", place_vehicle_mobile2_loading_supervisors_path(:id => @document.id),:class => "btn  btn-block h-100 button-color ",:role=> "button", "aria-pressed"=> "true", :id => "placed_vehicle" %>
+  </div>
+  <% end %>
+<% end %>
+ <% if permitted_to?(:inspect_vehicle_on_handheld, :mobile2_inspect_vehicles) && @document.check_for_last_inspected_status(current_company) && !@document.dispatched? && !@document.delivered? %>
+   <div class="col-3">
+      <%= link_to "Inspect Vehicles", inspect_vehicle_list_mobile2_inspect_vehicles_path(:id => @document.id),:class => "btn  btn-block h-100 button-color ",:role=> "button", "aria-pressed"=> "true", :id => "inspect_vehicle" %>
+   </div>
+  <% end %>
+<div class="col-3" >
+  <%= link_to "Attach Document",mobile2_attachments_new_path(:attachable_type => 'Challan', :attachable_id =>  @document),:class => "btn  btn-block h-100 button-color",:role=> "button", "aria-pressed"=> "true" %>
+</div>
+<div class="col-3">
+  <% if @document.requestable.is_a?(Request)  -%>
+      <% if @document.can_create_lr? %>
+      <%= link_to "Create LR", new_lr_mobile2_loading_supervisors_path(:request_id => @document.requestable.id, :id =>@document.id),:class => "btn  btn-block h-100 button-color",:role=> "button", "aria-pressed"=> "true", :id => "create_lr" %>
+    <% elsif @document.can_create_trip_lr? -%>
+      <%= link_to "Add LR", new_lr_mobile2_loading_supervisors_path(:request_id => @document.requestable.id, :id =>@document.id),:class => "btn  btn-block h-100 button-color",:role=> "button", "aria-pressed"=> "true", :id => "add_lr" %>
+    <% end -%>
+  <% end -%>
+</div>
+<div class="col-3" >
+
+  <% if @document.first_step_valid? %>
+    <%= link_to "Dispatch",'#',:class => "btn  btn-block h-100 button-color msg-alert",:role=> "button" %>
+    <script type="text/javascript">
+      var message = '<%= @document.invalid_challan_message %>'
+      $('.msg-alert').click(function(){
+        alert(message)
+      });
+    </script>
+  <% else %>
+    <% if @document.find_trip_by_challan.present? && !@document.dispatched? -%>
+        <%= link_to "Dispatch", dispatch_form_mobile2_loading_supervisors_path(:manifest_id => @document.find_trip_by_challan.id, :type => @document.requestable.class.name, :id => @document.id),:class => "btn  btn-block h-100 button-color ",:role=> "button", "aria-pressed"=> "true" %>
+    <% else %>
+      <% lr_id = _lrs.try(:first).try(:id) %>
+      <% if lr_id.present?  && !@document.dispatched? -%>
+        <%= link_to "Dispatch", dispatch_form_mobile2_loading_supervisors_path(:lr_id => lr_id, :type => @document.requestable.class.name, :id => @document.id),:class => "btn  btn-block h-100 button-color",:role=> "button", "aria-pressed"=> "true" %>
+      <% end -%>
+    <% end %>
+  <% end %>
+</div>
+<% end %>
+</div>
+<% if @document.attachments.count > 0 %>
+<hr/>
+ <div class="card-header">Attached Documents :
+      <% tableize @document.attachments, :generate_css => 'false', :cols => 3 do |attachment| %>
+      <% if attachment.try(:id).present? %>
+        <div id="attachment_<%=attachment.id%>">
+          <a href="<%= attachment.document.url%>"><%= image_tag(attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', :title =>"Attached by - #{attachment.creator.try(:name)}") %></a><br/>
+          <%= attachment.document_type.try(:humanize) %>
+          <% if current_user.present? && (!defined?(attachable_id) || attachment.attachable_id == attachable_id) &&current_user.can_user_manage_attachment?(attachment) -%>
+            <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete this attachment", :class => "tipsy_tag"), mobile2_attachments_destory_path(attachable_params(attachment.attachable).merge({id: attachment.id})), :method => :delete, :html => {:id => "remove_attachment_#{attachment.id}", :title => "Click here to delete this attachment"}, :confirm => 'Do you really want to delete this attachment?' %><br/><br>
+          <% end -%>
+     </div>
+     <% end -%>
+   </div>
+   <% end %>
+<% end %>
+<hr />
+<style type="text/css">
+.thead-inverse th {
+    color: #fff;
+    background-color: #b3553a;
+    font-size-adjust: 0.58;
+}
+
+.col-3 {
+  margin-top: 2px;
+  height: 50px;
+}
+</style>
+<style type="text/css">
+
+.alert-error, .alert-warning{
+  background: #FFEFD5;
+  border: 1px solid #90B8DC;
+}
+
+.main_table td{
+  width: 120px;
+}
+</style>
+
+<script type="text/javascript">
+// $("#fileToUpload").change(function(){
+//     $('#fileToUploadSubmit').click();
+// });
+
+// $("#fileToUploadSubmit").click(function(){
+  
+// document.getElementById('fileToUpload').click();
+//It work only in firefox
+// var fileinput = document.getElementById('fileToUpload');
+// var max_width = 1000;
+// var max_height = 1000;
+// var f = document.getElementById('lrs_list_form');
+
+// this is where it starts. event triggered when user selects files
+// fileinput.onchange = function(){
+//   if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+//     alertify.error('The File APIs are not fully supported in this browser.');
+//     return false;
+//     }
+//   readfiles(fileinput.files);
+// }
+
+// function readfiles(files) {
+//   var existinginputs = document.getElementsByName('images[]');
+//   while (existinginputs.length > 0) {
+//     f.removeChild(existinginputs[0]);
+//   }
+//   for (var i = 0; i < files.length; i++) {
+//     processfile(files[i]); // process each file at once
+//   }
+//   fileinput.value = ""; //remove the original files from fileinput
+//   // TODO remove the previous hidden inputs if user selects other files
+// }
+
+// function processfile(file) {
+//   if( !( /image/i ).test( file.type ) ){
+//     alertify.error( "File "+ file.name +" is not an image." );
+//     return false;
+//   }
+//   // read the files
+//   var reader = new FileReader();
+//   reader.readAsArrayBuffer(file);
+//   reader.onload = function (event) {
+//     // blob stuff
+//     var blob = new Blob([event.target.result]); // create blob...
+//     window.URL = window.URL || window.webkitURL;
+//     var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+//     // helper Image object
+//     var image = new Image();
+//     image.src = blobURL;
+//     image.onload = function() {
+//       // have to wait till it's loaded
+//       var resized = resizeMe(image, file.type); // send it to canvas
+//       var newinput = document.createElement("input");
+//       newinput.type  = 'hidden';
+//       newinput.id    = 'new_attachment_document';
+//       newinput.name = 'images[]';
+//       newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+//       f.appendChild(newinput);
+//       $('#fileToUploadSubmit').click();
+//       if (newinput.value != '') {
+//          /*document.getElementById("delivery_btn").click();
+//          $('#delivery_btn').hide();*/
+//       }
+//     }
+//   };
+// }
+
+// === RESIZE ====
+// function resizeMe(img, file_type) {
+//   var canvas = document.createElement('canvas');
+//   var width = img.width;
+//   var height = img.height;
+//   // calculate the width and height, constraining the proportions
+//   if (width > height) {
+//     if (width > max_width) {
+//       //height *= max_width / width;
+//       height = Math.round(height *= max_width / width);
+//       width = max_width;
+//     }
+//   }
+//   else {
+//     if (height > max_height) {
+//       //width *= max_height / height;
+//       width = Math.round(width *= max_height / height);
+//       height = max_height;
+//     }
+//   }
+//   // resize the canvas and draw the image data into it
+//   canvas.width = width;
+//   canvas.height = height;
+//   var ctx = canvas.getContext("2d");
+//   ctx.drawImage(img, 0, 0, width, height);
+//   return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+// }
+$(".message-alert").click(function(){
+  alert($(this).attr('email_msg'));
+})
+</script>
+<style type="text/css">
+  .alert, .alert-warning{
+  border: 1px solid #90B8DC;
+}
+.alert, .notice, .alert-sucess {
+    background: #E0ECFF;
+    border: 1px solid #90B8DC;
+}
+alert-error, .alert-warning{
+  background: #FFEFD5;
+  border: 1px solid #90B8DC;
+}
+</style>
+
+

@@ -1,0 +1,22 @@
+---
+truck_types_001:
+    id: 1
+    name: OPEN
+truck_types_002:
+    id: 2
+    name: CLOSED
+truck_types_003:
+    id: 4
+    name: FLATBED
+truck_types_004:
+    id: 5
+    name: TANKER
+truck_types_005:
+    id: 6
+    name: HALF BODY
+truck_types_006:
+    id: 8
+    name: TRAILER
+truck_types_007:
+    id: 10
+    name: CONTAINER

@@ -1,0 +1,25 @@
+<p><strong>Customer Name:</strong> <%= my_h @contract.customer.try(:name) %></p>
+<p><strong>Billing Cycle:</strong> <%= @contract.billing_cycle_description %></p>
+<h3> Invoice level minimum charges </h3>
+<table class="data zebra invisible_table" style="width:500px;">
+  <tr class="odd">
+    <td><strong>Facility</strong></td>
+    <td><strong>Charge Type</strong></td>
+    <td><strong>Fixed Charge</strong></td>
+    <td><strong>Minimum Charge</strong></td>
+  </tr>
+  <% if @contract.invoice_minimum_charges.empty? -%>
+    <tr class="even">
+      <td colspan="3" align="center"><strong>No lanes present</strong></td>
+    <tr>
+  <% else -%>
+    <% @contract.invoice_minimum_charges.each do |m| -%>
+      <tr class="<%= cycle('even', '')%>">
+        <td><%= my_h m.vendor_facility_name %></td>
+        <td><%= my_h display_charge_description(m.charge_type) %></td>
+        <td><%= my_h m.fixed_charge %> </td>
+        <td><%= my_h m.minimum_charge %> </td>
+      </tr>
+    <% end -%>
+  <%end -%>
+</table>

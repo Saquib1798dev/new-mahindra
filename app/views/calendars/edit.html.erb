@@ -1,0 +1,6 @@
+<h3> Edit Calendar <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , calendars_path %></h3>
+<%= form_for @calendar, :url => calendar_path(@calendar) do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+  <span class="button"><button type="submit">Update</button></span>
+<% end %>
+

@@ -1,0 +1,151 @@
+<% content_for :title do %>Master Packing <% end %>
+<% content_for :description do %>Master Packing <% end %>
+<audio id="beep"></audio>
+
+<%= form_for '', :url => create_master_box_for_items_mobile2_lrs_path, :method => :get, :html => {:class => ''} do |f| %>
+  <div class="row">
+    <div class="col-6">
+      <div class="form-group">
+        <% if params[:lr_id].present? %>
+          <label for="lr">
+            <b>Consignment number# </b> <%= @lr.number %> <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag', style: 'margin-bottom: 8px;'), master_pack_box_mobile2_lrs_path) %>
+          </label> <br>
+            
+          <%= f.hidden_field :lr_id, value: @lr.id %>
+          <% if params[:master_pack_label].present? && (params[:master_pack_box] == "false") %>
+            <%= f.hidden_field :master_pack_label, value: params[:master_pack_label] %>
+            <label for="lr"><b>Master Package Label#</b> <%= params[:master_pack_label] %></label><br>
+
+            <% if params[:last_scanned_pacakge].present? || @master_package_label_count.present? %>
+              <label for="lr"><b>Pending/Total#</b>  <%= params[:pending_packages] %>/<%= params[:total_packages] %></label> <br>
+            <% end %>
+            <br><label for="lr">Package Item#</label>
+            <div class=" row">
+              <div class="col-9">
+                <%= f.text_field 'package_item', id: "package-or-lr", class: 'form-control textbox_alias',:required => true %>
+              </div>
+              <div class="col-3">
+                <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+              </div>
+            </div>
+            <% if params[:last_scanned_pacakge].present? %>
+              <br><label for="lr"><b>Recent#</b> <%= @package_item.label %></label>
+            <% end %>
+          <% else %>
+            <label for="lr">Master Package Label#</label>
+            <div class=" row">
+              <div class="col-9">
+                <%= f.text_field 'master_pack_label', id: "package-or-lr", class: 'form-control textbox_alias',:required => true %>
+              </div>
+              <div class="col-3">
+                <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+              </div>
+            </div>  
+          <% end %>
+        <% else %>
+          <label for="lr">Consignment#</label>
+          <div class=" row">
+            <div class="col-9">
+              <%= f.text_field 'lr_number', id: "package-or-lr", class: 'form-control textbox_alias',:required => true %>
+            </div>
+            <div class="col-3">
+              <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+            </div>
+          </div>
+        <% end %>
+      </div> 
+    </div>       
+  </div>
+  <div class="row">
+    <div class="col-6">
+      <% if params[:scanned_packages].to_i >0 %>
+      <%= link_to "close", create_master_box_for_items_mobile2_lrs_path(lr_number: @lr.number), class:"btn  button-color", style: 'margin-top: 27px; width: 31%; margin-right: 30px;' %>
+      <% end %>
+      <input type="submit" value="Go" class="btn  button-color" style="width: 41%; margin-top: 27px;" />
+    </div>
+  </div>
+<% end %>
+
+<script type="text/javascript">
+  function getScan(){
+        var href = window.location.href;
+        var ptr = href.lastIndexOf("#");
+        if(ptr>0){
+            href = href.substr(0,ptr);
+        }
+        window.addEventListener("storage", onbarcode, false);
+        setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+        localStorage.removeItem("barcode");
+        //window.open  (href + "#zx" + new Date().toString());
+
+        if(navigator.userAgent.match(/Firefox/i)){
+            //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+            window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }else{
+            //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+            window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }
+    }
+    var changingHash = false;
+    function onbarcode(event){
+        switch(event.type){
+            case "hashchange":{
+                if(changingHash == true){
+                    return;
+                }
+                var hash = window.location.hash;
+                if(hash.substr(0,3) == "#zx"){
+                    hash = window.location.hash.substr(3);
+                    changingHash = true;
+                    window.location.hash = event.oldURL.split("\#")[1] || ""
+                    changingHash = false;
+                    processBarcode(hash);
+                }
+
+                break;
+            }
+            case "storage":{
+                window.focus();
+                if(event.key == "barcode"){
+                    window.removeEventListener("storage", onbarcode, false);
+                    processBarcode(event.newValue);
+                }
+                break;
+            }
+            default:{
+                console.log(event)
+                break;
+            }
+        }
+    }
+    window.addEventListener("hashchange", onbarcode, false);
+   if(window.location.hash.substr(1,2) == "zx"){
+      var bc = window.location.hash.substr(3);
+      localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+      window.close();
+      self.close();
+      window.location.href = "about:blank";//In case self.close isn't allowed
+    }
+    function processBarcode(bc){
+        lr =  $("#package-or-lr").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-or-lr').focus();
+        $("form").submit();
+    }
+
+    $('#package-or-lr').bind('keydown', function(e) {
+      var keyCode = e.keyCode || e.which;
+      if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+       $("form").submit();
+      }
+    });
+    //Error message handling
+    var beeper = document.getElementById('beep');
+    beeper.src = '/beep-05.wav'; // Set the real audio source
+    <% if params[:message].present? %>
+      beeper.play();
+      var msg = "<%= params[:message] %>"
+      alertify.error(msg);
+    <% end %>
+
+</script>

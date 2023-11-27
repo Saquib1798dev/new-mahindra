@@ -1,0 +1,11 @@
+Dear <%= @service_provider_user.first_name %>,
+
+Congratulations! Your shipX account has been activated.
+
+Here is your login information:
+username: <%= @service_provider_user.email %>
+password: <%= @generated_password %>
+
+<br/><br/>
+Please click here to login and start using the system: 
+<%=ShipxConfig::CURRENT_HOST_NAME%>

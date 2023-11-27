@@ -1,0 +1,10 @@
+<h3>Edit Vehicle Size</h3>
+
+<%= form_for @truck_size, :url => admin_truck_size_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_truck_size_path(@truck_size) %>
+  <%= link_to content_tag(:button, 'View All'), admin_truck_sizes_path %>
+</p>

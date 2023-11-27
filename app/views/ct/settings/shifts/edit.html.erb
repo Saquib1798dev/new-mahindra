@@ -1,0 +1,15 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Edit Shift
+  <span class="right"><%= link_to [safe_laquo, 'Back to shifts'].safe_join_for_html(' '), ct_settings_shifts_path %></span>
+</h2>
+
+<%= form_for(@shift, as: :shift, url: ct_settings_shift_path(@shift), html: {class: 'threeCol'}) do |f| -%>
+  <%= render "form", f: f %>
+  <div class="clear">
+    <span class="button"><button type="submit">Update</button></span>
+  </div>
+<% end -%>

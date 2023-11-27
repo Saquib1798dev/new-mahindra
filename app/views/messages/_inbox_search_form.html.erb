@@ -1,0 +1,10 @@
+<div class="float_right">
+  <%= form_tag inbox_search_messages_path, :method => :get, :id => "search" do -%>
+    <%= text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%= hidden_field_tag :referer, "messages#inbox" %>
+    <%= submit_tag 'search', :id => "search_submit" %>
+  <% end %>
+  <% if @search_result %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to inbox', :class => 'tipsy_tag back_link'), inbox_messages_path %>
+  <% end %>
+</div>

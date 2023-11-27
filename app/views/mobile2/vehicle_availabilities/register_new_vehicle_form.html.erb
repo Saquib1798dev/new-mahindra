@@ -1,0 +1,595 @@
+<style>
+.ui-helper-hidden-accessible{
+  display: none;
+} 
+.bootstrap-select.btn-group .dropdown-menu{
+  width: 200%;
+}
+.dd {
+  width: 200%;
+  display: none;
+}
+.bootstrap-select>.dropdown-toggle{
+  width: 200%;
+}
+#driver_name_number1{
+  margin-top: 2%;
+  display: none;
+}
+#driver_name_number2{
+  margin-top: 2%;
+  display: none;
+}
+.edit_driver{
+  margin-top: 2%;
+}
+.btn-group>.btn:first-child{
+  z-index: unset;
+}
+.bootstrap-select>select{
+  display: none !important;
+} 
+
+.check_driver_name {
+  width : 150px;
+  height : 100px;
+  padding : 20px;
+  background-color : red;
+  background: blue;
+}
+
+.ui-dialog-titlebar {display:none;}
+
+.ui-widget-overlay {
+  background: black;
+  opacity: .8;
+  filter: Alpha(Opacity=30);
+}
+#confirmMessage {
+  background-color : rgb(183, 240, 121);
+  width : 205px;
+}
+</style>
+<% content_for :title do %>Register Vehicle<% end %>
+<%= form_for @vehicle_check_in, :url => update_new_vehicle_details_mobile2_vehicle_availabilities_path, :method => :put, :html => {:id => 'vehicle_check_in_form'} do |f| %>
+<!-- Assign Vehicle -->
+<div id="all" style="display: block;">
+<div class="row" id="">
+
+  <div class="col-4">
+    <p>Facility</p>
+  </div>
+
+  <div class="col-8" id="">
+      <div id="selectpicker_div">
+        <strong>
+          <%= f.select :available_at_facility_id, [current_user.primary_facility].map  {|f| [f.name, f.id] }, {}, {:id => 'facility_for_gate', class: 'selectpicker',"data-live-search" => true, 'data-width' => "50%"} %>
+          <p id="error_if_facility_is_blank" style="display: none;color: red;"> Please select Facility</p>
+        </strong>
+      </div>
+  </div>
+
+  <div class="col-4">
+    <p>Gate</p>
+  </div>
+  
+ <div class="col-8" id="">
+      <div id="selectpicker_div">
+        <strong>
+          <%= f.select :gate_id,  {}, {}, {:id => 'gates_for_facility', class: 'selectpicker chosen',"data-live-search required" => true, 'data-width' => "50%", readonly: true} %>
+        </strong>
+      </div>
+  </div>
+
+<hr/><hr/>
+
+
+  <div class="col-4">
+    <p>Vehicle#</p>
+  </div>
+  <div class="col-6">
+     <%= f.text_field 'vehicle_number', class: 'form-control textbox_alias', id: '_vehicle_number', autofocus: true %>
+    <p id="valid_vehicle_number" style="display: none;color: red;"> Please enter valid vehicle number</p>
+  </div>
+
+
+  <div class="col-4">
+   <p>Vehicle Type<span style="color: red;">*</span></p>
+  </div>
+  <div class="col-8" id="">
+      <div id="selectpicker_div">
+        <strong>
+          <%= f.collection_select :truck_category_id, TruckCategory.all, :id, :name, {include_blank: true}, {:id => 'truck_category', class: 'selectpicker',"data-live-search" => true, 'data-width' => "50%"} %>
+          <p id="error_if_truck_category_is_blank" style="display: none;color: red;"> Please select Truck Type</p>
+        </strong>
+      </div>
+  </div>
+
+
+  <div class="col-5">
+    <p width="90px;"> RC Book <span style="color: red;">*</span><span id="error_if_rc_is_blank" style="display: none; color: red;"> Please attach RC Book</span></p>
+    
+  </div>
+  <div class="col-6" id="">
+    <label for="fileToUpload">
+      <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+    </label>
+
+      <%= f.hidden_field "rc_book[document_type]", :value=> Attachment::VEHICLE_RC_BOOK_DOCUMENT_TYPE %>
+      <%= f.file_field "rc_book[document]" , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload', :style => 'display:none', :onchange=>"taken_rc()" %>      
+  </div>
+  <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-rc"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+  </div>
+
+   <div class="col-5" id="fc_attached">
+    <p>Fitness Certificate</p>
+  </div>
+  <div class="col-6" id="">
+     <label for="fileToUpload_fc">
+      <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+    </label>
+
+      <%= f.hidden_field "fitness_certificate[document_type]", :value=> Attachment::VEHICLE_FC_DOCUMENT_TYPE %>
+      <%= f.file_field "fitness_certificate[document]" , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload_fc', :style => 'display:none', :onchange=>"taken_fc()" %>      
+  </div>
+  <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-fc"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+  </div>
+
+   <div class="col-5">
+    <p>Insurance</p>
+  </div>
+  <div class="col-6" id="ins_attached">
+     <label for="fileToUpload_ins">
+      <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+    </label>
+
+      <%= f.hidden_field "Insurance[document_type]", :value=> Attachment::VEHICLE_INSURANCE_DOCUMENT_TYPE %>
+      <%= f.file_field "Insurance[document]" , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload_ins', :style => 'display:none', :onchange=>"taken_ins()" %>      
+  </div>
+  <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-ins"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+  </div>
+
+  <div class="col-5">
+    <p>Pollution Control</p>
+  </div>
+  <div class="col-6" id="pc_attached">
+    <label for="fileToUpload_pc">
+      <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+    </label>
+      <%= f.hidden_field "pollution_control[document_type]", :value=> Attachment::VEHICLE_PC_DOCUMENT_TYPE %>
+      <%= f.file_field "pollution_control[document]" , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload_pc', :style => 'display:none', :onchange=>"taken_pc()" %>      
+  </div>
+  <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-pc"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+  </div>
+
+
+
+ 
+
+
+
+<div class="col-6">
+  <div class="form-group">
+    <%= f.submit 'Submit',class: 'btn  button-color entry_button', id: 'new_vehicle_submit' %>
+  </div>          
+</div>
+<div class="col-6">
+  <div class="form-group">
+     <%= link_to 'Cancel', request.referrer , class: 'btn  button-color entry_button', style: '', id: '' %>
+  </div>      
+</div>
+
+</div>
+
+</div>
+
+
+<%= hidden_field_tag :authenticity_token, form_authenticity_token -%>   
+<!-- Assign Vehicle -->
+<% end %>
+
+<div id="check_driver_name" class="check_driver_name"
+ style="border: 1px solid #000000; display: none;">
+ <div class="sectionHeader" style="top: 0px;">
+  <span class="sectionTitle">d</span>
+ </div>  
+</div>
+
+
+<script type="text/javascript">
+
+// show gate based on facility
+  $(document).on('change', '#facility_for_gate', fetch_live_gate_details);
+
+  function fetch_live_gate_details(){
+   var facility_id  = $('#facility_for_gate').val();
+   $.ajax('<%= get_gate_details_for_facility_mobile2_vehicle_availabilities_path %>',
+             {
+              data: { facility_id: facility_id},
+               dataType: 'json',
+               success:function(data) {
+               gate_list(data.data)
+                }
+            });
+  }
+
+  function gate_list(data)
+    {
+      $('#error_if_facility_is_blank').css('display', 'none');
+      $('#gates_for_facility').find('option').remove();
+      for (var i = 0, len = data.length; i < len; ++i) {
+        $('#gates_for_facility').append($('<option>', {value: data[i][1],text: data[i][0] }));
+      }
+      $('#gates_for_facility').selectpicker('refresh');
+      $("#gates_for_facility").prop( "disabled", true );  
+    };
+
+    $(document).ready(function(){
+      fetch_live_gate_details();
+    });
+
+
+
+function taken_rc()
+{
+  pic_name = $('#error_if_rc_is_blank').val();
+  if(pic_name.length > 0) {
+  $('#show-rc').css("display", "block");
+  $('#error_if_rc_is_blank').css("display", "none");
+}
+else{
+  $('#error_if_rc_is_blank').css("display", "block");
+  return false;
+ }
+}
+
+function taken_fc()
+{
+  pic_name = $('#fileToUpload_fc').val();
+  if(pic_name.length > 0) {
+  $('#show-fc').css("display", "block");
+}
+}
+
+function taken_ins()
+{
+  pic_name = $('#fileToUpload_ins').val();
+  if(pic_name.length > 0) {
+  $('#show-ins').css("display", "block");
+}
+}
+
+function taken_pc()
+{
+  pic_name = $('#fileToUpload_pc').val();
+  if(pic_name.length > 0) {
+  $('#show-pc').css("display", "block");
+}
+}
+
+$('#new_vehicle_submit').click(function(){
+  $("#gates_for_facility").prop( "disabled", false);
+  if($("#facility_for_gate").val() == ""){
+    $('#error_if_facility_is_blank').css('display', 'block');
+    return false;
+  }
+  if($("#truck_category").val() == ""){
+    $('#error_if_truck_category_is_blank').css('display', 'block');
+    return false
+  }
+
+pic_name = $('#error_if_rc_is_blank').val();
+  if(pic_name.length > 0) {
+  $('#show-rc').css("display", "block");
+  $('#error_if_rc_is_blank').css("display", "none");
+}
+else{
+  $('#error_if_rc_is_blank').css("display", "block");
+  return false;
+ }
+
+$('#_vehicle_number').val($('#_vehicle_number').val().toUpperCase());
+v = $('#_vehicle_number').val()
+var IndNum =  /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{2,3})\d{4}$/    
+if((IndNum.test(v)) != true) {
+$('#valid_vehicle_number').hide().delay(0).fadeIn(1);
+$('#valid_vehicle_number').hide().delay(10).fadeOut(3000);  
+  return false;
+}
+
+taken_rc();
+});
+
+$(document).on('change', '#truck_category', check_truck_category_is_blank);
+
+function check_truck_category_is_blank(){
+if($("#truck_category").val() == ""){
+    $('#error_if_truck_category_is_blank').css('display', 'block');
+    return false
+  }
+  else
+  {
+    $('#error_if_truck_category_is_blank').css('display', 'none');
+  }
+}
+
+    // document.getElementById('fileToUpload').click();
+    //It work only in firefox
+    var fileinput = document.getElementById('fileToUpload');
+    var max_width = 1000;
+    var max_height = 1000;
+    var f = document.getElementById('vehicle_check_in_form');
+
+    // this is where it starts. event triggered when user selects files
+    fileinput.onchange = function(){
+      if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+        alertify.error('The File APIs are not fully supported in this browser.');
+        return false;
+        }
+      readfiles(fileinput.files);
+    }
+
+    function readfiles(files) {  
+      var existinginputs = document.getElementsByName('rc_images[]');
+      while (existinginputs.length > 0) {
+        f.removeChild(existinginputs[0]);
+      }
+      for (var i = 0; i < files.length; i++) {
+        processfile(files[i]); // process each file at once
+      }
+      fileinput.value = ""; //remove the original files from fileinput
+      // TODO remove the previous hidden inputs if user selects other files
+    }
+
+    function processfile(file) {
+      if( !( /image/i ).test( file.type ) ){
+        alertify.error( "File "+ file.name +" is not an image." );
+        return false;
+      }
+      // read the files
+      var reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = function (event) {
+        // blob stuff
+        var blob = new Blob([event.target.result]); // create blob...
+        window.URL = window.URL || window.webkitURL;
+        var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+        // helper Image object
+        var image = new Image();
+        image.src = blobURL;
+        image.onload = function() {
+          // have to wait till it's loaded
+          var resized = resizeMe(image, file.type); // send it to canvas
+          var newinput = document.createElement("input");
+          newinput.type  = 'hidden';
+          newinput.id    = 'new_attachment_document';
+          newinput.name = 'rc_images[]';
+          $("#error_if_rc_is_blank").val(file.name);
+          if($("#error_if_rc_is_blank").val().length > 0) {
+           $('#show-rc').css("display", "block");
+          }
+          newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+          f.appendChild(newinput);
+        }
+      };
+    }
+
+
+    var fileinput_fc = document.getElementById('fileToUpload_fc');
+    var max_width = 1000;
+    var max_height = 1000;
+    var f = document.getElementById('vehicle_check_in_form');
+
+    // this is where it starts. event triggered when user selects files
+    fileinput_fc.onchange = function(){
+      if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+        alertify.error('The File APIs are not fully supported in this browser.');
+        return false;
+        }
+      readfiles_fc(fileinput_fc.files);
+    }
+
+    function readfiles_fc(files) {  
+      var existinginputs = document.getElementsByName('fc_images[]');
+      while (existinginputs.length > 0) {
+        f.removeChild(existinginputs[0]);
+      }
+      for (var i = 0; i < files.length; i++) {
+        processfile_fc(files[i]); // process each file at once
+      }
+      fileinput_fc.value = ""; //remove the original files from fileinput
+      // TODO remove the previous hidden inputs if user selects other files
+    }
+
+    function processfile_fc(file) {
+      if( !( /image/i ).test( file.type ) ){
+        alertify.error( "File "+ file.name +" is not an image." );
+        return false;
+      }
+      // read the files
+      var reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = function (event) {
+        // blob stuff
+        var blob = new Blob([event.target.result]); // create blob...
+        window.URL = window.URL || window.webkitURL;
+        var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+        // helper Image object
+        var image = new Image();
+        image.src = blobURL;
+        image.onload = function() {
+          // have to wait till it's loaded
+          var resized = resizeMe(image, file.type); // send it to canvas
+          var newinputfc = document.createElement("input");
+          newinputfc.type  = 'hidden';
+          newinputfc.id    = 'new_attachment_document_fc';
+          newinputfc.name = 'fc_images[]';
+          $("#fc_attached").val(file.name);
+          if($("#fc_attached").val().length > 0) {
+           $('#show-fc').css("display", "block");
+          }
+          newinputfc.value = [document.referrer, file.name, file.type, fileinput_fc.name, resized]; // put result from canvas into new hidden input
+          f.appendChild(newinputfc);
+        }
+      };
+    }
+
+
+    var fileinput_ins = document.getElementById('fileToUpload_ins');
+    var max_width = 1000;
+    var max_height = 1000;
+    var f = document.getElementById('vehicle_check_in_form');
+
+    // this is where it starts. event triggered when user selects files
+    fileinput_ins.onchange = function(){
+      if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+        alertify.error('The File APIs are not fully supported in this browser.');
+        return false;
+        }
+      readfiles_ins(fileinput_ins.files);
+    }
+
+    function readfiles_ins(files) {  
+      var existinginputs = document.getElementsByName('ins_images[]');
+      while (existinginputs.length > 0) {
+        f.removeChild(existinginputs[0]);
+      }
+      for (var i = 0; i < files.length; i++) {
+        processfile_ins(files[i]); // process each file at once
+      }
+      fileinput_ins.value = ""; //remove the original files from fileinput
+      // TODO remove the previous hidden inputs if user selects other files
+    }
+
+    function processfile_ins(file) {
+      if( !( /image/i ).test( file.type ) ){
+        alertify.error( "File "+ file.name +" is not an image." );
+        return false;
+      }
+      // read the files
+      var reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = function (event) {
+        // blob stuff
+        var blob = new Blob([event.target.result]); // create blob...
+        window.URL = window.URL || window.webkitURL;
+        var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+        // helper Image object
+        var image = new Image();
+        image.src = blobURL;
+        image.onload = function() {
+          // have to wait till it's loaded
+          var resized = resizeMe(image, file.type); // send it to canvas
+          var newinputins = document.createElement("input");
+          newinputins.type  = 'hidden';
+          newinputins.id    = 'new_attachment_document_ins';
+          newinputins.name = 'ins_images[]';
+          $("#ins_attached").val(file.name);
+          if($("#ins_attached").val().length > 0) {
+           $('#show-ins').css("display", "block");
+          }
+          newinputins.value = [document.referrer, file.name, file.type, fileinput_ins.name, resized]; // put result from canvas into new hidden input
+          f.appendChild(newinputins);
+        }
+      };
+    }
+
+    var fileinput_pc = document.getElementById('fileToUpload_pc');
+    var max_width = 1000;
+    var max_height = 1000;
+    var f = document.getElementById('vehicle_check_in_form');
+
+    // this is where it starts. event triggered when user selects files
+    fileinput_pc.onchange = function(){
+      if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+        alertify.error('The File APIs are not fully supported in this browser.');
+        return false;
+        }
+      readfiles_pc(fileinput_pc.files);
+    }
+
+    function readfiles_pc(files) {  
+      var existinginputs = document.getElementsByName('pc_images[]');
+      while (existinginputs.length > 0) {
+        f.removeChild(existinginputs[0]);
+      }
+      for (var i = 0; i < files.length; i++) {
+        processfile_pc(files[i]); // process each file at once
+      }
+      fileinput_pc.value = ""; //remove the original files from fileinput
+      // TODO remove the previous hidden inputs if user selects other files
+    }
+
+    function processfile_pc(file) {
+      if( !( /image/i ).test( file.type ) ){
+        alertify.error( "File "+ file.name +" is not an image." );
+        return false;
+      }
+      // read the files
+      var reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = function (event) {
+        // blob stuff
+        var blob = new Blob([event.target.result]); // create blob...
+        window.URL = window.URL || window.webkitURL;
+        var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+        // helper Image object
+        var image = new Image();
+        image.src = blobURL;
+        image.onload = function() {
+          // have to wait till it's loaded
+          var resized = resizeMe(image, file.type); // send it to canvas
+          var newinputpc = document.createElement("input");
+          newinputpc.type  = 'hidden';
+          newinputpc.id    = 'new_attachment_document_pc';
+          newinputpc.name = 'pc_images[]';
+          $("#pc_attached").val(file.name);
+          if($("#pc_attached").val().length > 0) {
+           $('#show-pc').css("display", "block");
+          }
+          newinputpc.value = [document.referrer, file.name, file.type, fileinput_pc.name, resized]; // put result from canvas into new hidden input
+          f.appendChild(newinputpc);
+        }
+      };
+    }
+
+    // === RESIZE ====
+    function resizeMe(img, file_type) {
+      var canvas = document.createElement('canvas');
+      var width = img.width;
+      var height = img.height;
+      // calculate the width and height, constraining the proportions
+      if (width > height) {
+        if (width > max_width) {
+          //height *= max_width / width;
+          height = Math.round(height *= max_width / width);
+          width = max_width;
+        }
+      }
+      else {
+        if (height > max_height) {
+          //width *= max_height / height;
+          width = Math.round(width *= max_height / height);
+          height = max_height;
+        }
+      }
+      // resize the canvas and draw the image data into it
+      canvas.width = width;
+      canvas.height = height;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+    }
+</script>

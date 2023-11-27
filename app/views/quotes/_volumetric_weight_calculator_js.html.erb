@@ -1,0 +1,31 @@
+<% content_for(:jq) do -%>
+  vol_wt_calculator =  function() {
+    $("#volumetric_wt").text("0");
+    $('.consignment').each(function(i) {
+      var uom =  $(this).find(".uom")[0].value;
+      var uom_multiplier = 1.0;
+      if(uom == "inches") {
+        uom_multiplier = 16.387;
+        }
+      else if (uom == "feet") {
+        uom_multiplier = 28316.736;
+        }
+      var vol_wt = myParseFloat($("#volumetric_wt").text()) + 
+        (uom_multiplier *
+         myParseFloat($(this).find(".number")[0].value) * 
+         myParseFloat($(this).find(".length")[0].value) * 
+         myParseFloat($(this).find(".width")[0].value) * 
+         myParseFloat($(this).find(".height")[0].value) )/6000.0;
+      if (isNaN(vol_wt)) {
+         vol_wt = 0;
+      } else {
+         vol_wt = Math.round(vol_wt * 2) / 2.0; //round off to nearest half Kilogram
+      }
+      $("#volumetric_wt").text(vol_wt);
+    });};
+
+  $(document).on("change", ".consignment input[type=text]", vol_wt_calculator);
+  $(document).on("change", ".consignment .uom", vol_wt_calculator);
+
+<% end -%>
+

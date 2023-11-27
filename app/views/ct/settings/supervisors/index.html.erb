@@ -1,0 +1,32 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Supervisors
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), ct_settings_path %></span>
+</h2>
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th>Name</th>
+      <th>Shift &amp; Group</th>
+    </tr>
+    <% @supervisors.each do |supervisor| %>
+      <% desc = Ct::SupervisorAssignment.description_for_supervisor(supervisor) %>
+      <% if desc.present? %>
+        <tr>
+          <td><%= supervisor.name %></td>
+          <td><%= Ct::SupervisorAssignment.description_for_supervisor(supervisor) %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to reassign_ct_settings_supervisors_path do %>
+      <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+      Edit Supervisor assignments
+    <% end %>
+  </p>
+</div>
+<div class="clear"></div>

@@ -1,0 +1,7 @@
+<% if @category_code_type&.managed_by_shipx_customer? %>
+	$("#category_code_company_id").closest('tr').show();
+<% else %>
+	$("#category_code_company_id").val("").trigger("chosen:updated");
+	$("#category_code_company_id").closest('tr').hide();
+<% end %>
+$( "#references" ).html("<%= escape_javascript(render  "references",  :layout => false ) %>");

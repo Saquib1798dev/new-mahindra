@@ -1,0 +1,5 @@
+<p><strong>Record Pickup</strong></p>
+<%= form_for @lr, :url => mobile_update_pickup_lrs_path(@lr), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+<%= render :partial => 'lr_capture', :locals => {:f => f} %>
+<% end %>
+

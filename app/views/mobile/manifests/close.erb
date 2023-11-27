@@ -1,0 +1,55 @@
+<p><strong>Close Trip</strong><%= link_to image_tag("back.png", :alt => "Trips", :title => "Trip List", :class => "tipsy_tag"), mobile_trips_path %></p>
+<%= form_for @challan, :url => mobile_trip_update_close_path(@manifest), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+	<%= f.error_messages %>
+	<table class="invisible_table">
+		<tr>
+			<td><b>Trip #</b></td>
+			<td>&nbsp;</td>
+			<td>
+				<%= @manifest.try(:number) %> - <%= @manifest.try(:reference_number)%>
+			</td>
+		</tr>
+		<tr>
+			<td><b>Vehicle #</b></td>
+			<td>&nbsp;</td>
+			<td><%= @manifest.try(:vehicle_number) %></td>
+		</tr>
+		<tr>
+			<td><b>Odometer Start</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.number_field :odometer_start, style: "width: 150px", :required => true %></td>
+		</tr>
+		<tr>
+			<td><b>Odometer End</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.number_field :odometer_end, style: "width: 150px", :required => true %></td>
+		</tr>
+		<tr>
+			<td><b>Odometer Total Kms</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.number_field :distance_ran, style: "width: 150px", :readonly => true %></td>
+		</tr>
+		<tr>
+			<td><b>Extra Hours</b></td>
+			<td>&nbsp;</td>
+			<td><%= f.number_field :extra_hours, style: "width: 150px" %></td>
+		</tr>
+		<tr>
+			<td colspan="2"></td>
+			<td align="right"><span class='button'><input type="submit" value="Submit" /></span></td>
+		</tr>
+	</table>
+<% end %>
+
+<% content_for(:jq) do -%>
+var subtraction = function(){
+  var start = $("#challan_odometer_start").val() || 0,
+      end = $("#challan_odometer_end").val() || 0;
+  var distance = end - start
+  $("#challan_distance_ran").val(distance);
+  if (distance < 0 && end != 0) { alert("Please enter correct Odometer reading"); }
+};
+$("#challan_odometer_start").change(subtraction);
+$("#challan_odometer_end").change(subtraction);
+subtraction();
+<% end -%>

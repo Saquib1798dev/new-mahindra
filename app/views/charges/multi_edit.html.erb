@@ -1,0 +1,279 @@
+<div class="primary">
+  <h3>Add/Edit Charges
+    <% if has_privilege?(:view_provision_dashboard) %>
+      <% unless @chargeable.service_provider.shipx_customer? && @chargeable.shipper.shipx_customer? %>
+        <%= link_to image_tag("record_pickup.png", :alt => "Provision Details", :title => "Provision Details", :class => 'tipsy_tag'), provision_details_path(transport_order: @chargeable,type: "Cost"),target: :_blank if @chargeable.shipper.shipx_customer? %>
+        <%= link_to image_tag("record_pickup.png", :alt => "Provision Details", :title => "Provision Details", :class => 'tipsy_tag'), provision_details_path(transport_order: @chargeable,type: "Revenue"),target: :_blank if @chargeable.service_provider.shipx_customer? %>
+      <% end %>
+    <% end %>
+  </h3>
+</div>
+<div class="secondary float_right">
+  <p class="float_right">
+    <% if ((@chargeable.is_a?(Lr) && !@chargeable.is_secondary) || @chargeable.is_a?(TripOrder)) && has_privilege?(:can_view_cost_revenue_contributors) %>
+      <%= show_cost_revenue_link(@chargeable) %>
+    <% end %>
+    <% if @chargeable.is_a?(TransportOrder) && @chargeable.contract_id.present? && (@chargeable.is_rate_copied_from_response? || (@chargeable.contract_id.present? && @chargeable.market_vehicle?)) %>
+      <%= show_force_recompute_icon(@chargeable) %>
+    <% else %>
+      <%= show_recompute_icon(@chargeable) %>
+      <%= show_reallocate_cost_icon(@chargeable) %>
+      <%= show_force_recompute_icon(@chargeable) %>
+    <% end %>
+    <%= go_back_or_to_default(chargeable_path) %>
+  </p>
+</div>
+<div class="clear"></div>
+<div class="primary">
+<% currency_code = currency_code(current_user) %>
+<% if @chargeable.is_a?(AttachedVehicleOrder) %>
+  <p class="bigger_font">Ref: <%= @chargeable.display_name %></p>
+  <p class="bigger_font">Charges between: <%= @chargeable.validity_range.map { |t| TranstechHelper.notify_date_without_time(t) }.join(' to ') %></p>
+  <p class="bigger_font">Reference Number :<span id='current_reference_number'> <%= @chargeable.try(:invoice_number) %></span> 
+  <%= text_field 'invoice', 'number_edit',{:value => @chargeable.try(:invoice_number), :style => "width:83px"} %>
+  <%= link_to(image_tag("edit_small.png", :alt => 'invoice_number_image', :title => 'Reference Number', :class => 'tipsy_tag'), '', remote: true, :id =>  'invoice_number_img') %></p>
+<% elsif @chargeable.is_a?(TripOrder) -%>
+  <p class="bigger_font">Ref: Trip# <%= @chargeable.manifest.number %></p>
+  <p class="bigger_font">Summary: <%= consignment_summary(@chargeable) %></p>
+  <% if @chargeable.indent_reference_number.present? %>
+  <p class="bigger_font">Reference number: <%=@chargeable.indent_reference_number%></p>
+  <% end %>
+<% elsif @chargeable.is_a?(TransportOrder) -%>
+  <p class="bigger_font">Ref: <%= @chargeable.number %></p>
+  <p class="bigger_font">Summary: <%= consignment_summary(@chargeable) %></p>
+  <% if @chargeable.is_a?(Lr) && @chargeable.request.try(:invoice_number).present? %>
+    <p class="bigger_font">Reference number: <%=@chargeable.request.try(:invoice_number)%></p>
+  <% end %>
+  <% if @chargeable.requestable.is_a?(Request) && @chargeable.requestable.try(:invoice_number).present? %>
+    <p class="bigger_font"> Reference number: <%=@chargeable.requestable.try(:invoice_number)%></p>
+  <% end %>
+<% elsif @chargeable.is_a?(Response) -%>
+  <p class="bigger_font">Ref: <%= "#{@chargeable.request.try(:reference_number)}.#{@chargeable.option_number}" %></p>
+  <p class="bigger_font">Reference number: <%=@chargeable.try(:request).try(:invoice_number)%></p>
+<% end -%>
+<p class="bigger_font">Contract name: <%= @chargeable.contract_name %><%= "(#{@chargeable.contract_id})" if @chargeable.contract_id.present? %></p> 
+<% if @chargeable.contract_id.present? && @chargeable.respond_to?(:internal_order) && @chargeable.try(:internal_order).present? %>
+  <p class="bigger_font">Internal Order#: <%= @chargeable.try(:internal_order).number %></p>
+<% end %>
+<% unless @chargeable.is_a?(AttachedVehicleOrder) || (@chargeable.is_a?(TransportOrder) && @chargeable.try(:market_vehicle?)) %>
+  <p class="bigger_font">Contract Lane: <%= @chargeable.contract_lane %><%= "(#{@chargeable.rating_rule_id})" if @chargeable.rating_rule_id.present? %></p>
+<% end %>
+<% if @chargeable.is_a?(Lr) || @chargeable.is_a?(Challan)%>
+  <p class="bigger_font">OPA Distance: <%= @chargeable.try(:pickup_distance)%>Km</p>
+  <p class="bigger_font">ODA Distance: <%= @chargeable.try(:delivery_distance)%>Km</p>
+<% end %>
+<br />
+</div>
+<div class="secondary" id ="div_multi_edit_rates_is_market_vehicle">
+  <p class="bigger_font">Service Provider: <%= @chargeable.service_provider.try(:name) if @chargeable.service_provider.present? %></p>
+  <p class="bigger_font">Customer:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= @chargeable.shipper_name if @chargeable.shipper_name.present? %></p>
+  <p class="bigger_font">Invoice#:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= link_to_invoice(@chargeable, current_company.id, check_permission=true) %></p>
+  <% if @chargeable.is_a?(Challan) && @chargeable.request.present? && @chargeable.request.spot_authorization_required?   %>
+    <p class="bigger_font">
+      Spot Vehicle ?&nbsp;&nbsp;
+      <%= image_tag("tick.png", :alt => 'Market Vehicle', :title => 'Market Vehicle', :class => 'tipsy_tag')%>
+    </p>
+    <%elsif  @chargeable.is_a?(TransportOrder) && user_has_sell_or_buy_side_privilege(current_user, @chargeable) %>
+
+    <p class="bigger_font">
+      Spot Vehicle ?&nbsp;&nbsp;
+      <%= link_to(image_tag("cross.png", :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag', :id => 'edit_market_vehicle_field'), '', remote: true, :id => 'is_market_vehicle')%>
+    </p>
+    <% else %>
+    <p class="bigger_font">
+      Spot Vehicle ?&nbsp;&nbsp;
+      <%= link_to(image_tag("cross_black.png", :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag', :id => 'icon_market_vehicle_field'), '', remote: true, :id => '')%>
+    </p>
+  <% end %>
+</div>
+<% if can_enter_charges(@chargeable) %>
+<% @description_wise_seq = @charges.group_by(&:description).map{|k,v| v.first.sequence_number} %>
+
+<%= form_for @chargeable, as: :transport_order, url: multi_update_charges_path(chargeable_params(@chargeable)), html: {class: "full_width"} do |f| -%>
+<div>
+  <table class="invisible_table data zebra box" id="charges_table">
+    <tr>
+      <th>Charge Type</th>
+      <th>Estimated Units</th>
+      <th>Actual Units</th>
+      <th style="width:80px">Unit Charge ( <%= currency_code %> )</th>
+      <th>Unit Measure</th>
+      <th style="width:90px">Fixed Charge ( <%= currency_code %> )</th>
+      <th>Total ( <%= currency_code %> )</th>
+      <th>&nbsp;</th>
+    </tr>
+
+    <%= f.fields_for :charge_line_items, @charges[0..1] do |c| -%>
+      <%= render '/charges/charge', :c => c, :chargeable => @chargeable, :other_charge => false, :hide_units => false, :f => f, :description_wise_seq => @description_wise_seq %>
+    <% end -%>
+    <% if @charges.size > 2 %>
+      <tr class="charge_line_item hide_or_show">
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        <td>
+          <span class='mimic_link' id='show_other_charges'>show other charges..</span>
+          <span class='mimic_link' id='hide_other_charges' style="display:none;">hide..</span>
+        </td>
+      </tr>
+      <%= f.fields_for :charge_line_items, @charges[2..-1] do |c| -%>
+        <%= render 'charge', :c => c, :chargeable => @chargeable, :hide_units => false, :other_charge => true, f: f, :description_wise_seq => @description_wise_seq %>
+      <% end -%>
+    <% end %>
+
+    <tr>
+      <td><strong>Total</strong></td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><%= currency_code %> <span id="total_charge"><%= two_digit_precision(@chargeable.charge, false, true) %></span></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr class="<%=chargeable_class(@chargeable)%> advance_hire">
+      <td>Advance Hire</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>
+        <%= f.text_field :advance_hire_percentage, :value => @chargeable.advance_hire_percentage.to_f, :size => 6, :id => :advance_hire_percentage %>&nbsp;<strong>%</strong>
+      </td>
+      <td>&nbsp;</td>
+      <td><%= currency_code %> <span id="advance_hire_amount"><%= two_digit_precision(@chargeable.advance_hire_amount) %></span></td>
+    </tr>
+
+    <tr class="odd">
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <% if can_record_receipts?(@chargeable, current_company) %>
+        <td colspan="1">Total Receivable: <%= currency_code %> </td>
+      <% elsif can_record_payments?(@chargeable, current_company) %>
+        <td colspan='1'>Total Payable: <%= currency_code %> </td>
+      <%end%>
+      <td colspan="1" style="float:right;"><strong><span id="total_receivable_charge"><%= @chargeable.total_charge %></span></strong></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <% if can_record_receipts?(@chargeable, current_company) %>
+        <td colspan="1">Total Receipt : <%= currency_code %> </td>
+        <td colspan="1" style="float:right;"><strong><span id="total_receipts_recorded"><%= two_digit_precision(total_receipts(@chargeable, current_company),true) %></span></strong></td>
+      <% elsif can_record_payments?(@chargeable, current_company) %>
+        <td colspan="1">Total Payment : <%= currency_code %> </td>
+        <td colspan="1" style="float:right;"><strong><span id="total_advance_payments"><%= two_digit_precision(total_payments(@chargeable, current_company),true) %></span></strong></td>
+      <%end%>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <% if can_record_receipts?(@chargeable, current_company) %>
+        <td colspan="1">Balance Receivable: <%= currency_code %> </td>
+        <td colspan="1" style="float:right;"><strong><span id="total_balance_receivable_visible"><%= two_digit_precision(balance_receivable(@chargeable, current_company)) %></span></strong></td>
+      <% elsif can_record_payments?(@chargeable, current_company) %>
+        <td colspan="1">Balance Payable: <%= currency_code %> </td>
+        <td colspan="1" style="float:right;"><strong><span id="total_balance_payable_visible"><%= two_digit_precision(balance_payable(@chargeable, current_company)) %></span></strong></td>
+      <%end%>
+      </td>
+      </td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>
+        <% if request.referer.present? %>
+          <%= hidden_field_tag "return_url", request.referer %>
+        <% end %>
+        <span class="button"><button type="submit">Submit</button></span>
+      </td>
+    </tr>
+        </tr>
+        <span id="total_advance_paid" style="display:none;"><%=total_payments(@chargeable, current_company)%></span>
+      </tr>
+   </table>
+  </table>
+  </div>
+<% end -%>
+
+<%= render 'multi_edit_js', :charges => @charges %>
+<div id="dialog-confirm" title="Are you Sure?" ></div>
+
+<% if @messages.present? && @messages.size > 0 %>
+  <%= render '/messages/transaction_messages', :messageable_type => @messages.first.messageable_type_value, :messageable_id => @messages.first.messageable_id, :messages => @messages %>
+<% end -%>
+<% else %>
+<div class="clear"></div>
+<div class="primary" >
+ <span style="float: right; padding-right:100px;" ><strong>Not Rated.</strong></span>
+</div>
+
+<% end %>
+<% content_for(:jq) do -%>
+    $("#invoice_number_edit").hide();
+
+    $('#invoice_number_img').click(function(event){
+    $('#invoice_number_edit').toggle();
+    $('#current_reference_number').toggle();
+     if ($("img[alt='invoice_number_image']").attr('src').includes("/assets/check"))
+     {  $.ajax({url: '<%= update_invoice_number_attached_vehicle_path(@chargeable) %>', type: 'GET', data: {invoice: {invoice_number: $("#invoice_number_edit").val()}},
+                success: function(data) { location.reload(); }
+               });
+      }
+    else
+      $("img[alt='invoice_number_image']").attr({ src: '<%= asset_path 'check.png' %>', title: 'Save Reference'});
+  });
+
+    $('#show_other_charges').click(function(){
+      $('#hide_other_charges').show();
+      $('#show_other_charges').hide();
+      $('.other_charge').show();
+      });
+    $('#hide_other_charges').click(function(){
+      $('#hide_other_charges').hide();
+      $('#show_other_charges').show();
+      $('.other_charge').hide();
+      });
+    $('.charge_notes').hide();
+    var market_vehicle = <%= @chargeable.try(:market_vehicle?) %>
+
+    if(market_vehicle){$('#edit_market_vehicle_field').attr({ src: '<%= asset_path 'check.png' %>'});}
+    else{$('#edit_market_vehicle_field').attr({ src: '<%= asset_path 'cross.png' %>'});}
+
+    if(market_vehicle){$('#icon_market_vehicle_field').attr({ src: '<%= asset_path 'check_black.png' %>'});}
+    else{$('#icon_market_vehicle_field').attr({ src: '<%= asset_path 'cross_black.png' %>'});}
+    var return_path = market_vehicle ? location.origin + '<%= chargeable_path %>' : location.href;
+
+    $('#is_market_vehicle').click(function(event){
+    var conform_tab = market_vehicle ? confirm('This will delete old charges and create new. Do you want to continue?') : true
+    if (conform_tab) {$.blockUI({ message: '<img src="/images/facebox/loading.gif" alt="Please wait" />', 
+      css: {width: '20%', border: '2px solid #356AA0','-webkit-border-radius': '4px','-moz-border-radius': '4px', padding: '15px', top: '10%' }});
+      $.ajax({url: '<%= update_chargeable_transport_order_extension_charges_path(chargeable_params(@chargeable)) %>', type: 'GET', data: {transport_order_extension : {is_market_vehicle: !market_vehicle}}, success: function(data) { window.location.href = return_path } });}
+    });
+<% end -%>

@@ -1,0 +1,10 @@
+<h3>Edit Pickup Request Range</h3>
+<%= form_for(@pr_range, :url => path_to_pickup_request_range, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= f.hidden_field :id %>
+  <%= f.hidden_field :company_id %>
+  <%= render :partial => 'form', :locals => {:f => f, :new => false} %>
+  <%= link_to_pickup_request_range_cancel_button %>
+  <%= link_to_pickup_request_range_delete_button %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end -%>
+<div class="clear"></div>

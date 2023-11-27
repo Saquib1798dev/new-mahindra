@@ -1,0 +1,156 @@
+<h2> Split Consignment </h2>
+<p><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<p><strong>Transporter: </strong> <%= @consignment.service_provider.try(:name) %>/ <%= facility_contact(@consignment.serving_facility_at_origin) %></p>
+<% if @consignment.invoice_number.present? -%>
+  <p><strong>Reference #: </strong> <%= @consignment.invoice_number %> </p>
+<% end %>
+
+<% if !@consignment.parent_lr_id.present? %>
+  <% @child_lr1_num = "#{@consignment.number + '-1'}" %>
+  <% @child_lr2_num = "#{@consignment.number + '-2'}" %>
+<% elsif @child_lrs.present? %>
+  <% @child_lr1_num = @consignment.number %>
+  <% @child_lr2_num = "#{@child_lrs.last.number.split("-").first + "-" + (@child_lrs.last.number.split("-").last.to_i + 1).to_s}" %>
+<% end %>
+
+<%= form_tag split_consignment_path(@consignment), class: "nostyle", id: "split" do %>
+  <%= hidden_field_tag "type", params[:type] %>
+  <% if (@consignment.state != Lr::CREATED) && (@consignment.current_location_facility_id != @consignment.consignor_address_id) %>
+    <p>
+      <strong><%= @child_lr1_num %> (Current Location)</strong>
+      <%= select("loc[#{@child_lr1_num}]", '', @consignment.current_and_user_subscribed_facilities_list, :selected => @consignment.current_location_facility_id) %>
+    </p>
+    <p>
+      <strong><%= @child_lr2_num %> (Current Location)</strong>
+      <%= select("loc[#{@child_lr2_num}]", '', @consignment.current_and_user_subscribed_facilities_list, :selected => @consignment.current_location_facility_id) %>
+    </p>
+  <% end %>
+
+  <div>
+  <table>
+    <h3>Weight Details</h3>
+    <tr>
+      <th style="width:400px;">Weight Type</th>
+      <th>Weight</th>
+      <th><%= @child_lr1_num %></th>
+      <th><%= @child_lr2_num %></th>
+    </tr>
+    <% if @consignment.display_lr_contents.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
+    <% if @consignment.weight.to_f > 0 %>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>Weight</td>
+        <td class="parent"><%= @consignment.weight.to_i %></td>
+        <td><%= text_field_tag "wt[#{@child_lr1_num}]", '', size: 4  %></td>
+        <td class="child_two"><%= @consignment.weight.to_i %>
+        <%= hidden_field_tag :hiddenName, @consignment.weight.to_f %>
+        </td>
+        <%= hidden_field_tag "wt[#{@child_lr2_num}]", @consignment.weight.to_f, class: 'wt' %>
+      </tr>
+    <% end %>
+    <% if @consignment.volumetric_weight_input.to_f > 0 %>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>Volumetric Weight</td>
+        <td class="parent"><%= @consignment.volumetric_weight.to_i %></td>
+        <td><%= text_field_tag "vol_wt[#{@child_lr1_num}]", '', size: 4  %></td>
+        <td class="child_two"><%= @consignment.volumetric_weight.to_i %>
+        <%= hidden_field_tag :hiddenName, @consignment.volumetric_weight.to_i %>
+        </td>
+        <%= hidden_field_tag "vol_wt[#{@child_lr2_num}]", @consignment.volumetric_weight.to_i, class: 'vol_wt' %>
+      </tr>
+    <% end %>
+  </table>
+  <div>
+
+  <div class="clear">&nbsp;</div>
+  
+  <div>
+  <table>
+    <h3>LR Details</h3>
+    <tr>
+      <th style="width:400px;">Description</th>
+      <th>Units</th>
+      <th><%= @child_lr1_num %></th>
+      <th><%= @child_lr2_num %></th>
+    </tr>
+    <% if @consignment.display_lr_contents.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
+      <% @consignment.display_lr_contents.each do |c| -%>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= c.product.try(:display_name) %></td>
+          <td class="parent"><%= c.try(:units) %></td>
+          <td><%= text_field_tag "child_one[#{c.id}]", '', size: 4  %></td>
+          <td class="child_two"><%= c.try(:units) %>
+          <%= hidden_field_tag :hiddenName, c.try(:units) %>
+          </td>
+        </tr>
+      <% end -%>
+  </table>
+  </div>
+  
+  <br /><br /><br /><br /><br /><br />
+  <div style="text-align: left;">
+  <span class="align-left button"><button type="submit">Split</button></span>
+  </div>
+  <br /> <br />
+  <% end %>
+
+<div class="clear"></div>
+
+  <% content_for(:jq) do %>
+
+    $(document).ready(function() {
+        $('input[id^=child_one]').change(function () {
+            var rowEdit = $(this).parents('tr');
+            var childOneUnits = $(this).val();
+            var parentUnits = $(rowEdit).find('.parent').text();
+            var childTwoUnits = parentUnits - childOneUnits
+            if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+              alert('Value cannot be more the the parent unit');
+              $(this).val('');
+            } else if (childOneUnits < 0) {
+              alert('Child LR cannot have unit value less than 0');
+              $(this).val('');
+            } else {
+              $(rowEdit).children('.child_two').html(childTwoUnits);
+            }
+        });
+
+        $('input[id^=wt]').change(function () {
+            var rowEdit = $(this).parents('tr');
+            var childOneUnits = $(this).val();
+            var parentUnits = $(rowEdit).find('.parent').text();
+            var childTwoUnits = parentUnits - childOneUnits
+
+            if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+              alert('Value cannot be more the the parent unit');
+              $(this).val('');
+            } else if (childOneUnits < 0) {
+              alert('Child LR cannot have unit value less than 0');
+              $(this).val('');
+            } else {
+              $(rowEdit).children('.child_two').html(childTwoUnits);
+              $(rowEdit).children('.wt').val(childTwoUnits);
+            }
+        });
+
+        $('input[id^=vol_wt]').change(function () {
+            var rowEdit = $(this).parents('tr');
+            var childOneUnits = $(this).val();
+            var parentUnits = $(rowEdit).find('.parent').text();
+            var childTwoUnits = parentUnits - childOneUnits
+
+            if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+              alert('Value cannot be more the the parent unit');
+              $(this).val('');
+            } else if (childOneUnits < 0) {
+              alert('Child LR cannot have unit value less than 0');
+              $(this).val('');
+            } else {
+              $(rowEdit).children('.child_two').html(childTwoUnits);
+              $(rowEdit).children('.vol_wt').val(childTwoUnits);
+            }
+        });
+
+    });
+                   
+  <% end %>

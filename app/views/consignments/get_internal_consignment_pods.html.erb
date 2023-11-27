@@ -1,0 +1,65 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+  <h3>Scanned PODs</h3>
+
+  <p><strong>LR#:  <%= link_to @consignment.number, consignment_path(@consignment) %> 
+     </strong> - (<span class="highlight"><%= @consignment.state.humanize %></span>)
+      
+  </p>
+  <p><strong>Summary: </strong> 
+     <%= consignment_summary(@consignment) %></p>
+  <% if @consignment.active_manifest && @consignment.active_manifest_lrs.present? -%>
+    <p><strong>Active Trip #: </strong> 
+      <%= link_to @consignment.active_manifest.try(:number), manifest_path(@consignment.active_manifest.id) %>
+    - (<%= @consignment.active_manifest.try(:status)%>)
+  <% end %></p><p>
+  <strong>Total Pods: <%= @pods.count%></strong> </p>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <% consignment_type= CategoryCode.where(name: @consignment.try(:transport_order_extension).try(:consignment_type), category: "ConsignmentType", reference_1: "POD")%>
+    <% unless @consignment.dispatched? || @consignment.delivered? || !consignment_type.present? || @consignment.canceled?%>
+    <% if @consignment.internal? && has_privilege?("can_upload_pods_to_internal_consignment") %>
+      <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Add POD to consignment through File', :class => 'tipsy_tag'), new_file_upload_path(upload_type: FileUpload::ADD_POD_TO_INTERNAL_CONSIGNMENT,reference_id: @consignment.id, add_pod_to_internal_consignment: true) %>
+    <% end %>
+    <%= link_to image_tag('add.png', :alt => 'Scan Pods', :title => 'Scan Pods', :class => 'tipsy_tag'),add_pods_consignment_path(@consignment) if has_privilege?("can_scan_pods_to_consignment")%>
+    <% end %>
+    <%= link_to image_tag('printer.png', :alt => 'Print', :title => "Print Scanned Pods", :class => 'tipsy_tag', :id => 'lr_print'), print_pods_consignment_path(@consignment), 'data-popup' => true, :target => "_blank" %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+<table class="data" id="package_items_table">
+  <tr><th>Lr#</th><th>Summary</th><th>Customer</th><th>LR Delivered Date<th>POD Branch </th><th>POD Received Date</th><th>POD Current Branch</th><th>Clean POD</th><th>Action</th></tr>
+  <% @pods.each do |pod|%>
+  <tr>
+    <td><% if current_company == pod.lr.service_provider%>
+            <%= link_to pod.lr.number, consignment_path(pod.lr)%>
+        <% else %>
+        <%= pod.lr.number%>
+        <% end %></td>
+    <td><%= consignment_summary(pod.lr) %></td>
+    <td><%= pod.lr.try(:shipper).name%></td>
+    <td><%= formatted_date2(pod.lr.delivered_at, false) %></td>
+    <td><%= pod.branch_facility_name(pod.try(:pod_branch_id))%></td>
+    <td><%= formatted_date2(pod.received_at_branch_date, false) %></td>
+    <td><%= pod.branch_facility_name(pod.try(:current_branch_id))%></td>
+    <td><% if pod.clean_pod?  %>    
+              <%= image_tag('tick.png') %>
+        <% else %>
+         <%= image_tag('cross.png') %>
+        <% end %></td>
+    <% unless @consignment.dispatched? || @consignment.delivered? %>
+    <td><%= link_to image_tag('minus.png', :alt => 'Remove Pod', :title => 'Remove Pod', :class => 'tipsy_tag'),remove_pod_from_internal_consignment_pods_path(internal_consignment: @consignment, pod: pod) if has_privilege?("can_scan_pods_to_consignment")%></td>
+    <% else %>
+    <td> </td>
+    <% end %>
+  </tr>
+  <% end %>
+
+</table>

@@ -1,0 +1,128 @@
+<h1> Confirm Consignment </h1>
+<%= form_for :lr, :url => confirm_lr_consignment_path, :html => {:class => 'small_border_form settings_form threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <table class="invisible_table data">
+    <tr><td><strong>Consignment #: </strong></td> <td><%= @consignment.number %></td></tr>
+    <% if @consignment.invoice_number.present? %>
+      <tr><td><strong>Product Invoice #: </strong></td> <td><%= @consignment.invoice_number %></td></tr>
+    <% end %>
+    <tr><td><strong>Delivery Order # : <strong></td> <td><%= @consignment.delivery_order_numbers %></td></tr>
+    <tr><td><strong>Consignor : <strong></td> <td><%= @consignment.get_consignor_detail %></td></tr>
+    <tr><td><strong>Consignee : <strong></td> <td><%= @consignment.get_consignee_detail %></td></tr>
+    <% if @consignment.ref1.present? %>
+      <tr><td><strong>Ref 1 / Ref 2: </strong></td> <td><%= @consignment.ref1.to_s + " / " + @consignment.ref2.to_s %></td></tr>
+    <% end %>
+    <tr><td><strong>Weight : </strong></td>
+      <td><%= " #{@consignment.weight} #{@consignment.weight_measure}" %>
+    </tr>
+    <tr><td><strong>Billable Weight : </strong></td>
+    <td><%= " #{(@consignment.weight.to_f > @consignment.volumetric_weight_input.to_f) ? @consignment.weight : @consignment.volumetric_weight_input} 
+              #{(@consignment.weight.to_f > @consignment.volumetric_weight_input.to_f) ? @consignment.weight_measure : @consignment.volumetric_weight_input_measure} " %>
+    </tr>
+    <tr><td><strong>No of Boxes : </strong></td>
+      <td><%= " #{@consignment.number_of_pieces}" %>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+    <tr>
+      <td width="100px"><%= f.label :provided_service_option_id %></td>
+      <td><%= f.select :provided_service_option_id, current_company.provided_service_option_list(true, nil, "all"), {:include_blank => 'Please select'} %></td>
+    </tr>
+    <tr id='truck_category'>
+      <td style="width:40"><b><%= f.label :truck_category, "Vehicle" %></td>
+      <td style="width:60"><%= f.select :truck_category_id, current_company.truck_category_list, {selected: @consignment.truck_category_id}, class: "chosen" %>
+    </tr>
+    <tr id='service_provider_tr'>
+      <td style="width:40%"><b><%= f.label :service_provider, "Service Provider" %></b></td>
+      <td style="width:60%"><%= f.select :service_provider_id, @service_providers, {:disabled => true}, class: "chosen" %></td>
+    </tr>
+    <tr id='vehicle_number'>
+      <td style="width:40%"><b><%= f.label :vehicle_number, "Vehicle Number" %></b></td>
+      <td style="width:60%"><%= f.text_field :vehicle_number %></td>
+    </tr>
+    <tr id='manual_number'>
+      <td style="width:40%"><b><%= f.label :auto_generate_lr_number, "Manual" %></b></td>
+      <td><%= f.check_box :auto_generate_lr_number %></td>
+    </tr>
+    <tr id='tracking_number'>
+      <td style="width:40%"><b><%= f.label :number, "Tracking #" %></b></td>
+      <td style="width:60%"><%= f.text_field :number %></td>
+    </tr>
+    <tr> 
+      <td style="width:40%"><b><%= f.label :ready_for_pickup_at, "Ready For Pickup At" %></b></td>
+      <td style="width:60%"><b><%= f.text_field :ready_for_pickup_at, :value => formatted_date2(@consignment.ready_for_pickup_at, true), class: 'datetime', size: 22 %></b></td>
+    </tr>
+    <tr> 
+      <td style="width:40%"><b><%= f.label :notes, "Notes" %></b></td>
+      <td style="width:60%"><b><%= f.text_field :notes %></b></td>
+    </tr>
+  </table>
+  <table class="invisible_table data">
+    <tr>
+      <td><%= f.check_box :permit_hold %></td>
+      <td style="width:40%"><b><%= f.label :permit_hold, "On Permit Hold" %></b></td>
+      <td><%= f.check_box :material_hold %></td>
+      <td style="width:40%"><b><%= f.label :material_hold, "On Material Hold" %></b></td>
+      <td><%= f.check_box :dacc_hold %></td>
+      <td style="width:40%"><b><%= f.label :dacc_hold, "On DACC Hold" %></b></td>
+      <td class="hidden-default"><%= f.check_box :cod_hold %></td>
+      <td style="width:40%" class="hidden-default"><b><%= f.label :dacc_hold, "On COD Hold" %></b></td>
+      <td class="hidden-default"><%= f.check_box :to_pay_hold %></td>
+      <td style="width:40%" class="hidden-default"><b><%= f.label :dacc_hold, "On TO PAY Hold" %></b></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><%= permits_list('Karnataka','Telangana') %></td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>
+
+<% content_for (:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+
+  $('#vehicle_number').hide();
+  $('#truck_category').hide();
+  $('#lr_service_provider_id').prop('disabled', true)
+  $('#lr_ready_for_pickup').datepicker({
+    dateFormat: 'dd-M-yy',
+    maxDate: '0',
+  });
+
+  var fetch_ba_list = function(){
+    $.ajax('<%= fetch_ba_list_consignment_path %>',
+           {beforeSend: function(request){$('#redbox_spinner').show();},
+            data: {provided_service_option_id: $("#lr_provided_service_option_id").val(), service_provider_id: $("#lr_service_provider_id").val(),
+                   truck_category_id: $("#lr_truck_category_id").val()},
+            complete: function(result){$("#lr_service_provider_id").trigger("chosen:updated");$('#redbox_spinner').hide();}});
+  }
+
+  $("#lr_provided_service_option_id").change(fetch_ba_list);
+  $("#lr_truck_category_id").change(fetch_ba_list);
+  fetch_ba_list();
+
+  var show_or_hide_tracking_number = function(){
+    if($("#lr_service_provider_id :selected").data("autogen-lr-number")){
+      $("#tracking_number").hide();
+      $("#manual_number").show();
+      $('#lr_should_generate_lr_number').val('true')
+    } else {
+      $("#tracking_number").show();
+      $("#manual_number").hide();
+      $('#lr_should_generate_lr_number').val('false')
+    }
+  };
+
+  $("#lr_service_provider_id").change(show_or_hide_tracking_number);
+  show_or_hide_tracking_number();
+
+  $("#lr_auto_generate_lr_number").click(function(){
+    if($(this).is(':checked')){
+      $("#tracking_number").show();
+    } else {
+      $("#tracking_number").hide();
+    }
+  });
+<% end %>

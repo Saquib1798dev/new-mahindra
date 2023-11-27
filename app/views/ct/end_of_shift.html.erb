@@ -1,0 +1,26 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<% @data_list.each do |data| %>
+  <% if data[:assigned_tasks] > 0 || data[:in_progress_tasks] > 0 %>
+    <div>
+      <%= form_tag ct_end_of_shift_path, class: "small_border_form", style: "border: medium none;" do %>
+        <%= hidden_field_tag :shift_id, data[:shift].id %>
+        <div>
+          <p>
+            Logout from shift: <%= data[:shift].name %>
+          </p>
+          <p>
+            Your operators have <b><%= data[:assigned_tasks] %> assigned</b> tasks and <b><%= data[:in_progress_tasks] %> in-progress</b> tasks. Logout will unassigned all of them. Are you sure?
+          </p>
+        </div>
+        <div class="">
+          <span class="button"><button type="submit">Logout</button></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
+
+<div class="clear"></div>

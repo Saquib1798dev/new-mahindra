@@ -1,0 +1,47 @@
+<div class="table-responsive">
+  <table class="invisible_table data">
+		<tbody>
+		  <tr><td>Challan# :  <%= @document.number %></td><td><%= mobile_go_back_link(list_lr_detail_path(:id => @document)) %></td></tr>
+		  <tr><td>Summary :  <%= @document.request.origin %> - <%= @document.request.destination %></td></tr>
+		  <tr><td>Consignor : <%= @document.consignor_company_name %> </td></tr>
+		</tbody>
+  </table>
+<%= form_tag mobile_update_vehicles_path(:response_id => @document.response, :id => @document), :class => "small_border_form full_width" do -%>
+<table class="invisible_table">
+    <tr>
+      <td> Vehicle#</td>
+      <td> <%= text_field(:vehicle, :vehicle_number, :value => @document.vehicle_number) %> </td>
+    </tr>
+    <tr>
+      <td width="90px;">Driver Number<span class="red">*</span></td>
+      <td>
+        <% driver1 = @document.try(:driver1).presence || @vehicle.try(:driver) %>
+        <%= autocomplete_field :vehicle, :driver_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver_id'},
+            value: driver1.try(:mobile_number), id: 'driver_number', 'min-length' => 3, size: 26 %>
+        <%= hidden_field :vehicle, :driver1_id, {value: driver1.try(:id), id: 'driver_id'} %>
+        <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'POST'})})" %>
+      </td>
+    </tr>
+
+    <tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+      <td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+    </tr>
+  <tr>
+  	<td>
+  		<span class="button">
+    		<button type="submit">Submit</button>
+	  	</span>
+	</td>
+  </tr>
+</table>
+<% end -%>
+</div>
+
+<% content_for(:jq) do %>
+$("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+<% end -%>

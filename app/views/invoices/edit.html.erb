@@ -1,0 +1,174 @@
+<h3> Edit Invoice
+   <%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), invoice_path(type: @invoice_type) %></h3>
+<%= form_for @invoice, :url => invoice_path(type: @invoice_type) do |f| %>  
+  <%= f.error_messages %>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:150px;">Vendor Invoice#</td>
+        <td><%= f.text_field :number, size: 14 %></td>
+      </tr>  
+      <% unless @invoice.is_equivalent_invoice? %>    
+      <tr>
+        <td>Print Layout</td>
+        <td id="print_layout" ><%= f.select :print_group, @references, {},  {:class => 'chosen' } %></td>
+      </tr>
+      <%  end %>
+      <tr>
+        <td>Bill From Facility</td>
+        <td><%= f.select :vendor_facility_id, @invoice.vendor.facilities.select(&:is_invoice_facility?).map { |f| [f.show_name_with_gst_number(nil), f.id] }.selectify("Vendor's Facility"), {}, {class: "chosen", style: 'width:250px;'} %></td>
+      </tr>
+      <% if @invoice.is_generic_customer_invoice? %>
+      <tr>
+       <td>Customer Name</td>
+         <td>
+            <%= f.text_field :company_name, :title => "company name"%>
+        </td>
+      </tr>
+      <% end %>
+      <tr>
+        <td colspan="2"><strong><%= "Override #{other_title(@invoice_type)} Address" %></strong></td>
+      </tr>
+      <tr>
+        <td>Line 1</td>
+        <td><%= f.text_field :invoice_addressline_1, :title => "Address line 1" %></td>
+      </tr>
+      <tr>
+        <td>Line 2</td>
+        <td><%= f.text_field :invoice_addressline_2, :title => "Address line 2" %></td>
+      </tr>
+      <tr>
+        <td>Line 3</td>
+        <td><%= f.text_field :invoice_addressline_3 , :title => "Address line 3"%></td>
+      </tr>
+      <tr>
+        <td>Pincode</td>
+        <td>
+          <%= f.autocomplete_field :invoice_pincode,
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#invoice_invoice_city',
+                                                        state: '#invoice_invoice_state',
+                                                        name: '#invoice_invoice_addressline_3' },
+                                     title: "Pincode"%></td>
+      </tr>
+      <tr>
+        <td>City</td>
+        <td><%= f.autocomplete_field :invoice_city,
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#invoice_invoice_state' },
+                                     title: "City"
+                                      %></td>
+      </tr>
+      <tr>
+        <td>State</td>
+        <td><%= f.select :invoice_state, State.selection_list(current_company.country_codes).map{|k| [k, k != "Select State" ? k : nil]}, {:id => "invoice_invoice_state"}, {style: 'width:250px;'}%></td>
+      </tr>
+      <tr>
+      <% if @invoice_type == "customer" %>
+       <td>Customer GST#:</td>
+       <td><%= f.text_field :customer_gst_number, :title => "Customer Gst Number"%></td>
+       <% else %>
+       <td>Vendor GST#:</td>
+       <td><%= f.text_field :vendor_gst_number, :title => "Vendor Gst Number"%></td>
+       <% end %>
+      </tr>
+    </table>
+  </div>
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:150px;">Customer Ref#</td>
+        <td><%= f.text_field :customer_ref_number, size: 14%></td>
+      </tr>
+      <tr>
+        <% if can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>
+          <td>Invoice Date</td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(f.object.invoice_date), class: "date", size: 14  %></td>
+        <% else %>
+          <td style="height:28px;">&nbsp;</td>
+          <td></td>
+        <% end -%>
+      </tr>
+      <tr>
+        <td style="height:28px;">&nbsp;</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td>Bill To Facility</td>
+        <td><%= f.select :customer_facility_id, @invoice.eligible_customer_facility_list, {}, {class: "chosen", style: 'width:200px;'} %></td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong><%= "Additional Details" %></strong></td>
+      </tr>
+      <tr>
+        <td>Notes 1</td>
+        <td><%= f.text_field :additional_notes_1, :title => "Notes 1" %></td>
+      </tr>
+      <tr>
+        <td>Notes 2</td>
+        <td><%= f.text_field :additional_notes_2, :title => "Notes 2" %></td>
+      </tr>
+      <tr>
+        <td>Notes 3</td>
+        <td><%= f.text_field :additional_notes_3, :title => "Notes 3" %></td>
+      </tr>
+      <tr>
+        <td><span id="invoice_ref1">Ref 1</span></td>
+        <td><%= f.text_field :invoice_ref1, :title => "Ref 1" %></td>
+      </tr>
+      <tr>
+        <td><span id="invoice_ref2">Ref 2</span></td>
+        <td><%= f.text_field :invoice_ref2, :title => "Ref 2" %></td>
+      </tr>
+      <tr>
+        <td><span id="invoice_ref3">Ref 3</span></td>
+        <td><%= f.text_field :invoice_ref3, :title => "Ref 3" %></td>
+      </tr>
+      <% if @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+      <tr>
+        <td><%= f.label :possible_recovery_option, "Possible Recovery Option" %></td>
+        <td><%= f.select :possible_recovery_option, Invoice.possible_recovery_options(@current_user.company_id), {include_blank: true},  {class: "chosen", style: 'width:250px;'} %></td>
+      </tr>
+      <% end %>
+
+      <% unless @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+      <tr>
+        <td><%= f.label :payment_terms, "Payment Terms" %></td>
+        <td><%= f.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+      </tr>
+      <% end %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+<% end -%>
+
+<% content_for(:jq) do %>
+  $(".date").datetimeselect();
+  $("#print_layout").find('select').chosen({allow_single_deselect: true, disable_search_threshold: 1, search_contains: true});
+<% end %>
+<script type="text/javascript">
+  $("#invoice_customer_facility_id").change(function(){
+    var _facility_id = $("#invoice_customer_facility_id").val();
+   $.ajax('<%= customer_gst_number_for_facility_facility_path %>',
+              {
+                data: { facility_id: _facility_id},
+                dataType: 'json',
+                success:function(data) {
+                  $("#invoice_customer_gst_number").val(data["data"])
+                  }
+              });
+  });
+   $("#invoice_vendor_facility_id").change(function(){
+    var _facility_id = $("#invoice_vendor_facility_id").val();
+   $.ajax('<%= customer_gst_number_for_facility_facility_path %>',
+              {
+                data: { facility_id: _facility_id},
+                dataType: 'json',
+                success:function(data) {
+                  $("#invoice_vendor_gst_number").val(data["data"])
+                  }
+              });
+  });
+</script>

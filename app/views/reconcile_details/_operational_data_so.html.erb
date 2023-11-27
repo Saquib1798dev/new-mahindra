@@ -1,0 +1,75 @@
+<h3>Operation Data &nbsp;
+  <span class="mimic_link" id="operational_show_link">show</span>
+  <span class="mimic_link" id="operational_hide_link">hide</span>
+</h3>
+<div id="operational_data">
+  <div class="primary col-4"/> 
+  <table class="data zebra visible_table" >
+    <tr>
+      <th colspan=2>System</th>
+    </tr>
+    <tr>
+      <td><b>Total:</b></td>
+      <td><%= @reconcilable.supplementary_service_order.reconcilable_summary_for_lines %></td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 1:</b></td>
+      <td><%= @reconcilable.supplementary_service_order.ref_1 %></td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 2:</b></td>
+      <td><%= @reconcilable.supplementary_service_order.ref_2  %></td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 3:</b></td>
+      <td><%= @reconcilable.supplementary_service_order.ref_3  %></td>
+    </tr>
+  </table>
+  </div>
+  <div class="secondary col-8">
+  <table class="data zebra visible_table" style="">
+    <tr>
+      <th colspan=4>Vendor</th>
+    </tr>
+    <tr>
+      <td colspan=4>&nbsp;</td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 1:</b</td>
+      <td><%=@reconcile_detail.reconcilable_ref1 %></td>
+      <td nowrap><b>Charge Ref 1:</b></td>
+      <td><%=@reconcile_detail.charge_ref1 %></td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 2:</b</td>
+      <td><%=@reconcile_detail.reconcilable_ref2 %></td>
+      <td nowrap><b>Charge Ref 2:</b></td>
+      <td><%=@reconcile_detail.charge_ref2 %></td>
+    </tr>
+    <tr>
+      <td nowrap><b>Ref 3:</b</td>
+      <td><%=@reconcile_detail.reconcilable_ref3 %></td>
+      <td nowrap><b>Charge Ref 3:</b></td>
+      <td><%=@reconcile_detail.charge_ref3 %></td>
+    </tr>
+  </table>
+  </div>
+
+  <br/>
+</div>
+
+<% content_for(:jq) do %>
+  $("#operational_show_link").hide();
+
+  $('#operational_show_link').click(function() {
+    $('#operational_data').show();
+    $('#operational_show_link').hide();
+    $('#operational_hide_link').show();
+  });
+
+  $('#operational_hide_link').click(function() {
+    $('#operational_data').hide();
+    $('#operational_hide_link').hide();
+    $('#operational_show_link').show();
+  });
+<% end %>

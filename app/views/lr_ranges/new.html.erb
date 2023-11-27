@@ -1,0 +1,12 @@
+<%= tabnav :customer_facility unless @is_self || @partner_type == :vendor%>
+<% if @recod_internal %>
+  <h3>Add Internal LR Range</h3>
+<% else %>
+  <h3>Add LR Range</h3>
+<% end %>
+<%= form_for(@lr_range, :url => path_to_lr_ranges, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= render :partial => 'form', :locals => {:f => f, :new => true} %>
+  <%= link_to_lr_range_cancel_button %>
+  <span class="button"><button type="submit">Create</button></span>
+<% end -%>
+<div class="clear"></div>

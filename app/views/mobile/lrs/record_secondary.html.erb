@@ -1,0 +1,129 @@
+<p><strong>Record Secondary</strong></p>
+<div class="error mobile_error" style="display: none; color:red"></div>
+<%= form_for @lr, :url => mobile_update_secondary_lrs_path(@lr), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+  <%= f.error_messages  %>
+  <p>
+    <strong>Trip#</strong><br/>
+    <%= text_field :lr, :manifest_no, value: @manifest_no %><br/>
+    <%= hidden_field :lr, :manifest_id, value: @manifest_id %>
+    <strong>LR</strong><br/>
+    <%= f.text_field :number %><br/>
+
+    <span id="secondary_data" style="display: none">
+      <strong>Service Provider</strong><br/>
+      <%= f.select :secondary_service_provider_id, [] %><br/>
+      <strong>Tracking#</strong><br/>
+      <%= f.text_field :secondary_lr_number %><br/>
+    </span>
+
+  </p>
+  <span class="button"><button type="submit" class="text medium" id="submit">Submit</button></span>
+  <span class="button"><button type="button" class="text medium" id="reset_screen">Reset</button></span>
+
+  <!--input type="submit" value="Submit" id="submit"/>
+  <input type="button" value="Reset" id="reset_screen"/-->
+<% end %>
+
+<% content_for(:jq) do %>
+  blankOutAndHideSecondary = function() {
+    $('#lr_secondary_service_provider_id').empty();
+    $('#lr_secondary_lr_number').val('');
+    $('#secondary_data').hide();
+    $('input#submit').hide();
+  };
+
+  fillOutAndShowSecondary = function(options) {
+    var $select = $('#lr_secondary_service_provider_id');
+    $select.empty();
+    $.each(options, function(index, res) {
+      $select.append($('<option></option>').attr('value', res.service_provider_id).text(res.service_provider_name));
+    });
+
+    $('#secondary_data').show();
+    (options.length === 1) ? $('#lr_secondary_lr_number').focus() : $select.focus();
+
+    $('input#submit').show();
+
+
+  };
+
+  validateManifest = function() {
+    clearMobileError();
+    var manifestNo = $('#lr_manifest_no').val();
+    blankOutAndHideSecondary();
+
+    if (isVoid(manifestNo)) {
+      $('#lr_manifest_id').val();
+    } else {
+      callAjax('/mobile/lrs/validate_manifest_for_secondary',
+               { 'lr[manifest_no]': $('#lr_manifest_no').val() },
+               validateManifestOnSuccess);
+    }
+  };
+
+  validateManifestOnSuccess = function(data) {
+    var result = parseAjaxJsonReply(data);
+    if (isVoid(result) || isVoid(result.manifest_id)) {
+      $('#lr_manifest_id').val();
+      blankOutAndHideSecondary();
+      $('#lr_manifest_no').select();
+      setMobileError('Invalid Trip');
+    } else {
+      $('#lr_manifest_id').val(result.manifest_id);
+    }
+  };
+
+  validateLr = function() {
+    clearMobileError();
+    var lrNumber = $('#lr_number').val();
+    blankOutAndHideSecondary();
+
+    if (!isVoid(lrNumber)) {
+      callAjax('/mobile/lrs/get_procurement_info', 
+               { 'lr[number]': lrNumber,
+                 'lr[manifest_id]': $('#lr_manifest_id').val() }, 
+               validateLrOnSuccess);
+    }
+  };
+
+  validateLrOnSuccess = function(data) {
+    var result = parseAjaxJsonReply(data);
+    if (isVoid(result) || isVoid(result.id)) {
+      blankOutAndHideSecondary();
+      $('#lr_number').select();
+      setMobileError('Invalid Consignment');
+    } else {
+      fillOutAndShowSecondary(result.responses);
+      if (!isVoid(result.secondary_lr_number)) {
+        $('#lr_secondary_lr_number').val(result.secondary_lr_number);
+        setMobileError('Secondary tracking# already assigned');
+        $('#lr_number').select();
+        $('input:submit').hide();
+      }
+    }
+  };
+
+  resetScreen = function() {
+    clearMobileError();
+    $('#lr_manifest_no').val('');
+    $('#lr_number').val('');
+    blankOutAndHideSecondary();
+    $('#lr_manifest_no').focus();
+  };
+
+  setFocus = function() {
+    var $manifest = $('#lr_manifest_no');
+    if (isVoid($manifest.val())) {
+      $manifest.focus();
+    } else {
+      $('#lr_number').focus();
+    }
+  };
+
+  $('#lr_number').on('blur', validateLr);
+  $('#lr_manifest_no').on('blur', validateManifest);
+  $('#reset_screen').on('click', resetScreen);
+  blankOutAndHideSecondary();
+  setFocus();
+<% end -%>
+

@@ -1,0 +1,24 @@
+<% if service_provider? %>
+  <% if current_user.is_management? %>
+      <ul id="second_nav">
+        <li <%= highlight_nav_link("service_provider") %> ><%= link_to content_tag(:span, 'Corporate'), service_provider_path(current_user.employed_by.id) %></li>
+        <li <%= highlight_nav_link("facilities") %> ><%= link_to content_tag(:span, 'Branches'), facilities_path %></li>
+        <li <%= highlight_nav_link("users") %> ><%= link_to content_tag(:span, 'Users'), users_path %></li>
+        <li <%= highlight_nav_link("services") %> ><%= link_to content_tag(:span, 'Services'), service_provider_provided_services_path(current_user.employed_by.id, :service_category_id => current_company.service_categories.first.id) %></li>
+        <li <%= highlight_nav_link("states") %> ><%= link_to content_tag(:span, 'States'), serviced_states_service_provider_path(current_user.employed_by.id) %></li>
+        <li <%= highlight_nav_link("customers") %> ><%= link_to content_tag(:span, 'Customers'), partners_path(:partner => CUSTOMER, :type => PRIMARY)%></li>
+        <li <%= highlight_nav_link("vendors") %> ><%= link_to content_tag(:span, 'Vendors'), partners_path(:partner => VENDOR) %></li>
+        <li <%= highlight_nav_link("notifications") %> ><%= link_to content_tag(:span, 'Notifications'), multi_edit_notification_subscriptions_path(:company_id => current_company.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE, :company_role_type => EventNotificationSubscription::SERVICE_PROVIDER) %></li>
+        <li <%= highlight_nav_link("settings") %> ><%= link_to content_tag(:span, 'Account'), profile_user_path(current_user)  %></li>
+      </ul>
+  <% elsif !current_user.is_management? %>
+    <ul id="second_nav">
+        <% if current_user.has_privilege?(:manage_branches) %>
+            <li <%= highlight_nav_link("facilities") %> ><%= link_to content_tag(:span, 'Branches'), facilities_path %></li>
+        <%end%>
+        <% if current_user.has_privilege?(:manage_secondary_customers) %>
+            <li <%= highlight_nav_link("customers") %> ><%= link_to content_tag(:span, 'Customers'), partners_path(:partner => CUSTOMER, :type => SECONDARY)%></li>
+        <% end %>
+    </ul>
+  <%end%>
+<% end %>

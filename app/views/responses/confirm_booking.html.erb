@@ -1,0 +1,57 @@
+<h1>Confirm Booking</h1>
+
+<p><strong>Quote</strong>: <%=@quote.id %>.<%= @response.option_number%></p>
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %>/ <%= shipment_summary(@quote) %> </p>
+<p><strong>Booking</strong>: <%= currency_code(current_user) %> <%= @response.total %> + actuals</p>
+
+<%= form_tag :url => correct_done_request_response_path(@quote), :remote => true, :class => "confirm twoCol" do -%>
+<div class="clearfix">
+  <fieldset >
+    <legend>Consignor</legend>
+    <h3>Address</h3>
+    <p> <%= @quote.origin_facility.try(:name) %> <br />
+    <%= @quote.origin_facility.try(:address_line1) %>
+    <%= @quote.origin_facility.try(:city) %><br />
+    <%= @quote.origin_facility.try(:pin) %></p>
+    </fieldset>
+
+    <fieldset class="Right">
+    <legend>Consignee</legend>
+    <h3>Address</h3>
+    <p> <%= @quote.destination_facility.try(:name) %> <br />
+    <%= @quote.destination_facility.try(:address_line1) %>
+    <%= @quote.destination_facility.try(:city) %><br />
+    <%= @quote.destination_facility.try(:pin) %></p>
+    </fieldset>
+
+    <fieldset>
+      <% # <legend>Consignor</legend>
+    %>
+    <h3>Company</h3>
+    <p><%= @quote.consignor_company_name %> </p>
+    <h3>Contact Person</h3>
+    <p><%= @quote.consignor_user.try(:name) %></p>
+    <h3>Phone</h3>
+    <p><%= @quote.consignor_user.try(:mobile_number) %></p>
+    <h3>Email</h3>
+    <p><%= @quote.consignor_user.try(:email)%></p>
+  </fieldset>
+  
+  <fieldset class="Right">
+    <h3>Company</h3>
+    <p><%= @quote.consignee_company_name %> </p>
+    <h3>Contact Person</h3>
+    <p><%= @quote.consignee_user.try(:name) %></p>
+    <h3>Phone</h3>
+    <p><%= @quote.consignee_user.try(:mobile_number) %></p>
+    <h3>Email</h3>
+    <p><%= @quote.consignee_user.try(:email)%></p>
+  </fieldset>
+
+  <hr />
+
+  </div>
+
+    <span class="button"><button type="submit" value="Continue">Confirm</button></span>
+
+<% end -%>

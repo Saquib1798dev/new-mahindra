@@ -1,0 +1,10 @@
+<h3>Edit Custom Range</h3>
+<%= form_for(@custom_range, :url => path_to_custom_range, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= f.hidden_field :id %>
+  <%= f.hidden_field :company_id %>
+  <%= render :partial => 'form', :locals => {:f => f, :new => false} %>
+  <%= link_to_custom_range_cancel_button %>
+  <%= link_to_custom_range_delete_button %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end -%>
+<div class="clear"></div>

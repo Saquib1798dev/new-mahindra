@@ -1,0 +1,19 @@
+<% if !is?(COMPANY_SERVICE_PROVIDER, @response) -%>
+  <%= render '/responses/service_provider_detail' %>
+<% end -%>
+<%= render '/responses/fill_full_load_or_partial_load_prompt' %>
+
+<%= form_for @response, :url => create_or_update_request_response_path(@quote, @response, @service_provider_id, @mediator_id), :html => {:class => "response_form sp_form"} do |f| -%>
+  <%= render '/responses/form', :f => f %>
+<% end -%>
+
+<%= render '/responses/road_shipment_details' %>
+<%= render '/charges/multi_edit_js', :charges => @charges %>
+
+<% content_for(:jq) do -%>
+  <% if @response.request.is_a?(ProposalRequest) && @response.request.response_uom.present? %>
+    $(".unit_measure_list").val('<%= @response.request.response_uom %>').trigger('change');
+    var unit_measure_name = $(".unit_measure_list").attr('name');
+    $(".unit_measure_list").parent().html('<%= @response.request.response_uom %>').append("<input type='hidden' name='" + unit_measure_name + "' value='<%= @response.request.response_uom %>' />");
+  <% end -%>
+<% end %>

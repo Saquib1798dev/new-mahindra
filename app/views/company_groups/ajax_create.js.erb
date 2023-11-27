@@ -1,0 +1,10 @@
+$.facebox.close();
+var company_group_id = "<%= @company_group.try(:id) %>";
+if($("#shipper_company_group_id").length == 1){
+	$('#shipper_company_group_id').html('<%= escape_javascript(options_for_select(@company_groups)) %>').trigger("chosen:updated");
+	$("#shipper_company_group_id").val(company_group_id).trigger("chosen:updated");;
+}
+if($("#service_provider_company_group_id").length == 1){
+	$('#service_provider_company_group_id').html('<%= escape_javascript(options_for_select(@company_groups)) %>').trigger("chosen:updated");
+	$("#service_provider_company_group_id").val(company_group_id).trigger("chosen:updated");;
+}

@@ -1,0 +1,185 @@
+<%= f.error_messages %>
+<script>
+  function change_template_master_or_custom_file(radio_btn_value="") {
+    if (radio_btn_value == "")  {
+      radio_btn_value = $("input[name='[template_master_or_custom_file_radio]']:checked").val();
+    }
+    if (radio_btn_value == "template_master")  {
+      $("#custom_template_template_master_id").removeAttr("disabled").trigger("chosen:updated");
+      $("#custom_template_template_master_id_chosen").show();
+      $("#custom_template_custom_file_name").attr("disabled", true);
+      $("#custom_template_custom_file_name").hide(); 
+      $("#template_master_detail").show();
+    } else {
+      $("#custom_template_custom_file_name").removeAttr("disabled");
+      $("#custom_template_custom_file_name").show();
+      $("#custom_template_template_master_id").attr("disabled", true).trigger("chosen:updated");
+      $("#custom_template_template_master_id_chosen").hide();
+      $("#template_master_detail").hide();
+    }
+  }
+</script>
+
+<table class="invisible_table data">
+  <% if @custom_template.new_record? %>
+    <tr>
+    <td rowspan=2 id = "company_type_label" style="padding-top:5%" ><strong>Company</strong></td>
+    <td><%= radio_button nil, :company_type, 'self' , {:checked => "checked", :onclick=>"update_companies_names()" } %>  <%= current_company.name %>
+    <%= radio_button nil, :company_type, 'customers', {:onclick=>"update_companies_names()"} %> Customers
+    <%= radio_button nil, :company_type, 'vendors', {:onclick=>"update_companies_names()"}  %> Vendors
+    </td>
+    <tr>
+    <!-- <td id = "company_name_label"><strong>Company Name</strong></td> -->
+    <td id="companies_names"><%= render 'companies_names' %></td>
+    </tr>
+    <tr>
+    <td id = "type_label"><strong>Template Type </strong></td>
+    <td><%= f.select :template_type, @template_types.sort.map { |a| [a.humanize, a] }, 
+            {:selected => @template_type_selected},
+            {:onchange => "change_template('template_type')", 
+             :class => 'chosen', :style => 'width:150px;' } %></td>
+    </tr>
+    <tr id="template_sub_types">
+    <%= render 'template_sub_types' %>
+    </tr>
+    <tr id="template_format_names">
+    <%= render 'template_format_names' %>
+    </tr>
+  <% else %>
+    <tr>
+    <td id = "company_type_label" ><strong>Compnay</strong></td>
+    <td> <%= @custom_template.company.name %>
+    </td>
+    </tr>
+    <tr>
+    <td id = "type_label"><strong>Template Type </strong></td>
+    <td id = "custom_template_template_type"> <%= @custom_template.template_type.titleize %></td>
+    </tr>
+    <tr>
+    <td id = "type_label"><strong>Template Sub Type </strong></td>
+    <td> <%= @custom_template.template_name.titleize %></td>
+    </tr>
+    <tr>
+    <td><strong>Print Format Name  </strong></td>
+    <td> <%= @custom_template.print_format_name&.titleize %></td>
+    </tr>
+	     
+  <% end %>
+
+  <tr>
+  <td id= "reference_label" > <strong>Reference</strong></td>
+  <td > <%= f.text_field  :reference_1 %> </td>
+  <tr id='content_template'>
+    <td id= "content_template_id" > <strong>Content Template ID</strong></td>
+    <td > <%= f.text_field  :content_template_id %> </td>
+  </tr>
+  <tr>
+  <td id= "template_label" rowspan = 2 style="padding-top:5%" > <strong>Template</strong></td>
+  <td id="template_master_or_custom_file_radio_td"><%= render 'template_master_or_custom_file_radio' %> </td>
+  </tr>
+  <tr>
+  <td id = "template_master_or_custom_file_td" > <%= render 'template_master_or_custom_file' %> </td>
+  </tr>
+  <tr id= "template_master_detail" > <%= render 'template_master_detail' %> </tr>
+  <tr>
+  <td>
+  <strong> Start Date </strong>
+  </td>
+  <td>
+  <% if @custom_template.new_record? %>
+    <%= f.text_field :start_date, :value => formatted_date2(Date.current, false), class: 'date', size: 12 %>
+  <% else %>
+    <%= f.text_field :start_date, :value => formatted_date2(@custom_template.start_date, false), class: 'date', size: 12 %> 
+  <% end %>
+  </td>
+  </tr>
+    <tr>
+  <td>
+  <strong> End Date </strong>
+  </td>
+  <td>
+  <% if @custom_template.new_record? %>
+    <%= f.text_field :end_date, :value => formatted_date2(3.year.since(Date.current), false), class: 'date', size: 12 %>
+  <% else %>
+    <%= f.text_field :end_date, :value => formatted_date2(@custom_template.end_date, false), class: 'date', size: 12 %>  
+  <% end %>
+  </td>
+
+</table> 
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+<script type="text/javascript">
+  if($('#custom_template_template_type').val() == "sms"){
+    $('#content_template').show();
+  }else{
+    $('#content_template').hide();
+  }
+  function change_template (change) {
+     if($('#custom_template_template_type').val() == "print"){
+       $('#template_format_names').show();
+     }else{
+       $("#custom_template_print_format_name").val("")
+       $('#template_format_names').hide();
+     }
+    template_type_val = (typeof $('#custom_template_template_type').val() != "undefined" ) ? 
+      "template_type=" + $('#custom_template_template_type').val() : ""
+    template_sub_type_val =  (typeof $('#custom_template_template_name').val() != "undefined" ) ?
+      "template_sub_type=" + $('#custom_template_template_name').val() : ""
+    
+    template_master_val = (typeof $('#custom_template_template_master_id').val() != "undefined" ) ?
+      "template_master_id=" + $('#custom_template_template_master_id').val() : ""
+
+    if (change == "template_type") {
+      data_val = template_type_val;
+    } else if (change == "template_sub_type" ) {
+      data_val = template_type_val + "&" + template_sub_type_val;
+    } else if (change == "template_master") {
+      data_val = template_type_val + "&" +  template_sub_type_val + "&" + template_master_val;
+    }
+    if(change == "template_type" && template_type_val == "template_type=sms"){
+      $('#content_template').show();
+    }else{
+      $('#content_template').hide();
+    }
+    $.ajax({
+      data: data_val,
+      dataType:"script", 
+      url: "<%= update_template_sub_types_custom_templates_url %>"
+    });
+    change_reference_to_print_group();
+
+  }
+
+  function update_companies_names() {
+    $.ajax({
+      data:"company_type=" + $("input[name='[company_type]']:checked").val(),
+      dataType: "script",
+      url: "<%= update_companies_names_custom_templates_url %>"
+    });
+  };
+  function change_reference_to_print_group() {
+    if ( $('#custom_template_template_name').val() == 'invoice_print' || '<%= @custom_template.template_name %>' == 'invoice_print' ) {
+      $('#reference_label').children().text('Invoice Print Layout');
+    }
+    else if ( $('#custom_template_template_name').val() == 'lr_print' || '<%= @custom_template.template_name %>' == 'lr_print' ) {
+      $('#reference_label').children().text('Service Name');
+    } else {
+      $('#reference_label').children().text('Reference');
+    }
+  }
+
+  $(function() {
+    $( document ).ready(function() {
+      change_template_master_or_custom_file();
+      change_reference_to_print_group();
+      if($('#custom_template_template_type').val() == "print"){
+       $('#template_format_names').show();
+     }else{
+       $("#custom_template_print_format_name").val("")
+       $('#template_format_names').hide();
+     }
+    });
+  });
+
+</script>
+

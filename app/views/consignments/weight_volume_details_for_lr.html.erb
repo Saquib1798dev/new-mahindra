@@ -1,0 +1,31 @@
+<h4>Consignment: <%= @consignment.number %></h4>
+<fieldset class="Left" style="width: 570px;">
+  <table class="invisible_table data">
+    <tr>
+      <tr class="odd">
+          <td>Total Weight: <%= @consignment.weight_in_kgs.to_f %>Kgs</td>
+          <td>Total Volume: <%= @consignment.volume_in_cft %>CFT</td>
+      </tr>
+    </tr>
+  </table>
+</fieldset>
+<div>
+<table class="data tablesorter zebra">
+  <thead>
+   <tr>
+       <th colspan="2">Product Category </th>
+       <th>Weight (Kgs)</th>
+       <th>Volume (CFT)</th>
+  </tr>
+  </thead>
+  <tbody>
+    <% @total_weight_volume.each do | k,v |%>
+      <tr class="<%=cycle 'odd','even'%>">
+         <td colspan="2"><%= k %></td>
+         <td><%= v[0] %></td>
+         <td><%= v[1].round(3) %></td>
+       </tr>
+    <% end %>
+  </tbody>
+</table>
+</div>

@@ -1,0 +1,44 @@
+
+<h3>User audits for <%= @user.name %></h3>
+<table class="data zebra invisible_table tablesorter" id="user_table">
+  <thead>
+    <tr>
+      <th>Name</th><th>Date</th><th>Action</th> <th>Changes</th>
+    </tr>
+  </thead>
+    <% @audits.each do |audit|  %>
+    <% user = User.find_by_id(audit.user_id) if audit.user_id.present?%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <% if user.present? %>
+            <%= link_to user.name, user_path(user, :company_id => @company.id) %>
+          <% else %>
+             &nbsp;
+          <% end %>
+        </td>
+        <td><%= TranstechHelper.notify_date(audit.created_at) %></td>
+        <td><%= audit.action %></td>
+        <td>
+            <% audit.audited_changes.each do |key,value| %>
+            <% unless audit.action == 'create' %>
+              <% if key == 'privilege_group_id' %>
+                <%= "#{key} : #{PrivilegeGroup.find_by_id(value[0]).try(:name)} => #{PrivilegeGroup.find_by_id(value[1]).try(:name)}"%> <br>
+              <% elsif key == 'facility_id' %>
+                <%= "#{key} : #{Facility.find_by_id(value[0]).try(:name)} => #{Facility.find_by_id(value[1]).try(:name)}"%> <br />
+              <% elsif key == 'current_sign_in_at' %>
+                <%= "#{key} : #{value.map{|t| TranstechHelper.notify_date(Time.zone.parse(t.to_s))}.join(' => ')}"%> <br />
+              <% else %>
+                <%= "#{key} : #{value.join(',').gsub(/,/,' => ')}"%><br>
+              <% end %>
+            <% end %>
+            <% end %>
+        </td>
+      </tr>
+    <% end %>
+</table>
+
+<%= will_paginate @audits %>
+
+<% content_for(:jq) do %>
+  $("#user_table").tablesorter();
+<%  end %>

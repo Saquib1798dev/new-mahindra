@@ -1,0 +1,365 @@
+<h1> Shipment and Delivery Detail Report</h1>
+<%= form_tag delivery_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px; width:auto;', :id => 'delivery_report_form_id' do %>
+  <%= error_messages_for 'delivery_report_form' %>
+  <div class="row">
+    <div class="col-6">
+  <div class="primary">
+    
+    <table class="invisible_table data">
+      <tr>
+         <td style="width:23%"><b>Shipper</b></td>
+         <td>
+           <%= collection_select('delivery_report_form', :shipper_ids, current_company.primary_customer_list(false, true).drop(1), :last, :first, {:selected => @form.try(:shipper_ids).try(:reject){|l| l.blank?}.try(:map){|l| l.to_i}}, {:id => 'shipper_ids', :style => "width:100%", class: 'chosen', multiple: true}) %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Consignor</b></td>
+        <td>
+          <%= autocomplete_field 'delivery_report_form', :consignor_facility_name,
+                                 '/auto_completes/consignment_company_name?type=ship_from',
+                                 update_elements: { id: '#consignor_address_id',
+                                                    label: '#consignor_facility_name',
+                                                    company_id: '#consignor_company_id' },
+                                 value: @form.try(:consignor_facility_name),
+                                 id: 'consignor_facility_name', :style => "width:300px"%>
+          <%= hidden_field 'delivery_report_form', 'consignor_address_id', :id => 'consignor_address_id', :value => @form.try(:consignor_address_id)%>
+          <%= hidden_field 'delivery_report_form', 'consignor_company_id', :id => 'consignor_company_id', :value => @form.try(:consignor_company_id)%>
+          <%= hidden_field 'delivery_report_form', 'current_company_id', :value => current_company.id %>
+        </td>
+      </tr>
+
+      <tr>
+        <td><b>Pickup branch</b></td>
+        <td>
+	  <%= select 'delivery_report_form', 'pickup_branch', options_from_collection_for_select(current_company.facilities, :id, :name, @form.try(:pickup_branch)), {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+          <%= check_box_tag 'delivery_report_form[pickup_branch_is_user_location]', 'yes', @form.try(:pickup_branch_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+
+      <tr>
+        <td><b>Current location</b></td>
+        <td>
+          <%= select 'delivery_report_form', 'current_location', options_from_collection_for_select(current_company.facilities, :id, :name, @form.try(:current_location)), {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+          <%= check_box_tag 'delivery_report_form[current_location_is_user_location]', 'yes', @form.try(:current_location_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+    </table>
+  
+  </div>
+</div>
+  <div class="col-6">
+  <div class="secondary">
+    
+    <table class="invisible_table data">
+      <tr>
+         <td style="width:23%">&nbsp;</td>
+      </tr>
+      <tr>
+        <td><b>Consignee</b></td>
+        <td>
+          <%= autocomplete_field 'delivery_report_form', :consignee_facility_name,
+                                 '/auto_completes/consignment_company_name?type=ship_to',
+                                 update_elements: { id: '#consignee_address_id',
+                                                    label: '#consignee_facility_name',
+                                                    company_id: '#consignee_company_id' },
+                                 value: @form.try(:consignee_facility_name),
+                                 id: 'consignee_facility_name', :style => "width:auto"%>
+          <%= hidden_field 'delivery_report_form', 'consignee_address_id', :id => 'consignee_address_id', :value => @form.try(:consignee_address_id)%>
+          <%= hidden_field 'delivery_report_form', 'consignee_company_id', :id => 'consignee_company_id', :value => @form.try(:consignee_company_id)%>
+        </td>
+      </tr>
+
+      <tr>
+        <td><b>Delivery branch</b></td>
+        <td>
+	  <%= select 'delivery_report_form', 'delivery_branch', options_from_collection_for_select(current_company.facilities, :id, :name, @form.try(:delivery_branch)), {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+          <%= check_box_tag 'delivery_report_form[delivery_branch_is_user_location]', 'yes', @form.try(:delivery_branch_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+      <tr>
+        <td><b>Consignment Type</b></td>
+        <td>
+          <%= select 'delivery_report_form', 'consignment_type', CategoryCode.code_objects_for("ConsignmentType", current_company.id).map { |c| [c.name, c.name, {"data-ref" => c.reference_1}] }.unshift(['Select', nil]), {include_blank: true, selected: @form.try(:consignment_type)}, :style => "width:100%", :class => "chosen"%>
+        </td>
+      </tr>
+    </table>
+  
+  </div>
+</div>
+</div>
+  <hr/>
+
+
+  <div class="primary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:100%"><b>Date Type</b></td>
+        <td>
+          <%= collection_select('delivery_report_form', :date_type, DeliveryReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form), include_blank: true}, {:id => 'date_type'}) %>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:110px"><b>Date</b></td>
+         <td>
+           <%= collection_select('delivery_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>
+           <%= text_field 'delivery_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:83px"%>
+           <span id='to_literal'>to</span>
+           <%= text_field 'delivery_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+         </td>
+      </tr>
+    </table>
+  </div>
+
+
+ <div class="clear"></div>
+
+  <hr/>
+
+
+  <div class="primary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:110px"><b>Service</b></td>
+        <td>
+         <%= select 'delivery_report_form', 'service_id', options_from_collection_for_select(current_company.provided_services.map(&:service).map{|f| [f.name , f.id]}, :last, :first, @form.try(:service_id)), {include_blank: true}, :style => "width:100px"%>
+        </td>
+        <td>&nbsp;</td>
+        <td style="width:110px"><b>Service Option</b></td>
+        <td>
+          <%= select 'delivery_report_form', 'provided_service_option_id', options_from_collection_for_select(current_company.provided_service_options, :id, :name, @form.try(:provided_service_option_id)), {include_blank: true}, :style => "width:150px"%>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Consignment Status</b></td>
+        <td colspan="5">
+          <%= check_box 'delivery_report_form', 'created_consignments', {:checked => (@form.try(:created_consignments) == 'true')}, true, false %> Created
+          <%= check_box 'delivery_report_form', 'dispatched_consignments', {:checked => (@form.try(:dispatched_consignments) == 'true')}, true, false %> Dispatched
+          <%= check_box 'delivery_report_form', 'delivered_consignments', {:checked => (@form.try(:delivered_consignments) == 'true'), id: "delivered"}, true, false %> Delivered
+          <%= check_box 'delivery_report_form', 'canceled', {:checked => (@form.try(:canceled) == 'true')}, true, false %> Canceled<br/>
+          <%= check_box 'delivery_report_form', 'lost_consignments', {:checked => (@form.try(:lost_consignments) == 'true')}, true, false %> Lost Goods
+          <%= check_box 'delivery_report_form', 'unclaimed_consignments', {:checked => (@form.try(:unclaimed_consignments) == 'true')}, true, false %> Unclaimed Goods
+          <%= check_box 'delivery_report_form', 'request_rto', {:checked => (@form.try(:request_rto) == 'true')}, true, false %> Request RTO<br/>
+          <%= check_box 'delivery_report_form', 'rto', {:checked => (@form.try(:rto) == 'true')}, true, false %> RTO
+          <%= check_box 'delivery_report_form', 'split', {:checked => (@form.try(:split) == 'true')}, true, false %> Split
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:110px"><b>Reference 1</b></td>
+        <td style="width:80px">
+          <%= text_field 'delivery_report_form', 'ref1', :value => @form.try(:ref1), :style => "width:80px" %>
+        </td>
+        <td>&nbsp;</td>
+        <td style="width:110px"><b>Reference 2</b></td>
+        <td>
+          <%= text_field 'delivery_report_form', 'ref2', :value => @form.try(:ref2), :style => "width:80px" %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Invoice Status</b></td>
+        <td colspan="5">
+          <%= radio_button 'delivery_report_form', 'invoice_status', DeliveryReportForm::BOTH, :checked => (@form.try(:invoice_status) == DeliveryReportForm::BOTH) %> All
+          <%= radio_button 'delivery_report_form', 'invoice_status', DeliveryReportForm::INVOICED, :checked => (@form.try(:invoice_status) == DeliveryReportForm::INVOICED)%> Included in Invoice
+          <%= radio_button 'delivery_report_form', 'invoice_status', DeliveryReportForm::UNINVOICED, :checked => (@form.try(:invoice_status) == DeliveryReportForm::UNINVOICED)%> Uninvoiced
+        </td>
+      </tr>
+    </table>
+  </div>
+  <hr/>
+  <div class="primary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:110px"><b>Original Payment Mode</b></td>
+        <td>
+          <%= select 'delivery_report_form', 'payment_mode', Lr::PAYMENT_MODE.map{|pm| [pm.titleize,pm]}, {include_blank: true}%>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:170px"><b>COD Consignments only</b></td>
+        <td style="width:50px">
+          <%= check_box 'delivery_report_form', 'cod_consignments', {:checked => (@form.try(:cod_consignments) == 'true')}, true, false %>
+        </td>
+        <td>&nbsp;</td>
+        <td class="cod"><b>COD Payment Mode</b></td>
+        <td class="cod">
+          <%= select 'delivery_report_form', 'cod_payment_mode', CodPayment.cod_payment_modes("PaymentModeType", current_company, "Receipt"), {include_blank: true}%>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <hr/>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:110px"><b>Attempt</b></td>
+        <td>
+          <%= radio_button 'delivery_report_form', 'attempted', DeliveryReportForm::NONE, :checked => (@form.try(:attempted) == DeliveryReportForm::NONE) %> None
+          <%= radio_button 'delivery_report_form', 'attempted', DeliveryReportForm::PICKUP, :checked => (@form.try(:attempted) == DeliveryReportForm::PICKUP) %> Pickup
+          <%= radio_button 'delivery_report_form', 'attempted', DeliveryReportForm::DELIVERY, :checked => (@form.try(:attempted) == DeliveryReportForm::DELIVERY) %> Delivery
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:170px"><b>Minimum # of Attempt</b></td>
+        <td><%= number_field 'delivery_report_form', 'number_of_attempt', :value => @form.try(:number_of_attempt), :style => "width:80px" %></td>
+      </tr>
+    </table>
+  </div>
+
+  <hr/>
+
+
+  <div class="primary">
+    <table class="invisible_table" id="delivery">
+      <tr>
+        <td style="width:110px"><b>Delivery Status</b></td>
+        <td>
+          <%= radio_button 'delivery_report_form', 'delivery_status', DeliveryReportForm::ALL_DELIVERED, :checked => (@form.try(:delivery_status) == DeliveryReportForm::ALL_DELIVERED) %> All delivered
+          <%= radio_button 'delivery_report_form', 'delivery_status', DeliveryReportForm::ONLY_EXCEPTIONS, :checked => (@form.try(:delivery_status) == DeliveryReportForm::ONLY_EXCEPTIONS), class: "delivered_by" %> Only with exceptions
+        </td>
+      </tr>
+      <tr>
+        <td><b>POD Status</b></td>
+        <td>
+          <%= radio_button 'delivery_report_form', 'pod_status', DeliveryReportForm::WITH_POD, :checked => (@form.try(:pod_status) == DeliveryReportForm::WITH_POD), class: "delivered_by"%> POD copy received
+          <%= radio_button 'delivery_report_form', 'pod_status', DeliveryReportForm::WITHOUT_POD, :checked => (@form.try(:pod_status) == DeliveryReportForm::WITHOUT_POD), class: "delivered_by"%> POD copy not received
+          <%= radio_button 'delivery_report_form', 'pod_status', DeliveryReportForm::BOTH, :checked => (@form.try(:pod_status) == DeliveryReportForm::BOTH) %> Both
+        </td>
+      </tr>
+      <tr>
+        <td><b>Delivery Delay Reason Code</b></td>
+        <td>
+          <%= collection_select('delivery_report_form', 'reason_for_delay_code_id', Lr.allowed_delay_reason_list(@current_company.id), :last, :first, {:selected => @form.try(:reason_for_delay_code_id)}, :style => "width:250px", class: "delivered_by chosen") %>
+        </td>
+      </tr>
+    </table>
+    <table class="invisible_table" id="empty_delivery">
+    <tr><td></td></tr>
+    </table>
+  </div>
+
+  <div class="secondary">
+    <table class="invisible_table">
+      <tr>
+        <td style="width:170px">
+          <b>Delayed Consignment</b>
+        </td>
+        <td>
+          <%= check_box_tag 'delivery_report_form[delayed_status]', true, @form.try(:delayed_status) == 'true', id: "delayed"%>
+        </td>
+      </tr>
+    </table>
+        <table class="invisible_table" id="delay">
+          <tr>
+            <td>
+              <%= radio_button 'delivery_report_form', 'delayed_by_eta', DeliveryReportForm::DELAYED_BY_ORIG_ETA, :checked => (@form.try(:delayed_by_eta) == DeliveryReportForm::DELAYED_BY_ORIG_ETA), class: "delayed_by" %>&nbsp;&nbsp;Delayed by Original ETA
+            </td>
+            <td>
+              <%= radio_button 'delivery_report_form', 'delayed_by_eta', DeliveryReportForm::DELAYED_BY_CURRENT_ETA, :checked => (@form.try(:delayed_by_eta) == DeliveryReportForm::DELAYED_BY_CURRENT_ETA), class: "delayed_by" %>&nbsp;&nbsp;Delayed by Actual ETA
+            </td>
+          </tr>
+        </table>
+      </tr>
+    </table>
+  </div>
+  <hr/>
+
+  <table class="invisible_table">
+    <%= render "report_format", form_name: 'delivery_report_form', curr_form: @form %>
+  </table>  
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('delivery_report_form', @form, delivery_report_all_attrs.sort)%>
+  <%= enable_sort('delivery_report_form', @form, delivery_report_all_attrs.sort)%>
+  <%= render "totalable_columns", form_name: 'delivery_report_form', curr_form: @form, totalable_attrs: delivery_report_all_attrs %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'delivery_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#delivery_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+    if($('#send_report').prop('checked')){ if(confirm(("Shall we send Report to ").concat(($("input[id='multiemailcheck']").val()), " ?"))){}else{return false;}}
+  });
+
+  var disable_selector_if_my_location_is_checked = function(elem){
+    if(elem.prop('checked')){
+      elem.prev("select").val('').prop('disabled', true);
+    } else {
+      elem.prev("select").prop('disabled', false);
+    }
+  };
+
+  $(".my-location").click(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+  $(".my-location").each(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+
+  $('#delayed').change(function () {
+    if (!this.checked)
+        $('.delayed_by').prop('disabled', !this.checked);
+    else
+        $('.delayed_by').prop('disabled', !this.checked);
+    if (!this.checked)
+        $('#delay').hide();
+    else
+        $('#delay').show();
+  });
+  $('#delayed').change();
+
+  $('#delivered').change(function () {
+    if (!this.checked)
+        $('.delivered_by').prop('disabled', !this.checked);
+    else
+        $('.delivered_by').prop('disabled', !this.checked);
+    if (!this.checked){
+        $('#delivery').hide();
+        $('#empty_delivery').show();}
+    else {
+        $('#empty_delivery').hide();
+        $('#delivery').show();}
+  });
+  $('#delivered').change();
+
+  $('#delivery_report_form_cod_consignments').change(function () {
+    if (!this.checked){
+      $('.cod').addClass('hidden-default');
+      $('#delivery_report_form_cod_payment_mode').val('');
+    }else{
+        $('.cod').removeClass('hidden-default');
+    }
+  });
+  $('#delivery_report_form_cod_consignments').change();
+
+<% end %>

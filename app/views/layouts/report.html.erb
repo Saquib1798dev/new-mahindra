@@ -1,0 +1,62 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+  <head>
+
+    <title>shipX.in: Comprehensive Freight Management Solution</title>
+	  <link rel="address bar icon" type="image/ico" href="/shipx_favicon.ico" />
+
+  <!-- Cascading Style Sheets -->
+   <%= stylesheet_link_tag 'application' %>
+   <%= stylesheet_link_tag "print", :media => "print" %>
+   <%= load_customer_specific_css(current_company,current_user) -%>
+   <%= javascript_include_tag "application" %>
+   <%= load_customer_specific_js(current_company,current_user) -%>
+
+  </head>
+
+<body id="<%= @body_id %>" class="report_body">
+
+  <div id="wrapper" class="container">
+    <%= render :partial => "layouts/header" %>
+
+    <div class="message" id="feedback_message" style="display:none;"></div>
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-12">
+          <div class="overlay"></div>
+          <div id="report_content" class="clearfix" style="width:100%">
+            <%= yield %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+
+      <div class="primary" id="powered_by" style="text-align:left">
+        <ul class="ul_powered_by">
+          <li><%= link_to image_tag("i/powered_by.png", :alt => "Powered by shipX", :title => "shipX"), "" %></li>
+        </ul>
+      </div>
+      <ul id="footer" class="secondary" style="float:right; margin-right:30px;">
+        <li><a href="/about/tos">Terms of service&nbsp;&nbsp;|</a></li>
+        <li><a href="/about/privacy_policy">Privacy policy&nbsp;&nbsp;|</a></li>
+        <li>&copy;2009. shipX.in All Rights Reserved</li>
+      </ul>
+    </div>
+
+  </div>
+    <%=  yield :head %>
+    
+    <script type="text/javascript">
+      $(document).ready(function() {
+
+        $(".zebra tr").mouseover(function() {$(this).addClass("zebra_over");}).mouseout(function() {$(this).removeClass("zebra_over");});
+        $(".zebra tr:nth-child(even)").addClass("zebra_alt");
+
+        <%= yield :jq %>
+      });
+
+    </script>
+  </body>
+</html>

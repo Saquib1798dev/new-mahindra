@@ -1,0 +1,19 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<h2><%= (@vendor.presence || @service_provider).try(:name) %></h2>
+<%= show_title(@service_provider, @serviced_state.name, @vendor, true, false) %>
+
+<%= form_for @serviced_state, :url => service_provider_serviced_state_path(@service_provider.try(:id), @serviced_state.try(:id)), :html => {:class => "small_border_form twoCol"} do |f| %>
+<%= f.error_messages %>
+</br>
+<table class="data invisible_table" >
+  <tr>
+    <td><%= f.label :pickup_calendar %></td>
+    <td><%= f.select :pickup_calendar_id, current_company.calendars.map { |c| [c.name, c.id] }.unshift(["Select", nil]), {}, {:class => "chosen"} %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :delivery_calendar %></td>
+    <td><%= f.select :delivery_calendar_id, current_company.calendars.map { |c| [c.name, c.id] }.unshift(["Select", nil]), {}, {:class => "chosen"} %></td>
+  </tr>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<% end %>

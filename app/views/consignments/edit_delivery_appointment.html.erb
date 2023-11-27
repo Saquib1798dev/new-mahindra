@@ -1,0 +1,88 @@
+<h3>Delivery Appointment</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<%= form_for @consignment, :url => update_delivery_appointment_consignment_path, :html => {:class => 'small_border_form oneCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <tr><td><strong>Delivery Appointment Slot</strong></td>
+      <%date = TranstechHelper.notify_date_without_time(@consignment.transport_order_extension.try(:appointment_slot_date))%>
+      <% slots = @consignment.active_slots_for(date)%>
+      <td><input type='text' id='txtDate' autocomplete="off" class="txtDate" size="10" readonly="true" value=<%= date%>>&nbsp;</td>
+       <%@selected =  date + ", " +@consignment.transport_order_extension.try(:appointment_slot_id).to_s%>
+      <td><%= select 'delivery_appointment', 'slot', slots.flatten.compact.map{|s| [" #{s[:name]} (#{s[:company]})", "#{TranstechHelper.notify_date_without_time(s[:date])}, #{s[:id]}"]}, {:selected => @selected} ,{class: 'chosen', style: "width:200px"}%>
+        <button type="button" id="reset">Remove</button></td>
+     </tr>
+     <tr>
+      <td>Delivery Appointment Notes</td>
+      <td><%= text_area :delivery_appointment ,:notes, {:rows => 2, :cols => 20 }%>
+    </tr>
+  </table></tbody>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" class="delivery_appointment_submit">Submit</button></span>
+<% end %>
+<div class="clear"></div>
+
+<script type="text/javascript">
+$(document).ready(function(){
+     var data = JSON.parse('<%= sanitize @consignment.active_slots.to_json%>');
+     set_date_datepicker(data);
+});
+  
+  function set_date_datepicker(data){
+  var SelectedDates = {};
+   $.each(data, function(key, value) {
+    var d = new Date(value["date"]);
+    d.setHours(0, 0, 0, 0);
+        SelectedDates[d] = String(d);
+    }); 
+
+    $('.txtDate').datepicker({
+    showOn: "button",
+    buttonImage: "<%= asset_path 'datepicker.gif' %>",
+    buttonText: "Select Date",
+    dateFormat: 'dd-M-yy',
+    changeMonth: true,
+    changeYear: true,
+    beforeShowDay: function(date) {
+    var Highlight = SelectedDates[date];
+    if (Highlight) {
+        return [true, "Highlighted", Highlight];
+    }
+    else {
+        return [false, '', ''];
+    }
+    },
+      onSelect: function(dateText) { 
+         set_appoinment_slots_list(data,dateText);
+      }
+    })
+  }
+
+  function set_appoinment_slots_list(data,dateText){
+    if(data === " ") {
+      $('#delv-app-slot').hide();
+    }else{
+      $('#delv-app-slot').show();
+      $('#delivery_appointment_slot').empty();  
+      $("#delivery_appointment_slot").prepend("<option value='' selected='selected'>Select Slot</option>");
+      $.each(data, function(key, value) {
+      date = $.datepicker.formatDate('dd-M-yy', new Date(value["date"]));
+      if(date== dateText){
+          $('#delivery_appointment_slot').append($('<option>', {value: date+ ","+value["id"], text: value["name"] +  " (" + value["company"]+")"}));}
+      });
+      $('#delivery_appointment_slot').trigger("chosen:updated");
+    }
+  }
+  $("#reset").click(function(){
+    set_appoinment_slots_list('', '');
+    $('#txtDate').val("");
+    $('#delivery_appointment_slot').trigger("chosen:updated");
+  });
+  $(".delivery_appointment_submit").click(function(){
+  if($('#txtDate').val() && !$("#delivery_appointment_slot").val()){
+      alert("Please select the Slot Name.");
+      return false;
+      }
+    });
+
+</script>

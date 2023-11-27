@@ -1,0 +1,41 @@
+<h2>Sub Manifests - Detail</h2>
+<table class='data zebra invisible-table'>
+  <thead>
+    <tr>
+      <th>SubManifest #</th>
+      <th>Lrs Count</th>
+      <th>Entry Facility Name</th>
+      <th>Entry Facility code</th>
+      <th>Exit Facility Name</th>
+      <th>Exit Facility code</th>
+      <th>Consolidated EwayBill Number</th>
+      <th>Consolidation Status</th>
+      <th>Total Weight</th>
+      <th>Total Volume</th>
+      <th>Total Chargable Weight</th>
+      <th>Chargable Weight Utilization Percentage</th>
+      <th><th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @related_sms.each do |sm| %>
+      <tr>
+        <td><%= sm.manifest.number.to_s + '-' + sm.number.to_s %></td>
+        <td style='text-align: center'><%= sm.lrs.size %></td>
+        <td><%= sm.entry_facility.try(:name) %></td>
+        <td style='text-align: center'><%= sm.entry_facility.try(:code) %></td>
+        <td><%= sm.exit_facility.try(:name) %></td>
+        <td style='text-align: center'><%= sm.exit_facility.try(:code) %></td>
+        <td><%= sm.consolidated_eway_bill_number.presence || "-" %></td>
+        <td><%= sm.humanize_eway_status(sm.consolidated_eway_bill_status) %></td>
+        <td><%= sm.lrs_total_weight_in_kgs %> Kgs</td>
+        <td><%= sm.lrs_total_volume_in_cft %> Cft</td>
+        <td><%= sm.lrs_total_chargable_weight_in_kgs %> Kgs</td>
+        <td><%= sm.lrs_chargable_weight_utilization_percentage %> % </td>
+        <% if current_user.has_privilege?('email_lr') %>
+          <td><%= email_submanifest_lr_link(sm) %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

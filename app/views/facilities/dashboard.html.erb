@@ -1,0 +1,13 @@
+<h1>Secondary Facility Dashboard <%= go_back_link %></h1>
+<%= react_component('FacilitiesDashboard',
+                     customer_list: @customer_list,
+                     can_manage_privilege: @current_user.has_privilege?(:can_manage_facility_dashboard)
+                    )%>
+<style type="text/css">
+.ui-autocomplete { 
+   z-index: 9999999 !important; 
+}
+.modal-dialog {
+    max-width: 50vw;
+}
+</style>

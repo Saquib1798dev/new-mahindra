@@ -1,0 +1,14 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<div style="float:left; width:80%">
+<h3>Edit Service <%= " : #{@service_provider.try(:name)}" if @vendor %>
+  <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), request.referer) %></h3>
+
+  <%= form_for @provided_service, :url => service_provider_provided_service_path(@service_provider, @provided_service, :service_category_id => @service_category.id), :html => {:class => "settings_form", :style => 'width:100%'} do |f| %>
+    <%= render :partial => 'form', :locals => { :f => f } %>
+  <% end %>
+</div>
+
+<p class="clear">
+  <%#= link_to content_tag(:button, 'Show'), service_provider_provided_service_path(@service_provider, @provided_service, :service_category_id => @service_category.id) %>
+  <%#= link_to content_tag(:button, 'View All'), fetch_provided_services_service_provider_path(@service_provider, :service_category_id => @service_category.id) %>
+</p>

@@ -1,0 +1,28 @@
+<%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+  if service_provider? && has_privilege?(:view_service_provider_challan)
+    add_tab do |t|
+      t.named 'Scheduled'
+      t.titled 'Scheduled'
+      t.links_to list_challans_manifests_path(:type => "Scheduled")
+      t.highlights_on :controller => 'manifests', :action => 'list_challans', :type => "Scheduled"
+      t.highlights_on :controller => 'manifests', :action => 'list_challan_search', :type => "Scheduled"
+    end 
+    add_tab do |t|
+      t.named 'Active'
+      t.titled 'Active'
+      t.links_to list_challans_manifests_path(:type => "Active")
+      t.highlights_on :controller => 'manifests', :action => 'list_challans', :type => "Active"
+      t.highlights_on :controller => 'manifests', :action => 'list_challan_search', :type => "Active"
+    end
+    add_tab do |t|
+      t.named 'Completed'
+      t.titled 'Completed'
+      t.links_to list_challans_manifests_path(:type => "Completed")
+      t.highlights_on :controller => 'manifests', :action => 'list_challans', :type => "Completed"
+      t.highlights_on :controller => 'manifests', :action => 'list_challan_search', :type => "Completed"
+    end
+  end
+end 
+%>

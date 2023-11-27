@@ -1,0 +1,43 @@
+<div class="primary", style="width:50%;">
+  <h2> <%= @report_title %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p><strong>Print Date: </strong><%= get_datetime(Time.current) %></p>
+  <p><strong>Vehicle Number: </strong> <%= @report.vehicle_number %></p>
+  <% if @report.filter_date.present? %>
+    <p><strong>Date : </strong><%= @report.filter_date %></p>
+  <% else %>
+    <p><strong>From </strong><%= @report.start_date %> <strong>To</strong> <%= @report.end_date %></p>
+  <% end -%>
+</div>
+<div class="secondary">
+  <p><strong>Ran Hours:</strong><%= @report.ran_hours %></p>
+  <p><strong>Ideal Hours:</strong><%= @report.idle_hours %></p>
+</div>
+
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+          <% if k == VehicleTimeUtilizationReportList::CHALLAN_NO && index != 0%>
+            <%= transport_order_reference_with_link((e.send k).last) %>
+          <% elsif k == VehicleTimeUtilizationReportList::HOURS_RAN && index != 0%>
+            <%= @report.get_time_diff(e.send k) %>
+          <% else%>
+            <%= e.send k %>
+          <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+<% content_for(:jq) do -%>
+  <% if @report.totalable_columns.present? && @report.totalable_columns.size > 0 %>
+    $("table.data tr:last").css("font-weight", "bold");
+  <% end %>
+<% end -%>

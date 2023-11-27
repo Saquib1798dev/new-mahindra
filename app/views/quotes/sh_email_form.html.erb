@@ -1,0 +1,17 @@
+<h1>Response: Send by email</h1>
+
+<p><strong>Reference:</strong> Quote <%= @quote.id %></p>
+<p><strong>Shipper:</strong> <%= @shipper.name%></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote)  %></p>
+
+<%= form_tag send_email_to_sh_quote_path(@quote, :sp_response_id => @response.id), :class => 'oneCol' do %>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS  %></li>
+  </ol>
+
+  <span class="button"><button tabindex="90" class="text medium">Email</button></span>
+<% end %>
+
+

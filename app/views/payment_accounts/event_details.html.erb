@@ -1,0 +1,8 @@
+<div class="" id="">
+      <% events = @payment_account.all_events(nil,nil,10) %>
+      <% if events.present? %>
+        <%= render 'common_partials/events', {:events => events, _controller: params["controller"], :heading => "Events Recorded For Account: #{@payment_account.account_name}"  } %>
+      <%else %>
+        <strong><h3>No events Recorded.</h3></strong>
+      <% end %>
+</div>

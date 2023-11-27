@@ -1,0 +1,91 @@
+<table class="data zebra tablesorter datatable">
+<thead>
+<tr>
+  <th class="no-sort">&nbsp;</th>
+  <th style="text-align: left">DEPS Incident <br> Number</th>
+  <th style="text-align: left">Facility</th>
+  <th style="text-align: left;">Incident Type</th>
+  <th style="text-align: left">Assigned User</th>
+  <% unless controller.controller_name == "manifests"%>
+  <th style="text-align: left">Trip#</th>
+  <% end %>
+
+  <th style="text-align: left; width: 60px;">LR#</th>
+  <th style="text-align: left">Total <br> Packages</th>
+  <th style="text-align: left">Shortage</th>
+  <th style="text-align: left">Damage</th>
+  <th style="text-align: left">Excess</th>
+  
+  <th style="text-align: left">Status</th>
+    <th style="text-align: left">Recorded Date</th>
+    <th style="text-align: left">Recorded By</th>
+    <th style="text-align: left; width: 150px;" class="no-sort">Actions</th>
+</tr>
+</thead>
+<tbody>  
+<% unless deps_incidents.empty? %>
+   <% deps_incidents.each do |inc| -%>
+      <tr>
+        <td></td>
+        <td><%= link_to inc.id, deps_incident_path(inc.id)%></td>
+        <td style="text-align: left"><%= inc.facility_name_and_code%></td>
+        <td style="text-align: left">
+          <%= inc.incident_type%></td>
+        <td style="text-align: left"><%= inc.assigned_user_name%></td>
+        <% unless controller.controller_name == "manifests"%>
+        <td style="text-align: left">
+            <% if inc.manifest.present? %>
+            <%= link_to inc.manifest_number, manifest_path(inc.manifest.id) %>- (<%= inc.manifest.try(:status)%>)
+            <% end %>
+        </td>
+        <% end %>
+        <td style="text-align: left">
+          <% if inc.lr.present? %>
+            <%= link_to inc.lr_number, consignment_path(inc.lr)%>
+            <% if inc.lr.on_hold?.present?%>
+              <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+              <% end %>
+          <% end %>
+        </td>
+        <td style="text-align: left">
+          <% if inc.lr.present? %>
+          <%= inc.lr.outsourced_from_lr.present? ? inc.lr.outsourced_from_lr.lr_contents.sum(&:units) : inc.lr.try(&:lr_contents).sum(&:units)%>
+          <% end %>
+        </td>
+        <td style="text-align: left"><%= inc.incident_type == "Shortage" ? get_deps_count(inc) : 0%></td>
+        <td style="text-align: left"><%= inc.incident_type == "Damaged" ? get_deps_count(inc) : 0%></td>
+        <td style="text-align: left"><%= inc.incident_type == "Excess" ? get_deps_count(inc) : 0%></td>
+
+        <td style="text-align: left"><%= inc.status%></td>
+        <td style="text-align: left" data-sort="<%= inc.created_at&.to_time&.to_i %>"><%= formatted_date2(inc.created_at, true)%></td>
+        <td style="text-align: left"><%= inc.try(&:creator).try(:name)%></td>
+        <td style="text-align: left">
+          <%= facebox_link_to image_tag('barcode_scan.png', :alt => 'See Package Labels', :title => 'See Package Labels', :class => 'tipsy_tag'), :url => get_package_labels_deps_incidents_path(id: inc.id), :method => :get %>
+          <% if inc.can_resolve_by_split? %>
+            <%= link_to image_tag('cut.png', :alt => 'Split DEPS', :title => 'Split DEPS', :class => 'tipsy_tag'), split_deps_form_deps_incidents_path(id: inc.id) %>
+          <% end %>
+          <% if inc.can_resolve_by_unload? %>          
+          <%= facebox_link_to image_tag('unload.png', :alt => 'Unload DEPS', :title => 'Unload DEPS', :class => 'tipsy_tag'), :url => unload_deps_form_deps_incidents_path(id: inc.id), :method => :get%>
+          <% end %>
+          <% if inc.can_resolve_by_split_and_unload? %>
+          <%= link_to image_tag('split_and_unload.png', :alt => 'Split & Unload DEPS', :title => 'Split & Unload DEPS', :class => 'tipsy_tag'), split_deps_form_deps_incidents_path(id: inc.id) %>
+          <% end %>
+          <% if !inc.assigned_user.present? && !inc.closed?%>
+          <%= facebox_link_to image_tag('assign_user.png', :alt => 'Assign User', :title => 'Assign User', :class => 'tipsy_tag'), :url => assign_user_deps_incidents_path(id: inc.id), :method => :get %>
+          <% end %>
+          <% if inc.cof_requested?%>
+          <%= link_to image_tag('printer.png', :alt => 'Print COF', :title => 'Print COF', :class => 'tipsy') , print_cof_deps_incident_path(inc.id), 'data-popup' => true, :target => "_blank" %>
+          <% elsif inc.can_request_for_cof?(current_user) && !inc.closed? %>
+          <%= link_to image_tag('document.png', :alt => 'Request COF', :title => 'Request COF', :class => 'tipsy') , request_cof_deps_incidents_path(id: inc.id), :method => :put %>
+          <% end %>
+          <% if current_user.has_privilege?(:can_close_deps) && !inc.closed?%>
+          <%= facebox_link_to image_tag('create_lr.png', :alt => 'Close Deps Incidents', :title => 'Close Deps Incidents', :class => 'tipsy_tag'), :url => close_deps_form_deps_incidents_path(id: inc.id), :method => :get %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+<% else %>
+<tr class="odd"><td colspan='11' style="text-align: center">No DEPS Incident Recorded</td></tr><% end %>
+</tbody>
+
+</table>

@@ -1,0 +1,158 @@
+<%= form_for @consignment, :url => update_consignment_description_consignment_path(@consignment), :html => {:class => "full_width"} do |f| -%>
+  <%= f.error_messages %>
+  <h3>Edit Description: <%= @consignment.number %></h3>
+  <br>
+  <div>
+    <%= f.hidden_field :shipper_id %>
+    <%= f.hidden_field :consignor_company_id %>
+    <%= f.hidden_field :consignee_company_id %>
+    <% if @consignment.outsourced_lr? %>
+      <div>
+        <p><br/><strong>Note:</strong> Content changes should be recorded on primary.</p>
+      </div>
+    <% elsif !@consignment.track_inventory_by_location_at_source? || @consignment.record_pickup? %>
+      <div>
+        <table id="lr_contents_table" width="100%" cellspacing="0">
+          <thead>
+            <tr>
+            <% if  @consignment.internal? %>
+              <th>Description</th>              
+              <th>Units</th>
+              <th width="12"></th>
+            <% else %>
+              <th>Description</th>
+              <th class="hide_for_phone">Inventory Ref</th>
+              <th>Units</th>
+              <th class="hide_for_phone">Weight</th>
+              <th class="hide_for_phone">B Weight</th>
+              <th class="hide_for_phone">Dimensions</th>
+              <th width="12"></th>
+            <% end %>
+            </tr>
+          </thead>
+          <%= f.fields_for :lr_contents, @lr_contents do |content_form| -%>
+            <%= render :partial => 'added_lr_content', :locals => { content_form: content_form, record_internal: @consignment.internal? } %>
+          <% end -%>
+          <% if has_privilege?("can_add_new_consignment_contents") %>
+            <%= f.fields_for :lr_contents, @consignment.lr_contents.build do |content_form| -%>
+              <%= render :partial => 'lr_content', :locals => { content_form: content_form, record_internal: @consignment.internal? } %>
+            <% end -%>
+          <% end %>
+        </table>
+      </div>
+      <div class="clear"> </div>
+      <% if has_privilege?("can_add_new_consignment_contents") %>
+        <p id="new_consignment_link_bottom">&nbsp;&nbsp;<%= add_lr_content_link(f, bottom=true , @consignment.internal?) %></p>
+      <% end %>
+    <% else -%>
+      <div>
+        <p><br/><strong>Note:</strong> Pick information already recorded for consignment</p>
+      </div>
+    <% end -%>
+  </div>
+  <div class="clear"> </div>
+  <br>
+  <hr>
+  <br>
+  <div class="row">
+    <div class="col-3">
+      <b>Reason Code</b>
+    </div>
+    <div class="col-9">
+      <%= f.select :consignment_edit_reason_type, options_for_select(current_company.get_consignment_edit_reason_codes.selectify), {} %>
+    </div>
+  </div>
+  <fieldset class="Right">
+    <p><strong>Notes</strong></p>
+    <%= f.text_area :reason_notes, :rows => 1, :cols =>  @consignment.internal? ? 40 :50 %>
+  </fieldset>
+
+  <hr />
+
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+<% end %>
+<script type="text/javascript"> 
+  $("#new_consignment_link_bottom").click( function() {
+    if(!$("#product_id_0").val()){
+      alert("Add product from Auto suggestion");
+      // $('.consignment').last().remove();
+      return
+    }
+    var length = $('.consignment').length;
+    copy_content_line(length-2);
+  }); 
+ 
+  copy_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var html_content = $('.consignment')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.consignment')[to_element].innerHTML = html_content;
+    $('#lr_lr_contents_attributes_'+new_id+'_product_name').val($('#product_name_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_product_id').val($('#product_id_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_request_id').val($('#request_id_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_inventory_reference').val($('#inventory_reference_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_weight').val($('#weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_b_weight').val($('#b_weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_weight').val($('#unit_weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_weight_measure').val($('#unit_weight_measure_0').val());
+     var unit = $('#units_0').val() == "" ? 1 : $('#units_0').val()
+    $('#lr_lr_contents_attributes_'+new_id+'_units').val(unit);
+    var uom = $('#uom_overridden_0').val();
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').val($('#unit_type_0').val());
+    if (uom == "true"){
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').prop("disabled",false);
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').removeClass("unit_type_disable");
+    }
+    $('#lr_lr_contents_attributes_'+new_id+'_uom_overridden').val($('#uom_overridden_0').val());
+
+    $('#lr_lr_contents_attributes_'+new_id+'_length').val($('#length_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_width').val($('#width_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_height').val($('#height_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_uom').val($('#uom_0').val());
+  
+    $('#product_name_'+new_id).text($('#product_name_0').val());
+    $('#inventory_reference_'+new_id).text($('#inventory_reference_0').val());
+    $('#weight_'+new_id).text($('#weight_0').val());
+    $('#b_weight_'+new_id).text($('#b_weight_0').val());
+    $('#units_'+new_id).text(unit);
+    $('#unit_type_'+new_id).text($('#unit_type_0').val());
+    $('#uom_overridden_'+new_id).text($('#uom_overridden_0').val());
+    $('#length_'+new_id).text($('#length_0').val());
+    $('#width_'+new_id).text($('#width_0').val());
+    $('#height_'+new_id).text($('#height_0').val());
+    $('#uom_'+new_id).text($('#uom_0').val());
+  
+    $('#product_name_0').val('');
+    $('#product_id_0').val('');
+    $('#request_id_0').val('');
+    $('#inventory_reference_0').val('');
+    $('#weight_0').val('');
+    $('#b_weight_0').val('');
+    $('#unit_weight_0').val('');
+    $('#unit_weight_measure_0').val('');
+    $('#units_0').val('');
+    $('#length_0').val('');
+    $('#width_0').val('');
+    $('#height_0').val('');
+    $('#unit_type_0').prop('disabled','true');
+ 
+  };
+  $(".full_width").submit(function(){
+    var required_validations = true;
+    if($('#units_0').val() == '' && $('#product_id_0').val()){
+       alert("At least one item must be present");
+       required_validations = false;
+     }
+    if($("#product_name_0").val() && !$("#units_0").val()){
+       $('#units_0').attr('required', 'required');
+       required_validations = false;
+     }
+
+    if(!required_validations){
+        return false;
+    }
+    return true;
+  });
+</script>

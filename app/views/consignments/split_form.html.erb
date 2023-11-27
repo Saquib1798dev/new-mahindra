@@ -1,0 +1,328 @@
+<h2> Split Consignment </h2>
+<%# manifest_lr, manifest_package = @manifest.fetch_manifest_lr_and_package_by_label(label) %>
+<p><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<p><strong>Transporter: </strong> <%= @consignment.service_provider.try(:name) %>/ <%= facility_contact(@consignment.serving_facility_at_origin) %></p>
+<% if @consignment.invoice_number.present? -%>
+<p><strong>Reference #: </strong> <%= @consignment.invoice_number %> </p>
+<% end %>
+<% if @consignment.active_manifest && @consignment.active_manifest_lrs.present? -%>
+<p><strong>Active Trip #: </strong> 
+<%= @consignment.active_manifest.try(:number)%>
+(<%= @consignment.active_manifest.try(&:lane).try(:summary)%>) - <strong>Loaded : </strong><%= get_manifest_packages_loaded_count(@consignment)%> 
+, <strong>Not Loaded : </strong><%= get_manifest_packages_not_loaded_count(@consignment) %>
+</p>
+<% else %>
+<p><strong>Active Trip #: </strong> None </p>
+<% end %>
+<% if !@consignment.parent_lr_id.present? %>
+<% @child_lr1_num = "#{@consignment.number + '-1'}" %>
+<% @child_lr2_num = "#{@consignment.number + '-2'}" %>
+<% elsif @child_lrs.present? %>
+<% @child_lr1_num = @consignment.number %>
+<% @child_lr2_num = "#{@child_lrs.last.number.split("-").first + "-" + (@child_lrs.last.number.split("-").last.to_i + 1).to_s}" %>
+<% end %>
+
+<%= form_tag split_consignment_path(@consignment), class: "nostyle", id: "split" do %>
+<%= hidden_field_tag "type", params[:type] %>
+<% if (@consignment.state != Lr::CREATED) && (@consignment.current_location_facility_id != @consignment.consignor_address_id) %>
+<p>
+<strong><%= @child_lr1_num %> (Current Location)</strong>
+<%= select("loc[#{@child_lr1_num}]", '', @consignment.current_and_user_subscribed_facilities_list, :selected => @consignment.current_location_facility_id) %>
+</p>
+<p>
+<strong><%= @child_lr2_num %> (Current Location)</strong>
+<%= select("loc[#{@child_lr2_num}]", '', @consignment.current_and_user_subscribed_facilities_list, :selected => @consignment.current_location_facility_id) %>
+</p>
+<% end %>
+
+<div>
+  <table>
+  <h3>Weight Details</h3>
+  <tr>
+  <th style="width:400px;">Weight Type</th>
+  <th>Weight</th>
+  <th><%= @child_lr1_num %></th>
+  <th><%= @child_lr2_num %></th>
+  </tr>
+  <% if @consignment.display_lr_contents.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
+  <% if @consignment.weight.to_f > 0 %>
+  <tr class="<%= cycle('odd', 'even') %>">
+  <td>Weight</td>
+  <td class="parent"><%= @consignment.weight.to_i %></td>
+  <td><%= text_field_tag "wt[#{@child_lr1_num}]", '', size: 4  %></td>
+  <td class="child_two"><%= @consignment.weight.to_i %>
+  <%= hidden_field_tag :hiddenName, @consignment.weight.to_f %>
+  </td>
+  <%= hidden_field_tag "wt[#{@child_lr2_num}]", @consignment.weight.to_f, class: 'wt' %>
+  </tr>
+  <% end %>
+  <% if @consignment.volumetric_weight_input.to_f > 0 %>
+  <tr class="<%= cycle('odd', 'even') %>">
+  <td>Volumetric Weight</td>
+  <td class="parent"><%= @consignment.volumetric_weight.to_i %></td>
+  <td><%= text_field_tag "vol_wt[#{@child_lr1_num}]", '', size: 4  %></td>
+  <td class="child_two"><%= @consignment.volumetric_weight.to_i %>
+  <%= hidden_field_tag :hiddenName, @consignment.volumetric_weight.to_i %>
+  </td>
+  <%= hidden_field_tag "vol_wt[#{@child_lr2_num}]", @consignment.volumetric_weight.to_i, class: 'vol_wt' %>
+  </tr>
+  <% end %>
+  </table>
+  <div>
+  <div class="clear">&nbsp;</div>
+  <% if !@consignment.display_package_items.present?%>
+  <div>
+  <table style="border: 0;">
+  <tr><td style="width:500px;"><h3>LR Details</h3></td>
+      <td><span class="align-center button" style="float: left;"><button type="submit">Split</button></span></td></tr>
+  </table>
+<table>
+  <tr>
+    <th style="width:400px;">Description</th>
+    <th>Units</th>
+    <th><%= @child_lr1_num %></th>
+    <th><%= @child_lr2_num %></th>
+  </tr>
+<% @consignment.display_lr_contents.each do |c| -%>
+<tr class="<%= cycle('odd', 'even') %>">
+  <td><%= c.product.try(:display_name) %></td>
+  <td class="parent"><%= c.try(:units) %></td>
+  <td><%= text_field_tag "child_one[#{c.id}]", '', size: 4  %></td>
+  <td class="child_two"><%= c.try(:units) %>
+  <%= hidden_field_tag :hiddenName, c.try(:units) %>
+  </td>
+</tr>
+<% end -%>
+</table>
+</div>
+
+<div class="clear">&nbsp;</div>
+<%else%>
+<div>
+  <table style="border: 0;">
+  <tr><td style="width:600px;"><h3>Package Labels</h3></td>
+      <td><span class="align-center button" style="float: left;"><button type="submit">Split</button></span></td></tr>
+  </table>
+  <table>
+  <tr>
+  <th style="width:200px;">Product</th>
+  <th style="width:100px;">Package Labels#</th>
+  <th style="width:100px;">Loaded in Vehicle</th>
+  <th style="width:200px;">
+    <%= check_box_tag "consignment_1" %> Consignment# : <%= @child_lr1_num %>
+  </th>
+  <th style="width:200px;">
+  <%= check_box_tag "consignment_2" %> 
+  Consignment# : <%= @child_lr2_num %>
+  </th>
+  </tr>
+
+  <% @consignment.display_package_items.each do |_pi| -%>
+  <tr class="<%= cycle('odd', 'even') %>">
+  <% loading_status = loading_status(_pi.label,@consignment)%>
+  <td><%= _pi.product_name %></td>
+  <td><%= _pi.label %></td> 
+  <td><%= loading_status ? 'yes' : 'no'  %></td>    
+  <td><% if loading_status%>
+   <span style='font-size:10px;'>&#10004;</span>
+   <%=check_box_tag "label[#{@child_lr1_num}][#{_pi.lr_content_id}][]", _pi.label , loading_status, class: 'child_one' , id: "#{_pi.label}-1",
+  data:"#{_pi.id}",:style => "display: none;" %>
+    <% else %>
+    <%if @consignment.manifest_lrs.map(&:manifest_packages).flatten.blank? %>
+   <%=check_box_tag "label[#{@child_lr1_num}][#{_pi.lr_content_id}][]", _pi.label , !loading_status, class: 'child_one' , id: "#{_pi.label}-1",
+  data:"#{_pi.id}" %>
+  <% else %>
+    <%= check_box_tag "label[#{@child_lr1_num}][#{_pi.lr_content_id}][]", _pi.label , loading_status, class: 'child_one' , id: "#{_pi.label}-1",
+  data:"#{_pi.id}" %>
+  <% end%>
+    <% end %> 
+  </td>
+  <td>
+    <% unless loading_status%>   
+    <%if @consignment.manifest_lrs.map(&:manifest_packages).flatten.blank? %>
+   <%= check_box_tag "label[#{@child_lr2_num}][#{_pi.lr_content_id}][]", _pi.label , loading_status, class: 'child_two' , id: "#{_pi.label}-2",
+  data:"#{_pi.label}-2" %>
+  <% else %>
+    <%= check_box_tag "label[#{@child_lr2_num}][#{_pi.lr_content_id}][]", _pi.label , !loading_status, class: 'child_two' , id: "#{_pi.label}-2",
+  data:"#{_pi.label}-2" %>
+    <%end%>
+    <% end %>       
+    </td>
+
+    <%= hidden_field_tag "child_one[#{_pi.lr_content_id}]", '', size: 4  %>
+  </td>     
+  </tr>
+  <% end -%>
+  </table>
+</div>
+<%end%>
+
+
+<br /> <br />
+<% end %>
+
+<div class="clear"></div>
+
+<% content_for(:jq) do %>
+
+$(document).ready(function() {
+if ($('input.child_one:checkbox:checked').length >  1){$("#consignment_1").prop('checked',true);}
+if ($('input.child_two:checkbox:checked').length >  1){$("#consignment_2").prop('checked',true);}
+$('input[id^=child_one]').change(function () {
+    var rowEdit = $(this).parents('tr');
+    var childOneUnits = $(this).val();
+    var parentUnits = $(rowEdit).find('.parent').text();
+    var childTwoUnits = parentUnits - childOneUnits
+    if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+      alert('Value cannot be more the the parent unit');
+      $(this).val('');
+    } else if (childOneUnits < 0) {
+      alert('Child LR cannot have unit value less than 0');
+      $(this).val('');
+    } else {
+      $(rowEdit).children('.child_two').html(childTwoUnits);
+    }
+});
+
+$('input[id^=wt]').change(function () {
+    var rowEdit = $(this).parents('tr');
+    var childOneUnits = $(this).val();
+    var parentUnits = $(rowEdit).find('.parent').text();
+    var childTwoUnits = parentUnits - childOneUnits
+
+    if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+      alert('Value cannot be more the the parent unit');
+      $(this).val('');
+    } else if (childOneUnits < 0) {
+      alert('Child LR cannot have unit value less than 0');
+      $(this).val('');
+    } else {
+      $(rowEdit).children('.child_two').html(childTwoUnits);
+      $(rowEdit).children('.wt').val(childTwoUnits);
+    }
+});
+
+$('input[id^=vol_wt]').change(function () {
+    var rowEdit = $(this).parents('tr');
+    var childOneUnits = $(this).val();
+    var parentUnits = $(rowEdit).find('.parent').text();
+    var childTwoUnits = parentUnits - childOneUnits
+
+    if (parseInt(childOneUnits) > parseInt(parentUnits)) {
+      alert('Value cannot be more the the parent unit');
+      $(this).val('');
+    } else if (childOneUnits < 0) {
+      alert('Child LR cannot have unit value less than 0');
+      $(this).val('');
+    } else {
+      $(rowEdit).children('.child_two').html(childTwoUnits);
+      $(rowEdit).children('.vol_wt').val(childTwoUnits);
+    }
+});
+
+    $(".child_one").click(function() {
+      var id = $(this).attr('id');
+      var temp =  id.lastIndexOf("-");
+      var s1 = id.substring(0, temp);
+      var s2 = id.substring(temp + 1);
+      var myId = s1.toString().concat("-2");
+      var myId1 = s1.toString().concat("-1");
+      $("#"+myId1).prop("checked", true);
+      $("#"+myId).prop("checked", false);
+      $("#consignment_1").prop('checked',false);
+      $("#consignment_2").prop('checked',false);
+    });
+    $(".child_two").click(function() {
+      var id = $(this).attr('id');
+      var temp =  id.lastIndexOf("-");
+      var s1 = id.substring(0, temp);
+      var s2 = id.substring(temp + 1);
+      var myId = s1.toString().concat("-1");
+      var myId1 = s1.toString().concat("-2");
+      $("#"+myId1).prop("checked", true);
+      $("#"+myId).prop("checked", false);
+      $("#consignment_1").prop('checked',false);
+      $("#consignment_2").prop('checked',false);
+    });
+
+    $("#consignment_1").click(function() {
+     if (this.checked) {
+      $('input.child_one:checkbox').prop('checked', this.checked);
+      $('input.child_two:checkbox').prop('checked', false);
+      $("#consignment_2").prop('checked',false);
+      }else{     
+      $('input.child_one:checkbox').prop('checked', false);
+      $('input.child_two:checkbox').prop('checked', true);
+      $("#consignment_2").prop('checked',true);
+      }
+    });
+    $("#consignment_2").click(function() {
+     if (this.checked) {
+      $('input.child_two:checkbox').prop('checked', this.checked);
+      $('input.child_one:checkbox').prop('checked', false);
+      $("#consignment_1").prop('checked',false);
+      }else{
+      $('input.child_two:checkbox').prop('checked', false);
+      $('input.child_one:checkbox').prop('checked', true);
+      $("#consignment_1").prop('checked',true);
+      }
+    });  
+    });
+
+    $("form").submit(function(e){
+      var parent_lr_vals = []
+      var child_1_lr_vals = []
+      var child_2_lr_vals = []
+      var child_lr1_units_count;
+      var child_lr2_units_count;
+
+      $('.parent').each(function(){
+        parent_lr_vals.push($(this).text());
+      });
+
+      parent_lr_vals.shift();
+      parent_lr_units = eval(parent_lr_vals.join("+"))
+
+      if ( parent_lr_units == 1 ){
+        alert('Minimum 2 units required to split the LR');
+        e.preventDefault();
+        $('input[id^=child_one]').each(function(){
+          $(this).val('');
+        })
+        location.reload();
+      }
+
+      $('input[id^=child_one]').each(function(){
+        child_1_lr_vals.push($(this).val())
+      });
+
+      $('.child_two').each(function(){
+        child_2_lr_vals.push($(this).text())
+      });
+      child_2_lr_vals.shift();
+      child_lr1_units_count = eval(child_1_lr_vals.join("+"))
+      child_lr2_units_count = eval(child_2_lr_vals.join("+"))
+
+      <!--  child LR1 & LR2 values should not be zero -->
+      if (child_lr1_units_count == 0){
+        alert('Child LR 1 should have one item at least');
+        e.preventDefault();
+        $('input[id^=child_one]').each(function(){
+          $(this).val('');
+        })
+        location.reload();
+      }
+
+      if (child_lr2_units_count == 0){
+        alert('Child LR 2 should have one item at least');
+        e.preventDefault();
+        $('input[id^=child_one]').each(function(){
+          $(this).val('');
+        })
+        location.reload();
+      }
+
+    });
+           
+<% end %>

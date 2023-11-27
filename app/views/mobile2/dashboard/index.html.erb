@@ -1,0 +1,162 @@
+<% content_for :title do %>Dashboard<% end %>
+<% content_for :description do %>Overall Dashboard<% end %>
+<div id='processing_block'>
+  <h3><center>Processing... <a href="#" onClick="window.location.reload(true);"><%= image_tag 'spinner.gif' %></a></center></h3>
+</div>
+
+
+<div id='dashboard_elements' class="row row-dashboard">
+  <% if permitted_to?(:can_view_browser_functionality, :mobile2_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/desktop.png", alt:"Dashboard", class: "shipx-card")} </button>".html_safe, dashboard_path(type: "browser-view") %>
+      <label for="">Dashboard</label>
+    </div>
+  <% end %>
+
+  <% if permitted_to?(:record_event_lr_on_mobile, :mobile2_manifests) || permitted_to?(:record_event_manifest_on_mobile, :mobile2_manifests)%>
+	<div class="col-4 icon-max">
+		<%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/delivery-truck-with-packages-behind.png", alt:"Record Event", class: "shipx-card")} </button>".html_safe, eventable_entry_form_mobile2_manifests_path %>
+		<label for="">Record Event</label>
+	</div>
+  <% end %>
+
+  <% if permitted_to?(:record_delivery_on_handheld, :mobile2_lrs) %>
+	<div class="col-4 icon-max">
+		<%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/record_delivery.png", alt:"Record Delivery", class: "shipx-card")} </button>".html_safe, entry_form_mobile2_lrs_path %>
+		<label for=""> Record Delivery </label>
+	</div>
+  <% end %>
+  <% if has_privilege?(:record_excess_deps) && current_user.facility.can_record_deps_incidents? %>
+  <div class="col-4 icon-max">
+  <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/record_excess.png", alt:"Record Excess DEPS", class: "shipx-card")} </button>".html_safe, record_excess_deps_trip_form_mobile2_deps_incidents_path %>
+    <label for=""> Record Excess DEPS </label>
+  </div>
+  <% end %>
+
+ <% if permitted_to?(:create_trips_on_handheld, :mobile2_manifests) || permitted_to?(:manage_trips_on_handheld, :mobile2_manifests)%>
+	<div class="col-4 icon-max">
+		<%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/delivery-truck-with-packages-behind.png", alt:"Manage Trips", class: "shipx-card")} </button>".html_safe, mobile2_manifests_path(name: permitted_to?(:create_trips_on_handheld, :mobile2_manifests) ? 'placement' : 'deliveries') %>
+		<label for="">Manage Trips</label>
+	</div>
+  <% end %>
+ <% if permitted_to?(:inspect_vehicle_on_handheld, :mobile2_inspect_vehicles) %>
+ <div class="col-4 icon-max">
+    <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/vehicle_inspection.png", alt:"Inspect Vehicles", class: "shipx-card")} </button>".html_safe, inspect_vehicle_list_mobile2_inspect_vehicles_path %>
+    <label for="">Inspect Vehicles</label>   
+  </div>    
+  <% end %> 
+  <% if permitted_to?(:load_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+	  <div class="col-4 icon-max">
+	    <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/loading.png", alt:"Load Trailer", class: "shipx-card")} </button>".html_safe, load_trailer_by_package_scan_mobile2_lrs_path %>
+	    <label for="">Load Trailer</label>   
+	  </div>
+	<% end %>
+
+	<% if permitted_to?(:unload_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+	  <div class="col-4 icon-max">
+	    <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/unloading.png", alt:"Unload Trailer", class: "shipx-card")} </button>".html_safe, unload_trailer_by_package_scan_mobile2_lrs_path %>
+	    <label for="">Unload Trailer</label>   
+	  </div>
+	 <% end %>
+   <% if permitted_to?(:add_load_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/loading.png", alt:"Add & Load Trailer", class: "shipx-card")} </button>".html_safe, add_load_trailer_by_package_scan_mobile2_lrs_path %>
+      <label for="">Add & Load Trailer</label>   
+    </div>
+   <% end %>
+   <% if permitted_to?(:add_unload_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/unloading.png", alt:"Add & Unload Trailer", class: "shipx-card")} </button>".html_safe, add_unload_trailer_by_package_scan_mobile2_lrs_path %>
+      <label for="">Add & Unload Trailer</label>   
+    </div>
+   <% end %>
+  <% if permitted_to?(:loading_supervisor, :mobile_supervisor) %>
+  	<div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/delivery-truck-with-packages-behind.png", alt:"Manage Dispatch", class: "shipx-card")} </button>".html_safe, mobile2_loading_supervisors_path %>
+      <label for="">Manage Dispatch</label>
+  	</div>
+  <% end %>
+
+  <% if permitted_to?(:record_pod_for_mobile2, :mobile2_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/barscode-with-a-magnifier-business-symbol.png", alt:"Attach POD", class: "shipx-card")} </button>".html_safe, attach_pod_redirect_mobile2_loading_supervisors_path%>
+      <label for="">Attach POD</label>
+    </div>
+  <% end %>
+
+  <% if permitted_to?(:consignment_record_location_for_mobile2, :mobile2_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/record_location.png", alt:"Record Location", class: "shipx-card")} </button>".html_safe, record_location_lr_entry_mobile2_lrs_path %>
+      <label for="">Record Location</label>
+    </div>
+  <% end %>
+
+  <% if permitted_to?(:manage_package_labels, :mobile2_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/package_lable.png", alt:"Assign Package Labels", class: "shipx-card")} </button>".html_safe, package_label_lr_entry_mobile2_lrs_path %>
+      <label for="">Assign Package Labels</label>
+    </div>
+  <% end %>
+
+  <% if permitted_to?(:other_documents_upload_for_mobile2, :mobile2_lrs) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/paperclip.png", alt:"Attach Documents", class: "shipx-card")} </button>".html_safe, lr_entry_pod_attachments_mobile2_lrs_path %>
+      <label for="">Attach Documents</label>
+    </div>
+  <% end %>
+  
+  <% if has_privilege?(:view_consignments) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/search-delivery-service-tool.png", alt:"Consignment Details", class: "shipx-card")} </button>".html_safe, consignment_lookup_form_mobile2_lrs_path %>
+      <label for="">Consignment Details</label>
+    </div>
+  <% end %>
+  
+  <% if has_privilege?(:manage_master_package_labels) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/commercial-delivery-symbol-of-a-list-on-clipboard-on-a-box-package.png", alt:"Master Packing", class: "shipx-card")} </button>".html_safe, master_pack_box_mobile2_lrs_path %>
+      <label for="">Master Packing</label>
+    </div>
+  <% end %>
+
+  <% if has_privilege?(:pincode_enquiry) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/delivery-truck.png", alt:"Pincode Enquiry", class: "shipx-card")} </button>".html_safe, pincode_enquiry_form_mobile2_pincodes_path %>
+      <label for="">Pincode Enquiry</label>
+    </div>
+  <% end %>
+
+<% if has_privilege?(:can_record_gate_check_in) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/rsz_vehicle_gate_check.png", :size => '20x20', alt: "Vehicle Check in", class: "shipx-card")} </button>".html_safe, new_mobile2_vehicle_availability_path %>
+      <label for="">Vehicle Check in</label>
+    </div>
+<% end %>
+<% if has_privilege?(:can_record_gate_check_out) %>
+    <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/rsz_vehicle_gate_check.png", :size => '20x20', alt: "Vehicle Check out", class: "shipx-card")} </button>".html_safe, vehicle_check_out_mobile2_vehicle_availabilities_path %>
+      <label for="">Vehicle Check out</label>
+    </div>
+<% end %>
+<% if has_privilege?(:can_record_dock) %>
+ <div class="col-4 icon-max">
+      <%= link_to "<button type='button' class='btn btn-circle hvr-radial-in'> #{image_tag("mobile2/rsz_3dock-in.png", :size => '20x20', alt:"Dock In", class: "shipx-card")} </button>".html_safe,  new_mobile2_dock_record_path %>
+      <label for="">Dock In</label>
+    </div>
+<% end %>
+<script>
+  function hide_all_elements(){
+    $('#dashboard_elements').hide();
+    $('#processing_block').show();
+  }
+
+  $('#attach_pod').click(function(){
+    hide_all_elements();
+  });
+
+  $(window).bind("load", function(){
+   $('#dashboard_elements').show();
+   $('#processing_block').hide();
+  });
+
+</script>

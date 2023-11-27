@@ -1,0 +1,32 @@
+<ul id="second_nav">
+  <li><%= link_to content_tag(:span, 'Services'), admin_services_path %></li>
+  <li class="active" ><%= link_to content_tag(:span, 'Special Services'), admin_special_services_path %></li>
+</ul>
+<br/><br/>
+<h3> Following special services exist in the system</h3>
+
+<p><%= link_to content_tag(:button, 'Create new special service'), new_admin_special_service_path %></p>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>Special Service</th>
+    <th>Name</th>
+    <th>Service</th>
+    <th>Charge Type</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% for special_service in @special_services %>
+    <tr>
+      <td><%=h special_service.full_name %></td>
+      <td><%=h special_service.name %></td>
+      <td><%=h special_service.service_name %></td>
+      <td><%=h special_service.display_charge_type %></td>
+      <td><%= link_to "Show", admin_special_service_path(special_service) %></td>
+      <td><%= link_to "Edit", edit_admin_special_service_path(special_service) %></td>
+      <td><%= link_to "Destroy", admin_special_service_path(special_service), :confirm => 'Are you sure?', :method => :delete %></td>
+    </tr>
+  <% end %>
+</table>
+
+<br />

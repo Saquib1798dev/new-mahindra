@@ -1,0 +1,100 @@
+<% if current_user.present? && current_user.is_tt? -%>
+  <ul>
+    <li <%= highlight_menu('home') %>><%= link_to "Home", messages_path %></li>
+    <li <%= highlight_menu('settings') %>><%= link_to "Settings", admin_settings_path %></li>
+  </ul>
+<% elsif current_user.present? -%>
+  <ul>
+    <li <%= highlight_menu('home') %>><%= link_to "Home", dashboard_path %></li>
+    <% if has_privilege?(:view_tasks) %>
+      <li <%= highlight_menu('tasks') %>><%= link_to "Tasks", task_dashboard_path %></li>
+    <% end -%>
+    <% if has_privilege?(:view_initiated_rfps) || has_privilege?(:view_received_rfps) %>
+      <li <%= highlight_menu('proposals') %>><%= link_to "RFP", rfp_headers_path %></li>
+    <% end -%>
+
+    <% if shipper? %>
+
+      <% if has_privilege?(:view_initiated_quotes) || has_privilege?(:view_received_quotes) %>
+        <li <%= highlight_menu('quotes') %>><%= link_to "Requests", quotes_path %></li>
+      <% elsif has_privilege?(:view_pickup_requests) -%>
+        <li <%= highlight_menu('quotes') %>><%= link_to "Requests", bookings_quotes_path %></li>
+      <% elsif has_privilege?(:view_consignments) -%>
+        <li <%= highlight_menu('quotes') %>><%= link_to "Consignments", consignments_path %></li>
+      <% end -%>
+
+      <% if current_company.generate_self_billing_invoices && has_privilege?(:view_vendor_invoices) %>
+        <li <%= highlight_menu('invoices') %>><%= link_to "Invoices", invoices_path(:type => VENDOR) %></li>
+      <% end -%>
+
+      <% if has_privilege?(:view_inventory) %>
+        <li <%= highlight_menu("inventories") %> ><%= link_to "Inventory", inventories_path %></li>
+      <% end %>
+
+    <% elsif service_provider? -%>
+
+      <% if has_privilege?(:view_initiated_quotes)%>
+        <li <%= highlight_menu('quotes') %>><%= link_to "Requests", initiated_quotes_quotes_path %></li>
+      <% elsif has_privilege?(:view_received_quotes)  -%>
+        <li <%= highlight_menu('quotes') %>><%= link_to "Requests", quotes_path %></li>
+      <% end -%>
+
+      <% if has_privilege?(:view_pickup_requests) %>
+        <li <%= highlight_menu('bookings') %>><%= link_to "Bookings", bookings_quotes_path %></li>
+      <% elsif has_privilege?(:view_consignments) %>
+        <li <%= highlight_menu('bookings') %>><%= link_to "Bookings", consignments_path %></li>
+      <% end -%>
+
+      <% if has_privilege?(:view_service_provider_challan)%>
+        <li <%#= highlight_menu('challans') %>><%#= link_to "Challans", list_challans_manifests_path(:type => "Scheduled") %></li>
+      <% end -%>
+
+      <% if has_privilege?(:view_consignments) %>
+        <li <%= highlight_menu('deliveries') %>><%= link_to "Deliveries", deliveries_consignments_path %></li>
+      <% end -%>
+
+      <% if has_privilege?(:manage_vehicle_availabilities)  %>
+        <li <%= highlight_menu('vehicles') %>><%= link_to "Vehicles", vehicle_availabilities_path %></li>
+      <% end -%>
+
+      <% if has_privilege?(:view_customer_invoices) || has_privilege?(:view_vendor_invoices) || has_privilege?(:view_mediated_invoices) || has_privilege?(:can_edit_customer_invoice) || has_privilege?(:can_edit_vendor_invoice) %>
+        <% if has_privilege?(:view_customer_invoices) || has_privilege?(:can_edit_customer_invoice) -%>
+          <li <%= highlight_menu('invoices') %>><%= link_to "Invoices", invoices_path(:type => CUSTOMER) %></li>
+        <% elsif has_privilege?(:view_vendor_invoices) || has_privilege?(:can_edit_vendor_invoice) -%>
+          <li <%= highlight_menu('invoices') %>><%= link_to "Invoices", invoices_path(:type => VENDOR) %></li>
+        <% end -%>
+      <% end -%>
+
+      <% if has_privilege?(:view_inventory) %>
+        <li <%= highlight_menu("inventories") %> ><%= link_to "Inventory", inventories_path  %></li>
+      <% end %>
+    <% end -%>
+
+    <li <%= highlight_menu('reports') %>><%= link_to "Reports", reports_path %></li>
+
+    <% if has_privilege?(:ct_operator) || has_privilege?(:ct_supervisor) || has_privilege?(:ct_head) || has_privilege?(:ct_account_manager_v2) ||
+       has_privilege?(:ct_operator_v2) || has_privilege?(:ct_supervisor_v2) || has_privilege?(:ct_head_v2) %>
+      <li <%= highlight_menu("ct") %>><%= link_to "ControlTower", ct_dashboard_path %></li>
+    <% end %>
+     <% if has_privilege?(:manage_supplementary_services) %>
+      <li <%= highlight_menu("service_orders") %>><%= link_to "Service Orders", service_orders_path(:company_id => current_company.id) %></li>
+    <% end %>
+
+    <% if !current_user.is_management && has_privilege?(:manage_branches)-%>
+      <li <%=highlight_menu('settings') %>><%= link_to "Settings", facilities_path %></li>
+    <% elsif !current_user.is_management && has_privilege?(:manage_secondary_customers)-%>
+      <li <%=highlight_menu('settings') %>><%= link_to "Settings", partners_path(:partner => CUSTOMER, :type => SECONDARY) %></li>
+    <% elsif service_provider? && current_user.is_management %>
+      <li <%=highlight_menu('settings') %>><%= link_to "Settings", service_provider_path(current_user.employed_by)%></li>
+    <% elsif shipper? && current_user.is_management-%>
+      <li <%= highlight_menu('settings') %>><%= link_to "Settings", shipper_path(current_user.employed_by) %></li>
+    <% else %>
+      <li <%= highlight_menu("settings") %> ><%= link_to "Settings", profile_user_path(current_user)  %></li>
+    <% end -%>
+ </ul>
+<% else -%>
+  <% # NOTE: Although this is space for flash message; keeping it here makes homepage look bad.
+     #&nbsp;
+  %>
+<% end -%>
+

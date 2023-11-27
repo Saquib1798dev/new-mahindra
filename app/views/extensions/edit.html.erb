@@ -1,0 +1,24 @@
+<h3> Edit Extension</h3>
+<%= form_for @extension, :html => {:class => "settings_form"}  do |f| %>
+  <table class="data invisible_table", style="border:0px;">
+    <tr>
+      <td><%= f.label :extension_point %></td>
+      <td><%= f.text_field :extension_point ,readonly: true %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :Role %><br /></td>
+      <td><%= f.select :role, @roles, :prompt => "Select" %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :company, 'Company' %></td>
+      <td><%= f.autocomplete_field :company_id,
+                    '/auto_completes/customer_or_vendor_name', 
+                    update_elements: { id: '#company_id' },
+                    title: 'company', value: Company.where(id: @extension.company_id).pluck(:name).first %>
+      <%= f.hidden_field :company_id, :id => "company_id" %></td>
+    </tr>
+    <%= render :partial => 'form', :locals => {:f => f} %>
+  </table>
+<% end %>
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), extensions_path(:extension_type => @extension_point_type) %></p>

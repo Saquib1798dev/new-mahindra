@@ -1,0 +1,3 @@
+NotificationMailer#shipper_activated
+
+Find me in app/views/notification_mailer/shipper_activated.erb

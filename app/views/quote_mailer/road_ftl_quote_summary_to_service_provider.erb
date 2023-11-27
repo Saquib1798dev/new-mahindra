@@ -1,0 +1,51 @@
+<% if @user.present? -%>
+<%= "Dear #{@user.first_name}," %>
+<% else -%>
+Hello,
+<% end -%>
+
+We have received a new quote request, and we are forwarding it to you for your response.
+
+The request is for the following services:
+  Road transportation from <%= "#{@quote.origin_city} to #{@quote.destination_city}" %>
+  Requirement - <%= @quote.number_details %>
+Further details about the shipment are included below.
+
+Please ensure that your quote includes all the above services AND shipX booking commission of 2% on total quote value. Also, please do include transit days and any other terms and conditions in your response.
+
+Shipment Details:
+  Reference                 : <%= @quote.id %>
+  Shipment From             : <%= "#{@quote.pickup_area}, #{@quote.origin}" %>
+  Shipment To               : <%= "#{@quote.delivery_area}, #{@quote.destination}" %>
+  Truck Type                : <%= @quote.truck_category.try(:name) %>
+  Number of Trucks Required : <%= @quote.number_of_trucks_required %>
+
+  Total Consignment Weight  : <%= "#{@quote.chargable_weight} #{@quote.weight_measure}" %>
+<% if @quote.consignment_contents.size > 0 -%>
+  Consignment Detail        : <%= @quote.consignment_contents.size %> item(s)
+<% @quote.consignment_contents.each do |consignment_content| -%>
+  Contents                  : <%= "#{consignment_content.description} - #{consignment_content.units} #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom} per #{consignment_content.unit_type.singularize}" %>
+<% end -%>
+<% end -%>
+<% if @quote.consignment_value -%>
+  Consignment Value         : <%= @quote.consignment_value %> <% if currency_code(current_user) == "Rs." %>INR<% else %><%= currency_code(current_user) %><% end %>`
+<% end -%>
+  Ready for Pickup on       : <%= @quote.ready_for_pickup_at.try(:strftime, "%d %b %Y") %>
+  Payment Terms             : <%= @quote.payment_mode.humanize %>
+<% if @quote.additional_notes.present? -%>
+  Additional Notes          : <%= @quote.additional_notes %>
+<% end -%>
+
+You can respond to this quote at <%=@link %>.
+You can provide more than one quote response for this request. It is important that your response
+is received at the earliest to ensure proper consideration by the shipper.
+
+If you have any questions or concerns, please contact me via phone or email. My contact
+information is provided below.
+
+Regards,
+Amar Kalale
++91 9880058473
++91 80 40966027
+Email: operations@shipx.in
+www.shipx.in

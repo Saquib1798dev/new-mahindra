@@ -1,0 +1,19 @@
+<%render_tabnav :bookings, :generate_css => false do
+  if current_user.is_management?
+    add_tab do |t|
+      t.named 'Branch'
+      t.titled "Manage Branch #{@facility.try(:name)}"
+      t.links_to edit_partner_facility_path(@partner, @facility, :partner => VENDOR)
+      t.highlights_on :controller => 'partners/facilities', :action => 'edit'
+    end
+
+    if current_company.vendor?(@facility.company.id).present?
+      add_tab do |t|
+        t.named 'SLA'
+        t.titled "SLA for #{@facility.try(:name)}"
+        t.links_to activity_slas_path(:facility_id => @facility.id)
+        t.highlights_on :controller => 'activity_slas'
+      end
+    end
+  end
+end %>

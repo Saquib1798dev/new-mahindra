@@ -1,0 +1,17 @@
+<div class="box" style="background-color: #ffffa5;">
+	<div class="table-responsive">
+  <table class="data invisible_table">
+    <% @chargeable_charges_summary_array.each do |row| %>
+      <% if row[0] == "insert_row_line" %>
+        <tr><td colspan="2"><hr/></td></tr>
+      <% else %>
+        <tr>
+          <td><%= row[0] %></td>
+          <td <%= row[1].is_a?(Numeric) ? 'style=float:right;' : ""  %> > <%= row[1].is_a?(Numeric) ? two_digit_precision(row[1]): row[1] %> <%= !row[2].blank? ? "(#{row[2]}%)" : "" %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+</div>
+</div>
+

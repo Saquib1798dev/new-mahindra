@@ -1,0 +1,100 @@
+<% unless f.object.defined_by_consignment? || @contract.defined_by_supplementary_service? %>
+  <tr>
+    <td> <%= f.label :serviced_truck_category_id, "Truck Category" %></td>
+    <td>&nbsp;</td>
+    <td> <%= f.select :serviced_truck_category_id, @contract.serviced_truck_category_list.unshift(['Select',  nil]), {}, { disabled: params[:action] == 'edit' } %></td>
+  </tr>
+<% end %>
+<% if f.object.defined_by_consignment? %>
+  <tr>
+    <td><%= f.label :product_category_id, 'Product Category' %></td>
+    <td>&nbsp;</td>
+    <td><%= f.select :product_category_id , CategoryCode.list_for(PRODUCT, true, @current_company.id),{},{class: "chosen"} %></td>
+  </tr>
+<% end %>
+<% if f.object.defined_by_supplementary_service? %>
+  <tr>
+    <td><%= f.label :service_item_id, 'Service Item' %></td>
+    <td>&nbsp;</td>
+    <td><%= f.select :service_item_id, @service_items.map{|i| [i.display_name, i.id]}.unshift(["Select", nil]) %></td>
+  </tr>
+
+<% end %>
+
+<% if !@rating_rule.only_minimum? && RatingRule.allow_range?(@rating_rule.charge_type, defined_by, unit=nil, @rating_rule.shipx_customer) %>
+  <tr>
+    <td><%= f.label :lower_unit_limit, 'From Unit Range' %></td>
+    <td>&nbsp;</td>
+    <td><%= f.text_field :lower_unit_limit %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :higher_unit_limit, "To Unit Range" %></td>
+    <td>&nbsp;</td>
+    <td><%= f.text_field :higher_unit_limit %></td>
+  </tr>
+  <tr>
+    <td> <%= f.label :range_uom, 'Range Uom' %></td>
+    <td>&nbsp;</td>
+    <td><%= f.select :range_uom, RatingRule.unit_types_with_ranges(@rating_rule.shipx_customer, defined_by, @rating_rule.charge_type).map { |u| [u.singularize, u] }, :selected => f.object&.range_uom,  id: 'rating_rule_unit' %></td>
+  </tr>
+<% end %>
+  <% if !@contract.is_defined_by_attached_vehicle? || ( @rating_rule.charge_type != RatingRule::ADDITIONAL_KMS_CHARGE && @rating_rule.charge_type != RatingRule::ADDITIONAL_HOURS_CHARGE ) %>
+    <tr>
+      <td><%= f.label :free_units, "Free Units" %></td>
+      <td>&nbsp;</td>
+      <td>
+        <%= f.text_field :free_units %>
+      </td>
+    </tr>
+  <% end %>
+<% unless f.object.defined_by_attached_vehicle? %>
+  <tr id="rating_rule_minimum_units">
+    <td><%= f.label :minimum_units, "Minimum Units", :id => 'minimum_units_label' %></td>
+    <td>&nbsp;</td>
+    <td> <%= f.text_field :minimum_units %> </td>
+  </tr>
+  <tr>
+    <td><%= f.label :min_charges, 'Minimum Charge', :id => 'min_charges_label' %></td>
+    <td class="WebRupee"><%= currency_code(current_user) %></td>
+    <td> <%= f.text_field :min_charges %> </td>
+  </tr>
+  <tr>
+    <td><%= f.label :max_charges, 'Maximum Charge', :id => 'max_charges_label' %></td>
+    <td class="WebRupee"><%= currency_code(current_user) %></td>
+    <td> <%= f.text_field :max_charges %> </td>
+  </tr>
+
+  <% unless @rating_rule.only_minimum? -%>
+    <tr>
+      <td><%= f.label :fixed_charges, 'Fixed Charge', :id => 'fixed_charges_label' %></td>
+      <td class="WebRupee"><%= currency_code(current_user) %></td>
+      <td> <%= f.text_field :fixed_charges %> </td>
+    </tr>
+    <tr>
+      <td> <%= f.label :forward_transportation_charges_per_unit, "Charge", :id => 'freight_charges_label'  %></td>
+      <td class="WebRupee"><%= currency_code(current_user) %></td>
+      <td><%= f.text_field :forward_transportation_charges_per_unit %> </td>
+      <%
+      valid_uom_list = RatingRule.valid_rating_uoms_for(@rating_rule.charge_type, @rating_rule.shipx_customer, defined_by).map { |u| [u.singularize, u] }
+      default_rating_uom = @rating_rule.unit.presence || valid_uom_list.first
+      %>
+      <td>/ <%= f.select :unit, valid_uom_list, selected: default_rating_uom, id: 'rating_rule_unit' %></td>
+    </tr>
+  <% end -%>
+<% else %>
+  <tr>
+    <td><%= f.label :fixed_charges_per_unit, "Charge" %></td>
+    <td class="WebRupee"><%= currency_code(current_user) %></td>
+    <td><%= f.text_field :fixed_charges_per_unit %></td>
+    <%
+     valid_uom_list = RatingRule.valid_rating_uoms_for(@rating_rule.charge_type, @rating_rule.shipx_customer, defined_by).map { |u| [u.singularize, u] }
+     default_rating_uom = @rating_rule.unit.presence || valid_uom_list.first
+     %>
+     <td>/ <%= f.select :unit, valid_uom_list, selected: default_rating_uom, id: 'rating_rule_unit' %></td>
+  </tr>
+<% end %>
+<tr>
+  <td><%= f.label :rating_category, "Rating Category"%></td>
+  <td>&nbsp;</td>
+  <td><%= f.select :rating_category, CategoryCode.list_for(RATING_CATEGORY, true, @current_company.id, false),{},{class: "chosen"} %> </td>
+</tr>

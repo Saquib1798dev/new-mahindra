@@ -1,0 +1,34 @@
+<h1> Subscription management: <%= @company.name %></h1>
+<% i = 0 %>
+
+<%= form_for @company, :url => update_subscribed_privileges_admin_company_privileges_path(:company_id => @company.id), :method => :put, :id => "form1",:html => {:class => 'threeCol'} do |f| -%>
+  <% f.error_messages %>
+  <h2>Privilege</h2>
+
+  <table class="data">
+
+    <%@subscribed_company_privileges.group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value|%>
+      <tr><th>&nbsp;</th><th><%= key.to_s.blank? ? "Others" : key.to_s %></th></tr>
+      <%for val in value%>
+        <% i += 1 %>
+      <%company_type = @company.is_a?(Shipper) ? "shipper" : "service_provider"%>
+        <% if !(@company.is_a?(Shipper) && val.privilege_classification == "Reports" && ["request_status_report", "consignment_status_report", "indent_status_report", "service_provider_delivery_performance_report"].exclude?(val.name)) %>
+        <tr class="<%=cycle('odd', 'even')%>">
+          <td><%= check_box "#{company_type}[subscribed_company_privileges_attributes][#{i}]", :is_subscribed, {checked: val.is_subscribed}, "true", "false" %></td>
+          <td>
+            <%= val.description %>
+            <%= hidden_field "#{company_type}[subscribed_company_privileges_attributes][#{i}]", :company_privilege_id, {value: val.company_privilege_id}%>
+            <%= hidden_field "#{company_type}[subscribed_company_privileges_attributes][#{i}]", :is_new_record, {value: val.is_new_record} %>
+            <% unless val.is_new_record %>
+              <%= hidden_field "#{company_type}[subscribed_company_privileges_attributes][#{i}]", :id, {value: val.id} %>
+            <%end%>
+          </td>
+        </tr>
+        <% end%>
+      <%end%>
+    <%end%>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update" onclick="proceed();">Update</button></span>
+
+<% end -%>

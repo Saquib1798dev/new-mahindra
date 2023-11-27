@@ -1,0 +1,5 @@
+<h3>Edit Extension</h3>
+
+<%= form_for @extension, :url => admin_extension_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>

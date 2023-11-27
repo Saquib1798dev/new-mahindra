@@ -1,0 +1,55 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:eway_bill_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:eway_bill_report_form]), :referer => 'reports#eway_bill_report_form', :base_report_name => 'Eway Bill Report'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <b>Print Date: </b><%= get_datetime(Time.current) %><br />
+
+    <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+    <b>to </b><%= get_date_for_criteria(@report.end_date) %> ( <%= @report.filter_type.titleize %> )<br />
+
+    <% if !@report.shipper_id.blank?-%>
+      <b>Shipper:</b> <%= Company.find(@report.shipper_id).try(:name) %><br />
+    <% end -%>
+    <% if !@report.consignor_address_id.blank?-%>
+      <b>Consignor Facility:</b> <%= Facility.find(@report.consignor_address_id).try(:name) %><br />
+    <% end -%>
+    <% if !@report.eway_bill_number.blank?-%>
+      <b>Eway Bill Number:</b> <%= @report.eway_bill_number %><br />
+    <% end -%>
+    <% if !@report.invoice_number.blank?-%>
+      <b>Invoice Number:</b> <%= @report.invoice_number %><br />
+    <% end -%>
+    <% if !@report.expiry_date.blank?-%>
+      <b>Eway Bill Expiry Date:</b> <%= @report.expiry_date %> ( On or Before ) <br />
+    <% end -%>
+    <%states = []
+        states << EwayApi::EWAY_NOT_REQ if @report.not_required == 'true'
+        states << EwayApi::EWAY_REQ_VERIFICATION_PENDING if @report.required_verification_pending == 'true'
+        states << EwayApi::EWAY_REQ_VALIDATION_ERROR if @report.required_validation_error == 'true'
+        states << EwayApi::EWAY_REQ_VERIFIED if @report.required_verified == 'true'
+        states = states.map { |a| a.gsub(/^required_/,"").try(:humanize)}
+        states_str = states.map { |state| "#{state}" }.join(', ')%>
+        <b>Eway Bill Status: </b><%= states_str %><br/>
+  </p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

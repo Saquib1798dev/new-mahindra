@@ -1,0 +1,17 @@
+shipX.in Quote Request Summary
+
+Reference: <%= @quote.id %>
+Details: <%= "#{@quote.mode} shipment from #{@quote.origin_city} to #{@quote.destination_city} / Chg wt = #{@quote.chargable_weight} #{@quote.weight_measure} / Contents - #{@quote.consignment_contents.size} item(s)" %>.
+
+Available quote responses:
+<% @quote.quote_service_provider_responses.each do |response| -%>
+<% if response.responded? -%>
+  Option <%= response.option_number %> : <%= "INR #{response.total}" %> (base charge: INR <%= number_with_precision(response.base_charge_per_kg, :precision => 2) %> per KG) / <%= response.try(:transit_time) %> transit
+<% end -%>
+<% end -%>
+
+For more details click here: www.shipx.in<%= quote_responses_path(@quote) %>
+
+--
+shipX.in
+For any questions or concerns, please contact us at: +91 80 40966027

@@ -1,0 +1,25 @@
+<h4>Reload Consignment <%= go_back_link %></h4>
+<%= form_for @manifest, :url => reload_unloaded_lr_into_same_trip_manifest_path(@manifest), :html => {:class => 'small_border_form twoCol', method: :put} do |f| %>
+  <% if @future_planned_stops.present? && @future_planned_stops.count > 1 %>
+    <%= f.label :unload_facility %>
+    <%= f.select :unload_facility, @future_planned_stops , {:include_blank=>true}, class: 'chosen', style: "width: 210px", required: true  %>
+  <% else %>
+    <p align="center">Next planned stop is not availble.</p>
+  <% end %>
+  <p class="bigger_font">
+    <strong>Notes:-</strong>
+    <%= f.text_field :event_notes, :class => "form-control" %>
+  </p>
+
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+  <%= f.hidden_field_tag :lr_id, @lr.try(:id) %>
+<% end %>
+<script type="text/javascript">
+  $('form button').on("click",function(e){
+    <% unless @future_planned_stops.present? %>
+      e.preventDefault();
+    <% end %>
+  });
+</script>

@@ -1,0 +1,478 @@
+<!-- Create LR Screen -->
+<% content_for :title do %>Create LR and Dispatch Trip<% end %>
+<% content_for :description do %>Creation of LR and Dispatching Trip<% end %>
+<%= form_for @consignment, :url => add_lr_dispatch_trip_execute_mobile2_manifest_path(@manifest), :method => :put, :html => {:class => ''} do |f| %>
+	<style>
+		#selectpicker_div{
+			margin-top: 2%;
+		}
+		.bootstrap-select.btn-group .dropdown-menu{
+			width: 200%;
+		}
+		.bootstrap-select>.dropdown-toggle{
+			width: 200%;
+		}
+	</style>
+	<div class="alert alert-warning futute_date_validation" role="alert" style="display: none;" id="assign_vehicle1">
+		<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+		<strong> Warning!</strong> Date should not be future date
+	</div>
+	<div class="alert alert-warning  error" role="alert" style="display: none;"id="lr_contents_empty">
+	  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+	  <strong> Warning!</strong> Consignment can't be blank
+	</div>
+	<div class="row">
+		<div class="col-4">
+			<p>Type</p>
+		</div>
+		<div class="col-8">
+			<strong><%= @manifest.try(:procurement_type) %></strong>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-4">
+			<p>Trip#</p>
+		</div>
+		<div class="col-8">
+			<strong><%= @manifest.try(:number) + "  : " + @manifest.try(:status).capitalize %></strong>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-4">
+			<p>Vehicle#</p>
+		</div>
+		<div class="col-8">
+			<% if @manifest.try(:vehicle_number).present? %>
+			<strong>
+				<%= @manifest.try(:vehicle_number) %><%= ' / ' + @manifest.try(:truck_category).try(:name) %>
+			</strong>
+			<% end %>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-4">
+			<p>Lane</p>
+		</div>
+		<div class="col-8">
+			<strong><%= @manifest.try(:lane).try(:name) %></strong>
+		</div>
+	</div>
+	<% invoice_content = f.object.consignment_invoice.present? ? f.object.consignment_invoice.last : f.object.consignment_invoice.build %>
+	<%= f.fields_for :consignment_invoice,invoice_content do |invoice_form| %>
+		<%= invoice_form.hidden_field :invoice_number, value: (invoice_form.object.invoice_number.presence || @manifest.reference_number.presence || (@manifest.try(:number) + rand(100..10000).to_s)) %>
+		<%= invoice_form.hidden_field :added_by,:value=>"manual" %>
+		<%= invoice_form.hidden_field :invoice_date, value: formatted_date2(Time.now, false) %>
+	<% end %>
+	<%= f.hidden_field :shipper_id, value: @manifest.shipper_id %>
+	<% lane = @manifest.try(:lane) %>
+
+  <% if @manifest.is_generic_trip? %>
+    <div class="row">
+      <div class="col-4">
+        <p>Consignor</p>
+			</div>
+			<div class="col-4">
+				<div id="selectpicker_div">
+			  <fieldset>
+			    <table class="invisible_table">
+			      <tbody>
+			        <tr class="hidden-default">
+			          <td>
+                  <% if @manifest.lane.origin_facility_id.present? && !@manifest.lane.origin_region? %>
+                    <% lane_org = @manifest.lane.origin_facility %>
+                    <%= f.select :consignor_address_id, [lane_org].map{|f| [f.full_name, f.id, {"data-company_id" => f.company_id}]}, {}, {:id => 'lr_cons  ig  nor_address_id', class: 'chosen', style: 'width:270px;', disabled: true} %>
+                    <%= f.hidden_field :consignor_company_id, value: lane_org.company_id,:id => 'lr_consignor_company_id' %>
+                    <%= f.hidden_field :consignor_city, value: lane_org.city, :id => 'lr_consignor_city' %>
+                    <%= f.hidden_field :consignor_state, value: lane_org.state, :id => 'lr_consignor_state' %>
+                    <%= f.hidden_field :consignor_pin, value: lane_org.pin, :id => 'lr_consignor_pin' %>
+                    <%= f.hidden_field :consignor_name, value: lane_org.contact_user_name, :id => 'lr_consignor_user' %>
+                    <%= f.hidden_field :consignor_phone, value: lane_org.contact_user_phone, :id => 'lr_consignor_phone' %>
+                  <% else %>
+                      <%= f.autocomplete_field_tag :consignor_location_desc, "",
+                                                     '/auto_completes/city_with_state',
+                                                     update_elements: { city: '#lr_consignor_city',
+                                                                        state: '#lr_consignor_state'},
+                                                     value: "#{@manifest.trip_origin_city}, #{@manifest.trip_origin_state}" %>
+                        <%= f.hidden_field :consignor_city, :id => 'lr_consignor_city', value: @manifest.trip_origin_city %>
+                        <%= f.hidden_field :consignor_state, :id => 'lr_consignor_state', value: @manifest.trip_origin_state %>
+                  <% end %>
+                  <%= f.hidden_field :shipper_id, :id => 'lr_shipper_id', :value => @manifest.try(:shipper_id) %>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </fieldset>
+        </div>
+      </div>
+  	</div>
+    <div class="row">
+      <div class="col-4">
+        <p>Consignee</p>
+			</div>
+			<div class="col-4">
+				<div id="selectpicker_div">
+			  <fieldset>
+			    <table class="invisible_table">
+			      <tbody>
+			        <tr class="hidden-default">
+			          <td>
+                  <% if @manifest.lane.destination_facility_id.present? && !@manifest.lane.destination_region? %>
+                    <% lane_dest = @manifest.lane.destination_facility %>
+                    <%= f.select :consignee_address_id, [lane_dest].map{|f| [f.full_name, f.id, {"data-company_id" => f.company_id}]}, {}, {:id => 'lr_con    signee_address_id', class: 'chosen', style: 'width:270px;', disabled: true} %>
+                    <%= f.hidden_field :consignee_company_id, value: lane_dest.company_id,:id => 'lr_consignee_company_id' %>
+                    <%= f.hidden_field :consignee_city, value: lane_dest.city, :id => 'lr_consignee_city' %>
+                    <%= f.hidden_field :consignee_state, value: lane_dest.state, :id => 'lr_consignee_state' %>
+                    <%= f.hidden_field :consignee_pin, value: lane_dest.pin, :id => 'lr_consignee_pin' %>
+                    <%= f.hidden_field :consignee_name, value: lane_dest.contact_user_name, :id => 'lr_consignee_user' %>
+                    <%= f.hidden_field :consignee_phone, value: lane_dest.contact_user_phone, :id => 'lr_consignee_phone' %>
+                  <% else %>
+                    <%= f.autocomplete_field_tag :consignee_location_desc, "",
+                                                     '/auto_completes/city_with_state',
+                                                     update_elements: { city: '#lr_consignee_city',
+                                                                        state: '#lr_consignee_state'},
+                                                     value: "#{@manifest.trip_destination_city}, #{@manifest.trip_destination_state}" %>
+                     <%= f.hidden_field :consignee_city, :id => 'lr_consignee_city', value: @manifest.trip_destination_city %>
+                     <%= f.hidden_field :consignee_state, :id => 'lr_consignee_state', value: @manifest.trip_destination_state %>
+                  <% end %>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </fieldset>
+        </div>
+      </div>
+  	</div>
+	<% elsif lane.try(:origin_region?) && lane.try(:destination_region?) %>
+		<div class="row">
+			<div class="col-4">
+				<p>Consignor</p>
+			</div>
+			<div class="col-8">
+				<div id="selectpicker_div">
+			  <fieldset>
+			    <table class="invisible_table">
+			      <tbody>
+			        <tr class="hidden-default">
+			          <td>
+			            <%= render partial: 'mobile2/common/consignor_form', locals: {f: f} %>
+			          </td>
+			        </tr>
+			        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+			        <tr><td colspan="2"><span id="consignor_address_text" class="hidden-default">&nbsp;</span>
+			      </tbody>
+			    </table>
+			  </fieldset>
+			</div>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-4">
+				<p>Consignee</p>
+			</div>
+			<div class="col-8">
+				<div id="selectpicker_div">
+					<fieldset class="Right">
+				    <table class="invisible_table">
+				      <tbody>
+				        <tr class="hidden-default-one">
+				          <td>
+				            <%= render partial: 'mobile2/common/consignee_form', locals: {f: f} %>
+				          </td>
+				        </tr>
+				        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+				        <tr><td colspan="2"><span id="consignee_address_text" class="hidden-default">&nbsp;</span></td></tr>
+				      </tbody>
+				    </table>
+				  </fieldse>
+				</div>
+			</div>
+		</div>
+	<% elsif lane.try(:origin_region?) %>
+		<div class="row">
+			<div class="col-4">
+				<p>Consignor</p>
+			</div>
+			<div class="col-8">
+				<div id="selectpicker_div">
+			  <fieldset>
+			    <table class="invisible_table">
+			      <tbody>
+			        <tr class="hidden-default">
+			          <td>
+			            <%= render partial: 'mobile2/common/consignor_form', locals: {f: f} %>
+			          </td>
+			        </tr>
+			        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+			        <tr><td colspan="2"><span id="consignor_address_text" class="hidden-default">&nbsp;</span>
+			      </tbody>
+			    </table>
+			  </fieldset>
+			</div>
+			</div>
+		</div>
+		<%= f.hidden_field :consignee_address_id, value: @manifest.visible_drop_points.try(:first).try(:id) %>
+	<% elsif lane.try(:destination_region?) %>
+		<%= f.hidden_field :consignor_address_id, value: @manifest.visible_pickup_points.try(:first).try(:id) %>
+		<div class="row">
+			<div class="col-4">
+				<p>Consignee</p>
+			</div>
+			<div class="col-8">
+				<div id="selectpicker_div">
+					<fieldset class="Right">
+				    <table class="invisible_table">
+				      <tbody>
+				        <tr class="hidden-default-one">
+				          <td>
+				            <%= render partial: 'mobile2/common/consignee_form', locals: {f: f} %>
+				          </td>
+				        </tr>
+				        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+				        <tr><td colspan="2"><span id="consignee_address_text" class="hidden-default">&nbsp;</span></td></tr>
+				      </tbody>
+				    </table>
+				  </fieldse>
+				</div>
+			</div>
+		</div>
+	<% else %>
+		<%= f.hidden_field :consignor_address_id, value: @manifest.visible_pickup_points.try(:first).try(:id) %>
+
+		<%= f.hidden_field :consignee_address_id, value: @manifest.visible_drop_points.try(:first).try(:id) %>
+	<% end %>
+	<% if @manifest.seal_number_required? %>
+		<div class="row">
+		    <div class="col-4">
+		      <p>Seal#</p>
+		    </div>
+		    <div class="col-8">
+		        <% if params.try(:[], :lr).try(:[], :seal_number).present? %>
+		        <%= f.text_field :seal_number, class: 'form-control textbox_alias', value: params[:lr][:seal_number].split(',').first %>
+		      <% else %>
+		        <%= f.text_field :seal_number, class: 'form-control textbox_alias', value: '' %>
+		      <% end %>
+		    </div>
+		  </div>
+		  <% if @manifest.seal_number_count > 1 %>
+		    <div class="row">
+		      <div class="col-4">
+		        <p>Seal2#</p>
+		      </div>
+		      <div class="col-8">
+		        <% if params.try(:[], :lr).try(:[], :seal_number).present? %>
+		        <!-- seal#2 filled with seal# when seal2# is blank and below prevents that case-->
+		        <% value = params[:lr][:seal_number].split(',').count > 1 ? params[:lr][:seal_number].split(',').last : "" %>
+		        <%= f.text_field :seal_number2, class: 'form-control textbox_alias', value: value %>
+		        <% else %>
+		          <%= f.text_field :seal_number2, class: 'form-control textbox_alias', value: '' %>
+		        <% end %>
+		      </div>
+		    </div>
+		  <% end %>
+	<% end %>
+	<div class="row">
+		<div class="col-4">
+			<p>LR #</p>
+		</div>
+		<div class="col-8">
+			<%= f.text_field :number, class: 'form-control textbox_alias', required: true %>
+		</div>
+	</div>
+	<%= f.hidden_field :weight, value: ((@challan.try(:weight).try(:round).to_f >= 1) ? @challan.try(:weight).try(:round).to_f : 1.0) %>
+	<%= f.hidden_field :weight_measure, value: (@challan.try(:weight).try(:round).to_f >= 1 ? "Tonnes" : "Kgs") %>
+	<% i = 0 %>
+	<%= f.fields_for :lr_contents do |content_form| %>
+		<% if i < 1 %>
+			<%= content_form.hidden_field :product_name, value: content_form.object.product_name %>
+		  <%= content_form.hidden_field :units, value: 1 %>
+		  <%= content_form.hidden_field :unit_type, value: content_form.object.unit_type %>
+			<%= content_form.hidden_field  :length, value: content_form.object.length.presence %>
+			<%= content_form.hidden_field  :width,  value: content_form.object.width.presence%>
+			<%= content_form.hidden_field  :height, value: content_form.object.height.presence%>
+			<%= content_form.hidden_field  :weight_input, value: content_form.object.weight_input.presence %>
+			<%= content_form.hidden_field  :weight_measure, value: content_form.object.weight_measure.presence %>
+			<%= content_form.hidden_field  :product_id, value: content_form.object.product_id.presence %>
+			<%= content_form.hidden_field  :uom, value: content_form.object.uom.presence %>
+			<% i += 1 %>
+		<% end %>
+	<% end %>
+	<div class="row" style="margin-top: 1%;">
+		<div class="col-4">
+			<p>Dispatch Time</p>
+		</div>
+		<div class="col-8">
+			<%= f.text_field :dispatch_date, :value => formatted_date2(Time.current, true), class: 'datetime form-control textbox_alias', size: 22, id: 'datetimepicker' %>
+		</div>
+	</div>
+	<%= hidden_field_tag :id, params[:id] %>
+	<div class="row">
+		<div class="col-12">
+			<%= f.submit 'Submit', class: 'btn  button-color delivery_button', id: 'add_lr_dispatch_trip_execute_link'%>
+		</div>
+	</div>
+<% end %>
+<% if params.try(:[],:number).present? %>
+	<script>
+	  setTimeout(
+	    function() {
+				var lr_scan_number = '<%= params[:number] %>';
+				lr_scan_number = lr_scan_number;
+				$('#lr_number').val(lr_scan_number);
+				$('#lr_number').keypress();
+			}, 500);
+	</script>
+<% end%>
+<script>
+	<% if @manifest.lane.try(:origin_region?) %>
+		$("#lr_consignor_company_name").prop("required", true)
+	<% end %>
+	<% if @manifest.lane.try(:destination_region?) %>
+		$("#lr_consignor_company_name").prop("required", true)
+	<% end %>
+	$(".datetime").datetimeselect({time: true});
+	$( document ).ready(function() {
+	  <% if @consignment.lr_contents.blank? %>
+		   $('#lr_contents_empty').css('display','block');
+	     $('#add_lr_dispatch_trip_execute').hide();
+		   return false;
+	  <% end %>
+	})
+
+	$('#add_lr_dispatch_trip_execute').click(function(event){
+	  var now = new Date();
+	  var currenttime = now.getDate()+'-'+(now.getMonth()+1)+'-'+now.getFullYear();
+	  currenttime += ' '+now.getHours()+':'+now.getMinutes();
+		var actual_selected_time=$('#datetimepicker').val();
+		var pos1 = actual_selected_time.indexOf("-");
+		var pos2 = actual_selected_time.lastIndexOf("-");
+		var pos = actual_selected_time.lastIndexOf(":");
+		var len =actual_selected_time.length;
+
+	  if(new Date(actual_selected_time) > new Date()){
+	    $('.futute_date_validation').css('display','block');
+		 setTimeout(
+		    function() {
+			$('.futute_date_validation').css('display','none');
+		    }, 1000);
+				return false;
+		}
+	});
+
+	$('#lr_consignor_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignor', data.item);
+    set_consignor_address_text()
+    refresh_permits_list();
+  });
+
+  $('#lr_consignee_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignee', data.item);
+    set_consignee_address_text();
+    refresh_permits_list();
+  });
+
+  set_fading = function(type, selected) {
+    if (!isVoid(selected.id)) {
+      $('input[id^=lr_'+type+']').removeClass('fadedPrompt');
+    } else {
+       $('input[id^=lr_'+type+']').addClass('fadedPrompt');
+    }
+  }
+
+  set_company_details = function(type, selected) {
+    set_fading(type, selected);
+  };
+
+  function refresh_permits_list(){
+    if($("#lr_consignor_state").val() && $("#lr_consignee_state").val()){
+      $.ajax('<%= refresh_permits_list_mobile2_loading_supervisors_path %>', {data: {out: $("#lr_consignor_state").val(), in: $("#lr_consignee_state").val()}, dataType: 'script'})
+    }
+  }
+
+  $("#lr_consignor_company_name").change(function(){
+    var current_name = $('#lr_consignor_company_name').val();
+    var selected_name = $('#lr_consignor_company_selected_name').val();
+    var company_id = $('#lr_consignor_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignor_data();
+    }
+  });
+
+  function blankout_consignor_data(){
+    /* $('#lr_consignor_company_name').val(""); */
+    $('#lr_consignor_company_selected_name').val("");
+    $('#lr_consignor_address_id').val("");
+    $('#lr_consignor_address_name').val("");
+    $('#lr_consignor_company_id').val("");
+    $('#lr_consignor_line1').val("");
+    $('#lr_consignor_line2').val("");
+    $('#lr_consignor_line3').val("");
+    $('#lr_consignor_city').val("");
+    $('#lr_consignor_state').val("");
+    $('#lr_consignor_pin').val("");
+    $('#lr_consignor_name').val("");
+    $('#lr_consignor_email').val("");
+    set_consignor_address_text();
+  }
+
+ $("#lr_consignee_company_name").change(function(){
+    var current_name = $('#lr_consignee_company_name').val();
+    var selected_name = $('#lr_consignee_company_selected_name').val();
+    var company_id = $('#lr_consignee_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignee_data();
+    }
+  });
+
+ $("#div_consignor_facility_form_opener").blur(set_consignor_address_text);
+  $('#lr_consignee_pin').change(blank_out_consignee);
+  $('#lr_consignee_city').change(blank_out_consignee);
+  $('#lr_consignee_state').change(blank_out_consignee);
+  $('#lr_consignor_pin').change(blank_out_consignor);
+  $('#lr_consignor_city').change(blank_out_consignor);
+  $('#lr_consignor_state').change(blank_out_consignor);
+
+  function blank_out_consignor(){
+    if($("#lr_consignor_address_id").val() !=''){
+      $("#lr_consignor_address_id").val('');
+      $("#lr_consignor_company_id").val('');
+      $("#lr_consignor_company_name").val('');
+    }
+  }
+
+  function blank_out_consignee(){
+    if($("#lr_consignee_address_name").val() !=''){
+      $("#lr_consignee_address_name").val('');
+      $("#lr_consignee_company_id").val('');
+      $("#lr_consignee_company_name").val('');
+    }
+  }
+
+  function set_consignor_address_text(){
+    var address_text = [$('#lr_consignor_address_name').val(), $("#lr_consignor_line1").val(), $("#lr_consignor_line2").val(), $("#lr_consignor_city").val(), $("#lr_consignor_state").val(), $("#lr_consignor_pin").val()].filter(Boolean).join(', ')
+    $('#consignor_address_text').text(address_text);
+    $('#consignor_address_text').removeClass('hidden');
+  }
+
+  function set_consignee_address_text(){
+    var address_text = [$('#lr_consignee_address_name').val(), $("#lr_consignee_line1").val(), $("#lr_consignee_line2").val(), $("#lr_consignee_city").val(), $("#lr_consignee_state").val(), $("#lr_consignee_pin").val()].filter(Boolean).join(', ')
+    $('#consignee_address_text').text(address_text);
+    $('#consignee_address_text').removeClass('hidden');
+  }
+
+ function blankout_consignee_data(){
+    /* $('#lr_consignee_company_name').val(""); */
+    $('#lr_consignee_company_selected_name').val("");
+    $('#lr_consignee_address_id').val("");
+    $('#lr_consignee_address_name').val("");
+    $('#lr_consignee_company_id').val("");
+    $('#lr_consignee_line1').val("");
+    $('#lr_consignee_line2').val("");
+    $('#lr_consignee_line3').val("");
+    $('#lr_consignee_city').val("");
+    $('#lr_consignee_state').val("");
+    $('#lr_consignee_pin').val("");
+    $('#lr_consignee_name').val("");
+    $('#lr_consignee_email').val("");
+    set_consignee_address_text();
+  }
+</script>

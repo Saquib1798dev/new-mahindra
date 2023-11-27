@@ -1,0 +1,43 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<!--<h3> Registered Extensions </h3>-->
+
+<%= tabnav :extension %>
+<p> <%= facebox_link_to content_tag(:span, 'Register'), {:url => new_extension_path(extension_type: @extension_type), :method => :get}, :class => "button" unless params[:extension_type]=="Interface Mapping"  %></p>
+<table class="data zebra datatable">
+  <thead><tr>
+    <th>Extension Point</th>
+    <th>Role</th>
+    <th>Company Name</th>
+    <th>Class Name</th>
+    <th>Method Name</th>
+    <th>Actions</th>
+  </tr></thead>
+  <tbody>
+    <% if @extensions.empty? %>
+      <tr><td>No Extensions</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+    <% else %>
+      <% for extension in @extensions %>
+        <tr>
+          <td><%=h extension.extension_point&.titleize %><% if !extension.has_valid_impl?%><span class= 'red_dot' title= "Class/Method invalid"></span><% end %></td>
+          <td><%=h extension.role&.titleize %></td>
+          <td><%=h extension.company&.name %></td>
+          <td><%=h extension.class_name %></td>
+          <td><%=h extension.method_name %></td>
+          <td>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_extension_path(extension), :method => :get unless params[:extension_type]=="Interface Mapping" %>
+            <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Extension", :class => "tipsy_tag"), extension_path(extension), :confirm => 'Are you sure?', :method => :delete %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+
+<%= will_paginate @extensions %>
+<br />
+<% if @extensions.count>10%>
+  <p><%= facebox_link_to content_tag(:span, 'Register'), {:url => new_extension_path(extension_type: @extension_type), :method => :get}, :class => "button"  unless params[:extension_type]=="Interface Mapping" %></p>
+<% end %>
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

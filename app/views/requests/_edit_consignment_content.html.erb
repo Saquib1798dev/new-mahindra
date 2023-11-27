@@ -1,0 +1,36 @@
+<tr class="consignment odd" <%=consignment_content_id_if_not_new(consignment_form.object)%>>
+  <td class="first">
+    <%= consignment_form.object.description %>
+    <%= consignment_form.hidden_field :description, :id => "description_#{consignment_form.object.id}" %>
+    <%= consignment_form.hidden_field :product_id, :id => "product_#{consignment_form.object.id}"  %>
+    <%= consignment_form.hidden_field :unit_weight, :id => "unit_weight_#{consignment_form.object.id}"  %>
+    <%= consignment_form.hidden_field :unit_weight_measure, :id => "weight_measure_#{consignment_form.object.id}"  %>
+  </td>
+   <td class="hide_for_phone">
+    <%= consignment_form.text_field :inventory_reference, :size => 9, :class => 'inventory_reference consignment_form prompt', :id => 'inventory_reference_0' %>
+  </td>
+  <td>
+    <% if ( quote.is_a?(ProposalRequest) ) -%>
+      <%= consignment_form.hidden_field :units, :class => 'number populate w30', :id => 'units_0', :value => 1%>
+    <% else -%>
+      <%= consignment_form.text_field :units, :class => 'number populate w30', :id => 'units_0', :title => '1'%>
+    <% end -%>
+    <%= consignment_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {}, {:id => "unit_type_#{consignment_form.object.id}"} ) %>
+  </td>
+  <td>
+    <%= consignment_form.text_field :length, :class => 'length populate w30 prompt', :title => 'L', :id => "length_#{consignment_form.object.id}"  %>
+    <%= consignment_form.text_field :width, :class => 'width populate w30 prompt', :title => 'W', :id => "width_#{consignment_form.object.id}"  %>
+    <%= consignment_form.text_field :height, :class => 'height populate w30 prompt', :title => 'H', :id => "height_#{consignment_form.object.id}"  %>
+    <%= consignment_form.select(:dimensional_uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom", :id => "dimensional_uom_#{consignment_form.object.id}"   }) %>
+  </td>
+  <td>
+    <% if consignment_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), 
+		    :url => correct_delete_content_request_path(quote, :consignment_content_id => consignment_form.object.try(:id)),
+        :html => {:id => "delete_content_#{consignment_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>

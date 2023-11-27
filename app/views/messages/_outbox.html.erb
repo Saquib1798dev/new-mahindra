@@ -1,0 +1,19 @@
+<table class="data zebra">
+  <tr>
+    <th>To</th>
+    <th>Transaction</th>
+    <th>Type</th>
+    <th>Subject</th>
+    <th>Sent at</th>
+    <th width="25%"><span class="float_right">Actions</span></th>
+  </tr>
+  <% if sent_messages.present? %>
+    <% sent_messages.each do |sent_message| %>
+      <tr class="<%=cycle('odd', 'even')%>" id="sent_message_<%=sent_message.id%>">
+        <%= render '/messages/outbox_message', :sent_message => sent_message %>
+      </tr>
+    <% end -%>
+  <% else -%>
+    <tr class="odd"><td colspan='6' style="text-align: center">You have no messages in the outbox.</td></tr>
+  <% end -%>
+</table>

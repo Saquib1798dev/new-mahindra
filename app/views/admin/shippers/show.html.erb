@@ -1,0 +1,190 @@
+<div class="grey_box">
+  <h3><%= @shipper.name %>
+    <% if ShipxCustomer.shipx_customer?(@shipper.id) -%>
+      <%= image_tag("corp.png", :title => 'shipX Customer', :class => 'tipsy_tag') %>
+    <% end -%>
+  </h3>
+  <% if @shipper.active? %>
+    <p>Shipper is Active.</p>
+    <%= link_to content_tag(:button, 'Suspend'), suspend_admin_shipper_path(@shipper), :method => :put %>
+  <% elsif @shipper.created? %>
+    <p>Shipper is <b>on hold</b>.</p>
+    <p><%= no_login_present_before_activate_message(@shipper) %></p>
+    <%= link_to content_tag(:button, 'Approve'), approve_admin_shipper_path(@shipper), :method => :put %>
+  <% elsif @shipper.suspended? %>
+    <p>Shipper is suspended.</p>
+    <%= link_to content_tag(:button, 'Un-suspend'), activate_admin_shipper_path(@shipper), :method => :put %>
+  <% end %>
+  <%= link_to content_tag(:button, 'Reject'), decline_admin_shipper_path(@shipper), :method => :put, :confirm => "Really reject shipper?" %>
+
+  <% if ShipxCustomer.shipx_customer?(@shipper.id) -%>
+    <%= link_to content_tag(:button, 'Remove from shipX Customer List'), admin_shipx_customer_path(@shipper.id), :method => :delete %>
+  <% else -%>
+    <%= link_to content_tag(:button, 'Make shipX Customer'), admin_shipx_customers_path(:company_id => @shipper.id), :method => :post %>
+  <% end -%>
+</div>
+
+<div class="primary">
+  <h3>Additional information</h3>
+  <hr />
+  <p>
+    <strong>User Name:</strong> <%= @shipper.primary_user.name %>
+  </p>
+  <p>
+    <strong>Email:</strong> <%= @shipper.primary_user.email %>
+  </p>
+  <p>
+    <strong>Mobile Number:</strong> <%= @shipper.primary_user.mobile_number %>
+  </p>
+  <p>
+    <strong>Office Phone Number:</strong> <%= @shipper.primary_facility.phone_number %>
+  </p>
+  <p>
+    <strong>City:</strong> <%= @shipper.primary_facility.city %>
+  </p>
+  <p>
+    <strong>Frequency of shipping:</strong> <%= @shipper.frequency_of_shipping %>
+  </p>
+  <p>
+    <strong>Came through marketing channel:</strong> <%= @shipper.tt_marketing_channel.try(:humanize) %>
+  </p>
+
+  <p><strong>Website: </strong> <%= @shipper.website %></p>
+  <p><strong>Email Notification Sender Id: </strong> <%= @shipper.email_notification_sender_id %></p>
+  <p><strong>Eway Bill Process Requirement: </strong> <%= @shipper.eway_bill_process_requirement %></p>
+  <p><strong>Timezone: </strong> <%= @shipper.time_zone %></p>
+  <p><strong>Sso Configuration: </strong> <%= @shipper.sso_config&.name %>
+  <% if @shipper.self_or_shipx_customer_sso_config.present? %>
+    <p><strong>Desktop SSO Login: </strong> <%= @shipper.self_or_shipx_customer_sso_config.desktop_login_url(root_url) %>
+    <p><strong>Mobile2 SSO Login: </strong> <%= @shipper.self_or_shipx_customer_sso_config.mobile2_login_url(root_url) %>
+  <% end %>
+  <%if @shipper.shipx_customer? %>
+    <p><strong>PAN/GST Number Validation Type: </strong> <%= @shipper.gst_pan_number_validation_type.try(:titleize) %></p>
+  <% end %>
+
+  <h3>Configurations</h3>
+  <hr />
+  <p><strong>Auto book requests:</strong> <%= bool_to_img(@shipper.should_auto_book_requests) %> <p>
+  <p><strong>Allowed to see service provider names:</strong> <%= bool_to_img(@shipper.show_names) %> <p>
+
+  <p><strong>Allowed to record payments:</strong> <%= bool_to_img(@shipper.is_payment_enabled) %> <p>
+  <p><strong>Generate self-billing invoices:</strong> <%= bool_to_img(@shipper.generate_self_billing_invoices) %></p>
+  <p><strong>Generate documentation info:</strong> <%= bool_to_img(@shipper.generate_documentation_info) %></p>
+  <p><strong>Term acceptance required: </strong> <%= @shipper.accepted_term_required ? "Yes" : "No" %></p>
+
+  <br />
+  <p>
+    <%= link_to content_tag(:button, 'Edit information about this Shipper'), edit_admin_shipper_path(@shipper)%>
+  </p>
+  <h3>Privilege Groups</h3>
+  <hr />
+  <ul>
+    <% @shipper.privilege_groups.each do |privilege_group| %>
+      <li><%= privilege_group.name %></li>
+    <% end -%>
+  </ul>
+  <%= link_to content_tag(:button, 'Manage'), multi_edit_privilege_subscriptions_path(:company_id => @shipper.id) %>
+</div>
+
+<div class="secondary">
+  <h3>Privileges</h3>
+  <hr />
+  <ul>
+    <%unless @shipper.subscribed_privileges.blank?%>
+      <div class="accordion">
+        <% CompanyPrivilege.find_all_by_description(@shipper.subscribed_privileges).group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value| %>
+          <h4><%= key.to_s.blank? ? "Others" : key.to_s %></h4>
+          <div class="pane">
+            <%for val in value%>
+              <li><%= val.description %></li>
+            <%end%>
+          </div>
+        <% end -%>
+      </div>
+    <%end%>
+  </ul>
+  <%= link_to content_tag(:button, 'Manage'), edit_subscribed_privileges_admin_company_privileges_path(:company_id => @shipper) %>
+
+  <h3>Service Categories</h3>
+  <hr />
+  <p> <%= @shipper.subscribed_service_categories_array.to_sentence %></p>
+  <%= link_to content_tag(:button, 'Manage'), edit_subscribed_service_categories_admin_company_path(@shipper) %>
+
+  <h3>Custom Templates</h3>
+  <hr /><br/>
+  <table class="data zebra">
+    <tr><th>Type</th><th>Template Name</th><th>Reference</th><th>File Name</th></tr>
+    <% @shipper.custom_templates.order([:template_type, :template_name, :reference_1]).each do |p| -%>
+      <tr><td><%=p.template_type.humanize%></td><td><%=p.custom_file_name%></td></tr>
+    <% end -%>
+  </table>
+  <%#= link_to content_tag(:button, 'Manage'), edit_subscribed_service_categories_admin_company_path(@service_provider) %>
+</div>
+
+<div class="clear" ></div>
+<h2>Facilities of this Shipper:</h2>
+<%= link_to content_tag(:button, 'Add a new Facility'), new_admin_shipper_facility_path(@shipper)%>
+<br />
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Location</th> <th> Phone Number </th>
+  </tr>
+  <% @shipper.branches.each do |facility| %>
+    <tr>
+      <td><%= link_to facility.name, admin_shipper_facility_path(@shipper, facility) %></td>
+      <td><%= facility.city %>, <%= facility.state %></td>
+      <td><%= facility.phone_number %></td>
+    </tr>
+  <% end %>
+</table>
+
+<h4>Users of this Shipper:</h4>
+<%= link_to content_tag(:button, 'Add a new User'), new_admin_shipper_user_path(@shipper)%>
+<br />
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Login</th> <th>Facility</th><th>Email</th><th>Mobile Number</th>
+  </tr>
+  <% @shipper.users.each do |user| %>
+    <tr>
+      <td><%= link_to(user.name, admin_shipper_user_path(@shipper, user)) %></td>
+      <td><%= user.login %></td>
+      <% if user.facility.name -%>
+        <td><%= user.facility.name %></td>
+      <% else -%>
+        <td><%= user.employed_by.name %> (Company)</td>
+      <% end -%>
+      <td><%= user.email %></td>
+      <td><%= user.mobile_number %></td>
+    </tr>
+  <% end %>
+</table>
+
+<h2>Address Book</h2>
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Location</th> <th> Phone Number </th>
+  </tr>
+  <% @shipper.addresses.each do |facility| %>
+    <tr>
+      <td><%= link_to facility.name, admin_shipper_facility_path(@shipper, facility) %></td>
+      <td><%= facility.city %>, <%= facility.state %></td>
+      <td><%= facility.phone_number %></td>
+    </tr>
+  <% end %>
+</table>
+
+<script>
+$(function () {
+    //  Accordion Panels
+    $(".accordion div").show();
+    setTimeout("$('.accordion div').slideToggle('slow');", 1000);
+    $(".accordion h4").click(function () {
+        $(this).next(".pane").slideToggle("slow").siblings(".pane:visible").slideUp("slow");
+        $(this).toggleClass("current");
+        $(this).siblings("h4").removeClass("current");
+    });
+});
+</script>

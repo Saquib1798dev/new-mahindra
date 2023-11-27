@@ -1,0 +1,48 @@
+<%= tabnav :invoices %>
+<br />
+<div class="table-responsive">
+<table class="data zebra">
+  <thead>
+    <th>Contract Name</th>
+    <th><%= params[:type].try(:titleize) %> Name</th>
+    <th>Service</th>
+    <th>Contract Base Fuel Price</th>
+    <th>Base Fuel Price Date</th>
+    <th>Tolerance</th>
+    <th>Revision Alert Fuel Price</th>
+    <th>Fuel Revision First Alert</th>
+    <th>Difference (<% if currency_code(current_user) == "Rs." %>INR<% else %><%= currency_code(current_user) %><% end %>)</th>
+    <th>Revision Pending Since</th>
+  </thead>
+
+  <tbody>
+    <% if @revision_tasks.size > 0 -%>
+      <% @revision_tasks.each do |task| -%>
+        <% rrh = task.try(:trackable) %>
+        <% rrd = rrh.revision_request_details.select{|rrd| rrd.field_name == "base_fuel_price"}.last %>
+        <% c = rrh.try(:entityable) %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= link_to c.try(:name), revise_contract_fuel_charges_path(:type => @invoice_type, task_id: task.try(:id)) %></td>
+          <td><%= c.send(params[:type].to_s + '_name') %></td>
+          <td><%= c.try(:service).try(:name) %></td>
+          <td><%= c.base_fuel_price %></td>
+          <td><%= formatted_date(c.fuel_effective_date) %></td>
+          <td><%= "(-#{c.lower_rate_revision_point}/+#{c.upper_rate_revision_point}) #{c.revision_unit}"%></td>
+          <td><%= rrd.requested_value.to_f %></td>
+          <td><%= formatted_date(task.created_at.try(:to_date)) %></td>
+          <td><%= (rrd.requested_value.to_f - c.base_fuel_price.to_f).round(2) %></td>
+          <td><%= time_ago_in_words(task.created_at) %></td>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr><td colspan='10' style='text-align: center'>
+          No Fuel Revision found
+      </td></tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<% unless @search_result %>
+  <%= will_paginate @revision_tasks %>
+<% end %>
+</div>

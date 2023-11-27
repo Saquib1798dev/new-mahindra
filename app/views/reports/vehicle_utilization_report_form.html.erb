@@ -1,0 +1,148 @@
+<h1> Vehicle Utilization Report </h1>
+<%= form_tag vehicle_utilization_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'vehicle_utilization_report_form'  %>
+  <table class="invisible_table data">
+
+    <tr>
+      <td>Vehicle #</td>
+      <td>
+        <%#= text_field 'vehicle_utilization_report_form', 'vehicle_number', :value => @form.try(:vehicle_number), :style => "width:150px;" %>
+  
+        <%= hidden_field :vehicle_utilization_report_form,"vehicle_id" %>
+        <%= autocomplete_field_tag "vehicle_utilization_report_form[vehicle_number]",'',
+                             '/auto_completes/vehicle',
+                             update_elements: { id: "#vehicle_utilization_report_form_id" } %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Service Provider</td>
+      <td>
+        <%= select 'vehicle_utilization_report_form', 'service_provider_id', options_from_collection_for_select(current_company.vendor_list.unshift(['Select Service Provider', nil]), :last, :first, @form.try(:service_provider_id)), {include_blank: true}, {:class => "chosen", :style=>"width:350px"}%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Origin</td>
+      <td>
+        <%= radio_button 'vehicle_utilization_report_form', 'origin', VehicleUtilizationReportForm::FACILITY, :checked => (@form.try(:origin) == VehicleUtilizationReportForm::FACILITY), id: 'origin' %> Facility
+        <%= radio_button 'vehicle_utilization_report_form', 'origin', VehicleUtilizationReportForm::CITY_OR_STATE, :checked => (@form.try(:origin) == VehicleUtilizationReportForm::CITY_OR_STATE), id: 'origin' %> City / State
+      </td>
+    </tr>
+
+    <tr id="org_facility">
+      <td>Origin Facility</td>
+      <td>
+        <%= select 'vehicle_utilization_report_form', 'origin_facility_id', options_from_collection_for_select(current_user.subscribed_facility_list, :last, :first, @form.try(:origin_facility_id)), {include_blank: true}, {:class => "chosen", :style=>"width:400px"} %>
+      </td>
+    </tr>
+
+    <tr id="org_city_or_state">
+      <td>City / State</td>
+      <td>
+        <%= autocomplete_field 'vehicle_utilization_report_form', 'origin_city', '/auto_completes/city_with_state',update_elements: { city: '#org_city_name', state: '#org_state_name'}, :style => "width:250px"%>
+        <%= hidden_field 'vehicle_utilization_report_form', 'origin_city', :id => 'org_city_name' %>
+        <%= hidden_field 'vehicle_utilization_report_form', 'origin_state', :id => 'org_state_name' %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Destination</td>
+      <td>
+        <%= radio_button 'vehicle_utilization_report_form', 'destination', VehicleUtilizationReportForm::FACILITY, :checked => (@form.try(:origin) == VehicleUtilizationReportForm::FACILITY), id: 'destination' %> Facility
+        <%= radio_button 'vehicle_utilization_report_form', 'destination', VehicleUtilizationReportForm::CITY_OR_STATE, :checked => (@form.try(:origin) == VehicleUtilizationReportForm::CITY_OR_STATE), id: 'destination' %> City / State
+      </td>
+    </tr>
+
+    <tr id="des_facility">
+      <td>Destination Facility</td>
+      <td>
+        <%= select 'vehicle_utilization_report_form', 'destination_facility_id', options_from_collection_for_select(current_user.subscribed_facility_list, :last, :first, @form.try(:destination_facility_id)), {include_blank: true}, {:class => "chosen", :style=>"width:400px"} %>
+      </td>
+    </tr>
+
+    <tr id="des_city_or_state">
+      <td>City / State</td>
+      <td>
+        <%= autocomplete_field 'vehicle_utilization_report_form', 'destination_city', '/auto_completes/city_with_state',update_elements: { city: '#des_city_name', state: '#des_state_name'}, :style => "width:250px"%>
+        <%= hidden_field 'vehicle_utilization_report_form', 'destination_city', :id => 'des_city_name' %>
+        <%= hidden_field 'vehicle_utilization_report_form', 'destination_state', :id => 'des_state_name' %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Lane / Route</td>
+      <td>
+        <%= autocomplete_field 'vehicle_utilization_report_form', 'lane_id', "/auto_completes/operation_lane_list",update_elements: { id: '#lane_id' }, :style => "width:380px;"%>
+        <%= hidden_field 'vehicle_utilization_report_form', 'lane_id', :id => 'lane_id' %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('vehicle_utilization_report_form', :date_range_type, DATE_RANGE_OPTIONS_NOT_FUTURE, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'vehicle_utilization_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'vehicle_utilization_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+ <%= render :partial => "report_format", locals: { form_name: 'vehicle_utilization_report_form', curr_form: @form, hide_report_delivery_row: true }  %>
+  </table>
+
+
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('vehicle_utilization_report_form', @form, VehicleUtilizationReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('vehicle_utilization_report_form', @form, VehicleUtilizationReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+  $('#report_delivery_row').hide();
+  $('form').submit(function() {
+    $("#vehicle_utilization_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var show_hide_facility_or_city_state = function() {
+    if ($("#origin:checked").val() == "facility"){
+      $('#vehicle_utilization_report_form_origin_city').prop('disabled', true);
+      $('#vehicle_utilization_report_form_origin_state').prop('disabled', true);
+      $('#vehicle_utilization_report_form_origin_facility_id').prop('disabled', false).trigger("chosen:updated");
+      $("#org_facility").show();
+      $("#org_city_or_state").hide();}
+    else if ($("#origin:checked").val() == "city_or_state"){
+      $('#vehicle_utilization_report_form_origin_facility_id').prop('disabled', true).trigger("chosen:updated");
+      $('#vehicle_utilization_report_form_origin_city').prop('disabled', false);
+      $('#vehicle_utilization_report_form_origin_state').prop('disabled', false);
+      $("#org_city_or_state").show();
+      $("#org_facility").hide();}
+
+    if ($("#destination:checked").val() == "facility"){
+      $('#vehicle_utilization_report_form_destination_city').prop('disabled', true);
+      $('#vehicle_utilization_report_form_destination_state').prop('disabled', true);
+      $('#vehicle_utilization_report_form_destination_facility_id').prop('disabled', false).trigger("chosen:updated");
+      $("#des_facility").show();
+      $("#des_city_or_state").hide();}
+    else if ($("#destination:checked").val() == "city_or_state"){
+      $('#vehicle_utilization_report_form_destination_facility_id').prop('disabled', true).trigger("chosen:updated");
+      $('#vehicle_utilization_report_form_destination_city').prop('disabled', false);
+      $('#vehicle_utilization_report_form_destination_state').prop('disabled', false);
+      $("#des_city_or_state").show();
+      $("#des_facility").hide();}
+  }
+
+  $("input[type=radio]").change(show_hide_facility_or_city_state);
+  show_hide_facility_or_city_state();
+
+<% end %>

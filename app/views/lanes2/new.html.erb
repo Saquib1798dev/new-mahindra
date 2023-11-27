@@ -1,0 +1,29 @@
+<% new_lane_title = "Create New #{(is_service_type? ? "Transit Time" : is_operation_type? ? "Route" : "Contract")}"%>
+<% if params[:from_customer].to_s == "true"%>
+  <h3><%= new_lane_title %><%= link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), transporters_partners_path(:shipper_id => @lane.shipper_id)) %></h3>
+<% else %>
+  <% if !@vendor && is_contract_type? %>
+    <%= tabnav :contract %>
+  <% elsif !@vendor %>
+    <%= tabnav :corporate %>
+  <% end %>
+  <%= show_vendor_tabnav_if_required(@vendor) %>
+  <%= show_lane_title(@service_provider, new_lane_title, @lane_type, true) %>
+<% end %>
+<%= form_for setup_lane(@lane), :url => service_provider_lanes2_index_path(@service_provider, lane_type: @lane_type, from_customer: params[:from_customer]), :html => {:class => "laneForm lane_settings_form "} do |f| -%>
+  <% if is_service_type? %>
+    <%= render 'transit_time_new_form', :f => f %>
+  <% elsif is_operation_type? %>
+    <%= render 'routes_new_form', :f => f %>
+  <% else %>
+    <%= render 'contract_lane_new_form', :f => f %>
+  <% end %>
+<% end -%>
+<div class="clear"></div>
+
+<% content_for (:jq) do %>
+	$('#origin_by_city').hide();
+	$('#origin_by_region').hide();
+	$('#destination_by_city').hide();
+	$('#destination_by_region').hide();
+<% end %>

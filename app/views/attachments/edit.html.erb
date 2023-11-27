@@ -1,0 +1,4 @@
+<h3>Edit Document</h3>
+<%= form_for @attachment, :url => attachment_path(@attachment, attachable_params(@attachable)), :html => { :multipart => true, :class => 'twoCol' } do |form| %>
+  <%= render 'form', :form => form %>
+<% end %>

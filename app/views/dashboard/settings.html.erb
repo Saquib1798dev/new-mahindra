@@ -1,0 +1,15 @@
+<div class="primary">
+  <h2>Account Settings <%= link_to 'View', profile_user_path(current_user) %> &raquo;</h2>
+  <p>You can update your name, contact details here.</p>	    
+</div>
+
+<% if current_user.is_management? %>
+  <div class="secondary">
+    <h2>
+       Company Settings 
+         <%= link_to 'Users', users_path %> &raquo;
+         <%= link_to 'Facilities', facilities_path %> &raquo;
+     </h2>
+    <p>You can view and update users and facilities of your company.</p>
+  </div>
+<% end %>

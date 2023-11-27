@@ -1,0 +1,1518 @@
+<h2>
+<%= create_consignment_view_name(params[:form_type]) %>
+</h2>
+<%= form_for setup_consignment(@consignment), :url => consignments_path, :html => {:class => "consignment full_width small_border_form turbo_entry_form", :width => '1000px'} do |f| -%>
+  <%= f.error_messages %>
+  <%= hidden_field_tag "form_type", params[:form_type] %>
+  <% hide_for_internal = params[:form_type] == "record_internal" ? "none" : "block" %>
+  <% record_internal = internal?(params[:form_type]) %>
+  <% if record_internal %>
+    <table class="invisible_table">
+      <tr>
+        <td> <strong> Consignment Type : </strong></td>
+        <td>
+          <% @list = current_user.list_with_name_for_consignment_type(true) %>
+          <%= select("toe", "consignment_type", @list, {include_blank: @list.count > 1}, class: 'chosen', style: "width: 30%", data: {placeholder: "Select Option"}) %>
+        </td>
+      </tr>
+    </table>
+  <% end %>
+
+    <table class="invisible_table">
+      <tr style="display:<%= hide_for_internal %>">
+        <td> <strong> Consignment Type :
+        <% if !record_internal %>
+          <% @list = current_user.list_with_name_for_consignment_type(false, false) %>
+          <%= select("toe", "consignment_type", @list, {selected: params[:consignment_type].presence ||"OUTBOUND"}, class: 'chosen', style: "width: 210px;", onchange: "change_oc()") %>
+        <% end %>
+        </td>
+      </tr>
+      <tr id="user_shipper" class="requested_by_block" style="display:<%= hide_for_internal %>" >
+        <td>
+          <% customers = params[:form_type] == 'record_internal' ?  current_user.shipper_list('internal') : current_user.shipper_list('external', true, false, params[:system_consignment_type] == "INBOUND") %>
+          <p>
+            <strong> Requested By :</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <% # HERE customer size will always be 2 or more than 2 - Changes might affect the workflow%>
+            <%= f.select :shipper_id, customers , {include_blank: customers.size != 2 }, {class: 'chosen',style: "width: 210px;"} %>
+            <span class="crimson tipsy_tag" title="Required">*</span>
+            <%if has_privilege?(:can_create_new_shipper) && !record_internal %>
+            <%= facebox_link_to image_tag('/images/i/Icon-Search.png', :alt => 'Advanced Search', :title => 'Advanced Search', :class => 'tipsy_tag'), :url => advanced_search_partners_path(:partner => CUSTOMER, :field => "consignor", :form_class => "lr", :type => SECONDARY, primary_customer_id: f.object.shipper_id), :method => :get %>
+            <% end %>
+          </p>
+        </td>
+      </tr>
+      <tr id ="legal_info" style="display: none;">
+        <td><strong>Legal Entity Name: </strong><%= text_field_tag :entity_name, "", :readonly => true%></td> 
+        <td> <strong>Legal Entity Type: </strong><%= text_field_tag :entity_type, "", :readonly => true%></td></tr>
+      <tr class="requested_by_block" id="walk_in_user_location" style="display: none;">
+          <td>
+          <p>
+           <strong>walk-in</strong>&nbsp;<input type="checkbox", name="walk-in", id="walk_in_location"> &nbsp;&nbsp;
+            <strong> Location: </strong>&nbsp;
+            <%= f.select :current_location_facility_id, current_user.facility_list(nil), selected: current_user.primary_facility.try(:id) %>
+          </p>
+        </td>
+      </tr>
+      <% if current_company.lr_primary_service_provider_list.size > 1 && !record_internal -%>
+      <tr>
+        <td>
+           <p>
+              <strong> Primary Service Provider: </strong>
+              <%= f.select :primary_service_provider_id, current_company.lr_primary_service_provider_list, :id => 'lr_primary_service_provider_id' %>
+            </p>
+        </td>
+      </tr>
+       <% else -%>
+        <%= f.hidden_field :primary_service_provider_id, :value => current_company.id, :id => 'lr_primary_service_provider_id' %>
+       <% end -%>
+    </table>
+  <div class="clear"></div>
+
+  <%= hidden_field_tag "oc", params[:oc] %>
+  <%#= f.hidden_field :is_drop_to_door, :value => true %>
+  <%= f.hidden_field :should_generate_lr_number, :value => auto_generate_lr_number_for(@consignment.service_provider) %>
+
+  <div>
+    <table id="lr_invoice_contents_table" style="display:<%= hide_for_internal %>">
+          <tr>
+              <th>Invoice Number</th>
+              <th>Invoice Date</th>
+              <th>Invoice Value</th>
+              <th class="lr_invoice_cod_hidden_fields">COD Amount</th>
+              <th class="lr_invoice_pickable_hidden_fields">Pickable Units</th>
+              <th class="lr_invoice_weight_hidden_fields">Weight</th>
+              <th class="lr_invoice_weight_hidden_fields">Weight Measure</th>
+              <th class="lr_invoice_weight_hidden_fields">Billable Weight</th>
+              <th class="lr_invoice_eway_hidden_fields">Eway Bill Number</th>
+              <th class="lr_invoice_eway_hidden_fields">Eway Bill Expiry Date</th>
+              <th width="12"></th>
+            </tr>
+          <% invoice_content = f.object.consignment_invoice.present? ? f.object.consignment_invoice : f.object.consignment_invoice.build %>
+        <%= f.fields_for :consignment_invoice, invoice_content do |invoice_form| -%>
+          <%= render :partial => 'invoice_contents', :locals => { :content_form => invoice_form } %>
+        <% end -%>
+    </table>
+    <% unless record_internal %><p style="float:right;">&nbsp;&nbsp;<%= add_lr_invoice_link(f) %></p><%end%>
+    <table class="invisible_table">
+      <tr>
+        <% if hide_consignment_number?(params[:form_type]) || record_internal %>
+          <%= f.hidden_field :number %>
+        <% else %>
+          <td>
+            <strong>Consignment #</strong></td> <td><%= f.text_field :number, size: 13 %>
+            <span class="crimson tipsy_tag" title="Required">*</span>
+          </td>
+        <% end %>
+        </tr>
+        <tr id="invoice_table_hidden_block" style="display: none;">
+        <td><strong>Product Invoice</strong></td> <td><%= f.text_field :invoice_number, size: 13, class: "dyn-required" %><span class="grey tipsy_tag" title="Separate multiple by comma">+</span>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+        </td>
+
+        <% unless internal?(params[:form_type]) %>
+          <td><strong>Consignment Value</strong></td> <td><%= f.text_field :consignment_value, size: 13, class: "dyn-required" %></td>
+        <% end %>
+      </tr>
+      <tr><td></td></tr>
+      <% unless record_internal %>
+        <tr>
+          <td><strong>Ref #1</strong></td> <td><%= f.text_field :ref1, size: 13, class: "dyn-required" %><span class="grey tipsy_tag" title="Separate multiple by comma">+</span></td>
+          <td><strong>Ref #2</strong></td> <td><%= f.text_field :ref2, size: 13, class: "dyn-required" %><span class="grey tipsy_tag" title="Separate multiple by comma">+</span></td>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+
+  <div class="clear"></div>
+
+  <fieldset class="Left">
+    <table class="invisible_table" style="width: 100%">
+      <tbody>
+        <tr>
+          <% if record_internal %><td><strong>Origin</strong></td><% end %>
+          <td colspan="2">
+            <%# TODO: this should be refreshed if primary service provider changes %>
+            <% if params[:oc].blank? || (params[:oc] == 'true') %>
+              <% consignor_facilities_list = [] || current_user.consignment_origin_facilities(params[:form_type].presence.try(:to_sym), hold_check=true, address_type = "ship_from") %>
+              <% consignee_facilities_list = [] %>
+            <% elsif params[:oc].present? && params[:oc] == 'false' %>
+              <% consignee_facilities_list = [] || current_user.consignment_origin_facilities(params[:form_type].presence.try(:to_sym), hold_check=true,address_type = "ship_to") %>
+              <% consignor_facilities_list = [] %>
+            <% end %>
+            <% if params[:oc].blank? || (params[:oc] == 'true') %>
+              <%= select_tag "consignor_facility",
+                             options_for_facilities_selector(consignor_facilities_list, record_internal ? current_user.primary_facility.id : f.object.consignor_address_id),
+                             id: "consignor_facility_selector", class: "chosen", style: "width: 95%",
+                             data: {placeholder: "Select Consignor Facility"} %>
+            <% elsif params[:oc].present? && params[:oc] == 'false' %>
+              <%= select_tag "consignor_facility", [],
+                           id: "consignor_facility_selector", class: "chosen", style: "width: 95%",
+                           data: {placeholder: "..."} %>
+            <% end %>
+            <span class="crimson tipsy_tag" id="consignor_required_field" title="Required">*</span>
+            <% unless internal?(params[:form_type]) %>
+              <div id="div_consignor_facility_form_opener">
+                <br />Or, <a href="#" id="consignor_facility_form_opener">fill details manually</a>
+              <%if has_privilege?(:can_create_consignor_consignee) %>/
+              <%= facebox_link_to image_tag('plus_small.png', :alt => 'add company', :title => 'add new company or address', :class => 'tipsy_tag'), :url => ajax_new_partners_path(:partner => CUSTOMER, :field => "consignor", :form_class => "lr", :type => SECONDARY, primary_customer_id: f.object.shipper_id, :consignment_type => params[:consignment_type]), :method => :get %>
+              <span id = "consignor", style="display:none">
+              /
+              <%= facebox_link_to image_tag('/images/i/Icon-Search.png', :alt => 'Advanced Search', :title => 'Advanced Search', :class => 'tipsy_tag'), :url => advanced_search_partners_path(:partner => CUSTOMER, :field => "consignor", :form_class => "lr", :type => SECONDARY, primary_customer_id: f.object.shipper_id, :type_of_company => "Consignor"), :method => :get %>
+              </span>
+
+              <% end %>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+        <tr class="hidden-default" id="consignor_facility_tag">
+          <td><%= f.label :consignor_company_name, "Consignor" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_company_name,
+                                     '/auto_completes/consignment_company_name?type=ship_from',
+                                     fields: { primary_service_provider_id: '#lr_primary_service_provider_id',shipper_id: '#lr_shipper_id' },
+                                     update_elements: { id: '#lr_consignor_address_id',
+                                                      value: '#lr_consignor_company_selected_name',
+                                                      name: '#lr_consignor_address_name',
+                                                      company_id: '#lr_consignor_company_id',
+                                                      address_line1: '#lr_consignor_line1',
+                                                      address_line2: '#lr_consignor_line2',
+                                                      address_line3: '#lr_consignor_line3',
+                                                      city: '#lr_consignor_city',
+                                                      state: '#lr_consignor_state',
+                                                      pin: '#lr_consignor_pin',
+                                                      user_name: '#lr_consignor_name',
+                                                      user_country_code: '#lr_consigonor_country_code',
+                                                      user_phone: '#lr_consignor_phone',
+                                                      user_email: '#lr_consignor_email' },
+                                     class: "consignor_company_name", 
+                                     title: "Company Name", 
+                                     id: 'lr_consignor_company_name' %>
+              <%= f.hidden_field :consignor_address_id, :id => 'lr_consignor_address_id' %>
+              <%= f.hidden_field :consignor_company_id, :id => 'lr_consignor_company_id' %>
+              <%= hidden_field_tag :consignor_address_name, nil, id: 'lr_consignor_address_name' %>
+              <%= hidden_field_tag :consignor_company_selected_name, nil, :id => 'lr_consignor_company_selected_name' %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignor_address_detail">
+          <td><%= f.label :consignor_pin, "Pin" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#lr_consignor_city',
+                                                        state: '#lr_consignor_state',
+                                                        name: '#lr_consignor_line3' },
+                                     title: "Pincode", 
+                                     id: "lr_consignor_pin"%>
+              <%= f.hidden_field :consignor_address_line3, :id => 'lr_consignor_line3' %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignor_address_detail">
+          <td><%= f.label :consignor_address_line1, "Line 1" %></td>
+          <td><%= f.text_field :consignor_address_line1, :title => "Address Line 1", :id => "lr_consignor_line1" %></td>
+        </tr>
+        <tr class="hidden-default consignor_address_detail">
+          <td><%= f.label :consignor_address_line2, "Line 2" %></td>
+          <td><%= f.text_field :consignor_address_line2,  :title => "Address Line 2", :id => "lr_consignor_line2" %></td>
+        </tr>
+        <tr class="hidden-default consignor_address_detail">
+          <td><%= f.label :consignor_city, "City" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#lr_consignor_state' } %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignor_address_detail">
+          <td><%= f.label :consignor_state, "State" %></td>
+          <td><%= f.select :consignor_state, State.selection_list(current_company.country_codes), :id => "lr_consignor_state" %></td>
+        </tr>
+
+        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+        <tr><td colspan="2"><span id="consignor_address_text">&nbsp;</span>
+
+        <tr class="hidden-default" id="consignor_contact_name_tag">
+          <td><%= f.label :consignor_name, "Contact" %></td>
+          <td><%= f.text_field :consignor_name,  :title => "Contact Name", :id => "lr_consignor_name" %></td>
+        </tr>
+        <tr class="hidden-default" id="consignor_phone_tag">
+          <td><%= f.label :consignor_phone, "Phone" %></td>
+          <td><%= f.select :consigonor_country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.consigonor_country_code.presence || current_user.country_code_for(@consignment.try(:consignor_phone)))  %>
+            <%= f.text_field :consignor_phone, :title => "Contact Phone", :id => "lr_consignor_phone" ,:value=>TranstechHelper.parse_mobile_number(@consignment.try(:consignor_phone))%></td>
+        </tr>
+        <tr class="hidden-default" id="consignor_email_tag">
+          <td><%= f.label :consignor_email, "Email" %></td>
+          <td><%= f.text_field :consignor_email, :title => "Contact Email", :id => "lr_consignor_email" %></td>
+        </tr>
+
+        <tr class="hidden-default" id="consignor_legal_info1" style="display:none;">
+          <td><strong>Legal Entity Name</strong></td>
+          <td id= "consignor_entity_name"></td>
+        </tr>
+        <tr class="hidden-default" id="consignor_legal_info2" style="display:none">
+          <td><strong>Legal Entity Type</strong></td>
+          <td id = "consignor_entity_type"></td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+  <fieldset class="Right" style="width: 370px;">
+    <table class="invisible_table" style="width: 100%">
+      <tbody>
+        <tr>
+           <% if record_internal %><td>Destination</td><% end %>
+          <td colspan="2">
+            <% @selected_consignor_facility_id = if f.object.consignor_address_id.present?
+                                                  f.object.consignor_address_id
+                                                elsif consignor_facilities_list.present? && consignor_facilities_list.size == 1
+                                                  consignor_facilities_list.first.id
+                                                elsif record_internal
+                                                  current_user.primary_facility.id
+                                                else
+                                                  nil
+                                                end
+                                               %>
+            <% @selected_consignee_facility_id = if f.object.consignee_address_id.present?
+                                                  f.object.consignee_address_id
+                                                elsif consignee_facilities_list.present? && consignee_facilities_list.size == 1
+                                                  consignee_facilities_list.first.id
+                                                else
+                                                  nil
+                                                end
+                                               %>
+            <%# TODO: this should be refreshed if primary service provider changes %>
+            <% if params[:oc].blank? || (params[:oc] == 'true') %>
+              <%= select_tag "consignee_facility", [],
+                             id: "consignee_facility_selector", class: "chosen", style: "width: 95%",
+                             data: {placeholder: "..."} %>
+            <% elsif params[:oc].present? && params[:oc] == 'false' %>
+              <%= select_tag "consignee_facility",
+                             options_for_facilities_selector(consignee_facilities_list, f.object.consignee_address_id),
+                             id: "consignee_facility_selector", class: "chosen", style: "width: 95%",
+                             data: {placeholder: "Select Consignee Facility"} %>
+            <% end %>
+            <span class="crimson tipsy_tag" id="consignee_required_field" title="Required">*</span>
+            <% unless internal?(params[:form_type]) %>
+              <div id="div_consignee_facility_form_opener">
+                <br />Or, <a href="#" id="consignee_facility_form_opener">fill details manually</a> 
+              <%if has_privilege?(:can_create_consignor_consignee) %> 
+              / <% if customers.size<3 %>
+                  <% f.object.shipper_id = customers.try(:last).try(:last)%>
+                <% end %>
+              <%= facebox_link_to image_tag('plus_small.png', :alt => 'add company', :title => 'add new company or address', :class => 'tipsy_tag'), :url => ajax_new_partners_path(:partner => CUSTOMER, :field => "consignee", :form_class => "lr", :type => SECONDARY, primary_customer_id: f.object.shipper_id), :method => :get %>
+              <span id = "consignee", style="display:none">
+              /
+              <%= facebox_link_to image_tag('/images/i/Icon-Search.png', :alt => 'Advanced Search', :title => 'Advanced Search', :class => 'tipsy_tag'), :url => advanced_search_partners_path(:partner => CUSTOMER, :field => "consignor", :form_class => "lr", :type => SECONDARY, primary_customer_id: f.object.shipper_id, :type_of_company => "Consignee"), :method => :get %>
+
+              <%end%>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+        <tr class="hidden-default" id="consignee_facility_tag">
+          <td><%= f.label :consignee_company_name, "Consignee" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_company_name,
+                                     '/auto_completes/consignment_company_name?type=ship_to',
+                                     fields: { primary_service_provider_id: '#lr_primary_service_provider_id',shipper_id: '#lr_shipper_id' },
+                                     update_elements: { id: '#lr_consignee_address_id',
+                                                      name: '#lr_consignee_address_name',
+                                                      value: '#lr_consignee_company_selected_name',
+                                                      company_id: '#lr_consignee_company_id',
+                                                      address_line1: '#lr_consignee_line1',
+                                                      address_line2: '#lr_consignee_line2',
+                                                      address_line3: '#lr_consignee_line3',
+                                                      city: '#lr_consignee_city',
+                                                      state: '#lr_consignee_state',
+                                                      pin: '#lr_consignee_pin',
+                                                      user_name: '#lr_consignee_name',
+                                                      user_country_code: '#lr_consignee_country_code',
+                                                      user_phone: '#lr_consignee_phone',
+                                                      user_email: '#lr_consignee_email' },
+                                     class: "consignee_company_name", 
+                                     title: "Company Name", 
+                                     id: 'lr_consignee_company_name'
+                                      %>
+              <%= f.hidden_field :consignee_address_id, :id => 'lr_consignee_address_id' %>
+              <%= f.hidden_field :consignee_company_id, :id => 'lr_consignee_company_id' %>
+              <%= hidden_field_tag :consignee_address_name, nil, :id => 'lr_consignee_address_name' %>
+              <%= hidden_field_tag :consignee_company_selected_name, nil, :id => 'lr_consignee_company_selected_name' %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignee_address_detail">
+          <td><%= f.label :consignee_pin, "Pin" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#lr_consignee_city',
+                                                        state: '#lr_consignee_state',
+                                                        name: '#lr_consignee_line3' },
+                                     title: "Pincode", 
+                                     id: "lr_consignee_pin"%>
+              <%= f.hidden_field :consignee_address_line3, :id => 'lr_consignee_line3' %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignee_address_detail">
+          <td><%= f.label :consignee_address_line1, "Line 1" %></td>
+          <td><%= f.text_field :consignee_address_line1, :title => "Address Line 1", :id => "lr_consignee_line1" %></td>
+        </tr>
+        <tr class="hidden-default consignee_address_detail">
+          <td><%= f.label :consignee_address_line2, "Line 2" %></td>
+          <td><%= f.text_field :consignee_address_line2, :title => "Address Line 2", :id => "lr_consignee_line2" %></td>
+        </tr>
+        <tr class="hidden-default consignee_address_detail">
+          <td><%= f.label :consignee_city, "City" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#lr_consignee_state' } %>
+          </td>
+        </tr>
+        <tr class="hidden-default consignee_address_detail">
+          <td><%= f.label :consignee_state, "State" %></td>
+          <td><%= f.select :consignee_state, State.selection_list(current_company.country_codes), :class => 'text', :id => 'lr_consignee_state' %></td>
+        </tr>
+
+        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+        <tr><td colspan="2"><span id="consignee_address_text">&nbsp;</span></td></tr>
+
+        <tr class="hidden-default" id="consignee_contact_name_tag">
+         <td><%= f.label :consignee_name, "Contact" %></td>
+          <td><%= f.text_field :consignee_name, :title => "Contact Name", :id => "lr_consignee_name" %></td>
+        </tr>
+        <tr class="hidden-default" id="consignee_phone_tag">
+          <td><%= f.label :consignee_phone, "Phone" %></td>
+          <td><%= f.select :consignee_country_code, options_for_select(State.country_with_prefix, :selected => @consignment.try(:consignee_country_code).presence || current_user.country_code_for(@consignment.try(:consignee_phone))) %>
+            <%= f.text_field :consignee_phone, :title => "Contact Phone", :id => "lr_consignee_phone", :value=> TranstechHelper.parse_mobile_number(@consignment.try(:consignee_phone)) %></td>
+        </tr>
+        <tr class="hidden-default" id="consignee_email_tag">
+          <td><%= f.label :consignee_email, "Email" %></td>
+          <td><%= f.text_field :consignee_email, :title => "Contact Email", :id => "lr_consignee_email" %></td>
+        </tr>
+
+        <tr class="hidden-default" id="consignee_legal_info1" style="display:none;">
+          <td><strong>Legal Entity Name</strong></td>
+          <td id = "consignee_entity_name"></td>
+        </tr>
+        <tr class="hidden-default" id="consignee_legal_info2" style="display:none">
+          <td><strong>Legal Entity Type</strong></td>
+          <td id= "consignee_entity_type"></td>
+        </tr>
+
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset class="Right" id="hide_or_show_gst" style="width:200%;">
+    <table class="invisible_table"> <tbody>
+      <tr >
+        <td ><strong>Registered for GST?</strong></td>
+        <td><input type="radio" name="registered_for_gst" value="true" id="registered_for_gst"> Yes
+        <input type="radio" name="registered_for_gst" value="false" id="registered_for_gst_tax" checked> No</td>
+        <div >
+         <td id="hide_or_show_gst_box_1"><%= label_tag :gst_number, "GST#&nbsp;&nbsp;&nbsp;".html_safe %></td>
+         <td id="hide_or_show_gst_box_2"><%= text_field_tag 'toe[gst_number]',nil, :size => 18 , :value => @gst_number.nil? ? "" : @gst_number %></td>
+         </div>
+      </tr>
+      </tbody></table>
+  </fieldset>
+  <div class="clearfix"> </div>
+
+  <fieldset class="Left" style="width: 240px">
+    <table class="invisible_table"> <tbody>
+        <tr>
+          <td><%= f.label :provided_service_option_id, "Service&nbsp;&nbsp;&nbsp;".html_safe %></td>
+          <td>
+            <% services_list = current_user.provided_service_option_list(true, nil, outsourced?(params[:form_type]) ? "outsourced" : "insourced", record_internal ? ProvidedService::BOTH_SIDE : ProvidedService::SELL_SIDE )%>
+            <%= f.select :provided_service_option_id,
+                         services_list,
+                         {include_blank: services_list.size != 1}, class: "chosen-simple", style: "width: 92%"%>
+            <span class="crimson tipsy_tag" title="Required">*</span>
+          </td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+
+  <fieldset class="Right" style="width: 70%">
+    <table class="invisible_table"><tbody><tr id="lr_special_services"></tr></tbody></table>
+  </fieldset>
+  <div class="clearfix"> </div>
+
+  <fieldset class="Left">
+    <table class="invisible_table"> <tbody>
+        <tr id="ftl_div" style1="display:none;">
+         <td><%= f.label :truck_category_id, "Vehicle" %>&nbsp;&nbsp;&nbsp;</td>
+          <td><%= f.select :truck_category_id, current_company.truck_category_list, { }, class: "chosen" %></td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+  <div class="clearfix"> </div>
+  <% if record_internal %>
+    <fieldset class="Left">
+      <table class="invisible_table"> <tbody>
+          <tr>
+            <td><label for="lr_ref1">Ref #1</label></td> <td><%= f.text_field :ref1, size: 13, class: "dyn-required" %><span class="grey tipsy_tag" title="Separate multiple by comma">+</span></td>
+          </tr>
+      </tbody></table>
+    </fieldset>
+  <% end %>
+
+  <fieldset class="Right" style="width: 28.5%;">
+    <table class="invisible_table"> <tbody>
+        <tr id="consignment_entry_weight_fields">        
+          <td><%= f.label :weight %>&nbsp;&nbsp;&nbsp;</td>
+          <td>
+            <%= f.text_field :weight, size: 3 %>
+            <%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}, class: "chosen-simple", style: "width: 70px" %>
+            <span class="crimson tipsy_tag" title="Required">*</span>
+          </td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+  <% unless record_internal %>
+    <fieldset class="Right" style="width: 33%;">
+      <table class="invisible_table"> <tbody>
+          <tr id="consignment_entry_billable_weight_fields" class="billable_weight_field">
+            <td><%= f.label :volumetric_weight_input, "Billable Weight" %></td>
+            <td>
+              <%= f.text_field :volumetric_weight_input, size: 3 %>
+              <%= f.select :volumetric_weight_input_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}, class: "chosen-simple", style: "width: 70px" %>
+            </td>
+          </tr>
+      </tbody></table>
+    </fieldset>
+    <fieldset class="Right" style="width:33%;">
+      <table class="invisible_table"> <tbody>
+          <tr>
+            <td><%= f.label :volume, "Volume&nbsp;&nbsp;&nbsp".html_safe %></td>
+            <td> <%= f.text_field :volume, :size => 3 %></td>
+            <td><%= f.select :volume_measure, Quote::ROAD_VOLUME_MEASURES %></td>
+          </tr>
+      </tbody></table>
+    </fieldset>
+  <% end %>
+ 
+  <div class="clearfix"> </div>
+  <br/>
+  <div>
+    <table id="lr_contents_table"  width="90%" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <% unless record_internal %><th>Reference</th><% end %>
+          <th>Units</th>
+          <% unless record_internal %> <th>Weight</th> <% end %>
+          <% unless record_internal %><th class="billable_weight_field">B Weight</th><% end %>
+          <th>Dimensions</th>
+          <th width="12"></th>
+        </tr>
+      </thead>
+      <%= f.fields_for :lr_contents do |content_form| -%>
+        <%= render :partial => 'lr_content', :locals => { :content_form => content_form ,:record_internal => record_internal} %>
+      <% end -%>
+    </table>
+    <p id="new_consignment_link">&nbsp;&nbsp;<%= add_lr_content_link(f,false,record_internal) %></p>
+  </div>
+  <div class="clear"> </div>
+
+  <div id='door_pickup_and_delivery' class='hidden' >
+    <fieldset class="Left">
+      <p><strong>Door Pickup</strong></P>
+      <%= f.radio_button :is_pickup_from_door, true, :id => 'lr_pickup', :checked => true, :onclick => "pickup_from_consignor_branch()" %>
+      <label style="display :inline">Pick up from consignor location</label></br>
+      <%= f.radio_button :is_pickup_from_door, false, :id => 'lr_drop_off', :onclick => "drop_off_pickup_branch()"  %>
+      <label style="display :inline">Drop off at a pickup branch</label></br>
+      <div id="pickup_branch_dropdown">
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        <%= f.select :serving_facility_at_origin_id, current_user.pickup_subscribed_facility_list, {}, class: 'chosen' %>
+      </div>
+    </fieldset>
+
+    <fieldset class="Right" style="width: 50%;">
+      <p><strong>Door Delivery</strong></P>
+      <%= f.radio_button :is_drop_to_door, false %>
+      <label style="display :inline">Consignee pickup from delivery branch</label></br>
+      <%= f.radio_button :is_drop_to_door, true, :checked => true %>
+      <label style="display :inline">Delivery to consignee location </label>
+    </fieldset>
+  </div>
+
+  <fieldset class="Left hidden" id='consignment_entry_payment_mode'>
+    <p><strong>Payment mode</strong></p>
+    <span id='lr_payment_mode_prepaid'>
+      <%= f.radio_button :payment_mode, Lr::PREPAID ,{:checked => !internal?(params[:form_type]) && (f.object.payment_mode == Lr::PREPAID)} %>
+      <label style="display :inline">Prepaid</label><br />
+    </span>
+    <span id='lr_payment_mode_to_pay'>
+      <%= f.radio_button :payment_mode, Lr::TO_PAY , {:checked => !internal?(params[:form_type]) && (f.object.payment_mode == Lr::TO_PAY)}%>
+      <label style="display :inline">To Pay</label><br />
+    </span>
+    <span id='lr_payment_mode_to_bill'>
+      <%= f.radio_button :payment_mode, Lr::TO_BILL, {:checked => !internal?(params[:form_type]) && (f.object.payment_mode.blank? || f.object.payment_mode == Lr::TO_BILL)} %>
+      <label style="display :inline">To Bill</label><br />
+    </span>
+    <span id='lr_payment_mode_foc'>
+      <%= f.radio_button :payment_mode, Lr::FOC , {:checked => internal?(params[:form_type]) ||  (f.object.payment_mode == Lr::FOC) } %>
+      <label style="display :inline">FOC</label><br />
+    </span>
+  </fieldset>
+
+  <% unless record_internal %>
+    <fieldset class="Left">
+      <p>
+        <strong>Ready for pick up time</strong>&nbsp;<%= f.text_field :ready_for_pickup_at, :value =>(formatted_date2(@consignment.ready_for_pickup_at.presence,true) || formatted_date2(Time.current, true)), class: 'datetime', size: 22 %></p>
+      <%= render partial: "hold_status_form", locals: {f: f} %>
+    </fieldset>
+  <% else %>
+    <fieldset class="Left">
+      <p><strong>Ready for pick up time</strong>&nbsp;<%= f.text_field :ready_for_pickup_at, :value =>(formatted_date2(@consignment.ready_for_pickup_at.presence,true) || formatted_date2(Time.current, true)), class: 'datetime', size: 22 %></p>
+    </fieldset>
+  <% end %>
+
+  <fieldset class="Left" id="consignment_risk_at" style="width:200%;">
+    <table class="invisible_table"> <tbody>
+      <tr>
+        <td>
+          <p><strong>Risk </strong></p>
+        </td>
+        <td>
+          <%= radio_button_tag 'toe[risk_at]' , Lr::SHIPPER_RISK, params[:risk_at] == Lr::SHIPPER_RISK%> Shipper Risk
+          <%= radio_button_tag 'toe[risk_at]' , Lr::CARRIER_RISK, params[:risk_at] == Lr::CARRIER_RISK %> Carrier Risk
+          <%= radio_button_tag 'toe[risk_at]' , '', params[:risk_at].blank? %> As Per Contract
+        </td>
+      </tr>
+      </tbody></table>
+  </fieldset>
+
+  <% unless record_internal %>
+    <fieldset class="Right" id="delv-app-slot">
+      <p><strong>Delivery appointment slot</strong>&nbsp;
+        <input type='text' id='txtDate' autocomplete="off" class="txtDate" size= "10" readonly="true">&nbsp;
+        <%= select 'delivery_appointment', 'slot',f.object.active_slots.map{|s| ["#{TranstechHelper.notify_date_without_time(s[:date])} #{s[:name]} (#{s[:company]})", "#{TranstechHelper.notify_date_without_time(s[:date])}, #{s[:id]}"]},{include_blank: "Select Slot"},{class: 'chosen', style: "width:200px"}%>
+      </p>    
+    </fieldset>
+
+    <fieldset class="Left">
+      <p>
+        <strong>Notes</strong>
+        <%= f.text_area :notes, :rows => 2, :cols => 50 %>
+      </p>
+    </fieldset>
+  <% else %>
+    <fieldset class="Left">
+      <p>
+        <strong>Notes</strong>
+        <%= f.text_area :notes, :rows => 2, :cols => 50 %>
+      </p>
+    </fieldset>
+    <fieldset class="Left">
+      <table class="invisible_table"> <tbody>
+        <tr>
+          <td><strong>Print</strong>&nbsp;</td>
+          <td><% [ 'Consignment', 'Package', 'None' ].each do |theme| %>
+            <%= radio_button_tag 'print', theme, "None" == theme %>
+            <%= theme.humanize %>
+          <% end %></td>
+        </tr>
+      </tbody></table>
+    </fieldset>
+  <% end %>
+
+  <%= f.hidden_field :service_provider_id %>
+  <%= f.hidden_field :is_full_load %>
+  <%= f.hidden_field :service_id %>
+  <%= f.hidden_field :is_booking %>
+
+  <div class="clear">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+<% end -%>
+
+<% content_for(:jq) do -%>
+
+  $(document).ready(function(){
+    if ($("#lr_shipper_id").length == 1){    
+      var permission = "<%= has_privilege?(:can_create_new_consignor_consignee) %>";
+    if ($('#lr_shipper_id').length > 0 && $('#lr_shipper_id').val() != '' && permission == "true" )
+    {
+      $("#consignor").show();
+      $("#consignee").show();
+    }else{
+      $("#consignor").hide();
+      $("#consignee").hide();
+    }
+    }
+    if($("#delivery_appointment_slot option").length == 1){
+     $('#delv-app-slot').hide();   
+    }
+    refresh_appointment_slots_list();
+  });
+
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+    
+  show_truck_category_dropdown_if_required = function(ele, value) {
+    var current_provided_service_id = $('#lr_provided_service_option_id')[0].value;
+    if($.inArray(current_provided_service_id, ftl_provided_service_option_id_array()) > -1) {
+      $('#ftl_div').show();
+    }else {
+      $('#ftl_div').hide();
+    }
+    fetch_and_set_special_service_data();
+    refresh_appointment_slots_list();
+    
+  };
+
+  add_products_service = function(){
+    $.ajax('<%= update_consignment_contents_consignments_path %>',
+      {data: { provided_service_option_id: $("#lr_provided_service_option_id option:selected").val() },
+      dataType: 'script'
+    });
+   
+  }
+
+  ftl_provided_service_option_id_array = function() {
+     var ftl_provided_service_option_ids = "<%= current_company.provided_service_options.select { |s| s.is_full_load_service? }.map { |s| s.id.to_s }.join("|") %>";
+     return ftl_provided_service_option_ids.split("|");
+  }
+
+  $(document).on('change', '#lr_provided_service_option_id', function(ele, value) {
+    show_truck_category_dropdown_if_required(ele, value);
+    if(<%= params[:form_type] == "record_internal" %>){
+      $('#lr_contents_table > tbody:last > tr:not(:first)').remove();
+      add_products_service();
+    }
+  });
+
+  show_truck_category_dropdown_if_required();
+
+  $(".datetime").datetimeselect({time: true});
+
+  $('#lr_consignor_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignor', data.item);
+    set_consignor_address_text()
+    refresh_permits_list();
+    refresh_vehicles_list();
+    $("#consignor_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  });
+
+  $('#lr_consignee_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignee', data.item);
+    set_consignee_address_text();
+    refresh_permits_list();
+    refresh_vehicles_list();
+    $("#consignee_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  });
+
+  $('#lr_consignee_pin').on('railsAutocomplete.select', function(event, data) {
+    set_fading('consignee', data.item);
+  });
+
+  $('#lr_consignor_pin').on('railsAutocomplete.select', function(event, data) {
+    set_fading('consignor', data.item);
+  });
+
+  set_fading = function(type, selected) {
+    if (!isVoid(selected.id)) {
+      $('input[id^=lr_'+type+']').removeClass('fadedPrompt');
+    } else {
+       $('input[id^=lr_'+type+']').addClass('fadedPrompt');
+    }
+  }
+
+  set_company_details = function(type, selected) {
+    set_fading(type, selected);
+    // if (!isVoid(selected.id)) { set_payment_mode(type, selected); }
+  }; 
+
+  set_payment_mode = function(type, selected) {
+    if ($.trim(selected.is_primary_customer) === 'true') {
+      $('#consignment_entry_payment_mode').children(':input').prop('checked', false);
+      $('#lr_payment_mode_to_bill_' + type).prop('checked', true);
+    }
+  };
+
+  serving_origin_facility_state = function() {
+    facility_name = $('#lr_serving_facility_at_origin_id :selected').text();
+    if(facility_name == "Select branch")
+      return('');
+    arr = facility_name.split(",");
+    return(arr[arr.length-1]);
+  };
+
+  serving_destination_facility_state = function() {
+    facility_name = $('#lr_serving_facility_at_destination_id :selected').text();
+    if(facility_name == "Select branch")
+      return('');
+    arr = facility_name.split(",");
+    return(arr[arr.length-1]);
+  };
+
+  $("#consignor_facility_form_opener, #consignee_facility_form_opener").click(function(){
+    $(this).parents("tbody").find("tr.hidden-default").removeClass("hidden-default");
+    consumer_address_type("facility");
+    return false;
+  });
+
+
+  function fetch_and_set_consignor_data(){
+    if(!$("#consignor_facility_selector").val()){
+      return;
+    }
+
+    if($("#consignor_facility_selector").find(":selected").data("id")){
+
+      set_consignor_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path %>',
+             { data: { facility_id: $("#consignor_facility_selector").val(), selector: '#consignor_facility_selector' },
+               dataType: 'script',
+               success: set_consignor_data_based_on_selector});
+    }
+  }
+
+  function set_consignor_data_based_on_selector(){
+    $('#lr_consignor_company_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_company_selected_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_address_id').val($("#consignor_facility_selector").find(":selected").data("id"));
+    $('#lr_consignor_address_name').val($("#consignor_facility_selector").find(":selected").data("name"));
+    $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignor_line1').val($("#consignor_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignor_line2').val($("#consignor_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignor_line3').val($("#consignor_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignor_city').val($("#consignor_facility_selector").find(":selected").data("city"));
+    $('#lr_consignor_state').val($("#consignor_facility_selector").find(":selected").data("state"));
+    $('#lr_consignor_pin').val($("#consignor_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignor_name').val($("#consignor_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignor_email').val($("#consignor_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consigonor_country_code').val($("#consignor_facility_selector").find(":selected").data("user_country_code"));
+    $('#lr_consignor_phone').val($("#consignor_facility_selector").find(":selected").data("user_phone"));
+
+    set_consignor_address_text();
+
+    // set payment mode
+    // if($("#consignor_facility_selector").find(":selected").data("is_primary_customer")){
+    //  $('#consignment_entry_payment_mode').find("input[value=to_bill-_consignor]").prop('checked', true)
+    // }
+
+    refresh_permits_list();
+    refresh_vehicles_list();
+    shipper_company_for_a_service_provider();
+  }
+
+  function fetch_and_set_consignee_data(){
+    if(!$("#consignee_facility_selector").val()){
+      return;
+    }
+
+    if($("#consignee_facility_selector").find(":selected").data("id")){
+      set_consignee_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path %>',
+             { data: { facility_id: $("#consignee_facility_selector").val(), selector: '#consignee_facility_selector' },
+               dataType: 'script',
+               success: set_consignee_data_based_on_selector});
+    }
+  }
+
+  function set_consignee_data_based_on_selector(){
+    $('#lr_consignee_company_name').val($("#consignee_facility_selector").find(":selected").data("value"));
+    $('#lr_consignee_company_selected_name').val($("#consignee_facility_selector").find(":selected").data("value"));
+    $('#lr_consignee_address_id').val($("#consignee_facility_selector").find(":selected").data("id"));
+    $('#lr_consignee_address_name').val($("#consignee_facility_selector").find(":selected").data("name"));
+    $('#lr_consignee_company_id').val($("#consignee_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignee_line1').val($("#consignee_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignee_line2').val($("#consignee_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignee_line3').val($("#consignee_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignee_city').val($("#consignee_facility_selector").find(":selected").data("city"));
+    $('#lr_consignee_state').val($("#consignee_facility_selector").find(":selected").data("state"));
+    $('#lr_consignee_pin').val($("#consignee_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignee_name').val($("#consignee_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignee_email').val($("#consignee_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consignee_country_code').val($("#consignee_facility_selector").find(":selected").data("user_country_code"));
+    $('#lr_consignee_phone').val($("#consignee_facility_selector").find(":selected").data("user_phone"));
+
+    set_consignee_address_text();
+    // set payment mode
+    // if($("#consignee_facility_selector").find(":selected").data("is_primary_customer")){
+    //  $('#consignment_entry_payment_mode').find("input[value=to_bill-_consignee]").prop('checked', true)
+    // }
+
+    refresh_permits_list();
+    refresh_vehicles_list();
+    $('#txtDate').val("");
+    $("#delivery_appointment_slot").empty();
+    $("#delivery_appointment_slot").trigger("chosen:updated");
+    refresh_appointment_slots_list();
+  }
+
+  function set_consignor_address_text(){
+    var address_text = [$('#lr_consignor_address_name').val(), $("#lr_consignor_line1").val(), $("#lr_consignor_line2").val(), $("#lr_consignor_city").val(), $("#lr_consignor_state").val(), $("#lr_consignor_pin").val()].filter(Boolean).join(', ')
+    $('#consignor_address_text').text(address_text);
+  }
+
+  function set_consignee_address_text(){
+    var address_text = [$('#lr_consignee_address_name').val(), $("#lr_consignee_line1").val(), $("#lr_consignee_line2").val(), $("#lr_consignee_city").val(), $("#lr_consignee_state").val(), $("#lr_consignee_pin").val()].filter(Boolean).join(', ')
+    $('#consignee_address_text').text(address_text);
+  }
+
+  function refresh_permits_list(){
+    if($("#lr_consignor_state").val() && $("#lr_consignee_state").val()){
+      $.ajax('<%= refresh_permits_list_consignments_path %>', {data: {out: $("#lr_consignor_state").val(), in: $("#lr_consignee_state").val()}, dataType: 'script'})
+    }
+  }
+
+  function refresh_appointment_slots_list(){
+    if($("#lr_consignee_company_id").val() && $("#lr_shipper_id").val() && $("#lr_provided_service_option_id").val() && $("#lr_service_provider_id").val())
+    {
+    var consignee =  $('#lr_consignee_company_id').val();
+    var shipper = $("#lr_shipper_id").val();
+    var service_option_id = $("#lr_provided_service_option_id").val();
+    var service_provider = $("#lr_service_provider_id").val();
+    $.ajax({url : "<%= fetch_appointment_slots_consignments_path %>",
+        type : "get",
+       data : { shipper_id: shipper , consignee_id: consignee ,service_option_id: service_option_id, service_provider_id: service_provider},
+        success: function(data) {
+          $('.txtDate').datepicker("destroy");
+          $('.txtDate').val(null);
+          $('#delivery_appointment_slot').empty();  
+          $('#delivery_appointment_slot').trigger("chosen:updated");
+          $('#delv-app-slot').hide();
+          set_date_datepicker(data);
+        }
+    });
+    }
+  }
+
+  function set_date_datepicker(data){
+  var SelectedDates = {};
+   if(!$.isArray(data)) { return; }
+   $.each(data, function(key, value) {
+    var currentDate = $.datepicker.parseDate( "d-M-yy", value["date"] );
+    SelectedDates[new Date(currentDate)] =  String(new Date(currentDate));
+    $('#delv-app-slot').show();
+    });
+    $('.txtDate').datepicker({
+    showOn: "button",
+    buttonImage: "<%= asset_path 'datepicker.gif' %>",
+    buttonText: "Select Date",
+    changeMonth: true,
+    changeYear: true,
+    dateFormat: 'dd-M-yy',
+    beforeShowDay: function(date) {
+    var Highlight = SelectedDates[date];
+    if (Highlight) {
+        return [true, "Highlighted", Highlight];
+    }
+    else {
+        return [false, '', ''];
+    }
+    },
+    onSelect: function(dateText) {         
+    var consignee =  $('#lr_consignee_company_id').val();
+    var shipper = $("#lr_shipper_id").val();
+    var service_option_id = $("#lr_provided_service_option_id").val();
+    var service_provider = $("#lr_service_provider_id").val();
+    $.ajax({url : "<%= fetch_appointment_slots_consignments_path %>",
+        type : "get",
+       data : { shipper_id: shipper , consignee_id: consignee ,service_option_id: service_option_id, service_provider_id: service_provider},
+        success: function(data) {
+        set_appoinment_slots_list(data,dateText);
+        }
+      });
+    }})
+  }
+
+  function set_appoinment_slots_list(data,dateText){
+  
+    if(data === " ") {
+      $('#delv-app-slot').hide();
+    }else{
+      $('#delv-app-slot').show();
+      $('#delivery_appointment_slot').empty();  
+      $("#delivery_appointment_slot").prepend("<option value='' selected='selected'>Select Slot</option>");
+      $.each(data, function(key, value) {
+      if(value["date"]== dateText){
+          $('#delivery_appointment_slot').append($('<option>', {value: value["id"]+ ","+value["date"], text: value["name"] + " " + " (" + value["company"]+")"}));}
+      });
+      $('#delivery_appointment_slot').trigger("chosen:updated");
+    }
+  }
+
+  function refresh_consignee_facilities_list(selected_facility){
+    if($("#consignor_facility_selector").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignor_facility_id: $("#consignor_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignor_facilities_list(selected_facility){
+    if($("#consignee_facility_selector").find(":selected").length == 1){
+      $("#consignor_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignor_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignee_facility_id: $("#consignee_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignor_facilities_based_on_shipper(){
+    if($("#lr_shipper_id").find(":selected").length == 1){
+      $("#consignor_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignor_facilities_list_consignments_path%>',
+             {
+               data: {
+                       shipper_company_id: $("#lr_shipper_id").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+   consider_ship_from_facilities: true
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignee_facilities_based_on_shipper(){
+    if($("#lr_shipper_id").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       shipper_company_id: $("#lr_shipper_id").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+   consider_ship_to_facilities: true
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_vehicles_list(){
+    var primary_service_provider_id = $('#lr_primary_service_provider_id').val();
+    var service_provider_id = $('#lr_service_provider_id').val();
+    var consignor_company_id = $('#lr_consignor_company_id').val();
+    var consignee_company_id = $('#lr_consignee_company_id').val();
+    var consignor_facility_id = $("#consignor_facility_selector").val();
+    var consignee_facility_id = $("#consignee_facility_selector").val();
+    var payment_mode = $("input[name='lr[payment_mode]']:checked").val();
+
+    if(primary_service_provider_id && service_provider_id && payment_mode && (consignor_company_id || consignee_company_id)){
+      $('#lr_truck_category_id').attr("data-placeholder", "...").trigger("chosen:updated")
+      $.ajax('<%= refresh_vehicles_list_consignments_path%>', {
+               data: {'primary_service_provider_id': primary_service_provider_id,
+                      'service_provider_id': service_provider_id,
+                      'consignor_company_id': consignor_company_id,
+                      'consignee_company_id': consignee_company_id,
+                      'consignor_facility_id': consignor_facility_id,
+                      'consignee_facility_id': consignee_facility_id,
+                      'truck_category_id': $('#lr_truck_category_id').val(),
+                      'payment_mode': payment_mode,
+                      'shipper_id': $('#lr_shipper_id')[0].value,},
+               dataType: 'script'
+            });
+    }
+  }
+
+  $("#lr_consignor_state, #lr_consignee_state").change(function(){
+    refresh_permits_list();
+  });
+
+  <% if params[:oc].blank? || (params[:oc] == 'true') %>
+    $("#consignor_facility_selector").change(function(){
+      fetch_and_set_consignor_data();
+      refresh_consignee_facilities_list();
+    });
+    $("#consignee_facility_selector").change(function(){
+      fetch_and_set_consignee_data();
+      refresh_appointment_slots_list();
+    });
+  <% end %>
+  <% if ((params[:oc].blank? || params[:oc] == 'true') && @consignment.errors.blank?) %>
+       refresh_consignor_facilities_based_on_shipper();
+  <% elsif params[:oc] == 'false' && @consignment.errors.blank? %>
+       refresh_consignee_facilities_based_on_shipper();
+  <% end %>
+
+  <% if @selected_consignor_facility_id.present? %>
+    refresh_consignee_facilities_list('<%= @selected_consignee_facility_id.presence || '' %>');
+  <% end %>
+
+  <% if params[:oc] == 'false' %>
+    $("#consignee_facility_selector").change(function(){
+      fetch_and_set_consignee_data();
+      refresh_consignor_facilities_list();
+      refresh_appointment_slots_list();
+    });
+    $("#consignor_facility_selector").change(function(){
+      fetch_and_set_consignor_data();
+    });
+  <% end %>
+
+  <% if @selected_consignee_facility_id.present? %>
+    refresh_consignor_facilities_list('<%= @selected_consignor_facility_id.presence || '' %>');
+  <% end %>
+
+  $("#lr_consignor_company_name").change(function(){
+    var current_name = $('#lr_consignor_company_name').val();
+    var selected_name = $('#lr_consignor_company_selected_name').val();
+    var company_id = $('#lr_consignor_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignor_data();
+    }
+  });
+
+  pickup_from_consignor_branch = function(){
+    $('#pickup_branch_dropdown').hide();
+    option_length = $('select#lr_serving_facility_at_origin_id option').length;
+    if(option_length == 1){
+      $("select#lr_serving_facility_at_origin_id").prepend("<option value=''>Select</option>");
+      $("#lr_serving_facility_at_origin_id").trigger('chosen:updated');
+    }
+  }
+
+  drop_off_pickup_branch = function(){
+    $('#pickup_branch_dropdown').show();
+    option_length = $('select#lr_serving_facility_at_origin_id option').length;
+    if(option_length == 2){
+      $("select#lr_serving_facility_at_origin_id option[value='']").remove();
+      $("#lr_serving_facility_at_origin_id").trigger('chosen:updated');
+    }
+  }
+
+  function blankout_consignor_data(){
+    /* $('#lr_consignor_company_name').val(""); */
+    $('#lr_consignor_company_selected_name').val("");
+    $('#lr_consignor_address_id').val("");
+    $('#lr_consignor_address_name').val("");
+    $('#lr_consignor_company_id').val("");
+    $('#lr_consignor_line1').val("");
+    $('#lr_consignor_line2').val("");
+    $('#lr_consignor_line3').val("");
+    $('#lr_consignor_city').val("");
+    $('#lr_consignor_state').val("");
+    $('#lr_consignor_pin').val("");
+    $('#lr_consignor_name').val("");
+    $('#lr_consignor_email').val("");
+    $('#lr_consignor_phone').val("");
+
+    set_consignor_address_text();
+    $("#consignor_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  }
+
+  $("#lr_consignee_company_name").change(function(){
+    var current_name = $('#lr_consignee_company_name').val();
+    var selected_name = $('#lr_consignee_company_selected_name').val();
+    var company_id = $('#lr_consignee_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignee_data();
+    }
+  });
+
+  function blankout_consignee_data(){
+    /* $('#lr_consignee_company_name').val(""); */
+    $('#lr_consignee_company_selected_name').val("");
+    $('#lr_consignee_address_id').val("");
+    $('#lr_consignee_address_name').val("");
+    $('#lr_consignee_company_id').val("");
+    $('#lr_consignee_line1').val("");
+    $('#lr_consignee_line2').val("");
+    $('#lr_consignee_line3').val("");
+    $('#lr_consignee_city').val("");
+    $('#lr_consignee_state').val("");
+    $('#lr_consignee_pin').val("");
+    $('#lr_consignee_name').val("");
+    $('#lr_consignee_email').val("");
+    $('#lr_consignee_phone').val("");
+
+    set_consignee_address_text();
+    $("#consignee_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  }
+
+  fetch_and_set_consignor_data();
+  fetch_and_set_consignee_data();
+
+  $(".consignment").submit(function(){
+    var required_validations = true;
+    if($('#txtDate').val() && !$("#delivery_appointment_slot").val()){
+      alert("Please select the Slot Name.");
+      required_validations = false;
+    }
+    if($('#units_0').val() == '0'){
+      $('.unit_type_disable').prop("disabled",true);
+      alert("At least one item must be present");
+      required_validations = false;
+    }
+    if($("#lr_number[type=text]").val() == ''){
+      alert("Consignment Number must be specified");
+      $("#lr_number").focus();
+      return false;
+    }
+    if($("#product_name_0").val() && !$("#units_0").val()){
+      $('#units_0').attr('required', 'required');
+      required_validations = false;
+    }   
+    if($("#lr_number[type=text]").val() == ''){
+      alert("Consignment Number must be specified");
+      $("#lr_number").focus();
+      return false;
+    }
+    $(".dyn-required").each(function(){
+      if($(this).data("is_required") && !$(this).val()){
+        alert($(this).parent().prev().find("strong").html() + " is required");
+        $(this).focus();
+        required_validations = false;
+        return false;
+      }
+    });
+    if(!required_validations){
+        return false;
+    }
+    return true;
+  });
+
+  <% end -%>
+
+  <%= render 'lr_content_js', :record_internal => params[:form_type] == "record_internal" ? true : false %>
+
+  <%= render 'invoice_content_js' %>
+
+  <% content_for(:jq) do -%>
+    <% if params[:print_consignment].present? %>
+      var print_consignment_window = window.open("<%= print_consignment_path(params[:print_consignment]) %>","_blank","location=0,menubar=0,status=0,toolbar=0,width=800,scrollbars=1");
+    <% end %>
+
+    <% if params[:oc].blank? || (params[:oc] == 'true') %>
+      $('#outbound_link').addClass('active');
+    <% elsif params[:oc] == 'false' %>
+      $('#inbound_link').addClass('active');
+    <% end %>
+    
+    add_ajax_spinner('#inbound_link, #outbound_link', false, '#message_spinner');
+
+    $('#inbound_link').click(function () {
+      $('#inbound_link').addClass('active');
+      $('#outbound_link').removeClass('active');
+    });
+
+    $('#outbound_link').click(function () {
+      $('#outbound_link').addClass('active');
+      $('#inbound_link').removeClass('active');
+    });
+
+    if($('#lr_pickup').prop("checked") == true)
+    {
+      $('#pickup_branch_dropdown').hide();
+    }
+
+    function fetch_and_set_special_service_data(){
+      $.ajax('<%= fetch_special_services_consignments_path%>',
+            { data: { provided_service_option_id: $("#lr_provided_service_option_id").val() },
+              dataType: 'script'});
+    }
+
+    show_registered_for_gst_question = function(ele, value) {
+      shipper_company_for_a_service_provider();
+      consumer_address_type("consumer");
+      if($('#div_consignor_facility_form_opener').is(":visible")){
+        if($('.consignor_address_detail').is(":visible")){
+          $('#consignor_facility_form_opener').click();
+        }
+        if($('.consignee_address_detail').is(":visible")){
+          $('#consignee_facility_form_opener').click();
+        }
+      }
+      blankout_consignor_data();
+      blankout_consignee_data();
+    <% if params[:oc].blank? || (params[:oc] == 'true') %>
+       refresh_consignor_facilities_based_on_shipper();
+    <% elsif params[:oc] == 'false' %>
+       refresh_consignee_facilities_based_on_shipper();
+    <% end %>
+    };
+    
+    function shipper_company_for_a_service_provider(){
+        $.ajax('<%= generic_customer_list_consignments_path %>',
+              { 
+                data: { company_id: <%=current_company.id%>},
+                dataType: 'json',
+                success:function(data) {
+                  set_shipper_and_service_data(data);
+                  } 
+              });
+    }
+    
+    function set_shipper_and_service_data(data) {
+      if ($('#lr_shipper_id')[0].value == ""){
+        $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+        var shipper_id_for_a_company = $('#lr_consignor_company_id').val();
+      }
+      else{
+        var shipper_id_for_a_company = $('#lr_shipper_id')[0].value;
+      }
+      if($.inArray(shipper_id_for_a_company, data['data']) > -1 && $('#lr_shipper_id')[0].value != "") {
+        $('#hide_or_show_gst').show();
+        <% if @registered_for_gst == "true" %>
+          $('#registered_for_gst').prop("checked", true);
+          $('#hide_or_show_gst_box_1').show();
+          $('#hide_or_show_gst_box_2').show();
+        <% else %>
+          $('#registered_for_gst_tax').prop("checked", true);
+          $('#hide_or_show_gst_box_1').hide();
+          $('#hide_or_show_gst_box_2').hide();
+        <% end %>
+        $('input#lr_payment_mode_prepaid').prop("checked", true);
+        $('input#lr_payment_mode_to_bill').prop("disabled",true);
+      }
+      else {
+        $('#hide_or_show_gst').hide();
+        foc =  <%= internal?(params[:form_type]) %>;
+        if (!foc && <%= !@consignment.payment_mode.present? %> ) 
+        $('input#lr_payment_mode_to_bill').prop('checked', true);
+        $('input#lr_payment_mode_to_bill').prop('disabled', false);
+      }
+    }
+    shipper_company_for_a_service_provider(true)
+
+    $(document).on('change', '#lr_shipper_id', show_registered_for_gst_question);
+
+  <!-- facility select/created based on shipper -->
+  function consumer_address_type(type){
+    var shipper_id = $("#lr_shipper_id").val();
+    $.ajax({ url: '<%= get_consumer_address_type_consignments_path %>',
+              type: 'get',
+              data: {
+                      shipper_id: shipper_id
+                    },
+              success: function(data) {
+                if (type == "consumer"){
+                  <!-- consignor address type based on shipper selection-->
+                  if(data["consignor_address_type"] == "C"){
+                    $("#div_consignor_facility_form_opener").hide();
+                    $("#consignor_facility_form_opener").parents("tbody").find("tr.hidden-default").addClass("hidden-default");
+                    $('#lr_consignor_company_name').val("");
+                    $(".consignor_address_detail").show();
+                    $("#consignor_contact_name_tag").show();
+                    $("#consignor_phone_tag").show();
+                    $("#consignor_email_tag").show();
+                    $("#consignor_facility_selector_chosen").hide();
+                    $("#consignor_required_field").hide();
+                    $("#div_consignor_facility_form_opener br").hide();
+                    $('#consignor_facility_selector').val("");
+                    <% if @consignment.errors.blank? %>
+                      blankout_consignor_data();
+                    <% end %>
+                  } else {
+                    <% customers = params[:form_type] == 'record_internal' ?  current_user.shipper_list('internal') : current_user.shipper_list('external', true) %>
+                    <% if customers.size > 2 %>
+                      $("#div_consignor_facility_form_opener").show();
+                      $("#consignor_facility_form_opener").parents("tbody").find("tr.hidden-default").addClass("hidden-default");
+                      $("#consignor_facility_selector_chosen").show();
+                      $("#consignor_required_field").show();
+                      $("#div_consignor_facility_form_opener br").show();
+                    <% end %>
+                  }
+                  <!-- consignee address type based on shipper selection-->
+                  if(data["consignee_address_type"] == "C"){
+                    $("#div_consignee_facility_form_opener").hide();
+                    $("#consignee_facility_form_opener").parents("tbody").find("tr.hidden-default").addClass("hidden-default");
+                    $('#lr_consignee_company_name').val("");
+                    $(".consignee_address_detail").show();
+                    $("#consignee_contact_name_tag").show();
+                    $("#consignee_phone_tag").show();
+                    $("#consignee_email_tag").show();
+                    $("#consignee_facility_selector_chosen").hide();
+                    $("#consignee_required_field").hide();
+                    $("#div_consignee_facility_form_opener br").hide();
+                    $('#consignee_facility_selector').val("");
+                    <% if @consignment.errors.blank? %>
+                      blankout_consignee_data();
+                    <% end %>
+                  }
+                  else{
+                    $("#div_consignee_facility_form_opener").show();
+                    $("#consignee_facility_form_opener").parents("tbody").find("tr.hidden-default").addClass("hidden-default");
+                    $("#consignee_facility_selector_chosen").show();
+                    $("#consignee_required_field").show();
+                    $("#div_consignee_facility_form_opener br").show();
+                  }
+                } else if (type == "facility"){
+                    if (data["consignor_address_type"] == "F"){
+                      $(".consignor_address_detail").addClass("hidden-default");
+                    }
+
+                    if (data["consignee_address_type"] == "F"){
+                      $(".consignee_address_detail").addClass("hidden-default");
+                    }
+                  }
+                },
+                error: function(data) {
+              }
+      });
+  }
+
+  if (!($("#lr_shipper_id option:selected").is(":empty"))){
+    consumer_address_type("consumer");
+  }
+
+$("form").submit(function(){
+var domestic_gst = /^(?:^0[1-9]|^[1-2][0-9]|^3[0-7])[A-Z]{5}\d{4}[0-9A-Z]{1}[1-9A-Z]{1}[1-9A-JSZ]{1}[0-9A-Z]{1}$/
+var international_gst = /^(?:^0[1-9]|^[1-2][0-9]|^3[0-7])\d{2}[A-Z]{3}\d{5}(?:NF|UN|ON)[0-9A-Z]{1}$/
+var gst_number = $("#toe_gst_number").val().toUpperCase();
+var valid_gst = (domestic_gst.test(gst_number) || international_gst.test(gst_number));
+if (gst_number != "" && !valid_gst)
+{
+  $('.unit_type_disable').prop("disabled",true);
+  alert("Invalid GST Number")
+  return false
+  }
+
+});
+<% end -%>
+
+<script type="text/javascript">
+   $("#registered_for_gst").click(function(){
+     $('#hide_or_show_gst_box_1').show();
+     $('#hide_or_show_gst_box_2').show();
+   });
+
+    $("#registered_for_gst_tax").click(function(){
+     $('#hide_or_show_gst_box_1').hide();
+     $('#hide_or_show_gst_box_2').hide();
+   });
+    $("#walk_in_location").click(function(){
+      if($("#walk_in_location").is(':checked'))
+      {
+      $("#lr_current_location_facility_id").prop('disabled', false)
+      }
+      else
+      {
+      $("#lr_current_location_facility_id").prop('disabled', true)
+      }
+    });
+   $("#lr_current_location_facility_id").prop('disabled', true)
+
+  $('#added_invoice_button').click(function(){
+    toggle_eway_expiry_date();
+  });
+
+  $('#lr_shipper_id').change(function() {
+    toggle_eway_expiry_date();
+
+    var permission = "<%= has_privilege?(:can_create_new_consignor_consignee) %>";
+    if ($('#lr_shipper_id').length > 0 && $('#lr_shipper_id').val() != '' && permission == "true" )
+    {
+      $("#consignor").show();
+      $("#consignee").show();
+    }else{
+      $("#consignor").hide();
+      $("#consignee").hide();
+    }
+  });
+
+  function toggle_eway_expiry_date(){
+    var _eway_req = $('#lr_shipper_id :selected').data("eway_req")
+    if ( _eway_req == true )
+    {
+      $( "input[id*='eway_bill_expiry_date']" ).val('');
+    }
+    $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+  }
+
+  function change_oc(){   
+    if($("#toe_consignment_type").val() == "INBOUND"){
+      <% params[:oc] = false %>
+      var oc = '<%= params[:oc]%>'
+      var form_type = '<%= params[:form_type]%>'
+      window.location.href = "/consignments/new?form_type=" + form_type + "&oc=" + oc + "&consignment_type=" + $("#toe_consignment_type").val()
+    }else{
+      <% params[:oc] = true %>
+      var oc = '<%= params[:oc]%>'
+      var form_type = '<%= params[:form_type]%>'
+      window.location.href = "/consignments/new?form_type=" + form_type + "&oc=" + oc + "&consignment_type=" + $("#toe_consignment_type").val()
+    }
+  }
+
+  toggle_eway_expiry_date();
+
+   $(document).on('change', '#lr_shipper_id', function(ele, value) {
+    if(<%= params[:form_type] != "record_internal" %>){
+      add_customer_products();
+    }
+  });
+
+  $(document).ready(function(){
+   <% if params[:form_type] != "record_internal" && (@consignment.errors.blank? || @can_call_default_product) %>
+      add_customer_products();
+   <% end %>
+  });
+
+   add_customer_products = function(){
+     $('#lr_contents_table > tbody:last > tr:not(:first)').remove();
+    $.ajax('<%= add_consignment_contents_consignments_path %>',
+      {data: { customer_id: $("#lr_shipper_id").val(), sp_id: '<%= @consignment.service_provider_id %>' },
+      dataType: 'script'
+    });
+    $.ajax('<%= refresh_vehicles_list_consignments_path%>', {
+             data: { shipper_id: $('#lr_shipper_id')[0].value, truck_category_id: '<%= @consignment.truck_category_id %>' },
+             dataType: 'script'
+          });
+    $.ajax('<%= refresh_service_list_consignments_path%>', {
+             data: { shipper_id: $('#lr_shipper_id')[0].value,
+             service_provider_id: '<%= @consignment.service_provider_id %>',
+             provided_service_option_id: '<%= @consignment.provided_service_option_id %>',
+             form_type: '<%= params[:form_type] %>'
+           },
+             dataType: 'script'
+          });
+
+  }
+
+  $('#lr_payment_mode_prepaid, #lr_payment_mode_to_pay, #lr_payment_mode_to_bill,#lr_payment_mode_foc').change(function() {
+    var primary_service_provider_id = $('#lr_primary_service_provider_id').val();
+    var service_provider_id = $('#lr_service_provider_id').val();
+    var consignor_company_id = $('#lr_consignor_company_id').val();
+    var consignee_company_id = $('#lr_consignee_company_id').val();
+    var payment_mode = $("input[name='lr[payment_mode]']:checked").val();
+    $.ajax('<%= refresh_vehicles_list_consignments_path%>', {
+
+         data: {
+                'service_provider_id': service_provider_id,
+                'consignor_company_id': consignor_company_id,
+                'consignee_company_id': consignee_company_id,
+                'payment_mode': payment_mode,
+                'truck_category_id': $('#lr_truck_category_id').val(),
+                'shipper_id': $('#lr_shipper_id')[0].value,},
+
+       dataType: 'script'
+    });
+    });
+
+
+</script>
+
+<style>
+       .ui-autocomplete {
+            max-height: 210px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 20px;
+        } 
+</style>

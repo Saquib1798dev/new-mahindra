@@ -1,0 +1,189 @@
+<%= show_search_note_if_required(@consignments) %>
+<div>
+<table class="zebra data tablesorter" cellspacing="0" id="consignment_table">
+  <thead><tr>
+
+    <% if shipper? %>
+      <th class="first">Consignment#</th>
+      <th class="noprint">&nbsp;</th>
+      <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+      <th>Invoice#</th>
+      <th>Ref1#</th>
+    <% else %>
+      <th class="first">Ref</th>
+      <th class="noprint">&nbsp;</th>
+      <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+      <th id ="lr_table_header_ref">Ref#</th>
+      <th>Ref1#</th>
+    <% end %>
+    <% if shipper? %>
+      <th>Consignment</th>
+    <% end %>
+
+    <% if service_provider? %>
+      <th id ="lr_table_header_requested_by">Requested By</th>
+    <% end %>
+
+    <th>Consignor</th>
+    <th>Consignee</th>
+
+    <% if service_provider? %>
+      <th>Summary</th>
+      <th>Weight</th>
+    <% end %>
+
+    <% if ShipxCustomer.shipx_customer?(current_company_id) %>
+      <th id ="lr_table_header_transporter">Transporter</th>
+    <% end %>
+
+    <th>Status</th>
+
+    <% if deliveries_action? || shipper? -%>
+      <th>ETA</th>
+    <% else -%>
+      <th class'tipsy_tag' title="Ready for pickup at">Pickup Ready</th>
+    <% end -%>
+
+    <% if service_provider? %>
+      <th class="noprint" width='120'>Actions</th>
+    <% end %>
+
+  </tr></thead>
+  <tbody>
+  <% if @search_result && @consignments.empty? -%>
+    <tr>
+      <td colspan="<%= consignment_index_column_width %>" style="text-align: center">
+        No relevant consignment found
+      </td>
+    </tr>
+  <% elsif !@consignments || @consignments.empty? %>
+    <tr>
+      <td colspan="<%= consignment_index_column_width %>" style="text-align: center">
+        You do not have any consignment.
+      </td>
+    </tr>
+  <% else -%>
+    <% @consignments.each do |consignment| -%>
+      <% if consignment.present? %>
+        <tr id="lr_<%=consignment.id%>" class="<%= cycle('odd', 'even') %>" >
+          <td class="first">
+            <% if ShipxConfig::DEMO && current_company.id == consignment.mediator_id -%>
+              <%= image_tag("corp.png", :alt => 'mediator',  :title  => 'You are intermediary', :class => 'tipsy_tag') %>
+            <% end -%>
+            <%= link_to my_h(consignment.try(:number)), consignment_path(consignment, :tab => @from) %>
+          </td>
+          <td class="noprint">
+            <%= load_type_icon(consignment.full_load?) %>
+            <%= hold_status_icon(consignment) %>
+          </td>
+          <% c_dos = consignment.delivery_order_numbers %>
+          <td style="display: none;" class="transport_order_dos_column"> <%= c_dos %> </td>
+          <td> <%= consignment.invoice_number.try(:wrap, 6) %> </td>
+          <td> <%= consignment.try(:ref1).try(:wrap, 6) %> </td>
+
+          <% if shipper? %>
+            <td> <%= consignment_summary(consignment) %> </td>
+          <% end %>
+
+          <% if service_provider? %>
+            <td><%= my_h consignment.shipper_name.try(:wrap, 12) %></td>
+          <% end %>
+
+          <td>
+            <%= my_h consignment.consignor_company_name.present? ? consignment.consignor_company_name.try(:wrap, 12) : consignment.consignor_company.try(:name).try(:wrap, 12) %> /
+            <%= my_h consignment.consignor_address.try(:name).try(:wrap, 12) %>
+          </td>
+          <td> 
+            <%= my_h consignment.consignee_company_name.present? ? consignment.consignee_company_name.try(:wrap, 12) : consignment.consignee_company.try(:name).try(:wrap, 12) %> /
+            <%= my_h consignment.consignee_address.try(:name).try(:wrap, 12) %>
+          </td>
+
+          <% if service_provider? %>
+            <td> <%= my_h show_address(consignment, Lr::CONSIGNOR)%> <b>--></b> <%= my_h show_address(consignment, Lr::CONSIGNEE)%> </td>
+            <td> 
+              <%= my_h consignment.weight %> <%= my_h consignment.weight_measure %>
+              <%= truck_details(consignment) %>
+            </td>
+          <% end %>
+
+          <% if ShipxCustomer.shipx_customer?(current_company_id) %>
+              <td> <%= my_h consignment.outsourced? ? consignment.outsourced_service_provider_name : consignment.try(:service_provider).try(:name) %></td>
+          <% end %>
+
+          <td>
+            <% if shipper? || service_provider? %>
+              <%= consignment.tracking_status %>
+            <% else %>
+              <%= status(consignment) %> 
+              <% if consignment.pickup_vehicle_number.present? -%>
+                - <%= consignment.pickup_vehicle_number%>
+              <% end -%>
+              <% if service_provider?-%>
+                <%= last_manifest_number(consignment) %>
+              <% end -%>
+            <% end -%>
+          </td>
+          <% if !consignment.delivered? && (deliveries_action? || shipper?) -%>
+            <td><%= formatted_date(consignment.eta, true)%></td>
+          <% else -%>
+            <td><%= formatted_date(consignment.lr_date, true)%></td>
+          <% end -%>
+
+          <% if service_provider? %>
+            <td class="noprint">
+              <%#= consignment_events_link(consignment) %>
+              <%= record_events_link(consignment) %>
+              <%= generate_package_labels_directly(consignment)%>
+              <%= print_lr_link(consignment)%>
+              <% if deliveries_action? && !consignment.delivered? && consignment.confirmed? && consignment.on_hold?.blank? %>
+                <%= show_eta_link(consignment, params[:action]) %>
+                <%= show_delivery_actions(consignment, params[:action]) %>
+              <% elsif deliveries_action? %>
+                --
+              <% end %>
+              <%= consignment_show_cancel(consignment) %>
+              <%= consignment_procurement_link(consignment) if consignment.confirmed? && !deliveries_action? && !consignment.has_active_manifest?  %>
+              <%if !deliveries_action? && consignment.can_be_dispatched? && check_for_dispatch(consignment)%>
+                <%if consignment.is_full_load? && has_privilege?(:can_dispatch_ftl_consignments)%>
+                  <%= dispatch_events_link(consignment) %>
+                <%elsif has_privilege?(:can_dispatch_part_load_consignments)%>
+                  <%= dispatch_events_link(consignment) %>
+                <%end%>
+              <%end%>
+              <% if consignment.unconfirmed? && can_edit_consignment_with_permmission?(consignment) -%>
+                <%= link_to image_tag('confirm_v1.1.png', :alt => 'Confirm Draft Consignment', :title => 'Confirm this Draft Consignment', :class => 'tipsy_tag'), confirm_lr_form_new_consignment_path(consignment) %>
+                <% if consignment.consignment_invoice.present? && permitted_to?(:can_split_draft_consignment, :consignments) %>
+                  <%= link_to image_tag('cut.png', :alt => 'Split Draft Consignment', :title => 'Split and Confirm Draft Consignment', :class => 'tipsy_tag split_consignment_confirm_user_class'), draft_lr_details_consignment_path(consignment) %>
+                  <%= link_to image_tag('cut.png', :alt => 'Split Consignment', :title => 'Split Consignment', :class => 'tipsy_tag split_consignment_user_class', :style => 'display:none'), split_lrs_consignment_path(consignment) %>
+                <% end %>
+              <% end -%>
+              <% if consignment.confirmed? && can_edit_consignment_with_permmission?(consignment) && c_dos.split(',').size > 1 && has_privilege?(:can_remove_dos_consignment) %>
+                   <%= link_to image_tag('cut.png', :alt => 'Remove DOs', :title => 'Remove DOs', :class => 'tipsy_tag remove_dos_consignment_user_class'), remove_dos_consignment_path(consignment) %>
+              <% end %>
+            </td>
+          <% end %>
+          <% if shipper? %>
+            <td class="noprint">
+              <%= pod_download_link(consignment) %>
+            </td>
+          <% end %>
+        </tr>
+      <% end -%>
+    <% end -%>
+  <% end -%>
+</tbody>
+</table>
+</div>
+<%#= will_paginate(@consignments) if @consignments.present? %>
+<% content_for(:jq) do -%>
+  $("#consignment_table").tablesorter(
+  {
+    headers: {
+    <% if shipper? -%>
+      8 : {sorter: 'shipx-dd-mm-yyyy-parser'}
+    <% else -%>
+      9 : {sorter: 'shipx-dd-mm-yyyy-parser'}
+    <% end -%>
+    }
+  });
+<% end -%>

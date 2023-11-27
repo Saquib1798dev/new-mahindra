@@ -1,0 +1,6 @@
+<table class="invisible_table data">
+  <tr>
+  <td><%= label_tag :service %></td>
+  <td><%= select_tag 'service_id', options_from_collection_for_select((current_company.provided_services.map{|ps| [ps.service.name, ps.service_id]}), :last, :first) %></td>
+  </tr>
+</table>

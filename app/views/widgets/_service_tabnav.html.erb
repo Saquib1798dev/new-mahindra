@@ -1,0 +1,23 @@
+<%
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do
+
+    add_tab do |t|
+      t.named 'Services'
+      t.links_to fetch_provided_services_service_provider_path(current_user.employed_by.id, :service_category_id => current_company.service_categories.first.id)
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_provided_services'
+    end
+
+    add_tab do |t|
+      t.named 'Service Options'
+      t.links_to fetch_provider_service_options_service_provider_path(current_user.employed_by.id, :service_category_id => current_company.service_categories.first.id)
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_provider_service_options'
+    end
+
+    add_tab do |t|
+      t.named 'Trucks'
+      t.links_to fetch_serviced_truck_categories_service_provider_path(current_user.employed_by.id, :service_category_id => current_company.service_categories.first.id) 
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_serviced_truck_categories'
+    end
+end
+%>

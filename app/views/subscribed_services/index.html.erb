@@ -1,0 +1,40 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= render 'service_category_menu' %>
+<div style="float:left; width:80%">
+  <h3><%= "#{@service_category.name} Services" -%><%= go_back_link %></h3>
+
+  <% if @provided_services.empty? %>
+    <p class="bigger_font">No service found, <%= link_to "create one", new_shipper_subscribed_service_path(@shipper, :service_category_id => @service_category.id), :class => "highlight" %></p>
+  <% else %>
+    <p class="bigger_font"><%= link_to "Create new service", new_shipper_subscribed_service_path(@shipper, :service_category_id => @service_category.id), :class => "highlight" %></p>
+    <table class="data zebra invisible_table">
+      <tr>
+        <th style='width:200px'>Service</th>
+        <th>Minimum</th>
+        <th>Maximum</th>
+        <th>Service Options</th>
+        <th>&nbsp;</th>
+        <th>&nbsp;</th>
+        <th>&nbsp;</th>
+      </tr>
+      <% for provided_service in @provided_services %>
+        <tr class="<%= cycle('odd', 'even') %>" >
+          <td>
+            <%= link_to my_h(provided_service.name), shipper_subscribed_service_path(@shipper, provided_service, :service_category_id => @service_category.id) %>
+            <% if service_annotations(provided_service).size > 0 -%> <br/> <em>(<%= service_annotations(provided_service).join(",") %>)</em><% end -%>
+          </td>
+          <td><%= my_h provided_service.min_weight %> <%= provided_service.uom %></td>
+          <td><%= my_h provided_service.max_weight %> <%= provided_service.uom %></td>
+          <td><%= my_h provided_service.service_opts %></td>
+          <% if provided_service.ltl_service? || @service_category.name != ServiceCategory::TRANSPORTATION %>
+            <td><%= link_to "Edit", edit_shipper_subscribed_service_path(@shipper, provided_service, :service_category_id => @service_category.id ) %></td>
+          <% else %>
+            <td><%= link_to content_tag(:span, 'Edit trucks'), subscribed_truck_categories_shipper_path(@shipper, :service_category_id => @service_category.id) %></td>
+          <% end %>
+          <td><%= facebox_link_to "Edit Service Options", :url => edit_options_shipper_subscribed_service_path(@shipper, provided_service, :service_category_id => @service_category.id), :method => :get %> </td>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this service', :class => 'tipsy_tag'), shipper_subscribed_service_path(@shipper, provided_service, :service_category_id => @service_category.id), :confirm => 'This will also delete all the associated contracts. Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    </table>
+  <% end %>
+</div>

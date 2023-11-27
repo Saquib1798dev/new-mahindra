@@ -1,0 +1,66 @@
+<table class="data zebra">
+  <tr>
+    <th class="grey1">Account Manager</th>
+    <th class="grey1">Operator</th>
+    <th class="grey1"># Tasks Assigned</th>
+    <th class="grey1"># Tasks In-progress</th>
+    <th class="grey1"># Tasks Complete</th>
+    <th class="grey1">Hours Assigned</th>
+    <th class="grey1">Hours remaining</th>
+    <th class="grey1">% completed</th>
+  </tr>
+  <% data_list.each do |data| %>
+    <tr>
+      <td title="<%= data[:_tasks_details] || 'No Operator' %>" class="tipsy_tag"><%= data[:account_manager].try(:name) %></td>
+      <% if data[:operator].present? %>
+        <td <% if data[:operator].logged_in_at.present? %> title="<%= formatted_date2(data[:operator].logged_in_at, true) %>" class="tipsy_tag" <% end %>>
+          <%= data[:operator].name %>
+          <% if data[:operator].logged_in_at.blank? %>
+            <%= image_tag "exclamation.png", size: "10x10", alt: "Not logged in", title: "Not logged in", class: "tipsy_tag" %>
+          <% end %>
+        </td>
+        <td>
+          <% if Time.current.between?(@start_time, @end_time) %>
+            <%= link_to data[:tasks_assigned], ct_tasks_path(shift_id: @shift.id, operator_id: data[:operator].id, status: Ct::Task::ASSIGNED, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% else %>
+            <%= link_to data[:tasks_assigned], ct_tasks_path(operator_id: data[:operator].id, status: Ct::Task::ASSIGNED, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% end %>
+
+
+          <% if data[:tasks_assigned] > 0 %>
+            <%= link_to "/ct/logout?operator_id=#{data[:operator].id}&from_ruby=true", title: "Unassign", class: "tipsy_tag", method: :get, confirm: 'Unassign tasks?' do -%>
+              <%= image_tag 'relinquish.png', size: "12x12" %>
+            <% end %>
+          <% end %>
+        </td>
+        <td>
+          <% if Time.current.between?(@start_time, @end_time) %>
+            <%= link_to data[:tasks_in_progress], ct_tasks_path(shift_id: @shift.id, operator_id: data[:operator].id, status: Ct::Task::IN_PROGRESS, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% else %>
+            <%= link_to data[:tasks_in_progress], ct_tasks_path(operator_id: data[:operator].id, status: Ct::Task::IN_PROGRESS, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% end %>
+
+
+          <% if data[:tasks_in_progress] > 0 %>
+            <%= link_to relinquish_in_progress_ct_operator_path(data[:operator].id), title: "Unassign", class: "tipsy_tag", method: :put, confirm: 'Unassign tasks?' do -%>
+              <%= image_tag 'relinquish.png', size: "12x12" %>
+            <% end %>
+          <% end %>
+        </td>
+        <td>
+          <% if Time.current.between?(@start_time, @end_time) %>
+            <%= link_to data[:tasks_complete], ct_tasks_path(shift_id: @shift.id, operator_id: data[:operator].id, status: Ct::Task::CLOSED, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% else %>
+            <%= link_to data[:tasks_complete], ct_tasks_path(operator_id: data[:operator].id, status: Ct::Task::CLOSED, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_operators_dashboard_path(shift_group: params[:shift_group])) %>
+          <% end %>
+
+        </td>
+        <td><%= hours_and_mins(data[:hours_assigned]) %></td>
+        <td><%= hours_and_mins(data[:hours_remaining]) %></td>
+        <td><%= fraction_to_percentage(data[:complete_percentage]) %></td>
+      <% else %>
+        <td colspan="7">&nbsp;</td>
+      <% end %>
+    </tr>
+  <% end %>
+</table>

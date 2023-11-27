@@ -1,0 +1,10 @@
+<% if @show_second_level_menu == true %>
+  <% if current_user.is_tt? -%>
+    <%= render '/admin/tasks/admin_settings_menu' %>
+  <% elsif service_provider? && (current_user.is_management? || has_privilege?(:manage_branches)) -%>
+    <%= render '/dashboard/service_provider_settings_menu' %>
+  <% elsif shipper? && current_user.is_management? -%>
+    <%= render '/dashboard/shipper_settings_menu' %>
+  <% end -%>
+  <br class="clear"/><br />
+<% end -%>

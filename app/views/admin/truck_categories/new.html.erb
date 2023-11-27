@@ -1,0 +1,6 @@
+<h3> Create new truck category </h3>
+<%= form_for @truck_category, :url => admin_truck_categories_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), admin_truck_categories_path %></p>

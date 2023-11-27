@@ -1,0 +1,40 @@
+<h1> Add Consignment </h1>
+<%= form_for :lr, :url => bulk_add_consignment_values_consignments_path, :html => {:class => 'small_border_form settings_form threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <table class="invisible_table data">
+    <tr>
+      <td style="width:40%"><b><%= f.label :do_number, "Delivery Order#"  %></b></td> 
+      <td><%= f.text_field :do_number %></td>
+    </tr>  
+  	<tr>
+      <td style="width:40%"><b><%= f.label :pickup_branch, "Pickup Branch" %></b></td>
+      <td style="width:60%"><%= f.select :pickup_branch_id, @facility_list, selected: current_user.facility_list.first %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :service_id %></td>
+      <td><%= f.select :service_id, current_company.provided_service_option_list(true, nil, "all"), {} %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :ready_for_pickup, "Ready for Pickup" %></td>
+      <td><%= f.text_field :ready_for_pickup, :value => formatted_date(Date.today), :class => "rp_date" %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :consignor_company_name, "Consignor Company" %></td>
+      <td><%= f.autocomplete_field :consignor_company_name, '/auto_completes/consignment_company_name?type=ship_from' %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :consignee_company_name, "Consignee Company" %></td>
+      <td><%= f.autocomplete_field :consignee_company_name, '/auto_completes/consignment_company_name?type=ship_to' %></td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>
+
+<% content_for (:jq) do %>
+  $('#lr_ready_for_pickup').datepicker({
+    dateFormat: 'dd-M-yy',
+    maxDate: '0',
+  });
+<% end %>

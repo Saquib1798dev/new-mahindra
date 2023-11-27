@@ -1,0 +1,18 @@
+akalale:
+  id: 1
+  login: akalale
+  crypted_password: "a5c8d842764bbd2c89ea99c03cc0f7feca026f16" # Password: xh4ftc
+  email: akalale@transtechindia.com
+  name: Amar Kalale
+  mobile_number: 1234567890
+  facility_id: 1
+  is_management: true
+shipx:
+  id: 2
+  login: shipx_admin
+  crypted_password: "a5c8d842764bbd2c89ea99c03cc0f7feca026f16" # Password: xh4ftc
+  email: contact@transtechindia.com
+  name: Shipx Admin
+  mobile_number: 1234567890
+  facility_id: 1
+  is_management: true

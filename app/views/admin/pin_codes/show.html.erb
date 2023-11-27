@@ -1,0 +1,39 @@
+<h3>PinCode</h3>
+<p class="bigger_font">
+  <strong>Code:</strong>
+  <%=h @pin_code.code %>
+</p>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @pin_code.name %>
+</p>
+<p class="bigger_font">
+  <strong>City:</strong>
+  <%=h @pin_code.city %>
+</p>
+<p class="bigger_font">
+  <strong>Taluk:</strong>
+  <%=h @pin_code.taluk %>
+</p>
+<p class="bigger_font">
+  <strong>District:</strong>
+  <%=h @pin_code.district %>
+</p>
+<p class="bigger_font">
+  <strong>State:</strong>
+  <%=h @pin_code.state %>
+</p>
+<p class="bigger_font">
+  <strong>Latitude:</strong>
+  <%=h @pin_code.coordinate.try(:lat_f) %>
+</p>
+<p class="bigger_font">
+  <strong>Longitude:</strong>
+  <%=h @pin_code.coordinate.try(:lng_f) %>
+</p>
+
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_pin_code_path(@pin_code) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_pin_code_path(@pin_code), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_pin_codes_path %>
+</p>

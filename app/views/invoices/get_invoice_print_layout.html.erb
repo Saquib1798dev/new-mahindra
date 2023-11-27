@@ -1,0 +1,25 @@
+<h3>Invoice Print Layout
+   <%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), invoice_path(type: @invoice_type) %></h3>
+<%= form_for @invoice, :url => print_invoice_path(@invoice, :type => @invoice_type) do |f| %>  
+  <%= f.error_messages %>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <br>
+      <tr>
+        <td style="width:350px;"><strong>shipX Ref#:</strong></td>
+        <td><%= f.object.id %></td>
+      </tr>
+      <tr>
+        <td style="width:350px;"><strong>Print Group:</strong></td>
+        <td><%= @invoice.print_group %></td>
+      </tr>      
+      <tr>
+        <td style="width:350px;"><strong>Print Format:</strong></td>
+        <td id="" ><%= select_tag 'print_format_name', options_for_select(@print_format_names.unshift(["Select an Option", nil])),  {:class => 'chosen', :include_blank => true, :style => 'width: 150px' } %></td>
+      </tr>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+<% end -%>

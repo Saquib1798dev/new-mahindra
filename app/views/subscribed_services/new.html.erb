@@ -1,0 +1,11 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= render 'service_category_menu' %>
+<div style="float:left; width:80%">
+	<h3><%= "#{@service_category.name}: New Service" -%><%= go_back_link %></h3>
+  
+  <%= form_for @provided_service, :url => shipper_subscribed_services_path(@shipper, :service_category_id => @service_category.id), :html => {:class => "settings_form", :style => 'width:100%'} do |f| %>
+    <%= render :partial => 'form', :locals => {:f => f} %>
+  <% end %>
+</div>
+
+

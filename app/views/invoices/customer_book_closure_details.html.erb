@@ -1,0 +1,32 @@
+<h4>Close Books<%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to invoices', :class => 'tipsy_tag'), invoices_path(:type => "customer")%>
+</h4>
+<div class="card" >
+  <div class = "card-header">
+    <p>
+      <strong>Current Book Closure Date</strong>:- <%= formatted_date2(@closure_date) %>
+    </p>
+    <p>
+      <strong>Update Book Closure Date</strong>:- <input type="text" id="closure_date" name="closure_date" value = '<%= formatted_date2(@update_closure_date) %> '/>
+    </p>
+  </div>
+</div>
+
+<script type="text/javascript">
+  $("#closure_date").datepicker({
+    changeMonth: true,
+    changeYear: true,
+    showButtonPanel: true,
+    dateFormat: "dd-M-yy",
+    onSelect: function (dateStr){
+        var selected_date = $(this).datepicker('getDate'); // Get selected date
+        $.ajax({
+          type: "GET",
+          url: "update_customer_book_closure_date",
+          data: {closure_date: selected_date},
+          success: function(data){
+            location.reload();
+          }
+        });
+      }
+  });
+</script>

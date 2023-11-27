@@ -1,0 +1,84 @@
+<p><strong>Unload Trailer</strong></p>
+<div class="error mobile_error" style="display: none; color:red"></div>
+<%= form_for @lr, :url => mobile_unload_trailer_update_lrs_path(@lr), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+  <%= f.error_messages  %>
+  <p>
+    <strong>Trip#</strong><br/>
+    <%= text_field :lr, :manifest_no, value: @manifest_no %><br/>
+    <%= hidden_field :lr, :manifest_id, value: @manifest_id %>
+    <strong>LR</strong><br/>
+    <%= f.text_field :number %>
+  </p>
+  <!--input type="submit" value="Submit" />
+  <input type="button" value="Reset" id="reset_screen"/-->
+  <span class="button"><button type="submit" class="text medium" id="submit">Submit</button></span>
+  <span class="button"><button type="button" class="text medium" id="reset_screen">Reset</button></span>
+<% end %>
+
+<% content_for(:jq) do %>
+  validateManifest = function() {
+    clearMobileError();
+    var manifestNo = $('#lr_manifest_no').val();
+
+    if (isVoid(manifestNo)) {
+      $('#lr_manifest_id').val();
+    } else {
+      callAjax('/mobile/lrs/validate_manifest_for_unloading',
+               { 'lr[manifest_no]': $('#lr_manifest_no').val() },
+               validateManifestOnSuccess);
+    }
+  };
+
+  validateManifestOnSuccess = function(data) {
+    var result = parseAjaxJsonReply(data);
+    if (isVoid(result) || isVoid(result.manifest_id)) {
+      $('#lr_manifest_id').val();
+      $('#lr_manifest_no').select();
+      setMobileError('Invalid Trip');
+    } else {
+      $('#lr_manifest_id').val(result.manifest_id);
+    }
+  };
+
+  validateLr = function() {
+    clearMobileError();
+    var lrNumber = $('#lr_number').val();
+
+    if (!isVoid(lrNumber)) {
+      callAjax('/mobile/lrs/validate_unload_trailer', 
+               { 'lr[number]': lrNumber,
+                 'lr[manifest_id]': $('#lr_manifest_id').val() }, 
+               validateLrOnSuccess);
+    }
+  };
+
+  validateLrOnSuccess = function(data) {
+    var result = parseAjaxJsonReply(data);
+    if (isVoid(result) || isVoid(result.id)) {
+      $('#lr_number').select();
+      setMobileError('Invalid Consignment');
+    } 
+  };
+
+  resetScreen = function() {
+    $('#lr_manifest_no').val('');
+    $('#lr_number').val('');
+    clearMobileError();
+    $('#lr_manifest_no').focus();
+  };
+
+  setFocus = function() {
+    var $manifest = $('#lr_manifest_no');
+    if (isVoid($manifest.val())) {
+      $manifest.focus();
+    } else {
+      $('#lr_number').focus();
+    }
+  };
+
+  $('#lr_number').on('blur', validateLr);
+  $('#lr_manifest_no').on('blur', validateManifest);
+  $('#reset_screen').on('click', resetScreen);
+  setFocus();
+<% end -%>
+

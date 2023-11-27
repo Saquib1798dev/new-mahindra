@@ -1,0 +1,36 @@
+<%= tabnav :customer_facility unless @is_self %>
+<% if params[:is_dock] == "true" %> 
+  <h3>Locations</h3>
+<% else %>
+  <%= tabnav :warehouse %> 
+<% end %>
+<p><%= facebox_link_to content_tag(:span, 'Add a new location'), :url => new_location_path(:facility_id => @facility.id, is_dock: params[:is_dock]), :method => :get, :html => {:class => "button"} %>
+   &nbsp;&nbsp;&nbsp;&nbsp;<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Facilty', :class => 'tipsy_tag'), facility_path(@facility) %></p>
+<p class="bigger_font">Locations for <strong><%= @facility.full_name %></strong></p>
+<% if @locations.empty? %>
+  <p class="bigger_font"> No location found</p>
+<% else %>
+  <fieldset class="primary">
+    <table class="data zebra invisible_table">
+      <tr><th>Name</th><% if !(params[:is_dock] == "true") %><th>Size Code</th><th>Zone</th><th style="width:8%">Dock?</th><% end %><th style="width:12%">&nbsp;</th></tr>
+      <% for location in @locations %>
+        <% next if params[:is_dock] == "true" && !location.is_shipping_dock %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= my_h location.name %></td>
+          <% if !(params[:is_dock] == "true") %>
+            <td><%= my_h location.size_code_description %></td>
+            <td><%= my_h location.zone %></td>
+            <td><%= tick_if_true(location.is_shipping_dock) %></td>
+          <% end %>
+          <td>
+            <% if !(params[:is_dock] == "true") %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag' ), :url => edit_location_path(:facility_id => @facility.id, :id => location.id), :method => :get %>
+            <% end %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), location_path(:facility_id => @facility.id, :id => location.id), :confirm => 'Are you sure?', :method => :delete %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+    <%= will_paginate @locations %>
+  </fieldset>
+<% end %>

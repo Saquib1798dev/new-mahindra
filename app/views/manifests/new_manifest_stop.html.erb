@@ -1,0 +1,35 @@
+<h2>Add Stops</h2>
+
+<%= form_for @manifest, url: create_manifest_stop_manifest_path(@manifest), html: {class: ''} do |f| %>
+  <%= f.error_messages %>
+
+  <%# @last_stop_seq = @manifest.manifest_stops.present? ? @manifest.manifest_stops.last.stop_sequence + 1 : 1 %>
+  <table class='invisible_table' id='manifest_stop_table'>
+    <tr>
+      <!--th id='stop_seq'>Sequence</th-->
+      <th id='stop_head'>Stop</th>
+      <th id='type_head'>Stop Type</th>
+      <th></th>
+    </tr>
+    <% for i in 0..4 do %>
+      <%= f.fields_for :manifest_stops, @manifest.manifest_stops.build, :child_index => "NEW_RECORD_#{i}" do |ms| %>
+        <tr id="manifest_stop_tr_base_<%=i%>">
+          <!--td><%#= ms.text_field :stop_sequence, value: @last_stop_seq+i, size: 5, readonly: true, id: "stop_name_base_#{i}"%></td-->
+          <td><%= ms.select :facility_id, @manifest.available_manifest_stop_list, {}, {class: 'chosen', id: "stop_name_base_#{i}"}%></td>
+          <td><%= ms.select :stop_type, @manifest.stop_type_list, id: "stop_type_base_#{i}"%></td>
+          <td><%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+                :title => 'Remove this item'), "$(this).closest('tr').remove();" %></td>
+        </tr>
+      <% end %>
+    <% end %>
+    <tr><td></td><td style='align: right'><a href='#', id='add_trip_stop_link' >+ add TripStop</a></td>
+    <tr>
+      <td></td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+
+  <script type="text/javascript">
+    <%= render 'manifest_stop_js' %>
+  </script>
+<% end %>

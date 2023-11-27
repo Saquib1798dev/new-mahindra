@@ -1,0 +1,19 @@
+<%
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do
+      
+    add_tab do |t|
+      t.named "Hub"
+      t.titled "Manage #{@partner.try(:name)}"
+      t.links_to edit_partner_path(@partner.id, :partner => HUB_COMPANY)
+      t.highlights_on :controller => 'partners/partners', :action => 'edit'
+    end if current_company.shipx_customer? && has_privilege?(:manage_hubs)
+
+    add_tab do |t|
+      t.named 'Users'
+      t.titled "Manage Users for #{@partner.try(:name)}"
+      t.links_to users_path(:company_id => @partner.id)
+      t.highlights_on :controller => 'users'
+    end if current_company.shipx_customer? && has_privilege?(:manage_users) 
+end
+%>

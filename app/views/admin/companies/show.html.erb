@@ -1,0 +1,77 @@
+<h4>Detailed information about the company</h4>
+<div>
+  <p>
+    Name: <%= @company.name %>
+  </p>
+  <p>
+    Type: <strong><%= @company.type.tableize.singularize.humanize %></strong>
+  </p>
+  <p>
+    Road: <%= @company.is_road? ? 'Yes' : 'No' %>
+  </p>
+  <p>
+    Air: <%= @company.is_air? ? 'Yes' : 'No' %>
+  </p>
+  <p>
+    Sea: <%= @company.is_sea? ? 'Yes' : 'No' %>
+  </p>
+  <% if @company.instance_of? Shipper %>
+    <p>
+      Import Export Code: <%= @company.import_export_code %>
+    </p>
+  <% end %>
+</div>
+
+<hr />
+<h4>Facilities of this company:</h4>
+<div class="prepend-16 span-4 last">
+  <%= link_to content_tag(:button, 'Add a new Facility'), new_admin_company_facility_path(@company) %>
+</div>
+
+<table class="data">
+  <tr>
+    <th>Name</th> <th>Location</th> <th></th>
+  </tr>
+  <% @company.facilities.each_with_index do |facility, i| %>
+    <tr <%= color_if_odd(i) %>>
+      <td><%= facility.name %></td>
+      <td><%= facility.city %>, <%= facility.state %></td>
+      <td>
+        <%= link_to content_tag(:button, 'Edit'), 
+                    edit_admin_company_facility_path(facility) %>
+        <%= link_to content_tag(:button, 'Delete'), 
+                    admin_company_facility_path(facility),
+            :method => :delete,
+            :confirm => "Delete #{@company.name} facility: #{facility.name}?" %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+
+<hr />
+<h4>Users of this company:</h4>
+<div class="prepend-16 span-4 last">
+  <%= link_to content_tag(:button, 'Add a new User'), new_admin_company_user_path(@company) %>
+</div>
+
+<table class="data">
+  <tr>
+    <th>Name</th> <th>Login</th> <th>Email</th> <th></th>
+  </tr>
+  <% @company.users.each_with_index do |user, i| %>
+    <tr <%= color_if_odd(i) %>>
+      <td><%= link_to(user.name, admin_company_user_path(@company, user)) %></td>
+      <td><%= user.login %></td>
+      <td><%= user.email %></td>
+      <td>
+        <%= link_to content_tag(:button, 'Edit'), 
+                    edit_admin_company_user_path(@company, user) %>
+        <%= link_to content_tag(:button, 'Delete'), 
+                    admin_company_user_path(@company, user),
+            :method => :delete,
+            :confirm => "Delete #{@company.name} user: #{user.name}?" %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+

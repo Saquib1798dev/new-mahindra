@@ -1,0 +1,15 @@
+<div class="primary"/>
+  <h3>Invoice level minimums</h3>
+  <table class="data zebra">
+    <tr>
+      <th>Charge Type</th><th>Minimum Charge</th><th>Fixed Charge</th>
+    </tr>
+    <% invoice.minimum_charges.each do |cl| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td><%=display_charge_description(cl.charge_type)%></td>
+        <td><%= "#{currency_code(current_user)} #{two_digit_precision(cl.minimum_charge)}" %></td>
+        <td><%= "#{currency_code(current_user)} #{two_digit_precision(cl.fixed_charge)}" %></td>
+      </tr>
+    <% end -%>
+  </table>
+</div>

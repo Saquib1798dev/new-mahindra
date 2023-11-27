@@ -1,0 +1,23 @@
+# == Schema Information
+# Schema version: 20100115072032
+#
+# Table name: drivers
+#
+#  id                       :integer(4)      not null, primary key
+#  name                     :string(100)
+#  mobile_number            :string(20)
+#  license                  :string(255)
+#  licensecopy_file_name    :string(255)
+#  licensecopy_content_type :string(255)
+#  licensecopy_file_size    :integer(4)
+#  created_at               :datetime
+#  updated_at               :datetime
+#
+
+# Read about fixtures at http://ar.rubyonrails.org/classes/Fixtures.html
+
+# one:
+#   column: value
+#
+# two:
+#   column: value

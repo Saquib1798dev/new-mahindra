@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--[if IE 9]> <html lang="en" class="ie9"> <![endif]-->
+<!--[if !IE]><!-->
+<html lang="en">
+<!--<![endif]-->
+
+<head>
+    <meta charset="utf-8">
+    <title>shipx</title>
+    <!-- Mobile Meta -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon -->
+
+    <!-- Web Fonts -->
+
+    <!-- Bootstrap core CSS -->
+    <link href="/stylesheets/frontpage/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome CSS -->
+
+</head>
+
+<!-- body classes:  -->
+<!-- "boxed": boxed layout mode e.g. <body class="boxed"> -->
+<!-- "pattern-1 ... pattern-9": background patterns for boxed layout mode e.g. <body class="boxed pattern-1"> -->
+<!-- "transparent-header": makes the header transparent and pulls the banner to top -->
+<body class="" background="">
+  <div class="container">
+    <div class="col-md-6 col-md-offset-3" style="background-color: white; box-shadow: 10px 10px 5px 10px #888888">
+      <form class="form-horizontal" action="<%= create_with_captcha_url %>" id="login" method="post">
+        <fieldset>
+
+          <!-- Form Name -->
+          <div style="height: 25px;"></div>
+          <!-- Text input-->
+          <div class="form-group">
+            <label class="col-md-4 control-label" for="username">Login</label>
+            <div class="col-md-5">
+              <input id="login_tag" name="login" type="text" placeholder="username" class="form-control input-md" required="">
+            </div>
+          </div>
+
+          <!-- Password input-->
+          <div class="form-group">
+            <label class="col-md-4 control-label" for="password">Password</label>
+            <div class="col-md-5">
+              <input id="password_tag" name="password" type="password" placeholder="password" class="form-control input-md" required="" autocomplete="off">
+            </div>
+          </div>
+          <!--<input type="hidden" name="logout_url" value=""> -->
+          <div class="form-group">
+            <label class="col-md-4 control-label" for="captcha">Please confirm your identityl</label>
+            <div class="col-md-5">
+              <%= show_simple_captcha(:object=>"user") %>
+            </div>
+          </div>
+          <!-- Button -->
+          <div class="form-group">
+            <label class="col-md-4 control-label" for="button" ></label>
+            <div class="col-md-5">
+              <button id="button" name="button" class="btn btn-success" type="submit">Login</button>
+              <%= link_to 'Forgot password?', forgot_password_users_path %>
+            </div>
+          </div>
+          <div class="control-group error">
+            <p class="has-error">
+              <label class="control-label"><%= flash[:error].presence || flash[:notice].presence %></label>
+            </p>
+          </div>
+          <!-- <p class="text-center" style="margin:20px;">&copy;2015&nbsp;<a href="http://shipx.in">shipx.</a> All Rights Reserved</p> -->
+        </fieldset>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

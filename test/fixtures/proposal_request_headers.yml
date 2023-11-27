@@ -1,0 +1,19 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  starts_at: 2016-05-01 10:36:50
+  ends_at: 2016-05-01 10:36:50
+  due_at: 2016-05-01 10:36:50
+  reference: MyString
+  notes: MyText
+  direction: MyString
+  review_before_sending: false
+
+two:
+  starts_at: 2016-05-01 10:36:50
+  ends_at: 2016-05-01 10:36:50
+  due_at: 2016-05-01 10:36:50
+  reference: MyString
+  notes: MyText
+  direction: MyString
+  review_before_sending: false

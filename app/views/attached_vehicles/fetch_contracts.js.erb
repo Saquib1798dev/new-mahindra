@@ -1,0 +1,13 @@
+<% if @type == 'provided' && @pos.present? %>
+	<% if @pos.present? %>
+		var contract_field = $('#attached_vehicle_provided_vehicles_attributes_<%=@pos%>_contract_id');
+	<% else %>
+		var contract_field = $('.pv_service_receiver_id option:selected[value=<%= @contracts.last.try(:customer_id)%>]').last().closest('tr').find('.pv_contract_id');
+	<% end %>
+	contract_field.html('<%= escape_javascript(content_tag(:option, "", value: "") + options_from_collection_for_select(@contracts, :id, :name)) %>');
+	contract_field.trigger("chosen:updated");
+<% else %>
+	$("#attached_vehicle_contract_id").html('<%= escape_javascript(content_tag(:option, "", value: "") + options_from_collection_for_select(@contracts, :id, :name)) %>');
+	$("#attached_vehicle_contract_id").trigger("chosen:updated");
+	$("#attached_vehicle_service_provider_id").trigger("chosen:updated");
+<% end %>

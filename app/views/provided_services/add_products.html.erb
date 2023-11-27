@@ -1,0 +1,18 @@
+<h3>Add Product <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), request.referer) %></h3>
+<%= form_for @service_product, url: update_products_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: @provided_service_option.id) do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+  	<tr>
+  		<td><b>Product Name </b></td>
+  		<td>
+  			<%= hidden_field_tag :current_company_id, current_company_id %>
+  			<%= autocomplete_field_tag ' ', ' ', '/auto_completes/product_name', 
+																						fields: {manufacturer_id: '#current_company_id'},
+																						update_elements: {id: '#service_product_product_id'} %>
+  			<%= f.hidden_field :product_id %>
+  		</td>
+  	</tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Add</button></span>
+<% end %>

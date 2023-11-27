@@ -1,0 +1,16 @@
+
+<%= content_for :title,"Email LR's" %> 
+<p>
+	<strong>Challan# :</strong> <%= @document.number %><br/>
+    <strong>Shipper:</strong> <%= @document.requestable.shipper_name %><br/>
+    <strong>No of LR's:</strong> <%= @document.requestable.lrs.count  %></br/>
+</p>
+
+<%= form_for @document, url: email_mobile2_loading_supervisors_path(@document.id) ,method: :post, :html => {:class => ''} do |f| -%>
+    <%= label :emails, 'Email Ids (comma separated)' %>
+    <%= text_field_tag :email_ids,  @email_ids,  :size => 30, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS  %>
+    <%=hidden_field_tag(:type,"bulk")%>
+    <%= hidden_field_tag(:id, @document.id) %><br>
+
+<span class="button"><button tabindex="90" class="btn  button-color">Email</button></span>
+<% end %>

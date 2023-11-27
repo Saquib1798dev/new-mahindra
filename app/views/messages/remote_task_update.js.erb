@@ -1,0 +1,14 @@
+<%
+  if @type == INBOX
+    m = @message.received_message_for(current_user)
+    element_id = "#received_message_#{m.id}"
+    partial = 'inbox_message'
+    locals = {:received_message => m}
+  else
+    m = @message.sent_message
+    element_id = "#sent_message_#{m.id}"
+    partial = 'outbox_message'
+    locals = {:sent_message => m}
+  end
+%>
+$('<%=element_id%>').html("<%= escape_javascript(render(:partial => partial, :locals => locals))%>");

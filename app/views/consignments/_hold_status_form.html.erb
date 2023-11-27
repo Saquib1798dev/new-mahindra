@@ -1,0 +1,59 @@
+<table class="invisible_table holds">
+  <tbody>
+    <% (@hold_types_for_creation.presence || CategoryCode.code_names_for(HOLD,@current_company.id)).each do |hold_type| %> <!-- hold_types defined manifest lr creation by senthil -->
+      <% next if (f.object.new_record? || f.object.unconfirmed?) && ![ConsignmentHold::HOLD_ON_PERMITS, ConsignmentHold::HOLD_ON_MATERIAL, ConsignmentHold::HOLD_ON_DACC, ConsignmentHold::COD_HOLD, ConsignmentHold::TO_PAY_HOLD].include?(hold_type) %>
+      <% next if f.object.dispatched? && hold_type == ConsignmentHold::HOLD_ON_PERMITS && !f.object.hold_for_type(ConsignmentHold::HOLD_ON_PERMITS) %>
+      <% next if f.object.dispatched? && hold_type == ConsignmentHold::HOLD_ON_MATERIAL && !f.object.hold_for_type(ConsignmentHold::HOLD_ON_MATERIAL) %>
+      <% hold = @consignment.hold_for_type(hold_type)
+         hold.present? ? hold.added = true : hold = @consignment.consignment_holds.build(hold_type: hold_type) %>
+      <%= f.fields_for :holds, hold do |hold_form| %>
+        <tr id=consignment_hold_<%= hold_form.object.hold_type.try(:downcase).try(:underscorize)%>>
+          <td>
+            <%= hold_form.check_box :added %>
+            <%= hold_form.hidden_field :_destroy %>
+            <%= hold_form.hidden_field :hold_type %>
+            <%= hold_form.label :added, hold_form.object.hold_type %>
+            <% if hold_form.object.hold_type.eql?(ConsignmentHold::HOLD_ON_PERMITS) %>
+              <p id="permits_list" class="highlight">
+                <%= permits_list(f.object.consignor_state,f.object.consignee_state) %>
+              </p>
+            <% end %>
+          </td>
+        </tr>
+        <% unless (f.object.new_record? || f.object.unconfirmed?) %>
+          <tr colspan="2" style="display:none;">
+            <td>Reason: <%= hold_form.select :reason_code_id, Lr.allowed_delay_reason_list(@current_company.id), {:size=>'23'}%></td>
+          </tr>
+          <tr colspan="2" style="display:none;">
+            <td>Remarks: <%= hold_form.text_field :remarks, :size=>'33' %></td>
+            <td><span id = "<%= hold_form.object.hold_type.gsub(/\s+/, '_') + '_hold_status_form'%>">Event Time: </span><%= hold_form.text_field :date_and_time, :value => formatted_date2(DateTime.current, true), :class => "datetime", :size=>'33' %></td>
+          </tr>
+        <% end %>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+
+<% content_for(:jq) do %>
+  var show_hide_details = function(){
+  <% unless (f.object.new_record? || f.object.unconfirmed?) %>
+    $(this).parents("tr").next().toggle();
+    $(this).parents("tr").next().next().toggle();
+  <% end %>
+    if($(this).is(":checked")){
+      $(this).next("input[type=hidden]").val("false");
+    } else {
+      $(this).next("input[type=hidden]").val("true");
+    }
+  }
+
+  $("table.holds tbody tr td input[type=checkbox]").each(function(){
+    if($(this).is(":checked")){
+      $(this).next("input[type=hidden]").val("false");
+    } else {
+      $(this).next("input[type=hidden]").val("true");
+    }
+  });
+
+  $("table.holds tbody tr td input[type=checkbox]").change(show_hide_details);
+<% end %>

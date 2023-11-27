@@ -1,0 +1,42 @@
+development:
+  base_db_path: 'tmp/xapian'
+
+dev_testing:
+  base_db_path: 'tmp/xapian'
+
+staging:
+  base_db_path: '../../shared/xapian'
+
+production:
+  base_db_path: '../../shared/xapian'
+
+test:
+  base_db_path: 'tmp/xapian'
+
+testing:
+  base_db_path: '../../shared/xapian'
+
+testing1:
+  base_db_path: '../../shared/xapian'
+
+testing2:
+  base_db_path: '../../shared/xapian'
+
+testing3:
+  base_db_path: '../../shared/xapian'
+
+testing4:
+  base_db_path: '../../shared/xapian'
+
+testing5:
+  base_db_path: '../../shared/xapian'
+
+rack_staging:
+  base_db_path: '../../shared/xapian'
+
+rack_production:
+  base_db_path: '../../shared/xapian'
+
+rack_testing:
+  base_db_path: '../../shared/xapian'
+

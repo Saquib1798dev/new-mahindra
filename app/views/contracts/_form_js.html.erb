@@ -1,0 +1,295 @@
+<% content_for(:jq) do -%>
+  $(document).on('railsAutocomplete.select', '#contract_vendor_name', function(event, data) {
+    var selected = data.item;
+    if (!isVoid(selected.id)) {
+      $('select#contract_service_option').html(get_options_string(data.item.provided_service_options));
+      show_by_consignment_field_or_not();
+    }
+  });
+
+  show_cost_plus_percentage = function() {
+    if($('#is_cost_plus_model:checked').val() != null)
+      $('#cost_plus_percentage').show();
+    else
+      $('#cost_plus_percentage').hide();
+  };
+
+  show_cost_plus_percentage();
+
+  $(document).on('change', '#is_cost_plus_model', show_cost_plus_percentage);
+
+  get_options_string = function(provided_service_options) {
+      var options = provided_service_options.split('^^');
+      var options_str = '';
+      var arr;
+      for (var i = 0; i < options.length; i++) {
+        arr = options[i].split('**');
+        options_str += '<option value="' + arr[1] + '">' + arr[0] + '</option>';
+      }
+      return options_str;
+  };
+
+  update_invoice_to = function(){
+    $('.redbox_spinner').show();
+    var option_html = '';
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {shipper_id: $("#customer_id").val()},
+      complete: function(result){
+        option_data = result.responseJSON;
+        for (var i = 0; i < option_data.length; i++) {
+        name = option_data[i][0]['name'];
+        id = option_data[i][0]['id'];
+        option_html += '<option value="' + id + '">' + name + '</option>';
+      }
+      $("#contract_invoice_to_id").html(option_html);
+      $("#contract_invoice_to_id").trigger("chosen:updated");
+      $('.redbox_spinner').hide();
+      select_inheritable_contract_liast();
+      }});
+            
+  };
+
+  load_vendor_facility= function(){
+    $('.redbox_spinner').show();
+    var option_html = '';
+    $.ajax('/auto_completes/customer_and_vendor_branch_list',
+     {data: {customer_id: $("#customer_id").val(), vendor_id: $("#contract_vendor_id").val()},
+      complete: function(result){
+        option_data = result.responseJSON;
+        option_html += '<option>Select facility</option>';
+        for (var i = 0; i < option_data.length; i++) {
+        name = option_data[i][0]['name'];
+        id = option_data[i][0]['id'];
+        option_html += '<option value="' + id + '">' + name + '</option>';
+      }
+      $('.redbox_spinner').hide();
+      $("#contract_pod_destination_facility_id").html(option_html);
+      $("#contract_pod_destination_facility_id").trigger("chosen:updated");
+      $("#contract_bill_processing_facility_id").html(option_html);
+      $("#contract_bill_processing_facility_id").trigger("chosen:updated");
+      $("#contract_accounting_facility_id").html(option_html);
+      $("#contract_accounting_facility_id").trigger("chosen:updated");
+      }});           
+  };
+
+  load_customer_facility = function(){
+    $('.redbox_spinner').show();
+    var _options = '';
+    $.ajax('/auto_completes/customer_and_vendor_branch_list',
+     {data: {customer_id: $("#contract_customer_id").val(), vendor_id: $("#vendor_id").val()},
+      complete: function(result){
+        option_d = result.responseJSON;
+         _options += '<option>Select facility</option>';
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+      $('.redbox_spinner').hide();
+      $("#contract_pod_destination_facility_id").html(_options);
+      $("#contract_pod_destination_facility_id").trigger("chosen:updated");
+      $("#contract_bill_processing_facility_id").html(_options);
+      $("#contract_bill_processing_facility_id").trigger("chosen:updated");
+      $("#contract_accounting_facility_id").html(_options);
+      $("#contract_accounting_facility_id").trigger("chosen:updated");
+      }});            
+  };
+
+  update_invoice_from = function(){
+    $('.redbox_spinner').show();
+    var _options = '';
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {service_provider_id: $("#vendor_id").val()},
+      complete: function(result){
+        option_d = result.responseJSON;
+
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+      $("#contract_invoice_from_id").html(_options);
+      $("#contract_invoice_from_id").trigger("chosen:updated");
+      $('.redbox_spinner').hide();
+      select_inheritable_contract_liast();
+      }});
+            
+  };
+
+  fetch_live_details = function(){
+    <% if @contract_type == VENDOR -%>
+      data = {customer_id: $("#contract_customer_id").val(), vendor_id: $("#vendor_id").val()}
+    <% else %>
+      data = {customer_id: $("#customer_id").val(), vendor_id: $("#contract_vendor_id").val()}
+    <% end %>
+      data["internal_order_id"] = $("#contract_internal_order_id").val();
+    $.ajax('<%= fetch_live_details_contracts_path(contract_type: @contract_type) %>', {data: data, dataType: "json", success: function (data) {
+     <!-- Internal Orders -->
+      internal_orders = data.internal_orders;
+      _options = "";
+      for (var i = 0; i < internal_orders.length; i++) {
+        id = internal_orders[i].id;
+        _options += '<option value="' + id + '" data-cost_center="' + internal_orders[i].cost_center + '" data-profit_center="' + internal_orders[i].profit_center + '" data-business_area="' + internal_orders[i].business_area + '" data-invoice_facility_id="' + internal_orders[i].invoice_facility_id + '" data-provided_service_id="' + internal_orders[i].provided_service_id + '">' + internal_orders[i].number + '</option>';
+      }
+      $("#contract_internal_order_id").html(_options);
+      $("#contract_internal_order_id").trigger("chosen:updated");
+     <!-- Invoice Print Format -->
+     references = data.references;
+      _options = "";
+      for (var i = 0; i < references.length; i++) {
+        id = references[i].id;
+        _options += '<option value="' + id + '">' + references[i].name + '</option>';
+      }
+      $("#contract_invoice_print_group").html(_options);
+      $("#contract_invoice_print_group").trigger("chosen:updated");
+
+    }});
+  };
+  $(document).on('blur', '#contract_customer_name', fetch_live_details);
+
+  $(document).on('change', '#contract_internal_order_id', function() {
+    if($(this).find(':selected').data('cost_center') != 'undefined'){
+      $("#contract_cost_center").val($(this).find(':selected').data('cost_center'));
+    }
+    if($(this).find(':selected').data('profit_center') != 'undefined'){
+      $("#contract_profit_center").val($(this).find(':selected').data('profit_center'));
+    }
+    if($(this).find(':selected').data('business_area') != 'undefined'){
+      $("#contract_business_area").val($(this).find(':selected').data('business_area'));
+    }
+    if(<%= @contract.try(:customer_id).blank? %> && $(this).find(':selected').data('invoice_facility_id') != 'undefined'){ <!-- For edit screen we should not change exsisting invoice to -->
+      $("#contract_invoice_to_id option[value='"+$(this).find(':selected').data('invoice_facility_id')+"']").attr('selected',true);
+      $("#contract_invoice_to_id").trigger("chosen:updated");
+    }
+  });
+
+  show_billing_options_based_on_billing_period = function(){
+    if($("#contract_billing_cycle_period").val() == 'none' ||
+       $("#contract_billing_cycle_period").val() == 'never' ||
+       $("#contract_billing_cycle_period").val() == 'single'){
+      $("#contract_billing_cycle_number_of_invoices_in_the_period").closest("tr").hide();
+      $("#contract_billing_cycle_starting_day").closest("tr").hide();
+      $("#contract_billing_cycle_starting_date").closest("tr").hide();
+    } else if($("#contract_billing_cycle_period").val() == 'weekly'){
+      $("#contract_billing_cycle_number_of_invoices_in_the_period").closest("tr").hide();
+      $("#contract_billing_cycle_starting_date").closest("tr").hide();
+      $("#contract_billing_cycle_starting_day").closest("tr").show();
+    } else if($("#contract_billing_cycle_period").val() == 'monthly'){
+      $("#contract_billing_cycle_starting_day").closest("tr").hide();
+      $("#contract_billing_cycle_starting_date").closest("tr").show();
+      $("#contract_billing_cycle_number_of_invoices_in_the_period").closest("tr").show();
+    }
+  }
+  $(document).on('change', '#contract_billing_cycle_period', show_billing_options_based_on_billing_period);
+  show_billing_options_based_on_billing_period();
+
+
+  var selected_service_type = function() {
+    var ret_obj;
+    var option_str = $('#contract_service_option').val();
+    if(option_str) {
+      var arr = option_str.split("|");  // array is [id | service_category_type | ftl_flag]
+      ret_obj = { "id": arr[0], "category": arr[1], "ftl": arr[2] == "true" };
+    } else {
+      ret_obj = { "id": "<%= @contract&.provided_service_option_id %>", 
+                  "category": "<%= @contract&.provided_service_option&.service_category_type %>",
+                  "ftl": "<%= @contract&.is_for_full_load? %>" == "true" }
+    }
+    return ret_obj;
+  }
+
+  var is_supplementary_service = function(service_type) {
+  return service_type && service_type["category"] == "<%= ServiceCategory::TYPE_SUPPLEMENTARY %>"
+  }
+
+  var is_ftl_service = function(service_type) {
+    return service_type && service_type["ftl"] == true;
+  }
+
+  var defined_by_for_contract_inheritance = function(service_type) {
+
+    if(is_supplementary_service(service_type)) return "<%= Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE %>";
+    if($('#contract_defined_by_consignment').length == 0) return "<%= @contract&.defined_by %>";
+
+    var defined_by = "<%= Contract::DEFINED_BY_ATTACHED_VEHICLE %>"; // default
+
+    if(!is_ftl_service(service_type) || $('#contract_defined_by_consignment').is(':checked')) {
+      defined_by = "<%= Contract::DEFINED_BY_CONSIGNMENT %>";
+    } else if($('#contract_defined_by_truck').is(':checked')) {
+      defined_by = "<%= Contract::DEFINED_BY_TRUCK %>";
+    }
+    
+    return defined_by;
+  }
+
+  function select_inheritable_contract_liast(){
+
+    var service_type       = selected_service_type();
+    var _defined_by        = defined_by_for_contract_inheritance(service_type);
+    var authenticity_token = $('#authenticity_token').val();
+    var _customer_id       = $('#customer_id').val();
+    var _vendor_id         = $('#vendor_id').val();
+    var _start_date        = $('#contract_start_date').val();
+    var _end_date          = $('#contract_end_date').val();
+    var _contract_type     = "<%= @contract_type %>";
+
+    var fld_inherited_from_contract_id = $('#contract_inherited_from_contract_id');
+
+    if(is_supplementary_service(service_type)) {
+      fld_inherited_from_contract_id.val(null);
+      fld_inherited_from_contract_id.find('option').remove();
+      fld_inherited_from_contract_id.trigger("chosen:updated");
+      $('tr.freight_inherited_from_contract').hide();
+      $('label[for="contract_additional_charge_inherited_from_contract_id"]').text("Charges inherited from");
+    } else {
+      fld_inherited_from_contract_id.find('option').remove();
+      fld_inherited_from_contract_id.trigger("chosen:updated");
+      $('tr.freight_inherited_from_contract').show();
+      $('label[for="contract_additional_charge_inherited_from_contract_id"]').text("Additional Charges inherited from");
+      $.ajax('<%= inheritable_contracts_list_contracts_path %>', {
+        data: { customer_id: _customer_id, vendor_id: _vendor_id, defined_by: _defined_by,
+          start_date: _start_date, end_date: _end_date,
+          contract_type:_contract_type, rate_type: 'freight',
+          authenticity_token: authenticity_token },
+        dataType: 'json',
+        success: function(data) {
+          general_contract_list(data.data, 'for_freight')
+        }
+      });
+    }
+
+    $.ajax('<%= inheritable_contracts_list_contracts_path %>', {
+      data: { customer_id: _customer_id, vendor_id: _vendor_id, defined_by: _defined_by,
+        start_date: _start_date, end_date: _end_date,
+        contract_type:_contract_type, rate_type: 'additional',
+        authenticity_token: authenticity_token },
+      dataType: 'json',
+      success: function(data) {
+        general_contract_list(data.data, 'for_addnl')
+      }
+    });
+  }
+
+  function general_contract_list(data, for_freight_or_additional) {
+    var selector = (for_freight_or_additional == 'for_addnl') ?
+                      '#contract_additional_charge_inherited_from_contract_id' :
+                      '#contract_inherited_from_contract_id' ;
+
+    $(selector).find('option').remove();
+    for (var i = 0, len = data.length; i < len ; ++i) {
+      $(selector).append($('<option>', {value: data[i][1],text: data[i][0] }));
+    }
+    $(selector).trigger("chosen:updated");
+  };
+
+ 
+  $(document).on('change', '#contract_defined_by_consignment, #contract_defined_by_truck, #contract_defined_by_attached_vehicle', select_inheritable_contract_liast);
+  $(document).on('change', '#contract_service_option', select_inheritable_contract_liast);
+
+  var action            = "<%= params[:action] %>";
+
+  if (!action == "edit") {
+    select_inheritable_contract_liast();
+  }
+
+<% end -%>

@@ -1,0 +1,87 @@
+<h1>Freight Invoice Monitoring Report</h1>
+<%= form_tag freight_invoice_monitoring_report_path, :class => 'small_border_form', :style => 'margin-bottom: 5px;' do %>
+<%= error_messages_for 'freight_invoice_monitoring_report_form'  %>
+
+  <table class="invisible_table">
+    <tr>
+      <td>Type</td>
+      <td>
+        <%= radio_button 'freight_invoice_monitoring_report_form', 'report_type', FreightInvoiceMonitoringReportForm::SELL_SIDE, :checked => (@form.try(:report_type) == FreightInvoiceMonitoringReportForm::SELL_SIDE) %> Sell Side
+          <%= radio_button 'freight_invoice_monitoring_report_form', 'report_type', FreightInvoiceMonitoringReportForm::BUY_SIDE, :checked => (@form.try(:report_type) == FreightInvoiceMonitoringReportForm::BUY_SIDE)%> Buy Side
+      </td>
+    </tr>
+
+    <tr id="customer">
+       <td>Customer</td>
+       <td>
+         <%= collection_select('freight_invoice_monitoring_report_form', 'shipper_id', current_company.primary_customer_list, :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:style => "width:320px", :class => "chosen"}) %>
+      </td>
+    </tr>
+
+    <tr id="vendor">
+      <td>Vendor</td>
+      <td>
+        <%= select 'freight_invoice_monitoring_report_form', 'service_provider_id', options_from_collection_for_select(current_company.self_and_vendor_list, :last, :first, @form.try(:service_provider_id)), {include_blank: true}, :style => "width:320px" %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Date Type</td>
+      <td>
+        <%= collection_select('freight_invoice_monitoring_report_form', :date_type, FreightInvoiceMonitoringReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>
+      </td>
+    </tr>
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('freight_invoice_monitoring_report_form', :date_range_type, DATE_RANGE_OPTIONS_NOT_FUTURE, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'freight_invoice_monitoring_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'freight_invoice_monitoring_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+    <%= hidden_field('freight_invoice_monitoring_report_form', 'report_format', :value => @form.try(:report_format)) %>
+    <%= hidden_field('freight_invoice_monitoring_report_form', 'index', :value => nil) %>
+    <%= hidden_field('freight_invoice_monitoring_report_form', 'selected_company', :value => current_company.id) %>
+     <tr>
+       <td>&nbsp;</td>
+       <td>
+          <span class="button"><button type="submit">Submit</button></span>
+          <%= render 'reports/save_report', type:'freight_invoice_monitoring_report_form' %>
+       </td>
+     </tr>
+  </table>
+  
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+  
+
+  $(".datetime").datetimeselect();
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $('form').submit(function() {
+    $("#freight_invoice_monitoring_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var show_hide_customer_vendor = function() {
+    if ($("input[type=radio]:checked").val() == "sell_side"){
+      $('#freight_invoice_monitoring_report_form_service_provider_id').prop('disabled', true);
+      $('#freight_invoice_monitoring_report_form_shipper_id').prop('disabled', false);
+      $("#vendor").hide();
+      $("#customer").show();}
+    else if ($("input[type=radio]:checked").val() == "buy_side"){
+      $('#freight_invoice_monitoring_report_form_shipper_id').prop('disabled', true);
+      $('#freight_invoice_monitoring_report_form_service_provider_id').prop('disabled', false);
+      $("#customer").hide();
+      $("#vendor").show();}
+  }
+
+  $("input[type=radio]").change(show_hide_customer_vendor);
+  show_hide_customer_vendor();
+  
+
+<% end %>

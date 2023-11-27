@@ -1,0 +1,37 @@
+<h2>Generate Package Labels</h2>
+
+<%= form_tag generate_package_labels_path, class: 'generate_labels' do -%>
+  <table class="invisible_table data">
+    <tr>
+      <td><%= label_tag 'Consignment #' %></td>
+      <td><%= text_field_tag 'consignment_number' %></td>
+    </tr>
+  </table>
+
+  <span class="button"><button type="submit">Generate</button></span>
+<% end -%>
+
+<% if @consignment.present? %>
+  <div id="generated_labels" class="clear">
+    <p>Consignment # <%= link_to my_h(@consignment.number), consignment_path(@consignment) %>
+    <%= link_to image_tag('printer.png', :alt => 'Print Labels', :title => 'Print Labels', :class => 'tipsy_tag') , print_labels_consignment_path(@consignment), 'data-popup' => true %></p>
+    <ul>
+      <% @consignment.package_labels.each do |label, item_id, reference| %>
+        <% item = LrContent.find(item_id) %>
+        <li><b><%= label %></b> <%= consignment_content_summary(item) %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $("form.generate_labels").submit(function(){
+    if($("input[name=consignment_number]").val() == ''){
+      alert("Please enter a consignment number");
+      $("input[name=consignment_number]").focus();
+      return false;
+    } else {
+      return true;
+    }
+  });
+<% end -%>

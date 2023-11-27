@@ -1,0 +1,17 @@
+<h2> Email Challan </h2>
+<p>
+   <strong>VHC/LR Number :</strong> <%= @document.number %><br/>
+   <strong>Hired from :</strong> <%= @response.service_provider.try(:name) %>/ <%= contact_details(@response) %><br/>
+   <strong>Vehicle :</strong> <%= @document.vehicle_number %> <%= truck_details(@document) %><br/>
+   <strong>Driver Name :</strong> <%= @document.driver1.try(:name) %><br/>
+   <strong>Phone Number :</strong> <%= @document.driver1.try(:mobile_number) %><br/>
+</p>
+<%= form_for @document, url: email_challan_path(procurement_id:  params[:procurement_id], id: params[:id]), html: {:class => 'small_border_form'} do |f| -%>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS  %></li>
+  </ol>
+
+  <span class="button"><button tabindex="90" class="text medium">Email</button></span>
+<% end %>
+

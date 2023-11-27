@@ -1,0 +1,26 @@
+$('.available_table_in_lanes').removeClass('hidden');
+$("#lane_procurement_list").html("");
+$('#vehicle_type_label').show();
+$('#vehicle_type').show();
+$('#vehicle_type').text('<%= @truck_category.try(:name) %>');
+<% if @status == VehicleAvailability::AVAILABLE %>
+	<% avs = @vehicle_availabilities.map{|va| "<tr>
+	                                              <td>#{vehicle_availability_status_icon(va)}#{facebox_link_to(va.vehicle_number, url: vehicle_availability_path(va), method: :get)}<br/>#{va.service_provider.name} #{va&.driver_name.present? ? [va&.driver_name,va&.driver_mobile_number].join('/') : va.service_provider.primary_facility.try(:contact_details)}</td>
+	                                              <td>#{va.available_at}</td>
+	                                              <td>#{radio_button_tag('available_vehicle_id', va.id)}</td>
+	                                            </tr>"}.join('  ').gsub("\"", "'") %>
+	var a = $.trim("<%= escape_javascript(avs).html_safe %>");
+	$("#lane_procurement_list").html(a);
+	$("#assigned_vehicles_fields").hide();
+	$("#available_vehicles_fields").show();
+<% elsif @status == VehicleAvailability::BOOKED %>
+	<% atvs = @vehicle_availabilities.map{|va| "<tr>
+			                                          <td>#{facebox_link_to(va.vehicle_number, url: vehicle_availability_path(va), method: :get)}</td>
+			                                          <td>#{va.vehicle.active_challans.map{|cn| [cn.requestable_number.to_s+'/'+(cn.driver1_name.presence||'-')]}.join(', ')}</td>
+			                                          <td>#{radio_button_tag('available_vehicle_id', va.id)}</td>
+			                                        </tr>"}.join('  ').gsub("\"", "'") %>
+	var a = $.trim("<%= escape_javascript(atvs).html_safe %>");
+	$("#lane_procurement_list").html(a);
+	$("#assigned_vehicles_fields").show();
+	$("#available_vehicles_fields").hide();
+<% end %>

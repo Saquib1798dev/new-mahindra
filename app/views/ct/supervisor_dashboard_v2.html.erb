@@ -1,0 +1,18 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<% if @groups.present? %> 
+	<%= react_component('CtDashboard', shift_id: @shift.try(:id), 
+      shift: @shift,
+      date: Date.today(),
+      start_time: @start_time,
+      end_time: @end_time,
+      shifts: @shifts.map{ |s| {label: s.try(:name), value: s.id} },
+      data_list: @data_list,
+      user: "supervisor"
+      ) %>
+<% else %>
+	<p>
+    	You are not a Supervisor for any Group.
+  	</p>	
+<% end%>

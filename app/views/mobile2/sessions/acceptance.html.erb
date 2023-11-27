@@ -1,0 +1,57 @@
+      <form class="settings_form threeCol" id="acceptance_form" method="post">
+        <div id= "acceptance_text_div">
+          <div style="height:250px;overflow: auto;margin-bottom:30px;">
+            <%= render :file => TemplateHelper.template("term","user_acceptance",[current_company.id,Transtech.tt.try(:id)]) %>
+          </div>
+          <%= check_box :acceptance, :checked, {}, "true", "false"%> I agree terms and conditions
+          <span class="button"><button type="button" id="disagree_btn">Disagree</button></span>
+          <span class="button"><button type="button" id="agree_btn">Agree</button></span>
+        </div>
+        <div id="reset_password_div" style="display: none;">
+          <h2>Change your password</h2>
+              <p>Enter new password:<br /><%= password_field :user, :password, class: 'text', required: true, autocomplete: 'off' %></p>
+              <p>Confirm new password:<br /><%= password_field :user, :password_confirmation, class: 'text', required: true, autocomplete: 'off' %></p>
+              <div id="error_field_detail"></div>
+              <span class="button"><button type="button" id="change_password_btn">Change Password</button></span>
+              <br/>
+        </div>
+      </form>  
+	  </div>
+  </div>
+<script type="text/javascript">
+    $("#content").attr("style","margin-top:50px;");
+    $("#mini-nav").hide();
+    $("#disagree_btn").click(function(){
+      $("#acceptance_form").attr("action","/mobile2/logout").submit();
+    });
+    $("#agree_btn").click(function(){
+      if($("#acceptance_checked").is(":checked") == false){
+        alertify.warning("Please accept terms and conditions");
+      } else {
+        $("#reset_password_div").show();
+        $("#acceptance_text_div").hide();
+      }
+    });
+    $("#change_password_btn").click(function(){
+      if($("#user_password").val() == ""){
+        alertify.error("Please enter new password");
+      } else if($("#user_password_confirmation").val() == ""){
+        alertify.warning("Please enter new confirm password");
+      } else if ($("#user_password").val() != $("#user_password_confirmation").val()){
+        alertify.alert("New password and confirm password should be same.");
+      } else {
+        $.ajax({
+          method: "POST",
+          url: "/sessions/update_password_detail",
+          data: { "user[password]": $("#user_password").val(), "user[password_confirmation]": $("#user_password_confirmation").val(),"user[accepted_terms]":true}
+        })
+        .done(function( msg ) {
+          if (typeof msg.user != "undefined"){
+            window.location.href = location.origin + "/mobile2/logout";
+          } else {
+            
+          }
+        });
+      }
+    });
+</script>

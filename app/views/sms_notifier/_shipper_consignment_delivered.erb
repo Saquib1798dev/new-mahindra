@@ -1,0 +1,8 @@
+Consignment# <%=eventable.number%>
+delivered to <%= eventable.delivered_to_contact_name %>
+at <%= eventable.delivered_at_location %>
+<% if eventable.delivered_without_damage_and_shortage? -%>
+without exception.
+<% else -%>
+with exception.
+<% end -%>

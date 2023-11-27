@@ -1,0 +1,2 @@
+#!/usr/bin/env ruby
+sh "mysqldump -u root -p -Q --add-drop-table -O add-locks=FALSE -O lock-tables=FALSE transtech_staging | gzip -c > /tmp/staging_backup.gz"

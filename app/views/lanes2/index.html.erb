@@ -1,0 +1,26 @@
+<% if !@vendor && is_contract_type? %>
+  <%= tabnav :contract %>
+<% elsif !@vendor %>
+  <%= tabnav :corporate %>
+<% end %>
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @filter_type, lane_type: @lane_type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to lanes', :class => 'tipsy_tag'), service_provider_lanes2_index_path(@service_provider, :lant_type => 'Service') %>
+    <% end -%>
+  </div>
+</div>
+
+<% lane_title = is_service_type? ? "Transit Time" : is_operation_type? ? "Routes" : "Contract Lanes"%>
+<%= show_lane_title(@service_provider, lane_title , @lane_type, false) %>
+  <%= render 'lanes_filter' %>
+<% content_for(:jq) do -%>
+  $('.tablesorter').tablesorter();
+  $('.tick').attr('align', 'center');
+<% end -%>

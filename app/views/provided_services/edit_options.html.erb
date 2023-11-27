@@ -1,0 +1,62 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= show_title(@service_provider, 'Edit Service Types', @vendor) %>
+
+<%= form_for @provided_service, :url => service_provider_provided_service_path(@service_provider, @provided_service, :service_category_id => @service_category.id), :html => {:class => "primary box", :style => "width: 1150px"} do |f| %>
+  <%= f.error_messages %>
+  <table class="data invisible_table">
+    <thead>
+      <th>&nbsp;</th>
+      <th>Option</th>
+      <th>Name</th>
+      <th>Rateable Service</th>
+      <th>Transit Time Service</th>
+      <th>Calendar</th>
+      <th>Product</th>
+      <th>Self Pickup/Delivery</th>
+      <th>Trip billing for outsourced delivery</th>
+    </thead>
+    <%= f.fields_for :provided_service_options do |s| %>
+      <tr class="<%= cycle('even', 'odd') %>">
+      <% if s.object.should_be_saved_in_db  && !current_user.is_management?  %>
+      <td><%= s.check_box :should_be_saved_in_db, {:disabled => true,}, "true", "false"%></td>
+      <% else%>
+       <td><%= s.check_box :should_be_saved_in_db, {}, "true", "false" %></td>
+      <% end %>
+        <td><%= my_h s.object.service_option_name %></td>
+        <td>
+          <%= s.text_field :custom_name, value: (s.object.custom_name.presence || current_company.get_company_provided_service_options(s.object.service_option_id).try(:custom_name)) %>
+          <%= s.hidden_field :service_option_id %>
+        </td>
+        <% unless s.object.new_record? %>
+          <td>
+            <%= s.select :rateable_provided_service_option_id, @service_provider.provided_service_option_list(true, @provided_service.ftl_service?).try(:selectify) %>
+          </td>
+          <td>
+            <%= s.select :transit_provided_service_option_id, @service_provider.provided_service_option_list(true, @provided_service.ftl_service?).try(:selectify) %>
+          </td>
+          <td>
+            <%= link_to "Calendar", edit_calendar_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: s.object.id) %>
+          </td>
+          <td>
+            <%= link_to "Product", product_list_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: s.object.id) %>
+          </td>
+        <% else %>
+          <td>&nbsp;</td><td>&nbsp;</td>
+          <td>&nbsp;</td><td>&nbsp;</td>
+        <% end %>
+        <td>
+          <%= s.check_box :is_self_pickup, {}, "true", "false"%>
+        </td>
+        <td>
+          <%= s.check_box :challan_billing_for_outsourced_delivery, {}, "true", "false"%>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+<div class="clear"></div>
+<span class="button"><button type="submit">Update</button></span>
+<% end %>
+
+<% content_for(:jq) do %>
+
+<% end %>

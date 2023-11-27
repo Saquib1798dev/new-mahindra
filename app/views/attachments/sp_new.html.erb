@@ -1,0 +1,11 @@
+<h3>Attach Document</h3>
+<%= form_for @attachment, :url => sp_create_attachments_path(:attachable_id => @attachable.id, :attachable_type => base_model_name(@attachable)), :html => { :multipart => true, :class => 'twoCol' } do |form| %>
+<p>[Maximum file size allowed - 3 Megabytes]</p>
+<%= form.error_messages %>
+<table class="invisible_table">
+  <tr><td><%= form.label :document_type %></td><td> <%= form.select :document_type, ['POD'] %></td></tr>
+  <tr><td><%= form.label :document %></td><td> <%= form.file_field :document %></td></tr>
+  <%= hidden_field_tag :challan_id,params.try(:[],:challan_id) %>
+  <tr><td><span class="button"><button type="submit">Upload</button></span></td><td>&nbsp;</td></tr>
+</table>
+<% end %>

@@ -1,0 +1,130 @@
+<div class="primary">
+  <h2>Response Details</h3>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= service_provider_action_links_for_booked_quote(@quote) %>
+    <% if @quote.is_booked? -%>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to pickup requests', :class => 'tipsy_tag'), correct_bookings_requests_path(@quote) %>
+    <% else -%>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to quotes', :class => 'tipsy_tag'), correct_requests_path(@quote) %>
+    <% end -%>
+  </div>
+  <%= render 'refinement_link' %>
+</div>
+<div class="clear"></div>
+
+<p><strong>Reference:</strong> <%= "#{@quote.id}.#{@response.option_number}" %></p>
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %>
+  <%= image_tag('add.png', :alt => 'see request details', :title => 'see request details', :id => 'btn_show', :class => 'tipsy_tag') %>
+  <%= image_tag('minus.png', :alt => 'hide request details', :title => 'hide request details', :id => 'btn_hide', :style => 'display:none;', :class => 'tipsy_tag') %>
+</p>
+
+<% if @quote.is_booked -%>
+  <%= render '/consignments/pickup_request_summary', :request => @quote %>
+<% else -%>
+  <%= render '/responses/response_summary', :response => @response %>
+<% end -%>
+<%= render '/responses/consolidation_summary', :quote => @quote %>
+
+<p> </p>
+<p>
+  <% if !@quote.is_booked? && !@quote.is_closed_or_canceled? %>
+    <p><strong>Awaiting booking</strong> </p>
+  <% elsif @quote.is_booked? && @quote.booked_responses.detect { |r| r  == @response } -%>
+    <p><strong>Booked: <%= shipper_contact_details(@quote, " -- " ) %></strong>:</p>
+    <% if @response.mediator_id == current_company.id %>
+      <p><strong>Service Provider:</strong> <%= @response.service_provider.try(:name) %></p>
+    <% end -%>
+  <% else -%>
+    <p><strong>Closed</strong></p>
+  <% end -%>
+</p>
+
+<div id="quote_details" style="display:none;">
+  <%=  render :partial => "quote_details" %>
+  <br />
+</div>
+
+<form class="full_width">
+
+<div class="clearfix">
+  <%= render 'consignor_consignee_information' %>
+
+  <div class="clear"></div>
+  <p class="bigger_font"><strong>Additional Details</strong></p>
+  <p>
+  <%= render_p_value( @quote.additional_contact_name, "Additional Contact") %>
+  <%= render_p_value( @quote.additional_mobile, "Additional Phone") %>
+  <%= render_p_value( @quote.additional_email, "Additional Email") %>
+  <%= render_p_value( @quote.additional_notes, "Additional Notes") %>
+  <%= render_p_value( @quote.instructions, "Instructions") %>
+  <hr />
+
+  <div class="primary">
+    <% if @quote.is_road? && @response.is_full_load?  -%>
+      <h3> Mode: Full Truck </h3>
+      <p> <%= "#{number_of_trucks(@response)} truck(s)/ #{truck_type(@response)}" %> </p>
+    <% elsif @quote.is_road? && @response.is_partial_load?  -%>
+      <h3> Mode: Partial Load </h3>
+    <% end -%>
+  </div>
+
+
+  </div><!-- #clearfix -->
+  
+  <% if @response.responded? -%>
+    <div class="primary">
+      <h3>Route</h3>
+      <p><%= routing_information(@response) %> </p>
+    </div>
+
+    <div class="secondary">
+      <h3>Transit Time</h3>
+      <p><%= transit_time(@response) %></p>
+    </div>
+    <hr />
+
+    <h2>Price Breakup</h2>
+
+    <div class="clearfix">
+      <dl class="rate">
+        <%= display_quote_breakup(@response) %>
+        <hr />
+
+        <dt><strong>Grand Total</strong></dt>
+        <dd><strong><%= display_total(@response) %></strong></dd> 
+        <hr /> <br />
+
+        <%= display_detention_and_expiry_date(@response) %>
+
+        <% if @response.additional_notes.present? -%>
+          <p><b>Additional Notes: </b> <%= @response.additional_notes %></p>
+          <hr />
+        <% end -%>
+
+      </dl>
+      <br />
+      <%= display_fine_print(@response) %>
+    </div>
+  <% end -%>
+
+</form>
+<%= render 'common_partials/events', {:events => @quote.events } %>
+<%= render '/messages/transaction_messages', :messageable_type => 'quote', :messageable_id => @quote.id, :messages => @messages %>
+
+<%= render '/quotes/documentation_remarks', :quote => @quote %>
+<%= render 'common_partials/attachments', {:attachments => @quote.attachments } %>
+
+<% content_for(:jq) do -%>
+  $(document).ready(function(){
+    $('#btn_show').click(function(){
+      $('#quote_details').show("slow");
+      $('#btn_hide').show();
+      $('#btn_show').hide(); });
+    $('#btn_hide').click(function(){
+      $('#quote_details').hide("slow");
+      $('#btn_hide').hide();
+      $('#btn_show').show(); });
+  });
+<% end -%>

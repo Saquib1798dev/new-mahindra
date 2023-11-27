@@ -1,0 +1,43 @@
+<hr />
+<table style="border: none;">
+	<tr>
+		<td>
+			<p> Vehicle# </p>
+		</td>
+		<td>
+			<strong> <%= @clrh.response.vehicle.try(:registration_number) %> </strong>
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<p> Category </p>
+		</td>
+		<td>
+			<strong> <%= @clrh.response.vehicle.try(:truck_category).try(:name) %> </strong>
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<p> Inspected by </p>
+		</td>
+		<td>
+			<strong> <%= User.find_by_id(@clrh.response.try(:last_inspected_by)).try(:name) %> </strong>
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<p> Inspected at </p>
+		</td>
+		<td>
+			<strong> <%= @clrh.response.try(:last_inspected_at).try(:strftime, "%d %b %Y at %I:%M %p") %> </strong>
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<p> Inspected status </p>
+		</td>
+		<td>
+			<strong> <%= @clrh.response.try(:last_inspected_status) %> </strong>
+		</td>
+	</tr>				
+</table>

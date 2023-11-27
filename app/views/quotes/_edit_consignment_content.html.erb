@@ -1,0 +1,58 @@
+<tr class="consignment odd" <%=consignment_content_id_if_not_new(consignment_form.object)%>>
+  <td class="first">
+    <%= consignment_form.object.description %>
+    <%= consignment_form.hidden_field :description, :id => "description_#{consignment_form.object.id}" %>
+    <%= consignment_form.hidden_field :product_id, :id => "product_#{consignment_form.object.id}"  %>
+    <%= consignment_form.hidden_field :unit_weight, :id => "unit_weight_#{consignment_form.object.id}"  %>
+    <%= consignment_form.hidden_field :unit_weight_measure, :id => "weight_measure_#{consignment_form.object.id}"  %>
+  </td>
+<% unless quote.is_full_load %>
+  <td class="hide_for_phone">
+    <%= consignment_form.text_field :inventory_reference, :size => 9, :class => 'inventory_reference consignment_form prompt', :id => 'inventory_reference_0' %>
+  </td>
+  <td>
+    <%= consignment_form.text_field :units, :class => 'number populate w30', :title => '1'%>
+<% else %>
+<td>
+<% end %>
+    <% product_uom = Product.find_by_id(consignment_form.object.product_id).uom_can_be_overridden.presence || "false" if consignment_form.object.product_id.present? %>
+    <% if product_uom == true %>
+    <%= consignment_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {}, {:id => "unit_type_#{consignment_form.object.id}",:class => ""} ) %>
+    <% else %>
+    <%= consignment_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {}, {:id => "unit_type_#{consignment_form.object.id}",:class => "unit_type_disable"} ) %>
+    <% end %>
+
+  </td>
+<% unless quote.is_full_load %>
+  <td>
+    <%= consignment_form.text_field :length, :class => 'length populate w30 prompt', :title => 'L', :id => "length_#{consignment_form.object.id}"  %>
+    <%= consignment_form.text_field :width, :class => 'width populate w30 prompt', :title => 'W', :id => "width_#{consignment_form.object.id}"  %>
+    <%= consignment_form.text_field :height, :class => 'height populate w30 prompt', :title => 'H', :id => "height_#{consignment_form.object.id}"  %>
+    <%= consignment_form.select(:dimensional_uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom", :id => "dimensional_uom_#{consignment_form.object.id}"   }) %>
+    <%= consignment_form.hidden_field :skip_unit_validation, :class => 'skip_validation', :id => 'skip_validation_0' %>
+  </td>
+<% else %>
+<%= consignment_form.hidden_field :skip_unit_validation, :class => 'skip_validation', :id => 'skip_validation_0' , value: true%>
+<% end %>
+  <td style="width: 50px;">
+    <% if consignment_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_quote_path(@quote, :consignment_content_id => consignment_form.object.try(:id)),
+        :html => {:id => "delete_content_#{consignment_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>
+
+<script type="text/javascript">
+  $(document).ready(function() {
+  $('#new_consignment_link').on('click',function(e){
+  $('.unit_type_disable').prop("disabled",true);
+});
+$('.unit_type_disable').prop("disabled",true);
+$("form").submit(function(){
+$('.unit_type_disable').prop("disabled",false);
+ });
+});
+</script>

@@ -1,0 +1,16 @@
+<h3> Create new Import Translation </h3>
+<%= form_for @template, :url => import_translations_path(@template) do |f| %>
+<%= f.error_messages %>
+<p>
+  <%= f.label :template_name %><br />
+  <%= f.text_field :template_name %>
+</p>
+<p>
+  <%= f.label :import_type %><br />
+  <% t_arry = FileUpload::ACTION_MAP.keys %>
+  <% template_types = t_arry.reject{|i| [FileUpload::IMPORT_FREIGHT_CHARGES_CSV, FileUpload::IMPORT_SERVICE_LANE_CSV].include?(i)}.unshift('Select') %>
+  <%= f.select :import_type, options_for_select(template_types),{},{:class=>"chosen"} %>
+</p>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+<% end %>

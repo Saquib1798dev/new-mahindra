@@ -1,0 +1,60 @@
+<%= form_for @facility_checklists, :url => checklist_path(:facility_id => @facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @facility.try(:full_name) %></strong></p>
+  <hr />
+  <p class="bigger_font"><strong>Edit Checklist</strong></p>
+  <table class="invisible_table data">
+    <%= f.hidden_field :facility_id ,:value=> @facility.id%>
+  <tr><td><strong>Type</strong></td>
+    <td>
+       <%= f.select :cl_type, get_cl_type %>
+    </td>
+  </tr>
+    <tr><td><strong>Checklists</strong></td>
+    <td>
+       <%= f.select :check_list_header_id, @check_list_header.map{ |a| [a.name, a.id] } %>
+    </td>
+  </tr>
+    <tr><td><strong>Default</strong></td>
+    <td>
+       <%= f.check_box :is_default,:value=> @facility_checklists.is_default %>
+    </td>
+  </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end %>
+<div class="clear"></div>
+<% content_for(:jq) do -%>
+    $(document).ready(function () {
+    $("#facility_checklist_cl_type").change(function () {
+        var val = $(this).val();
+        $.ajax({
+          url : "<%= update_list_checklists_path %>",
+          type : "get",
+          data : { facility_id: <%= @facility.id%>, cl_type: val },
+          success: function(data) {
+          set_checklist_lists(data);
+        }
+      });     
+    });
+});
+
+function set_checklist_lists(data){
+$('#facility_checklist_check_list_header_id').empty();
+    $.each(data, function(key, value) {
+      var val = value.toString().split(",")
+      $('#facility_checklist_check_list_header_id').append($('<option>', {value: val[1], text: val[0]}));
+    });
+    $('#quote_truck_category_id').trigger("chosen:updated");
+  }
+
+  $('form').submit(function() {
+  if($('#facility_checklist_check_list_header_id').val() == null){
+  alert("Please create checklist for this type");
+  return false;
+}
+});
+<% end %>

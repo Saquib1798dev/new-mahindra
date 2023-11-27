@@ -1,0 +1,147 @@
+<h2> Sort Consignments  
+  <% if @manifest.is_delivery_to_customer == true -%>
+    <%= image_tag('home.png', :alt => 'delivery to customer', :title => 'delivery to customer location', :class => 'tipsy_tag noprint') %> 
+  <% end -%>
+
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+</h2>
+<hr />
+
+
+<p style="font-size: 15px;">
+<%= form_tag url_for(:action => 'record_lr_scanning', :id => @manifest.id, :method => :post), html: {:class => 'small_border_form'} do %>
+<table class="invisible_table">
+	<tr><td><b>Trip: </b> <%= link_to @manifest.try(:number), manifest_path(@manifest.id) %></td> <td><b>Status: </b><%= dispatch_event_status(@manifest, @manifest.last_dispatch_event) %><%= common_hold_status_icon(@manifest) %>
+	<% if @manifest.delayed? %><span class= 'big_red_dot' title= "Delayed"></span><% end %></td></tr>
+  	<tr><td><b>Lane: </b> <%=link_to h(@manifest.lane.try(:name)), service_provider_lanes2_path(current_company, @manifest.lane_id, lane_type: Lane::OPERATION) %></td>
+  		<td><b>Service Option: </b><span id='current_service_option'><%=h @manifest.provided_service_option.try(:name) %></span></td>
+	<tr><td><b>Total Consignment: </b><%= @manifest.manifest_lrs.count %></td>  <td><b>ETA: </b><%=formatted_date(@manifest.original_eta, true)%></td></tr>
+	<tr><td> </td><td></td></tr>
+	<tr><td><b>Consignment#</b> <%= text_field_tag :lr_number, '', :autofocus => true, :required => true %>
+	  <%= hidden_field_tag :unloaded_at_facility_id, @next_planned_stop_facility&.id%>
+
+	<div class="clearfix" align="center">
+	   <span class="button">
+	      <button type="submit">Go</button>
+	   </span>
+	</div></td>
+	</tr>
+</table>
+<% end %>
+</p>
+
+<div id="lr_sort_details" class="hidden-default">
+	Scanned # :- 	<b>
+									<span id="scanned_lr_number"></span>  <span id="scanned_lr_delivery_hub" style="font-size: 22px;"></span>
+									<%= image_tag('lock-orange.png', alt: 'On Hold', class: 'tipsy_tag_html hidden-default', id: 'scanned_lr_hold') %>
+							 	</b>
+</div>
+<div class="clear"></div>
+<b>Unload Location : <%= @next_planned_stop_facility&.name %> </b> <br/>
+
+<div style="height:50%;width:50%;overflow:auto;">
+<h3>Pending Consignments - (<b><%= @pending_lrs.count%>/<%= @sm_lrs.count %></b>)</h3>
+	<table id="" class="zebra data tablesorter">
+		<thead>
+			<th>Lr #</th>
+			<th>Delivery Hub</th>
+			<th>Hold Status</th>
+		</thead>
+		<tbody>
+			<% @pending_lrs.each do |lr| %>
+						<tr>
+							<td><%= link_to lr.number, consignment_path(lr) %></td>
+							<td><%= lr.serving_facility_at_destination.try(:name) %> (<%=lr.serving_facility_at_destination.try(:code) %>)</td>
+							<td><%= lr.consignment_holds.map { |h| "#{h.hold_type} (#{h.remarks})"}.safe_join_for_html(', <br/>') %></td>
+						</tr>
+			<% end %>
+		</tbody>
+	</table>
+</div>
+<h3>Scanned Consignments </h3>
+<%= form_tag url_for(:action => 'record_complete_scan_for_manifest_stop', :id => @manifest.id, :method => :post), html: { :class => ""} do %>
+
+	<table id="" class="">
+		<thead>
+			<th>Lr #</th>
+			<th>Trip#</th>
+			<th>Current Location</th>
+			<th>Unload Location</th>
+			<th>Scanned by</th>
+			<th>Delivery Hub</th>
+			<th>Packages</th>
+			<th>Hold Status</th>
+		</thead>
+		<tbody>
+			<% @scanned_lrs_audits.each do |slr| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+			<td><%= link_to slr.lr.number, consignment_path(slr.lr)%>			
+			<% if slr.is_wrong_trip_scan?%>  
+		    <span id= "red_dot" class='red_dot' title="Part of some other Trip#"></span>
+		  <% end %>
+		  <% if slr.is_wrong_location_scan? %>
+		    <span id= "yellow_dot" class='yellow_dot' title="Lr# to be unloaded in a later stop."></span>
+		  <% end %>
+		  </td>
+			<td><%= link_to slr&.lr&.active_manifest.try(:number), manifest_path(slr&.lr&.active_manifest.id) if slr.lr.active_manifest.present?%></td>
+	        <td><%= slr.lr.current_location %></td>
+	        <td><%= @manifest.lr_exit_facility(slr.lr.id) %></td>
+	        <td><%= current_user.name%></td>
+			<td><%= slr.lr.serving_facility_at_destination.try(:name) %> (<%=slr.lr.serving_facility_at_destination.try(:code) %>)</td>
+			<td><%= slr.lr.number_of_packages%></td>
+		    <td><%= slr.lr.consignment_holds.map { |h| "#{h.hold_type} (#{h.remarks})"}.safe_join_for_html(', <br/>') %></td>
+		    </tr>
+			<% end %>
+		</tbody>
+	</table>
+  <%= hidden_field_tag :unloaded_at_facility_id, @next_planned_stop_facility.id%>
+  <%= hidden_field_tag :pending_lrs_ids, @pending_lrs.map(&:id)%>
+  <%= hidden_field_tag :total_lrs_count, @sm_lrs.flatten.count%>
+
+  <div class="clear"></div>
+  <span class="button float_right"><button type="submit" id="update_hidden_params">Complete Scan</button></span>
+  <br /><br />
+<% end %>
+<% content_for (:jq) do %>
+	
+
+	var update_lrs_count = function() {
+		var rowCount = $('#lr_sort_lr_table tbody tr:visible').length;
+		$('#lr_number').val('');
+		$('#lr_scanned_count').html(rowCount);
+	}
+
+	var show_facility_lrs = function() {
+		if($('#unloaded_at').val() && $("#lr_sort_lr_table tbody tr.lr_unloaded_at_"+$('#unloaded_at').val()).length != 0){
+			$("#lr_sort_lr_table tbody tr.lr_unloaded_at_"+$('#unloaded_at').val()).show();
+		}	else {
+			$("#lr_sort_lr_table tbody tr").hide();
+		} 
+		update_lrs_count();
+	}
+
+	var many_facility = '<%= current_user.facilities.count > 1 %>';
+	if(many_facility == 'true'){
+		$("#lr_sort_lr_table tbody tr").hide();
+		show_facility_lrs();
+	}
+
+	$('#lr_number').focus();
+	$('#lr_number').keypress(function (e) {
+		var keyCode = e.keyCode || e.which
+		if((keyCode == 13) || (keyCode == 9)){scan()}
+	});
+	$('button#search_submit').click(scan);
+	$('#unloaded_at').change(show_facility_lrs);
+	$('#lr_scanned_count').html($('#lr_sort_lr_table tbody tr:visible').length);
+	$("#lr_sort_lr_table").tablesorter();
+
+<% end -%>
+<style type="text/css">
+	.yellow_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: orange;
+    font-size: 20px;
+    line-height: 20px;
+}
+</style>

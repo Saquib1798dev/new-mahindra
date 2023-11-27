@@ -1,0 +1,26 @@
+<!-- Vehicle Arrived Time --> 
+<% content_for :title do %>Record Vehicle At<% end %>
+<% content_for :description do %>Record Vehicle At<% end %>     
+<%= form_for @event, :url => create_vehicle_arrived_event_mobile2_manifest_path(@manifest), :method => :put, :html => {:id => 'update_dispatch_trip_form'} do |f| %>
+<div class="row" style="margin-top: 1%;">
+  <div class="col-4">
+    <p>Vehicle Arrived At</p>
+  </div>
+  <div class="col-8">
+    <%= f.text_field :occurred_at, :value => formatted_date2(Time.current, true), class: 'datetime form-control textbox_alias', size: 22, id: 'datetimepicker' %>
+  </div>  
+</div>
+<%= f.hidden_field :eventable_id ,:value => @event.eventable_id %>
+<%= f.hidden_field :eventable_type ,:value => @event.eventable_type %>
+<%= f.hidden_field :event_master_record_id,:value  => @event.event_master_record_id %>
+<%= f.hidden_field :reported_by, :value => current_user.try(:name) %>
+<div class="row">
+  <div class="col-12">
+    <%= f.submit 'Submit',class: 'btn  button-color delivery_button', id: 'assign_vehicle_submit' %>
+  </div>          
+</div>
+<% end %>
+<script>
+  $(".datetime").datetimeselect({time: true});
+</script>
+<!-- Vehicle Arrived Time -->

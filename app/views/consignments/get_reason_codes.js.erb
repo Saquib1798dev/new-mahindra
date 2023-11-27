@@ -1,0 +1,1 @@
+$("#event_operational_reason_code_id").html('<%= escape_javascript(options_for_select(CategoryCode.get_reason_codes_for_event_type(params[:event_type], current_user))) %>').trigger("chosen:updated");

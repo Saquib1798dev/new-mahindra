@@ -1,0 +1,137 @@
+<%= f.error_messages %>
+<p class="bigger_font"><strong>Delivery Details</strong></p>
+<hr />
+
+<table class="data">
+  <tr><th>Product</th><th>Inventory Ref</th><th>Total Units</th><th>Delivered</th><th>Damaged</th><th>Dimensions</th></tr>
+
+  <% @lr_contents.each_with_index do |content, index| %>
+    <tr class="<%= cycle('odd','even') %>">
+      <td>
+        <%= my_h content.product_name %>
+      </td>
+      <td>
+        <%= my_h content.inventory_reference %>
+      </td>
+      <td>
+        <%= my_h content.units %>
+        <%= my_h content.unit_type %>
+        <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][units]", content.units %>
+      </td>
+      <td>
+        <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_delivered]", content.units_delivered.presence || content.units, :size => 3 %>
+      </td>
+      <td>
+        <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_damaged]", content.units_damaged, :size => 3 %>
+      </td>
+      <td>
+        <%= my_h content.length %> X
+        <%= my_h content.width %> X
+        <%= my_h content.height %>
+        <%= my_h content.uom %>
+      </td>
+      <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][id]", content.id %>
+    </tr>
+  <% end %>
+</table>
+
+<div class="primary">
+  <p>
+    <%= f.label :delivered_to_contact_name, "Delivery to" %>
+    <%= f.text_field :delivered_to_contact_name %>
+  </p>
+
+  <% if @consignment.temperature_controlled? %>
+    <p>
+      <%= f.label :temperature, "Temperature" %>
+      <%= f.text_field :temperature, size: 1 %> &deg;C
+    </p>
+  <% end -%>
+
+  <% if @consignment.is_full_load -%>
+    <p>
+      <%= f.label :vehicle_arrived_at_destination_at, "Vehicle Arrival Time" %>
+      <%= f.text_field :vehicle_arrived_at_destination_at, :value => formatted_date2(@consignment.vehicle_arrived_at_destination_at, with_time=true), :class => "date_with_time" %>
+    </p>
+    <p>
+      <%= f.label :delivered_at, "Delivery Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time" %>
+    </p>
+  <% else -%>
+    <p>
+      <%= f.label :delivered_at, "Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time", :onchange => "datetime_mismatch" %>
+    </p>
+  <% end -%>
+  <% if @consignment.track_inventory_by_location_at_target? -%>
+    <p>
+      <%= f.label :location, "Location" %>
+      <%= f.select :receiving_dock_location, @consignment.target_inventory_facility.inventory_locations_list %>
+    </p>
+  <% end -%>
+</div>
+
+<div class="secondary">
+    <%= f.label :delivered_at_location, "Delivery Location" %>
+    <%= f.text_field :delivered_at_location, :value => default_delivery_location(@consignment) %>
+</div>
+
+<% if false %>
+  <% if @consignment.seal_number.present? -%>
+    <div class="clear"></div>
+    <br />
+    <p>
+      <strong>Seal#</strong> <%= @consignment.seal_number %> &nbsp;&nbsp;&nbsp;
+      <strong>Seal Broken</strong><%= f.check_box(:seal_broken, {}, "true", "false") %>
+    </p>
+  <% end -%>
+<% end -%>
+
+<% if @barcoded_items.present? -%>
+  <div class="clear"></div>
+  <br />
+
+  <table class="data">
+    <tr><th>Barcode</th><th>Received</th></tr>
+        <%= f.fields_for :barcoded_items, @barcoded_items do |item_form| -%>
+          <tr>
+            <td><%= item_form.object.barcode %></td>
+            <td><%= item_form.check_box(:received, {}, "true", "false") %></td>
+          </tr>
+    <% end -%>
+  </table>
+<% end -%>
+
+
+<br class="clear"/> <br />
+<p>
+  <%= f.label (params[:action] == "edit_delivered_consignment") ? :reason_for_modification : :delivery_notes %>
+  <%= f.text_area :delivery_notes, :rows => 1, :class => 'notes' %>
+</p>
+
+<p>
+  <% if service_provider? && !@consignment.internal? -%>
+    <%= f.check_box(:is_pod_copy_received, {}, "true", "false")%>
+    <%= f.label :is_pod_copy_received, "POD copy received", :style => 'display:inline' %>
+  <% end -%>
+  <%= f.hidden_field :current_user_id, :value => current_user.id %>
+</p>
+<p>
+  <% if service_provider? && has_privilege?(:skip_dispatch_date_validation)-%>
+        <%= f.check_box(:skip_dispatch_date_validation, {}, true, false)%>
+        <%= f.label :skip_dispatch_date_validation, "Skip Dispatch Date Validation", :style => 'display:inline' %><br/>
+  <% end -%>
+</p>
+<div class="clear"></div>
+
+<% if check_for_pending_charge_updates?(f.object) %>
+  <%# render 'check_for_pendinng_charge_updates', :consignment => f.object, :form => f %>
+  <%= f.hidden_field :pending_charge_updates, :value => false %>
+<% end -%>
+
+<p>
+  <%= render 'datetime_mismatch', consignment: f.object, form: f %>
+</p>
+<br />
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />

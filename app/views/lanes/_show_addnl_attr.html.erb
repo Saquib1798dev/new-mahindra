@@ -1,0 +1,20 @@
+<tr class='addnl_attr_<%= location_type %>'>
+  <td>
+    <%= attr.hidden_field :location_type %>
+    <%= attr.hidden_field :include %>
+    <%= attr.hidden_field :city %>
+    <%= attr.hidden_field :state %>
+    <% if attr.object.pin.present? -%>
+      <%= attr.hidden_field :pin %>
+      <strong><%= attr.object.pin %></strong>
+    <% else -%>
+      <%= attr.autocomplete_field :pin,  
+                                  '/auto_completes/pin',
+                                  title: "Pincode", 
+                                  size: 10,
+                                  id: "pin_autocomplete_NEW_RECORD_#{location_type}" %>
+    <% end -%>
+  </td>
+  <td class='pin_description'><%= attr.label :pin_description, attr.object.pin_description||"\010", id: "pin_description_NEW_RECORD_#{location_type}" %></td> 
+  <td><%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove', :title => 'Remove this pin'), "$(this).parents('.addnl_attr_#{location_type}').remove();" %></td>
+</tr>

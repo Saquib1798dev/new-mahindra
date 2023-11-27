@@ -1,0 +1,37 @@
+<% show_cusotmer_of = (params[:type] == "secondary") %>
+<td>
+  <% if partner.is_fleet_owner? %>
+    <%= image_tag("fleet_owner.png", :alt => 'fleet owner',  :title  => 'fleet owner', :class => 'tipsy_tag') %>
+  <% end %>
+  <% if current_user.is_management? || check_customer_vendor_privilege(params[:partner], params[:type]) %>
+    <%= link_to my_h(partner.name), edit_partner_path(partner, :partner => @partner_type) %>
+    <% if partner.state == "suspended" %> <span class='red_dot' title="Inactive"></span> <%end %>
+  <% elsif vendor? ? has_privilege?(:can_view_vendors) : has_privilege?(:can_view_customers)%>
+     <%= link_to my_h(partner.name), partner_path(partner, :partner => @partner_type) %>
+  <% else %>
+    <%= partner.name %>
+  <% end %> 
+  <%= common_hold_status_icon(partner) %>
+</td>
+<td><%= my_h partner.code %></td>
+<% if show_cusotmer_of %>
+<td><%= my_h @current_company.primary_customer_of(partner)  %> </td>
+<% end %>
+<td><%= my_h partner.primary_facility.try(:city) %> </td>
+<td><%= my_h partner.primary_facility.try(:state) %> </td>
+<td><%= my_h partner.primary_facility.try(:phone_number) %> </td>
+<td><%= my_h partner.primary_user.try(:name) %> </td>
+<td><%= my_h partner.primary_user.try(:mobile_number) %> </td>
+<td><%= partner.state.humanize %></td>
+<td>
+<% if current_user.is_management? || check_customer_vendor_privilege(params[:partner], params[:type]) %>
+  <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this company', :class => 'tipsy_tag' ), partner_path(partner, :partner => @partner_type, :type => @customer_type), {:confirm => 'Are you sure?', :method => :delete} %>
+<%end%>
+  <% if permitted_to?("add_#{(vendor? ? VENDOR : CUSTOMER)}_hold".to_sym, :holds) %>
+    <%= common_revision_link(partner,(vendor? ? VENDOR : CUSTOMER)) %>
+    <%= common_hold_link(partner,(vendor? ? VENDOR : CUSTOMER)) %>
+  <% end -%>
+  <% if permitted_to?("remove_#{(vendor? ? VENDOR : CUSTOMER)}_hold".to_sym, :holds) %>
+    <%= common_unlock_link(partner,(vendor? ? VENDOR : CUSTOMER)) %>
+  <% end -%>
+</td>

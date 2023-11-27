@@ -1,0 +1,11 @@
+<h3>Edit PinCode</h3>
+
+<%= form_for @pin_code, :url => admin_pin_code_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_pin_code_path(@pin_code) %>
+  <%= link_to content_tag(:button, 'PinCode Home'), home_admin_pin_codes_path %>
+  <%= link_to content_tag(:button, 'View All'), admin_pin_codes_path %>
+</p>

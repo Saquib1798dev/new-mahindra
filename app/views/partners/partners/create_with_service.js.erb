@@ -1,0 +1,31 @@
+$.facebox.close();
+if($("#lr_secondary_service_provider_id").length > 0)
+{
+	$('#lr_secondary_service_provider_id').append("<option data-autogen-lr-number='false' value=<%=@partner.id%>><%=@partner.name%></option>");
+	$('#lr_secondary_service_provider_id').val(<%=@partner.id%>);
+	$('#lr_secondary_service_provider_id').trigger('chosen:updated');
+	if($("#lr_should_generate_lr_number").length > 0)
+	{
+		$('#lr_should_generate_lr_number').prop("checked", true);
+		$("#tracking_number").show();
+	}
+}
+else if($("#challan_service_provider_id").length > 0)
+{
+	$('#challan_service_provider_id').append("<option data-autogen-lr-number='false' value=<%=@partner.id%>><%=@partner.name%>(<%=@partner.code%>) (<%=@facility_user.try(:user).try(:name)%>/<%= @facility_user.try(:user).try(:mobile_number)%>)</option>");
+	$('#challan_service_provider_id').val(<%=@partner.id%>);
+	$('#challan_service_provider_id').trigger('chosen:updated');
+	  text = $("#challan_service_provider_id :selected").text();
+	  c_name = text.substring(0,(text.indexOf("(")));
+	  con_fleet = text.substring((text.indexOf(")"))+3,(text.length-1));
+	$("#challan_fleet_owner").val(c_name);
+	$("#challan_fleet_owner_contact").val(con_fleet);
+}
+else
+{
+	$('#lr_service_provider_id').append("<option data-autogen-lr-number='false' value=<%=@partner.id%>><%=@partner.name%></option>");
+	$('#lr_service_provider_id').val(<%=@partner.id%>);
+	$('#lr_service_provider_id').trigger('chosen:updated');
+}
+$('.success').html("Successfully added company/address");
+$('.success').show();

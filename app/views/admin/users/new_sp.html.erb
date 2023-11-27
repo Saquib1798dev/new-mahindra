@@ -1,0 +1,87 @@
+<div class="span-20 last">
+  <h3>Create a new Service Provider:</h3>
+  <%= form_for setup_service_provider_user(@user), :url => create_sp_path do |user_form| -%>
+    <fieldset>
+      <legend>Enter details about the Service Provider</legend>
+      <div class="span-20 last">
+        <p>
+          <%= user_form.error_messages %>
+        </p>
+        <%= user_form.fields_for :facility do |facility_form| %>
+            <%= facility_form.fields_for :company do |company_form| %>
+            <p>
+              <%= company_form.label :name %><br />
+              <%= company_form.text_field :name, :class => 'text' %>
+            </p>
+       </div>
+
+      <div class="span-10">
+          <h4>Main address of this Service Provider</h4>
+          <p>
+            <%= facility_form.label :name %><br />
+            <%= facility_form.text_field :name, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :address_line1 %><br />
+            <%= facility_form.text_field :address_line1, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :address_line2 %><br />
+            <%= facility_form.text_field :address_line2, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :city %><br />
+            <%= facility_form.text_field :city, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :state %><br />
+            <%= facility_form.select :state, State.selection_list, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :pin %><br />
+            <%= facility_form.text_field :pin, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility_form.label :phone_number %><br />
+            <%= facility_form.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility_form.object.default_country_code(current_user))%>
+            <%= facility_form.text_field :phone_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(facility_form.object.try(:phone_number))%>
+          </p>
+
+          <%= facility_form.hidden_field :is_primary, {:value => true} %>
+
+            <h4>Primary User for this Service Provider</h4>
+            <p>
+              <%= user_form.label :name %><br />
+              <%= user_form.text_field :name, :class => 'text' %>
+            </p>
+            <p>
+              <%= user_form.label :email %><br />
+              <%= user_form.text_field :email, :class => 'text' %>
+            </p>
+            <p>
+              <%= user_form.label :login %><br />
+              <%= user_form.text_field :login, :class => 'text' %>
+            </p>
+            <p>
+              <%= user_form.label :mobile_number %><br />
+             <%= user_form.select :country_code, options_for_select(State.country_with_prefix, :selected =>  user_form.object.default_country_code(current_user))%>
+              <%= user_form.text_field :mobile_number, :class => 'text', :value => TranstechHelper.parse_mobile_number(user_form.object.try(:mobile_number)) %>
+            </p>
+            <p>
+              <%= user_form.label :designation %><br />
+              <%= user_form.text_field :designation, :class => 'text' %>
+            </p>
+          <% end -%>
+      <% end %>
+
+      <button class="text medium">Create</button>
+     </div>
+    </fieldset>
+  <% end -%>
+</div>

@@ -1,0 +1,14 @@
+Hello,
+
+New request# <%=eventable.reference_number%> has been created for <%=eventable.requester.name%>.
+
+Details of new request are as below.
+
+Origin                : <%= eventable.origin_full_name %>
+Destination           : <%= eventable.destination_full_name %>
+Ready for pickup date : <%= eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= eventable.chargable_weight %> <%= eventable.weight_measure %>
+Total pieces          : <%= eventable.number_of_packages %>
+<% if eventable.is_ftl? -%>
+Type of Vehicle       : <%= eventable.truck_details %>
+<% end -%>

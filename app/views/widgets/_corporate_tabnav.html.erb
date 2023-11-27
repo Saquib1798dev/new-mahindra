@@ -1,0 +1,175 @@
+<div style="line-height: 2.4em;">
+<%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+if service_provider? && current_user.is_management?
+  add_tab do |t|
+    t.named 'Corporate'
+    t.titled 'Corporate Information'
+    t.links_to service_provider_path(current_company)
+    t.highlights_on :controller => 'service_providers', :action => 'show'
+  end
+
+  add_tab do |t|
+    t.named 'Regions'
+    t.titled 'Manage Regions'
+    t.links_to service_provider_regions_path(current_company)
+    t.highlights_on :controller => 'regions'
+  end
+
+  add_tab do |t|
+    t.named 'Transit Time'
+    t.titled 'Transit Time'
+    t.links_to service_provider_lanes2_index_path(current_company, :lane_type => 'Service')
+    t.highlights_on :controller => 'lanes2', :lane_type => 'Service'
+  end
+
+  add_tab do |t|
+    t.named 'Routes'
+    t.titled 'Routes'
+    t.links_to service_provider_lanes2_index_path(current_company, :lane_type => 'Operation')
+    t.highlights_on :controller => 'lanes2', :lane_type => 'Operation'
+  end
+
+  add_tab do |t|
+    t.named 'Lanes'
+    t.titled 'Manage Lanes'
+    t.links_to service_provider_lanes_path(current_company)
+    t.highlights_on :controller => 'lanes'
+  end
+
+  add_tab do |t|
+      t.named 'Appointments'
+      t.titled "Manage Appointment Slots for #{current_company.try(:name)}"
+      t.links_to service_provider_appointment_slots_path(current_company.id)
+      t.highlights_on :controller => 'appointment_slots'
+    end if current_user.is_management?
+
+  add_tab do |t|
+    t.named 'Products'
+    t.titled 'Products'
+    t.links_to shipper_products_path(current_user.employed_by.id)
+    t.highlights_on :controller => 'products'
+  end
+
+  add_tab do |t|
+    t.named 'Tasks'
+    t.titled 'Tasks'
+    t.links_to settings_hold_type_subscriptions_path(:type => TASK)
+    t.highlights_on Proc.new { @task_type_flag == TASK}
+  end
+  
+  if current_user.employed_by.shipx_customer?
+    add_tab do |t|
+      t.named 'Custom Templates'
+      t.titled 'Custom Templates'
+      t.links_to custom_templates_path
+      t.highlights_on :controller => 'custom_templates'
+    end
+   
+    add_tab do |t|
+      t.named 'Category Codes'
+      t.titled 'Category Codes'
+      t.links_to category_codes_path
+      t.highlights_on :controller => 'category_codes'
+    end
+  if current_user.has_privilege?(:can_manage_fuel_locations)
+    add_tab do |t|
+      t.named 'Fuel Locations'
+      t.titled 'Fuel Locations'
+      t.links_to fuel_locations_path
+      t.highlights_on :controller => 'fuel_locations'
+    end
+  end
+
+    add_tab do |t|
+      t.named 'Import Translations'
+      t.titled 'Import Translations'
+      t.links_to import_translations_path
+      t.highlights_on :controller => 'import_translations'
+    end
+
+    add_tab do |t|
+      t.named 'Calendars'
+      t.titled 'Calendars'
+      t.links_to calendars_path
+      t.highlights_on :controller => 'calendars'
+    end
+
+    add_tab do |t|
+      t.named 'Extensions'
+      t.titled 'Extensions'
+      t.links_to extensions_path(:extension_type => 'Specific')
+      t.highlights_on :controller => 'extensions'
+    end
+
+    if current_user.has_privilege?(:manage_additional_reference_config)
+      add_tab do |t|
+      t.named 'Additional Ref'
+      t.titled 'Additional Ref'
+      t.links_to additional_ref_configs_path
+      t.highlights_on :controller=> 'additional_ref_configs'
+      end
+    end
+    if current_user.has_privilege?(:manage_tags)
+      add_tab do |t|
+        t.named 'Tags'
+        t.titled 'Tags'
+        t.links_to tags_path
+        t.highlights_on :controller=> 'tags'
+      end
+    end
+    add_tab do |t|
+      t.named 'Reusable Containers'
+      t.titled 'Reusable Containers'
+      t.links_to reusable_packages_path
+      t.highlights_on :controller => 'reusable_packages'
+    end if has_privilege?(:manage_reusable_packages)
+    add_tab do |t|
+      t.named 'Conditions'
+      t.titled 'Conditions'
+      t.links_to conditions_path
+      t.highlights_on :controller => 'conditions'
+    end
+     if current_user.has_privilege?(:manage_cities_and_pincodes)
+      add_tab do |t|
+        t.named 'Cities'
+        t.titled  'Cities'
+        t.links_to home_cities_path
+        t.highlights_on :controller => 'cities'
+      end
+      add_tab do |t|
+        t.named 'Pin Codes'
+        t.titled  'Pin Codes'
+        t.links_to home_pin_codes_path
+        t.highlights_on :controller => 'pin_codes'
+      end
+    end
+    add_tab do |t|
+      t.named 'Company Groups'
+      t.titled "Company Groups"
+      t.links_to company_groups_path(holder_id: current_company.id)
+      t.highlights_on Proc.new { params[:controller] == 'company_groups' && ['index', 'search'].include?(params[:action])}
+    end if current_company.shipx_customer? && current_user.is_management?
+  end
+elsif shipper? && current_user.is_management?
+  if current_user.employed_by.shipx_customer?
+    add_tab do |t|
+      t.named 'Category Codes'
+      t.titled 'Category Codes'
+      t.links_to category_codes_path
+      t.highlights_on :controller => 'category_codes'
+    end
+   if current_user.has_privilege?(:manage_additional_reference_config)
+      add_tab do |t|
+      t.named 'Additional Ref'
+      t.named 'Additional Ref'
+      t.links_to additional_ref_configs_path
+      t.highlights_on :controller=> 'additional_ref_configs'
+      end
+    end
+  end
+end
+end 
+%>
+</div>

@@ -1,0 +1,50 @@
+<h3>Subscribed Service Options</h3>
+<% k = 0 %>
+<%= form_for shipper, :url => update_shipper_service_options_shipper_path(shipper, :service_category_id => service_category.id), :html => {:class => "primary box", :style => "width: 100%"} do |f| %>
+  <%= f.error_messages %>
+  <table class="data invisible_table">
+    <thead>
+      <th>Option</th>
+      <th>Name</th>
+      <th>Disabled</th>
+      <% if current_company.is_a?(Shipper) %>
+        <th>Product</th>
+      <% end %>
+    </thead>
+    <% @provided_services.each do |provided_service| %>
+      <%= f.fields_for :subscribed_services, provided_service do |fs| %>
+        <% ps_provided_service_options = provided_service.build_provided_service_options %>
+        <% ps_provided_service_options.each do |provided_service_option| %>
+          <%= fs.fields_for :provided_service_options, provided_service_option do |pso| %>
+            <% if !pso.object.new_record? %>
+              <% k += 1 %>
+              <tr class="<%= cycle('even', 'odd') %>">
+                <td><%= my_h pso.object.service_option_name %></td>
+                <td>
+                  <%= pso.text_field :custom_name, value: (pso.object.custom_name.presence), disabled: pso.object.is_disabled %>
+                  <%= pso.hidden_field :service_option_id %>
+                </td>
+                <td><%= pso.check_box :is_disabled, {}, "true", "false"%></td>
+                <% if current_company.is_a?(Shipper) %>
+                  <td>
+                    <%= link_to_if(!pso.object.is_disabled, "Product", product_list_shipper_subscribed_service_path(shipper, pso.object.provided_service, service_category_id: service_category.id, provided_service_option_id: pso.object.id)) %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </table>
+<div class="clear"></div>
+<% if k > 0 %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end %>
+<% end %>
+
+<style type="text/css">
+  select{
+    max-width: 156px !important;
+  }
+</style>

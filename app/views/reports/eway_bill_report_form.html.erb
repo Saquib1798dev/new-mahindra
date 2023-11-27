@@ -1,0 +1,126 @@
+<h1> Eway Bill Report</h1>
+<%= form_tag eway_bill_report_path, :class => 'small_border_form settings_form twoCol',:id => "eway_bill_report_form", :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'eway_bill_report_form' %>
+
+<table class="invisible_table data">
+
+  <tr>
+    <td>Shipper</td>
+    <td>
+      <%= select 'eway_bill_report_form', 'shipper_id', options_from_collection_for_select(current_company.primary_customer_list, :last, :first, @form.try(:shipper_id)), {include_blank: true}, {:class => 'chosen'}%>
+      <%= hidden_field 'eway_bill_report_form', 'current_company_id', :value => current_company.id %>
+    </td>
+  </tr>
+
+  <tr>
+    <td>Consignor Facility</td>
+    <td>
+      <%= autocomplete_field 'eway_bill_report_form', :consignor_facility_name,
+                             '/auto_completes/consignment_company_name?type=ship_from',
+                             update_elements: { id: '#consignor_address_id',
+                                                label: '#consignor_facility_name'},
+                             value: @form.try(:consignor_facility_name),
+                             id: 'consignor_facility_name', :style => "width:300px"%>
+      <%= hidden_field 'eway_bill_report_form', 'consignor_address_id', :id => 'consignor_address_id', :value => @form.try(:consignor_address_id)%>
+    </td>
+  </tr>
+ 
+  <tr>
+    <td>Date</td>
+    <td>
+      <%= collection_select('eway_bill_report_form', :date_range_type, DATE_RANGE_OPTIONS_NOT_FUTURE, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>
+      <%= text_field 'eway_bill_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:83px"%>
+      <span id='to_literal'>to</span>
+      <%= text_field 'eway_bill_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+    </td>
+  </tr>
+
+  <tr>
+    <td>Filter By</td>
+    <td>
+      <%= radio_button('eway_bill_report_form','filter_type', EwayBillReport::DISPATCH_DATE, :checked => (@form.try(:filter_type) == EwayBillReport::DISPATCH_DATE)) %>
+    Dispatch Date
+    <%= radio_button('eway_bill_report_form','filter_type', EwayBillReport::READY_FOR_PICKUP_AT, :checked => (@form.try(:filter_type) == EwayBillReport::READY_FOR_PICKUP_AT)) %> Ready for pickup Date
+    </td>
+  </tr>
+
+  <tr>
+    <td>Invoice Number</td>
+    <td>
+      <%= radio_button('eway_bill_report_form','invoice_number', EwayBillReport::YES, :checked => (@form.try(:invoice_number) == EwayBillReport::YES)) %>Yes
+      <%= radio_button('eway_bill_report_form','invoice_number', EwayBillReport::NO, :checked => (@form.try(:invoice_number) == EwayBillReport::NO)) %>No
+    <%= radio_button('eway_bill_report_form','invoice_number', EwayBillReport::ALL, :checked => (@form.try(:invoice_number) == EwayBillReport::ALL)) %>All
+    </td>
+  </tr>
+
+  <tr>
+    <td>Eway Bill Number</td>
+    <td>
+      <%= radio_button('eway_bill_report_form','eway_bill_number', EwayBillReport::YES, :checked => (@form.try(:eway_bill_number) == EwayBillReport::YES)) %>Yes
+      <%= radio_button('eway_bill_report_form','eway_bill_number', EwayBillReport::NO, :checked => (@form.try(:eway_bill_number) == EwayBillReport::NO)) %>No
+    <%= radio_button('eway_bill_report_form','eway_bill_number', EwayBillReport::ALL, :checked => (@form.try(:eway_bill_number) == EwayBillReport::ALL)) %>All
+    </td>
+  </tr>
+
+  <tr>
+    <td>Eway Bill Expiry Date ( On or Before )</td>
+    <td>
+      <%= text_field 'eway_bill_report_form', :expiry_date,:class=>'datetime', :style => "width:300px" %>
+    </td>
+  </tr>
+
+    <tr>
+        <td>Eway Bill Status</td>
+        <td >
+          <%= check_box 'eway_bill_report_form', 'not_required', {:checked => (@form.try(:not_required) == 'true')}, true, false %> Not Required&nbsp;&nbsp;
+          <%= check_box 'eway_bill_report_form', 'required_verification_pending', {:checked => (@form.try(:required_verification_pending) == 'true')}, true, false %> Verification Pending &nbsp;&nbsp;
+          <%= check_box 'eway_bill_report_form', 'required_verified', {:checked => (@form.try(:required_verified) == 'true')}, true, false %> Verified&nbsp;&nbsp;
+          <%= check_box 'eway_bill_report_form', 'required_validation_error', {:checked => (@form.try(:required_validation_error) == 'true')}, true, false %> Validation Error
+        </td>
+    </tr>
+
+  <%= render "report_format", form_name: 'eway_bill_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('eway_bill_report_form', @form, EwayBillReport::ALL_ATTRIBUTES.sort) %>
+  <%= enable_sort('eway_bill_report_form', @form, EwayBillReport::ALL_ATTRIBUTES.sort) %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'eway_bill_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#eway_bill_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var disable_selector_if_my_location_is_checked = function(elem){
+    if(elem.prop('checked')){
+      elem.prev("select").val('').prop('disabled', true);
+    } else {
+      elem.prev("select").prop('disabled', false);
+    }
+  };
+  $(".my-location").click(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+  $(".my-location").each(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+
+<% end %>

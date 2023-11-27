@@ -1,0 +1,20 @@
+<%= remote_form_with_spinner_tag consolidate_form_lane_path(@lane), {:id => 'lrs_list_form', :class => 'no_border_form full_width'} do %>
+<%# form_tag consolidate_form_lane_path(@lane), :id => 'lrs_list_form', :class => 'no_border_form full_width' do %>
+    <div class="clearfix">
+      <% if @lane.consolidation_allowed? %>
+        <span class="button">
+          <button type="submit">Consolidate</button>
+        </span>
+      <% end %>
+    </div>
+    <%= render 'lrs_table', :show_checkbox => @lane.consolidation_allowed?, :lrs => lrs %>
+<% end %>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('#lrs_list_form', false, '#redbox_spinner');
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('#lrs_list_form', false, '#redbox_spinner');
+<% end %>

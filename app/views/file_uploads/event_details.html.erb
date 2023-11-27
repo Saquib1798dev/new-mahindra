@@ -1,0 +1,8 @@
+<div class="" id="">
+      <% events = @file_upload.all_events(nil,nil,10) %>
+      <% if events.present? %>
+        <%= render 'common_partials/events', {:events => events,:show_more => events.count >= 10, _controller: params["controller"], obj: @file_upload  } %>
+      <%else %>
+        <strong><h3>No events Recorded.</h3></strong>
+      <% end %>
+</div>

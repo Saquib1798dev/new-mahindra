@@ -1,0 +1,327 @@
+<% content_for :title do %>Dock IN<% end %>
+
+<%= form_for @dock_record , :url => record_dock_mobile2_dock_records_path(:from_inspect_vehicle => @vehicle.present?), :method => :put, :html => {:id => 'dock_in_form', :multipart => true} do |f| %>
+
+
+<div class="row" style="">
+    <div class="col-3">
+      <p>Facility</p>
+    </div>
+    <div class="col-6">
+      <%= f.select :facility_id, [current_user.primary_facility].map  {|f| [f.name, f.id] }, {}, {:id => '', class: 'selectpicker',"data-live-search" => true} %>
+        <p id="error_if_facility_is_blank" style="display: none;color: red;"> Please select Facility</p>        
+    </div>
+  </div>
+
+<% if @vehicle.present? %>
+  <div class="row">
+    <div class="col-3">
+      <p>Vehicle#</p>
+    </div>
+    <div class="col-6">
+     <%= f.text_field 'vehicle_number', value: @vehicle.try(:registration_number), class: 'form-control textbox_alias', id: 'vehicle_number_', autofocus: true , readonly: true%>
+    </div>
+  </div>
+<% else %>
+<div class="row">
+  <div class="col-3">
+    <p>Vehicle#</p>
+  </div>
+  <div class="col-6">
+    <%= f.autocomplete_field  :vehicle_number, "/mobile2/auto_completes/vehicles", update_elements: { id: "#vehicle_id"}, :style => "", class: 'form-control textbox_alias', :required => true, 'min-length' => 4, id: '_vehicle_number' %>
+    <p id="valid_vehicle_number" style="display: none;color: red;"> Please enter valid vehicle number</p>
+    <p id="vehicle_not_registered_error_msg" style="display: none;color: red;"> Vehicle not Registered</p>
+     <p id="vehicle_not_assigned_to_trip_error_msg" style="display: none;color: red;"> Vehicle not assigned to trip</p>
+    <%= hidden_field_tag :vehicle_not_registered, :id => "vehicle_not_registered" %>
+ </div>
+</div>
+<% end %>
+
+
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-3">
+      <p>Vehicle Type</p>
+    </div>
+    <div class="col-6" id="vehicle_type">
+      <%= @vehicle.try(:truck_category_name) %>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-3">
+      <p>Trip #</p>
+    </div>
+    <div class="col-6" id="manifest_number">
+      <%= @vehicle.try(:last_active_trip).try(:number) %>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;display: none;" id="hamali_service">
+    <div class="col-3">
+      <p>Hamali Service</p>
+    </div>
+    <div class="col-6" id="hamali_service_name">
+      <%= @vehicle.try(:last_active_trip)&.hamali_service&.name %>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;display: none;" id="hamali_vendor">
+    <div class="col-3">
+      <p>Hamali Vendor</p>
+    </div>
+    <div class="col-6">
+      <%= select_tag :hamali_vendor_id, @vehicle.try(:last_active_trip)&.get_hamali_vendors(@current_user), {:id => 'hamali_vendor_chosen', class: 'selectpicker chosen', 'data-width' => "50%"} %>
+    </div>
+  </div>
+
+   <div class="row" style="margin-top: 1%;">
+    <div class="col-3">
+      <p>Dock </p>
+    </div>
+    <div class="col-6">
+       <%= f.select :location_id, current_user.dock_list, {}, {:id => '', class: 'selectpicker chosen',"data-live-search required" => true, 'data-width' => "50%"} %>
+      <span class="crimson tipsy_tag" title="Required" style="color:red;">*</span>
+    </div>
+   </div>
+
+<!-- <hr /> -->
+<div class="row">
+  <div class="col-12">
+  <table class="table table-hover table-bordered table-striped" style="width: 100%;">
+    <% if !@list_details.nil? %>
+    <% @list_details.each do |list_detail| %>
+    <tr class="checklist_entries">
+      <td class="acceptable_values" style="display:none">
+        <%= hidden_field "acceptable_values", list_detail.id, :value => list_detail.acceptable_values %>
+      </td >
+      <td class="questions"><%= list_detail.question %></td>
+      <td id='<%= "data_entry_#{list_detail.id}" %>' class="option_types" >
+      <% case list_detail.response_type %>
+        <% when "Radio" %>
+          <% list_detail.type_option.split(",").each do |value| %>
+            <%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+          <% end %>
+        <% when "Ok" %>
+          <%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+        <% when "Number" %>
+          <%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+        <% when "Attachment" %>
+          <label for='<%= "file_data_entry_#{list_detail.id}"%>'>
+            <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+          </label>
+          <%= file_field "data_entry", list_detail.id, :capture=>"camera", style: "display: none;", :id => "file_data_entry_#{list_detail.id}", class: "cl_attachment"%>
+          &nbsp; &nbsp;
+          <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon check-mark" style="display: none;" id='<%= "check_data_entry_#{list_detail.id}" %>'
+        <% else %>
+          <%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+      <% end %>
+      </td>
+    </tr>
+    <% end %>
+    <% end %>
+  </table>   
+  </div>
+</div>  
+  <%= hidden_field_tag :check_list_header_id, @check_list.try(:id) %>
+  <%= hidden_field_tag :response_type_id, nil %>
+  <%= hidden_field_tag :response_type, 'Event' %>
+  <div class="row" style="margin-top: 5%;margin-bottom: 5%;">
+    <div class="col-1">
+    </div>
+    <div class="col-5">
+      <%= f.submit 'Submit',class: 'btn  button-color entry_button', id: 'dock_submit' %>
+    </div>
+    <div class="col-5">
+          <%= link_to 'Cancel', mobile2_dashboard_path , class: 'btn  button-color entry_button', style: '', id: '' %>
+    </div>  
+  </div>
+  <%= hidden_field_tag :authenticity_token, form_authenticity_token -%> 
+<% end %>
+
+<script type="text/javascript">
+$("#_vehicle_number").on('keyup keypress blur',function(){
+ 
+if($('#_vehicle_number').val().length > 4)
+{ 
+$('#_vehicle_number').val($('#_vehicle_number').val().toUpperCase());
+
+    var vehicle_number = $('#_vehicle_number').val();
+    $('#hamali_vendor_chosen').find('option').remove();
+  $.getJSON( "/mobile2/dock_records/get_vehicle_details?vehicle_number="+vehicle_number, function(data) {
+    if(Object.keys(data).length >= 1){
+     $('#vehicle_type').html(data['vehicle_type'])
+     $('#manifest_number').html(data['manifest_number'])
+     $('#hamali_service_name').html(data['hamali_service_name'])
+     $('#vehicle_not_registered_error_msg').css('display', 'none');
+     $('#vehicle_not_registered').val(false);
+     if($('#manifest_number').html() != ""){
+       $("#vehicle_not_assigned_to_trip_error_msg").css('display', 'none');
+     }
+     if($('#hamali_service_name').html() != ""){
+       $('#hamali_service').show();
+       $('#hamali_vendor').show();
+       $('#hamali_vendor_chosen').append($('<option>', {value: "", text: "Select"}));
+        for (i=0; i < data["hamali_vendor_list"].length; i++){
+            $('#hamali_vendor_chosen').append($('<option>', {value: data["hamali_vendor_list"][i][1], text: data["hamali_vendor_list"][i][0] }));
+       }
+       $("#hamali_vendor_chosen").selectpicker('refresh');
+     }
+    }
+    else{
+      $('#hamali_service').hide();
+      $('#hamali_vendor').hide();
+      $('#vehicle_type').html("")
+      $('#manifest_number').html("") 
+      $('#vehicle_not_registered_error_msg').css('display', 'block');
+      $('#vehicle_not_registered').val(true);
+    }
+   });
+  }
+});
+
+$(document).ready(function(){
+  
+if($('#_vehicle_number').val().length > 4)
+{ 
+$('#_vehicle_number').val($('#_vehicle_number').val().toUpperCase());
+
+    var vehicle_number = $('#_vehicle_number').val();
+    $('#hamali_vendor_chosen').find('option').remove();
+  $.getJSON( "/mobile2/dock_records/get_vehicle_details?vehicle_number="+vehicle_number, function(data) {
+    if(Object.keys(data).length >= 1){
+     $('#vehicle_type').html(data['vehicle_type'])
+     $('#manifest_number').html(data['manifest_number'])
+     $('#hamali_service_name').html(data['hamali_service_name'])
+     $('#vehicle_not_registered_error_msg').css('display', 'none');
+     $('#vehicle_not_registered').val(false);
+     if($('#hamali_service_name').html() != ""){
+        $('#hamali_service').show();
+        $('#hamali_vendor').show();
+        $('#hamali_vendor_chosen').append($('<option>', {value: "", text: "Select"}));
+        for (i=0; i < data["hamali_vendor_list"].length; i++){
+            $('#hamali_vendor_chosen').append($('<option>', {value: data["hamali_vendor_list"][i][1], text: data["hamali_vendor_list"][i][0] }));
+       }
+       $("#hamali_vendor_chosen").selectpicker('refresh');
+     }
+    }
+    else{
+      $('#hamali_service').hide();
+      $('#hamali_vendor').hide();
+      $('#vehicle_type').html("")
+      $('#manifest_number').html("") 
+      $('#vehicle_not_registered_error_msg').css('display', 'block');
+      $('#vehicle_not_registered').val(true);
+    }
+   });
+  }
+});
+
+var resize_file = function(event){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alertify.error('The File APIs are not fully supported in this browser.');
+    // Shall we really return false here? Or just continue without resizing file?
+    return false;
+  }
+  attachment_elem = event.target;
+  existing_files=attachment_elem.files;
+  if (existing_files.length < 1) {
+    return;
+  };
+  file = existing_files[0]; //assuming only one file per input.
+  if( !( /image/i ).test( file.type ) ){
+    parent_node = attachment_elem.parentNode;
+    check_elem = parent_node.getElementsByClassName("check-mark");
+    check_elem.style.display = "block";
+    return;  // don't want to touch files that are not images
+  };
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+  reader.onload = function (event) {
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+    // helper Image object
+    var img = new Image();
+    img.src = blobURL;
+    img.onload = function() {
+      // have to wait till it's loaded
+      var canvas = document.createElement('canvas');
+      var width = img.width;
+      var height = img.height;
+      var max_width = 1000;
+      var max_height = 1000;
+      // calculate the width and height, constraining the proportions
+      if (width > height) {
+        if (width > max_width) {
+          //height *= max_width / width;
+          height = Math.round(height *= max_width / width);
+          width = max_width;
+        }
+      }
+      else {
+        if (height > max_height) {
+          //width *= max_height / height;
+          width = Math.round(width *= max_height / height);
+          height = max_height;
+        }
+      }
+      // resize the canvas and draw the image data into it
+      canvas.width = width;
+      canvas.height = height;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(function(blob) {
+        resized = new File([blob], file.name, file);
+        parent_node = attachment_elem.parentNode;
+        attachment_elem.change = null;
+        attachment_elem.files = new FileListItem([resized]);
+        attachment_elem.change = resize_file;
+        check_elem = parent_node.getElementsByClassName("check-mark")[0];
+        check_elem.style.display = "inline";
+      }, file.type, 0.7);
+    }
+  }
+}
+
+function FileListItem(a) {
+  a = [].slice.call(Array.isArray(a) ? a : arguments)
+  for (var c, b = c = a.length, d = !0; b-- && d;) d = a[b] instanceof File
+  if (!d) throw new TypeError("expected argument to FileList is File or array of File objects")
+  for (b = (new ClipboardEvent("")).clipboardData || new DataTransfer; c--;) b.items.add(a[c])
+  return b.files
+}
+
+$('.cl_attachment').on('change', resize_file);
+
+$('#dock_submit').click(function(){
+let unacceptable_values = find_unacceptable_values($('tr.checklist_entries'));
+if (unacceptable_values.length > 0) {
+  let error_mesaages = "Response unacceptable for the following:\n";
+  error_mesaages += unacceptable_values.filter(q => q && q.question).map(q => q.question).join("\n");
+  alert(error_mesaages);
+  return false;
+} 
+
+if($('#vehicle_not_registered').val() == "true")
+{
+ $('#vehicle_not_registered_error_msg').css('display', 'block');
+ return false;
+}
+if($('#manifest_number').html() == ""){
+       $("#vehicle_not_assigned_to_trip_error_msg").css('display', 'block');
+       return false;
+     }
+});
+
+$("#_vehicle_number").change(function(){
+v = $('#_vehicle_number').val()
+var IndNum =  /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/    
+if((IndNum.test(v)) != true) {
+$('#valid_vehicle_number').hide().delay(1000).fadeIn();
+$('#valid_vehicle_number').hide().delay(10).fadeOut(3000);  
+  return false;
+}
+
+
+});
+</script>

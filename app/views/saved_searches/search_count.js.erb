@@ -1,0 +1,4 @@
+<% content = "#{link_to @count, saved_search_link(@saved_search), 'data-popup' => true, :target => '_blank'}".gsub("\"", "'") %>
+var a = $.trim("<%= escape_javascript(content).html_safe %>");
+//Safe
+$('#saved_search_count_<%= @saved_search.id %>').html(a);

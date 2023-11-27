@@ -1,0 +1,216 @@
+<h3>Base Fuel Rate</h3>
+
+<%= form_for @contract, :url => create_fuel_charge_contract_path(@contract, :type => @contract_type), :html => {:class => "twoCol", :id=> "fuel_location"} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <tr>
+      <td><strong>Base fuel price<span class="red tipsy_tag"  title="required field"> *</span></strong></td>
+      <td><%= image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Edit Charges', :class => 'tipsy_tag') %>&nbsp;<%= f.text_field :base_fuel_price, :size => '5' %><%= ' (per ltr) ' %> </td>
+    </tr>
+    <tr>
+      <td><strong>Fuel Effective Date</strong></td>
+      <td><%= f.text_field :fuel_effective_date, :value => formatted_date2(@contract.fuel_effective_date.try(:presence) || Date.today, with_time=false), :class => "date", :size => '12' %></td>
+    </tr>
+    <tr>
+      <td><strong>Fuel Type</strong></td>
+      <td><%= f.select :fuel_type, FuelCharge::FUEL_TYPES, {} %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Fuel location</strong></td>
+      <td><%= f.select :fuel_location_id, FuelLocation.list_for_fuel_locations(current_company_id), {}, {:style => "width:90%"} %>
+        <%= f.hidden_field :fuel_location_type %>
+      <%= facebox_link_to image_tag('plus_small.png', :alt => 'add_fuel_location', :title => 'add new fuel location', :class => 'tipsy_tag'), :url => new_code_for_fuel_location_contract_path, :method => :get %>
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Higher rate revision point</strong></td>
+      <td><%= f.text_field :upper_rate_revision_val, :size => '5' %></td>
+    </tr>
+    <tr>
+      <td><strong>Lower rate revision point</strong></td>
+      <td><%= f.text_field :lower_rate_revision_val, :size => '5' %></td>
+    </tr>
+    <tr>
+      <td><strong>Revision Unit</strong></td>
+      <td><%= f.select :revision_unit, ['Percentage', 'Rupees'], {}, {:style => "width:100%"} %></td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Average Revision Cycle Period</strong></td>
+      <td><%= f.select :average_revision_cycle_period, CategoryCode.codes_for("AverageRevisionCyclePeriod"), :include_blank => "Select"%></td>
+    </tr>
+    <tr>
+      <td><strong>Next Revision Date</strong></td>
+      <td><%= f.text_field :next_revision_date, :value => @contract.next_revision_date.present? ? (formatted_date2(@contract.next_revision_date, with_time=false)) : nil, :class => "date", :size => '12' ,:readonly => true%></td>
+    </tr>
+        <tr><td>&nbsp;</td></tr>
+
+    <tr>
+      <td><strong>Automatic Revision Required</strong></td>
+      <td><%= f.check_box :automatic_charge_revision_required, {}, "true","false" %></td><td> 
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <table  class="invisible_table data" style=" display: none" id="sec_box">
+    <tr>
+      <hr/>
+      <br>
+      <td><strong>Charge Type to be Revised<span class="red tipsy_tag"  title="required field"> *</span></strong></td>
+      <td>
+        <%= f.select :revision_charge_type, options_for_select(@contract.additional_charge_types_list, :selected => @contract.revision_charge_type.presence) %>
+      </td>
+
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Fuel Price Change Slab Size</strong><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td><%= f.text_field :increment_slab_value , :size => '4'%>
+        &nbsp;&nbsp;&nbsp;<%= f.select :increment_slab_type, options_for_select([['%', 'Percentage'], [current_user.employed_by.currency_code, 'Absolute']], :selected => f.object.increment_slab_type.presence)%></td>
+    </tr>
+    <tr>
+      <td><strong>Fuel Price Change Starting Slab</strong></td>
+      <td><%= text_field_tag :slab, :base_fuel_price , :size => '4', :value => @contract.base_fuel_price.presence , :readonly=> true%> &nbsp;&nbsp;&nbsp; <%= image_tag("plus_small.png") %>&nbsp;&nbsp;<%= f.text_field :base_dpi_increment, :size => '4' , :value => f.object.base_dpi_increment.presence ||'0.0'%>&nbsp;&nbsp;<p style="display: inline;" id= "type1">%</p></td></tr>
+      <tr>
+      <td></td>
+      <td> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= image_tag("minus.png") %>&nbsp;&nbsp;<%= f.text_field :base_dpi_decrement, :size => '4' , :value => f.object.base_dpi_decrement.presence ||'0.0'%>&nbsp;&nbsp;<p style="display: inline;" id= "type2">%</p></td>
+    </tr>
+    <tr>
+      <td><strong>Fuel Price Slab Rounding</strong></td>
+      <td><%= f.select :increment_slab_roundoff_type, ([['None', 'None'], ["Round Up", 'U'], ['Round Off','O'] , ['Round Down', 'D']]) %>
+
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Charge increase for every 
+     <BR>
+      Fuel Price Change Slab</strong><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td><%= f.text_field :rate_per_slab, :size => '4' %>&nbsp;&nbsp;&nbsp;<%= f.select :rate_change_type, options_for_select([['%', 'Percentage'], ["As Per Contract", 'Absolute']])%>
+        
+      </td>
+    </tr>
+</table>
+    </table>
+
+
+  <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>
+<script type="text/javascript">
+  $( document ).ready(function() {
+    $("#contract_base_fuel_price").on("input", function(){
+        $('#slab').val($('#contract_base_fuel_price').val() ) ;
+    });
+    if($("#contract_revision_charge_type" ).val() != "freight_charge" ){
+            $("#contract_rate_change_type").val('Absolute');
+            $('#contract_rate_change_type option:not(:selected)').attr('disabled', true);
+          } 
+
+    if($("#contract_increment_slab_type").val() == "Absolute"){
+      $("#contract_increment_slab_type").trigger("change");
+    }
+    
+    var contract_type = '<%= @contract.defined_by%>';
+    var av = '<%= Contract::DEFINED_BY_ATTACHED_VEHICLE%>';
+    if (contract_type != av){
+        $('#contract_revision_charge_type').prepend($('<option>').val('freight_charge').text('Freight Charge')); 
+    }
+
+    var option_value = '<%= @contract.revision_charge_type%>';
+    var rate_change_type = '<%= @contract.rate_change_type%>'
+    if ((!option_value) || option_value == 'freight_charge'){
+      $('#contract_revision_charge_type').val("freight_charge"); 
+      $('#contract_rate_change_type option:not(:selected)').attr('disabled', false);
+      $('#contract_rate_change_type').val(rate_change_type);
+    }
+
+   $('#contract_automatic_charge_revision_required').change(function() {
+        if(this.checked) {
+           $('#sec_box').show();
+           return false;
+        }else{
+           $('#sec_box').hide();
+           return false;
+         }
+    });
+
+    if($('#contract_automatic_charge_revision_required').is(':checked')){
+          $('#sec_box').show();
+           return false;
+         }
+ });
+
+  $("#fuel_location").submit(function(event){
+    var type = $('select#contract_fuel_location_id').find(':selected').data('type');
+    if (type == undefined){
+      $("#contract_fuel_location_type").val('<%= FuelLocation::FUEL_LOCATION_SINGLE%>');
+    }else{
+      $("#contract_fuel_location_type").val(type);
+    }
+
+    var slab_value = $('#contract_increment_slab_value').val();
+    if ((parseFloat(slab_value) == 0.0) && $('#contract_automatic_charge_revision_required').is(':checked')) {
+     alert("Fuel Price Change Slab Size cannot be 0");
+     return false;
+    }
+
+  })
+
+  $("#contract_average_revision_cycle_period" ).change(function() {
+      d = new Date();
+      valid_date = "";
+
+      if ($(this).find(":selected").val() == "WEEKLY"){
+      valid_date = d.setDate(d.getDate() + (1 + 7 - d.getDay()) % 7);       
+      }else if ($(this).find(":selected").val() == "MONTHLY") {
+        valid_date =  d.setMonth(d.getMonth()+1, 1);
+      }
+      else if ($(this).find(":selected").val() == "QUARTERLY") {
+        valid_date =  d.setMonth(d.getMonth()+3, 1);
+      }
+      else if ($(this).find(":selected").val() == "DAILY") {
+        valid_date =   d.setDate(d.getDate() + 1);
+      }
+      else if ($(this).find(":selected").val() == "FORTNIGHTLY") {
+        mid_date = new Date(d.getFullYear(), d.getMonth(), 15);
+        if(d > mid_date){
+        valid_date =  new Date(d.getFullYear(), d.getMonth()+1, 1);
+        }else {
+        valid_date = new Date(d.getFullYear(), d.getMonth(), 16);
+        }
+      }
+      if(valid_date){
+      $("#contract_next_revision_date").val(new Date(valid_date).toFormattedString());
+      $("#contract_next_revision_date").effect("highlight", {}, 3000);
+      }else{
+        $("#contract_next_revision_date").val("");
+      }
+  });
+
+  $("#contract_revision_charge_type" ).click(function() {
+          var val = $(this).val(); // retrieve the value
+          if ( val != "freight_charge" ){
+            $("#row2").show();
+            $("#contract_rate_change_type").val('Absolute');
+            $('#contract_rate_change_type option:not(:selected)').attr('disabled', true);
+          }  
+          if( val== "freight_charge"){
+            $("#row2").hide();
+            $('#contract_rate_change_type option:not(:selected)').attr('disabled', false);
+          }
+    });
+
+  $("#contract_increment_slab_type" ).change(function() {
+    $("#type1").empty();
+    $("#type2").empty();
+    var val = $("#contract_increment_slab_type").find(":selected").text();
+    $("#type1").text(val);
+    $("#type2").text(val);
+
+  });
+
+</script>

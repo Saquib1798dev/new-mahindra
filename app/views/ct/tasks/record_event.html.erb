@@ -1,0 +1,82 @@
+
+<h2><%= @sub_task.present? ? "Sub Task: #{trackable_description(@sub_task.sub_trackable)}" : "Task: #{@task.reference}" %>&emsp;
+	<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+</h2>
+<div>
+<%= form_for @task, :as => :task, :url => { :action => 'event_update' , sub_task_id: @sub_task.try(:id)} do |f| -%>
+	
+	<h2>Edit Details</h2>
+	<table class="data invisible_table" class="secondary">
+	    <%= f.error_messages %>
+		<tr><td>
+	    	<%= f.label :event_type %>
+	  	</td>
+	  	<td>
+	  		<%= f.select :event_type, @task.event_types_for_edit(@sub_task.present?), {}, :onchange => "change_event()" %>
+	  	</td></tr>
+		<tr><td>
+	  		<%= f.label :event_date %>
+		</td>
+		<td>
+	  		<%= f.text_field :event_date, :value => formatted_date2(Time.current, with_time=true), :class => "date_with_time", :required => true %>
+		</td></tr>
+		<tr class="not_for_no_trace"><td>
+	  		<%= f.label :event_location %>
+		</td>
+		<td>
+			<%= f.autocomplete_field :event_location, '/auto_completes/city_with_state', class: "city" %>
+		</td></tr>
+	  	<tr class="ct_intansit"><td>
+	    	<%= f.label :revised_eta, "Revised ETA" %>
+	  	</td>
+	  	<td>
+	    	<%=f.text_field :revised_eta, :value => formatted_date2(@trackable.try(:current_eta), with_time=true), :class => "date_with_time"%>
+	  	</td></tr>
+		<tr class="ct_reached"><td>
+	  		<%= f.label :vehicle_reached_time %>
+		</td>
+		<td>
+		  <%= f.text_field :reached_destination_at, :value => formatted_date2(nil, with_time=true), :class => "date_with_time"%>
+		</td></tr>
+		<tr><td>
+	  		<%= f.label :notes %>
+		</td>
+		<td>
+		  <%= f.text_field :notes %>
+		</td></tr>
+
+		<%= f.hidden_field :service_provider_id, value: @task.trackable.is_a?(Company) ? @task.trackable.id : @task.trackable.try(:service_provider).try(:id) %>
+		<%= f.hidden_field :trackable_str, value: "#{@task.trackable_type}:#{@task.trackable.id}" %>
+		<% if @sub_task.present? %>
+			<%= f.hidden_field :consignment_number, value: @sub_task.eventable.try(:number) %>
+			<%= f.hidden_field :sub_task_id, value: @sub_task.id %>
+		<% end %>
+	</table>
+	<div class="clear"></div>
+	<span id = "submit", class="button"><button type="submit">Submit</button></span>
+<% end %>
+</div>
+
+<script type="text/javascript">
+	change_event();
+	function change_event() {
+		if ($("#task_event_type").val() == "In-transit"){
+			$(".ct_reached").hide();
+			$(".ct_intansit").show();
+			$("#task_event_location").prop("required",true).trigger("chosen:updated");
+		}
+		else if ($("#task_event_type").val() == "Reached Destination")
+		{
+			$(".ct_reached").show();
+			$(".ct_intansit").hide();
+			$("#task_event_location").prop("required",false).trigger("chosen:updated");
+		}
+		else if ($("#task_event_type").val() == "No Trace")
+		{
+			$(".ct_reached").hide();
+			$(".not_for_no_trace").hide();
+			$(".ct_intansit").hide();
+			$("#task_event_location").prop("required",false).trigger("chosen:updated");
+		}
+	}
+</script>

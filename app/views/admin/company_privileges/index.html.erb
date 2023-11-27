@@ -1,0 +1,31 @@
+<h1>Company Privileges</h1>
+
+<div class="accordion">
+  <%@company_privileges.group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value|%>
+  <h4><%= key.blank? ? "Others" : key.to_s %></h4>
+  <div class="pane">
+    <% tableize value, :generate_css => 'true', :cols => 3 do |company_privilege| %>
+      <h3><%=h company_privilege.description %></h3>
+      <p><strong>Code: </strong><%=h company_privilege.name %></p>
+      <p>
+        <%= link_to "Edit", edit_admin_company_privilege_path(company_privilege) %>
+      </p>
+    <% end -%>
+  </div>
+  <%end%>
+</div>
+
+<p><%= link_to "New Company Privileges", new_admin_company_privilege_path %></p>
+
+<script>
+$(function () {
+    //  Accordion Panels
+    $(".accordion div").show();
+    setTimeout("$('.accordion div').slideToggle('slow');", 1000);
+    $(".accordion h4").click(function () {
+        $(this).next(".pane").slideToggle("slow").siblings(".pane:visible").slideUp("slow");
+        $(this).toggleClass("current");
+        $(this).siblings("h4").removeClass("current");
+    });
+});
+</script>

@@ -1,0 +1,113 @@
+var refresh_origin_facilities = '<%= params[:consider_ship_to_facilities] %>'
+if(refresh_origin_facilities == 'true'){
+$("#consignee_facility_selector").html('<%= escape_javascript(options_for_facilities_selector(current_user.consignment_origin_facilities(params[:form_type].presence.try(:to_sym), true, "ship_to", params[:shipper_company_id]))) %>').attr("data-placeholder", "Select Consignee Facility").trigger("chosen:updated");
+refresh_consignor_facilities_list();
+fetch_and_set_consignee_data();
+} else {
+$("#consignee_facility_selector").html('<%= escape_javascript(options_for_facilities_selector(current_user.consignment_destination_facilities(params[:consignor_facility_id], params[:form_type].presence.try(:to_sym), params[:oc].presence), params[:selected_facility])) %>').attr("data-placeholder", "Select Consignee Facility").trigger("chosen:updated");
+
+fetch_and_set_consignee_data();
+}
+
+function fetch_and_set_consignee_data(){
+    if(!$("#consignee_facility_selector").val()){
+      return;
+    }
+
+    if($("#consignee_facility_selector").find(":selected").data("id")){
+      set_consignee_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path%>',
+             { data: { facility_id: $("#consignee_facility_selector").val(), selector: '#consignee_facility_selector' },
+               dataType: 'script',
+               success: set_consignee_data_based_on_selector});
+    }
+  }
+
+  function set_consignee_data_based_on_selector(){
+    $('#lr_consignee_company_name').val($("#consignee_facility_selector").find(":selected").data("value"));
+    $('#lr_consignee_address_id').val($("#consignee_facility_selector").find(":selected").data("id"));
+    $('#lr_consignee_company_id').val($("#consignee_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignee_line1').val($("#consignee_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignee_line2').val($("#consignee_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignee_line3').val($("#consignee_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignee_city').val($("#consignee_facility_selector").find(":selected").data("city"));
+    $('#lr_consignee_state').val($("#consignee_facility_selector").find(":selected").data("state"));
+    $('#lr_consignee_pin').val($("#consignee_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignee_name').val($("#consignee_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignee_email').val($("#consignee_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consignee_phone').val($("#consignee_facility_selector").find(":selected").data("user_phone"));
+
+    // set payment mode
+    if($("#consignee_facility_selector").find(":selected").data("is_primary_customer")){
+      $('#consignment_entry_payment_mode').find("input[value=to_bill-_consignee]").prop('checked', true)
+    }
+
+    refresh_permits_list();
+    refresh_vehicles_list();
+    set_consignee_address_text()
+  }
+
+  function refresh_vehicles_list(){
+    var primary_service_provider_id = $('#lr_primary_service_provider_id').val();
+    var service_provider_id = $('#lr_service_provider_id').val();
+    var consignor_company_id = $('#lr_consignor_company_id').val();
+    var consignee_company_id = $('#lr_consignee_company_id').val();
+    var consignor_facility_id = $("#consignor_facility_selector").val();
+    var consignee_facility_id = $("#consignee_facility_selector").val();
+    var payment_mode = $("input[name='lr[payment_mode]']:checked").val();
+
+    if(primary_service_provider_id && service_provider_id &&
+       consignor_company_id && consignee_company_id && payment_mode){
+      $('#lr_truck_category_id').attr("data-placeholder", "...").trigger("chosen:updated")
+      $.ajax('<%= refresh_vehicles_list_consignments_path%>', {
+               data: {'primary_service_provider_id': primary_service_provider_id,
+                      'service_provider_id': service_provider_id,
+                      'consignor_company_id': consignor_company_id,
+                      'consignee_company_id': consignee_company_id,
+                      'consignor_facility_id': consignor_facility_id,
+                      'consignee_facility_id': consignee_facility_id,
+                      'truck_category_id': $('#lr_truck_category_id').val(),
+                      'payment_mode': payment_mode,
+                      'shipper_id': $('#lr_shipper_id')[0].value},
+               dataType: 'script'
+            });
+    }
+  $.ajax('<%= refresh_service_list_consignments_path%>', {
+           data: { shipper_id: $('#lr_shipper_id')[0].value,
+           service_provider_id: primary_service_provider_id,
+           provided_service_option_id: $('#lr_provided_service_option_id').val(),
+           form_type: '<%= params[:form_type] %>'
+         },
+           dataType: 'script'
+        });
+  }
+
+
+
+  function refresh_permits_list(){
+    if($("#lr_consignor_state").val() && $("#lr_consignee_state").val()){
+      $.ajax('<%= refresh_permits_list_consignments_path%>', {data: {out: $("#lr_consignor_state").val(), in: $("#lr_consignee_state").val()}, dataType: 'script'})
+    }
+  }
+
+ function refresh_consignor_facilities_list(selected_facility){
+    if($("#consignee_facility_selector").find(":selected").length == 1){
+      $("#consignor_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignor_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignee_facility_id: $("#consignee_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function set_consignee_address_text(){
+    var address_text = [$('#lr_consignee_address_name').val(), $("#lr_consignee_line1").val(), $("#lr_consignee_line2").val(), $("#lr_consignee_city").val(), $("#lr_consignee_state").val(), $("#lr_consignee_pin").val()].filter(Boolean).join(', ')
+    $('#consignee_address_text').text(address_text);
+  }

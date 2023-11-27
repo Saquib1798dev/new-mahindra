@@ -1,0 +1,586 @@
+
+<div class="container-fluid">
+<h3><%= payment_entity_detail(@chargeable) %> </h3>
+</div>
+<% if params[:type].present? && params[:type] == "vendor" %>
+  <style> .vendor_payment{ display:none; } </style>
+  <div class="bookings_tabnav" id="bookings_tabnav">
+    <ul>
+      <li class="active" id="tds_booking"><a href="#" class=" active" title="TDS Booking">TDS Booking</a></li>
+      <li class="" id="vendor_payment"><a href="#" class="" title="Vendor Payment">Vendor Payment</a></li>   
+    </ul>
+  </div>
+<% end %>
+
+<div class ="row" >
+<div class="col-sm-8">
+<%= form_for @chargeable, :url => update_advance_paid_charges_path(chargeable_params(@chargeable)), :html => {:class => "small_border_form twoCol full_width"} do |f| -%>
+<div style="min-height: 450px; overflow-y: hidden;" class="table-responsive">
+  <table class="invisible_table data" >
+  <tbody>
+      <% if @chargeable.respond_to?(:display_tan_no?) && @chargeable.display_tan_no?(current_company) %> 
+        <tr>
+            <td><b>TAN#: </b></td>
+            <td><%= @chargeable.customer_facility_tan_no  %>
+            <%if @chargeable.customer_facility_tan_no.blank? && @chargeable.can_allow_edit_tan_no -%>
+              <%= facebox_link_to(image_tag('edit_small.png', alt: "Edit TAN#", title: "TAN#", class: "tipsy_tag"), url: edit_tan_no_charge_path(@chargeable, :chargeable_id => @chargeable.id, :chargeable_type => @chargeable.class.base_class.name),method: :get) %>
+            <%end -%>
+        </tr>
+      <% end %>
+      <%= f.fields_for :payments do |c| -%>       
+        <tr>
+          <td>Payment Date : </td>
+          <td><%= c.text_field :payment_date, :value => formatted_date2(Time.current, true), :class => 'datetime', :size => '16' %></td>
+          <td class="payment_status_field">Payment Status : </td>
+          <td class="payment_status_field"><%= c.select :status, Payment::USER_PAYMENT_STATUSES.map{|s| [s.titleize, s]}, {selected:params[:status].presence || Payment::USER_PAYMENT_STATUSES.first}, {class: "chosen payment_status", style: "width: 120px"} %></td>
+        </tr>  
+        <% if params[:type].present? && (params[:type] == "vendor" || params[:type] == "customer" )  %>     
+          <tr style="display:none">
+            <td>Payment Type : </td>            
+            <td><%= c.select :payment_type, Payment.payment_types(@chargeable&.class&.name), {selected: params[:payment_type].presence || Payment.payment_types.first}, {class: "chosen payments_payment_type", style: "width: 120px"} %></td>
+            <td>&nbsp;</td>
+          </tr>
+          <tr class="vendor_payment">         
+            <td>Payment Mode : </td>
+            <td><%= c.select :payment_mode_type_category_code_id, @payment_modes, {}, {class: "chosen payments_payment_mode", style: "width: 150px"}  %></td>
+          </tr>
+        <% else %>
+          <tr class="vendor_payment"> 
+            <td id="payment_status_field">Payment Type : </td>
+            <td id="payment_status_field"><%= c.select :payment_type, Payment.payment_types(@chargeable&.class&.name), {selected: params[:payment_type].presence || Payment.payment_types.first}, {class: "chosen payments_payment_type", style: "width: 120px"} %></td>    
+            <td>Payment Mode : </td>
+            <td><%= c.select :payment_mode_type_category_code_id, @payment_modes, {}, {class: "chosen payments_payment_mode", style: "width: 150px"}  %></td>
+          </tr>
+        <% end %>
+
+        <tr class="payment_ref">
+          <td id="payment_ref1_label">Ref1 : </td>
+          <td><%= c.text_field :ref1, :size => '16', :class => "payment_ref1" %></td>
+          <td id="payment_ref2_label">Ref2 : </td>
+         <td><%= c.text_field :ref2, :size => '16', :class => "payment_ref2", :id => "issued_by_text_field" %>
+         <%= c.select :ref2, [], {}, {class: "chosen", style: "", :id => "issued_by_drop_down"}%></td>
+        </tr>
+        <tr class="payment_ref3">
+           <td id="payment_ref3_label">Ref3 : </td>
+           <td><%= c.text_field :ref3, :size => '16', :class => "payment_ref3" %></td>
+          </tr>
+        <% if @payor_payment_accounts.present? %>
+          <tr id="payor_payment_account" class="payee_payment_accounts">
+            <td id="payor_payment_accounts_label">Payor Account: </td>
+            <td colspan=4 ><%= c.select :payor_payment_account_id, @payor_payment_accounts, {}, {class:"chosen payment_account_id", style: "width:300px;"} %> </td>
+          </tr>
+        <% end %>
+
+        <tr id="payee_payment_accounts" class="payee_payment_accounts">
+          <td id="payee_payment_accounts_label">Payee Account :</td>
+          <td colspan=4 ><%= c.select :payee_payment_account_id, @payee_payment_accounts, {}, {class: "chosen payment_account_id", style: "width: 300px"} %></td>
+        </tr>
+        
+        <% if @chargeable&.class&.name != 'Ledger' %>
+          <tr id="ledgers" class="ledgers"  >
+            <td id="ledgers_label">Wallet: </td>
+            <td colspan="4" ><%= c.select :ledger_id, @ledgers, {}, {class: "chosen ledger_id", style: "width: 300px" } %> </td>
+          </tr>
+          <% if @ledgers.present? %>
+          <tr class="ledgers">
+            <td id="ledgers_balance_label">Wallet Balance:  <strong> <%= currency_code(current_user) %>  </strong></td>
+            <td id="ledger_balance"><strong></strong> </td>
+          </tr>
+          <% end %>
+        <% end %>
+        <% if @payment_tids.present? %>
+          <%= c.fields_for :pg_payment do |pg| %>
+            <tr id="payment_gateway" class="payment_gateway_fields">
+              <td id="tid">Terminal: </td>
+              <% if @payment_tids.size > 1 %>
+                <td><%= pg.select :payment_tid_id, @payment_tids.map{|t| [t.name, t.id]}, {}, {class: "chosen"} %></td>
+              <% else %>
+                <td><%= @payment_tids.first&.name&.titleize %><td>
+                <%= pg.hidden_field :payment_tid_id, value: @payment_tids.first.id %>
+              <% end %>
+            </tr>
+            <tr id="payment_gateway_phone_no_email" class="payment_gateway_fields">
+              <td id="email">Email: </td>
+              <td><%= pg.text_field :payee_email_id, size: 16 %></td>
+              <td id="phone">Mobile No:</td>
+              <td><%= pg.text_field :payee_phone_no, size: 16 %></td>
+            </tr>
+          <% end %>
+        <% end %>
+        <% if params[:type].present? &&  params[:type] == "vendor"   %> 
+          <tr id="payment_status_field">          
+            <td id="payment_status_field">TDS: </td>
+            <%shipx_customer = @chargeable.respond_to?(:shipx_customer) ? @chargeable.shipx_customer : current_company.try(:shipx_customer) %>
+            <td id="payment_status_field"><%= c.select :tds_percentage, CategoryCode.tds_percentage_list(false, shipx_customer, true, true).map{|cat| [cat[0] , cat[1]]},  {:include_blank => "Select", :selected => @default_tds_percentage}, {class: "chosen  payments_tds_percentage" , style: "width: 120px" } %> </td>
+            <td>TDS Payable :</td>
+            <td id="tds_payable">0.00</td>
+            <td>TDS Paid :</td>
+            <td><%= number_with_precision(@chargeable.total_tds_paid, :precision => 2) %></td>
+            <td>Balance TDS :</td>
+            <td id="balance_tds">0.00</td>
+          </tr>  
+        <% else %>
+        <% end %>
+
+        <tr>
+          <td class="vendor_payment advance_paid_title">Amount : </td>
+          <td class="vendor_payment">
+            <% if params[:amount].present? %>
+              <%= c.text_field :amount, :id => 'advance_paid', :size => 16, :class => 'advance_paid', value: params[:amount], readonly: true %>
+            <% else %>
+              <%= c.text_field :amount, :id => 'advance_paid', :size => 16, :class => 'advance_paid' %>
+            <% end %>
+          </td>
+          <% if (params[:type].present? &&  params[:type] == "challans") || (params[:chargeable_type].present? &&  params[:chargeable_type] == "TransportOrder") %>
+            <td>TDS: </td>
+            <%shipx_customer = @chargeable.respond_to?(:shipx_customer) ? @chargeable.shipx_customer : current_company.try(:shipx_customer) %>
+            <td><%= c.select :tds_percentage, CategoryCode.tds_percentage_list(false, shipx_customer, true, true).map{|cat| [cat[0] , cat[1]]}, {selected: @default_tds_percentage, :include_blank => 'Please Select'}, {class: "chosen  payments_tds_percentage" , style: "width: 120px" } %> </td>
+          <% end %>
+          <td id="payment_status_field">TDS Amount: </td>
+          <td id="payment_status_field">
+              <%= c.text_field :tds_amount, :id => 'tds_amount_to', :size => 16 %>
+              <%= c.hidden_field :tds_amount_calculated, :value => ""%>
+          </td>
+        </tr>
+        
+         <tr>
+          <td>Notes : </td>
+          <td colspan="4">
+            <%= c.text_area :notes, :rows => 3, :class => 'notes' %>
+            <%= c.hidden_field :payor_id, :value => payor_id_for_payment(@chargeable, current_company) %>
+            <%= c.hidden_field :payee_id, :value => payee_id_for_payment(@chargeable, current_company) %>
+            <%= c.hidden_field :system_payment_mode, {class: "payments_system_payment_mode"}  %>
+            <%= c.hidden_field :payment_mode, {class: "payments_payment_mode_type"}  %>
+          </td>
+        </tr>
+      <% end -%>
+      <tbody class="vendor_payment">
+        <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+          <td class="derived_amount_paid_titel">Amount Paid: </td> <td id="derived_amount_paid" align="right" style="padding-right: 50px;" > </td>
+        </tr>
+        <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+          <td>TDS Amount: </td> <td id="derived_amount_tds" align="right" style="padding-right: 50px;" > </td>
+        </tr>
+
+        <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+        <td><hr/></td> <td><hr/></td>
+        </tr>
+        <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+          <td class="total_amount">Total Amount: </td> <td id="derived_amount" align="right" style="padding-right: 50px;" > </td>
+        </tr>
+      </tbody>
+
+      <% if request.fullpath.present? %>
+        <%= hidden_field_tag "return_url", params[:return_url].presence || request.fullpath %>
+      <% end %>
+  </tbody>
+  </table>
+</div>
+<div class="clear"></div>
+
+<span class="button"><button type="submit" class="submit" >Submit</button></span>
+
+<% end %>
+</div>
+<% if @chargeable_charges_summary_array.present? %>
+  <div class="col-sm-4">
+    <%= render "charges/charges_summary" %>
+  </div>
+<% end %>
+</div>
+
+<script type="text/javascript">
+
+  <% if (params[:type].present? &&  params[:type] == "challans") || (params[:chargeable_type].present? &&  params[:chargeable_type] == "TransportOrder") %>
+    function calculate_tds_amount(){
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;
+      var total_invoice_amount = <%= @chargeable.total_invoice_amount %>
+      var tds_percentage = parseFloat($('.payments_tds_percentage').chosen().val()) || 0;
+
+      var tds_amount = parseFloat(((total_invoice_amount*tds_percentage)/100.00).toFixed(2));    
+      var balance_tds = tds_amount - <%= @chargeable.total_tds_paid %>
+      if(total_amount < total_invoice_amount){
+        var tds_amount = parseFloat(((total_amount*tds_percentage)/100.00).toFixed(2));
+        balance_tds < 0 ? tds_amount = 0 : tds_amount = Math.min(tds_amount,balance_tds );
+      }else{
+        var tds_amount = parseFloat(((total_invoice_amount*tds_percentage)/100.00).
+          toFixed(2));
+        balance_tds < 0 ? tds_amount = 0 : tds_amount = Math.min(tds_amount,balance_tds );
+      }
+
+      $("#challan_payments_tds_amount_calculated").val(tds_amount);
+      var amount_paid = total_amount - tds_amount;
+      $('#derived_amount_paid').text(amount_paid.toFixed(2));
+      $('#derived_amount_tds').text(tds_amount.toFixed(2));
+      $('#derived_amount').text(total_amount.toFixed(2));
+      $("#tds_amount_to").val(tds_amount.toFixed(2));
+    }
+    function calculate_tds_amount_to(){
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;
+      var tds_percentage = parseFloat($('.payments_tds_percentage').val(''));
+      $('.payments_tds_percentage').trigger("chosen:updated");
+      var tds_amount_to = isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());
+      var amount_paid  = total_amount - tds_amount_to;
+      $('#derived_amount_tds').text(tds_amount_to.toFixed(2));
+      $('#derived_amount').text(total_amount.toFixed(2));
+      $("#derived_amount_paid").text(amount_paid.toFixed(2));
+    }
+  <% elsif params[:type].present? && params[:type] == "customer"  %>
+    function calculate_tds_amount(){
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;
+      var tds_amount = isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());
+      amount_paid = total_amount + tds_amount;
+      $('#derived_amount_paid').text(total_amount.toFixed(2));
+      $('#derived_amount_tds').text(tds_amount.toFixed(2));
+      $('#derived_amount').text(amount_paid.toFixed(2));
+      
+    }
+    function calculate_tds_amount_to(){
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;      
+      var tds_amount_to =isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());
+      var amount_paid  = total_amount + tds_amount_to;
+      $('#derived_amount_tds').text(tds_amount_to.toFixed(2));
+      $('#derived_amount').text(amount_paid.toFixed(2));
+      $("#derived_amount_paid").text(total_amount.toFixed(2));
+    }
+  <% elsif !@chargeable.is_a?(Ledger) %>
+    function calculate_tds_amount(falg=false){
+      var total_invoice_amount = <%= @chargeable.total_invoice_amount %>
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;
+      var tds_percentage = parseFloat($('.payments_tds_percentage').chosen().val());
+      var tds_amount_for_vp = isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());
+      var tds_amount = isNaN(tds_percentage) ? tds_amount_for_vp : parseFloat(((total_invoice_amount*tds_percentage)/100.00).toFixed(2));
+      
+      var balance_tds = tds_amount - <%= @chargeable.total_tds_paid %> 
+
+      if(total_amount < total_invoice_amount){
+        var tds_amount_current_deduction = parseFloat(((total_amount*tds_percentage)/100.00).toFixed(2));
+        balance_tds < 0 ? tds_amount_current_deduction = 0 :tds_amount_current_deduction = Math.min(tds_amount_current_deduction,balance_tds );
+         }else{
+        var tds_amount_current_deduction = parseFloat(((total_invoice_amount*tds_percentage)/100.00).toFixed(2));
+        balance_tds < 0 ? tds_amount_current_deduction = 0 :   tds_amount_current_deduction = Math.min(tds_amount_current_deduction,balance_tds );
+      }
+       $("#invoice_payments_tds_amount_calculated").val(tds_amount_current_deduction); 
+
+      var amount_paid_for_vp = isNaN(tds_percentage) ? (total_amount - tds_amount_for_vp) : (total_amount - tds_amount_current_deduction);
+      var amount_paid = total_invoice_amount - tds_amount;
+
+      if(falg == true){
+        (balance_tds < 0) ? $('#tds_amount_to').val("") : parseFloat($('#tds_amount_to').val(balance_tds.toFixed(2)))
+        $('#balance_tds').text( (balance_tds < 0) ? "0.00" : balance_tds.toFixed(2));
+        $('#tds_payable').text(tds_amount.toFixed(2));
+        (balance_tds < 0) ? $('#advance_paid').val("0.00") : parseFloat($('#advance_paid').val(balance_tds.toFixed(2)))      
+      }else{
+        if(total_amount == 0){
+          $('#derived_amount_tds').text("0.00");
+          $('#derived_amount').text("0.00");
+          $('#tds_amount_to').val(""); 
+          $('#balance_tds').text((balance_tds < 0) ? "0.00" : balance_tds.toFixed(2));
+          $('#tds_payable').text(tds_amount.toFixed(2));
+        }else{  
+          if(tds_percentage > 0){
+            $('#derived_amount_paid').text(amount_paid_for_vp.toFixed(2));
+            $('#derived_amount_tds').text(tds_amount_current_deduction.toFixed(2));
+            $('#derived_amount').text(total_amount.toFixed(2));
+            $('#balance_tds').text((balance_tds < 0) ? "0.00" : balance_tds.toFixed(2));
+            $('#tds_payable').text(tds_amount.toFixed(2));
+          }else{
+            $('#derived_amount_paid').text(amount_paid_for_vp.toFixed(2));
+            $('#derived_amount_tds').text(tds_amount_for_vp.toFixed(2));
+            $('#derived_amount').text(total_amount.toFixed(2));
+            $('#balance_tds').text((balance_tds < 0) ? "0.00" : balance_tds.toFixed(2));
+            $('#tds_payable').text(tds_amount.toFixed(2));
+          }
+        }
+      }   
+    }
+    
+    function calculate_tds_amount_to(falg=false){
+      var total_invoice_amount = <%= @chargeable.total_invoice_amount %>    
+      var total_amount=parseFloat($('.advance_paid').val()) || 0;
+      var tds_percentage = parseFloat($('.payments_tds_percentage').val(''));
+      $('.payments_tds_percentage').trigger("chosen:updated");
+      var tds_amount_for_vp = isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());
+      var tds_amount_to = isNaN(parseFloat($('#tds_amount_to').val())) ? 0.00 : parseFloat($('#tds_amount_to').val());  
+      var amount_paid_for_vp = total_amount - tds_amount_for_vp;  
+      var amount_paid  = total_invoice_amount - tds_amount_to; 
+      if(falg == true){
+        $('#derived_amount_paid').text("0.00");
+        $('#derived_amount_tds').text(tds_amount_to.toFixed(2));
+        $('#derived_amount').text(tds_amount_to.toFixed(2));     
+        $('#advance_paid').val(tds_amount_to.toFixed(2))
+      }else{
+        $('#derived_amount_paid').text(amount_paid_for_vp.toFixed(2));
+        $('#derived_amount').text(total_amount.toFixed(2));
+        $('#derived_amount_tds').text(tds_amount_for_vp.toFixed(2));
+      }
+      $('#tds_amount_to').val(tds_amount_to.toFixed(2));
+      $('#balance_tds').text("0.00");
+      $('#tds_payable').text("0.00");
+    }
+  <% end %>
+
+  <% unless @chargeable.is_a?(Ledger) %>
+    function update_ledger_balance(){
+      var ledger_balance_json = <%= raw @ledger_balance_json %>;
+      var ledger_id = $('.ledger_id').val();
+      var balance = ledger_balance_json[ledger_id].toFixed(2);
+      $('#ledger_balance').html("<strong>"+ balance+"</strong>");
+    }
+  <% end %>
+
+  function remove_to_be_paid_option(){
+    $(".payment_status option[value='to_be_paid']").remove();
+    $(".payment_status:not(.chosen-container)").trigger("chosen:updated")
+  }
+
+  function add_to_be_paid_option(){
+    if ($(".payment_status option[value='to_be_paid']").length ==  0) {
+      $(".payment_status:not(.chosen-container)").append("<option value='to_be_paid'>To Be Paid</option>");
+      $(".payment_status:not(.chosen-container)").val("to_be_paid")
+      $(".payment_status:not(.chosen-container)").trigger("chosen:updated");
+    }
+  }
+
+</script>
+
+<script type="text/javascript"> 
+  $('.payment_ref').hide();
+  $('.payments_payment_mode').chosen().change(function() {
+   set_fields_based_on_payment_mode();
+  });
+
+  function set_fields_based_on_payment_mode(){
+    var c_id = $('.payments_payment_mode').val();
+      $.ajax({url : "<%= get_payment_mode_info_charges_path %>",
+    type : "get",
+    data : { category_id: c_id },
+    success: function(data) {
+      set_fields(data)
+      }
+    });
+  }
+
+  $(document).ready(function(){
+    set_fields_based_on_payment_mode()
+  });
+
+ function set_fields(data){
+  $('.payments_system_payment_mode').val(data.system_payment_mode);
+  $('.payments_payment_mode_type').val(data.payment_mode);
+    if(data.system_payment_mode == "Cheque"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#payment_ref1_label').text("Cheque# :");
+      $('#payment_ref2_label').text("Bank Name :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "Fuel Card"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#payment_ref1_label').text("Card#/Coupon# :");
+      $('#payment_ref2_label').text("Issued By :");
+      if(data.associated_to_service != null){
+      $('#issued_by_text_field').hide();
+      $('#issued_by_drop_down').show();
+      $('#issued_by_drop_down').css("width","120px");
+       get_appropriate_vendor_list(data)
+      }else{
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      }
+      $('.payment_ref').show();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "Card"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#payment_ref1_label').text("Card# :");
+      $('#payment_ref2_label').text("Issued By :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "NEFT"){
+      $('.payment_ref').hide();
+      $('.ledgers').hide();
+      $('.payee_payment_accounts').show();
+      $('.payment_account_id:not(.chosen-container)').chosen('destroy');
+      $('.payment_account_id:not(.chosen-container)').chosen({inherit_select_classes: true});
+      $('.payment_gateway_fields').hide();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "DD"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#payment_ref1_label').text("DD# :");
+      $('#payment_ref2_label').text("Bank Name :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "UPI"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#payment_ref1_label').text("Transaction ID: ");
+      $('#payment_ref2_label').text("UPI ID: ");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }else if(data.system_payment_mode == "Wallet") {
+      $('.payment_ref').hide();
+      $('.ledgers').show();
+      $('.payee_payment_accounts').hide();
+      $('.ledger_id:not(.chosen-container)').chosen('destroy');
+      $('.ledger_id:not(.chosen-container)').chosen({inherit_select_classes: true});
+      <% unless @chargeable.is_a?(Ledger) %>
+        update_ledger_balance();
+      <% end %> 
+      //$('.payment_status_field').show();
+      remove_to_be_paid_option();
+    }else if(data.system_payment_mode == "PaymentGateway"){
+      $('.payee_payment_accounts').hide();
+      $('.ledgers').hide();
+      $('.payment_ref1').val('');
+      $('.payment_ref2').val('');
+      $('#issued_by_text_field').hide();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').show();
+      $('.payment_ref').hide();
+      //$('.payment_status_field').hide();
+    }else{
+      $('.payment_ref').hide();
+      $('.ledgers').hide();
+      $('.payee_payment_accounts').hide();
+      $('.payment_gateway_fields').hide();
+      //$('.payment_status_field').show();
+      add_to_be_paid_option();
+    }
+  }
+  $('.ledger_id').chosen().change(function() { update_ledger_balance(); });
+  $('.payee_payment_accounts').hide();
+  $('.ledgers').hide();
+  $('#advance_paid').change( function() { calculate_tds_amount(); });  
+  $('.payments_payment_type').on('change', function(e) {
+    if($(this).val() == "balance_hire"){
+      $("#advance_paid").val(parseFloat($("#advance_paid").val() || <%= @chargeable.total_balance_payable%>).toFixed(2));
+      calculate_tds_amount();
+    }else{
+      $("#advance_paid").val("");
+    }
+  })
+  
+  $('#bookings_tabnav li').click(function(){
+    $('#bookings_tabnav li').removeClass("active");
+    $('#bookings_tabnav li a').removeClass("active");
+    $(this).addClass("active");
+    $(this).children().addClass("active"); 
+    $('#derived_amount_paid').text("0.00");
+    $('#derived_amount_tds').text("0.00");
+    $('#derived_amount').text("0.00");
+    $('#tds_amount_to').val("");
+    $('#balance_tds').text("0.00");
+    $('#tds_payable').text("0.00");
+    $('#advance_paid').val("");
+    // $('#invoice_payments_tds_percentage').val($("#invoice_payments_tds_percentage option:first").val());
+    $('#invoice_payments_payment_mode').val($("#invoice_payments_payment_mode option:first").val());
+    if($(this).attr("id") == "tds_booking"){      
+      $('.chosen').chosen("destroy").chosen();
+      $(".vendor_payment").hide();  
+      $(".payment_ref").hide();   
+      $('.payments_tds_percentage').off();
+      $('#tds_amount_to').off();   
+      $('.payments_payment_type').append('<option value="tds">TDS</option>');    
+      $(".payments_payment_type").val("tds")      
+      $('.payments_tds_percentage').chosen().change(function() { calculate_tds_amount(true); });
+      if($('.payments_tds_percentage').val() != '') {calculate_tds_amount(true)}
+      $('#tds_amount_to').change( function() { calculate_tds_amount_to(true); });
+    }
+    if($(this).attr("id") == "vendor_payment"){
+      var _tds_percentage = "<%= @default_tds_percentage %>"
+      $(".vendor_payment").show();
+      set_fields_based_on_payment_mode();
+      $('.chosen').chosen("destroy").chosen();
+      $('.payments_tds_percentage').val(_tds_percentage);
+      $('.payments_tds_percentage').trigger("chosen:updated");
+      $('.payments_tds_percentage').off();
+      $('#tds_amount_to').off();
+      $(".advance_paid_title").text("Total Amount :");
+      $(".derived_amount_paid_titel").text("Paid to Vendor : ");
+      $(".payments_payment_type").val("balance_hire")
+      $('.payments_tds_percentage').chosen().change(function() { calculate_tds_amount(false); });
+      if($('.payments_tds_percentage').val() != '') {calculate_tds_amount(false)}
+      $('#tds_amount_to').change( function() { calculate_tds_amount_to(false); });      
+    }
+    <% if params[:type].present? && params[:type] == "vendor" %>
+      if($(this).attr("id") == "vendor_payment"){
+      $("#advance_paid").val(parseFloat($("#advance_paid").val() || <%= @chargeable.vendor_receipts_balance %>).toFixed(2));
+      calculate_tds_amount();
+    }
+    <% end %>
+  }); 
+  <% unless params[:type].present? && params[:type] == "vendor" %>
+    $('.payments_tds_percentage').chosen().change(function() { calculate_tds_amount(false); });
+    $('#tds_amount_to').change( function() { calculate_tds_amount_to(false); });
+  <% end %>
+  <% if params[:type].present? && params[:type] == "customer" %>
+    $(".derived_amount_paid_titel").text("Amount Received");
+    $(".advance_paid_title").text("Amount Received");
+    $(".payments_payment_type").val("balance_hire")
+    $("#advance_paid").val(parseFloat($("#advance_paid").val() || <%= @chargeable.customer_payments_balance %>).toFixed(2));
+    calculate_tds_amount();
+    $(".submit").click(function(){
+      var advance_paid = parseFloat($("#advance_paid").val() || 0.00);
+      var tds = parseFloat($("#tds_amount_to").val() || 0.00);
+      var total = advance_paid + tds;
+      $("#advance_paid").val(total);
+    });
+  <% end %>
+
+   $('#tds_booking').trigger('click');
+
+   function get_appropriate_vendor_list(data){
+      var _service_name = data.associated_to_service;
+      $("#issued_by_drop_down").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= get_appropriate_vendor_list_charges_path%>',
+             {
+               data: {
+                       service_name: _service_name
+                     },
+               dataType: 'script'
+             });
+    }
+
+    $(".submit").click(function(){
+      if ($('#tds_amount_to').val() > 0 ){
+        $("#invoice_payments_tds_amount_calculated").val("");
+      }
+      if (($('#tds_amount_to').val() > 0) && 
+        (isNaN(parseFloat($('.payments_tds_percentage').val())))){
+        $("#challan_payments_tds_amount_calculated").val("");
+      }
+    });
+
+</script>

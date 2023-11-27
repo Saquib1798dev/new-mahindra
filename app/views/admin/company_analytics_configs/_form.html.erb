@@ -1,0 +1,30 @@
+<%= f.error_messages %>
+
+<table class="invisible_table data">
+  <tr> 
+  <td id = "base_url_label"><strong>Analytics Base URL</strong> </td>
+  <td> <%= f.text_field :analytics_base_url %> </td> 
+  </tr>
+  <tr>
+  <td id = "api_key"><strong>Api Key</strong></td>
+  <td> <%= f.text_field :api_key %></td>
+  </tr>
+  <tr>
+  <td id = "analytics_company_admin_user"><strong>Analytics Company Admin User</strong></td>
+  <td> <%= f.text_field :analytics_company_admin_user %></td>
+  </tr>
+  <tr>
+  <td id= "analytics_company_admin_password" > <strong>Analytics Company Admin Password</strong></td>
+  <td > <%= f.text_field  :analytics_company_admin_passwd %> </td>
+  </tr>
+
+  <tr>
+  <td id= "analytics_enabled_label" > <strong>Enabled</strong></td>
+  <td > <%= f.check_box :analytics_enabled, {},"true","false" %> </td>
+  </tr>
+  <%= f.hidden_field :company_id, value: @company_analytics_config.company_id.present? ? @company_analytics_config.company_id : @company_id %>
+
+  </table> 
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+

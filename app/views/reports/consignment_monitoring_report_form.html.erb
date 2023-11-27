@@ -1,0 +1,143 @@
+<h1>Consignment Monitoring Report</h1>
+<%= form_tag consignment_monitoring_report_path, :class => 'small_border_form', :style => 'margin-bottom: 5px;', :id => 'consignment_monitoring_report_form_id' do %>
+<%= error_messages_for 'consignment_monitoring_report_form'  %>
+
+  <table class="invisible_table">
+    <% if current_user.has_privilege?(:search_consignment_across_facilities) %>
+      <tr>
+        <td>Current Location</td>
+        <td>
+          <%= select 'consignment_monitoring_report_form', 'current_location', options_from_collection_for_select(current_company.facility_list, :last, :first, @form.try(:current_location)), {}, {:class => 'chosen'}%>
+            <%= check_box_tag 'consignment_monitoring_report_form[current_location_is_user_location]', 'yes', @form.try(:current_location_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+
+      <tr>
+        <td>Delivery Branch</td>
+        <td>
+          <%= select 'consignment_monitoring_report_form', 'delivery_location', options_from_collection_for_select(current_company.facility_list, :last, :first, @form.try(:delivery_location)), {}, {:class => 'chosen'}%>
+            <%= check_box_tag 'consignment_monitoring_report_form[delivery_location_is_user_location]', 'yes', @form.try(:delivery_location_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+    
+    <% else %>
+
+      <tr>
+        <td>Current Location</td>
+        <td>
+          <%= select 'consignment_monitoring_report_form', 'current_location', options_from_collection_for_select(current_user.subscribed_facility_list, :last, :first, @form.try(:current_location))%>
+          <%= check_box_tag 'consignment_monitoring_report_form[current_location_is_user_location]', 'yes', @form.try(:current_location_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+
+      <tr>
+        <td>Delivery Branch</td>
+        <td>
+          <%= select 'consignment_monitoring_report_form', 'delivery_location', options_from_collection_for_select(current_user.subscribed_facility_list, :last, :first, @form.try(:delivery_location)) %>
+          <%= check_box_tag 'consignment_monitoring_report_form[delivery_location_is_user_location]', 'yes', @form.try(:delivery_location_is_user_location) == 'yes', class: "my-location" %> My Location
+        </td>
+      </tr>
+    <% end %>
+
+    <tr>
+      <td>Customer</td>
+      <td>
+        <%= collection_select('consignment_monitoring_report_form', 'shipper_id', current_user.subscribed_or_primary_customer_list.selectify("Customer"), :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:id => 'shipper_id', :style => "width:300px", :class => "chosen"})%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>ETA</td>
+       <td>
+         <%= collection_select('consignment_monitoring_report_form', 'eta_date', ConsignmentMonitoringReportForm::ETA_DATE_OPTIONS, :to_s, :titleize, {:selected =>  @form.try(:eta_date), include_blank: true}, {:id => 'eta_date'}) %>
+       </td>
+    </tr>
+
+    <tr>
+      <td>Service Option</td>
+      <td>
+        <%= select 'consignment_monitoring_report_form', 'provided_service_option_id', options_from_collection_for_select(current_company.provided_service_options, :id, :name, @form.try(:provided_service_option_id)), {include_blank: true}%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Hold Status</td>
+      <td>
+        <%= radio_button 'consignment_monitoring_report_form', 'hold_status', ConsignmentMonitoringReportForm::BOTH, :checked => (@form.try(:hold_status) == ConsignmentMonitoringReportForm::BOTH) %> Both
+        <%= radio_button 'consignment_monitoring_report_form', 'hold_status', ConsignmentMonitoringReportForm::ONLY_ON_HOLD, :checked => (@form.try(:hold_status) == ConsignmentMonitoringReportForm::ONLY_ON_HOLD)%> Only On Hold
+        <%= radio_button 'consignment_monitoring_report_form', 'hold_status', ConsignmentMonitoringReportForm::NOT_ON_HOLD, :checked => (@form.try(:hold_status) == ConsignmentMonitoringReportForm::NOT_ON_HOLD)%> Not On Hold
+      </td>
+    </tr>
+
+    <tr>
+      <td>Summary By Service &nbsp;&nbsp;&nbsp;&nbsp;</td>
+      <td>
+        <%= radio_button 'consignment_monitoring_report_form', 'summary_by_service', 'true', :checked => (@form.try(:summary_by_service) == 'true') %> Yes&nbsp;
+        <%= radio_button 'consignment_monitoring_report_form', 'summary_by_service', 'false', :checked => (@form.try(:summary_by_service) == 'false') %> No
+      </td>
+    </tr>
+    <tr>
+      <td>Summary By Hold Type &nbsp;&nbsp;&nbsp;&nbsp;</td>
+      <td>
+        <%= radio_button 'consignment_monitoring_report_form', 'summary_by_hold_type', 'true', :checked => (@form.try(:summary_by_hold_type) == 'true') %> Yes&nbsp;
+        <%= radio_button 'consignment_monitoring_report_form', 'summary_by_hold_type', 'false', :checked => (@form.try(:summary_by_hold_type) == 'false') %> No
+      </td>
+    </tr>
+    <%= hidden_field('consignment_monitoring_report_form', 'report_format', :value => @form.try(:report_format)) %>
+    <%= hidden_field('consignment_monitoring_report_form', 'date_difference', :value => @form.try(:date_difference)) %>
+     <tr>
+       <td>&nbsp;</td>
+       <td>
+          <span class="button"><button type="submit">Submit</button></span>
+          <%= render 'reports/save_report', type:'consignment_monitoring_report_form' %>
+       </td>
+     </tr>
+  </table>
+  
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+
+ $("input[type='radio']").change(function(){
+    if($('#consignment_monitoring_report_form_hold_status_only_on_hold').is(':checked') ){
+      $('#consignment_monitoring_report_form_summary_by_hold_type_true').prop('disabled', false);
+    }else{
+       $('#consignment_monitoring_report_form_summary_by_hold_type_true').prop('checked', false);
+       $('#consignment_monitoring_report_form_summary_by_hold_type_false').prop('checked', true);
+       $('#consignment_monitoring_report_form_summary_by_hold_type_true').prop('disabled', true);
+       }
+  });
+  $("input[type='radio']").change();
+  
+  $('form').submit(function() {
+    $("#shipment_summary_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+
+  var disable_selector_if_my_location_is_checked = function(elem){
+    if(elem.prop('checked')){
+      elem.prev("select").val('').prop('disabled', true);
+    } else {
+      elem.prev("select").prop('disabled', false);
+    }
+  };
+
+  $(".my-location").click(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+  $(".my-location").each(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+
+$('#consignment_monitoring_report_form_summary_by_service_true'). click(function(){
+      $('#consignment_monitoring_report_form_summary_by_hold_type_true').prop('checked', false);
+      $('#consignment_monitoring_report_form_summary_by_hold_type_false').prop('checked', true);
+});
+
+$('#consignment_monitoring_report_form_summary_by_hold_type_true'). click(function(){
+      $('#consignment_monitoring_report_form_summary_by_service_true').prop('checked', false);
+      $('#consignment_monitoring_report_form_summary_by_service_false').prop('checked', true);
+});
+<% end %>

@@ -1,0 +1,24 @@
+<h2>Reject booking</h2>
+<%= form_tag reject_booked_response_post_quote_path(@quote, from_ba: params[:from_ba]), :class => "twoCol" do -%>
+  <p class="bigger_font"><strong>Reference:</strong> Quote <%= @quote.id %></p>
+  <p class="bigger_font">
+    <strong>Shipment:</strong>
+    <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %>
+  </p>
+
+  <% if @quote.is_booked -%>
+    <p class="bigger_font"><strong>Service provider:</strong> <%= @current_service_provider.try(:name) %></p>
+  <% end -%>
+
+  <p class="bigger_font">
+    <strong>Reason for Rejection</strong>
+    <%= select_tag "reason_for_reject_code", options_for_select(CategoryCode.list_for(RESPONSE_REJECT_REASON_CODE, true, @current_company.id)) %>
+ </p>
+  <p class="bigger_font">
+    <strong>Additional Notes</strong>
+    <%= text_field_tag "reason_for_reject_additional_text", @reason_for_reject_additional_text, {:size => 80} %>
+ </p>
+
+   <span class="button" style="float:left"> <button type="submit">Save</button> </span>
+<% end -%>
+<div class="clear"></div>

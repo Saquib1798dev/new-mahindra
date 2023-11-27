@@ -1,0 +1,77 @@
+<%= tabnav :proposal_requests %>
+<div class="primary"> </div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag search_respondable_proposal_requests_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Proposal Requests', :class => 'tipsy_tag back_link'), proposal_requests_path %>
+    <% end %>
+  </div>
+</div>
+
+<br /><br />
+
+<table id= "proposals" class="tablesorter zebra data" cellspacing="0" class="threeCol">
+ <thead>
+  <tr>
+    <th class="first">Ref</th>
+    <th>Due Date</th>
+    <% if show_names? %>
+      <th>Shipper</th>
+    <% end %>
+    <th>Consignment</th>
+    <th>Response</th>
+    <% if ShipxConfig::DEMO -%>
+      <th>Lowest Response</th>
+    <% end -%>
+    <th>Freight Charge</th>
+    <th width="10%">&nbsp;</th>
+  </tr>
+ </thead>
+
+ <tbody>
+  <% if @search_result && @dashboard_quotes.blank? -%>
+    <tr>
+      <td colspan="5" style="text-align: center">
+        No relevant RFP found
+      </td>
+      <%if show_names? -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% elsif !@dashboard_quotes || @dashboard_quotes.blank? %>
+    <tr>
+      <td colspan="5" style="text-align: center">
+        You have not received any RFP.
+      </td>
+      <%if show_names? -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% else -%>
+    <% @dashboard_quotes.each do |proposal| -%>
+		<tr class="<%= cycle('odd', 'even') %>" >
+	    <td class="first">
+	      <%= link_to reference_number(proposal), proposal_request_path(proposal.id)%>
+	    </td>
+	    <td> <%= formatted_date2(proposal.rfp_due_date, true) %> </td>
+	    <% if show_names? %>
+	      <td> <%= proposal.requester.name %> </td>
+	    <% end %>
+	    <td> <%= shipment_summary(proposal) %> </td>
+	    <td> <%= print_service_provider_response(proposal) %> </td>
+      <% if ShipxConfig::DEMO -%>
+        <td> <%= print_lowest_base_unit_charge(proposal) %> </td>
+      <% end -%>
+			<td> <%= service_provider_action(proposal) %> </td>
+		</tr>
+    <% end -%>
+  <% end -%>
+ </tbody>
+</table>
+
+<% content_for(:jq) do -%>
+  $(document).ready(function() {
+    $("#proposals").tablesorter();
+  });
+<% end -%>

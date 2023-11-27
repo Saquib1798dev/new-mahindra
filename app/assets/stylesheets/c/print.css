@@ -1,0 +1,78 @@
+body {font: 10pt Arial, Helvetica, sans-serif; color:#000; background: transparent; margin: 0px;}
+
+/*#wrapper { padding:60px 0 0; margin: 0px; width: 180mm; background: transparent url(/images/i/B&W.png) no-repeat;}*/
+/*#wrapper { padding:60px 0 0; margin: 0px; width: 180mm;}*/
+#wrapper { padding:10px 0 0; margin: 0px; width: 180mm;}
+@page {  size: A4;  margin: 5mm;}
+
+
+h1, h2, h3, h4, h5, h6 { page-break-after: avoid;}
+
+h1 {font-size: 24pt;}
+h2 {font-size: 18pt;}
+h3 {font-size: 12pt; margin: 1em 0 5px;}
+p {font-size: 10pt; margin: 0; line-height: 1.5em;}
+.bigger_font { font-size: 12pt; }
+
+table {width: 100%; margin: 20px 0; border-collapse: collapse; }
+td, th {text-align: left; vertical-align: top; padding: 5px 5px; border-bottom: solid 1px #ccc; }
+table tr.even { background-color: #FBFBFB; }
+table tr.odd { background-color: #FDFDFD; }
+dl.rate {margin: 0;}
+
+a, a:visited, a:hover, a:visited:hover { display: none1;}
+a img {display: none; }
+
+#paginate, .button, #control, #mini-nav, #main-nav, #add-ons, #search, #footer, .printer, .nav-link, #bookings_tabnav, .noprint { display: none;}
+#powered_by ul { list-style-type:none; }
+#ul_powered_by { display:none; }
+#powered_by { padding:60px 0 0; margin: 0px; width: 180mm; background: transparent url(/images/i/BnW-Small.png) no-repeat;}
+
+.clear {clear: both;}
+.primary,.secondary{width:85mm;float:left;}
+.primary{padding:10px 35px 0 0;}
+.secondary{padding:10px 0 0 0;}
+table.invisible_table {
+  border:none;
+  margin:0;
+  padding:0;
+}
+table.invisible_table tr {
+  padding:0;
+}
+table.invisible_table td {
+  /* padding:0 0 5px 0px; */
+  border-left: none; 
+  border-right: none; 
+  border-bottom:none;
+  border-top:none;
+}
+
+table.invisible_table td.amount {
+  text-align:right;
+}
+
+table.invisible_table td.last {
+  padding:0 0 0 25px;
+}
+
+table.visible_table {
+  border: none;
+  margin:0;
+  padding:0;
+}
+table.visible_table tr {
+  padding:0;
+}
+table.visible_table td {
+  border-left: solid 1px #ccc; 
+  border-right: solid 1px #ccc; 
+  border-top: solid 1px #ccc; 
+  border-bottom: solid 1px #ccc; 
+}
+table.visible_table td.last {
+  padding:0 0 0 25px;
+}
+.mimic_link, a { text-decoration: none; color: #000;}
+
+.page_break { display:block; page-break-before:always;}

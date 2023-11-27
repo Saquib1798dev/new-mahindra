@@ -1,0 +1,13 @@
+<% remove_lrs = request.fullpath.split('?').last %>
+<% from_remove_lrs = remove_lrs == "remove_lrs=true" ? true : false %>
+<%= remote_form_with_spinner_for @manifest, :url => remove_lrs_manifest_path(@manifest, remove_lrs: from_remove_lrs), :html => {:class => 'no_border_form', :id => 'lrs_list_form', :class => 'no_border_form full_width'} do %>
+  <div id="added_lrs">
+	<% unless added_lrs.blank? %>
+	  <h3>Added Consignments</h3>
+	  <%= render :partial => 'lrs_table', locals: {show_checkbox: true, show_remove_link: true, show_sub_manifest_number: true, lrs: added_lrs, show_procure: (defined?(show_procure) && show_procure) } %>
+	  <span class="button">
+        <button type="submit">Remove</button>
+      </span>
+	<% end %>
+  </div>
+<% end %>

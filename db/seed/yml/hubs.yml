@@ -1,0 +1,316 @@
+---
+hubs_001:
+    id: 1
+    name: Mumbai
+hubs_002:
+    id: 2
+    name: Chennai
+hubs_003:
+    id: 4
+    name: Kolkata
+hubs_004:
+    id: 5
+    name: Bangalore
+hubs_005:
+    id: 6
+    name: Hyderabad
+hubs_006:
+    id: 7
+    name: Adilabad
+hubs_007:
+    id: 8
+    name: Adoni
+hubs_008:
+    id: 9
+    name: Amalapuram
+hubs_009:
+    id: 10
+    name: Anakapalle
+hubs_010:
+    id: 11
+    name: Ananthapur
+hubs_011:
+    id: 12
+    name: Attili
+hubs_012:
+    id: 13
+    name: Bapatla
+hubs_013:
+    id: 14
+    name: Bhimavaram
+hubs_014:
+    id: 15
+    name: Chirala
+hubs_015:
+    id: 16
+    name: Chittoor
+hubs_016:
+    id: 17
+    name: Cuddappah
+hubs_017:
+    id: 18
+    name: Eluru
+hubs_018:
+    id: 19
+    name: Gajuwaka
+hubs_019:
+    id: 20
+    name: Gajuwaka
+hubs_020:
+    id: 21
+    name: Godavarikhani
+hubs_021:
+    id: 22
+    name: Gudivada
+hubs_022:
+    id: 23
+    name: Gudur
+hubs_023:
+    id: 24
+    name: Guntakkal
+hubs_024:
+    id: 25
+    name: Guntur
+hubs_025:
+    id: 26
+    name: Hanamkonda
+hubs_026:
+    id: 27
+    name: Hindupur
+hubs_027:
+    id: 29
+    name: Jangaon
+hubs_028:
+    id: 30
+    name: Jangareddigud
+hubs_029:
+    id: 31
+    name: Kakinada
+hubs_030:
+    id: 32
+    name: Kandukur
+hubs_031:
+    id: 33
+    name: Karimnagar
+hubs_032:
+    id: 34
+    name: Kasibugga
+hubs_033:
+    id: 35
+    name: Khammam
+hubs_034:
+    id: 36
+    name: Kurnool
+hubs_035:
+    id: 37
+    name: Machilipatana
+hubs_036:
+    id: 38
+    name: Madanapalle
+hubs_037:
+    id: 39
+    name: Mahbubnagar
+hubs_038:
+    id: 40
+    name: Mandapeta
+hubs_039:
+    id: 41
+    name: Maruteru
+hubs_040:
+    id: 42
+    name: Masulipatanam
+hubs_041:
+    id: 43
+    name: Miriyalguda
+hubs_042:
+    id: 44
+    name: Nalgonda
+hubs_043:
+    id: 45
+    name: Nandyal
+hubs_044:
+    id: 46
+    name: Narasaropet
+hubs_045:
+    id: 47
+    name: Nellore
+hubs_046:
+    id: 48
+    name: Nidadavole
+hubs_047:
+    id: 49
+    name: Ongole
+hubs_048:
+    id: 50
+    name: Parvathipuram
+hubs_049:
+    id: 51
+    name: Piler
+hubs_050:
+    id: 52
+    name: Prodattur
+hubs_051:
+    id: 53
+    name: Proddattur
+hubs_052:
+    id: 54
+    name: Rajahmundry
+hubs_053:
+    id: 55
+    name: Ravulapalem
+hubs_054:
+    id: 56
+    name: Secunderabad
+hubs_055:
+    id: 57
+    name: Sri Kalahasti
+hubs_056:
+    id: 58
+    name: Srikakulam
+hubs_057:
+    id: 59
+    name: Suryapet
+hubs_058:
+    id: 60
+    name: Tadepalligude
+hubs_059:
+    id: 61
+    name: Tadipatri
+hubs_060:
+    id: 62
+    name: Tanuku
+hubs_061:
+    id: 63
+    name: Thimmapuram
+hubs_062:
+    id: 64
+    name: Tirupathi
+hubs_063:
+    id: 65
+    name: Tirupati
+hubs_064:
+    id: 66
+    name: Tiruvuru
+hubs_065:
+    id: 67
+    name: Ubalanka
+hubs_066:
+    id: 68
+    name: Vijayawada
+hubs_067:
+    id: 69
+    name: Visakapatnam
+hubs_068:
+    id: 70
+    name: Visakhapatnam
+hubs_069:
+    id: 71
+    name: Vizianagaram
+hubs_070:
+    id: 72
+    name: Warangal
+hubs_071:
+    id: 73
+    name: Yanam
+hubs_072:
+    id: 74
+    name: Yeleswaram
+hubs_073:
+    id: 75
+    name: Tiruvananthapuram
+hubs_074:
+    id: 76
+    name: Mysore
+hubs_075:
+    id: 77
+    name: Delhi
+hubs_076:
+    id: 78
+    name: Bangalore Airport
+hubs_077:
+    id: 79
+    name: Delhi Airport
+hubs_078:
+    id: 80
+    name: Bellary
+hubs_079:
+    id: 81
+    name: Patna
+hubs_080:
+    id: 82
+    name: Howrah
+hubs_081:
+    id: 84
+    name: Coimbatore
+hubs_082:
+    id: 86
+    name: Ernakulam
+hubs_083:
+    id: 88
+    name: Calicut
+hubs_084:
+    id: 90
+    name: Palakkad
+hubs_085:
+    id: 92
+    name: Hubli
+hubs_086:
+    id: 94
+    name: Ahmedabad
+hubs_087:
+    id: 96
+    name: Nagpur
+hubs_088:
+    id: 98
+    name: Bhubaneshwar
+hubs_089:
+    id: 100
+    name: Dehradun
+hubs_090:
+    id: 102
+    name: Goa
+hubs_091:
+    id: 104
+    name: Guwahati
+hubs_092:
+    id: 106
+    name: Indore
+hubs_093:
+    id: 108
+    name: Jabalpur
+hubs_094:
+    id: 112
+    name: Jaipur
+hubs_095:
+    id: 114
+    name: Lucknow
+hubs_096:
+    id: 116
+    name: Madurai
+hubs_097:
+    id: 118
+    name: Patna
+hubs_098:
+    id: 120
+    name: Panchkula
+hubs_099:
+    id: 122
+    name: Pune
+hubs_100:
+    id: 124
+    name: Raipur
+hubs_101:
+    id: 126
+    name: Ranchi
+hubs_102:
+    id: 128
+    name: Sahibabad
+hubs_103:
+    id: 130
+    name: Zirakpur
+hubs_104:
+    id: 132
+    name: Ludhiana
+hubs_105:
+    id: 136
+    name: Bhopal

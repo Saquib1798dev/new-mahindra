@@ -1,0 +1,82 @@
+<% content_for :title do %>Record Excess DEPS in Hub/Shipment<% end %>
+<audio id="beep"></audio>
+<%= form_for '', :url => scan_excess_package_labels_mobile2_deps_incidents_path, :method => :get, :html => {:class => '', :id => 'trip_id'} do |f| %>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+        <label><input id="trip" class='lr_trip' type="radio" name="toggler_type" value="Trip" checked /> Trip</label>
+    </div> 
+    <div class="col-4">
+        <label><input id="lr" class="lr_trip" type="radio" name="toggler_type" value="Lr" /> Lr</label>
+    </div>
+  </div>
+  <%= f.hidden_field :toggler_type, :id => 'lr_or_trip', :value => "trip" %>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-2">
+      <label for="sell" class="label" >Trip#</label>
+      <label for="sell" class="label" style="display:none;">Lr#</label>
+    </div>
+    <div class="col-6">
+      <%= f.text_field 'number', class: 'form-control textbox_alias', id: 'number-entry', autofocus: true %>
+    </div>  
+    <div class="col-2">
+      <div class="form-group">
+        <label for="deps_incidents"></label>
+        <a onclick="func()"><%= image_tag 'barcode_scan.png' %>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="row" style="margin-top: 1%;">
+  <div class="col-3">
+    <label for="sell">Packages*</label>
+  </div>
+  <div class="col-4">
+    <label><input id="rdb1" type="radio" name="toggler" value="1" checked="checked" /> Scan Packages</label>
+  </div> 
+  <div class="col-4">
+      <label><input id="rdb2" type="radio" name="toggler" value="2" /> Record Package Count</label>
+  </div>
+</div>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-12">
+      <div class="form-group">
+        <input type="submit" value="Continue" class="btn  button-color" style="", id="button-submit" />
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<script type="text/javascript">
+  $(".label").text($("input[name='toggler_type']:checked").val()+"#");
+  $("#lr_or_trip").val('Trip');
+  $(document).ready(function() {
+    $('.lr_trip').on('click',function(e){
+      $(".label").text($("input[name='toggler_type']:checked").val()+"#");
+      $("#lr_or_trip").val(e.target.value);
+    });
+  });
+  function func(){ 
+  var toggler  = $( "input[name*='toggler']:checked" ).val();
+  window.location.href = "zxing://scan/?ret=<%=request.base_url%>/mobile2/deps_incidents/scan_excess_package_labels?trip_number=%7BCODE%7D%26toggler=" + toggler;
+  }
+
+  function beep_sound(){
+    var beeper = document.getElementById('beep');
+    beeper.src = '/beep-05.wav';
+    beeper.play();
+    var count = 1
+    beeper.onended = function() {
+      if(count <= 1){
+        count++;
+        this.play();
+      }
+    };
+  }
+
+  var warning_alert = $('.alert.alert-warning').length;
+
+  if(warning_alert >= 1){
+    beep_sound();
+  }
+
+</script>

@@ -1,0 +1,6 @@
+<% if @company_type == "self" %>
+<%= select :additional_ref_config, :company_id, @companies_list, {}, {:class => 'chosen', :style => 'width:300px', :disabled=> true} %>
+<%= text_field :additional_ref_config, :company_id, {:value => current_company.id, :style => 'display:none'} %>
+<% else %>
+<%= select :additional_ref_config, :company_id, @companies_list, {}, {:class => 'chosen', :style => 'width:300px'} %>
+<% end %>

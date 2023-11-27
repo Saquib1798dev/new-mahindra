@@ -1,0 +1,29 @@
+<div class="primary">
+  <%= tabnav :task_dashboards %>
+<h2>Task Summary:</h2>
+  </div>
+<div class="table-responsive">
+  <table class="data zebra tablesorter", cellspacing="", id="inbox_tasks">
+      <thead>
+      <tr>
+        <th>Task Type</th>
+         <th>Open</th>
+         <th>Assigned</th>
+      </tr>
+      </thead>
+      <tbody>
+        <% @task_type_ids.uniq.each do |task_type_id| %>
+        <tr class="<%=cycle('odd', 'even')%>" >
+        <% task_type = Ct::TaskType.get_task_type(task_type_id) %>
+        <td><%= task_type&.name  %></td>
+        <td><%= link_to_if !(@open_tasks_count[task_type_id].to_i.zero?), @open_tasks_count[task_type_id].to_i, bulk_approval_or_reject_form_task_dashboards_path(task_type_id: task_type_id, is_open_tasks: true) %></td>
+        <td><%= link_to_if !(@assigned_tasks_count[task_type_id].to_i.zero?), @assigned_tasks_count[task_type_id].to_i, bulk_approval_or_reject_form_task_dashboards_path(task_type_id: task_type_id, is_assigned_tasks: true) %></td>
+        </tr>
+        <% end %>
+      </tbody>
+   </table>
+</div>
+
+<% content_for(:jq) do -%>
+  $('#inbox_tasks').tablesorter();
+<% end -%>

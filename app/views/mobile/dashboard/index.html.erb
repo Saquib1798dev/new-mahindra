@@ -1,0 +1,78 @@
+<% @access_key = 0 %>
+<fieldset>
+  <ol>
+    <% if permitted_to?(:record_pickup_on_handheld, :mobile_lrs) %>
+      <li><%= link_to 'Record Pickup', mobile_record_pickup_lrs_path , {"accesskey" => @access_key+=1}%></li>
+    <% end %>
+  
+    <% if permitted_to?(:record_delivery_on_handheld, :mobile_lrs) %>
+      <li><%= link_to 'Record Delivery', mobile_record_delivery_lrs_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+  
+    <% if permitted_to?(:scan_delivery_on_handheld, :mobile_lrs) %>
+      <li><a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile/lrs/record_delivery/%7BCODE%7D" accesskey="<%= @access_key+=1 %>">Scan Delivery</a></li>
+    <% end %>
+  
+    <% if permitted_to?(:record_pod_on_handheld, :mobile_lrs) %>
+      <li><%= link_to 'Record POD', mobile_record_pod_lrs_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+  
+    <% if permitted_to?(:scan_pod_on_handheld, :mobile_lrs) %>
+      <li><a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile/lrs/record_pod/%7BCODE%7D" accesskey="<%= @access_key+=1 %>">Scan POD</a></li>
+    <% end %>
+  
+    <%# if permitted_to?(:record_secondary_on_handheld, :mobile_lrs) %>
+      <!-- <li><%#= link_to 'Record Secondary', mobile_record_secondary_lrs_path, {"accesskey" => @access_key+=1} %></li> -->
+    <%# end %>
+  
+    <%# if permitted_to?(:load_trailer_on_handheld, :mobile_lrs) %>
+      <!-- <li><%#= link_to 'Load Trailer', mobile_load_trailer_lrs_path, {"accesskey" => @access_key+=1} %></li> -->
+    <%# end %>
+  
+    <%# if permitted_to?(:unload_trailer_on_handheld, :mobile_lrs) %>
+      <!-- <li><%#= link_to 'Unload Trailer', mobile_unload_trailer_lrs_path, {"accesskey" => @access_key+=1} %></li> -->
+    <%# end %>
+  
+    <% if permitted_to?(:load_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+      <li><%= link_to 'Load Trailer by Package Scan', mobile_load_trailer_by_package_scan_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+  
+    <% if permitted_to?(:unload_trailer_by_package_scan_on_handheld, :mobile_lrs) %>
+      <li><%= link_to 'Unload Trailer by Package Scan', mobile_unload_trailer_by_package_scan_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+
+    <% if permitted_to?(:putaway_inventory_on_handheld, :mobile_inventories) %>
+      <li><%= link_to 'Putaway From Dock', mobile_putaway_inventories_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+
+    <%# if permitted_to?(:putaway_store_front_inventory_on_handheld, :mobile_inventories) %>
+      <!-- <li><%#= link_to 'Putaway From Store Front', mobile_putaway_store_front_inventories_path, {"accesskey" => @access_key+=1} %></li> -->
+    <%# end %>
+
+    <% if permitted_to?(:move_inventory_on_handheld, :mobile_inventories) %>
+      <li><%= link_to 'Move Inventory', mobile_move_inventories_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+
+    <% if permitted_to?(:manage_trips_on_handheld, :mobile_manifests) %>
+      <li><%= link_to 'Manage Trips', mobile_manage_trip_index_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+
+    <% if permitted_to?(:create_trips_on_handheld, :mobile_manifests) %>
+      <li><%= link_to 'Create & Manage Trips', mobile_trips_path, {"accesskey" => @access_key+=1} %></li>
+    <% end %>
+  </ol>
+</fieldset>
+<% if current_user.api_enabled? %>
+  <% if lastmile_apk_exists? %>
+    <fieldset>
+        <%= link_to lastmile_apk_image_tag, lastmile_apk_url %>
+        <br/>
+        <%= link_to 'Last Mile Delivery App', lastmile_apk_url %>
+    </fieldset>
+  <% end %>
+  <% if caa_apk_exists? %>
+    <fieldset>
+        <%= link_to 'Consignee Appointment App', caa_apk_url %>
+    </fieldset>
+  <% end %>
+<%- end %>

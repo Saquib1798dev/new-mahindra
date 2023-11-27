@@ -1,0 +1,75 @@
+<%= tabnav :vehicles_new %>
+
+<div class="primary">
+  <h2><%= @_type == "subscribed" ? "Subscribed" : "My" %> Vehicles</h2>
+  <%= link_to content_tag(:span, 'Add a Vehicle'), new_vehicle_path, :class => 'button' %>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag search_vehicles_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= hidden_field_tag "type", params[:type] %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Vehicle', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to vehicle listing', :class => 'tipsy_tag'), params[:type].present? ? vehicles_path(type: params[:type]) : vehicles_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="table-responsive" >
+<table class="data zebra">
+  <thead>
+    <tr>
+      <th>Vehicle #</th>
+      <th>Vehicle Category</th>
+      <th>Owned By</th>
+      <th>Managed By</th>
+      <th class="hide_for_phone">GPS</th>
+      <th class="hide_for_phone">Status</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% @vehicles.each do |vehicle| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <%= link_to vehicle.registration_number,  vehicle_path(vehicle,:type => @_type), :method => :get %>
+          <%= common_hold_status_icon(vehicle.subscribed_vehicle_for(current_company)) %>
+          <% if vehicle.is_blacklisted? %>
+            <%= image_tag('flag-black.png', alt: 'blacklisted', title: 'Blacklisted', class: 'tipsy_tag') %>
+          <% end %>
+        </td>
+        <td><%= vehicle.truck_category_name %></td>
+        <td><%= vehicle.owned_by_company&.name %></td>
+        <td><%= vehicle.managed_by_company&.name %></td>
+        <td class="hide_for_phone"><%= vehicle.gps_unit_identifier %></td>
+        <td class="hide_for_phone"><%= vehicle.fetch_last_event %></td>
+        <td width="9%">
+          <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), edit_vehicle_path(vehicle) %>
+          <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), vehicle_path(vehicle, :type => @_type), method: :delete, confirm: "Delete this vehicle record?" %>
+        <% if  current_user.has_privilege?(:inspect_vehicle_on_handheld) %>
+          <%= check_list_detail_link(vehicle)%> 
+          <%#= show_check_list_detail_link(vehicle)%>
+        <% end -%>
+        <% if  current_user.has_privilege?(:add_vehicle_hold) %>
+          <%= common_hold_link(vehicle.subscribed_vehicle_for(current_company),"Vehicle") %>
+        <% end -%>
+        <% if current_user.has_privilege?(:remove_vehicle_hold) %>
+          <%= common_unlock_link(vehicle.subscribed_vehicle_for(current_company),"Vehicle") %>
+       <% end -%>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+</div>
+
+<% unless @search_result %>
+  <%= will_paginate @vehicles %>
+<% end %>

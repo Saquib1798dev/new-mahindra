@@ -1,0 +1,201 @@
+<%= tabnav :contract %>
+<h3>
+	Internal Order# <%= @internal_order.number %>
+	<%= image_tag("lock-orange.png", :alt => "On Hold",  :title  => "On Commercial Hold", :class => 'tipsy_tag') if @internal_order.is_commercial_hold? %>
+	<%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , internal_orders_path %>
+</h3>
+<div class="card-group">
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Details</b>
+        <a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-header" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-header"><i class="fa fa-chevron-down"></i></a>
+      </div>
+      <div id="collapse-header" class="collapse show" aria-labelledby="heading-header">
+			  <div class="card-body">
+			  	<table class="invisible_table"><tbody>
+			  		<tr>
+			  			<td><b>Customer</b></td>
+			  			<td><%= @internal_order.customer.try(:name) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Status</b></td>
+			  			<td><%= @internal_order.status.try(:humanize) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Start Date</b></td>
+			  			<td><%= formatted_date(@internal_order.start_date) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>End Date</b></td>
+			  			<td><%= formatted_date(@internal_order.end_date) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Service Category</b></td>
+			  			<td><%= @internal_order.service_category_name %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Provided Service</b></td>
+			  			<td><%= @internal_order.provided_service.try(:name) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Profit Center</b></td>
+			  			<td><%= @internal_order.profit_center %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Cost Center</b></td>
+			  			<td><%= @internal_order.cost_center %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Business Area</b></td>
+			  			<td><%= @internal_order.business_area %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Description</b></td>
+			  			<td><%= @internal_order.description %></td>
+			  		</tr>
+					<tr>
+						<td><b>Sub Activity</b></td>
+						<td><%= @internal_order.sub_activity %></td>
+					</tr>
+			  	</tbody></table>
+			  </div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Facility Details</b>
+        <a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-facility" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-facility"><i class="fa fa-chevron-down"></i></a>
+      </div>
+      <div id="collapse-facility" class="collapse show" aria-labelledby="heading-facility">
+			  <div class="card-body">
+			  	<table class="invisible_table"><tbody>
+			  		<tr>
+			  			<td><b>Invoice Facility</b></td>
+			  			<td><%= @internal_order.invoice_facility.try(:name) %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Name</b></td>
+			  			<td><%= @internal_order.invoice_facility_name %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>State</b></td>
+			  			<td><%= @internal_order.invoice_facility_state %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Plant</b></td>
+			  			<td><%= @internal_order.plant %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Branch Name</b></td>
+			  			<td><%= @internal_order.branch_name %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Location Name</b></td>
+			  			<td><%= @internal_order.location_name %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Controlling Area</b></td>
+			  			<td><%= @internal_order.controlling_area %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Delivery Address</b></td>
+			  			<td><%= @internal_order.delivery_address %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Company Code</b></td>
+			  			<td><%= @internal_order.company_code %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Project Manager Name</b></td>
+			  			<td><%= @internal_order.project_manager_name %></td>
+			  		</tr>
+			  	</tbody></table>
+			  </div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col-sm-4">
+		<div class="card">
+			<div class="card-header">
+				<b>Additional Info</b>
+        <a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-additional" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-additional"><i class="fa fa-chevron-down"></i></a>
+      </div>
+      <div id="collapse-additional" class="collapse show" aria-labelledby="heading-additional">
+			  <div class="card-body">
+			  	<table class="invisible_table"><tbody>
+			  		<tr>
+			  			<td><b>Primary Vertical</b></td>
+			  			<td><%= @internal_order.primary_vertical %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Secondary Vertical</b></td>
+			  			<td><%= @internal_order.secondary_vertical %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Network Vertical</b></td>
+			  			<td><%= @internal_order.network_vertical %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Order Type</b></td>
+			  			<td><%= @internal_order.order_type %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Order Category</b></td>
+			  			<td><%= @internal_order.order_category %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Statistical</b></td>
+			  			<td><%= @internal_order.statistical %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Industry</b></td>
+			  			<td><%= @internal_order.industry %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Opportunity</b></td>
+			  			<td><%= @internal_order.opportunity %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Group</b></td>
+			  			<td><%= @internal_order.group %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Group Extension</b></td>
+			  			<td><%= @internal_order.group_extension %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Cluster</b></td>
+			  			<td><%= @internal_order.cluster %></td>
+			  		</tr>
+			  		<tr>
+			  			<td><b>Tax Classification</b></td>
+			  			<td><%= @internal_order.tax_classification_for_output_services %></td>
+			  		</tr>
+			  	</tbody></table>
+			  </div>
+			</div>
+		</div>
+	</div>
+</div>
+<br/>
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <%= render 'common_partials/events', {:events => @internal_order.events} %>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  $('#icon_show_events').click();
+  $('#consignment_event').children('br:first').remove();
+  $('#consignment_event').children('h4:first').remove();
+</script>

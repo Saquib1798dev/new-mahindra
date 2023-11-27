@@ -1,0 +1,22 @@
+<%
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+
+      add_tab do |t|
+        t.named 'Inbox'
+        t.titled "Inbox"
+        t.links_to inbox_messages_path
+        t.highlights_on :controller => 'messages', :action => 'inbox'
+        t.highlights_on :controller => 'messages', :action => 'inbox_search'
+      end
+
+      add_tab do |t|
+        t.named 'Outbox'
+        t.titled "Outbox"
+        t.links_to outbox_messages_path
+        t.highlights_on :controller => 'messages', :action => 'outbox'
+        t.highlights_on :controller => 'messages', :action => 'outbox_search'
+      end
+
+    end
+%>

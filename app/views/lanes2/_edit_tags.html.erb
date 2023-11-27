@@ -1,0 +1,151 @@
+<% if @lane.tags.present? || (@lane.user_has_manage_tag_privilege?(current_user) && current_company.shipx_customer.owned_tags.present?) %>
+  <tr>
+    <td><strong>Consignor Tags: </strong></td>
+    <td>
+      <div class='row'>
+        <div class="col-4">
+          <%= radio_button_tag :consignor_included, true %>
+          Included
+        </div>
+        <div class="col-4">
+          <%= radio_button_tag :consignor_excluded, false %>
+          Excluded
+        </div>
+        <div class="col-4">
+          <%= radio_button_tag :consignor_none, false %>
+          None
+        </div>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td> &nbsp;</td>
+    <td><%= select_tag :consignor_included_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @lane.consignor_included_tags.map(&:id)),  {class: 'chosen', multiple: true, style: "width: 350px", id: "consignor_included_show"} %>
+      <%= select_tag :consignor_excluded_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @lane.consignor_excluded_tags.map(&:id)), {class: 'chosen', multiple: true, style: "width: 350px", id: "consignor_excluded_show"} %></td>
+  </tr>
+  <tr>
+    <td><strong>Consignee Tags: </strong></td>
+    <td>
+      <div class='row'>
+        <div class="col-4">
+          <%= radio_button_tag :consignee_included, true %>
+          Included
+        </div>
+        <div class="col-4">
+          <%= radio_button_tag :consignee_excluded, false %>
+          Excluded
+        </div>
+        <div class="col-4">
+          <%= radio_button_tag :consignee_none, false %>
+          None
+        </div>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td>&nbsp;</td>
+    <td><%= select_tag :consignee_included_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @lane.consignee_included_tags.map(&:id)), {class: 'chosen', multiple: true, style: "width: 350px", id:"consignee_included_show"} %>
+      <%= select_tag :consignee_excluded_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @lane.consignee_excluded_tags.map(&:id)), {class: 'chosen', multiple: true, style: "width: 350px", id: "consignee_excluded_show"} %></td>
+  </tr>
+  <script type="text/javascript">
+    $(document).ready(function() {
+      if(<%= @lane.consignor_excluded_tags.present?%>){
+        $("#consignor_excluded_false").prop("checked", true);
+        $("#consignor_included_true").prop("checked", false);
+        setTimeout(function(){
+          $("#consignor_included_show_chosen").hide();
+        }, 100);
+      }else if(<%= @lane.consignor_included_tags.present?%>){
+        $("#consignor_excluded_false").prop("checked", false);
+        $("#consignor_included_true").prop("checked", true);
+        setTimeout(function(){
+          $("#consignor_excluded_show_chosen").hide();
+        }, 100);
+        $("#consignor_excluded_tags").prop('disable', true)
+      }else{
+        $("#consignor_included_true").prop("checked", false);
+        $("#consignor_excluded_false").prop("checked", false);
+        $("#consignor_none_false").prop("checked", true);
+        setTimeout(function(){
+          $("#consignor_excluded_show_chosen").hide();
+          $("#consignor_included_show_chosen").hide();
+        }, 100);
+      }
+      if(<%= @lane.consignee_excluded_tags.present?%>){
+        $("#consignee_excluded_false").prop("checked", true);
+        $("#consignee_included_true").prop("checked", false);
+        setTimeout(function(){
+          $("#consignee_included_show_chosen").hide();
+        }, 100);        
+      }else if(<%= @lane.consignee_included_tags.present?%>){
+        $("#consignee_excluded_false").prop("checked", false);
+        $("#consignee_included_true").prop("checked", true);
+        setTimeout(function(){
+          $("#consignee_excluded_show_chosen").hide();
+        }, 100);        
+      }else{
+        $("#consignee_excluded_false").prop("checked", false);
+        $("#consignee_included_true").prop("checked", false);
+        $("#consignee_none_false").prop("checked", true);
+        setTimeout(function(){
+          $("#consignee_excluded_show_chosen").hide();
+           $("#consignee_included_show_chosen").hide();
+        }, 100);  
+      }
+      if(<%= !@lane.user_has_manage_tag_privilege?(current_user)%>){
+        $("#consignor_included_true").prop('disabled', true);
+        $("#consignor_excluded_false").prop('disabled', true);
+        $("#consignor_none_false").prop('disabled', true);
+        $("#consignee_included_true").prop('disabled', true);
+        $("#consignee_excluded_false").prop('disabled', true);
+        $("#consignee_none_false").prop('disabled', true);
+        setTimeout(function(){
+          $("#consignor_included_show").prop('disabled', true);
+          $("#consignor_included_show").trigger("chosen:updated");
+          $("#consignor_excluded_show").prop('disabled', true);
+          $("#consignor_excluded_show").trigger("chosen:updated");
+          $("#consignee_included_show").prop('disabled', true);
+          $("#consignee_included_show").trigger("chosen:updated");
+          $("#consignee_excluded_show").prop('disabled', true);
+          $("#consignee_excluded_show").trigger("chosen:updated");
+        }, 100);
+      }
+    })
+    $("#consignor_included_true").change(function(){
+      $("#consignor_excluded_false").prop('checked', false)
+      $("#consignor_none_false").prop('checked', false)
+      $("#consignor_included_show_chosen").show();
+      $("#consignor_excluded_show_chosen").hide();
+    })
+    $("#consignor_excluded_false").change(function(){
+      $("#consignor_included_true").prop('checked', false)
+      $("#consignor_none_false").prop('checked', false)
+      $("#consignor_excluded_show_chosen").show();
+      $("#consignor_included_show_chosen").hide();
+    })
+    $("#consignor_none_false").change(function(){
+      $("#consignor_excluded_false").prop('checked', false)
+      $("#consignor_included_true").prop('checked', false)
+      $("#consignor_included_show_chosen").hide();
+      $("#consignor_excluded_show_chosen").hide();
+    })
+    $("#consignee_included_true").change(function(){
+      $("#consignee_excluded_false").prop('checked', false)
+      $("#consignee_none_false").prop('checked', false)
+      $("#consignee_included_show_chosen").show();
+      $("#consignee_excluded_show_chosen").hide();
+    })
+    $("#consignee_excluded_false").change(function(){
+      $("#consignee_included_true").prop('checked', false)
+      $("#consignee_none_false").prop('checked', false)
+      $("#consignee_excluded_show_chosen").show();
+      $("#consignee_included_show_chosen").hide();
+    })
+    $("#consignee_none_false").change(function(){
+      $("#consignee_excluded_false").prop('checked', false)
+      $("#consignee_included_true").prop('checked', false)
+      $("#consignee_included_show_chosen").hide();
+      $("#consignee_excluded_show_chosen").hide();
+    })
+  </script>
+<% end%>

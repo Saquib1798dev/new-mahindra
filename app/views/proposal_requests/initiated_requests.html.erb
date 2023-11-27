@@ -1,0 +1,57 @@
+<%= tabnav :proposal_requests %>
+
+<div class="primary">
+    <%= link_to content_tag(:span, 'Create new RFP'), new_proposal_request_path, :class => 'button' %>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= form_tag search_proposal_requests_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "proposal_requests#index" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'ProposalRequest', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to requests', :class => 'tipsy_tag back_link'), proposal_requests_path %>
+    <% end %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">shipX Ref</th>
+    <th class="first">Ref</th>
+    <th>Due Date</th>
+    <th>Consignment</th>
+    <th>Responses</th>
+    <th>Actions</th>
+  </tr>
+  <% if @search_result && @quotes.blank? -%>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        No relevant RFP found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.blank? %>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        You have not initiated any RFP.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |proposal_request| -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="proposal_request_<%=proposal_request.id%>">
+        <td class="first">
+          <%= link_to "#{reference_number(proposal_request)}", correct_request_path(proposal_request) %> 
+        </td>
+        <td><%= proposal_request.invoice_number %></td>
+        <td> <%= formatted_date2(proposal_request.rfp_due_date) %> </td>
+        <td> <%= shipment_summary(proposal_request) %></td>
+        <td> <%= link_to rfq_status(proposal_request), proposal_request_responses_path(proposal_request.id) %> </td>
+        <td> <%= common_action_links_for_request(proposal_request) %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>

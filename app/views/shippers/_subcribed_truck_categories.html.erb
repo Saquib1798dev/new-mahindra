@@ -1,0 +1,17 @@
+<h3>Subscribed Truck Categories</h3>
+<div class="row">
+  <div class="box primary" style="margin-left: 30px;">
+    <table class="data zebra">
+      <tr>
+        <th>Truck Categories</th>
+      </tr>
+      <% for subscribed_truck_category in shipper.subscribed_truck_categories %>
+        <% if subscribed_truck_category.try(:id).present? %>
+          <tr>
+            <td><%= subscribed_truck_category.try(:name) %></td>
+          </tr>
+        <% end %>
+      <% end %>
+    </table>
+  </div>
+</div>

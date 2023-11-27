@@ -1,0 +1,14 @@
+<h3><b>Cancel E-Invoice</b></h3>
+<%= form_for @invoice, :url => cancel_e_invoice_invoice_path(@invoice,type: params[:type], cancel: true), :html => {:class => 'threeCol'} do |f| %>
+<p>
+  <%= f.label :e_invoice_cancel_reason, "Reason" %><br />
+  <%= f.select :e_invoice_cancel_reason, CategoryCode.list_for(CategoryCode::E_INVOICE_CANCEL_REASONS, true, @current_company.id,false),{}, {class: "chosen" , style: "width: 264px;", required: true}%> <span class="crimson tipsy_tag" title="Required">*</span>
+</p>
+
+<p>
+  <%= f.label :e_invoice_cancel_remark, "Remarks" %><br />
+  <%= text_area_tag "invoice[e_invoice_cancel_remark]", "", :id => "message", :rows => 2, :cols => 60 %>
+</p>
+
+<span class="button"><button class="text medium">Cancel</button></span>
+<% end %>

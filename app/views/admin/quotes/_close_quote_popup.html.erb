@@ -1,0 +1,23 @@
+<div id="overlay"> </div>
+<div id="ajax", style="width: 520px">
+  <%= link_to image_tag('i/Icon-Delete.png', :alt => "Close this Window", :title => "Close this Window"), :url => close_popup_quotes_path, :remote => true, :method => :put, :html => {:style => "float :right"} %>
+
+	<h1>Close Quote</h1>
+  <p>Reference: <%= @quote.id %>
+  <p><%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+	  
+  <%= form_for @quote, :url => {:action => :close, :id => @quote }, :html => {:style => "width: 510px"} do |form| -%>
+	  <ol class="clearfix">
+	    <li>
+        <%= form.label :reason_for_closing, "Select appropriate reason for closing " %>
+        <%= form.select "reason_for_closing",  Quote::REASONS_FOR_CLOSING_CODES.map { |code| [Quote::REASONS_FOR_CLOSING_HASH[code], code]} %>
+	    </li>
+	    <li>
+        <%= form.label :reason_for_closing_additional_text, "Enter additional information" %>
+        <%= form.text_area :reason_for_closing_additional_text, :rows => 2, :cols => 65 %>
+	    </li>
+	  </ol>
+    <%= form.hidden_field :status, :value => Quote::CANCELED %>
+    <span class="button"><button type="submit">Close</button></span>
+  <% end -%>
+	</div>

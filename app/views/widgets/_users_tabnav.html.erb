@@ -1,0 +1,29 @@
+<%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+if service_provider? && current_user.is_management?
+  add_tab do |t|
+    t.named 'Users'
+    t.titled 'Manage Users'
+    t.links_to users_path
+    t.highlights_on :controller => 'users'
+  end
+
+  add_tab do |t|
+    t.named 'Privilege Groups'
+    t.titled 'Privilege Groups'
+    t.links_to multi_edit_privilege_subscriptions_path(:company_id => current_company)
+    t.highlights_on :controller => 'privilege_subscriptions'
+  end
+   
+  if current_user.has_privilege?(:manage_custom_privileges) 
+    add_tab do |t| 
+      t.named 'Custom Privileges'
+      t.titled 'Custom Privileges'
+      t.links_to custom_privileges_path
+      t.highlights_on :controller => 'custom_privileges'
+    end
+  end
+end
+end 
+%>

@@ -1,0 +1,86 @@
+<hr />
+<div id="summary">
+  <table class="invisible_table data" style="width:100%;"><tbody><tr class="odd">
+    <td>
+      <strong>Contract Type:</strong> <br />
+      <%=my_h contract_type.humanize %>
+    </td>
+
+    <% if @contract_type == CUSTOMER -%>
+      <td>
+        <strong>Customer Name:</strong> <br />
+        <%=my_h contract.customer.try(:name) %> <%= contract.customer_code.present? ? "(#{contract.customer_code})" : "" %>
+      </td>
+    <% elsif @contract_type == VENDOR -%>
+      <td>
+        <strong>Vendor Name:</strong> <br />
+        <%=my_h contract.vendor.try(:name) %> <%= contract.vendor_code.present? ? "(#{contract.vendor_code})" : "" %>
+      </td>
+    <% end -%>
+
+    <td>
+      <strong>Contract Name:</strong> <br />
+      <%=my_h contract.name %>
+      <%= image_tag("warning.png", :alt => @contract.hold_indicator,  :title  => @contract.hold_indicator, :class => 'tipsy_tag') if @contract.hold_indicator.present?%>
+    </td>
+
+    <td>
+      <strong>Service:</strong> <br />
+      <%=my_h contract.provided_service_option_name %>
+    </td>
+
+    <td>
+      <strong>Status:</strong> <br />
+      <%=my_h contract.status.try(:humanize) %>
+    </td>
+
+    <% if contract.is_for_full_load? -%>
+      <td>
+        <strong>Defined by:</strong> <br />
+        <%= defined_by_humanized(contract, contract_type) %>
+      </td>
+    <% end -%>
+
+    <td>
+      <strong>Start Date:</strong> <br />
+      <%=my_h formatted_date2(contract.start_date) %>
+    </td>
+
+    <td>
+      <strong>End Date:</strong> <br />
+      <%=my_h formatted_date2(contract.end_date) %>
+    </td>
+
+    <% unless contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) %>
+      <td>
+        <strong>Weight Per CFT:</strong> <br />
+        <%=my_h(contract.weight_per_cft||'---') %> Kgs
+      </td>
+    <% end %>
+
+    <% if contract.is_cost_plus_model -%>
+    <td>
+      <strong>Invoice for:</strong> <br />
+      <%= contract_invoicing_info(contract.cost_plus_percentage) %>
+    </td>
+    <% end -%>
+
+    <% if contract.calendar_id.present? -%>
+    <td>
+      <strong>Calendar:</strong> <br />
+      <%= link_to contract.calendar.try(:name), calendar_path(contract.calendar) %>
+    </td>
+    <% end -%>
+<td>
+     <%= link_to('more...' , '#', :class => "popover-history", :"data-trigger" => "hover" ,  :rel => "popover", :"data-toggle" => "popover", :"data-placement" => "bottom", :"data-container"=> "#wrapper" , :title => "Contract Details", :"data-content" => "#{render 'contracts/contract_information'}") %>
+</td>
+    <% if @is_edit_rates_action == true -%>
+      <td><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to contract list', :class => 'tipsy_tag'), contracts_path(:type => contract_type) %></td>
+    <% else -%>
+      <td><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to contract list', :class => 'tipsy_tag'), edit_rates_contract_path(contract, :type => contract_type) %></td>
+    <% end -%>
+  </tr></tbody></table>
+
+  <div class="clear"></div>
+</div>
+

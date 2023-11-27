@@ -1,0 +1,156 @@
+<%= f.error_messages %>
+<p>
+</p>
+<p>
+<table class='invisible_table'>
+  <tbody>
+    <tr>
+      <td><%= f.label :service_category %></td>
+      <td>
+        <% if @service.new_record? %>
+          <%= f.select :service_category_name, ServiceCategory::ALL , {selected: ServiceCategory::TRANSPORTATION} ,  {onchange: "toggleDisplayTransportationFields()"} %>
+        <% else %>
+          <%= f.select :service_category_name, ServiceCategory::ALL , {selected: @service.service_category_name || ServiceCategory::TRANSPORTATION}, {disabled: true} %>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :name %></td>
+      <td><%= f.text_field :name %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :code %></td>
+      <td><%= f.text_field :code %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :description %></td>
+      <td><%= f.text_field :description %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :transportation_mode %></td>
+      <td><%= f.select :transportation_mode, Service::VALID_TANSPORTATION_MODES %></td>
+    </tr>
+    <% if @service.new_record? || @service&.service_category_name == ServiceCategory::TRANSPORTATION %>
+      <tr class="transportation_service_field">
+        <td><%= f.label :is_partial_load, "Partial/Parcel Service?" %></td>
+        <td><%= f.check_box :is_partial_load, {},"true","false" %></td>
+      </tr>
+      <tr class="transportation_service_field" >
+        <td><%= f.label :is_hub_and_spoke, "Hub and Spoke?" %></td>
+        <td><%= f.check_box :is_hub_and_spoke, {},"true","false" %></td>
+      </tr>
+    <% end %>
+
+     <tr>
+      <td><%= f.label :igst_applicable, "IGST Applicable?" %></td>
+      <td><%= f.check_box :igst_applicable, {},"true","false" %></td>
+    <tr>
+      <td><%= f.label :is_gta, "Is GTA?" %></td>
+      <td><%= f.check_box :is_gta, {},"true","false" %></td>
+    </tr>
+
+    <tr><td colspan='2'><hr/><hr/></td></tr>
+
+    <table class="invisible_table">
+      <tr>
+        <td colspan="3"><%= f.label :effective_start1 , 'Effective From' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.date_select :effective_start1, :order => [:day, :month, :year] %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :applicable_service_tax_rate1 , 'Applicable Service Tax Rate' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :applicable_service_tax_rate1 , :size => 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :rate1_cess1_name, 'Cess 1' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :rate1_cess1_name %>&nbsp;<%= f.text_field :rate1_cess1_rate, size: 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :rate1_cess2_name, 'Cess 2' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :rate1_cess2_name %>&nbsp;<%= f.text_field :rate1_cess2_rate, size: 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td><%= f.label :cgst_rate1, 'CGST' %></td>
+        <td><%= f.label :sgst_rate1, 'SGST' %></td>
+        <td><%= f.label :igst_rate1, 'IGST' %></td>
+      </tr>
+      <tr>
+        <td><%= f.text_field :cgst_rate1 , :size => 4 %>&nbsp; %</td>
+        <td><%= f.text_field :sgst_rate1 , :size => 4 %>&nbsp; %</td>
+        <td><%= f.text_field :igst_rate1 , :size => 4 %>&nbsp; %</td>
+      </tr>
+    </table>
+    <div class="clear"></div>
+    <hr/><hr/>
+    <table class="invisible_table">
+      <tr>
+        <td colspan="3"><%= f.label :effective_start2 , 'Effective From' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.date_select :effective_start2, :order => [:day, :month, :year] %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :applicable_service_tax_rate2 , 'Applicable Service Tax Rate' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :applicable_service_tax_rate2 , :size => 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :rate2_cess1_name, 'Cess 1' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :rate2_cess1_name %>&nbsp;<%= f.text_field :rate2_cess1_rate, size: 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.label :rate2_cess2_name, 'Cess 2' %></td>
+      </tr>
+      <tr>
+        <td colspan="3"><%= f.text_field :rate2_cess2_name %>&nbsp;<%= f.text_field :rate2_cess2_rate, size: 4 %>&nbsp; %</td>
+      </tr>
+      <tr>
+        <td><%= f.label :cgst_rate2, 'CGST' %></td>
+        <td><%= f.label :sgst_rate2, 'SGST' %></td>
+        <td><%= f.label :igst_rate2, 'IGST' %></td>
+      </tr>
+      <tr>
+        <td><%= f.text_field :cgst_rate2 , :size => 4 %>&nbsp; %</td>
+        <td><%= f.text_field :sgst_rate2 , :size => 4 %>&nbsp; %</td>
+        <td><%= f.text_field :igst_rate2 , :size => 4 %>&nbsp; %</td>
+      </tr>
+    </table>
+    <div class="clear"></div>
+    <% if @service.new_record? || @service&.service_category_name == ServiceCategory::TRANSPORTATION %>
+      <div class="transportation_service_field">
+        <hr/><hr/><br/>
+        <table>
+          <tr> <th>Service Types available with this service</th> </tr>
+          <%= f.fields_for :service_options, :html => { :id => "service_options_div" } do  |s| %>
+            <%= render :partial => 'service_option_form', :locals => { :s => s } %>
+          <% end %>
+        </table>
+      </div>
+    <% end %>
+
+    <div class="clear"></div>
+    <br />
+    <button class="text medium">Submit</button>
+  </tbody>
+</table>
+
+<script type="text/javascript">
+  function toggleDisplayTransportationFields() {
+   if ( $("#service_service_category_name").val() == 'Transportation') {
+     $('.transportation_service_field').show();
+   } else {
+     $('.transportation_service_field').hide();
+   }
+ }
+</script>

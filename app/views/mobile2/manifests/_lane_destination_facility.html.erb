@@ -1,0 +1,18 @@
+<% if manifest.lane.destination_facility_id.present? && !manifest.lane.destination_region? %>
+  <% lane_dest = manifest.lane.destination_facility %>
+  <%= f.select :consignee_address_id, [lane_dest].map{|f| [f.full_name, f.id, {"data-company_id" => f.company_id}]}, {}, {:id => 'lr_con  signee_address_id', class: 'chosen', style: 'width:270px;', disabled: true} %>
+  <%= f.hidden_field :consignee_company_id, value: lane_dest.company_id,:id => 'lr_consignee_company_id' %>
+  <%= f.hidden_field :consignee_city, value: lane_dest.city, :id => 'lr_consignee_city' %>
+  <%= f.hidden_field :consignee_state, value: lane_dest.state, :id => 'lr_consignee_state' %>
+  <%= f.hidden_field :consignee_pin, value: lane_dest.pin, :id => 'lr_consignee_pin' %>
+  <%= f.hidden_field :consignee_name, value: lane_dest.contact_user_name, :id => 'lr_consignee_user' %>
+  <%= f.hidden_field :consignee_phone, value: lane_dest.contact_user_phone, :id => 'lr_consignee_phone' %>
+<% else %>
+  <%= autocomplete_field_tag :consignee_location_desc, "",
+                                 '/auto_completes/city_with_state',
+                                 update_elements: { city: '#lr_consignee_city',
+                                                    state: '#lr_consignee_state'},
+                                 value: "#{manifest.trip_destination_city}, #{manifest.trip_destination_state}" %>
+  <%= f.hidden_field :consignee_city, :id => 'lr_consignee_city', value: manifest.trip_destination_city %>
+  <%= f.hidden_field :consignee_state, :id => 'lr_consignee_state', value: manifest.trip_destination_state %>
+<% end %>

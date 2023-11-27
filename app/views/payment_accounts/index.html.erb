@@ -1,0 +1,63 @@
+<%= tabnav :root_payment_account %>
+<%= tabnav :payment_account %>
+<div id="payment_accounts">
+
+<p> <%= link_to content_tag(:span, "New #{@entity_type.titleize} Payment Account"), new_payment_account_path(entity_type: @entity_type), :class => "button" %></p>
+  
+  <div class="table-responsive" style = "overflow-x: visible;"><table class="data zebra datatable">
+    <thead>
+    <tr>
+      <% if @entity_type == PaymentAccount::ENTITY_TYPE_VENDOR %>
+        <th>Vendor Name</th> <th>Facility Name</th>
+      <% elsif @entity_type == PaymentAccount::ENTITY_TYPE_DRIVER %>
+        <th>Driver</th>
+      <% else %>
+        <th>Company Name</th> <th>Facility Name</th>
+      <% end %>
+      <th>Account</th><th>Account Provider</th><th>Account Provider Code</th><th>Active?</th>
+      <% if current_user.has_privilege?(:manage_payment_accounts) %>
+        <th>Actions</th>
+      <% end %>
+    </tr>
+    </thead>
+    <% @payment_accounts.each do |row| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= row[:owner_name].to_s %></td>
+        <% if [PaymentAccount::ENTITY_TYPE_VENDOR, PaymentAccount::ENTITY_TYPE_COMPANY, PaymentAccount::ENTITY_TYPE_CUSTOMER, nil].include?(@entity_type) %>
+          <td><%= row[:secondary_owner_name].to_s %></td>
+        <% end %>
+        <% if row[:payment_account].try(:account_number).present? && current_user.has_privilege?(:manage_payment_accounts) %> 
+          <td><%= "#{row[:payment_account].try(:account_name)} (#{row[:payment_account].try(:account_number)})" %></td>
+        <% elsif row[:payment_account].try(:account_number).present? && !current_user.has_privilege?(:manage_payment_accounts) %> 
+          <td><%= "#{row[:payment_account].try(:account_name)} (#{row[:payment_account].try(:masked_account_number)})" %></td>
+        <% elsif current_user.has_privilege?(:manage_payment_accounts) %> 
+          <td><%= row[:payment_account].try(:account_number) %></td>
+        <% else %>
+          <td><%= row[:payment_account].try(:masked_account_number) %></td>
+        <% end %>
+        <td><%= "#{row[:payment_account].try(:account_provider_name)} (#{row[:payment_account].try(:account_provider_description)})" %></td>
+        <td><%= row[:payment_account].try(:account_provider_identifier) %></td>
+        <td><%= bool_to_img(row[:payment_account].try(:active)) %></td>
+          <% if current_user.has_privilege?(:manage_payment_accounts) %>
+            <td>
+            <%= link_to image_tag('edit.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag', style: 'margin-right:2px;'), edit_payment_account_path(row[:payment_account].try(:id), entity_type: @entity_type)%>
+            <% if row[:payment_account].try(:active) %>
+              <%= link_to image_tag('short.png', :alt => 'deactivate', :title => 'Deactivate', :class => 'tipsy_tag', style: 'margin-right:8px;'), deactivate_payment_account_path(row[:payment_account], entity_type: @entity_type), :confirm => 'Are you sure?' %>
+            <% else %>
+              <%= link_to image_tag('approve.png', :alt => 'activate', :title => 'Activate', :class => 'tipsy_tag', style: 'margin-right:2px;'), activate_payment_account_path(row[:payment_account], entity_type: @entity_type), :confirm => 'Are you sure?' %>
+            <% end %>
+            <%= facebox_link_to image_tag('events.png', :alt => 'Events', :size => '25x25' , :title => 'Events', :class => 'tipsy_tag', style: 'margin-right:2px;'), :url => event_details_payment_accounts_path(id: row[:payment_account]&.id), :method => :get %>
+            </td>
+          <% end %>
+      </tr>
+    <% end %>
+  </table></div>
+
+<p> <%= link_to content_tag(:span, "New #{@entity_type.titleize} Payment Account"), new_payment_account_path(entity_type: @entity_type), :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>
+
+
+

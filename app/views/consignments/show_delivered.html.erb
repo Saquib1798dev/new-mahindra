@@ -1,0 +1,48 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+
+<div class="card">
+  <div class="card-header">
+    <%= render '/consignments/show/header_icons' %>
+  </div>
+  <div class="card-body">
+    <div class="card-group">
+      <%= render '/consignments/show/basic' %>
+    </div><br/>
+    <div class="card-group">
+      <%= render '/consignments/show/invoice_info' %>
+      <% if @consignment.delivered? %>
+        <% if @consignment.receipt?(current_user) %>
+          <%= render '/consignments/receipt_information' %>
+        <% else -%>
+          <%= render '/consignments/delivery_information' %>
+        <% end -%>
+      <% end %>
+    </div><br/>
+    <div class="card-group">
+      <%= render '/consignments/show/address_details' %>
+    </div><br/>
+    <div class="card-group">
+      <%= render '/consignments/show/weight_and_product' %>
+      <% if permitted_to?(:view, :charges) || can_view_charges_for_prepaid_or_to_pay(@consignment) || can_edit_charges_for_prepaid_or_to_pay(@consignment)-%>
+        <%= render '/consignments/show/charges_and_payment' %>
+      <% end %>
+    </div><br/>
+    <% if (service_provider_view? || (shipper_view? && permitted_to?(:manage, :shipper_procurements))) && @consignment.display_challans.present? -%>
+      <div class="card-group">
+        <%= render '/consignments/show/challan_info' %>
+      </div>
+    <% end %>
+    <% if has_privilege?(:view_supplementary_service_orders) && @consignment.supplementary_service_orders.present? %>
+      <br/>
+      <div class="card-group" style="padding-top: 15px;"> 
+        <%= render '/common_partials/service_orders' %>
+      </div>
+     <% end %>
+  </div><br/>
+</div><br/>
+<%= render '/consignments/show/footer_info' %>
+<div class="clear"></div>

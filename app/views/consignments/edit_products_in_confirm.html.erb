@@ -1,0 +1,92 @@
+<div class="primary">
+<h3>Edit Consignment Product details</h3>
+</div>
+<div class="clear"></div>
+<%= form_for @consignment, :url => update_products_in_confirm_consignment_path, :remote => true, :html => { :class => 'threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+<table cellspacing="0" cellpadding="0">
+<tr>
+  <td>
+    <table id="invoice_edit_table" class="data zebra invisible_table" cellspacing="0" cellpadding="0">
+    <tr>
+    <% 
+    delivery_order_number = @consignment.consignment_invoice.map(&:delivery_order_number).compact.uniq
+    unless delivery_order_number.present?
+    %>
+    <td colspan="15" style="text-align:right"><a href="#" class="add_new_button">+ add invoice</a></td>
+    <% end %>
+    </tr>
+    <tr class="odd">
+    <td><strong>Product Name</strong></td>
+    <td><strong>Delivery Order</strong></td>
+    <td><strong>Units</strong></td>
+
+    </tr>
+    <% n = 0 %>
+    <% do_number = '' %>
+    <%= f.fields_for :lr_contents do |content_form| -%>
+    <tr class="<%= cycle('even', '')%>">
+    <td style="padding-right: 10px;"><%= content_form.object.product_name %> </td>
+    <td>  <%= content_form.object.delivery_order_number %></td>
+    <td><%= content_form.text_field :units,{:class => "lr_content_units",:oninput=>"sum_units();", :size => 12} %></td>
+    <% end %>
+    <tr>
+    <td><b>Total:</b></td>
+    <td></td>
+    <td id="lr_content_total"><b><%= @consignment.lr_contents.map(&:units).sum.to_f %></b></td>
+    </tr>
+    </table>
+  </td>
+  <td>
+    <table id="invoice_edit_table" class="data zebra invisible_table " cellspacing="0" cellpadding="0">
+      <tr class="odd">
+        <td class="eway_no"><strong>Eway Bill Number</strong></td>
+        <td class="eway_con_no"><strong>Consolidate Eway Bill Number</strong></td>
+        <td class="eway_exp"><strong>Eway Expiry Date</strong></td>
+      </tr>
+      <tr>
+        <%= f.fields_for :consignment_invoice do |invoice_form| %>  
+        <td class="eway_no"><%= invoice_form.text_field :eway_bill_number, :size => 12%></td>
+        <td class="eway_con_no"><%= invoice_form.text_field :consolidate_eway_bill_number, :size => 12 %></td>
+        <td class="eway_exp"><%= invoice_form.text_field :eway_bill_expiry_date, 
+        id: 'db_date_'"#{invoice_form.object.id}", :size => 12 %></td>       
+      </tr>   
+      <% end %>   
+    </table>
+  </td>
+</tr>
+</table>
+<div class="float_right">
+  <span class="button">
+    <%= submit_tag :submit,{:class=>"button"}%>
+  </span>
+</div>
+<% end %>
+<script type="text/javascript">
+  function sum_units(){
+    sum_of_units = 0;
+    text_elements = $(".lr_content_units");
+    $.each(text_elements,function(key,value){
+      sum_of_units += parseInt(value.value);
+    })
+    $("#lr_content_total").text(sum_of_units);
+  }
+$("input[id*=db_date]").datepicker({
+            dateFormat: "dd-M-yy"
+        });
+$(".eway_no").hide();
+$(".eway_con_no").hide();
+$(".eway_exp").hide();
+</script>
+<style>
+.eway_no{
+  display: none;
+}
+.eway_con_no{
+  display: none;
+}
+.eway_exp{
+  display: none;
+}
+
+
+</style>

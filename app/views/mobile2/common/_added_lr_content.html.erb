@@ -1,0 +1,42 @@
+<% units_val =  content_form.object.units.to_i > 0 ? content_form.object.units : 0 %>
+<tr class="consignment odd" <%=lr_content_id_if_not_new(content_form.object)%>>
+  <td><%= content_form.text_field :product_name, style: 'border:none; width: 100%;', readonly: true %></td>
+  <td><%= content_form.text_field :units,:value=>units_val, placeholder: 'Units', style: 'width:100%;text-align:center;border:none;', :class => "mobile_units" %></td>
+  <% product_uom = Product.find_by_id(content_form.object.product_id).uom_can_be_overridden if content_form.object.product_id.present? %>
+  <td>
+  <% if product_uom == true %>
+    <%#content_form.text_field :unit_type%>
+    <%= content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {}) %>
+  <% else %>
+  <%#content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{class: 'tackledisable', style: 'border:none; width: 100%;', readonly: true, disabled: true }) %>
+    <%= content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:class => 'content_form unit_type_disable' }) %>
+
+  <%# content_form.text_field :unit_type, style: 'border:none; width: 100%;', readonly: true %>
+  <% end %>   
+
+  </td>
+  <td><%= content_form.text_field :length, style: 'border:none;width: 95%;text-align:center;border:none;' %></td>
+  <td><%= content_form.text_field :width, style: 'border:none;width: 95%;text-align:center;border:none;' %></td>
+  <td><%= content_form.text_field :height, style: 'border:none;width: 95%;text-align:center;border:none;' %></td>
+  <td>
+      <%= content_form.select(:uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, {}) %>
+  </td>
+  <td>
+    <% if content_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove', :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => content_form.object.try(:id)), :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+  <%= content_form.hidden_field  :weight_input %>
+  <%= content_form.hidden_field  :weight_measure %>
+  <%= content_form.hidden_field  :product_id, :class => "mobile_product_id" %>
+</tr>
+
+<script type="text/javascript">
+ 
+ $('.unit_type_disable').prop("disabled",true);
+ $("form").submit(function(){
+  $('.unit_type_disable').prop("disabled",false);
+ });
+</script>

@@ -1,0 +1,10 @@
+<% if @shipper.service_categories.size > 1 -%>
+  <div class="grey_box" style="width:15%; margin-top:30px; min-height:50px; margin-right:10px; float:left;">
+    <ol>
+      <li><b>Service Categories</b></li>
+      <% @shipper.service_categories.each_with_index do |service_category, i| -%>
+        <li><%= "#{i+1}." %> <%= link_to_unless_current service_category.name, shipper_subscribed_services_path(@service_provider.id, :service_category_id => service_category.id) %>
+      <% end -%>
+    </ol>
+  </div>
+<% end -%>

@@ -1,0 +1,48 @@
+<div class="primary">
+  <h2>Change your personal details</h2>
+  <hr /> <br />
+  <%= form_for(@user, :html => {:class => 'threeCol'}) do |f| %>
+    <p>Name:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.text_field :name, :class => 'text' %></p>
+    <p>Login ID: <strong><%= @user.login %> </strong> </p>
+    <p>Primary Facility:<br /><strong><%= @user.primary_facility.try(:name) %></strong></p>
+    <p>Privilege Group:<br /><strong><%= @user.privilege_group_name %></strong></p>
+    <p>Lane Classification Tags:<br /><strong><%=@user.lane_classification_tags.map(&:tag).join(', ') %></strong></p>
+    <p>Customer/Vendor Tags:<br /><strong><%=@user.company_classification_tags.map(&:tag).join(', ') %></strong></p>
+    <p>Management: <strong><%= bool_to_img(@user.is_management) %></strong></p>
+    <p class="user_designation">Designation:<br /><%= f.text_field :designation, :class => 'text'%></p>
+    <p>Email:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.text_field :email, :class => 'text' %></p>
+    <p>Mobile:<br />
+      <%= f.select :country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))%>
+      <%= f.text_field :mobile_number, :class => 'text',:value=>TranstechHelper.parse_mobile_number(f.object.try(:mobile_number)) %></p>
+    <p>Landline:<br />
+      <%= f.select :landline_country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))%>
+      <%= f.text_field :landline_number, :class => 'text',:value=>TranstechHelper.parse_mobile_number(f.object.try(:landline_number)) %></p>
+    <p><span class="user_reference_1_text">Reference:</span><br /><%= f.text_field :reference_1, :class => 'text' %></p>
+    <p><span class="user_vertical_text">Vertical:</span><br /><%= f.text_field :vertical, :class => 'text' %></p>
+    <p><%= f.check_box :notify_by_email %> Notify by Email </p>
+    <p><%= f.check_box :notify_by_sms %> Notify by SMS </p>
+    <div>
+      <%= link_to content_tag(:span, 'Cancel'), settings_path, :class => 'button' %>
+      <span class="button"><button type="submit" value="Update">Submit</button></span>
+    </div>
+  <% end %>
+</div>
+
+<div class="secondary">
+  <h2>Change your password</h2>
+  <hr /> <br />
+  <%= form_for @user, :url =>  url_for_change_password(@user), :html => {:class => 'threeCol'} do |f| %>
+    <p> <%= f.error_messages %> </p>
+    <p>Enter Current password:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.password_field :current_password, class: 'text', required: true, autocomplete: 'off'%></p>
+    <p>Enter new password:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.password_field :password, class: 'text', required: true, autocomplete: "off" %></p>
+    <p>Confirm new password:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.password_field :password_confirmation, class: 'text', required: true, autocomplete: "off" %></p>
+    <% if @user.password_constraints.present? %>
+      <h3>Password Rules:</h3>
+      <% @user.password_constraints.each do |cons| %>
+        <p><%= cons %></p>
+      <% end -%>
+    <% end -%>
+    <span class="button"><button type="submit">Change Password</button></span>
+    <br/>
+  <% end %>
+</div>

@@ -1,0 +1,293 @@
+<% max_seq_no = @charges.map(&:sequence_number).to_a.max.to_i + 10 %>
+<% content_for(:jq) do -%>
+  var percentage_unit_types = function() {
+    return <%= RatingRule.percentage_unit_types.map(&:singularize).to_json.html_safe %> //Safe
+  }
+
+  total_charge_calculator =  function() {
+    var total = 0;
+    var total_payable_charge = 0;
+    var total_receivable_charge = 0;
+    var t = 0;
+    <% charges.each do |c| -%>
+      t = myParseFloat($('#total_<%=c.sequence_number%>').text());
+      total = total + t;
+      <% if c.payable?(current_company) -%>
+        total_payable_charge = total_payable_charge + t;
+      <% end -%>
+      <% if c.receivable?(current_company) -%>
+        total_receivable_charge = total_receivable_charge + t;
+      <% end -%>
+    <% end -%>
+    var new_seq =[];
+    $("[id^='total_']").each(function() {
+      if(this.id.match(/\d+/) != null && jQuery.inArray(parseInt(this.id.match(/\d+/)[0]), <%= @charges.map(&:sequence_number).to_a%>) === -1){
+        new_seq.push(this.id.match(/\d+/))
+      }
+    });
+    $.each(new_seq, function( index, seq_no ) {
+      t = myParseFloat($('#total_'+seq_no.toString()).text());
+      total = total + t;
+      if(total_payable_charge > 0){
+        total_payable_charge = total_payable_charge + t;
+      }
+      if(total_receivable_charge > 0){
+        total_receivable_charge = total_receivable_charge + t;
+      }
+      seq_no = seq_no + 10;
+    });
+    total = total * 1.00;
+    total_payable_charge = total_payable_charge * 1.00;
+    total_receivable_charge = total_receivable_charge * 1.00;
+    $('#total_charge').text(total.toFixed(2)).effect('highlight');
+    $('#total_payable_charge').text(total_payable_charge.toFixed(2));
+    $('#total_receivable_charge').text(total_receivable_charge.toFixed(2));
+  };
+
+  advance_paid_calculator = function() {
+    if( $('#advance_paid').length > 0 ) {
+      var prev_total_advance_paid = myParseFloat($('#total_advance_paid').text());
+      var total_charge = myParseFloat($('#total_payable_charge').text());
+  
+      var advance = myParseFloat($('#advance_paid').val());
+  
+      var new_total_advance_paid = prev_total_advance_paid + advance;
+      var new_total_balance_payable = total_charge - new_total_advance_paid;
+      var new_total_balance_receivable = 0;
+  
+      if (new_total_balance_payable < 0) {
+        new_total_balance_payable = 0;
+        new_total_balance_receivable = -(total_charge - new_total_advance_paid);
+      }
+      $('#total_advance_paid_visible').text(new_total_advance_paid.toFixed(2)).effect('highlight');
+      $('#total_balance_payable_visible').text(new_total_balance_payable.toFixed(2)).effect('highlight');
+      $('#total_balance_receivable_visible').text(new_total_balance_receivable.toFixed(2)).effect('highlight');
+    }
+  };
+
+  advance_received_calculator = function() {
+    if( $('#advance_received').length > 0 ) {
+      var prev_total_advance_received = myParseFloat($('#total_advance_received').text());
+      var total_charge = myParseFloat($('#total_receivable_charge').text());
+  
+      var advance = myParseFloat($('#advance_received').val());
+  
+      var new_total_advance_received = prev_total_advance_received + advance;
+      var new_total_balance_receivable = total_charge - new_total_advance_received;
+  
+      $('#total_advance_received_visible').text(new_total_advance_received.toFixed(2)).effect('highlight');
+      $('#total_balance_receivable_visible').text(new_total_balance_receivable.toFixed(2)).effect('highlight');
+    }
+  };
+  
+
+  $('.unit_measure_list').change(function() {
+    var samerow = $(this).parents('tr');
+    if (this.value == '<%= RatingRule::ABSOLUTE %>') {
+      $('.estimated_units', samerow).css( 'visibility', 'hidden');
+      $('.units', samerow).css( 'visibility', 'hidden');
+    } else {
+      $('.estimated_units', samerow).css( 'visibility', 'visible');
+      $('.units', samerow).css( 'visibility', 'visible');
+    };
+  });
+  
+
+  advance_hire_calculator = function() {
+    if( $('#advance_hire_percentage').length > 0 ) {
+      var advance_hire_percentage = myParseFloat($('#advance_hire_percentage').val());
+      var freight_charge = myParseFloat($('tr.freight_charge .total').text());
+      var advance_hire_amount = freight_charge * advance_hire_percentage / 100.0;
+      $('#advance_hire_amount').text(advance_hire_amount.toFixed(2));
+    }
+  };
+
+  seq_no_js_func_generator = function(seq_no) {
+    return function() {
+      var units = myParseFloat($('#units_' + seq_no + ' > :input').val());
+      var charge = myParseFloat($('#unit_charge_' + seq_no + ' > :input').val());
+      var fixed_charge = myParseFloat($('#fixed_charge_' + seq_no + ' > :input').val());
+      var unit_measure = $('#unit_measure_' + seq_no + ' > :input').val();
+      var minimum_charge = $('#minimum_charge_' + seq_no + ' > :input').val();
+      var maximum_charge = $('#maximum_charge_' + seq_no ).text();
+      var rating_rule_minimum_charge = myParseFloat($('#rating_rule_minimum_charge_' + seq_no).text());
+      var rating_rule_maximum_charge = myParseFloat($('#rating_rule_maximum_charge_' + seq_no).text());
+      var temp = myParseFloat($('#total_' + seq_no).text());
+      var description = $('#description_' + seq_no).val();
+      var is_attached_vehicle_order_freight = 'AttachedVehicleOrder' === '<%= @chargeable&.type %>' && description == 'freight_charge'
+
+      var total = 0;
+      if(unit_measure === '<%= RatingRule::ABSOLUTE %>') {
+       total = charge;
+      } else if(percentage_unit_types().includes(unit_measure)) {
+       total = ((units*charge)/100.0);
+      } else {
+       total = (units*charge);
+      }
+
+      total = (total + fixed_charge).toFixed(2);
+      if (((minimum_charge === '1') && (temp > total)) || ((maximum_charge === 'true') && (temp < total)) || (description == "shipment_minimum_charge_offset")) {
+        total = temp; 
+      } else if((rating_rule_maximum_charge > 0.0) && (rating_rule_maximum_charge < total)){
+        total = rating_rule_maximum_charge;
+      } else if((rating_rule_minimum_charge > 0.0) && (rating_rule_minimum_charge > total) && !is_attached_vehicle_order_freight){
+        // to handle avo pro-rated for less than billing period
+        total = rating_rule_minimum_charge;
+      }
+
+      total = is_penalty(description) ? total * -1.00 : total * 1.00 ;
+      $('#total_' + seq_no).text(total).effect('highlight');
+    };
+  };
+
+  is_penalty = function(charge_type) {
+    var penalties = <%= raw RatingRule.penalties.to_json %>;
+    return penalties.includes(charge_type);
+  }
+
+  add_one_event_handler = function(seq_no, func) {
+    $(document).on('change', '#units_' + seq_no, func);
+    $(document).on('change', '#unit_measure_' + seq_no, func);
+    $(document).on('change', '#unit_charge_' + seq_no, func);
+  };
+  
+  add_all_event_handler = function(seq_no) {
+    seq_no_js_func_generator(seq_no)();
+
+    add_one_event_handler(seq_no, seq_no_js_func_generator(seq_no));
+    add_one_event_handler(seq_no, total_charge_calculator);
+    add_one_event_handler(seq_no, advance_paid_calculator);
+    add_one_event_handler(seq_no, advance_received_calculator);
+  };
+
+  add_all_notes_handler = function(seq_no) {
+    $('a#add_note_'+seq_no).click(function(event){
+      event.preventDefault();
+      $('tr#note_'+seq_no).toggle();
+      if ($('#add_img_'+seq_no).attr('src').includes("/assets/vehicle_orders"))
+        $('img#add_img_'+seq_no).attr({ src: '<%= asset_path 'document.png' %>', title: 'Add Note'});
+      else
+        $('img#add_img_'+seq_no).attr({ src: '<%= asset_path 'vehicle_orders.png' %>', title: 'Hide Note'});
+      if ($('#edit_img_'+seq_no).attr('src').includes("/assets/vehicle_orders"))
+        $('img#edit_img_'+seq_no).attr({ src: '<%= asset_path 'write.png' %>', title: 'Edit Note'});
+      else
+        $('img#edit_img_'+seq_no).attr({ src: '<%= asset_path 'vehicle_orders.png' %>', title: 'Hide Note'});
+    });
+    if($("th:contains('Fixed Charge ')").text() == "" ){$('td.fixed_charge').addClass('hidden');};
+  };
+
+  add_all_notes_ref_handler = function(seq_no){
+  <% if @chargeable.present? %>
+    $('.charges_notes_ref_list').change(function(event){
+      event.preventDefault();
+      var to_id = $(this).val();
+      var notes_ref_id = this.id;
+      var notes_id = notes_ref_id.replace("notes_ref", "notes");
+      if(to_id === "")
+      {
+        $('input#'+notes_id).val('')
+        if ($('input#'+notes_id).hasClass('hidden-default'))
+          $('input#'+notes_id).hide();
+        else
+          $('input#'+notes_id).show();
+
+      }
+      else{
+        var notes_string;
+        $.ajax({
+          url: '<%= get_details_of_transport_orders_charges_path(chargeable_params(@chargeable)) %>', 
+          type: 'GET', 
+          data: {to_id : to_id},
+          success: function(data) { 
+            if((data.to).length != 0)
+            {
+              notes_string = 'Ref#'+data.to.type.concat('/').concat(data.to.id).concat('/').concat(data.to.number);
+              $('input#'+notes_id).hide();  
+            }
+            else
+            {
+              if ($('input#'+notes_id).hasClass('hidden-default'))
+                $('input#'+notes_id).hide();
+              else
+                $('input#'+notes_id).show();
+              notes_string = "";
+            }   
+            $('input#'+notes_id).val(notes_string);       
+          } 
+        });
+      }
+
+    });
+    <%end%>
+  };
+
+
+  <% charges.each do |c| -%>
+    add_all_event_handler(<%= c.sequence_number %>);
+    add_all_notes_handler(<%= c.sequence_number.to_s %>);
+    add_all_notes_ref_handler(<%= c.sequence_number.to_s %>);
+  <% end -%>
+
+  total_charge_calculator();
+
+  if ( $('#advance_hire_percentage').length > 0) {
+    advance_hire_calculator();
+    $(document).on('change', '#advance_hire_percentage', advance_hire_calculator);
+    $(document).on('change', '#charges_table tr.freight_charge .units', advance_hire_calculator);
+    $(document).on('change', '#charges_table tr.freight_charge .unit_measure', advance_hire_calculator);
+    $(document).on('change', '#charges_table tr.freight_charge .unit_charge', advance_hire_calculator);
+  }
+
+  var seq_no = <%= max_seq_no %>;
+  $(document).on('click', 'img[alt="add new"]', function() {
+    seq_no = seq_no + 10;
+    var new_id = new Date().getTime();
+    total_charge_calculator();
+
+    $("[id$=<%= "_#{max_seq_no}" %>]").each(function() {
+      this.id = this.id.replace(<%= max_seq_no.to_s %>, seq_no.toString())
+
+      if($(this).find('input')[0] != undefined){
+        var latest_attr_id = $(this).find('input')[0].id;
+        if($('[id='+latest_attr_id+']').length > 1){
+          var attr_num = latest_attr_id.replace( /[^\d.]/g, '' );
+          $(this).find('input').each(function() {
+            this.id = this.id.replace(attr_num, new_id);
+            this.name = this.name.replace(attr_num, new_id);
+          });
+        }
+      }
+      if($(this).find('select')[0] != undefined){
+        var latest_attr_id_for_select = $(this).find('select')[0].id;
+        if($('[id='+latest_attr_id_for_select+']').length > 1){
+          var attr_num_for_select = latest_attr_id_for_select.replace( /[^\d.]/g, '' );
+          $(this).find('select').each(function() {
+            this.id = this.id.replace(attr_num_for_select, new_id);
+            this.name = this.name.replace(attr_num_for_select, new_id);
+          });
+        }
+      }
+    });
+    add_all_event_handler(seq_no);
+    add_all_notes_handler(seq_no.toString());
+    add_all_notes_ref_handler(seq_no.toString());
+    if($('#hide_other_charges').is(":visible")){
+      $('.other_charge').show();
+    }
+  });
+  $(".charge_notes_with_ref_textbox").each(function() {
+    var val = $(this).val();
+    var start_val = val.substring(4);
+    var notes_ref_id = $(this).attr('id').replace("notes", "notes_ref");
+
+    if(start_val.startsWith("Lr") || start_val.startsWith("Manifest") || start_val.startsWith("TripOrder"))
+    {
+      if(!$('select#'+notes_ref_id).hasClass('hidden-default'))
+      {
+        $(this).hide();
+      }
+      
+    }
+  });
+  
+<% end -%>

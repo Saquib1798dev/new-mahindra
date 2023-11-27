@@ -1,0 +1,16 @@
+<% unless events.empty? %>
+<div class="clear"></div>
+  <h4>Details</h4>
+  <table class="data invisible_table zebra">
+    <tr>
+      <th>Event Time</th><th>Description</th>
+      <% if defined?(show_temp) && show_temp %>
+        <th>Temp</th>
+      <% end -%>
+    </tr>
+    <% events.each do |event| %>
+      <%= render 'common_partials/single_track_event', { :event => event, :show_temp => defined?(show_temp) && show_temp } %>
+    <% end %>
+  </table>
+<% else %>
+<% end %>

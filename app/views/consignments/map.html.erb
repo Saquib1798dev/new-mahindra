@@ -1,0 +1,19 @@
+<% _deviation = @consignment.transport_order_extension.try(:delivery_deviation_distance)%>
+<div>
+  <h3>Delivered Location of Consignment# <%= link_to @consignment.number, consignment_path(@consignment) %>
+    <span style='font-size:13px'><%= _deviation.present? ? "(Deviation distance: #{_deviation} Kms)" : ""%></span>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </h3>
+</div>
+<script src="https://maps.googleapis.com/maps/api/js?key=<%= GoogleDirection.get_google_api_key(@consignment.service_provider_id, client_side=true)%>&libraries=places"></script>
+<script src="https://cdn.jsdelivr.net/gmap3/7.2.0/gmap3.min.js"></script>
+<div class="map" style="height:525px;width:100%"></div>
+<script>
+ $('.map')
+  .gmap3({
+    address: "<%= @consignment.consignee_pin %>",
+    zoom: 11,
+    mapTypeId : google.maps.MapTypeId.ROADMAP
+  })
+  .marker(JSON.parse('<%= @consignment.delivery_map_location.to_json.html_safe%>'))
+</script>

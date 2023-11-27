@@ -1,0 +1,30 @@
+<%render_tabnav :bookings, :generate_css => false do 
+  add_tab do |t|
+    t.named 'Locations'
+    t.titled 'Add or Manage Locations'
+    t.links_to locations_path(:facility_id => @facility.id)
+    t.highlights_on :controller => 'locations', :action => 'index'
+  end
+  
+  add_tab do |t|
+    t.named 'Zones'
+    t.titled 'Add or Manage Zones'
+    t.links_to zones_path(:facility_id => @facility.id)
+    t.highlights_on :controller => 'zones', :action => 'index'
+  end
+
+  add_tab do |t|
+    t.named 'Putaway Preference'
+    t.titled 'Manage Putaway Preference'
+    t.links_to putaway_preferences_path(:facility_id => @facility.id)
+    t.highlights_on :controller => 'putaway_preferences', :action => 'index'
+  end
+
+  add_tab do |t|
+    t.named 'Size codes'
+    t.titled 'Manage Size codes'
+    t.links_to location_size_codes_path(:facility_id => @facility.id)
+    t.highlights_on :controller => 'location_size_codes', :action => 'index'
+  end
+end 
+%>

@@ -1,0 +1,12 @@
+var data_string = '';
+
+data_string += '<tr><td><%= label_tag :config %></td></tr>';
+<% @config.each do |k,v| %>
+  data_string += '<tr><td><%= text_field_tag "config name", k.to_s.titleize, class: "attribute_name", disabled: true%></td>'
+  data_string += '&nbsp;&nbsp;&nbsp;'
+  data_string += '<td><%= text_field_tag "config[config_attrs][][config_value]", v , class: "attribute_value" %>'
+  data_string += '<%= hidden_field_tag "config[config_attrs][][config_name]", k %></td>'
+  data_string += '<br /></tr>'
+<% end %>
+
+$('tr#config_attributes').html(data_string);

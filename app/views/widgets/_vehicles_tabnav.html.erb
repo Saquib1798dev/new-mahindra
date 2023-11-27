@@ -1,0 +1,41 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'Available Vehicles'
+    t.titled 'Available Vehicles'
+    t.links_to vehicle_availabilities_path
+    t.highlights_on :controller => 'vehicle_availabilities'
+  end if has_privilege?(:manage_vehicle_availabilities)
+
+  add_tab do |t|
+    t.named 'Attached Vehicles'
+    t.titled 'Attached Vehicles'
+    t.links_to attached_vehicles_path(type: 'leased')
+    t.highlights_on :controller => 'attached_vehicles', :type => 'leased'
+  end if has_privilege?(:can_view_attached_vehicles)
+
+  add_tab do |t|
+    t.named 'Provided Vehicles'
+    t.titled 'Provided Vehicles'
+    t.links_to attached_vehicles_path(type: 'provided')
+    t.highlights_on :controller => 'attached_vehicles', :type => 'provided'
+  end if has_privilege?(:can_view_attached_vehicles)
+
+  add_tab do |t|
+    t.named 'All Vehicles'
+    t.titled 'All Vehicles'
+    t.links_to vehicles_path
+    t.highlights_on :controller => 'vehicles'
+  end if has_privilege?(:manage_vehicles)
+
+  add_tab do |t|
+    t.named 'Subscribed Drivers'
+    t.titled 'Subscribed Drivers'
+    t.links_to subscribed_drivers_path
+    t.highlights_on :controller => 'subscribed_drivers'
+  end if has_privilege?(:manage_drivers)
+
+end if has_privilege?(:manage_vehicles) || has_privilege?(:manage_vehicle_availabilities) || has_privilege?(:can_view_attached_vehicles) || has_privilege?(:manage_drivers)
+%>

@@ -1,0 +1,8 @@
+<%= tabnav :customer_facility unless @is_self || @partner_type == :vendor%>
+<h3>Add Seal Range</h3>
+<%= form_for(@seal_range, :url => path_to_seal_ranges, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= render :partial => 'form', :locals => {:f => f, :new => true} %>
+  <%= link_to_seal_range_cancel_button %>
+  <span class="button"><button type="submit">Create</button></span>
+<% end -%>
+<div class="clear"></div>

@@ -1,0 +1,55 @@
+<style type="text/css">
+	#content{
+		padding: 15px 15px;
+	}
+</style>
+<div class="primary">
+  <h3>Create Consignment</h3>
+</div>
+<div class="secondary">
+  <span class="float_right">
+     <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+   </span>
+</div>
+<div class="clear"></div>
+
+<%= render 'service_provider_details' %>
+
+<% html_id = @lr.from_challan_id.present? ? 'new_lr_from_challan' : 'new_lr_from_quote' %>
+<%= form_for setup_lr(@lr), :url => quote_lrs_path(@quote), :html => {:id => "#{html_id}",:class => 'small_border_form lr_form', :style=>"max-width: 90% !important;"} do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+  <% if !@lr.from_challan_id.present? || @lr.auto_generate_lr_number? %>
+    <%= f.hidden_field :should_generate_lr_number, :value => auto_generate_lr_number_for(@lr.service_provider) %>
+  <%end%>
+<% end %>
+<script type="text/javascript">
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+</script>
+
+<hr />
+<p class="clear bigger_font hide_for_phone"><%= link_to prefix_with_ltlt('back to bookings'), booking_link_for_lrs %></p>
+
+<% content_for(:jq) do %>
+  
+  $(".datetime").datetimeselect({time: true});
+  $("#new_lr_from_quote").submit(function(){
+var required_validations = true;
+  if($('#units_0').val() == '0'){
+     alert("At least one item must be present");
+     required_validations = false;
+   }
+  if($("#product_name_0").val() && !$("#units_0").val()){
+     $('#units_0').attr('required', 'required');
+     required_validations = false;
+   }   
+  
+  if(!required_validations){
+      return false;
+  }
+  return true;
+  });
+<% end %>
+
+<%= render '/consignments/lr_content_js' %>

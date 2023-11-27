@@ -1,0 +1,10 @@
+<% if !@quote.is_booked? && !@response.refined? && @old_responses.present? -%>
+  <%= form_tag correct_compare_request_responses_path(@quote), :class => 'no_border_form float_right' do -%>
+    <% @old_responses.each do |old_response| %>
+      <%= hidden_field_tag "response_ids[]",old_response.id %>
+    <% end -%>
+    <%= hidden_field_tag "response_ids[]", @response.id %>
+    <%= hidden_field_tag "are_refined_responses", true %>
+    <span class="button"><button class="text medium">See Previous Edits</button></span>
+  <% end -%>
+<% end -%>

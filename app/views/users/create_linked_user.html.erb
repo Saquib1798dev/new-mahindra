@@ -1,0 +1,5 @@
+<h2>Create a new linked user account</h2>
+<hr /> <br />
+<%= form_for @user, :url => users_path(:company_id => @company.id, :user_id => params[:id]) do |f| %>
+  <%= render 'create_linked_user_form', :f => f %>
+<% end -%>

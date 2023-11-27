@@ -1,0 +1,263 @@
+<style>
+	.bootstrap-select.btn-group .dropdown-menu{
+	width: 100%;
+}	
+</style>
+<% content_for :title do %>Create Trip<% end %>
+<% content_for :description do %>Create a new trip<% end %>
+<%= form_for '', :url => create_trip_mobile2_manifests_path, :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+	<!-- Create Trip -->
+  <div class="row">
+    <div class="col-2">
+      <p>Type</p>
+    </div>
+    <div class="col-10">
+      <strong><%= f.select('manifest[procurement_type]', current_company.get_trip_types.selectify, {}, {class: 'selectpicker', 'data-width' => "100%", style: 'width: 100%; ', :id => 'trip_type_id', onchange: 'reset_form(); show_valid_lanes();'}) %></strong>
+    </div>
+  </div>
+  <br>
+<div class="row">
+<div class="col-2">
+  <p>Lane</p>
+  </div>
+    <div class="col-10">
+      <strong>
+        <%= f.select('manifest[lane_id]', current_user.pickup_line_haul_planner_lane_list, {}, {class: 'selectpicker',:required => true, 'data-width' => "100%", style: 'width: 100%;	', :id => 'lane_id', onchange: 'lane_service_list(); fetch_and_set_org_dest();' }) %>
+      </strong>
+    </div>	
+  </div>
+  <br>
+  <div class="row" id="lane_shipper_list_div" style="display: none;">
+    <div class="col-xs-2">
+    <p id="lane_shipper_list_label">Shipper</p>
+    </div>
+    <div class="col-xs-10">
+      <strong><%= f.select("manifest[shipper_id]", [], {}, {class: 'selectpicker', "data-live-search" => true, 'data-width' => "100%", style: 'width: 100%; ', :id => 'lane_shipper_list_id'}) %></strong>
+    </div>
+  </div>
+  <br>
+  <div class="row" id="lane_service_list_div" style="display: none;">
+    <div class="col-2">
+    <p id="lane_service_list_label">Service Option</p>
+    </div>
+    <div class="col-10">
+      <strong><%= f.select('ftl_service_option_id', [], {}, {class: 'selectpicker',:required => true, "data-live-search" => true, 'data-width' => "100%", style: 'width: 100%; ', :id => 'lane_service_list_id'}) %></strong>
+    </div>
+  </div>
+  <br>
+  <div class="row" id="procurement_notes_div">
+    <div class="col-2">
+    <p id="procurement_notes_label">Procurement Notes</p>
+    </div>
+    <div class="col-10">
+      <strong><%= f.text_field "manifest[procurement_notes]", maxlength: 225 %></strong>
+    </div>
+  </div>
+  <br>
+  <div class='row' id='origin_list'>
+    <div class="col-2">
+      <p id="origin_list_label">Origin</p>
+    </div>
+    <div class="col-8">
+      <strong>
+        <%= autocomplete_field_tag "manifest[consignor_location_desc]", "",
+                                     '/auto_completes/city_with_state',
+                                     update_elements: { city: '#trip_origin_city',
+                                                        state: '#trip_origin_state'} %>
+        <%= f.hidden_field "manifest[trip_origin_city]", id: 'trip_origin_city' %>
+        <%= f.hidden_field "manifest[trip_origin_state]", id: 'trip_origin_state' %>
+      </strong>
+    </div>
+  </div>
+  <br>
+  <div class='row' id='destination_list'>
+    <div class="col-2">
+      <p  id="destination_list_label">Destination</p>
+    </div>
+    <div class="col-8">
+      <strong>
+        <%= autocomplete_field_tag "manifest[consignee_location_desc]", "",
+                                   '/auto_completes/city_with_state',
+                                   update_elements: { city: '#trip_destination_city',
+                                                      state: '#trip_destination_state'} %>
+        <%= f.hidden_field "manifest[trip_destination_city]", id: 'trip_destination_city' %>
+        <%= f.hidden_field "manifest[trip_destination_state]", id: 'trip_destination_state' %>
+      </strong>
+    </div>
+  </div>
+  <br>
+  <%= f.hidden_field 'manifest[manifest_date]', value: Time.now %>
+    <div class="row">
+      <div class="col-12">
+        <%= f.submit 'Submit', class: 'btn  button-color delivery_button', id: 'create_submit_id' %>
+      </div>			
+    </div>
+    <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+    <!-- Create Trip -->
+  <% end %>
+
+<script>
+    $('#origin_list').hide();
+    $('#destination_list').hide();
+
+    function reset_form() {
+      $('#lane_id').val('');
+      $("#lane_id").selectpicker('refresh');
+      reset_orig_dest();
+      set_shipper_and_service_data(null);
+    }
+
+    function reset_orig_dest() {
+      $('#manifest_consignor_location_desc').prop("required", false);
+      $('#manifest_consignor_location_desc').prop("readonly", false);
+      $('#manifest_consignor_location_desc').val('');
+      $('#trip_origin_city').val('');
+      $('#trip_origin_state').val('');
+      $('#origin_list').hide();
+
+      $('#manifest_consignee_location_desc').prop("required", false);
+      $('#manifest_consignee_location_desc').prop("readonly", false);
+      $('#manifestconsignee_location_desc').val('');
+      $('#trip_destination_city').val('');
+      $('#trip_destination_state').val('');
+      $('#destination_list').hide();
+    }
+
+    function show_valid_lanes() {
+      var trip_type          = $('#trip_type_id').val();
+      var authenticity_token = $('#authenticity_token').val();
+      $.ajax({ url: '/mobile2/manifests/fetch_valid_lanes_for_trip_type',
+               type: 'put',
+               data: { authenticity_token: authenticity_token,
+                       trip_type: trip_type
+                     },
+               success: function(data) {
+                 repaint_lanes_list(data);
+               },
+               error: function(data) {
+               }
+      });
+    }
+
+    function repaint_lanes_list(data){
+      lanes_list = data["lanes_list"];
+      $('#lane_id').find('option').remove();
+      for (var i = 0, len = lanes_list.length; i < len; ++i) {
+        $('#lane_id').append($('<option>', {text: lanes_list[i][0], value: lanes_list[i][1]}));
+      }
+      $("#lane_id").selectpicker('refresh');
+      $("#lane_id").trigger('change');
+    }
+
+
+    function lane_service_list() {
+      set_shipper_and_service_data(null);
+      var selected_lane_id = $('#lane_id').val();
+      if (selected_lane_id && selected_lane_id.length > 0) {
+        var authenticity_token = $('#authenticity_token').val();
+        $.ajax({
+              url : "/mobile2/manifests/lane_service_list",
+              type : "put",
+              data : { lane_id: selected_lane_id, authenticity_token: authenticity_token },
+            success: function(data) {
+              set_shipper_and_service_data(data);
+            },
+            error: function() {
+            }
+          });
+      }
+    }
+
+    function set_shipper_and_service_data(data) {
+      data = data || {}
+      var ftl_pso_list_data = data['ftl_pso_list'] || [];
+      var shipper_list = data['shipper_list'] || [];
+
+      $('#lane_service_list_id').find('option').remove();
+      $('#lane_service_list_div').css("display", "none");
+      if (ftl_pso_list_data.length > 0) {
+        $('#lane_service_list_div').css("display", "flex");
+        for (var i = 0, len = ftl_pso_list_data.length; i < len; ++i) {
+          $('#lane_service_list_id').append($('<option>', {value: ftl_pso_list_data[i][1] , text:  ftl_pso_list_data[i][0] }));
+        }
+      }
+      $("#lane_service_list_id").selectpicker('refresh');
+
+      $('#lane_shipper_list_id').find('option').remove();
+      $('#lane_shipper_list_div').css("display", "none");
+      $('#lane_shipper_list_id').attr("required", false);
+      if (shipper_list.length > 0){
+        $('#lane_shipper_list_div').css("display", "block");
+        $('#lane_shipper_list_id').attr("required", true);
+        if (shipper_list[0].constructor === Array){
+          for (var i = 0, len = shipper_list.length; i < len; ++i) {
+            $('#lane_shipper_list_id').append($('<option>', {value: shipper_list[i][1] , text:  shipper_list[i][0] }));
+          }
+        } else{
+          $('#lane_shipper_list_id').append($('<option>', {value: shipper_list[1] , text:  shipper_list[0] }));
+        }
+      }
+      $("#lane_shipper_list_id").selectpicker('refresh');
+    }
+
+    function fetch_and_set_org_dest() {
+      var selected_lane_id   = $('#lane_id').val();
+      var authenticity_token = $('#authenticity_token').val();
+      var trip_type          = $('#trip_type_id').val();
+
+      if (selected_lane_id) {
+        $.ajax({ url: '/mobile2/manifests/fetch_generic_trip_org_dest',
+                 type: 'put',
+                 data: { lane_id: selected_lane_id, 
+                         authenticity_token: authenticity_token,
+                         trip_type: trip_type
+                       },
+                 success: function(data) {
+                   set_org_and_dest(data);
+                 },
+                 error: function(data) {
+                 }
+        });
+      } else {
+        reset_orig_dest();
+      }
+    }
+
+    function set_org_and_dest(data){
+      reset_orig_dest();
+      if (data && data['is_generic'] == true) {
+        $('#origin_list').show();
+        $('#destination_list').show();
+        $('#manifest_consignor_location_desc').prop("required", true);
+        $('#manifest_consignee_location_desc').prop("required", true);
+
+        if ( data['org_city'] == null || data['any_location_in_origin_state'] == true ) {
+          $('#trip_origin_city').val('');
+          $('#trip_origin_state').val('');
+          $('#manifest_consignor_location_desc').val('');
+        } else {
+          $('#trip_origin_city').val(data['org_city']);
+          $('#trip_origin_state').val(data['org_state']);
+          $('#manifest_consignor_location_desc').val(data['org_city'] +', '+ data['org_state']);
+        }
+
+        if (data['is_org_facility'] == true) {
+          $('#manifest_consignor_location_desc').prop('readonly', true)
+        } 
+
+        if ( data['dest_city'] == null || data['any_location_in_destination_state'] == true ) {
+          $('#trip_dest_city').val('');
+          $('#trip_dest_state').val('');
+          $('#manifest_consignee_location_desc').val('');
+        } else {
+          $('#trip_destination_city').val(data['dest_city']);
+          $('#trip_destination_state').val(data['dest_state']);
+          $('#manifest_consignee_location_desc').val(data['dest_city'] +', '+ data['dest_state']);
+        }
+
+        if (data['is_dest_facility'] == true) {
+          $('#manifest_consignee_location_desc').prop('readonly', true)
+        } 
+      }
+    }
+</script>

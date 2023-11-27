@@ -1,0 +1,27 @@
+<div class="table-responsive">
+<h2>Name / Contact # : <%= @driver.name %> / <%= @driver.mobile_number %></h2>
+
+<div class="float_right">
+  <%= facebox_link_to image_tag("edit_small.png", :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_driver_path(@driver), :method => :get %>
+  <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => @driver.class.name, :attachable_id => @driver.id), :method => :get %>
+  <%= go_back_or_to_default(drivers_path) %>
+</div>
+<div class="clear"></div>
+
+<div class="grey_box">
+<table class="invisible_table" style="width:auto;">
+  <tbody>
+    <% [:name, :mobile_number, :date_of_birth, :license, :licence_expiring_at].each do |attr| %>
+      <%= render_table_value(@driver.send(attr), content_tag(:strong, attr.to_s.humanize)) %>
+    <% end %>
+      <%= render_table_value(@driver.masked_pan_number, content_tag(:strong, "pan_number".to_s.humanize)) %>
+      <%= render_table_value(@driver.masked_aadhar_number, content_tag(:strong, "aadhar_number".to_s.humanize)) %>
+  </tbody>
+</table>
+</div>
+
+<%= render 'common_partials/events', {:events => @driver.events } %>
+<% if @driver.attachments.present? %>
+<%= render 'common_partials/attachments', {:attachments => @driver.attachments } %>
+<% end %>
+</div>

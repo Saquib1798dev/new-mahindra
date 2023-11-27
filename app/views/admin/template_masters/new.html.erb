@@ -1,0 +1,7 @@
+<h3>Create new Template Master<%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , admin_template_masters_path %>  </h3>
+
+<%= form_for @template_master, :url => admin_template_masters_path, :method => :post, :html => {:class => "templateMasterForm twoCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>
+

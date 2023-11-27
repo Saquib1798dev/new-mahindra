@@ -1,0 +1,9 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  hold_type_id: 1
+  company_privilege_id: 1
+
+two:
+  hold_type_id: 1
+  company_privilege_id: 1

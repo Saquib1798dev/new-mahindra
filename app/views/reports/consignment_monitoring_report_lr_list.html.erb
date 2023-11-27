@@ -1,0 +1,97 @@
+<div class="primary">
+  <h2> Lr List<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <%if @report.selected_columns.try(:include?, 'facility')%>
+    <%= link_to image_tag('down.png', :alt => 'Download', :title => 'Download', :class => 'tipsy_tag'), consignment_monitoring_report_lr_list_path(list: {current_location: @report.current_location, provided_service_option_id: @report.provided_service_option_id, date_difference: @report.date_difference, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location, location_required: true}, report_format: XLS_FORMAT), :id => "xsl_download" %>
+    <% else %>
+    <%= link_to image_tag('down.png', :alt => 'Download', :title => 'Download', :class => 'tipsy_tag'), consignment_monitoring_report_lr_list_path(list: {current_location: @report.current_location, provided_service_option_id: @report.provided_service_option_id, date_difference: @report.date_difference, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location}, report_format: XLS_FORMAT), :id => "xsl_download" %>
+    <% end %>
+    <%= link_to(image_tag('message.png', :alt => 'Send Mail', :title => 'Send Mail', :class => 'tipsy_tag'), @reports, remote: true, :id => 'send_report') %>
+    <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(@report.list_of_attributes), :referer => 'reports#consignment_monitoring_report_lr_list', :base_report_name => 'Consignment Monitoring Report'), :method => :get %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<table class="invisible_table" id="criteria"  style="width:100%;">
+  <tr>
+    <td><b>Status: </b></td>
+    <td>
+      <%= @status = @report.date_difference.even? ? 'In-Location ' : 'In-Transit ' %>
+      <%= (@report.date_difference == 0 || @report.date_difference == 1 ) ? 'Active' : (@report.date_difference == 2 || @report.date_difference == 3 ) ? '1 Day' : (@report.date_difference == 4 || @report.date_difference == 5 ) ? '2 Days' : (@report.date_difference == 6 || @report.date_difference == 7 ) ? '3 Days' : (@report.date_difference == 8 || @report.date_difference == 9 ) ? 'More than 3 Days' : ''%>
+    </td>    
+    <td style="width:30%;"></td>
+    <td><% if @report.current_location.present? %><b>Current Location: </b><% end %></td>
+    <td><% if @report.current_location.present? %><%= Facility.find(@report.current_location).name %><% end %></td>
+  </tr>
+
+  <tr>    
+    <td><% if @report.hold_status.present? %><b>Hold Status: </b><% end %></td>
+    <td><% if @report.hold_status.present? %><%= @report.hold_status.try(:titleize) %><% end %></td>
+    <td></td>
+    <td><% if @report.delivery_location.present? %><b>Delivery Branch: </b><% end %></td>
+    <td><% if @report.delivery_location.present? %><%= Facility.find(@report.delivery_location).name %><% end %></td>
+  </tr>
+
+  <tr>
+    <% if @report.summary_by_hold_type == 'true' %>
+    <td><b>Hold Type:</td>
+    <% if @report.multi_hold == 'false' %>
+    <td><%=@report.hold_type%></td>
+    <% else %>
+    <td><%="Multiple Holds"%></td>
+    <% end %>
+    <% else %>
+    <td><% if @report.provided_service_option_id.present? %><b>Service Option: </b><% end %></td>
+    <td><% if @report.provided_service_option_id.present? %><%= ProvidedServiceOption.find(@report.provided_service_option_id).name %><% end %></td>
+    <td></td>
+    <td><% if @report.shipper_id.present? && @report.shipper_id.size == 1 %><b>Customer: </b><% end %></td>
+    <td><% if @report.shipper_id.present? && @report.shipper_id.size == 1 %><%= Company.find(@report.shipper_id.last).name %><% end %></td>
+    <% end %>
+  </tr>
+
+  <tr>
+    <td><% if @report.eta_date.present? %><b>ETA Date: </b><% end %></td>
+    <td><% if @report.eta_date.present? %><%= @report.eta_date %><% end %></td>
+    <td></td>
+    <td><% if @report.total_lrs > 1000 %><b>Number of Record in this Page: </b><% end %></td>
+    <td><% if @report.total_lrs > 1000 %><%= "1000 / out of #{@report.total_lrs} " %></b><% end %></td>
+  </tr>
+
+</table>
+<div class="clear"></div>
+<div class="table-responsive">
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+        <% next if k == ConsignmentMonitoringReportLrList::CONSIGNMENT_IDS %>
+        <% if k == ConsignmentMonitoringReportLrList::CONSIGNMENT_NUMBER && index != 0%>
+          <%= link_to (e.send k), consignment_path((e.send k)) %>
+        <% else %>
+          <%= e.send k %>
+        <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+</div>
+
+<% content_for(:jq) do %>
+  var email_id = '<%= current_user.email.to_s %>';
+  var attributes = JSON.stringify({attributes: <%= encoded_template(@report.list_of_attributes).to_s.html_safe %>});
+  $("#send_report").one('click', (function(e){
+    alert("We will send mail to " + email_id + " within 5 minutes");
+    $(this).hide();
+    $.ajax({type: "GET",
+           url: '/send_report',
+           data: { report_name: 'consignment_monitoring_report_lr_list', attributes: attributes},
+           dataType: "json"});
+    return false;
+    e.preventDefault();
+    }));
+<% end %>

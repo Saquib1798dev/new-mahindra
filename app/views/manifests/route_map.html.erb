@@ -1,0 +1,186 @@
+<style>
+   #wrapper { position: relative; }
+   #over_map { position: absolute; top: 400px; left: 0px; z-index: 100;}
+</style>
+  <script src="https://maps.googleapis.com/maps/api/js?key=<%= GoogleDirection.get_google_api_key(current_company.id, client_side=true)%>&libraries=places"></script>
+  <script src="https://cdn.jsdelivr.net/gmap3/7.2.0/gmap3.min.js"></script>
+    <div id="wrapper">
+      <div class="primary">
+      <h4> Manifest: <%= "#{@manifest.try(:number)} / #{@manifest.vehicle_number} (#{@manifest.challan.try(:service_provider_name)} / #{@manifest.challan.try(:driver1_name) })" %><br/> Lane: <%= @manifest.try(:lane).try(:name)%></h4>
+    </div>
+    <div class="secondary">
+      <span class="navigational_links">
+        <% if has_privilege?(:can_track_trip_vehicle) && @manifest.can_track_manually? %>
+          <%= link_to image_tag('refresh.png', :alt => 'Vehicle Track', :title => 'Vehicle Track', :class => 'tipsy_tag'), vehicle_track_manifest_path(@manifest) %>
+        <% end %>
+        <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), @manifest) %>
+      </span>
+    </div>
+     <div id="map" class="map" style="height:525px;width:100%">
+     </div>
+     <form id="over_map" style="width: 20%;">
+      <p style="width:100%;"><img src="http://maps.google.com/mapfiles/ms/icons/truck.png" alt="truck"/>&nbsp; Last Update: <b><%= @last_tracked_time.try(:to_s, :long)%></b> At <b><%= @current_location[:title] %></b></p>
+      <p><img src="http://maps.google.com/mapfiles/ms/icons/purple-dot.png" alt="red-dot"/>: Trip Origin</p>
+      <p><img src="http://maps.google.com/mapfiles/ms/icons/red-dot.png" alt="red-dot"/>: Stop Location(s)</p>
+     </form>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/OverlappingMarkerSpiderfier/1.0.3/oms.min.js"></script>
+  <script src="https://unpkg.com/@googlemaps/markerclustererplus/dist/index.min.js"></script>
+  <script>
+  var stops = JSON.parse('<%= @stops.flatten.to_json.html_safe %>')
+  var waypts =[];
+  stops.forEach(function(st, index){ if((index != 0) && (index != length-1) && (st['visited'] != true)){ waypts.push({location: {lat: st['position'][0], lng: st['position'][1]}, stopover: false}) }})
+  stops = stops.filter(function(s){ if(s['title'] != null){return s;}})
+  var length = stops.length;
+
+  var map;
+  var curvature = 0.004;
+  var marker_list = []
+  function init() {
+    if(<%= @current_location[:position].first != 0 %>){
+      var startLatLng = new google.maps.LatLng(<%=@current_location[:position].first%>,<%=@current_location[:position].last%>);
+      var marker = new google.maps.Marker({
+          position: new google.maps.LatLng(<%=@current_location[:position].first%>,<%=@current_location[:position].last%>)       
+      });
+      marker_list.push(marker);
+    }
+    else{
+      var startLatLng = new google.maps.LatLng(<%=@origin[:position].first%>,<%=@origin[:position].last%>);
+    }
+
+    map = new google.maps.Map(document.getElementById('map'), {
+        center: startLatLng,
+        zoom: 12
+    });
+
+    var originMarker = new google.maps.Marker(
+      {
+        position: new google.maps.LatLng(<%=@origin[:position].first%>,<%=@origin[:position].last%>),
+        title: "<%=@origin[:title]%>",
+        icon: {url: "<%=@origin[:icon]%>",  scaledSize: new google.maps.Size(36, 36)},
+        map: map
+      });
+    marker_list.push(originMarker);
+
+    var markers;
+    stops.forEach(function(s){ 
+      markers =  new google.maps.Marker(
+      {
+        position: new google.maps.LatLng(s['position'][0], s['position'][1]),
+        title: s['title'],
+        icon: s['icon'],
+        map: map
+      });
+      marker_list.push(markers);
+    });
+
+    var directionsDisplay;
+    var directionsService = new google.maps.DirectionsService();
+
+    directionsDisplay = new google.maps.DirectionsRenderer();
+    directionsDisplay.setOptions({ 
+         suppressMarkers: true
+    });
+    directionsDisplay.setMap(map); 
+
+    var startPoint; 
+    var endPoint;
+
+    var infowindow = new google.maps.InfoWindow();
+
+    var oms = new OverlappingMarkerSpiderfier(map, {
+      markersWontMove: true,
+      markersWontHide: true,
+      basicFormatEvents: true
+    });
+    for (var i = 0, len = marker_list.length; i < len; i ++) {
+      (function() {  // make a closure over the marker and marker data
+        var markerData = marker_list[i];  // e.g. { lat: 50.123, lng: 0.123, text: 'XYZ' }
+        var marker = new google.maps.Marker({ position: markerData['position'], title: markerData['title'], icon: markerData['icon'] });  // markerData works here as a LatLngLiteral
+        if(markerData['icon'] != undefined){
+          google.maps.event.addListener(marker, 'spider_click', function(e) {  // 'spider_click', not plain 'click'
+            infowindow.setContent(markerData['title']);
+            infowindow.open(map, marker);
+          });
+          oms.addMarker(marker); 
+        } // adds the marker to the spiderfier _and_ the map
+      })();
+    }
+
+    window.map = map;  // for debugging/exploratory use in console
+    window.oms = oms;
+
+    startPoint = new google.maps.LatLng(stops[0]['position'][0], stops[0]['position'][1])
+    
+    endPoint = new google.maps.LatLng(stops[length - 1]['position'][0], stops[length - 1]['position'][1])
+    calcRoute(startPoint, endPoint, waypts);
+
+    //add this function
+    function calcRoute(start,end,waypts) { 
+    var request = {
+        origin: start,
+        destination: end,
+        waypoints: waypts,
+        optimizeWaypoints: false,
+        travelMode: google.maps.DirectionsTravelMode.DRIVING
+    };
+    directionsService.route(request, function(response, status) {
+    if (status == google.maps.DirectionsStatus.OK) {
+        directionsDisplay.setDirections(response);
+    }
+    });
+    }
+    if(<%= @current_location[:title].present? && @origin[:position] != @current_location[:position]%>)
+    {
+      var p1 = new google.maps.LatLng(<%=@origin[:position].first%>, <%=@origin[:position].last%>);
+      var p2 = new google.maps.LatLng(<%=@current_location[:position].first%>,<%=@current_location[:position].last%>);
+      var bounds = new google.maps.LatLngBounds();
+      bounds.extend(p1);
+      bounds.extend(p2);
+      map.fitBounds(bounds);
+      var markerP1 = new google.maps.Marker({
+          position: p1
+      });
+      var markerP2 = new google.maps.Marker({
+          position: p2
+      });
+      google.maps.event.addListener(map, 'projection_changed', function () {
+          var p1 = map.getProjection().fromLatLngToPoint(markerP1.getPosition());
+          var p2 = map.getProjection().fromLatLngToPoint(markerP2.getPosition());
+          var e = new google.maps.Point(p1.x - p2.x, p1.y - p2.y);   
+          var scale = 1 / (Math.pow(2, (e.x + e.y)))   
+
+          var m = new google.maps.Point(e.x / 2, e.y / 2);
+          var o = new google.maps.Point(0, 6);
+          var c = new google.maps.Point(m.x + curvature * o.x, m.y + curvature * o.y);
+          var curveMarker2 = new google.maps.Marker({
+              position: markerP1.getPosition(),
+              icon: {
+                  path: "M 0 0 q " + c.x + " " + c.y + " " + e.x + " " + e.y,
+                  scale: scale,
+                  strokeWeight: 1,
+                  fillColor: '#808080',
+                  fillOpacity: 0,
+                  rotation: 180
+              }
+          });
+          curveMarker2.setMap(map);
+          google.maps.event.addListener(map, 'zoom_changed', function () {
+              var zoom = map.getZoom();
+              var scale = 1 / (Math.pow(2, -zoom));
+              var icon = {
+                  path: "M 0 0 q " + c.x + " " + c.y + " " + e.x + " " + e.y,
+                  scale: scale,
+                  strokeWeight: 1,
+                  fillColor: '#808080',
+                  fillOpacity: 0,
+                  rotation: 180
+              };
+              curveMarker2.setIcon(icon);
+          });
+      });
+    }
+  }
+  google.maps.event.addDomListener(window, 'load', init);
+
+  </script>

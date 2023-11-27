@@ -1,0 +1,49 @@
+<%= f.error_messages %>
+<table class="invisible_table">
+  <tbody>
+    <tr class ='threecol'>
+        <td style="width: 35%;">
+          <fieldset class="primary">
+            <ul>
+              <li><%= f.label :service_provider -%></br>
+                <% if !defined?(new) || new == false || !@is_self%>
+                  <strong><%= f.object.company.name %></strong>
+                <% else -%>
+                  <%= f.select :company_id, current_company.self_and_vendor_list(@url_data).selectify,{}, :class=>"chosen" %>
+                <% end -%></li>
+            </ul>
+          </fieldset>
+        </td>
+      <td style="width: 35%;">
+        <fieldset class="secondary">
+          <ul>
+            <li style="width: 150px;">
+              <%= f.label :provided_service_id  %></br>
+                  <%= f.select :provided_service_id, current_company.provided_services.map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.id]}.selectify,{}, :class=>"chosen" %>
+            </li>
+          </ul>
+        </fieldset>
+      </td>
+          <td style="width: 30%;">
+            <fieldset>
+              <ul>
+                <% if current_user.is_management? %>
+                  <li>
+                    <%= f.label :customer_id  %></br>
+                    <%= f.collection_select(:customer_id, current_company.primary_customer_list(false, true), :last, :first, {:selected => @pr_range.try(:customer_id).try(:to_i)}, {:style => "width:200px", class: 'chosen'}) %>
+                  </li>
+                <% else %>
+                  <li>
+                    <%= f.label :customer_id  %></br>
+                    <%= f.select :customer_id, options_for_select(current_user.shipper_list, params[:customer_id])%>
+                  </li>
+                <% end %>
+              </ul>
+            </fieldset>
+          </td>
+
+    </tr>
+  </tbody>
+</table>
+<hr/>
+<%= render :partial => 'common_partials/numeric_range', :locals => {:f => f} %>

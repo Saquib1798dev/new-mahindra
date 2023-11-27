@@ -1,0 +1,68 @@
+<%= tabnav :quotes %>
+<div class="primary">
+  <h2>Confirmed Requests</h2>
+  <% if false && permitted_to?(:create_pickup_request, :quotes) -%>
+    <%= link_to content_tag(:span, 'Create Pickup Request'), new_pickup_request_quotes_path, :class => 'button' %>
+  <% end -%>
+</div>
+<div class="secondary w410 float_right">
+  <div style="float:right;">
+    <%= form_tag bookings_search_quotes_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "quotes#bookings" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Quote', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to pickup requests', :class => 'tipsy_tag back_link'), bookings_quotes_path(:date_criteria => @date_criteria,:type => @type,:system_request_type => @system_request_type) %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<%= show_search_note_if_required(@quotes) %>
+<div class="table-responsive">
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Request#</th>
+    <th>Pickup Date</th>
+    <th class="quotes_hidden_created_date hidden-default">Created Date</th>
+    <th>Summary</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <th>Service Provider</th>
+    <th>LR</th>
+    <th width="22%">Actions</th>
+  </tr>
+  <% if @search_result && @quotes.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No relevant requests found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.blank? %>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        You do not have any saved request.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |quote| -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="quote_<%=quote.id%>">
+        <td class="first"><%= reference_number(quote) %></td>
+        <td> <%= pickup_ready_time(quote) %> </td>
+        <td class="quotes_hidden_created_date hidden-default"> <%= TranstechHelper.notify_date_without_time(quote.created_at) %></td>
+        <td> <%= link_to shipment_summary(quote),  quote_response_path(quote,booked_response(quote)) %> </td>
+        <td> <%= quote.origin_facility.try(:name) %>/<%= quote.consignor_company_name %> </td>
+        <td> <%= quote.destination_facility.try(:name) %>/<%= quote.consignee_company_name %> </td>
+        <td> <%= safe_empty_string + content_tag(:strong, "#{booked_response(quote).service_provider.name}") +  content_tag(:br) + content_tag(:strong, 'Contact:') + contact_details(booked_response(quote)) %> </td>
+        <td> <%= lr_links(quote) %> </td>
+        <td> <%= shipper_action_links_for_booked_quote(quote) %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+<%= will_paginate @quotes %>
+</div>

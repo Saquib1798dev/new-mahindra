@@ -1,0 +1,53 @@
+<div class="float_right">
+<%= form_tag '', method: :get, class: "inline-form" do %>
+  <div id="search">
+    <%=  text_field_tag :search, params[:search], :id => "invoice_search_text_field", :title => "Search by Number", :placeholder => "Search by Number" %>
+    <%= submit_tag 'search', :id => "search_submit", :onclick=>"ajax_search()"%>
+  </div>
+<% end %>
+
+<%= form_tag '', method: :get,style: "float:left;margin:10px;", class: "inline-form" do %>
+    <% periodicity_list = SavedReport.periodicity_for_report_execution(current_company_id) %>
+    <%= select_tag "periodicity", options_for_select(periodicity_list, periodicity_list.to_h[@saved_reports.try(:last).try(:periodicity)]),{onchange: "this.form.submit()" } %>
+<% end %>
+</div>
+
+<h3>Scheduled Reports</h3>
+<table class="zebra data tablesorter" cellspacing="0" id="schedule_table">
+  <thead>
+    <tr><th>Name</th><th>Type</th><th>Creator</th><th>Send To</th><th>Additional Recipients</th><th>Action</th><th>Statistics</th></tr>
+    <tbody>
+    <% @saved_reports.each do |report| %>
+      <tr>
+        <td><%= link_to report.try(:name), {:controller => report.controller,  :action => report.edit_action, :saved_report => report.id} %></td>
+        <td><%= report.base_report_name %></td>
+        <td><%= User.find_by_id(report.creator_id).email rescue '' %></td>
+        <td><% report.send_to.each do |user| %>
+            <%= User.find_by_id(user).email rescue '' %>
+            <% if not user == report.send_to.last %>
+            , 
+            <% end %>
+            <% end %>
+        </td>
+        <td><%= report.additional_emails.join(", ") %> </td>
+        <td class="noprint"><%= facebox_link_to(image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy"),url: edit_send_to_saved_report_path(report), method: :get) %>
+          <%= link_to image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy"), destroy_report_saved_report_path(report),method: :delete,:confirm=>'Are you sure?' %>
+          </td>
+           <td class="noprint"><%= facebox_link_to(image_tag("file_with_line.png", alt: "Statistics", title: "Statistics", class: "tipsy"),url: statistics_saved_report_path(report), method: :get) %>
+
+      </tr>
+    <% end %>
+    </tbody> 
+  </thead>
+</table>
+
+<%= will_paginate(@saved_reports) %>
+
+<% content_for(:jq) do -%>
+  $("#schedule_table").tablesorter(
+  {
+    headers: {
+      8 : {sorter: 'shipx-dd-mm-yyyy-parser'}
+    }
+  });
+<% end -%>

@@ -1,0 +1,62 @@
+<h3>Create a new user account:</h3>
+<%= form_for(@user,
+            :as => :user,
+            :url => (@company.instance_of?(ServiceProvider) ?
+                      admin_service_provider_users_path(@company) : 
+                      admin_shipper_users_path(@company))) do |f| -%>
+  <fieldset>
+    <legend> Enter details about the user </legend>
+    <p>
+      <%= f.error_messages %>
+    </p>
+    <p>
+      <%= f.label :name %><br />
+      <%= f.text_field :name, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :login %><br />
+      <%= f.text_field :login, :class => 'text' %>
+    </p>
+
+    <p>
+      <%= f.label :email %><br />
+      <%= f.text_field :email, :class => 'text' %>
+    </p>
+
+    <p>
+      <%= f.label :mobile_number %><br />
+      <%= f.select :country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user)) %>
+      <%= f.text_field :mobile_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(f.object.try(:mobile_number))%>
+    </p>
+    <p>
+      <%= f.label :reference_1,"Reference" %><br />
+      <%= f.text_field :reference_1, :class => 'text'%>
+    </p>
+    <p>
+      <%= f.label :vertical %><br />
+      <%= f.text_field :vertical, :class => 'text'%>
+    </p>
+    <p>
+      <%= f.label :designation, "Designation (10 chars)" %><br />
+      <%= f.text_field :designation, :class => 'text', :size => 8 %>
+    </p>
+
+    <p>
+      <%= f.label :designation, "Designation (10 chars)" %><br />
+      <%= f.text_field :designation, :class => 'text', :size => 8 %>
+    </p>
+
+    <p>
+      <%= f.label :is_management, "Management?" %> <%= f.check_box :is_management %>
+    </p>
+
+    <p>
+      Facility: 
+      <%= f.collection_select :facility_id,
+                              @company.facilities.reject { |f| f.is_address_book? },
+                              :id, :print_name %>
+    </p>
+
+    <button class="text medium">Create</button>
+  </fieldset>
+<% end -%>

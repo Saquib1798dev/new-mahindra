@@ -1,0 +1,64 @@
+<%= tabnav set_tabnav_task_or_default_setting %>
+<br />
+<div class="clear"></div>
+
+<h2>Tracking method and frequency rules</h2>
+<span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), set_task_setting_action(settings_hold_type_subscriptions_path) %></span>
+
+<div class="">
+<table class="data zebra inout">
+    <tr>
+    <th>Object type</th>
+    <th>Rule priority</th>
+    <th>Service option</th>
+    <th>Customer</th>
+    <th>Transporter</th>
+    <th>Origin city</th>
+    <th>Destination city</th>
+    <th>Min transit days</th>
+    <th>GPS Tracked</th>
+    <th>Trip type</th>
+    <th class="out">Task type</th>
+    <th class="out">Frequency</th>
+    <th>&nbsp;</th>
+    </tr>
+    <% @tracking_rules.each do |tracking_rule| %>
+    <tr>
+        <td><%= tracking_rule.object_type %></td>
+        <td><%= tracking_rule.rule_priority %></td>
+        <td><%= @service_option_list.find { |so| so.last == tracking_rule.service_option_id }.try(:first) %></td>
+        <td><%= tracking_rule.customer.try(:name) %></td>
+        <td><%= tracking_rule.transporter.try(:name) %></td>
+        <td><%= tracking_rule.origin_city.try(:print_name) %></td>
+        <td><%= tracking_rule.destination_city.try(:print_name) %></td>
+        <td><%= tracking_rule.min_transit_days %></td>
+        <td><%= tracking_rule.gps_tracked.humanize %></td>
+        <td>
+        <% if tracking_rule.object_type.eql?(Ct::TrackingRule::TRIP) %>
+            <%= tracking_rule.trip_type.try(:humanize) %>
+        <% else %>
+            &nbsp;
+        <% end %>
+        </td>
+        <% if tracking_rule.task_type_id.present? %>
+        <td class="out"><b><%= tracking_rule.task_type.try(:name) %></b></td>
+        <td class="out"><b><%= pluralize(tracking_rule.frequency_units, tracking_rule.frequency_uom.downcase) %></b></td>
+        <% else %>
+        <td colspan="2" class="out">No tracking needed</td>
+        <% end %>
+        <td>
+        <%= link_to set_task_setting_action(edit_ct_settings_tracking_rule_path(tracking_rule)) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+        <% end %>
+        <%= link_to set_task_setting_action(ct_settings_tracking_rule_path(tracking_rule)), method: :delete, confirm: "Delete this tracking rule?" do -%>
+            <%= image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy_tag") %>
+        <% end %>
+        </td>
+    </tr>
+    <% end %>
+</table>
+<p>
+    <%= link_to "+ Add a Tracking rule", set_task_setting_action(new_ct_settings_tracking_rule_path) %>
+</p>
+</div>
+<div class="clear"></div>

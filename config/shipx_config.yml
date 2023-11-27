@@ -1,0 +1,39 @@
+---
+    :default_email_sender_id: 'operations@shipx.in'
+    :production: false
+    :notify_exception: true
+    :host_url: 'http://www.shipx.in'
+    :host_url_secure: 'https://www.shipx.in'
+    :stand_by_servers: []
+    :exception_recipients: ['shipx_support@shipx.in']
+    :demo: false
+    :override_asynch: false
+    :default_lr_prefix: ''
+    :report_zip_threshold_kb: 500
+    :duplicate_trip_check_required: false
+    :password_min_length: 12 
+    :force_ssl: true
+    :sms_integration_class:
+    :emergency_contact: ''
+    :validate_pincode: true
+    :analytics_enabled: false
+    :root_domain: '.shipx.in'
+    :default_metabase_base_url: 'http://analytics.shipx.in:3000'
+    :default_metabase_api_key: 'xxxxxxxxx'
+    :validate_jpeg_pod: true
+    :validate_pdf_pod: true
+    :permission_deny_on_privilege_issue: false
+    :permission_deny_on_api_privilege_issue: false
+    :default_eta_based_on: 'Dispatch Date'
+    :trusted_cache_store: ['MemCacheStore']
+    :server_side_session: false
+    :lock_user_after_login_attempts_limit: false
+    :auto_unlock_user_duration: 86400
+    :session_timeout: 600
+    :sealno_required_while_lr_dispatch: false
+    :barcode_symbology: 'Code128'
+    :report_link_threshold_kb: 1000
+    :geocode_lr_consumer_address: false
+    :api_tracking_mode: 'basic'
+    :split_shipper_facility_for_request_creation: false
+    :fuel_api_key: ''

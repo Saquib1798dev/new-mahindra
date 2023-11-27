@@ -1,0 +1,23 @@
+<h1>Quote: Send by email</h1>
+
+<p><strong>Reference:</strong> Quote <%= @quote.id %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+
+<%= form_tag send_email_quote_path(@quote), :class => 'oneCol' do %>
+  <div class="clearfix">
+    <fieldset>
+      <ol>
+        <li>
+          <h3>Email address:</h3>
+          <%= text_field_tag 'email', nil, :class => 'w250' %>
+        </li>
+      </ol>
+    </fieldset>
+    <div class="clearfix">
+      <span class="button">
+        <button type="submit">Send</button>
+      </span>
+    </div>
+  </div>
+<% end %>

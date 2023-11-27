@@ -1,0 +1,10 @@
+<% events = @consignment.all_events(current_user,false,nil,nil,10) %>
+<%= render 'common_partials/events', {:events => events,:show_more => events.count >= 10, :show_temp => @consignment.temperature_controlled?, _controller: params["controller"], obj: @consignment } %>
+
+<%= render '/messages/transaction_messages', :messageable_type => 'lr', :messageable_id => @consignment.id, :messages => @messages %>
+
+<%= render 'weights/recorded_weights', :recorded_weights => @consignment.vehicle_weight_records %>
+
+<%= render 'common_partials/attachments', attachments: @consignment.all_attachments, attachable_id: @consignment.id  %>
+
+<%= render '/quotes/documentation_remarks', :quote => @consignment.request %>

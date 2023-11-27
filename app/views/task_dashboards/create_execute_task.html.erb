@@ -1,0 +1,89 @@
+<h3>Create Task</h3>
+<p class="bigger_font">Reference: <%= eventable_reference(@task.trackable) %> </p>
+
+<%= form_for @task, :url => update_execute_task_path(:trackable_id => @trackable.id, :trackable_type => base_model_name(@trackable)), :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label  :task_type_id, "Type" %></td>
+      <td>
+        <%= f.collection_select :task_type_id, @task_types, :id, :name, {} , class: 'chosen', style: 'width: 260px' %>
+      </td>
+    </tr>
+    
+    <tr>
+      <td><%= f.label  :operator_id, "Assign User" %></td>
+      <td>
+        <%= f.collection_select :operator_id, @operators_list, :id, :name, {:prompt => 'Select User'} , class: 'chosen', style: 'width: 260px' %>
+      </td>
+    </tr>
+    
+    <% if @trackable.is_a?(Lr) %>
+      <tr>
+        <td><%= f.label  :location_id, "Location" %></td>
+        <td>
+          <%= f.collection_select :location_id, @locations_list, :id, :name, {:selected => @lr_location_facility.present? ? @lr_location_facility.id : nil }, class: 'chosen', style: 'width: 260px' %>
+        </td>
+      </tr>
+    <% elsif @trackable.is_a?(User) %>
+    <tr>
+        <td><%= f.label  :location_id, "Location" %></td>
+        <td>
+          <%= f.collection_select :location_id, @locations_list, :id, :name, {:selected => @trackable.primary_facility.present? ? @trackable.primary_facility&.id : nil }, class: 'chosen', style: 'width: 260px' %>
+        </td>
+      </tr>
+
+    <% end %>
+    <%= hidden_field_tag "group_id", @group_id %>
+    <script>
+      $(document).ready(function() {
+        
+        $('#ct_task_operator_id').on('change', function(e) {
+          
+          if($(this).val() != "")
+          {
+            $('#ct_task_location_id').val("")
+            $('#ct_task_location_id').attr("disabled", true)
+          }
+          else {
+            $('#ct_task_location_id').attr("disabled", false)
+            
+          }
+          $('#ct_task_location_id').trigger("chosen:updated")
+          
+        });
+         $('#ct_task_task_type_id').on('change', function(e) {
+            var _task_type_id = $(this).val();
+            $.ajax({url : "<%= fetch_users_for_execute_task_path %>",
+                type : "get",
+                data : { task_type_id: _task_type_id, group_id: <%= @group_id %>},
+                success: function(data) {
+                  $('#ct_task_operator_id').empty();                  
+                  var operators_list = data['operators_list'];
+                  var htmloption = '<option value="' + ""+ '">' +"Select User" + '</option>';
+                  $.each(operators_list, function(key, value) {
+                    htmloption += '<option value="' + value.user.id + '">' +value.user.name + '</option>';
+                  });
+                  $('#ct_task_operator_id').html(htmloption);
+                  $('#ct_task_operator_id').trigger("chosen:updated");
+                  
+                }
+            });
+
+          });
+      });
+    </script>
+    <tr>
+      <td><%= f.label  :notes, 'Notes' %></td>
+      <td><%= f.text_area :notes, :class => 'notes', :rows => 10 %></td>
+    </tr>
+
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Create</button></span></td>
+    </tr>
+  </table>
+<% end -%>
+
+
+

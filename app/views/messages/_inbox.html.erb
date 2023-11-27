@@ -1,0 +1,23 @@
+<div class="table-responsive">
+<table class="data zebra">
+  <tr>
+    <th>From</th>
+    <th>Transaction</th>
+    <th>Type</th>
+    <th>Subject</th>
+    <th>Arrived at</th>
+    <th>Owned By</th>
+    <th width="35%"><span class="float_right">Actions</span></th>
+  </tr>
+  <% if received_messages.present? %>
+    <% received_messages.each do |received_message| %>
+      <% next if received_message.try(:message_detail).blank? %>
+      <tr class="<%=cycle('odd', 'even')%>" id="received_message_<%=received_message.id%>">
+        <%= render '/messages/inbox_message', :received_message => received_message %>
+      </tr>
+    <% end -%>
+  <% else -%>
+    <tr class="odd"><td colspan='7' style="text-align: center">You have no new messages in the inbox.</td></tr>
+  <% end -%>
+</table>
+</div>

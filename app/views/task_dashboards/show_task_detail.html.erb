@@ -1,0 +1,139 @@
+<div style="position: relative;">
+	<div style="float: left;">
+		<h2><%= display_assign_task_name(@task) %></h2></div>
+	<div style="float: right;">
+		<%= link_to image_tag('back.png', :alt => 'back', :title => params[:from_entity] ? 'Go back' : 'Go back to task list', :class => 'tipsy_tag'), (params[:type] == "inbox" ? inbox_task_dashboards_path : params[:type] == "assigned" ? assigned_tasks_task_dashboards_path : params[:from_entity] ? request.referer : outbox_task_dashboards_path) %>
+	</div>
+</div>
+<table class="data zebra">
+	<tr>
+		<td>Task ID</td>
+		<td><%= @task.id %></td>
+	</tr>
+	<tr>
+		<td>Task Type</td>
+		<td><%= @task.task_type.name %></td>
+	</tr>
+	<tr>
+		<td>Task Facility</td>
+		<td><%= @task&.location&.full_name.to_s + "(#{@task&.location&.code.to_s})" %></td>
+	</tr>
+	<tr>
+		<td>Status</td>
+		<td><%= @task.status.humanize  %></td>
+	</tr>
+	<tr>
+		<td>Execution status</td>
+		<td><%= @task&.execution_status&.humanize  %></td>
+	</tr>
+	<% if @task.hold_type %>
+	<tr>
+		<td>Hold Type</td>
+		<td><%= @task.hold_type.hold_type %></td>
+	</tr>
+	<% end %>
+	<% if @task.vehicle_check_in_approval_task_type_id.present? %>
+	<tr>
+		<td>Notes</td>
+		<td><%= @task.trackable.task_notes %></td>
+	</tr>
+	<% end %>
+	<tr>
+		<td>Group</td>
+		<td><%= @task.group.name %></td>
+	</tr>
+	<tr>
+		<td>Priority</td>
+		<td><%= @task.task_priority.humanize %></td>
+	</tr>
+	<tr>
+		<td>Requested By</td>
+		<td><%= @task.creator&.name %></td>
+	</tr>
+</table>	
+<% if @task.trackable_type == "RevisionRequestHeader" %>
+	<br />
+	<table class="invisible_table data zebra box">
+	<% if @task.trackable.revision_type_id == 2 %>
+		<tr>
+			<th rowspan="2">Charge Type</th>
+			<th colspan="2" style="text-align: center;">Units</th>
+			<th rowspan="2">Unit Measure</th>
+			<th colspan="2" style="text-align: center;">Units Charge</th>
+			<th rowspan="2">Notes</th>
+		</tr>
+		<tr>
+	        <th>Current</th>
+	        <th>New</th>
+	        <th>Current</th>
+	        <th>New</th>
+		</tr>
+	<% @task.trackable.revision_request_details.each do |obj| %>
+		<tr>
+			<td><%= display_charge_description(obj.field_name) %></td>
+			<td><%= obj.current_unit %></td>
+			<td><%= obj.requested_unit %></td>
+			<td><% if obj.current_unit_measure != "Absolute" %><%= obj.current_unit_measure %><% end -%></td>
+			<td><%= obj.current_value %></td>
+			<td><%= obj.requested_value %></td>
+			<td><%= obj.notes %></td>
+		</tr>
+	<% end -%>
+	<% else %>
+		<tr>
+			<th rowspan="2">Type</th>
+			<th colspan="2">Units</th>
+			<th colspan="2">Unit Measure</th>
+			<th rowspan="2">Notes</th>
+		</tr>
+		<tr>
+	        <th>Current</th>
+	        <th>New</th>
+	        <th>Current</th>
+	        <th>New</th>
+		</tr>
+		<% @task.trackable.revision_request_details.each do |obj| %>
+			<tr>
+				<td><%= obj.field_name.gsub("_"," ").humanize %></td>
+				<td><%= obj.current_value %></td>
+				<td><%= obj.requested_value %></td>
+				<td><%= obj.current_unit_measure %></td>
+				<td><%= obj.requested_unit_measure %></td>
+				<td><%= obj.notes %></td>
+			</tr>
+		<% end -%>
+	<% end %>
+	</table>	
+	<br />
+	<strong>Reason : <%= @task.trackable.requester_notes %></strong>
+<% end -%>
+
+<% if @task.trackable.present? && @task.trackable.class.name == "VehicleAvailability" && @task.trackable.attachments.present? %>
+<%= render 'common_partials/attachments', {:attachments =>@task.trackable.attachments } %>
+<% end %>
+<% events = @task.events %>
+<% if events.present? %>
+  <div >
+   <%= render 'common_partials/events', {:events => events, :show_more => events.count >= 10, _controller: params["controller"], obj: @task} %>
+ </div>
+ <% end %>
+<br>
+<h3>Audits</h3>
+<div id="tasks-audit-table">
+  <table class="data zebra">
+    <tr>
+      <th class="grey1">Event</th>
+      <th class="grey1">Activity</th>
+      <th class="grey1">At time</th>
+      <th class="grey1">User</th>
+    </tr>
+    <% @task.task_audits.each do |task_audit| %>
+      <tr>
+        <td><%= task_audit.event %></td>
+        <td><%= task_audit.activity %></td>
+        <td><%= formatted_date2(task_audit.created_at, true) %></td>
+        <td><%= task_audit&.user&.name %></td>
+      </tr>
+    <% end %>
+  </table>
+</div>

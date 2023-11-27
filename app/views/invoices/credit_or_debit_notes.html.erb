@@ -1,0 +1,37 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div class="primary">
+  <% if @invoice_type == CUSTOMER -%>
+    <h3>Customer Credit Notes</h3>
+  <% else %>
+    <h3>Vendor Debit Notes</h3>
+  <% end -%>
+</div>
+<div  style="width: 50%; height: 40px;">
+  <% invoice_type = Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+  <% if @invoice_type == CUSTOMER %>
+  <%= link_to content_tag(:span, "Create Customer Credit Note"), new_credit_or_debit_note_invoices_path(invoice_type: invoice_type , type: @invoice_type ), :class => 'button' if @invoice_type == CUSTOMER && current_user.has_privilege?(:can_manage_credit_notes) %>
+  <% else %>
+    <%= link_to content_tag(:span, "Create Vendor Debit Note"), new_credit_or_debit_note_invoices_path(invoice_type: invoice_type , type: @invoice_type ), :class => 'button' if @invoice_type == VENDOR && current_user.has_privilege?(:can_manage_debit_notes) %>
+   <% end -%>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @invoice_type, :invoice_type => @type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to credit/debit notes', :class => 'tipsy_tag'), invoices_path(:type => @invoice_type) %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+<%= render 'invoice_details' %>
+<% content_for(:jq) do -%>
+  $(".tablesorter").tablesorter();
+<% end -%>

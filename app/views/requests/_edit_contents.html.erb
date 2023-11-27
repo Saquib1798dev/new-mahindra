@@ -1,0 +1,39 @@
+<div class="primary">
+  <h2>Edit Consignment Contents</h2>
+</div>
+<div class="secondary">
+  <span style="float:right">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_requests_path(@quote) %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<p><strong>Reference:</strong> <%= link_to reference_number(@quote), @quote %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote)%>/<span id="distance"></span></p>
+
+<%= form_for   @quote, :url => correct_update_contents_request_path(@quote), :html => {:class => "threeCol no_border_form"} do |request_form| -%>
+  <div class="clearfix">
+    <table id="lr_contents_table" cellspacing="0" width="90%">
+      <tr>
+        <th>Description</th>
+        <th>Units</th>
+        <th>Dimensions</th>
+        <th></th>
+      </tr>
+
+      <%= request_form.fields_for :consignment_contents, build_empty_consignment_content_if_required(@quote) do |consignment_form| -%>
+        <%= render :partial => '/requests/consignment_content', :locals => { :consignment_form => consignment_form, :request_form => request_form ,:quote=>@quote} %>
+      <% end -%>
+      <%= request_form.fields_for :consignment_contents, @consignment_contents do |consignment_form| -%>
+        <%= render :partial => '/requests/edit_consignment_content', :locals => { :consignment_form => consignment_form ,:quote=>@quote} %>
+      <% end -%>
+    </table>
+    <p id="new_consignment_link">&nbsp;&nbsp;<%= add_road_consignment_content_link(request_form) %></p>
+  </div>
+ <span class="button" style="margin-right: 100px;"><button type="submit">Update</button></span>
+
+<% end -%>
+
+
+<%= render :partial => '/requests/consignment_content_js' %>

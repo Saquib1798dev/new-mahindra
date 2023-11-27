@@ -1,0 +1,52 @@
+<h3>Add to Dedicated Vehicle</h3>
+
+<%= form_for @document, :url => update_avo_challan_path(), :html => {:class=>"twoCol full_width"} do |f| %>
+
+  <%= hidden_field_tag :action_side, params[:action_side]%>
+  <%= hidden_field_tag :action_type, 'add'%>
+  <%= hidden_field_tag :avo_id, params[:avo_id]%>
+
+  <% avo = AttachedVehicleOrder.find_by_id(params[:avo_id]) %>
+  <% i   = avo.invoice %>
+
+  <% shipper_ids = @document.requestable.is_a?(Lr) ? [@document.requestable.shipper_id] : @document.requestable.shipper_ids %>
+  <% if params[:action_side] == Challan::BUY_SIDE %>
+    <% pvos = @document.fetch_avos_for(avo.vehicle, Challan::SELL_SIDE, @current_company.try(:id), @document.service_provider_id, shipper_ids, duration_in_months=6).flatten.compact.uniq %>
+  <% end %>
+
+  <table class='invisible_table'>
+    <tr>
+      <td>Invoice #</td>
+      <td><%= i.id %></td>
+    </tr>
+    <tr>
+      <td>Vehicle #</td>
+      <td><%= avo.vehicle_number %></td>
+    </tr>
+    <tr>
+      <td>Invoice Date</td>
+      <td><%= formatted_date2(i.invoice_date)%></td>
+    </tr>
+    <tr>
+      <td>Invoice Due Date</td>
+      <td><%= formatted_date2(i.due_date) %></td>
+    </tr>
+    <tr>
+      <td>Billing Cycle Code</td>
+      <td><%= billing_cycle_name(i.billing_cycle_code) %> (<%= billing_period(i.billing_cycle_code)%>)</td>
+    </tr>
+    <tr>
+      <td>Status</td>
+      <td><%= i.status%></td>
+    </tr>
+    <% if params[:action_side] == Challan::BUY_SIDE && pvos.present? && !@document.has_sell_side_avo? %>
+      <tr>
+        <td>Add Dedicated Vehicle to Sell Side</td>
+        <td><%= f.check_box_tag :apply_sell_side, true, false %></td>
+      </tr>
+    <% end %>
+  </table>
+
+  <div class='clear'></div>
+  <span class="button"><button type="submit">Confirm</button></span>
+<% end %>

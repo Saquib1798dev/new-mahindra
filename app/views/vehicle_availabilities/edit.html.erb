@@ -1,0 +1,97 @@
+<div class="primary">
+  <h2>Edit Vehicle Status: <%= @vehicle_availability.vehicle_number %> <%=vehicle_availability_status_icon(@vehicle_availability) %> </h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= go_back_or_to_default(vehicle_availabilities_path) %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<%= form_for @vehicle_availability, :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <%= f.hidden_field :is_check_in, value: @vehicle_availability.is_check_in %>
+    <% unless f.object.is_check_in %>
+      <tr style="display: none;">
+        <td><%= f.label :available_date, "Available on" %></td>
+        <td><%= f.text_field :available_date, :value => formatted_date2(f.object.available_date), :class => "datetime" %></td>
+      </tr>
+  
+      <tr>
+        <td><%= f.label :available_at_facility, "Available at Facility" %><span class="red tipsy_tag" title="Specify either facility or city">+</span></td>
+        <td><%= f.select :available_at_facility_id, current_company.self_and_primary_customer_branch_list, {}, {:class=>"chosen"} %></td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td>
+        <td><strong style="text-align:center;">OR</strong></td>
+      </tr>
+      <tr>
+        <td><%= f.label :available_at_city, "Available at City" %><span class="red tipsy_tag" title="Specify either facility or city">+</span></td>
+        <td>
+          <%= f.autocomplete_field :available_at_city,  
+                                   '/auto_completes/city',
+                                   update_elements: { state: '#vehicle_availability_available_at_state' },
+                                   class: 'w250' %>
+           <%= f.select :available_at_state, State.selection_list(current_company.country_codes), :id => 'vehicle_availability_available_at_state' %>
+        </td>
+      </tr>
+
+    <% else %>
+      <tr>
+        <td><%= f.label :check_in_facility, "Check-in  Facility" %></td>
+        <td><%= f.select :available_at_facility_id, current_user.facility_list, {:selected => current_user.primary_facility.id}, class: 'chosen' %></td>
+      </tr>
+
+      <tr id="checkin_time">
+        <td><%= f.label :status, "Check in Time" %></td>
+        <td><%= f.text_field :checkin_time, :value => formatted_date2(f.object.checkin_time || Time.current, :with_time => true), :class => "datetime" %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :ref1, "Ref 1" %></td>
+        <td><%= f.text_field :ref1 %></td>
+      </tr>
+
+      <tr>
+        <td><%= f.label :ref2, "Ref 2" %></td>
+        <td><%= f.text_field :ref2 %></td>
+      </tr>
+
+      <tr>
+        <td><%= f.label :ref3, "Ref 3" %></td>
+        <td><%= f.text_field :ref3 %></td>
+      </tr>
+
+      <tr>
+        <td><%= f.label :ref4, "Ref 4" %></td>
+        <td><%= f.text_field :ref4 %></td>
+      </tr>
+
+      <tr>
+        <td><%= f.label :ref5, "Ref 5" %></td>
+        <td><%= f.text_field :ref5 %></td>
+      </tr>
+
+      <tr>
+        <td><%= f.label :notes, "Notes" %></td>
+        <td><%= f.text_area :notes, :rows => "3", :class => "notes" %></td>
+      </tr>
+
+    <% end%>
+
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+
+  </table>
+<% end -%>
+
+<%= render 'checkin_time_helper_js' %>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+  $(".date").datetimeselect();
+
+  //show_or_hide_check_in_time();
+  //$(document).on('change', '#vehicle_availability_status', show_or_hide_check_in_time);
+<% end -%>

@@ -1,0 +1,12 @@
+<h3> Edit fuel charge</h3>
+
+<%= form_for @fuel_charge, :html => {:class => "twoCol"} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <%= render "form", f: f %>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end %>

@@ -1,0 +1,58 @@
+<h1> Vehicle Time Utilization Report </h1>
+<%= form_tag vehicle_time_utilization_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'vehicle_time_utilization_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Vehicle #</td>
+      <td><%= text_field 'vehicle_time_utilization_report_form','vehicle_number', :value =>@form.try(:vehicle_number), :style => "width:150px;"%></td>
+    </tr>
+    <tr>
+      <td>Date</td>
+      <td>
+        <%= collection_select('vehicle_time_utilization_report_form', :date_range_type, DATE_RANGE_OPTIONS_NOT_FUTURE, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+        <%= text_field 'vehicle_time_utilization_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+        <span id='to_literal'>to</span>
+        <%= text_field 'vehicle_time_utilization_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+      </td>
+    </tr>
+    <tr>
+      <td>Service Provider</td>
+      <td>
+        <%= select 'vehicle_time_utilization_report_form', 'service_provider_id', options_from_collection_for_select(current_company.vendor_list.unshift(['Select Service Provider', nil]), :last, :first, @form.try(:service_provider_id)), {include_blank: true}, {:class => "chosen", :style=>"width:350px"}%>
+      </td>
+    </tr>
+    <tr>
+      <td>Summary By</td>
+      <td>
+        <%= radio_button 'vehicle_time_utilization_report_form', 'summary_by', VehicleTimeUtilizationReportForm::SUMMARY, :checked => (@form.try(:summary_by) == VehicleTimeUtilizationReportForm::SUMMARY) %> Summary
+        <%= radio_button 'vehicle_time_utilization_report_form', 'summary_by', VehicleTimeUtilizationReportForm::DETAILS, :checked => (@form.try(:summary_by) == VehicleTimeUtilizationReportForm::DETAILS)%> Details
+      </td>
+    </tr>
+    <tr>
+      <td>Show as days </td>
+      <td><%= check_box 'vehicle_time_utilization_report_form', 'include_day', {:checked => (@form.try(:include_day) == 'true')}, true, false %> Yes</td>
+    </tr>
+     <%= render "report_format", form_name: 'vehicle_time_utilization_report_form', curr_form: @form %>
+  </table>
+  
+  <div class="clear"></div>
+  <hr/>
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('vehicle_time_utilization_report_form', @form, VehicleTimeUtilizationReport::ALL_ATTRIBUTES.sort)%>
+  <%= render "totalable_columns", form_name: 'vehicle_time_utilization_report_form', curr_form: @form, totalable_attrs: VehicleTimeUtilizationReport::TOTALABLE_ATTRIBUTES%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#vehicle_time_utilization_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+<% end -%>

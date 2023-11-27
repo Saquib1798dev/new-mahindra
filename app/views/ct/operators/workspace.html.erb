@@ -1,0 +1,10 @@
+<%= tabnav :ct %>
+
+<div id="root">
+  <%= react_component('OperatorWorkspace', {operator_id: params[:id]}) %>
+</div>
+
+<style type="text/css">
+	#content {width:fit-content}
+	#meta-tabs {display: none}
+</style>

@@ -1,0 +1,21 @@
+---
+users_001:
+    id: 13706
+    login: admin
+    email: admin@current.com
+    crypted_password: 6dbe7a46178e0d0eda74228faf4f1805622d7209
+    salt: 9f20994bc5f8e8ed6403c19c509934fd1c512fc4
+    remember_token: 
+    remember_token_expires_at: 
+    name: ADMIN
+    mobile_number: ''
+    facility_id: 1
+    fax_number: 
+    is_management: true
+    designation: 
+    filter: 
+    notify_by_email: false
+    notify_by_sms: false
+    company_id: 1
+    api_key: 
+    privilege_group_id: 

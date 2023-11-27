@@ -1,0 +1,202 @@
+<div >
+  <h3> Capture Payment / Receipt</h3>
+</div>
+<div>
+  <%= form_for @payment, url: mark_paid_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:class => "small_border_form twoCol full_width"} do |f| -%>
+    <table class="invisible_table data">
+      <tr>
+        <td><strong>Payment Reference</strong></td>
+        <td style="width:200px;padding-bottom:10px;"> <%= @payment.shipx_payment_reference.presence || @payment.id %> </td>
+        <td>&nbsp;</td>
+        <td><strong>Reference</strong> </td>
+        <td> <%= payment_entity_detail(@payment&.payment_entity) %> </td>
+      </tr>
+      <tr>
+        <td><strong>Payment Type</strong></td>
+        <td><%= @payment.payment_type&.titleize %> </td>
+        <td>&nbsp;</td>
+        <td><strong>Payment Mode</strong></td>
+        <td>
+          <%= @payment.payment_mode %>
+          <%= f.hidden_field :payment_mode, {class: "chosen popup_payments_payment_mode", style: "width: 150px;dispaly: none" }  %>
+          <%= f.hidden_field :system_payment_mode, {class: "chosen popup_payments_system_payment_mode", style: "width: 150px;dispaly: none" }  %>
+        </td>
+      </tr>
+      <tr class="popup_payment_ref">
+        <td id="popup_payment_ref1_label"><strong>Ref1 : </strong></td>
+        <td><%= f.text_field :ref1, :size => '16', :class => "popup_payment_ref1" %></td>
+        <td>&nbsp;</td>
+        <td id="popup_payment_ref2_label"><strong>Ref2 : </strong></td>
+        <td><%= f.text_field :ref2, :size => '16', :class => "popup_payment_ref2" %></td>
+        <td>&nbsp;</td>
+      </tr>
+      <tr class="popup_payment_ref3">
+        <td id="popup_payment_ref3_label"><strong>Ref3 : </strong></td>
+        <td><%= f.text_field :ref3, :size => '16', :class => "popup_payment_ref3" %></td>
+      </tr>
+      <% if @payor_payment_accounts.present? %>
+        <tr id="popup_payor_payment_account" class="popup_payee_payment_accounts">
+          <td id="popup_payor_payment_accounts_label"><strong>Payor Account: </strong></td>
+          <td colspan=4 ><%= f.select :payor_payment_account_id, @payor_payment_accounts, {}, {class:"chosen popup_payment_account_id", style: "width:300px;"} %> </td>
+        </tr>
+      <% end %>
+
+      <tr id="popup_payee_payment_accounts" class="popup_payee_payment_accounts">
+        <td id="popup_payee_payment_accounts_label"><strong>Payee Account :</strong></td>
+        <td colspan=4 ><%= f.select :payee_payment_account_id, @payee_payment_accounts, {}, {class: "chosen popup_payment_account_id", style: "width: 300px"} %></td>
+      </tr>
+      <% if @chargeable&.class&.name != 'Ledger' %>
+        <tr id="popup_ledgers" class="popup_ledgers"  >
+          <td id="popup_ledgers_label"><strong>Wallet:</strong> </td>
+          <td colspan=4 ><%= f.select :ledger_id, @ledgers, {}, {class: "chosen popup_ledger_id", style: "width: 300px" } %> </td>
+        </tr>
+        <% if @ledgers.present? %>
+        <tr class="popup_ledgers" >
+          <td id="popup_ledgers_balance_label"><strong>Wallet Balance: </strong></td>
+          <td id="popup_ledger_balance"><strong></strong> </td>
+        </tr>
+        <% end %>
+      <% end %>
+
+      <tr>
+        <td><strong>Amount : </strong></td>
+        <td>
+          <%= @payment.amount.to_f %>
+          <% if params[:amount].present? %>
+            <%= f.hidden_field :amount, :id => 'popup_advance_paid', :size => 16, value: params[:amount], readonly: true %>
+          <% else %>
+            <%= f.hidden_field :amount, :id => 'popup_advance_paid', :size => 16, :class => 'popup_advance_paid' %>
+          <% end %>
+        </td>
+        <td>&nbsp;</td>
+        <%= f.hidden_field :tds_percentage, {class: "popup_payments_tds_percentage"} %>
+        <td><strong>TDS Amount: </strong></td>
+           <td>
+              <%= @payment.tds_amount %>
+              <%= f.hidden_field :tds_amount, :id => 'popup_tds_amount_to', :size => 16 %>
+          </td>
+      </tr>
+      <tr>
+        <td><strong>Payment Date : </strong></td>
+        <td><%= @payment.payment_date %><%= f.hidden_field :payment_date, :value => formatted_date2(f.object.payment_date, true), :class => 'datetime', :size => '16' %></td>
+        <td>&nbsp;</td>
+       
+        <td><%= f.hidden_field :status, {class: "chosen popup_payment_status", style: "width: 150px" } %></td>
+      <tr>
+        <td><strong>Notes : </strong></td>
+        <td colspan="4">
+          <%= @payment.notes %>
+          <%= f.hidden_field :notes, :rows => 3, :class => 'notes' %>
+        </td>
+      </tr>      
+   
+    </table>
+    <%= hidden_field_tag "return_url", @return_url  %>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end %>
+</div>
+
+<script type="text/javascript">
+  function popup_calculate_tds_amount(){
+    var total_amount=parseFloat($('.popup_advance_paid').val()) || 0;
+    var tds_percentage = parseFloat($('.popup_payments_tds_percentage').val());
+    var tds_amount = parseFloat(((total_amount*tds_percentage)/100.00).toFixed(2));
+    var amount_paid = total_amount - tds_amount;
+    $('#popup_derived_amount_paid').text(amount_paid.toFixed(2));
+    $('#popup_derived_amount_tds').text(tds_amount.toFixed(2));
+    $('#popup_derived_amount').text(total_amount.toFixed(2));
+    $("#popup_tds_amount_to").val(tds_amount.toFixed(2));
+  }
+  function popup_calculate_tds_amount_to()
+  {
+   var total_amount=parseFloat($('.popup_advance_paid').val()) || 0;
+   var tds_percentage = parseFloat($('.popup_payments_tds_percentage').val(''));
+   $('.popup_payments_tds_percentage').trigger("updated");
+   var tds_amount_to = parseFloat($('#popup_tds_amount_to').val());
+   var amount_paid  = total_amount - tds_amount_to;
+   $('#popup_derived_amount_tds').text(tds_amount_to.toFixed(2));
+   $('#popup_derived_amount').text(total_amount.toFixed(2));
+   $("#popup_derived_amount_paid").text(amount_paid.toFixed(2));
+  }
+  <% unless @chargeable.is_a?(Ledger) %>
+  function popup_update_ledger_balance(){
+    var ledger_balance_json = <%= raw @ledger_balance_json %>;
+    var ledger_id = $('.popup_ledger_id').val();
+    var balance = ledger_balance_json[ledger_id].toFixed(2);
+    $('#popup_ledger_balance').html("<strong>"+ balance+"</strong>");
+  }
+  <% end %>
+  function popup_remove_to_be_paid_option(){
+    $(".popup_payment_status option[value='to_be_paid']").remove();
+    $(".popup_payment_status:not(.chosen-container)").trigger("chosen:updated")
+  }
+
+  function popup_add_to_be_paid_option(){
+    if ($(".popup_payment_status option[value='to_be_paid']").length ==  0) {
+      $(".popup_payment_status:not(.chosen-container)").append("<option value='to_be_paid'>To Be Paid</option>");
+      $(".popup_payment_status:not(.chosen-container)").val("to_be_paid")
+      $(".popup_payment_status:not(.chosen-container)").trigger("chosen:updated");
+    }
+  }
+
+  function popup_payments_payment_mode(){
+    if($('.popup_payments_system_payment_mode').val() == "Cheque" || ($('.popup_payments_system_payment_mode').val() == "" && $('.popup_payments_payment_mode').val() == "Cheque")){
+      $('.popup_payee_payment_accounts').hide();
+      $('.popup_ledgers').hide();
+      $('#popup_payment_ref1_label').text("Cheque# :");
+      $('#popup_payment_ref2_label').text("Bank Name :");
+      $('.popup_payment_ref').show();
+      popup_add_to_be_paid_option();
+    }else if($('.popup_payments_system_payment_mode').val() == "Fuel Card" || ($('.popup_payments_system_payment_mode').val() == "" && $('.popup_payments_payment_mode').val() == "Fuel Card")){
+      $('.popup_payee_payment_accounts').hide();
+      $('.popup_ledgers').hide();
+      $('#popup_payment_ref1_label').text("Card#/Coupon# :");
+      $('#popup_payment_ref2_label').text("Issued By :");
+      $('.popup_payment_ref').show();
+      popup_add_to_be_paid_option();
+    }else if($('.popup_payments_system_payment_mode').val() == "NEFT" || ($('.popup_payments_system_payment_mode').val() == "" && $('.popup_payments_payment_mode').val() == "NEFT")){
+      $('.popup_payment_ref').hide();
+      $('.popup_payment_ref3').show();
+      $('#popup_payment_ref3_label').text("UTR# :");
+      $('.popup_ledgers').hide();
+      $('.popup_payee_payment_accounts').show();
+      $('.popup_payment_account_id:not(.chosen-container)').chosen('destroy');
+      $('.popup_payment_account_id:not(.chosen-container)').chosen({inherit_select_classes: true});
+      popup_add_to_be_paid_option();
+    }else if($('.popup_payments_system_payment_mode').val() == "DD" || ($('.popup_payments_system_payment_mode').val() == "" && $('.popup_payments_payment_mode').val() == "DD")){
+      $('.popup_payee_payment_accounts').hide();
+      $('.popup_ledgers').hide();
+      $('#popup_payment_ref1_label').text("DD# :");
+      $('#popup_payment_ref2_label').text("Bank Name :");
+      $('.popup_payment_ref').show();
+      popup_add_to_be_paid_option();
+    }else if($('.popup_payments_system_payment_mode').val() == "Wallet" || ($('.popup_payments_system_payment_mode').val() == "" && $('.popup_payments_payment_mode').val() == "Wallet")) {
+      $('.popup_payment_ref').hide();
+      $('.popup_ledgers').show();
+      $('.popup_payee_payment_accounts').hide();
+      $('.popup_ledger_id:not(.chosen-container)').chosen('destroy');
+      $('.popup_ledger_id:not(.chosen-container)').chosen({inherit_select_classes: true});
+      <% unless @chargeable.is_a?(Ledger) %>
+        popup_update_ledger_balance();
+      <% end %> 
+      popup_remove_to_be_paid_option();
+    }else{
+      $('.popup_payment_ref').hide();
+      $('.popup_ledgers').hide();
+      $('.popup_payee_payment_accounts').hide();
+      popup_add_to_be_paid_option();
+    }
+  }
+
+</script>
+<script type="text/javascript">
+  $('.payment_ref').hide();
+  popup_payments_payment_mode();
+  $('.popup_ledger_id').chosen().change(function() { popup_update_ledger_balance(); });
+  $('.popup_payee_payment_accounts').hide();
+  $('.popup_ledgers').hide();
+  $('#popup_advance_paid').change( function() { popup_calculate_tds_amount(); });
+  $('#popup_tds_amount_to').change( function() { popup_calculate_tds_amount_to(); });
+  $('.popup_payments_tds_percentage').change(function() { popup_calculate_tds_amount(); });  
+</script>

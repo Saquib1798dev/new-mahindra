@@ -1,0 +1,32 @@
+<% currency_code = currency_code(current_user) %>
+<div id="to_pay_info">
+  <h4>To Pay Details
+  	<% if @payable.is_a?(Invoice) && @payable.total_balance_payable.to_f > 0 &&
+          @payable.printable?(current_user, CUSTOMER) %>
+  		<%= link_to image_tag("printer.png", :alt => 'Print', :title => 'Print Invoice', :class => 'tipsy_tag', style: "height: 20px;"), print_invoice_path(id: @payable.id, type: CUSTOMER, ignore_validation: true), 'data-popup' => true, :target => "_blank" %>
+  	<% end %>
+  </h4>
+  <hr />
+  <table class="invisible_table data" style="width:240px">
+  	<tr>
+  		<td><b>Total Receivable :</b></td>
+  		<td style="float:right;"><%= currency_code %> <%= two_digit_precision(@payable.total_charge) %></td>
+  	</tr>
+  	<tr>
+  		<td><b>Total Receipt :</b></td>
+  		<td style="float:right;"><%= currency_code %> <%= two_digit_precision(@payable.total_payment_recorded,true) %></td>
+  	</tr>
+  	<tr>
+  		<td><b>Balance Receivable :</b></td>
+  		<td style="float:right;">
+  			<%= currency_code %> <%= two_digit_precision(@payable.total_balance_payable) %>
+  		</td>
+  	</tr>
+  </table>
+  <hr/>
+  <table class="invisible_table data">
+  	<% existing_payments(@payable, @consignment.service_provider).each do |pay| -%>
+  		<tr><td colspan="4"><%= currency_code %> <%= pay.short_details %></td></tr>
+  	<% end %>
+  </table>
+</div>

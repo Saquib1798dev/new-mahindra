@@ -1,0 +1,16 @@
+Hello,
+
+A new request (reference # R<%= @quote.id %> <%= "#{@quote.origin_city} to #{@quote.destination_city} #{@quote.chargable_weight} #{@quote.weight_measure}" %>) was created on shipX.in.
+
+Created by            : <%= @quote.creator.name %> / <%= @quote.creator.employed_by.name %>
+Ready for pickup date : <%= @quote.ready_for_pickup_at %>
+Total pieces          : <%= @quote.number_of_packages %>
+
+For details, please click the link below:
+www.shipx.in<%= quote_path(@quote) %>
+
+--
+www.shipx.in
+Email: operations@shipx.in
++91 9880058473
++91 80 40966027

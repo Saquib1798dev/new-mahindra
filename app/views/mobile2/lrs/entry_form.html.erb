@@ -1,0 +1,26 @@
+<% content_for :title do %>Record Delivery<% end %>
+<% content_for :description do %>Record Delivery<% end %>
+<%= form_for '', :url => entry_mobile2_lrs_path, :method => :get, :html => {:class => '', :id => 'record_delivery_id'} do |f| %>
+  <div class="row">
+    <div class="col-8">
+      <div class="form-group">
+        <label for="lr">Consignment#</label>
+        <%= f.text_field 'lr[number]', class: 'form-control textbox_alias',:required => true %>
+      </div> 
+    </div>
+    <div class="col-4">
+      <div class="form-group">
+        <label for="lr"></label>
+        <a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile2/lrs/entry/%7BCODE%7D"><img src="<%= asset_path 'mobile2/barscode-with-a-magnifier-business-symbol.png' %>" class="" style="margin-top: 20%;">
+        </a>
+      </div> 
+    </div>            
+  </div>
+  <div class="row">
+    <div class="col-12">
+      <div class="form-group">
+        <input type="submit" value="Go" class="btn  button-color" style="width: 20%" />
+      </div> 
+    </div>
+  </div>
+<% end %>     

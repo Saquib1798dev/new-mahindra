@@ -1,0 +1,46 @@
+<div class="primary">
+  <h2>Checklists</h2>
+  <%= link_to content_tag(:span, 'New Checklist'), new_check_list_header_path, :class => 'button' %>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag check_list_headers_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :search, params[:search], :id => "search_text_field", :title => "Search by name", :placeholder => "Search by name" %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <%end%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Name</th>
+    <th>Type</th>
+    <th>Company</th>
+    <th>Default</th>
+    <th>Start date</th>
+    <th>End date</th>
+    <th>Status</th>
+    <th>&nbsp;</th>
+  </tr>
+
+<% @check_list_headers.each do |check_list_header| %>
+  <tr>
+    <td><%= link_to(check_list_header.name, list_header_detail_check_list_header_path(check_list_header.id)) %></td>
+    <td><%= check_list_header.cl_type %></td>
+    <td><%= h check_list_header.company.present? ? check_list_header.company.name : "SYSTEM" %>
+    <td><%if check_list_header.is_default? %> &#10004; <% end%></td> 
+    <td><%= formatted_date2(check_list_header.start_date) %></td>
+    <td><%= formatted_date2(check_list_header.end_date) %></td>
+    <td><%= check_list_header.end_date < Date.today ? "Expired" : check_list_header.status  %></td>
+    <td><%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), edit_check_list_header_path(check_list_header) if check_list_header.company.present?  %><%unless check_list_header.is_default?  || check_list_header.facility_checklists.present?%> 
+          <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), check_list_header, method: :delete, confirm: "Delete this checklist record?"  if check_list_header.check_list_response_headers.blank?%>
+            <% end%>
+          </td>
+  </tr>
+<% end %>
+</table>
+<%= will_paginate @check_list_headers %>

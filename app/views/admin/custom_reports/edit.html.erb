@@ -1,0 +1,5 @@
+<h3>Edit Custom Report</h3>
+
+<%= form_for @custom_report, :url => admin_custom_report_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>

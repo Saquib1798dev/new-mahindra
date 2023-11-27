@@ -1,0 +1,363 @@
+<% if vendor? -%>
+  <%= tabnav :vendor %>
+<% elsif hub_company? -%>
+  <%= tabnav :hub_company %>
+<% else %>
+  <%= tabnav :customer %>
+<% end -%>
+<%= form_for @partner, :url => partner_path(@partner, :partner => @partner_type), :html => {:class => 'small_border_form threeCol'} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data table-with-border">
+    <tr>
+      <td><%= f.label :company_name %><%= common_hold_status_icon(@partner) %></td>
+      <td><%= f.text_field :name   %> <%=facebox_link_to image_tag("attach.png",:title => 'Attach Document', :id => 'btn_attach' , :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Company', :attachable_id => @partner), :method => :get %> <% if @partner.state == "suspended" %> <span class="in-active-color" title="Inactive">(Inactive)</span> <%end %></td>
+      <td><%= f.label :code %></td>
+      <td><%= f.hidden_field :parent_company,:value => current_user.employed_by.id %>
+        <% if @partner.system_generated_code%>
+          <%= f.text_field :code ,:readonly=> true%><br><br>
+          <%= f.check_box :regenerate_code%> Re-Generate Code
+        <% else %>
+          <%= f.text_field :code %>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :cst_number, "CIN Number", :title => 'Central Sales Tax Number', :class=> 'tipsy_tag'%></td>
+      <td><%= f.text_field :cst_number %></td>      
+      <td><%= f.label :website %></td>
+      <td><%= f.text_field :website  %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :logo %></td>
+      <td><%= f.file_field :logo %></td>
+      <% if @partner.is_primary_customer_for_service_provider?(@current_company) || vendor? %>
+        <% c_type = vendor? ? "vendor" : "customer" %>
+        <td><%= f.label :company_group_id, "Company Group" %></td>
+        <td>
+          <%= f.select :company_group_id, CompanyGroup.fetch_company_group_list(current_user.employed_by.id, c_type) %>
+          <% if current_company.shipx_customer? %>
+            <%= link_to_function image_tag('plus_small.png', :alt => 'Add new Company Group', :title => 'Add new Company Group', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_company_groups_path(type: c_type)}', dataType: 'script', data: {url_type: 'companies'},type: 'POST'})})" %>
+          <% end %>
+        </td>
+      <% end %>
+    </tr>
+    <tr>
+      <td><%= f.label :primary_facility %></td>
+      <td>
+        <%= f.select :primary_facility_id, @partner.facilities.collect {|sf| [sf.name, sf.id] }, {}, {class: "chosen"} %>
+      </td>
+      <td><%= f.label :Status %></td>
+      <td><%= f.text_field :state, :disabled => true  %></td>
+    </tr>
+    <% if vendor? -%>
+      <tr>
+        <td><b>Allow EWB ownership transfer: </b></td>
+        <td><%= f.check_box :allow_ewb_ownership_transfer%></td>
+      </tr>
+    <% end %>
+    <% if @current_company.shipx_customer? && (@is_primary_customer || vendor?) %>
+    <tr class="company_type">
+       <td class="company_type"><%= f.label :company_type, "Company Type" %></td>
+       <td class="company_type">
+        <%= f.select :company_type, CategoryCode.list_for(CategoryCode::COMPANY_TYPE, true, @current_company.id,false),{}, {class: "chosen" , style: "width: 264px;"}%>
+       </td>
+       <td></td><td></td>
+      </tr>
+          <tr>
+      <td><%= f.label :legal_entity_name, "Legal Entity Name" %></td>
+       <td>
+        <%= f.text_field :legal_entity_name %>
+       </td>
+             
+      <td><%= f.label :legal_entity_type, "Legal Entity Type" %></td>
+       <td>
+        <%= f.select :legal_entity_type, CategoryCode.list_for(CategoryCode::LEGAL_ENTITY_TYPE, true, @current_company.id,false),{}, {class: "chosen" , style: "width: 264px;"}%>
+       </td>
+       <td></td><td></td>
+      </tr>
+
+
+    <% end %>
+      <% if current_company_is_a_service_provider? && customer? -%>
+        <%= f.fields_for relationship_name, @cr do |cr|  %> 
+          <%if current_user.is_management? || current_user.has_privilege?(:manage_primary_customers)%>
+          <tr>
+            <td>
+              <%= cr.label :is_primary_customer, "Primary Customer" %>
+            </td>
+            <td>
+              <%= cr.radio_button :is_primary_customer, true, :onclick => "$('#customer_of_div').hide(); $('.track_inventory').show(); $('.company_type').show(); $('.record_payment').show();"%> Yes
+              <%= cr.radio_button :is_primary_customer, false, :onclick => "$('#customer_of_div').show();$('.track_inventory').hide(); $('.company_type').hide(); $('.record_payment').hide();" %> No
+              <span id="customer_of_div" style="display:none;">
+                <% if current_company_is_a_service_provider? && customer? && current_company.secondary_customer?(@partner) -%>
+                    <%= facebox_link_to image_tag('edit_small.png', :alt => 'specify', :title => 'Specify', :class => 'tipsy_tag'), :url => add_primary_vendor_partner_path(@partner, :partner => @partner_type), :method => 'get' %>
+                <% end -%>
+              </span>
+            </td>
+          <% end %>        
+    <% if current_company_is_a_service_provider? && customer? -%>       
+        <td> <strong class="label1">Customer of</strong></td>
+        <td><%= @current_company.primary_customer_of(@partner) %>
+        <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), :url => add_primary_vendor_partner_path(@partner, :partner => @partner_type), :method => 'get' %>  </td>      
+      </tr>
+    <% end -%>    
+    <% if @current_company.shipx_customer? %>
+    <tr>
+        <td><%= f.label :eway_bill_process_required %></td>
+        <td><%= f.select :eway_bill_process_requirement, EwayApi::EWAY_BILL_PROCESS %></td>
+        <td></td><td></td>
+      </tr>
+    <% end %>
+  </table>
+  <% if !current_company.secondary_customer?(@partner) %>
+    <table class="invisible_table data table-with-border" >
+      <th>Execution Parameters</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <tr>
+        <td><%= f.label :consignor_address_type, "Consignor Address Type", :title => 'Consignor Address Type', :class=> 'tipsy_tag'%></td>
+        <td><%= f.select :consignor_address_type, [["Consumer", "C"], ["Facility", "F"]], {:include_blank => true}, {} %></td>
+        <td><%= f.label :consignee_address_type, "Consignee Address Type", :title => 'Consignee Address Type', :class=> 'tipsy_tag'%></td>
+        <td><%= f.select :consignee_address_type, [["Consumer", "C"], ["Facility", "F"]], {:include_blank => true}, {} %></td>
+      </tr>  
+      <tr>
+          <td><%= f.label :eta_based_on, "ETA Based On" %></td>
+          <td>
+            <%= f.select :eta_based_on, Company::ETA_BASED_ON, {:include_blank => true}, {} %>
+          </td>          
+          <% if @partner.is_primary_customer_for_service_provider?(@current_company) %>
+            <td><%= f.label :seal_number_not_required, "Skip Seal Number Validation", :title => 'Skip Seal Number Validation', :class=> 'tipsy_tag'%></td>
+            <td><%= f.check_box :seal_number_not_required, {},"true","false" %></td>
+          <% end %>
+      </tr>  
+      <tr>
+        <td><%= f.label :is_generic_customer, "Generic Customer", :title => 'Generic Customer'%></td>
+        <td><%= f.check_box :is_generic_customer, {},"true","false" %></td>  
+        <td class="track_inventory" <% unless @cr.try(:is_primary_customer) %> style="display:none;" <%end%>><%= cr.label :track_inventory, "Track Inventory" %></td>
+        <td class="track_inventory" <% unless @cr.try(:is_primary_customer) %> style="display:none;" <%end%>><%= cr.check_box :track_inventory %></td>
+      </tr>
+      <tr>
+        <td><b>Service Lane mandatory?</b></td>
+        <td><%= f.check_box :shipment_should_have_service_lane %></td>
+        <td><%= f.label :unloading_hours %></td>
+        <td><%= f.number_field :unloading_hours, :min => 0 %></td>
+      </tr>
+      <tr>
+        <td><b>Sell side rates mandatory?</b></td>
+        <td><%= f.check_box :shipment_should_have_customer_rate %></td>
+        <td><b>Buy side rates mandatory?</b></td><td><%= f.check_box :shipment_should_have_vendor_rate %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :create_trip_always_for_vehicle_indent%></td>
+        <td><%= f.check_box :create_trip_always_for_vehicle_indent %></td>
+        <td style="display:none;"><b>Auto recompute ETA</b></td>
+        <td style="display:none;"><%= f.check_box :auto_recompute_eta %></td>
+      </tr>
+      <tr>
+        <td><strong>Can auto book procurement?</strong></td>
+       <td>
+         <%= f.radio_button :auto_book_procurement, Company::AUTO_BOOK_PROCUREMET_REQUIRED, {} %> Required &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+         <%= f.radio_button :auto_book_procurement, Company::AUTO_BOOK_PROCUREMET_NOT_REQUIRED, { :checked => @partner.auto_book_procurement.nil? || @partner.auto_book_procurement == Company::AUTO_BOOK_PROCUREMET_NOT_REQUIRED } %> Not Required &nbsp;&nbsp;&nbsp;
+         <%= f.radio_button :auto_book_procurement, Company::AUTO_BOOK_PROCUREMENT_IF_CONTRACT, {} %> If rate contract configured
+       </td>
+      </tr>
+      <tr>
+        <td><strong>Lr-Invoice Number Uniqueness By:</strong></td>
+        <td><%= f.select :lr_invoice_number_uniqueness_by, CategoryCode.list_for(CategoryCode::LR_INVOICE_NUMBER_UNIQUENESS_BY, true, nil,false),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+        <td><strong>Delivery Verification Required?</strong></td>
+        <td><%= f.check_box :delivery_verification_required %></td>
+      </tr>
+      <% end %>
+      <% end %>
+      <% if @current_company.shipx_customer? && @is_primary_customer %>
+      <tr class="record_payment">
+        <td class="record_payment"><%= f.label :is_payment_enabled, "Record Payment" %></td>
+        <td class="record_payment"><%= f.check_box :is_payment_enabled, {},"true","false" %></td>
+        <td></td><td></td>
+      </tr>
+      <% end %>
+    </table>  
+  <% end %>
+
+
+  <table class="invisible_table data table-with-border" >
+    <th>Additional Information</th>
+    <th></th>
+    <th></th>
+    <th></th>
+    <% if vendor? %>
+      <tr>
+        <td><%= f.label :broker, "Broker", :title => 'Broker', :class=> 'tipsy_tag'%></td>
+        <td><%= f.check_box :is_broker %></td>
+        <td><%= f.label :fleet_owner, "Fleet Owner", :title => 'Fleet Owner', :class=> 'tipsy_tag'%></td>
+        <td><%= f.check_box :is_fleet_owner %></td>
+      </tr>
+    <% end %>
+    <tr>
+      <% if !current_company.secondary_customer?(@partner)%>
+      <td><%= f.label :accounting_category %></td>
+      <td><%= f.text_field :accounting_category, :class => 'text' ,:tabindex => 80 %></td>
+      <% end %>
+      <td><%= f.label :vertical %></td>
+      <td><%= f.text_field :vertical  %></td>
+    </tr>
+      <tr>
+      <td><%= f.label :company_ref1, "Ref 1" %></td>
+      <td><%= f.text_field :company_ref1 %></td>
+      <td><%= f.label :company_ref2, "Ref 2" %></td>
+      <td><%= f.text_field :company_ref2 %></td>
+      </tr>
+      <tr>
+      <td><%= f.label :company_ref3, "Ref 3" %></td>
+      <td><%= f.text_field :company_ref3 %></td>
+      <% if !current_company.secondary_customer?(@partner) && !hub_company? %>
+        <td><%= f.label :payment_terms, "Payment Terms" %></td>
+        <td><%= f.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+      <% else %>
+        <td></td>
+        <td></td>
+      <% end %>
+      </tr>
+      <% if !current_company.secondary_customer?(@partner) && !hub_company? && vendor? %>
+      <tr>
+        <td><%= f.label :payment_terms, "Default TDS %:" %></td>
+        <td><%= f.select :default_tds_percentage_id, CategoryCode.tds_percentage_list(false, current_company.try(:shipx_customer), false, true),  {:include_blank => "Select"}, {class: "chosen  payments_tds_percentage" , style: "width: 264px;" } %> </td>
+      </tr>
+      <% end %>
+      <% if @partner.is_primary_customer_for_service_provider?(@current_company) && @is_primary_customer -%>
+        <tr>
+          <td><%= f.label :revenue_provision_required, "Revenue Provision Required?" %></td>
+          <td><%= f.check_box :revenue_provision_required, {},"true","false" %></td>
+        </tr>
+      <% end -%>
+      <% if vendor? %>
+        <tr>
+          <td><%= f.label :cost_provision_required, "Cost Provision Required?" %></td>
+          <td><%= f.check_box :cost_provision_required, {},"true","false" %></td>
+        </tr>
+      <% end %>
+  </table>  
+
+  
+  
+  <div class="clear"></div>
+  <% if vendor? -%>
+    <%= link_to content_tag(:span, 'Back to List'), partners_path(:partner => @partner_type), :class=>'button' %>
+  <% else -%>
+    <%= link_to content_tag(:span, 'Back to List'), partners_path(:partner => @partner_type, :type => @current_company.customer_type(@partner.id)), :class=>'button' %>
+  <% end -%>
+  <span class="button"><button class="text medium">Submit</button></span>
+<% end %>
+
+<% if @partner.additional_ref_with_config.present? %>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@partner) %>
+  <br />
+<% end %>
+
+<br/>
+<%= render '/tag_relationships/tags', entity: @partner %>
+<br/>
+
+<% if has_privilege?(:manage_branches) || current_user.is_management? %>
+<hr />
+
+<%= link_to content_tag(:span, 'Add Branch'), new_partner_facility_path(@partner.id, :partner => @partner_type), :class => 'button' unless @branches.empty? %>
+<%= link_to_lr_range(@partner, current_company) if vendor?%>
+<%= link_to_custom_ranges(@partner, current_company) %>
+
+<div class="float_right">
+  <%= form_tag edit_partner_path(@partner, :partner => @partner_type), :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :search, params[:search], :id => "search_text_field", :title => "Search by name, code or city", :placeholder => "Search by name, code or city" %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <%end%>
+</div>
+
+
+<table class="invisible_table data zebra">
+  <thead>
+    <tr><th>Branch Name</th><th>Code</th><th>City</th><th>State</th><th>SP Facility</th><th>Phone Number</th><th>Primary User</th><th>Mobile Number</th><th>Email</th><th>&nbsp;</th></tr>
+  </thead>
+
+  <tbody>
+    <% @branches.each do |branch| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td>
+          <% if branch.is_primary -%> <% # inefficient => checks this condition over and over 
+                                         -%>
+            <%= image_tag('corp.png', :alt => 'corp', :title => 'Corporate Branch', :class => 'tipsy_tag noprint') %> 
+          <% end -%>
+          <% if !current_company.can_edit_facility?(branch) %>
+           <%= branch&.name %><%= image_tag('exclamation.png', :alt => '', :title => "This branch is associated with #{branch.service_provider_name}", :class => '', size: '16x16') %>
+          <% else %>
+          <%= link_to my_h(branch.name), edit_partner_facility_path(@partner, branch, :partner => @partner_type) %>
+          <% end %>
+          <% if branch.holds.present? %>
+            <%= common_hold_status_icon(branch) %>
+          <% end %>
+        </td>
+        <td><%= my_h branch.code %></td>
+        <td><%= my_h branch.city %></td>
+        <td><%= my_h branch.state %></td>
+        <td>
+          <% if branch.service_provider_facility.present? %>
+          <% facility_name = current_company.can_edit_facility?(branch) ? branch.service_provider_facility.try(:name) : branch.service_provider_facility.try(:full_name) %>
+          <%= my_h facility_name %>
+          <% end %>
+        </td>
+        <td><%= my_h branch.phone_number %></td>
+        <td><%= my_h branch.primary_user.try(:name) %></td>
+        <td><%= my_h branch.primary_user.try(:mobile_number) %></td>
+        <td><%= my_h branch.primary_user.try(:email) %></td>
+        <td>
+          <% if ShipxConfig::DEMO -%>
+            <% if branch.is_trans_shipment_facility -%>
+                <%= image_tag("tick.png", :alt => 'Trans-shipment facility', :title => 'Trans-shipment facility', :class => 'tipsy_tag') %>
+            <% end -%>
+          <% end -%>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'Delete', :title => 'Delete Branch', :class => 'tipsy_tag'), partner_facility_path(@partner, branch, :partner => @partner_type), :method => :delete, :confirm => 'Do you really want to delete this branch?' %>
+          <%= common_hold_link(branch,HoldType::ENTITY_TYPE['Branch/Facilities']) %>
+          <%= common_unlock_link(branch,HoldType::ENTITY_TYPE['Branch/Facilities']) %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+
+</table>
+<%= will_paginate @branches %>
+<p><%= link_to content_tag(:span, 'Add Branch'), new_partner_facility_path(@partner.id, :partner => @partner_type), :class => 'button' %></p>
+<% end %>
+
+<hr />
+<%= render '/common_partials/audits' %>
+
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = Hold.all_events(@partner, current_user) %>
+      <%= render 'common_partials/partner_events', {:events => events.last(10), :show_more => events.count > 10} %>
+    </div>
+  </div>
+</div><br/><br/>
+
+<%= render 'common_partials/attachments', {:attachments => @partner.attachments } %>
+
+
+<% content_for(:jq) do -%>
+  if (<%= current_company_is_a_service_provider? && customer? && @current_company.primary_customer_of(@partner).blank? %> ){
+    $('#customer_of_div').show();
+  }
+  else {
+    $('#customer_of_div').hide();
+  };
+<% end -%>
+<script type="text/javascript">
+  $("#shipper_company_group_id").css("width","350px");
+  $("#shipper_company_group_id").addClass("chosen");
+  $("#service_provider_company_group_id").css("width","350px");
+  $("#service_provider_company_group_id").addClass("chosen");
+</script>

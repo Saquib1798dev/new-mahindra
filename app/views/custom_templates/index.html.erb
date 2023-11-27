@@ -1,0 +1,60 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<p><%
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'Current Templates'
+    t.titled 'Current Templates'
+    t.links_to  custom_templates_path(:show_expired => false)  
+    t.highlights_on Proc.new { @show_expired == false}
+  end
+
+  add_tab do |t|
+    t.named 'Expired Templates'
+    t.titled 'Expired Templates'
+    t.links_to  custom_templates_path(:show_expired => true) 
+    t.highlights_on Proc.new { @show_expired == true }
+  end
+end %>
+</p>
+<div id="custom_templates">
+
+<p> <%= link_to content_tag(:span, 'New Custom Template'), new_custom_template_path, :class => "button" %></p>
+  <table class="data zebra datatable">
+    <thead>
+    <tr>
+      <th>Company</th><th>Type</th><th>Sub Type</th><th>Reference</th><th>Print Format Name</th><th>Template</th><th>Start Date</th><th>End Date</th><th>Content Template ID</th><th>Actions</th>
+    </tr>
+    </thead>
+    <% @custom_templates.each do |custom_template| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= custom_template.company.name %></td>
+        <td><%= custom_template.template_type.titleize %></td>
+        <td><%= custom_template.template_name.titleize %></td>
+        <td><%= custom_template.reference_1 %></td>
+        <td><%= custom_template.print_format_name %></td>
+        <td><%= custom_template.custom_file_name || (link_to custom_template.template_master.name, custom_template_path(custom_template)) %> 
+        <% if custom_template.template_master_id.present? %>
+        <%= image_tag('star_small.png', :alt => 'Template Master', :title => 'Template Master', :class => 'tipsy_tag') %>
+        <% end %>
+        </td>
+        <td data-sort="<%= custom_template.start_date&.to_time&.to_i %>"><%= formatted_date(custom_template.start_date) %></td>
+        <td data-sort="<%= custom_template.end_date&.to_time&.to_i %>"><%= formatted_date(custom_template.end_date) %></td>
+        <td><%= custom_template.content_template_id %></td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_custom_template_path(custom_template.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), custom_template, :confirm => 'Are you sure?', :method=> :delete %>
+       </td>
+      </tr>
+    <% end %>
+  </table>
+
+<p> <%= link_to content_tag(:span, 'New Custom Template'), new_custom_template_path, :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {order: []} );
+<% end -%>
+
+
+

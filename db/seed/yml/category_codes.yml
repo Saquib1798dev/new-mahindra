@@ -1,0 +1,157 @@
+---
+category_codes_001:
+    id: 1
+    name: Modern Retailer
+    category: Facility
+category_codes_002:
+    id: 2
+    name: Local Distributor
+    category: Facility
+category_codes_003:
+    id: 3
+    name: Canteen
+    category: Facility
+category_codes_004:
+    id: 4
+    name: Normal
+    category: Product
+category_codes_005:
+    id: 5
+    name: Oversize
+    category: Product
+category_codes_006:
+    id: 6
+    name: Physical Count
+    category: AdjustmentReasonCode
+category_codes_007:
+    id: 7
+    name: Misc
+    category: AdjustmentReasonCode
+category_codes_008:
+    id: 8
+    name: Vehicle not placed
+    category: ResponseRejectReasonCode
+category_codes_009:
+    id: 10
+    name: POS
+    category: AdjustmentReasonCode
+category_codes_010:
+    id: 12
+    name: Food Products
+    category: Product
+category_codes_011:
+    id: 14
+    name: Personal Care
+    category: Product
+category_codes_012:
+    id: 16
+    name: Atta
+    category: Product
+category_codes_013:
+    id: 18
+    name: Move
+    category: AdjustmentReasonCode
+category_codes_014:
+    id: 20
+    name: Move to Store Front
+    category: AdjustmentReasonCode
+category_codes_015:
+    id: 22
+    name: Issue to plant
+    category: AdjustmentReasonCode
+category_codes_016:
+    id: 23
+    name: Waiting for Permits
+    category: Hold
+category_codes_017:
+    id: 24
+    name: DACC
+    category: Hold
+category_codes_018:
+    id: 25
+    name: Discrepancy
+    category: Hold
+category_codes_019:
+    id: 26
+    name: Material Hold
+    category: Hold
+category_codes_023:
+    id: 27
+    name: GENERAL
+    category: ShipxMessageTypeList
+category_codes_024:
+    id: 28
+    name: DOCUMENT_PREPARATION
+    category: ShipxMessageTypeList
+category_codes_025:
+    id: 29
+    name: PACKING
+    category: ShipxMessageTypeList
+category_codes_026:
+    id: 30
+    name: OPERATION_EXCEPTIONS
+    category: ShipxMessageTypeList
+category_codes_027:
+    id: 31
+    name: FREIGHT_RATING_EXCEPTIONS
+    category: ShipxMessageTypeList
+category_codes_028:
+    id: 32
+    name: IMPORT_EXCEPTIONS
+    category: ShipxMessageTypeList
+category_codes_029:
+    id: 33
+    name: GENERAL
+    category: UserAllowedShipxMessageTypeList
+category_codes_030:
+    id: 34
+    name: DOCUMENT_PREPARATION
+    category: UserAllowedShipxMessageTypeList
+category_codes_031:
+    id: 35
+    name: PACKING
+    category: UserAllowedShipxMessageTypeList
+category_codes_032:
+    id: 36
+    name: RFP
+    category: PrivilegeClassification
+category_codes_031:
+    id: 37
+    name: Pick up Request
+    category: PrivilegeClassification
+category_codes_032:
+    id: 38
+    name: Consignments
+    category: PrivilegeClassification
+category_codes_033:
+    id: 39
+    name: Manifests
+    category: PrivilegeClassification
+category_codes_034:
+    id: 40
+    name: Inventory
+    category: PrivilegeClassification
+category_codes_035:
+    id: 41
+    name: Vehicles
+    category: PrivilegeClassification
+category_codes_036:
+    id: 42
+    name: Freight Billing
+    category: PrivilegeClassification
+category_codes_037:
+    id: 43
+    name: Mobile - Browser
+    category: PrivilegeClassification
+category_codes_038:
+    id: 44
+    name: Reports
+    category: PrivilegeClassification
+category_codes_039:
+    id: 45
+    name: FUEL_CHARGE_CHANGE
+    category: ShipxMessageTypeList
+category_codes_040:
+    id: 46
+    name: FUEL_CHARGE_CHANGE
+    category: UserAllowedShipxMessageTypeList

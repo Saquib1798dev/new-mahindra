@@ -1,0 +1,27 @@
+<h1> Bulk Record Transit Update</h1>
+<%= form_for :lr, :url => bulk_record_transit_update_values_consignments_path, :html => {:class => 'small_border_form settings_form threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <div class="primary">
+  <table class="invisible_table data">
+    <tr>
+      <td style="width:40%"><b><%= f.label :pickup_branch, "Pickup Branch" %></b></td>
+      <td style="width:60%"><%= f.select :pickup_branch_id, @facility_list, {selected: current_user.facility_list.first}, {:class=> "chosen"} %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :service_provider_id %></td>
+      <td><%= f.select :service_provider_id, @service_providers, {prompt: true}, {:class=>"chosen"} %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :service_id %></td>
+      <td><%= f.select :service_id, current_company.provided_service_option_list(true, nil, "all", ProvidedService::SELL_SIDE), {prompt: true} %></td>
+    </tr>
+    <tr>
+      <td width="100px"><%= f.label :last_updated %></td>
+      <td><%= f.select :last_updated, ["24 Hours ago"] %></td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>

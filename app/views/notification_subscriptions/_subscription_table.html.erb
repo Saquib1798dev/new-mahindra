@@ -1,0 +1,52 @@
+<p><strong>Role:</strong>
+<%= select(:nil, :role_type, EventNotificationSubscription::ROLE_TYPES_DESCRIPTION,
+           {:selected => @role_type}, 
+           :data => {:remote => true, 
+                     :url => update_subscription_table_url(:company_id => @company.id, :company_role_type => @company_role_type)
+                    }
+          )%>
+  <span><%= image_tag('spinner.gif', :id => 'notification_spinner', :style => 'display:none;') %></span>
+</p>
+
+
+<table class="data form_table"> 
+  <tr class="odd">
+    <th>Event</th>
+    <th>Email</th>
+    <th>SMS</th>
+    <th>ShipX Message</th>
+    <% if @role_type == "Corporate" -%>
+      <th>Extension</th>
+      <th>Callback</th>
+    <% end -%>
+  </tr>
+
+  <% # I can't pass form object, hence doing it this way 
+  -%>
+  <% @notification_subscriptions.each_with_index do |ns, i|-%>
+    <%= fields_for "company[event_notification_subscriptions_attributes][#{i}]", ns do |n| -%>
+      <tr class="<%=cycle('', '')%>">
+        <td>
+          <%= n.object.name %>
+          <%= n.hidden_field :notification_master_record_id %>
+          <%= n.hidden_field :role_type %>
+          <%= n.hidden_field :company_role_type %>
+          <%= n.hidden_field :is_new_record %>
+          <% unless ns.is_new_record -%>
+            <%= n.hidden_field :id -%>
+          <% end -%>
+        </td>
+        <td><%= n.check_box :by_email, {}, "true", "false" %></td>
+        <td><%= n.check_box :by_sms, {}, "true", "false" %></td>
+        <td><%= n.check_box :by_shipx_message, {}, "true", "false" %></td>
+        <% if @role_type == "Corporate" %>
+          <td><%= n.check_box :by_custom, {}, "true", "false" %></td>
+          <td><%= n.check_box :by_api, {}, "true", "false" %></td>
+        <% else -%>
+          <td><%= n.hidden_field :by_custom, value: "false" %></td>
+          <td><%= n.hidden_field :by_api, :value=>"false" %></td>
+        <% end -%>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>

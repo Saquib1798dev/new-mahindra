@@ -1,0 +1,10 @@
+<h3>Edit City</h3>
+
+<%= form_for @city, :url => admin_city_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_city_path(@city) %>
+  <%= link_to content_tag(:button, 'View All'), admin_cities_path %>
+</p>

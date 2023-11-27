@@ -1,0 +1,47 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div class="primary">
+  <% if @invoice_type == VENDOR -%>
+    <h3>Vendor Invoices</h3>
+  <% elsif @invoice_type == CUSTOMER -%>
+    <h3>Customer Invoices</h3>
+  <% elsif @invoice_type == INTERNAL -%>
+    <h3>Internal Invoices</h3>
+  <% end -%>
+</div>
+<div  style="width: 50%; height: 40px;">
+  <%= link_to content_tag(:span, "Create Vendor Invoice"), new_invoice_path(type: @invoice_type ), :class => 'button' if @invoice_type == VENDOR && current_user.has_privilege?(:can_create_vendor_invoice)  %>
+  <%= link_to content_tag(:span, "Create Customer Invoice"), new_invoice_path(type: @invoice_type ), :class => 'button' if @invoice_type == CUSTOMER && current_user.has_privilege?(:can_create_customer_invoice) %>
+  <% if current_user.has_privilege?(:manage_bulk_invoices) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices)) || (@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices)) ) %>
+    <%= link_to content_tag(:span, "Manage #{@invoice_type.humanize} Invoices"), manage_invoices_invoices_path(type: @invoice_type ), :class => 'button' %>
+  <% end %>
+  <% if @invoice_type=="customer" && current_user.has_privilege?(:can_close_customer_books)%>
+     <%= link_to content_tag(:span, "Close Books"), customer_book_closure_details_invoices_path, class: "button" %>
+  <% end %>
+  <% if @invoice_type=="customer" && current_user.has_privilege?(:can_record_customer_equivalent_invoice) %>
+     <%= link_to content_tag(:span, "Record Equivalent Invoice"),new_equivalent_invoice_invoices_path(type: @invoice_type ), :class => 'button' if @invoice_type == CUSTOMER%>
+  <% end %>
+  <% if @invoice_type == VENDOR && current_user.has_privilege?(:can_record_vendor_equivalent_invoice) %>
+     <%= link_to content_tag(:span, "Record Equivalent Invoice"),new_equivalent_invoice_invoices_path(type: @invoice_type ), :class => 'button' if @invoice_type == VENDOR%>
+  <% end %>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @invoice_type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to invoices', :class => 'tipsy_tag'), invoices_path(:type => @invoice_type) %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+<%= render 'invoice_details' %>
+<% content_for(:jq) do -%>
+  $(".tablesorter").tablesorter();
+<% end -%>

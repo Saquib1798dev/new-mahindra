@@ -1,0 +1,18 @@
+Hello,
+
+<%=eventable.requester.try(:name) %> has selected you as one of the service provider to quote for this request.
+
+Please refer to the summary of shipment information below. You can click on the link provided
+below to respond to this quote. It is important that you respond to this quote request at the
+earliest to ensure your response is available to shipper for booking consideration.
+
+Shipment Details:
+ Reference            : <%= eventable.reference_number %>
+ Shipment             : <%="#{eventable.origin_city} to #{eventable.destination_city}" %>
+ Consignment Weight   : <%= "#{eventable.chargable_weight} #{eventable.weight_measure}"%>
+ Consignment Detail   : <%= "#{eventable.try(:consignment_contents).try(:size)} item(s)" %>
+<% if eventable.is_ftl? -%>
+ Type of Vehicle       : <%= eventable.truck_details %>
+<% end -%>
+
+Please note that you can provide more than one quote for this request.

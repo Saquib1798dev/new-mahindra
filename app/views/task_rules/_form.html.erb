@@ -1,0 +1,81 @@
+<table class="invisible_table data">
+  
+<tr>
+ <tr>
+    <td id="event_type_label"><strong>Event Type<span class="crimson tipsy_tag" title="Required">*</span></strong></td>
+    <td> <%= f.select :event_type, EventMasterRecord.taskable_event_types, {:selected => "#{@task_rule&.entity_type}.#{@task_rule&.event_type}"}, {class: 'chosen', style: "width: 300px;"} %></td>
+ </tr>
+ <tr>
+    <td><strong>Activity</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+   <td><%= f.select :activity, CategoryCode.list_for("TaskActivities", true, current_company.try(:shipx_customer), false), {:include_blank => true}, class: "chosen", style: "width: 300px;" %></td>
+ </tr>
+ <tr>
+    <td><%= f.label :sequence %><span class="crimson tipsy_tag" title="Required">*</span></td>
+    <td><%= f.number_field :sequence, { style: "width: 300px;", min: "1"} %></td>
+ </tr>
+ <tr>
+    <td><strong>Condition</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+    <td><%= f.select :condition_id, Condition.conditions_of_current_company(current_company_id).map { |ct| [ct.condition_name, ct.id] }.unshift(['Select', nil]), {}, {class: 'chosen', style: "width: 300px;"} %></td>
+ </tr>
+ <tr>
+    <td><strong>Task Type</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+   <td><%= f.collection_select :task_type_id, Ct::TaskType.where(active: true, company_id: current_user.employed_by.id), :id, :name, {}, class: "chosen", style: "width: 300px;" %></td>
+ </tr>
+ <tr>
+ <tr>
+    <td><strong>Assigned To Facility</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+   <td><%= f.select :facility_type_cotegory_id, CategoryCode.where(category: 'FacilityType').map { |cc| [cc.name, cc.id] }.unshift(['Select', nil]), {:include_blank => true}, class: "chosen", style: "width: 300px;" %></td>
+ </tr>
+ <tr>
+   <td><strong>Auto Hold Type</strong></td>
+   <td><%= f.select :auto_hold_type_id, {}, {:selected => @task_rule&.auto_hold_type_id}, class: "chosen", style: "width: 300px;" %></td>
+ </tr>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<script type="text/javascript">
+  function get_hold_types() {
+   var event_type = $("#task_rule_event_type").val();
+   if(event_type.split(".")[1] == 'HOLD' || event_type.split(".")[1] == 'RELEASED_FROM_HOLD' || event_type.split(".")[0] == "RevisionRequestHeader"){
+     $('#task_rule_auto_hold_type_id').val('');
+     $('#task_rule_auto_hold_type_id').attr('disabled',true);
+     $('#task_rule_auto_hold_type_id').trigger("chosen:updated");
+   }
+   else
+   {
+    $('#task_rule_auto_hold_type_id').attr('disabled',false);
+    $('#task_rule_auto_hold_type_id').trigger("chosen:updated");
+    $.ajax({
+      data:{event_type: $("#task_rule_event_type").val(), auto_hold_type_id: '<%= @task_rule&.auto_hold_type_id %>'},
+      dataType: "script",
+      url: "<%= get_hold_types_task_rules_url %>"
+    });
+   }
+  };
+   $('#task_rule_event_type').change(function()
+  { 
+    get_hold_types();
+    get_task_types();
+    get_facility_types();
+  });
+  $(document).ready(function(){
+   get_hold_types();
+   get_task_types();
+   get_facility_types();
+  });
+
+  function get_task_types() {
+    $.ajax({
+      data:{event_type: $("#task_rule_event_type").val(), selected_task_type_id: '<%= @task_rule&.task_type_id %>'},
+      dataType: "script",
+      url: "<%= get_task_types_task_rules_url %>"
+    });
+  };
+
+  function get_facility_types() {
+    $.ajax({
+      data:{event_type: $("#task_rule_event_type").val(), selected_facility_type: '<%= @task_rule&.facility_type_cotegory_id %>'},
+      dataType: "script",
+      url: "<%= get_facility_types_task_rules_url %>"
+    });
+  };
+</script>

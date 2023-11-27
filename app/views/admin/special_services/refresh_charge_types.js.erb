@@ -1,0 +1,5 @@
+$("#special_service_charge_type").html("<%= escape_javascript options_for_select(@charge_types) %>");
+<% if @special_service.present? %>
+	$("#special_service_charge_type").val("<%= escape_javascript @special_service.try(:charge_type) %>");
+<% end %>
+$("#special_service_charge_type").trigger("chosen:updated");

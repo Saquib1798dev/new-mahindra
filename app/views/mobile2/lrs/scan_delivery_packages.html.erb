@@ -1,0 +1,258 @@
+<% content_for :title do %>Delivery By Scan<% end %>
+<% content_for :description do %>Delivery By Scan<% end %>
+<audio id="beep"></audio>
+<%= form_tag update_delivery_packages_mobile2_lr_path(@lr, manifest_id: params[:manifest_id]), :method => :put, class: 'twoCol scan_delivery' do |f|%>
+	<table class="invisible_table" style="width:100%">
+		<tr>
+			<td style="width:50%"><b>Consignment#:</b></td>
+			<td><%= @lr.number%></td>
+			<td>&nbsp;</td>
+		</tr>
+		<tr>
+			<td><b>Status</b></td>
+			<td colspan="2">
+				<%= radio_button_tag :is_damaged, '', true, :value => 'false' %>Delivered		
+				<%= radio_button_tag :is_damaged, '', false, :value => 'true' %>Damaged
+			</td>
+		</tr>
+		<tr>
+			<td><b>Package#</b></td>
+	    <td colspan="2">
+	    	<div class="form-group">
+	    		<%= text_field_tag :package_label, '', id: "package-entry-field", class: "submit-on-tab form-control textbox_alias user-textbox", style: "width:75%;float: left", :autofocus => true %>
+	    		<%= hidden_field_tag :data, '', id: "labels" %>
+	    		<%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+	    	</div>
+	    </td>
+	   </tr>
+	   <tr>
+	   	<td>&nbsp;</td>
+	   	<td colspan="3"><%= submit_tag 'Back', class: 'btn btn-default button-color' %></td>
+	   </tr>
+	</table>
+<% end %>
+<br/>
+<table class="table table-bordered" style="width:100%">
+	<tbody>
+		<tr><td style="width:50%">Total Units</td><td><%= @lr.number_of_packages %></td></tr>
+		<tr><td>Scanned Units</td><td id="scanned-count">0</td></tr>
+		<tr><td>Pending Units</td><td id="pending-count">0</td></tr>
+	</tbody>
+</table>
+
+<script type="text/javascript">
+	var beeper = document.getElementById('beep');
+	beeper.src = '/beep-05.wav'; // Set the real audio source
+	var all_pkgs = <%= raw @all_pkgs.to_json %>;
+  var allPkg = new PouchDB('allPkg');
+  var db = new PouchDB('api');
+  db.find({
+        selector : {lr_number : {'$exists' : true}  }
+      }).then(function (result){
+      if (result.docs.length == 0) {
+        new PouchDB('allPkg').destroy().then(function () {
+          return new PouchDB('allPkg');
+        }).then(function (allPkg) {
+          allPkg.bulkDocs(all_pkgs).then(function () {
+            return allPkg.allDocs({include_docs: true});
+          }).then(function (result) {
+            return getScanedCount(all_pkgs.length);
+          }).catch(function (err) {
+            console.log(err);
+          });
+        });
+      } else {
+        return getScanedCount(all_pkgs.length);
+      }
+  });
+
+	function getScanedCount(all_pkgs_count){
+	  var allPkg = new PouchDB('allPkg');
+	  allPkg.createIndex({
+	    index: {fields: ['_id', 'lr_number', 'is_delivered', 'is_damaged']}
+	  }).then(function () {
+      allPkg.find({
+        selector: {_id: {$exists: true}, is_delivered: {$eq: true}}
+      }).then(function (result){
+        scanCount(result.docs.length, all_pkgs_count);
+        $("#labels").val(JSON.stringify(result.docs.map(function(x) {return {label: x._id, is_damaged: x.is_damaged}})));
+        if (result.docs.length == all_pkgs_count){
+        	$("form.scan_delivery").submit();
+      	}
+     });
+	  });
+	}
+
+	function scanCount(fetched_count, apc){
+    var apc = apc;
+    var spc = fetched_count;
+    var uspc = (apc - spc);
+    document.getElementById("pending-count").innerHTML = uspc;
+    document.getElementById("scanned-count").innerHTML = spc;
+  }
+
+  $("img[alt='back']").click(function(e){
+    var result = confirm("Are you sure if you want to completely flush scan entries?");
+    if (result){
+      forceFlushLocal();
+    }else{
+    	e.preventDefault();
+    }
+  })
+
+  if(window.location.hash.substr(1,2) == "zx"){
+    var bc = window.location.hash.substr(3);
+    localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+    window.close();
+    self.close();
+    window.location.href = "about:blank";//In case self.close isn't allowed
+	}
+
+	var changingHash = false;
+  function onbarcode(event){
+    switch(event.type){
+      case "hashchange":{
+        if(changingHash == true){
+            return;
+        }
+        var hash = window.location.hash;
+        if(hash.substr(0,3) == "#zx"){
+          hash = window.location.hash.substr(3);
+          changingHash = true;
+          window.location.hash = event.oldURL.split("\#")[1] || ""
+          changingHash = false;
+          processBarcode(hash);
+        }
+
+        break;
+      }
+      case "storage":{
+        window.focus();
+        if(event.key == "barcode"){
+          window.removeEventListener("storage", onbarcode, false);
+          processBarcode(event.newValue);
+        }
+        break;
+      }
+      default:{
+        console.log(event)
+        break;
+      }
+    }
+  }
+  window.addEventListener("hashchange", onbarcode, false);
+
+  function getScan(){
+    var href = window.location.href;
+    var ptr = href.lastIndexOf("#");
+    if(ptr>0){
+        href = href.substr(0,ptr);
+    }
+    window.addEventListener("storage", onbarcode, false);
+    setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+    localStorage.removeItem("barcode");
+    //window.open  (href + "#zx" + new Date().toString());
+
+    if(navigator.userAgent.match(/Firefox/i)){
+        //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+        window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }else{
+        //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+        window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }
+  }
+
+  function processBarcode(bc){
+    $("#package-entry-field").val(bc);
+    var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+    $('#package-entry-field').focus();
+    $('#package-entry-field').trigger(e);
+    //put your code in place of the line above.
+  }
+
+  $('#package-entry-field').bind('keydown', function(e) {
+	  var keyCode = e.keyCode || e.which;
+	  if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+		  clearMobileError();
+	  	if ( this.value != '' ) { 
+	    	e.preventDefault();
+	  	}
+	  	package_submit_and_handle_result(all_pkgs);
+	  }
+	});
+
+	var package_submit_and_handle_result = function(allPkgs){
+		var form = $("form.scan_delivery");
+    var a = form.serializeArray();
+    var data = {};
+    $(a).each(function(index, obj){
+      data[obj.name] = obj.value;
+    });
+    var pkgs = allPkgs.map(function(x) {return x._id});
+    var b = data['package_label'];
+    var x = b.toString();
+    var c = _.intersection(pkgs, [x]);
+    if (c.length > 0) {
+      var db = new PouchDB('api');
+    	var allPkg = new PouchDB('allPkg');
+    	var pkgNo  = a[4].value;
+    	var isDamaged  = a[3].value;
+    	var allPkgCount = allPkgs.length;
+    	var pkg_record = _.where(allPkgs, {_id: pkgNo})[0];
+    	allPkg.find({
+        selector: {_id: {$eq: pkgNo}, is_delivered: {$eq: false}}
+      }).then(function (result){
+        if (result.docs.length != 0){
+		      result.docs.forEach(function(doc){
+		       	if (doc != undefined) {
+		        	var ndoc = {
+		                    	_id: doc._id.toString(),
+		                    	_rev: doc._rev,
+		                    	is_delivered: true,
+		                    	is_damaged: isDamaged,
+		                    };
+			        allPkg.put(ndoc, function callback(err, result) {
+			        	if (!err) {
+			           	console.log('Successfully updated delivery!!!');
+			            getScanedCount(allPkgCount);
+			          } else {
+			            console.log('Failed to updated delivery!!! - ' + err);
+			            return getScanedCount(allPkgCount);
+			          }
+			        })
+			      } else {
+			        console.log('Delivery: Nothing to update!');
+			        return getScanedCount(allPkgCount);
+	      		}
+	      	});
+          beeper.play();
+        }else{
+          beeper.play();
+          var count = 1
+          beeper.onended = function() {
+            if(count <= 1){
+              count++;
+              this.play();
+            }
+          };
+          setTimeout(function(){
+            if(typeof alertify != 'undefined'){alertify.alert(pkgNo + ' : Package already delivered')}
+            else{alert(pkgNo + ' : Package already delivered')}
+          }, 1000);
+        }
+      });
+      $("#package-entry-field").val('').focus();
+    } else if (x != '') {
+      beeper.play();
+      var count = 1
+      beeper.onended = function() {
+        if(count <= 1){
+          count++;
+          this.play();
+        }
+      };
+      setTimeout(function(){alertify.alert(x + ' : Invalid package')}, 1000);
+      $("#package-entry-field").val('').focus();
+    }
+  };
+</script>

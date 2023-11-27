@@ -1,0 +1,19 @@
+<%
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+      
+    add_tab do |t|
+      t.named 'Hub'
+      t.titled "Hub Companies"
+      t.links_to partners_path(:partner => HUB_COMPANY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:entity] != FACILITY }
+    end if current_company.shipx_customer? && has_privilege?(:manage_hubs)
+
+    add_tab do |t|
+      t.named 'Hub Facilities'
+      t.titled "Hub Facilities"
+      t.links_to partners_path(:partner => HUB_COMPANY, entity: FACILITY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:entity] == FACILITY }
+    end if current_company.shipx_customer? && has_privilege?(:manage_hubs)
+  end
+%>

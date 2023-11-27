@@ -1,0 +1,24 @@
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Name</th>
+    <th>Origin City</th>
+    <th>Destination City</th>
+    <th>Count</th>
+    <th>Actions</th>
+  </tr>
+  <% @city_pairs.each do |i| %>
+    <tr>
+      <td><%= link_to(i.name, "mapping/#{i.id}") %></td>
+      <td><%= "#{i.origin_coordinate.try(:city)}, #{i.origin_coordinate.try(:state)}" %></td>
+      <td><%= "#{i.destination_coordinate.try(:city)}, #{i.destination_coordinate.try(:state)}" %></td>
+      <td><%= i.waypoints.count %></td>
+      <td><%= link_to(image_tag('i/Icon-Delete.png', :alt => 'delete'), "mapping/#{i.id}", class: ["select-citypair"], 
+              data: {
+                      origin_name: "#{i.origin_coordinate.try(:city)}, #{i.origin_coordinate.try(:state)}",
+                      origin_id: i.origin_coordinate.try(:coordinatable_id),
+                      destination_name: "#{i.destination_coordinate.try(:city)}, #{i.destination_coordinate.try(:state)}",
+                      destination_id: i.destination_coordinate.try(:coordinatable_id)
+                    }) %></td>
+    </tr>
+  <% end %>
+</table>

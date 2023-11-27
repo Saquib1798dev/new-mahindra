@@ -1,0 +1,149 @@
+<h3>Transit Time Inquiry <%=link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), dashboard_path)%></h3>
+<%= form_for :lr, :url => transit_time_of_service_consignments_path, :html => {:class => "twoCol"} do |c| -%>
+<table class="invisible_table">
+  <tr>
+    <td><%= c.label :shipper_id, "Customer" %></td>
+      <td>
+        <%= c.autocomplete_field :shipper_name,
+                                 '/auto_completes/customer_name',
+                                 update_elements: { id: '#customer_id' }
+                                  %>
+          <%= c.hidden_field :service_provider_id, :value => @current_company.id %>
+      </td>
+    <%= c.hidden_field :shipper_id, :id => 'customer_id' %>
+  <tr>
+    <td><%= c.label :provided_service_option_id, "Service" %></td>
+    <td>
+      <% services_list = current_user.provided_service_option_list(true, nil, nil, ProvidedService::SELL_SIDE) %>
+      <%= c.select :provided_service_option_id,
+                   services_list,
+                   {include_blank: services_list.size != 1},  class: "chosen", style: "width: 250px"%>
+    </td>
+    <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+ </tr>
+ <tr id="ftl_div">
+    <td><%= c.label :truck_category_id, "Vehicle" %>&nbsp;&nbsp;&nbsp;</td>
+    <td><%= c.select :truck_category_id, current_company.truck_category_list, {}, class: "chosen", style: "width: 250px;" %></td>
+ </tr>
+ <tr><td></td></tr>
+</table>
+<br>
+<hr>
+<table class="invisible_table">
+  <tr><td></td></tr>
+  <tr><td></td></tr>
+</table>
+<div class="primary">
+  <table class="invisible_table" style="">
+   <tr><td></td><td><strong>Origin</strong></td></tr>
+   <tr class="consignor_address_detail">
+        <td><%= c.label :consignor_pin, "Pin" %></td>
+        <td>
+          <%= c.autocomplete_field :consignor_pin,
+                                   '/auto_completes/pin',
+                                   update_elements: { city: '#lr_consignor_city',
+                                                      state: '#lr_consignor_state',
+                                                      name: '#lr_consignor_line3' },
+                                   title: "Pincode",
+                                   id: "lr_consignor_pin",
+                                   required: true,
+                                   onchange: "update_consignor_state();"%>
+            <%= c.hidden_field :consignor_address_line3, :id => 'lr_consignor_line3' %>
+        </td>
+        <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+   </tr>
+    <tr class="consignor_address_detail">
+        <td><%= c.label :consignor_city, "City" %></td>
+        <td>
+          <%= c.autocomplete_field :consignor_city,
+                                   '/auto_completes/city',
+                                   update_elements: { state: '#lr_consignor_state' } %>
+        </td>
+    </tr>
+    <tr class="consignor_address_detail">
+        <td><%= c.label :consignor_state, "State" %></td>
+        <td><%= c.select :consignor_state, State.selection_list(current_company.country_codes), {}, :id => "lr_consignor_state", class: "chosen-simple", style: "width: 255px"%></td>
+    </tr>
+  </table>
+</div>
+
+<div class="secondary">
+   <table class="invisible_table" style="">
+     <tr><td></td><td><strong>Destination</strong></td></tr>
+     <tr class="consignee_address_detail">
+        <td><%= c.label :consignee_pin, "Pin" %></td>
+        <td>
+          <%= c.autocomplete_field :consignee_pin, 
+                                   '/auto_completes/pin',
+                                   update_elements: { city: '#lr_consignee_city',
+                                                      state: '#lr_consignee_state',
+                                                      name: '#lr_consignee_line3' },
+                                   title: "Pincode",
+                                   id: "lr_consignee_pin",
+                                   required: true,
+                                   onchange: "update_consignee_state();"%>
+            <%= c.hidden_field :consignee_address_line3, :id => 'lr_consignee_line3' %>
+        </td>
+        <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+     </tr>
+     <tr class="consignee_address_detail">
+      <td><%= c.label :consignee_city, "City" %></td>
+      <td>
+        <%= c.autocomplete_field :consignee_city,
+                                 '/auto_completes/city',
+                                 update_elements: { state: '#lr_consignee_state' } %>
+      </td>
+     </tr>
+     <tr class="consignee_address_detail">
+      <td><%= c.label :consignee_state, "State" %></td>
+      <td><%= c.select :consignee_state, State.selection_list(current_company.country_codes),{}, :id => "lr_consignee_state", class: "chosen-simple", style: "width: 255px" %></td>
+     </tr>
+   </table>
+</div>
+
+<table class="invisible_table">
+  <tr><td></td></tr>
+  <tr><td></td></tr>
+</table>
+<br>
+<span class="button"><button type="submit" class="submit" >Submit</button></span>
+<% end %>
+
+<script type="text/javascript">
+function update_consignor_state(){
+  $('#lr_consignor_state').trigger("chosen:updated");
+}
+function update_consignee_state(){
+  $('#lr_consignee_state').trigger("chosen:updated");
+}
+
+$(document).on('change', '#lr_provided_service_option_id', function(ele, value) {
+    show_truck_category_dropdown_if_required(ele, value);
+  });
+
+  ftl_provided_service_option_id_array = function() {
+     var ftl_provided_service_option_ids = "<%= current_company.provided_service_options.select { |s| s.is_full_load_service? }.map { |s| s.id.to_s }.join("|") %>";
+     return ftl_provided_service_option_ids.split("|");
+  }
+
+   show_truck_category_dropdown_if_required = function(ele, value) {
+    var current_provided_service_id = $('#lr_provided_service_option_id')[0].value;
+    if($.inArray(current_provided_service_id, ftl_provided_service_option_id_array()) > -1) {
+      $('#ftl_div').show();
+      $("#lr_truck_category_id_chosen").width("250px");
+    }else {
+      $('#ftl_div').hide(); 
+    }
+  };
+
+ $(document).ready(function () {
+  show_truck_category_dropdown_if_required();
+});
+
+ $("form").submit(function(){
+   if($("#lr_provided_service_option_id").val() == ""){
+  alert("Please select service.");
+  return false;
+}
+});
+</script>

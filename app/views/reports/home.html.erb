@@ -1,0 +1,47 @@
+<h1>Reports & Analytics</h1>
+<% if current_user.is_management? || has_privilege?(:can_schedule_report) || has_privilege?(:can_view_advanced_report) || has_privilege?(:can_add_or_edit_advanced_report) %>
+<div class="bookings_tabnav">
+  <% if current_user.is_management? || has_privilege?(:can_schedule_report) %> 
+    <%= link_to content_tag(:span, 'Base Reports'),company_report_saved_report_path(current_company) %>
+  <% end %>
+  <% if has_privilege?(:can_add_or_edit_advanced_report) || has_privilege?(:can_view_advanced_report) %> 
+    <%= link_to content_tag(:span, 'Advanced Reports'), company_scheduled_metabase_report_saved_report_path(current_company) %>
+  <% end %>
+</div>
+<% end %>
+<%= render 'saved_reports' %>
+<br/>
+<%= render 'custom_reports' %>
+<br/>
+
+<h3>Base Reports</h3>
+<table class='zebra data' id='base-reports'>
+  <thead>
+    <tr>
+      <th>Name</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @base_reports.each do |report| %>
+      <% if report[:permission].present? && permitted_to?(report[:permission], :reports) %>
+        <tr class="<%=cycle('odd', 'even')%>">
+          <td> <%= link_to report[:name], :action => report[:action] %> </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+
+  if($("table#base-reports").find("tbody tr").length == 0){
+    $("table#base-reports").prev("h3").remove();
+    $("table#base-reports").remove();
+  }
+
+  if($("table").length == 0){
+    $("#content").append("No accessible reports");
+  }
+<% end %>

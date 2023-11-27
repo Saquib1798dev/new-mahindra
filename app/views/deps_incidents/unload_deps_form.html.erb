@@ -1,0 +1,61 @@
+<h2> Unload DEPS<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %> 
+</h2>
+<p class="bigger_font"><strong>DEPS#: </strong> <%= link_to @deps_incident.id, deps_incident_path(@deps_incident.id)%>  </p>
+
+
+<p class="bigger_font"><strong>Facility:</strong>  <%= @deps_incident.facility_name_and_code%> </p>
+
+<p class="bigger_font"><strong>Incident Type: </strong>  <%= @deps_incident.incident_type %></p>
+
+<p class="bigger_font"><strong>LR#: </strong>  
+  <% if @deps_incident.lr.present? %>
+  <%= link_to @deps_incident.lr_number, consignment_path(@deps_incident.lr)%>
+      <% if @deps_incident.lr.on_hold?.present?%>
+        <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+      <% end %>
+  <% end %>
+  <span class="highlight"><%= @deps_incident.lr.state.humanize %></span> - (<%= consignment_summary(@deps_incident.lr) %>)
+</p>
+<p class="bigger_font"><strong>Manifest# </strong>  
+  <% if @deps_incident.manifest.present? %>
+    <%= link_to @deps_incident.manifest_number, manifest_path(@deps_incident.manifest.id) %>- (<%= @deps_incident.manifest.try(:status)%>)
+  <% end %>
+</p>
+
+<hr>
+<hr>
+<br>
+
+<%= form_tag unload_deps_deps_incidents_path(:id => @deps_incident.id), class: "nostyle", id: "unload" do %>
+
+<% if request.referer.present?%>
+  <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+<% end %>
+<table class="invisible_table">
+  <tr><td><b>Close DEPS</b> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= check_box_tag 'close_deps', true, true%></td>
+  <td></td>
+  </tr>
+  <tr>
+    <td><b> Reason for closing</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= select("deps", 'reason_for_closing', DepsIncident.reason_for_closing_list(@current_user.company_id)) %></td>
+  </tr>
+  <tr>
+      <td> <b>Closing Notes</b> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <%= text_area_tag :closing_notes_deps, @closing_notes.presence ,rows: 2, cols: 20 %> </td>
+    </tr>
+  <tr> <td  style="width: 600px;"></td>
+  <td><span class="button" style="float: left;"><button type="submit">Unload</button></span></td>
+  </tr>
+</table>
+
+<br>
+<table class="data" id="package_items_table">
+  <tr><th>Package Labels</th><th>Product Name</th><th>New Label Generated</th></tr>
+    <% @deps_incident.deps_incident_details.each do |_pi| %>
+      <tr>
+        <% product_name = @deps_incident.lr.display_package_items.detect{|a| a.label == _pi.package_label }.try(&:product_name)%>
+        <td><%= _pi.package_label %></td>
+        <td><%= product_name%></td>
+        <td><%= _pi.is_new_label_generated== true ? "Yes" : "No"%></td>
+      </tr>
+    <% end %>
+</table>
+<% end %>

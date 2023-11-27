@@ -1,0 +1,11 @@
+<h3> Edit Freight Revision</h3>
+
+<%= form_for @freight_revision, :url => contract_freight_charge_revision_path(contract_id: @contract.id, :type => @contract_type), :html => {:class => "twoCol"} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <%= render "form", f: f %>
+    <tr>
+      <td colspan="12"><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end %>

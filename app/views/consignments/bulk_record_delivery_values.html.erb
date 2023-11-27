@@ -1,0 +1,323 @@
+<%  params[:form_manifest] == nil ?  params[:id] = nil : params[:id]  %>
+<%= form_tag bulk_record_delivery_consignments_path(:id =>params[:id]), :id => 'bulk_record_delivery', :class => 'no_border_form full_width' do %>
+<div class="wrapper">
+<div class="secondary float_right">
+  <span style="float:right;">
+  <% if params[:form_manifest] == nil %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Criteria', :class => 'tipsy_tag', :id => 'back'), bulk_record_delivery_criteria_consignments_path%>
+  <%else %>
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Criteria', :class => 'tipsy_tag', :id => 'back'), manifest_url(params[:id])%>
+  <% end %>
+  </span>
+</div>
+<div class="primary">
+  <table class="invisible_table data">
+    <tr>
+      <td><strong><span class="h2_size">Delivery Branch</span></strong></td>
+      <td><span class="h2_size">
+        <%= Facility.find_by_id(params[:lr][:delivery_branch_id]).try(:name) %>
+        <%= hidden_field_tag "params[lr][delivery_branch_id]", params[:lr][:delivery_branch_id] %>
+      </span></td>
+    </tr>
+    <%if params[:lr][:manifest_number].present?%>
+      <tr>
+        <td><strong><span class="h2_size">Trip# &nbsp;</span></strong></td>
+        <td><span class="h2_size">
+          <%=h params[:lr][:manifest_number] %>
+          <%= hidden_field_tag "params[lr][manifest_number]", params[:lr][:manifest_number]%>
+        </span></td>
+      </tr>
+    <%else%>
+      <tr>
+        <td><strong><span class="h2_size">Service Provider</span></strong></td>
+        <td><span class="h2_size">
+          <%= ServiceProvider.find(params[:lr][:service_provider_id]).name %>
+          <%= hidden_field_tag "params[lr][service_provider_id]", params[:lr][:service_provider_id]%>
+        </span></td>
+      </tr>
+      <tr>
+        <td width="100px"><b>Dispatch Date</span></strong></td>
+        <td><span class="h2_size">
+          <%= params[:lr][:dispatch_date] %>
+          <%=hidden_field_tag "params[lr][dispatch_date]", params[:lr][:dispatch_date]%>
+        </span></td>
+      </tr>
+    <%end%>
+  </table>
+</div>
+<br /><br />
+
+<hr>
+
+<br />
+<div>
+  <table class="invisible_table data">
+    <tr class="odd">
+      <td id="bulk_record_select_all_pod"><strong>POD Received&nbsp;&nbsp;</strong><input type="checkbox", name="check_all", id="select_all_pod", value='true'/></td>
+      <td><strong>Delivery Date : &nbsp;</strong><%= text_field_tag "default_delivery_date", formatted_date(Date.today), class: "dp_date", size: 20 %></td>
+      <td><strong>Delivery Time : &nbsp;</strong><%= text_field_tag "default_delivery_time", Time.current.strftime("%I:%M %p"), class: "time", size: 10 %></td>
+      <td id="select_lr_lrs_size"/>
+      <td>&nbsp;</td>
+    </tr>
+
+    </tr>
+  </table>
+</div>
+<br /><br />
+
+<hr>
+
+<br />
+<div id="bulk_record_delivery">  
+  <table class="data invisible_table" id="bulk_record_delivery_table">
+      <thead>
+      <tr>
+        <% if params[:form_manifest] == "true" %>
+        <th>All<input type="checkbox" id="all_consignments"/>&nbsp;</th>
+        <% else %>
+        <th></th>
+        <%end%>
+        <th>Lr#</th>
+        <th>Reference</th>
+        <th>Original ETA</th>
+        <th>Consignee (Name, City)</th>
+        <th># Package Received</th>
+        <th>Delivered to</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>POD</th>
+        <th>Reason for Delay</th>
+        <th>Action</th>
+      </tr>
+      </thead>
+      <tbody>
+      <%unless @consignments.blank?%>
+        <% @consignments.each do |consignment| %>
+          <tr class="<%= cycle('odd', 'even')%>">
+            <td><%= check_box_tag "consignments[selected][#{consignment.id}][selected]", "1", false, class: "lr_select" %></td>
+            <td><%= consignment.number %></td>
+            <td><%= consignment.invoice_number %></td>
+            <td><%= formatted_date(consignment.original_eta) %><%= hidden_field_tag "eta", formatted_date(consignment.original_eta,true), class: "eta" %></td>
+            <td><%= "#{CGI.unescapeHTML(consignment.consignee_company_name.to_s)}" + ", " + "#{CGI.unescapeHTML(consignment.consignee_city.to_s)}" %></td>
+            <td id="lr_content"><%= consignment.number_of_pieces %></td>
+            <%if consignment.consignee_name.present?%>
+              <td><%= text_field_tag "consignments[selected][#{consignment.id}][delivered_to]", "#{consignment.consignee_name}", size: 15, disabled: true, class: "delivered_to", size: 10 %></td>
+            <%else%>
+              <td><%= text_field_tag "consignments[selected][#{consignment.id}][delivered_to]", "#{consignment.consignee_city}", size: 15, disabled: true, class: "delivered_to", size: 10 %></td>
+            <%end%>
+            <td><%= text_field_tag "consignments[selected][#{consignment.id}][delivery_date]", formatted_date(Date.today), class: "dp_date", size: 8, disabled: true %></td>
+            <td><%= text_field_tag "consignments[selected][#{consignment.id}][delivery_time]", Time.current.strftime("%I:%M %p"), class: "time", size: 6, disabled: true %></td>
+            <td><%= check_box_tag "consignments[selected][#{consignment.id}][pod_checked]", "1", false, class: "pod_checked", disabled: true, class: "pod_checked" %></td>
+            <td><%= select_tag "consignments[selected][#{consignment.id}][reason_for_delay_code_id]",  options_from_collection_for_select(Lr.allowed_delay_reason_list(@current_company.id), :last, :first), :class => "reason_for_delay", :disabled => true, :style => 'width:200px' %></td>
+            <td><%= facebox_link_to image_tag('picklist.png', :alt => 'Recent Events', :title => 'Recent Events', :class => 'tipsy_tag'), :url => last_five_events_consignment_path(consignment), :method => :get %></td>
+          </tr>
+        <% end %>
+      <% end %>
+      </tbody>
+   </table>
+
+</div>
+</div>
+
+<br />
+  <span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<% end -%>
+
+<style>
+  body { width: 1050px;}
+  form.full_width { width: 970px;}
+</style>
+
+<% content_for (:jq) do %>
+
+    <!-- ---------------------DATEPICKER---------------------- -->
+    $('.dp_date').datepicker({
+      dateFormat: 'dd-M-yy',
+      maxDate: '0'
+    });
+
+    <!-- ----------------TIMEPICKER------------------ -->
+    $('#default_delivery_time').timepicker({
+      change: function() {
+        $('input[class=time]').val($('#default_delivery_time').val());
+        $('#bulk_record_delivery_table tbody tr').each(function(){
+          if($(this).find(':input:first').is(':checked')){
+            setDelayReason($(this))
+          }
+        })
+      }
+    });
+
+    $('.time').timepicker({
+      change: function(){
+        $(this).trigger( "change" );
+      }
+    });
+
+    <!-- ---------------------CONSIGNMENT SELECT COUNT----------------------- -->
+
+    setDelayReason = function(event) {
+      var current_time = event.find('.time').val()
+      var current_date = new Date(event.find('.dp_date').val().replace('-', ' ').replace('-',' '));
+      var current_date = (current_date.getMonth() + 1) + '/' + current_date.getDate() + '/' +  current_date.getFullYear();
+      var current_date = new Date(current_date + " " + current_time);
+      var eta_date = new Date(event.find('.eta').val().replace('-', ' ').replace('-',' '));
+      if(eta_date.getTime() < current_date.getTime()){
+       event.find('.reason_for_delay').prop('disabled', false);
+      } else {
+        event.find('.reason_for_delay').prop('disabled', true);
+      }
+    };
+
+    update_select_lr_summary = function() {
+      $checkbox = $(this);
+      update_select_lr_summary_for_one($checkbox);
+      $('#select_lr_lrs_size').closest('tr').effect('highlight', {}, 1000);
+    }
+
+    update_select_lr_summary_for_one = function($checkbox) {
+    var lr_items = parseFloat($checkbox.closest('td'));
+
+      if ($checkbox.is(':checked')) { 
+        add_lr(lr_items);
+      } else {
+        remove_lr(lr_items);
+      }
+    };
+
+    $('.lr_select').click(update_select_lr_summary);
+
+    current_select_lr_lrs_size = 0;
+
+    repaint_select_lr_summary = function() {
+      $('#select_lr_lrs_size').html("<b>Consignments: </b>" + current_select_lr_lrs_size);
+    };
+
+    set_lrs_data = function(size) {
+      current_select_lr_lrs_size = size;
+      repaint_select_lr_summary();
+    };
+
+    set_lrs_data_to_orignal = function() {
+      current_select_lr_lrs_size = original_select_lr_lrs_size;
+      repaint_select_lr_summary();
+    };
+
+    add_lr = function(items) {
+      current_select_lr_lrs_size += 1 ;
+      repaint_select_lr_summary();
+    };
+
+    remove_lr = function(items) {
+      current_select_lr_lrs_size -= 1 ;
+      repaint_select_lr_summary();
+    };
+
+    <!-- --------------------CONSIGNMENT SELECT COUNT END---------------------- -->
+
+   <!--  --------------------BACK BUTTON VALIDATION------------------ -->
+
+    $('#back').click(function(){
+      if($('input[name*="consignments"]:checked').length > 0){
+        return confirm("Going back would eliminate all the current selections!");
+      }
+    });
+
+    <!-- -----------DEFAULT DELIVERY DATE ON CHANGE----------------- -->
+
+    $( "#default_delivery_date" ).change(function() {
+      $('input[class*=dp_date]').val($('#default_delivery_date').val());
+      $('#bulk_record_delivery_table tbody tr').each(function(){
+        if($(this).find(':input:first').is(':checked')){
+          setDelayReason($(this))
+        }
+      })
+    });
+
+    <!-- ---------------DEFAULT POD CHECKBOX ON CHANGE---------------- -->
+
+   $("#select_all_pod").click(function(){
+    if($(this).is(':checked')) {
+      $(".pod_checked:visible").prop('checked', true);
+    }
+    else {
+        $(".pod_checked:visible").prop('checked', false);
+      }
+    });
+
+    <!-- -------------SUBMIT WITHOUT SELECTING ANYTHING-------------- -->
+
+    $("form#bulk_record_delivery").submit(function(){
+      if($('input:checkbox[class="lr_select"]:checked').length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      } else {
+        return true;
+      }
+    });
+
+    <!-- ------------ENABLE/DISABLE VALUES ON INDI SELECT-------------- -->
+
+    $(".lr_select").click(function(){
+      if($(this).is(':checked')){
+        $(this).parents('tr').find('.delivered_to').prop('disabled', false);
+        $(this).parents('tr').find('.dp_date').prop('disabled', false);
+        $(this).parents('tr').find('.time').prop('disabled', false);
+        $(this).parents('tr').find('.pod_checked').prop('disabled', false);
+      } else {
+        $(this).parents('tr').find('.delivered_to').prop('disabled', true);
+        $(this).parents('tr').find('.dp_date').prop('disabled', true);
+        $(this).parents('tr').find('.time').prop('disabled', true);
+        $(this).parents('tr').find('.pod_checked').prop('disabled', true);
+        $(this).parents('tr').find('.reason_for_delay').prop('disabled', true);
+      }
+    });
+
+    <!-- ---------ENABLE/DISABLE REASONS FOR DELAY BASED ON ETA-------- -->
+
+    $('[id*=consignments_selected]').change(function(e){
+      var current_time = $(this).parents('tr').find('.time').val()
+      var current_date = new Date($(this).parents('tr').find('.dp_date').val().replace('-', ' ').replace('-',' '));
+      var current_date = (current_date.getMonth() + 1) + '/' + current_date.getDate() + '/' +  current_date.getFullYear();
+      var current_date = new Date(current_date + " " + current_time);
+      var eta_date = new Date($(this).parents('tr').find('.eta').val().replace('-', ' ').replace('-',' '));
+      if(eta_date.getTime() < current_date.getTime()){
+        $(this).parents('tr').find('.reason_for_delay').prop('disabled', false);
+      } else {
+        $(this).parents('tr').find('.reason_for_delay').prop('disabled', true);
+      }
+    });
+
+
+
+ $("#all_consignments").click(function() {
+    var current_time = $(".lr_select").parents('tr').find('.time').val()
+    var current_date = new Date($(".lr_select").parents('tr').find('.dp_date').val().replace('-', ' ').replace('-',' '));
+    var current_date = (current_date.getMonth() + 1) + '/' + current_date.getDate() + '/' +  current_date.getFullYear();
+    var current_date = new Date(current_date + " " + current_time);
+    var eta_date = new Date($(".lr_select").parents('tr').find('.eta').val().replace('-', ' ').replace('-',' '));
+    if ($(this).prop('checked')) {
+      $(".lr_select").prop("checked", true);
+      $(".lr_select").parents('tr').find('.delivered_to').prop('disabled', false);
+      $(".lr_select").parents('tr').find('.dp_date').prop('disabled', false);
+      $(".lr_select").parents('tr').find('.time').prop('disabled', false);
+      $(".lr_select").parents('tr').find('.pod_checked').prop('disabled', false);
+      if(eta_date.getTime() < current_date.getTime()){
+        $(".lr_select").parents('tr').find('.reason_for_delay').prop('disabled', false);
+      } else {
+        $(".lr_select").parents('tr').find('.reason_for_delay').prop('disabled', true);
+      }
+      }
+    else
+    {
+        $(".lr_select").prop("checked",false);
+        $(".lr_select").parents('tr').find('.delivered_to').prop('disabled', true);
+        $(".lr_select").parents('tr').find('.dp_date').prop('disabled', true);
+        $(".lr_select").parents('tr').find('.time').prop('disabled', true);
+        $(".lr_select").parents('tr').find('.pod_checked').prop('disabled', true);
+        $(".lr_select").parents('tr').find('.reason_for_delay').prop('disabled', true);
+     }
+  });
+<%end%>

@@ -1,0 +1,48 @@
+<h3>Booking Status <span class="highlight">
+  <% if !logged_in? %>
+    <%= link_to "Go to shipX home", new_session_path %>
+  <% elsif current_user.is_tt? %>
+    <%= link_to "back to bookings", bookings_admin_quotes_path %>
+  <% else %>
+    <%= link_to "back to bookings", bookings_quotes_path %>
+  <% end %>
+</span></h3>
+<p class="bigger_font">
+  <strong>Reference: </strong>
+  <%= response_reference(@booked_service_provider_response) %> / <%= shipment_summary(@quote) %>
+</p>
+<p class="bigger_font">
+  <strong>Transporter: </strong>
+  <%= @booked_service_provider_response.service_provider.name %> /
+  <%= contact_details(@booked_service_provider_response) %>
+</p>
+
+<% if @lrs %>
+  <% @lrs.each do |lr| -%>
+    <hr />
+    <%= render 'common_partials/lr_details', :lr => lr %>
+  <% end -%>
+<% else %>
+  <p class="bigger_font"><strong>Status: </strong> In process, LR not created. </p>
+<% end %>
+
+<div class="clear">&nbsp;</div>
+<%= render 'common_partials/events', {:events => @events } %>
+
+<% if !@attachments.empty? && logged_in? %>
+ <h3> Attached Documents </h3>
+ <% @attachments.each do |attachment| %>
+   <%= link_to image_tag(attachment.document.url(:thumb), :id => 'attachment'), attachment.document.url %>
+ <% end %>
+<% end %>
+
+<hr />
+<p class="clear bigger_font">
+  <% if !logged_in? %>
+    <%= link_to "Go to shipX home", new_session_path %>
+  <% elsif current_user.is_tt? %>
+    <%= link_to prefix_with_ltlt('back to bookings'), bookings_admin_quotes_path %>
+  <% else %>
+    <%= link_to prefix_with_ltlt('back to bookings'), bookings_quotes_path %>
+  <% end %>
+</p>

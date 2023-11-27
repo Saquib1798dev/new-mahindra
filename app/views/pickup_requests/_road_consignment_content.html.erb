@@ -1,0 +1,86 @@
+<tr class="consignment odd">
+  <td style="width: 125px;">
+    <span class="description_auto_complete">
+      <%= consignment_form.hidden_field :description %>
+      <span class='w250' id='description_NEW_RECORD'>
+        <%= consignment_form.object.description %>
+      </span>
+    </span>
+    <%= consignment_form.hidden_field :product_id %>
+    <%= consignment_form.hidden_field :unit_weight %>
+    <%= consignment_form.hidden_field :unit_weight_measure %>
+  </td>
+<% unless @quote.is_full_load %>
+  <td class="hide_for_phone">
+    <%= consignment_form.text_field :inventory_reference, :size => 9, :class => 'inventory_reference consignment_form prompt' %>
+  </td>
+  <td>
+    <% if @quote.blank? || @quote.is_a?(ProposalRequest) -%>
+      <%= consignment_form.hidden_field :units, :class => 'number populate w30 consignment_form', :value => 1%>
+    <% else -%>
+      <%= consignment_form.text_field :units, :class => 'number populate w30 consignment_form',  :title => '1'%>
+    <% end -%>
+<% else %>
+<td>
+<% end %>
+    <%= consignment_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:class => 'consignment_form unit_type_disable', style: 'width: 70px;' }) %>
+  </td>
+<% unless @quote.is_full_load %>
+  <td>
+    <%= consignment_form.text_field :length, :class => 'length populate prompt consignment_form', style: 'width: 20px;' %>
+    <%= consignment_form.text_field :width, :class => 'width populate prompt consignment_form', style: 'width: 20px;' %>
+    <%= consignment_form.text_field :height, :class => 'height populate prompt consignment_form', style: 'width: 20px;' %>
+    <%= consignment_form.select(:dimensional_uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom consignment_form", style: 'width: 50px;' }) %>
+      <%= consignment_form.hidden_field :skip_unit_validation, :class => 'skip_validation', :id => 'skip_validation_0' %>
+  </td>
+  <% else %>
+  <%= consignment_form.hidden_field :skip_unit_validation, :class => 'skip_validation', :id => 'skip_validation_0' , value: true%>
+  <% end %>
+  <td style="width:50px;">
+    <% if consignment_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+    <% else -%>
+      <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this item', :class => 'tipsy_tag' ), delete_content_quote_path(@quote, :consignment_content_id => consignment_form.object.try(:id)), {:confirm => 'Are you sure?'} %>
+    <% end -%>
+  </td>
+  <% if consignment_form.object.new_record? && !@quote.is_full_load-%>
+  <td></td>
+  <% end%>
+</tr>
+<script type="text/javascript">
+  if(value){
+  if(!$('tr.request').is(':visible')){$('tr.request').show();}
+  else{
+    $(".unit_type").closest('td').show();
+    $(".unit_weight").closest('td').hide();
+    $(".length").closest('td').hide();
+    $(".width").closest('td').hide();
+    $(".height").closest('td').hide();
+    $(".inventory_reference").closest('td').hide();
+    $(".unit_weight_measure").closest('td').hide();
+    $(".number").hide();
+
+
+  }}
+  else
+  {
+    $(".unit_type").closest('td').show();
+    $(".unit_weight").closest('td').show();
+    $(".length").closest('td').show();
+    $(".width").closest('td').show();
+    $(".height").closest('td').show();
+    $(".inventory_reference").closest('td').show();
+    $(".unit_weight_measure").closest('td').show();
+    $(".number").show();
+  }
+  $(document).ready(function() {
+  $('#new_consignment_link').on('click',function(e){
+  $('.unit_type_disable').prop("disabled",true);
+  });
+$('.unit_type_disable').prop("disabled",true);
+$("form").submit(function(){
+$('.unit_type_disable').prop("disabled",false);
+  });
+});
+  </script>

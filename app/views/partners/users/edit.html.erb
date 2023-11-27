@@ -1,0 +1,32 @@
+<%= form_for @user, :url => partner_facility_user_path(@partner, @facility, :partner => @partner_type), :html => {:class => 'small_border_form'} do |u| -%>
+
+  <%= render 'form', :u => u %>
+<table class="invisible_table" width="100%">
+  <tr>
+    <th></th>
+    <th>Facility</th>
+    <th>Primary User</th>
+  </tr>
+  <%  @subscribed_facilities.each do |sf| %>
+  <tr>
+    <td><%= check_box_tag("subscribed_facility_ids[#{sf.id}]", true, true, :disabled=>!@unalterable_subscriptions.select{|fu| fu.facility_id == sf.id}.empty?)  %></td>
+    <td><%= sf.name  %> </td>
+    <td><%= sf.try(:primary_user).try(:name) %></td>
+  </tr>
+  <% end %>
+
+  <%  @subscribable_facilities.each do |sf| %>
+  <tr>
+    <td><%= check_box_tag("subscribed_facility_ids[#{sf.id}]", true , false)  %></td>
+    <td><%= sf.name  %> </td>
+    <td><%= sf.try(:primary_user).try(:name) %></td>
+  </tr>
+  <% end %>
+</table>
+<hr/>
+<span class="button"><button class="text medium">Submit</button></span>
+<%= link_to content_tag(:span, 'Back to List'), partner_facility_path(@partner, @facility, :partner => @partner_type), :class => "button"%>
+<% end -%>
+<hr>
+
+

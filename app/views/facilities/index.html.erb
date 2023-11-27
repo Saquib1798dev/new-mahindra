@@ -1,0 +1,89 @@
+<div class="primary">    
+  <%= link_to content_tag(:span, 'Add a new Branch'), new_facility_path, :class => 'button' %>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @facilities, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit", :onclick => "return validateform();"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to lanes', :class => 'tipsy_tag'), facilities_path %>
+    <% end -%>
+  </div>
+</div>
+<br /><br /><br />
+<div>
+  <div class="box">
+    <h3>List of all <%= current_user.employed_by.name %> branches</h3>
+    <table class="zebra data invisible_table tablesorter" id="facility_table">
+      <thead>
+      <tr>
+        <th>Name</th> <th>Location</th>
+        <th>Code</th><th>Pickup Branch</th><th>Delivery Branch</th>
+        <th></th>
+        <% if ShipxConfig::DEMO -%>
+          <th>Trans-shipment</th>
+        <% end -%>
+      </tr>
+      </thead>
+      <% @facilities.each do |facility| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <% if facility.is_primary -%> <% # inefficient => checks this condition over and over 
+                                           -%>
+              <%= image_tag('corp.png', :alt => 'corp', :title => 'Corporate Branch', :class => 'tipsy_tag noprint') %> 
+            <% end -%>
+            <% if current_user.subscribed_facility?(facility.id) %>
+              <%= link_to my_h(facility.print_name), facility_path(facility) %>
+            <% else %>
+              <%= facility.print_name %>
+            <% end %>
+            <% if facility.holds.present? %>
+             <%= common_hold_status_icon(facility) %>
+            <% end %>
+          </td>
+          <td><%= my_h facility.city_name %> </td>
+          <td><%= facility.code %></td>
+          <td><%= facility.is_ship_from_address == true ? "Yes" : "No" %></td>
+          <td><%= facility.is_ship_to_address == true ? "Yes" : "No" %></td>
+          <td>
+            <%= generate_list_actions("facility",facility) %>
+          </td>
+          <% if ShipxConfig::DEMO -%>
+            <td>
+              <% if facility.is_trans_shipment_facility -%>
+                <%= image_tag("tick.png", :alt => 'Trans-shipment facility', :title => 'Trans-shipment facility', :class => 'tipsy_tag') %>
+              <% end -%>
+            </td> 
+          <% end -%>
+        </tr>
+      <% end %>
+    </table>
+
+    <%unless @facilities.blank?%>
+      <%= will_paginate @facilities %>
+    <% end %>
+
+    <% content_for(:jq) do %>
+      $("#facility_table").tablesorter();
+    <%  end %>
+
+    <%= link_to content_tag(:span, 'Add a new Branch'), new_facility_path, :class => 'button' %>
+  </div>
+</div>
+
+<!--div class="secondary" style="margin-left: 20px;">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 640) %>
+</div-->
+
+<div class="clear"></div>
+
+<script type="text/javascript">
+  function validateform(){
+    return true;
+  }
+</script>

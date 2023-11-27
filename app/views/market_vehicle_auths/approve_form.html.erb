@@ -1,0 +1,109 @@
+<h2> Market Vehicle Authorization &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</h2>
+
+<p class="bigger_font"><strong>Procurement for: </strong> 
+<%= @pr.reference_number %>
+<% if @pr.requestable.present? -%>
+  <% if is_manifest? %>
+    <strong>Trip:</strong> <%= link_to @pr.requestable.number, manifest_path(@pr.requestable) %>
+    <div class="clear"></div>
+  <% elsif is_lr? %>
+    <strong>Consignment:</strong> <%= link_to @pr.requestable.number, consignment_path(@pr.requestable) %>
+  <% elsif is_quote? %>
+    <strong>Request:</strong> <%= link_to @pr.requestable.reference_number, @pr.requestable %>
+  <% end %>
+<% end -%> 
+</p>
+
+<table class="invisible_table">
+<tr><td>
+<p class="bigger_font"><strong>Summary:</strong> <%= @pr.requestable.try(:lane).try(:summary) unless @pr.requestable.is_a?(Quote)%> </p>
+</td>
+<td>
+<p class="bigger_font"><strong>Vehicle Type: </strong> <%= @pr.truck_category.try(:name)%>  </p>
+</td>
+</tr>
+<tr>
+<td>
+<p class="bigger_font"><strong>Fleet Owner Name:</strong> <%= @mva.fleet_owner %> </p>
+</td>
+<td>
+<p class="bigger_font"><strong>Transporter:</strong> <%= @mva.service_provider.try(&:name) %> </p>
+</td>
+</tr>
+<tr>
+<td>
+<%if @mva.weight.present? %>
+<p class="bigger_font"><strong>Expected Weight: </strong> <%= @mva.weight%>  <%= @mva.weight_measure%></p>
+<% end %>  </td>
+<td>
+<% if @mva.volume.present? %>
+<p class="bigger_font"><strong>Expected Volume: </strong> <%= @mva.volume%> <%= @mva.volume_measure%>  </p>
+<% end %>
+</td>
+</tr>
+<tr>
+<td>
+<p class="bigger_font"><strong>Advance Hire: </strong> <%= @mva.advance_hire_percentage.presence || @mva.advance_hire_amount.presence%> %</p>
+</td>
+<td>
+<p class="bigger_font"><strong>Transit Hours: </strong>  
+<%= @mva.transit_hours %>
+</p></td>
+</tr>
+
+<tr>
+  <td>
+<% if @mva.no_of_packages.present? %>
+<p class="bigger_font"><strong>Expected No of Packages: </strong> <%= @mva.no_of_packages%>  </p>
+<% end %></td>
+<td>
+<p class="bigger_font"><strong>Reason For Market Hire: </strong>  
+<%= @mva.reason_for_hire %>
+</p></td>
+</tr>
+
+</table>
+<hr>
+<hr>
+<br>
+
+<p class="bigger_font"><strong>Procurement Charge to be Approved: </strong> <%= currency_code(current_user)%> <%= @mva.freight_charge.to_f%>  </p>
+
+<hr>
+<hr>
+<br>
+
+<p class="bigger_font"><strong>Other Quotes Received: </strong> 
+<%if other_responses.present? %>
+<%other_responses.each do |res|%>
+<li> <%= res.service_provider.try(&:name)%> -- <%= currency_code(current_user)%> <%= res.freight_charge.to_f%></li>
+<% end %>
+<% else %>
+No Other Quotes Received
+<% end %>
+ </p>
+<%if @recent_procurements.present? %>
+<hr><hr><br>
+<p class="bigger_font"><strong>Recent Procurements: </strong> 
+<% @recent_procurements.each do |m|%>
+<% if (m.is_a?(Manifest) && m.booked_procurement_response.present?)%>
+<li> <%= "#{time_ago_in_words(m.procurement_request.created_at)} ago"%>
+  <%= m.try(&:booked_procurement_response).try(&:service_provider).try(&:name)%> -- <%= currency_code(current_user)%> <%= m.try(&:booked_procurement_response).try(&:freight_charge).try(&:to_f).presence || 0.0%> (<%= m.try(&:challan).try(&:spot)== true ? "Spot" : "Contract"%>)</li>
+<% elsif (m.is_a?(Quote) && m.booked_response.present?)%>
+<li> <%= "#{time_ago_in_words(m.created_at)} ago"%>
+  <%= m.try(&:booked_response).try(&:service_provider).try(&:name)%> -- <%= currency_code(current_user)%> <%= m.try(&:booked_response).try(&:freight_charge).try(&:to_f).presence || 0.0%> (<%= m.try(&:challan).try(&:spot)== true ? "Spot" : "Contract"%>)</li>
+<% end %>
+<% end %>
+</p>
+<% else %>
+NO Recent Procurements
+<% end %>
+<br>
+<%#link_to content_tag(:span, 'Approve'), :url => approve_or_reject_market_vehicle_auths_path(:id => @mva.id, :type => "approve"), :method => :post, remote: true, :html => {:class => "button"} %>
+<%= link_to content_tag(:span, 'Approve'), approve_or_reject_market_vehicle_auths_path(:id => @mva.id, :type => "approve", :second_task => @mva.approved_by.present?, :url_base => params["url_base"], :task_id =>
+params[:task_id]), :method => :post, :class => "button" %>
+
+<%= facebox_link_to content_tag(:span, 'Reject'), :url => reject_form_market_vehicle_auths_path(:id => @mva.id, :type => "reject", :url_base => params["url_base"]), :method => :get, :html => {:class => "button"} %>
+
+

@@ -1,0 +1,59 @@
+<tr class="lane odd" <%=lane_truck_type_id_if_not_new(content_form.object) %> >
+<td><%= content_form.select :truck_category_id, @current_company.truck_category_list, {}, {style: "width:200px;" ,class: 'chosen'} %></td>
+<td><%= content_form.text_field :transit_days , :size => 8,  :title => '1', :class => 'transitDays' %>days
+    <%= content_form.text_field :transit_hours ,:size => 8, :title => '1' %>hours</td>
+ <td>
+    <% if content_form.object.new_record? -%>
+       <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',:title => 'Remove this item'), "$(this).closest('tr').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_truck_transit_time_lanes2_path(id: @lane_service.lane_id, ln_service_id: @lane_service.id),
+          :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>
+
+<script type="text/javascript">
+var count = 0;
+  $("#new_truck_type_link").click( function() {
+    count ++;
+
+    if (count < 2){
+    var length = $('.lane').length;
+    copy_content_line(length-1);
+    }
+  }); 
+
+    copy_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var html_content = $('.lane')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.lane')[to_element].innerHTML = html_content;
+    $('#lane_service_lane_truck_types_attributes_'+new_id+'_truck_category_id').val($('#lane_service_lane_truck_types_attributes_0_truck_category_id').val());
+    $('#lane_service_lane_truck_types_attributes_'+new_id+'_transit_days').val($('#product_id_0').val());
+    $('#lane_service_lane_truck_types_attributes_'+new_id+'_transit_hours').val($('#request_id_0').val());
+
+    $('#lane_service_lane_truck_types_attributes_0_truck_category_id').val("").trigger('chosen:updated');
+    $('#product_id_0').val('');
+    $('#request_id_0').val('');
+  };
+
+$(document).ready(function(){
+  $("form.laneForm .transitDays").each(function(){
+    if($(this).val() != '' && $(this).val() == 0){
+      $(this).next().removeAttr("disabled");
+    } else {
+      $(this).next().val('');
+      $(this).next().attr("disabled", "disabled");
+    }
+  });
+
+  $("form.laneForm").on("change", ".transitDays", function(){
+    if($(this).val() == 0){
+      $(this).next().removeAttr("disabled");
+    } else {
+      $(this).next().val('');
+      $(this).next().attr("disabled", "disabled");
+    }
+  });
+});
+
+</script>

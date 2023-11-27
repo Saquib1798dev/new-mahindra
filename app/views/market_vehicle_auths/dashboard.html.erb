@@ -1,0 +1,162 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+<h3>Market Vehicle Authorization Dashboard <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+
+
+<% render_tabnav :bookings, 
+              :generate_css => false do 
+    add_tab do |t|
+    t.named 'Requested'
+    t.titled 'Requested for Approval'
+    t.links_to requested_market_vehicle_auths_path
+    t.highlights_on :controller => 'market_vehicle_auths', :action => 'requested'
+    end if has_privilege?(:can_manage_market_vehicle_approval)
+
+    add_tab do |t|
+    t.named 'Pending'
+    t.titled 'Pending Approval'
+    t.links_to dashboard_market_vehicle_auths_path
+    t.highlights_on :controller => 'market_vehicle_auths', :action => 'dashboard'
+    end if has_privilege?(:can_approve_market_vehicle)
+
+  add_tab do |t|
+    t.named 'Approved'
+    t.titled 'Approved'
+    t.links_to approved_market_vehicle_auths_path
+    t.highlights_on :controller => 'market_vehicle_auths', :action => 'approved' 
+  end  if has_privilege?(:can_manage_market_vehicle_approval) || has_privilege?(:can_approve_market_vehicle)
+
+  add_tab do |t|
+    t.named 'Rejected'
+    t.titled 'Rejected'
+    t.links_to rejected_market_vehicle_auths_path
+    t.highlights_on :controller => 'market_vehicle_auths', :action => 'rejected'
+  end  if has_privilege?(:can_manage_market_vehicle_approval) || has_privilege?(:can_approve_market_vehicle)
+
+  add_tab do |t|
+    t.named 'Canceled'
+    t.titled 'Canceled'
+    t.links_to canceled_market_vehicle_auths_path
+    t.highlights_on :controller => 'market_vehicle_auths', :action => 'canceled'
+  end  if has_privilege?(:can_manage_market_vehicle_approval)
+end
+%>
+</div>
+<div class="secondary float_right">
+<span style="float:right;">
+<%= form_tag search_market_vehicle_auths_path, :method => :get, :id => "search" do -%>
+  <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>
+</span>
+</div>
+
+<div class="clear"></div>
+<% if !@mva.empty? %>
+<table class="data zebra tablesorter datatable">
+<thead>
+<tr>
+  <!--<th style="text-align: left">Request Number</th>-->
+  <th style="text-align: left">Procured for</th>
+  <th style="text-align: left">Lane</th> 
+  <th style="text-align: left;">Requested Date</th>
+  <% if @mva.map{|mva| mva.status == "Waiting For Approval"}.any? && has_privilege?("can_approve_market_vehicle") %>
+  <th style="text-align: left">Requesting Branch</th>
+  <th style="text-align: left">Requested By</th>
+  <% end %>
+  <th style="text-align: left">Transporter</th>
+  <th style="text-align: left">Vehicle Type</th>
+  <th style="text-align: left">Amount</th>
+  <% if @mva.map{|mva| mva.status == "Waiting For Approval"}.any?  && has_privilege?(:can_manage_market_vehicle_approval)%>
+  <th style="text-align: left">Actions</th>
+  <% end %>
+  <% if @mva.map{|mva| mva.status == "Rejected"}.any?%>
+  <th style="text-align:left">Rejected By</th>
+  <th style="text-align:left">Rejected Reason</th>
+  <% end %>
+  <% if @mva.map{|mva| mva.status == "Approved"}.any?%>
+  <th style="text-align:left">Approved By</th> 
+  <% end %>
+
+</tr>
+</thead>
+<tbody>  
+   <% @mva.each do |mva| -%>
+      <% if mva.try(&:request).try(&:requestable).present? && mva.try(&:request).try(&:requestable).active?%>
+      <tr>
+        <!--<td><%= link_to mva.request.try(&:number), correct_request_path(mva.request) %></td>-->
+        <% if mva.request.requestable.is_a?(Manifest) %>
+        <td style="text-align: left"><%= get_request_type(mva) + " - " %> <%=(link_to mva.request.requestable.try(&:number), manifest_path(mva.request.requestable.id))%> </td>
+        <% elsif mva.request.requestable.is_a?(Quote) %>
+        <td style="text-align: left"><%= get_request_type(mva) + " - " %> <%=(link_to mva.request.requestable.try(&:number), pickup_request_path(mva.request.requestable.id))%> </td>
+        <% end%>
+        <td style="text-align: left"> <%= link_to h( mva.request.procurement_lane.try(:name)), service_provider_lanes2_path(current_company,  mva.request.procurement_lane.try(:id), lane_type: Lane::OPERATION) if mva.request.procurement_lane.try(&:id).present? %></td>
+        <td style="text-align: left" data-sort="<%= mva.created_at&.to_time&.to_i %>"> <%= formatted_date2(mva.created_at, true)%></td>
+        <% if @mva.map{|mva| mva.status == "Waiting For Approval"}.any? && has_privilege?("can_approve_market_vehicle") %>
+        <td style="text-align: left"> <%= mva.try(&:creator).try(:primary_facility).name%>
+          </td>
+
+        <td style="text-align: left"> <%= mva.try(&:creator).try(:name)%>
+          </td>
+        <% end %>
+        <td style="text-align: left"><%= mva.try(&:service_provider).try(&:name)%></td>
+        <td style="text-align: left"><%= h mva.request.truck_category.try(:name)%></td>
+        <td style="text-align: left">
+          <% if  mva.status == "Canceled" ||  mva.status =="Rejected" || mva.status == "Approved" || mva.creator == current_user || mva.approved_by.to_i == current_user.id%>
+             <%= mva.freight_charge.to_f %>
+          <%# elsif has_privilege?(:can_manage_market_vehicle_approval) %>
+             <%# mva.freight_charge.to_f %>
+          <% else %>         
+              <%= facebox_link_to(mva.freight_charge, url: approve_form_market_vehicle_auths_path(:id=> mva.id, task_id: get_task_id(@tasks, mva)), method: :get) %>
+          <% end %>
+        </td>
+        <% if @mva.map{|mva| mva.status == "Rejected"}.any?%>
+        <td style="text-align: left">
+          <%= mva.rejected_by_user%>      
+        </td>
+        <td style="text-align: left">
+          <%= mva.reason_for_rejection.presence%> <br>
+          <% if  mva.rejected_notes.present? %>
+          <b>Additional Notes:</b> <%= mva.rejected_notes%>
+          <% end %>
+
+        </td>
+        <% end %>
+        <% if @mva.map{|mva| mva.status == "Waiting For Approval"}.any? && has_privilege?(:can_manage_market_vehicle_approval) && ((mva.creator == current_user) || (mva.approved_by.to_i == current_user.id)) && controller.action_name != "dashboard"%>
+        <td style="text-align: left">
+          <%= facebox_link_to(image_tag('edit.png', :alt => 'Edit', :title => 'Edit this Market Vehicle Request', :class => 'tipsy_tag'), 
+            :url => edit_market_vehicle_auth_path(id: mva.id), :method => :get)%>
+
+          <%= link_to image_tag("cross.png", :alt => 'Cancel', :title => 'Cancel The Request',  :class => 'tipsy_tag'),cancel_market_vehicle_auths_path(:id => mva.id), :method => :put %>
+
+        </td>
+        <% else%>
+        <% end %>
+        <% if mva.status == "Approved" %>
+          <td><%= mva.approved_by_user%></td> 
+        <% end %>
+
+      </tr>
+      <% end %>
+    <% end %>
+<% else %>
+<tr class="odd"><td colspan='11' style="text-align: center">No Market Vehicle Authorization Requested</td></tr>
+
+</tbody>
+<% end %>
+
+</table>
+<%= will_paginate @mva if @mva.present?%>
+
+
+<style type="text/css">
+<% content_for(:jq) do %>
+$('.datatable').DataTable(
+{ searching: false, paging: false, info: false
+});
+<%  end %>
+</style>

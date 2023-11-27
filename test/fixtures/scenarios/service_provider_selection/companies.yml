@@ -1,0 +1,239 @@
+--- 
+companies_008: 
+  name: APPLETREE MAINTENANCE
+  created_at: 2009-07-21 06:43:38
+  tt_marketing_channel: web_search
+  updated_at: 2009-12-04 11:45:12
+  terms_and_conditions: "1"
+  creator_id: 
+  id: "88"
+  type: Shipper
+  updater_id: "136"
+  website: ""
+  frequency_of_shipping: Occasionally
+  is_booking_agent: 
+  state: active
+companies_009: 
+  name: VTRANS
+  created_at: 2009-07-21 10:11:59
+  tt_marketing_channel: 
+  updated_at: 2009-12-03 10:04:23
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "91"
+  type: ServiceProvider
+  updater_id: "289"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_010: 
+  name: SOUTH EASTERN ROADWAYS
+  created_at: 2009-07-21 11:55:15
+  tt_marketing_channel: 
+  updated_at: 2010-01-04 07:09:38
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "93"
+  type: ServiceProvider
+  updater_id: "1"
+  website: ""
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_011: 
+  name: SHREE ROADWAYS
+  created_at: 2009-07-21 13:06:39
+  tt_marketing_channel: 
+  updated_at: 2009-11-25 12:56:34
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "94"
+  type: ServiceProvider
+  updater_id: "2"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_012: 
+  name: PRAKASH ROAD LINES
+  created_at: 2009-07-29 07:35:30
+  tt_marketing_channel: 
+  updated_at: 2009-12-14 07:50:28
+  terms_and_conditions: 
+  creator_id: "1"
+  id: "169"
+  type: ServiceProvider
+  updater_id: "251"
+  website: ""
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_001: 
+  name: TRANSTECH INDIA
+  created_at: 2009-06-18 11:37:54
+  tt_marketing_channel: 
+  updated_at: 2010-01-04 11:16:39
+  terms_and_conditions: 
+  creator_id: 
+  id: "1"
+  type: Transtech
+  updater_id: "1"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: created
+companies_013: 
+  name: SINGHAL TRANSPORT COMPANY
+  created_at: 2009-09-06 17:24:56
+  tt_marketing_channel: 
+  updated_at: 2009-12-03 10:51:47
+  terms_and_conditions: "1"
+  creator_id: 
+  id: "389"
+  type: ServiceProvider
+  updater_id: "508"
+  website: ""
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_002: 
+  name: M.S.FREIGHT CARRIERS PVT LTD
+  created_at: 2009-07-02 11:57:47
+  tt_marketing_channel: 
+  updated_at: 2009-12-23 05:57:54
+  terms_and_conditions: "1"
+  creator_id: 
+  id: "23"
+  type: ServiceProvider
+  updater_id: "262"
+  website: ""
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_014: 
+  name: PRAKASH PARCEL SERVICE
+  created_at: 2009-12-14 09:13:03
+  tt_marketing_channel: 
+  updated_at: 2009-12-14 09:15:16
+  terms_and_conditions: 
+  creator_id: "1"
+  id: "401"
+  type: ServiceProvider
+  updater_id: "526"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_003: 
+  name: INLAND ROAD TRANSPORT
+  created_at: 2009-07-08 11:52:05
+  tt_marketing_channel: 
+  updated_at: 2009-12-23 05:31:20
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "33"
+  type: ServiceProvider
+  updater_id: "121"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_015: 
+  name: GOPI TRUCKING COMPANY
+  created_at: 2009-12-15 12:13:56
+  tt_marketing_channel: 
+  updated_at: 2009-12-23 05:33:33
+  terms_and_conditions: 
+  creator_id: "1"
+  id: "402"
+  type: ServiceProvider
+  updater_id: "1"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_004: 
+  name: ABC INDIA LIMITED
+  created_at: 2009-07-08 12:07:06
+  tt_marketing_channel: 
+  updated_at: 2009-11-25 12:56:32
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "34"
+  type: ServiceProvider
+  updater_id: "2"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_016: 
+  name: ANJUM TRANSPORT
+  created_at: 2009-12-16 04:35:39
+  tt_marketing_channel: 
+  updated_at: 2009-12-17 08:40:52
+  terms_and_conditions: 
+  creator_id: "1"
+  id: "403"
+  type: ServiceProvider
+  updater_id: "528"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_005: 
+  name: BLR LOGISTICS
+  created_at: 2009-07-20 06:25:44
+  tt_marketing_channel: 
+  updated_at: 2009-12-02 04:42:13
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "82"
+  type: ServiceProvider
+  updater_id: "146"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_017: 
+  name: RAJKAMAL TRANSPORT
+  created_at: 2009-12-23 05:37:00
+  tt_marketing_channel: 
+  updated_at: 2009-12-23 05:43:16
+  terms_and_conditions: 
+  creator_id: "1"
+  id: "404"
+  type: ServiceProvider
+  updater_id: "530"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_006: 
+  name: DELUXE ROADLINES
+  created_at: 2009-07-20 06:35:40
+  tt_marketing_channel: 
+  updated_at: 2009-10-21 05:30:59
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "83"
+  type: ServiceProvider
+  updater_id: "137"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active
+companies_007: 
+  name: TCI HIWAYS
+  created_at: 2009-07-20 07:42:17
+  tt_marketing_channel: 
+  updated_at: 2009-11-25 12:56:34
+  terms_and_conditions: 
+  creator_id: "2"
+  id: "85"
+  type: ServiceProvider
+  updater_id: "2"
+  website: 
+  frequency_of_shipping: 
+  is_booking_agent: 
+  state: active

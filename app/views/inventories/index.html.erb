@@ -1,0 +1,92 @@
+<div class="primary">
+  <h2>Inventory Inquiry</h2>
+      <%= link_to(content_tag(:span, 'Adjust Inventory'), adjust_inventories_path, :class => 'button') if permitted_to?(:adjust, :inventories) %>
+</div>
+<div class="secondary w410 float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "inventories#index" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Lr', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to inventory dashboard', :class => 'tipsy_tag back_link'), inventories_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<% if @search_result -%>
+  <h3>Search Results</h3>
+<% end -%>
+
+<table class="zebra data tablesorter" id="inventory_table" cellspacing="0">
+  <thead>
+    <th class="first">Owner</th>
+    <th>Product</th>
+    <th>Facility</th>
+    <% if current_user.visibility_to_location_level? %>
+      <th>Location</th>
+      <th class="inv_ref_label">Reference</th>
+    <% end %>
+    <th class="fifo">Fifo#</th>
+    <th>Qty</th>
+    <th>UOM</th>
+    <th style="width:14%">Actions</th>
+  </thead>
+  <% if @inventories.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No inventory found
+      </td>
+    </tr>
+  <% else -%>
+    <% @inventories.each do |inventory| -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="inventory_<%=inventory.id%>">
+        <td class="first"><%= inventory.owner_show_name(current_company.id) %></td>
+        <td> <%= inventory.product_name || inventory.product_id %> </td>
+        <td> <%= inventory.facility.try(:show_name, current_company.id) %> </td>
+        <% if current_user.visibility_to_location_level? -%>
+          <% if inventory.facility.track_inventory_by_location?  -%>
+            <td> <%= inventory.location %> </td>
+            <td> <%= inventory.inventory_reference %> </td>
+          <% else -%>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+          <% end -%>
+        <% end -%>
+        <td class="fifo"> <%= inventory.fifo_no %></td>
+        <td> <%= inventory.quantity %> </td>
+        <td> <%= inventory.product.try(:unit_type) %></td>
+        <td> 
+            <%= facebox_link_to image_tag('message.png', :alt => 'Send Message', :title => 'Send Message', :class => 'tipsy_tag'), :url => new_message_path(:messageable_type => 'inventory', :messageable_id => inventory.id), :method => :get %>
+            <%= link_to image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), audits_inventory_path(inventory.id) %>
+            <% if @current_user.inventory_facility_ids.include?(inventory.facility_id) %>
+              <%= link_to(image_tag("edit.png", :alt => "Adjust", :title => "Adjust Inventory", :class => 'tipsy_tag'), adjust_inventory_path(inventory.id)) if permitted_to?(:adjust, :inventories) %>
+              <% if inventory.facility.track_inventory_by_location? -%>
+                <%= link_to image_tag("move.png", :alt => "Move", :title => "Move Inventory", :class => 'tipsy_tag'), move_inventory_path(inventory.id) %>
+              <% end -%>
+            <% end %>
+       </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+<%= will_paginate @inventories %>
+<% content_for(:jq) do -%>
+  $("#inventory_table").tablesorter({
+    headers: {
+      <% if current_user.visibility_to_location_level? -%>
+        8: {
+          sorter: false
+        }
+      <% else -%>
+        6: {
+          sorter: false
+        }
+      <% end -%>
+    }
+  });
+<% end -%>

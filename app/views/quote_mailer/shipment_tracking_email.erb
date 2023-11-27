@@ -1,0 +1,20 @@
+<% if @user.present? -%>
+<%= "Dear #{@user.first_name}," %>
+<% else -%>
+Hello,
+<% end -%>
+
+Booking Reference: <%= @quote.id %>
+Shipment from <%= "#{@quote.origin_city} to #{@quote.destination_city}" %>
+<% if @quote.is_ftl? -%>
+Details: <%= @quote.number_of_trucks_required %> x <%= @quote.truck_size %> <%= @quote.truck_type.humanize %>
+<% elsif @quote.is_ltl? -%>
+Details: <%= "Chargable weight - #{@quote.chargable_weight} #{@quote.weight_measure} / Contents - #{@quote.consignment_contents.size} item(s)" %>.
+<% end -%>
+LR #: <%= @lr.number %>
+
+You can track you shipment here: <%=ShipxConfig::CURRENT_HOST_NAME%>/tracking?tracking_code=<%=@quote.tracking_code%>
+
+--
+shipX.in
+For any questions or concerns, please contact us at: +91 80 40966027

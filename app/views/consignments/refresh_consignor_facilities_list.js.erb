@@ -1,0 +1,65 @@
+var refresh_origin_facilities = '<%= params[:consider_ship_from_facilities] %>'
+if(refresh_origin_facilities == 'true'){
+$("#consignor_facility_selector").html('<%= escape_javascript(options_for_facilities_selector(current_user.consignment_origin_facilities(params[:form_type].presence.try(:to_sym), true, "ship_from", params[:shipper_company_id]))) %>').attr("data-placeholder", "Select Consignor Facility").trigger("chosen:updated");
+refresh_consignee_facilities_list();
+fetch_and_set_consignor_data();
+} else {
+$("#consignor_facility_selector").html('<%= escape_javascript(options_for_facilities_selector(current_user.consignment_destination_facilities(params[:consignee_facility_id], params[:form_type].presence.try(:to_sym),params[:oc]), params[:selected_facility])) %>').attr("data-placeholder", "Select Consignor Facility").trigger("chosen:updated");
+fetch_and_set_consignor_data();
+}
+
+function refresh_consignee_facilities_list(selected_facility){
+    if($("#consignor_facility_selector").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignor_facility_id: $("#consignor_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function fetch_and_set_consignor_data(){
+    if(!$("#consignor_facility_selector").val()){
+      return;
+    }
+
+    if($("#consignor_facility_selector").find(":selected").data("id")){
+
+      set_consignor_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path %>',
+             { data: { facility_id: $("#consignor_facility_selector").val(), selector: '#consignor_facility_selector' },
+               dataType: 'script',
+               success: set_consignor_data_based_on_selector});
+    }
+  }
+
+   function set_consignor_data_based_on_selector(){
+    $('#lr_consignor_company_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_company_selected_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_address_id').val($("#consignor_facility_selector").find(":selected").data("id"));
+    $('#lr_consignor_address_name').val($("#consignor_facility_selector").find(":selected").data("name"));
+    $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignor_line1').val($("#consignor_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignor_line2').val($("#consignor_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignor_line3').val($("#consignor_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignor_city').val($("#consignor_facility_selector").find(":selected").data("city"));
+    $('#lr_consignor_state').val($("#consignor_facility_selector").find(":selected").data("state"));
+    $('#lr_consignor_pin').val($("#consignor_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignor_name').val($("#consignor_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignor_email').val($("#consignor_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consigonor_country_code').val($("#consignor_facility_selector").find(":selected").data("user_country_code"));
+    $('#lr_consignor_phone').val($("#consignor_facility_selector").find(":selected").data("user_phone"));
+
+    set_consignor_address_text();
+  }
+
+  function set_consignor_address_text(){
+    var address_text = [$('#lr_consignor_address_name').val(), $("#lr_consignor_line1").val(), $("#lr_consignor_line2").val(), $("#lr_consignor_city").val(), $("#lr_consignor_state").val(), $("#lr_consignor_pin").val()].filter(Boolean).join(', ')
+    $('#consignor_address_text').text(address_text);
+  }

@@ -1,0 +1,10 @@
+$( "#template_sub_types" ).html("<%= escape_javascript(render  "template_sub_types",  :layout => false ) %>");
+$( "#template_format_names" ).html("<%= escape_javascript(render  "template_format_names",  :layout => false ) %>");
+$( "#template_master_or_custom_file_td").html("<%= escape_javascript(render "template_master_or_custom_file", :layout => false ) %>");
+$( "#template_master_or_custom_file_radio_td").html("<%= escape_javascript(render "template_master_or_custom_file_radio", :layout => false ) %>");
+$( "#template_master_detail" ).html("<%= escape_javascript (render "template_master_detail", :layout => false ) %>");
+$('#template_sub_types_select_field').find('select').chosen({disable_search_threshold: 1, search_contains: true});
+$('#template_master_or_custom_file_td').find('select').chosen({disable_search_threshold: 1, search_contains: true});
+$('#template_format_name_field').find('select').chosen({disable_search_threshold: 1, search_contains: true});
+change_template_master_or_custom_file();
+

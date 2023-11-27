@@ -1,0 +1,152 @@
+<% if @are_refined_responses -%>
+  <h1>Previous Edits</h1>
+<% else -%>
+  <h1>Compare Responses</h1>
+<% end -%>
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %> </p>
+<% if shipper? || is?(COMPANY_MEDIATOR, @quote) %>
+  <p><a href="<%= correct_request_responses_path(@quote) %>">Back to Review Responses</a></p>
+<% end %>
+
+<form id="compare" class="clearfix threeCol small_border_form">
+  <table width="100%" id="compare-table">
+
+    <tr>
+	    <td class="one" width="240"><h2>Request</h2></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td width="100" class=<%= highlight_class(index) %>>
+          <%=response_reference(response)%>
+          <% if current_company.show_names && !@are_refined_responses -%>
+            <%= response.service_provider.try(:name) %>
+          <% end -%>
+        </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td>&nbsp;</td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %> >
+          <% if !response.is_booked && !response.refined? && can_book?(@quote, response) && can_show_book?(@quote)%>
+            <p><a class="button" href="<%= correct_book_request_response_path(@quote, response)%>" ><span><%= book_literal(@quote) %></span></a></p>
+           <% end %>
+        </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+	    <td><strong>Status</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td width="100" class=<%= highlight_class(index) %>>
+          <%=response.readable_status%>
+        </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Service Provider</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %> >
+          <%= response.service_provider.name %>
+        </td>
+      <% end -%>
+    </tr>
+
+
+    <tr>
+      <td><strong>Rating</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <% rating_points(response).try(:times) do %> 
+             <img src="/images/i/Rating-Star.png" alt="Rating-Star" width="9" height="9" />
+           <% end -%>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Service</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+          <%= service_type(response) %>
+         </td>
+      <% end -%>
+    </tr>
+
+    <!-- <tr>
+      <td><strong>Estimated Transit Days</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <%= transit_time(response)%>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Free Detention Hours</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <%= free_retention_days(response) %>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Detention Charge (Rs./day)</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <%= retention_charge(response) %>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Online Tracking Through ShipX</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <%= bool_to_img(supports_online_tracking(response)) %>
+         </td>
+      <% end -%>
+    </tr> -->
+
+    <tr>
+      <td><strong>Additional Stop Charge </strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           <%= charge_for(response, Response::ADDITIONAL_STOP_CHARGE[:description]) %>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Total Price</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+          <%= currency_code(current_user) %> <%= response.total %>
+          <% if response.displayable? && response.overpriced_procurement?(current_company) -%>
+            <%= image_tag("warning.png", :alt => 'costly',  :title  => 'costly', :class => 'tipsy_tag') %>
+          <% end %>
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr class="last">
+      <td>&nbsp;</td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %> >
+          <% if !response.is_booked && !response.refined? && (response.service_provider_id != current_company.id) && can_book?(@quote, response) && can_show_book?(@quote)%>
+            <p><a class="button" href="<%= correct_book_request_response_path(@quote, response)%>" ><span><%= book_literal(@quote) %></span></a></p>
+          <% end -%>
+        </td>
+      <% end -%>
+    </tr>
+
+
+  </table>
+</form>
+
+<% if !@quote.is_booked && !@are_refined_responses %>
+<div class="disclaimer">
+  <p><strong>Disclaimer</strong>: Unless otherwise stated, transit time is not guaranteed. Transit days start with first business day after pick up. It is assumed that goods are available for pick up immediately. Quotes are based on information provided by you. You would be invoice based on the actual weight and content of the shipment.</p>
+</div>
+<% end %>

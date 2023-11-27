@@ -1,0 +1,25 @@
+<p class="bigger_font">
+  <strong>Special Service:</strong>
+  <%=h @special_service.full_name %>
+</p>
+
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @special_service.name %>
+</p>
+
+<p class="bigger_font">
+  <strong>Service:</strong>
+  <%=h @special_service.service_name %>
+</p>
+
+<p class="bigger_font">
+  <strong>Charge Type:</strong>
+  <%=h @special_service.display_charge_type %>
+</p>
+
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_special_service_path(@special_service) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_special_service_path(@special_service), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_special_services_path %>
+</p>

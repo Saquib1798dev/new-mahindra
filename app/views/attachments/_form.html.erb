@@ -1,0 +1,7 @@
+<p>[Maximum file size allowed - 3 Megabytes]</p>
+<%= form.error_messages %>
+<table class="invisible_table">
+  <tr><td><%= form.label :document_type %></td><td> <%= form.select :document_type, document_type_list(@attachable, current_company.try(:id)) %></td></tr>
+  <tr><td><%= form.label :document %></td><td> <%= form.file_field :document %></td></tr>
+  <tr><td><span class="button"><button type="submit">Upload</button></span></td><td>&nbsp;</td></tr>
+</table>

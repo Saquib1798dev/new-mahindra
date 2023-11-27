@@ -1,0 +1,26 @@
+<h2> Market Vehicle Authorization &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</h2>
+
+<p class="bigger_font"><strong>Procurement for: </strong> 
+<%= @pr.reference_number %>
+<% if @pr.requestable.present? -%>
+  <% if is_manifest? %>
+    <strong>Trip:</strong> <%= link_to @pr.requestable.number, manifest_path(@pr.requestable) %>
+    <div class="clear"></div>
+  <% elsif is_lr? %>
+    <strong>Consignment:</strong> <%= link_to @pr.requestable.number, consignment_path(@pr.requestable) %>
+  <% elsif is_quote? %>
+    <strong>Request:</strong> <%= link_to @pr.requestable.reference_number, @pr.requestable %>
+  <% end %>
+<% end -%> 
+</p>
+
+<%= form_for @mva, :url => approve_or_reject_market_vehicle_auths_path(:id => @mva.id, :type => "reject", :url_base => params["url_base"]), :method => :post, :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+  
+  <p><b> Reason for Rejection:</b></p>
+   <%= f.select :reject_reason_code_id, MarketVehicleAuth.reason_for_rejection_list(@current_user.company_id) , {}, {class: 'chosen' ,:style => "width:350px" } %>
+  <p><strong>Rejection Notes:</strong></p>
+  <%= f.text_area :rejected_notes, class: 'prompt notes', rows: 2 %>
+<span class="button"><button class="text medium">Submit</button></span>
+
+<% end %>

@@ -1,0 +1,115 @@
+<div class="primary">
+<h1>Consolidate Draft LR </h1>
+</div>
+<div class="secondary">
+<span style="float:right;">
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+</span>
+</div>
+<div class="clear"></div>
+
+<table class="invisible_table data">
+  <tr><td><strong>LR # : <strong></td> <td><%= link_to @consignment.try(:number), consignment_path(@consignment)%>
+    </td></tr>
+  <tr><td><strong>Consignor : <strong></td> <td><%= @consignment.get_consignor_detail %></td></tr>
+  <tr><td><strong>Consignee : <strong></td> <td><%= @consignment.get_consignee_detail %></td></tr>
+  <% if @consignment.ref1.present? %>
+    <tr><td><strong>Ref 1 / Ref 2: </strong></td> <td><%= @consignment.ref1.to_s + " / " + @consignment.ref2.to_s %></td></tr>
+  <% end %>
+  <tr><td><strong>Weight : </strong></td>
+    <td><%= " #{@consignment.weight} #{@consignment.weight_measure}" %>
+  </tr>
+  <tr><td><strong>Billable Weight : </strong></td>
+  <td><%= " #{(@consignment.weight > @consignment.volumetric_weight_input.to_f) ? @consignment.weight : @consignment.volumetric_weight_input} 
+            #{(@consignment.weight > @consignment.volumetric_weight_input.to_f) ? @consignment.weight_measure : @consignment.volumetric_weight_input_measure} " %>
+  </tr>
+  <tr><td><strong>No of Contents : </strong></td>
+    <td><%= " #{@consignment.number_of_pieces}" %>
+  </tr>
+<tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<hr />
+
+<h3>Draft Lrs</h3>
+<%= form_tag consolidate_draft_lrs_consignment_path(@consignment), class: "nostyle", id: "consolidate" do %>
+<div id="summary">
+  <table class="invisible_table data"><tbody>
+    <th><%= check_box_tag "select_all_check_box"%></th>
+    <th>LR#</th>
+    <th>Delivery Order #</th>
+    <th>Invoice #</th>
+    <th>Current Status</th>
+    <th>Current Location</th>
+    <th>No of Contents</th>
+    <th>Billable Weight</th>
+    <th>Active Trip</th>
+    <% @draft_lrs.each do |lr| -%>
+      <tr class="<%=cycle('odd','even')%>">
+        <td><% if lr.can_consolidate_as_child_lr?(current_user) %>
+          <%= check_box_tag "draft_lrs[]", lr.id, false, class: "check_box"%>
+        <% end %>
+        </td>
+        <td>
+          <%= link_to(lr.number, consignment_path(lr)) %><% if lr.on_hold?.present?%>
+          <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+          <% end %>
+        </td>
+        <td>
+          <%= lr.delivery_order_numbers %>
+        </td>
+        <td>
+          <%= lr.invoice_number %>
+        </td>
+        <td>
+          <%= lr.tracking_status %>
+        </td>
+        <td><% if lr.current_location_facility.present?%><%= lr.current_location_facility.try(:name) %> <% if lr.current_location_facility.try(:code).present?%> - (<%= lr.current_location_facility.try(&:code)%>)<%
+          end %><%end %></td>
+        <td><%= lr.number_of_pieces %></td>
+        <td><%= " #{(lr.weight > lr.volumetric_weight_input.to_f) ? lr.weight : lr.volumetric_weight_input} 
+            #{(lr.weight > lr.volumetric_weight_input.to_f) ? lr.weight_measure : lr.volumetric_weight_input_measure} " %>  </td>
+        <td><% if lr.has_active_manifest? %><%= link_to lr.active_manifest.try(&:number), manifest_path(lr.active_manifest.try(&:id)) %>
+  - (<%= lr.active_manifest.try(:status)%>)<% end %>
+          </td>
+      </tr>
+  <% end -%>
+</tbody></table>
+
+  <div class="clear"></div>
+</div>
+<span class="button"><button type="submit">Consolidate</button></span>
+<% end %>
+<% content_for(:jq) do %>
+  $("form#consolidate").submit(function(){
+    if($('#select_all_check_box').is(':checked')){
+      if($("form#consolidate input[type=checkbox]:checked").length < 1 ){
+        alert("Please select atleast 1 LRs to Consolidate!");
+        return false;
+      }
+      else {
+        return true;
+      }
+    }
+    else
+    {
+      if($("form#consolidate input[type=checkbox]:checked").length < 1 ){
+        alert("Please select atleast 1 LRs to Consolidate!");
+        return false;
+      }
+      else {
+        return true;
+      }
+    }
+         
+    
+  });
+  $("#select_all_check_box").click(function(){
+  if($(this).is(':checked')) {
+    $(':checkbox').prop('checked', true);
+  }
+  else {
+    $(':checkbox').prop('checked', false);
+  }
+  });
+
+<% end %>

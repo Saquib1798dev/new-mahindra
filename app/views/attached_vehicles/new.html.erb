@@ -1,0 +1,19 @@
+<%#= tabnav :vehicles %>
+
+<div class="primary">
+  <h2>Record a new Leased Vehicle</h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= go_back_or_to_default(attached_vehicles_path(type: @type)) %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<%= form_for @attached_vehicle, :html => {:id => 'new_attached_vehicle', class: 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+    <%= render "form", f: f %>
+    <div class="clear"></div>
+    <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  </table>
+<% end -%>

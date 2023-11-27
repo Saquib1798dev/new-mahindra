@@ -1,0 +1,57 @@
+<style>
+ .navbar-dark{
+  display: none;
+ } 
+</style> 
+<div id="loginbox" style="margin-top: 150px;">                    
+  <div class="card card.text-white.bg-info" >
+    <div class="card-header login-panel">
+      <div class="card-title m-0" style="font-size:16px" >Sign In</div>
+      <div style="float:right; font-size: 80%;">
+        <%#= link_to 'Forgot password?', forgot_password_mobile2_users_path,class: "forgot_password" %>
+      </div>
+    </div>
+    <div style="padding-top:30px; border: 1px solid #b3553a !important" class="card-body" >
+      <div style="display:none" id="login-alert" class="alert alert-danger col-12"></div>
+      <form class="form-horizontal" action="<%= mobile2_create_with_captcha_path %>" id="login" method="post">    
+        <!-- <form id="loginform" class="form-horizontal" role="form"> -->                            
+        <div style="margin-bottom: 25px" class="input-group">
+          <div class="input-group-prepend">
+            <span class="input-group-text">
+              <i class="fas fa-user" ></i>
+            </span>
+          </div>
+          <input id="login_tag" name="login" type="text" placeholder="username" class="form-control textbox_alias" style="width:82%" placeholder="username or email" required="">
+          <!-- <input id="login-username" type="text" class="form-control textbox_alias" name="username" value="" placeholder="username or email">                                         -->
+        </div>
+        <div style="margin-bottom: 25px" class="input-group">
+          <div class="input-group-prepend">
+            <span class="input-group-text">
+              <i class="fas fa-lock" ></i>
+            </span>
+          </div>
+          <input id="password_tag" name="password" type="password" placeholder="password" style="width:82%" class="form-control textbox_alias" required="" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="col-md-4 control-label" for="captcha">Please confirm your identityl</label>
+          <div class="col-md-5">
+            <%= show_simple_captcha(:object=>"user") %>
+          </div>
+        </div>
+        <div  class="form-group">
+          <div class="col-md-4 controls">
+            <button id="login-button" name="button" class="btn btn-success" style="background: #b3553a;" type="submit">Login</button>
+
+            <strong>
+              <%= link_to 'Forgot password?', forgot_password_mobile2_users_path,class: "forgot_password", style: 'color: #b3553a; float:right;' %>
+            </strong>
+          </div>
+        </div>
+      </div>  
+    </div>
+    <strong>
+      <%= image_tag('mobile2/android.svg', size: '22x22')%>
+      <%= link_to "Download Mobile Apps (Apk's)", mobile2_download_apks_url,class: "download_apks", style: 'color: #b3553a;' %>
+    </strong>
+  </div>
+</div>

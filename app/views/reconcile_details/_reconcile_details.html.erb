@@ -1,0 +1,97 @@
+
+<div class="wrapper">
+<div id="bulk_reconcile_div">  
+  <table class="data tablesorter datatable" id="myTable">
+      <thead>
+      <tr>
+        <th>All&nbsp;<br /><input type="checkbox" id="all_reconcile_details"/></th>
+         <th>Lr/Trip/VHC</th>
+         <th>Contract</th>
+         <th>Invoice#</th>
+         <th>Summary</th>
+         <th>Service</th>
+         <th>Lr/SSO Ref 1</th>
+         <th>Lr/SSO Ref 2</th>
+         <th>Delivery Ref 1 /Ref 2</th>
+         <th class="rec_ref1" style="">Ref1</th>
+         <th class="rec_ref2" style="">Ref2</th>
+         <th class="rec_ref3" style="display: none;">Ref3</th>
+         <th>Total Charge</th>
+         <th><%= "#{@reconcile.invoice_type.try(:titleize)} Total Charge"%></th>
+         <th>Freight Charge </th>
+         <th><%= "#{@reconcile.invoice_type.try(:titleize)} Freight Charge"%></th>
+         <th>Other Charges</th>
+          <th><%= "#{@reconcile.invoice_type.try(:titleize)} Other Charges"%></th>
+         <th>Difference</th>
+         <th>Difference %</th>
+         <th>Mismatched Charges</th>
+      </tr>
+      </thead>
+      <tbody>
+          <% for rec_de in @reconcile_details %>
+          <%= content_tag_for(:tr, rec_de) do %>
+            <%= hidden_field_tag "defference_amount_#{rec_de.id}", rec_de.charge_difference %>
+            <%= hidden_field_tag "defference_amount_percentage_#{rec_de.id}", rec_de.total_charge_difference_percentage %>
+            <%= hidden_field_tag "freight_charge_defference_#{rec_de.id}", rec_de.freight_charge_difference.to_f %>
+            <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+            <td><%= check_box_tag "reconcile_details[selected][#{rec_de.id}][selected]", "1", false, class: "rec_det_select" %></td>
+            <td><%= link_to !rec_de.reconcilable.is_a?(SuppServiceOrderBill) && rec_de.reconcilable_number.present? ? rec_de.reconcilable_number : reconcilable_number(rec_de.reconcilable), reconcile_detail_path(rec_de), :target => "_blank" %></td>
+            <td><%= rec_de.try(:contract).present? ? (link_to rec_de.reconcilable_contract_and_lane_name, contract_path(rec_de.try(:contract), type: @invoice_type)) : "NA" %></td>
+            <td><%= rec_de.reconcilable_invoice.present? ? (link_to rec_de.reconcilable_invoice.try(:id), invoice_path(rec_de.reconcilable_invoice)) : "NA*" %><%= "( #{rec_de.reconcilable_invoice.try(:number)} )" if rec_de.reconcilable_invoice.try(:number).present?%></td>
+            <td><%= rec_de.try(:reconcilable).try(:reconcilable_summary) %></td>
+            <td><%= rec_de.try(:reconcilable_service_name) %></td>
+            <td>
+              <%= rec_de.reconcilable.is_a?(SuppServiceOrderBill) ? "#{ rec_de.reconcilable.supplementary_service_order&.ref_1}" : "#{rec_de.reconcilable.try(:ref1)}" %>
+            </td>
+            <td>
+              <%= rec_de.reconcilable.is_a?(SuppServiceOrderBill) ? "#{ rec_de.reconcilable.supplementary_service_order&.ref_2}" : "#{rec_de.reconcilable.try(:ref2)}" %>
+            </td>
+            <td><%= "#{rec_de.reconcilable.try(:delivery_ref1)} #{rec_de.reconcilable.try(:delivery_ref1).present? && rec_de.reconcilable.try(:delivery_ref2).present? ? ',' : ""} #{rec_de.reconcilable.try(:delivery_ref2)}"%></td>
+            <td class="rec_ref1"><%=
+              if rec_de&.reconcilable_ref1.present?
+                rec_de.reconcilable_ref1&.chars&.any? { |char| ('a'..'z').include? char.downcase } ? rec_de.reconcilable_ref1 : rec_de.reconcilable_ref1.to_f.round(2)
+              end %></td>
+            <td class="rec_ref2"><%=
+              if rec_de&.reconcilable_ref2.present?
+                rec_de.reconcilable_ref2&.chars&.any? { |char| ('a'..'z').include? char.downcase } ? rec_de.reconcilable_ref2 : rec_de.reconcilable_ref2.to_f.round(2)
+              end %></td>
+            <td class="rec_ref3" style="display: none;"><%=rec_de.try(:reconcilable_ref3) %></td>
+            <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= facebox_link_to(rec_de.reconcilable_total_charge, :url => reconciliation_charge_details_reconcile_detail_path(rec_de, :reconcile_id => @reconcile.try(:id)),  :method => :get) %><%=  %></td>
+            <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= rec_de.total_charge %></td>
+            <td><%= rec_de.try(:reconcilable_freight_charge).to_f.round(2) %></td>
+            <td><%= rec_de.charges_hash["freight_charge"].to_f.round(2) %></td>
+            <td><%= rec_de.reconcilable_other_charges.to_f.round(2) %></td>
+            <td><%= rec_de.other_charges.to_f.round(2) %></td>
+            <td><%=  rec_de.charge_difference.to_f.round(2) %></td>
+            <td><%=  rec_de.total_charge_difference_percentage.to_f.round(2) %></td>
+            <% @reconcilable = rec_de.reconcilable %>
+            <td><%= rec_de.mismacthed_charge_types %></td>
+            <% if rec_de.is_resolved? %>
+           <td><%= rec_de.try(:reconcile_reason_code) %></td> 
+           <% end %>
+          <% end %>
+        <% end %>
+      </tbody>
+   </table>
+</div>
+</div>
+<hr>
+<%= will_paginate @reconcile_details %>
+<br>
+<div class="secondary">
+  <table class="invisible_table data">
+      <tr>
+        <td style="float:left;"><b>Reason Code:<span class="crimson tipsy_tag" title="Required">*</span></b></td>
+        <% @list = CategoryCode.list_with_name(CategoryCode::RECONCILE_REASON_CODE, true, current_company.id)%>
+        <td class="chosen"><%= select_tag 'reconcile_detail[reconcile_reason_code]', options_for_select(@list), class: 'chosen' %></td>
+        <td style="float:left;"><b>Notes:<span class="crimson tipsy_tag" title="Required">*</span></b></td>
+        <td><%= text_field_tag 'reconcile_detail[notes]','',:required => true %></td>
+      </tr>
+    </table>
+</div>
+<br />
+  <span class="button"><button type="submit" class="mark_as_resloved" value="Resolve" name="commit" >Resolve</button></span>
+  <% unless @state == "in_progress" %>
+    <span class="button"><button  class="mark_as_inprogress" type="submit" value="Mark" name="commit" >Resolve Later</button></span>
+  <% end %>
+<br /> <br />

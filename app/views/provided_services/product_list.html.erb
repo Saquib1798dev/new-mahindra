@@ -1,0 +1,21 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<h3>Products <%= " : #{@provided_service_option.try(:name)} : #{@service_provider.try(:name)}" if @vendor %><%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), fetch_provider_service_options_service_provider_path(@service_provider,service_category_id: @service_category.id )) %></h3>
+<div class="clear"></div>
+<%= facebox_link_to content_tag(:span, 'Add Product'), :url => add_products_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: @provided_service_option.id), :method => :get, :html => {:class => "button"} %>
+<table class="data zebra invisible_table">
+  <tr><th>Product Name</th><th>Dimensions</th><th>Unit Type</th><th>Unit Weight</th><th>Category</th><th>Remove</th></tr>
+  <% @service_products.each do |s_product| %>
+  	<% _product = s_product.try(:product) %>
+  	<tr>
+  		<td><%= _product.name %></td>
+  		<td><%= my_h dimensions(_product) %></td>
+      <td><%= my_h _product.unit_type %></td>
+      <td><%= my_h _product.unit_weight %> <%= my_h _product.unit_weight_measure %> </td>
+      <td><%= my_h _product.product_category.try(:titleized_name) %></td>
+      <td><%= link_to image_tag('minus.png', :alt => 'Remove', :title => 'Remove Product'),remove_products_service_provider_provided_service_path(@service_provider, @provided_service, service_category_id: @service_category.id, provided_service_option_id: @provided_service_option.id, service_product_id: s_product.id) %></td>
+  	</tr>
+	<% end %>
+</table>
+
+<% content_for(:jq) do %>
+<% end %>

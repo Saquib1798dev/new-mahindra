@@ -1,0 +1,33 @@
+<% lane_title = is_service_type? ? "Transit Service" : is_contract_type? ? "Contract Lane" : "Route" %>
+<h3> 
+  Edit <%= "#{lane_title}" %> : <%= @lane.name %> 
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+</h3>
+<%= form_for @lane, :url => service_provider_lanes2_path(:service_provider_id => @service_provider.id, :id => @lane.id, lane_type: @lane_type, from_customer: params[:from_customer]), :html => {:class=>"laneForm lane_settings_form "}, :method => :put do |f| %>
+
+  <% if is_service_type? %> 
+    <%= render 'transit_time_new_form', :f => f %>
+  <% elsif is_contract_type? %> 
+    <%= render 'contract_lane_new_form', :f => f %>
+  <% elsif is_operation_type? %> 
+    <%= render 'routes_new_form', :f => f %>
+  <% end %>
+
+  <% if f.object.origin_coordinate.present? && f.object.origin_coordinate.coordinatable_type == "Region" %>
+  <% content_for(:jq) do -%>
+  	disable_field("origin", 'state');
+      disable_field("origin", 'city');
+      $("#lane_has_origin_attrrs").attr('checked', false);
+      $("#lane_has_origin_attrs").attr('disabled', true);
+  <% end %>
+  <% end %>
+  <% if f.object.destination_coordinate.present? && f.object.destination_coordinate.coordinatable_type == "Region" %>
+  <% content_for(:jq) do -%>
+  	disable_field("destination", 'state');
+      disable_field("destination", 'city');
+      $("#lane_has_destination_attrrs").attr('checked', false);
+      $("#lane_has_destination_attrs").attr('disabled', true);
+  <% end %>
+  <% end %>
+<% end %>
+<div class="clear"></div>

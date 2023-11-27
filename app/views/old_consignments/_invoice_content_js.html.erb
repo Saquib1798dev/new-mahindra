@@ -1,0 +1,18 @@
+<% content_for(:jq) do -%>
+  $("#added_invoice_button").click( function() {
+    var length = $('.invoice_consignment').length;
+    change_content_line(length-1);
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  });
+ 
+  change_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+  
+    var html_content = $('.invoice_consignment')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.invoice_consignment')[to_element].innerHTML = html_content;
+ 
+  }; /* end of main click function */
+
+<% end -%>

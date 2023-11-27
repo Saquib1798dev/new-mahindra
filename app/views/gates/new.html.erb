@@ -1,0 +1,32 @@
+<h3>Add a new Gate for <%= @facility.name %> (<td><%= @facility.code %></td>)</h3> 
+<%= form_for(@gate, :html => { :class => 'settings_form threeCol' }) do |f| -%>
+
+
+
+ <%= f.error_messages %>
+<table class="invisible_table data table-with-border table-without-bottom-margin">
+  <tr>
+     <td><%= f.label :name %></td>
+     <td> <%= f.text_field :name, :class => 'text' %> </td>
+  </tr>
+  <tr>
+  	 <td><%= f.label :check_in_allowed %></td>
+     <td><%= f.check_box :check_in_allowed, {},"true","false"%></td>  
+  </tr>
+  <tr>
+  	 <td><%= f.label :check_out_allowed %></td>
+     <td> <%= f.check_box :check_out_allowed, {},"true","false"%></td>
+  </tr>
+</table>
+
+
+  </tr>
+ </table>
+
+<%= hidden_field_tag :facility_id, @facility.id -%>
+  <div class="clear">
+    <%= link_to content_tag(:span, 'Cancel'), gates_path(facility_id: @facility.try(:id)), :class => 'button' %>
+    <span class="button"><button type="submit">Create</button></span>
+   </div>
+<% end -%>
+<div class="clear"> </div>

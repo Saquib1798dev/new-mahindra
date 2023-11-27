@@ -1,0 +1,29 @@
+<% render_tabnav :bookings, :generate_css => false do
+    add_tab do |t|
+      t.named 'My Payment Accounts'
+      t.titled 'Manage Self Payment Accounts'
+      t.links_to payment_accounts_path(entity_type: PaymentAccount::ENTITY_TYPE_COMPANY)
+      t.highlights_on Proc.new {@entity_type == PaymentAccount::ENTITY_TYPE_COMPANY}
+    end 
+
+    add_tab do |t|
+      t.named 'Vendor Payment Accounts'
+      t.titled 'Manage Vendors Payment Accounts'
+      t.links_to payment_accounts_path(entity_type: PaymentAccount::ENTITY_TYPE_VENDOR)
+      t.highlights_on Proc.new {@entity_type == PaymentAccount::ENTITY_TYPE_VENDOR}
+    end 
+
+    add_tab do |t|
+      t.named 'Driver Payment Accounts'
+      t.titled 'Manage Driver Payment Accounts'
+      t.links_to payment_accounts_path(entity_type: PaymentAccount::ENTITY_TYPE_DRIVER)
+      t.highlights_on Proc.new {@entity_type == PaymentAccount::ENTITY_TYPE_DRIVER}
+    end 
+
+    add_tab do |t|
+      t.named 'Customer Payment Accounts'
+      t.titled 'Manage Customer Payment Accounts'
+      t.links_to payment_accounts_path(entity_type: PaymentAccount::ENTITY_TYPE_CUSTOMER)
+      t.highlights_on Proc.new {@entity_type == PaymentAccount::ENTITY_TYPE_CUSTOMER}
+    end 
+end %>

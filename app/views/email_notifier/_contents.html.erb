@@ -1,0 +1,3 @@
+<% eventable.line_items.each_with_index do |content, index| -%>
+<%= "#{index+1}. #{content[:product_name]} -- #{content[:units]} #{content[:unit_type]}" %>
+<% end -%>

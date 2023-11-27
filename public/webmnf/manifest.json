@@ -1,0 +1,22 @@
+{
+  "name": "ShipX",
+  "short_name": "ShipX",
+  "description": "ShipX",
+  "lang": "en-US",
+  "start_url": "/mobile2",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/webmnf/shipx-192.png",
+      "type" : "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/webmnf/shipx-144.png",
+      "type" : "image/png",
+      "sizes": "144x144"
+    }
+
+  ]
+}
+

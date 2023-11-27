@@ -1,0 +1,136 @@
+<%= form_for @challan, :url => create_trip_lane_path(@lane), :html => {:class => 'small_border_form'} do |f| %>
+	<%= f.error_messages %>
+	<table class="invisible_table">
+		<tr>
+			<td><b><%= f.label :service_lane_id, 'Lane'  %></b></td>
+			<td>&nbsp;</td>
+			<td><%= @challan.service_lane.try(:name) %></td>
+		</tr>
+		<tr>
+			<td><b># LRs</b></td>
+			<td>&nbsp;</td>
+			<td><%= @lrs.present? ? @lrs.try(:count) : 0 %></td>
+		</tr>
+		<tr>
+			<td><b># LRs Product</b></td>
+			<td>&nbsp;</td>
+			<td><%= @lrs.present? ? @lrs.sum(&:number_of_packages) : 0 %></td>
+		</tr>		
+		<tr>
+			<td><b># Weight</b></td>
+			<td>&nbsp;</td>
+			<td><%= @lrs.present? ? @lrs.sum(&:weight_in_tonnes).to_f.round(3) : 0.00 %> Tonnes</td>
+		</tr>
+		<% if @vehicle.present? && @lrs.try(:compact).present? %>
+		<tr>
+			<td><b>Total Weight</b>(%)</td>
+			<td>&nbsp;</td>
+		<% @percentage =  ((@lrs.sum(&:weight_in_tonnes).to_f / @vehicle.truck_category.try(&:max_weight).to_f) * 100).round(3)
+		warmsg = "Vehicle&nbsp;capacity&nbsp;is&nbsp;less&nbsp;than&nbsp;added&nbsp;Lrs&nbsp;weight".html_safe
+			 %>
+
+			<td><span <%=raw "title=#{warmsg} style=background:yellow;" if @percentage > 100  %> > <%= @percentage %> %</span></td>
+		</tr>
+		<% end %>
+		<% if @challan.try(:vehicle_number).present? %>
+			<tr>
+				<td><b><%= f.label :truck_category_id, 'Vehicle Type'  %></b></td>
+				<td>&nbsp;</td>
+				<td><%= @challan.try(:truck_category).try(:name) %></td>
+			</tr>
+			<tr>
+				<td><b><%= f.label :vehicle_number, 'Vehicle #'  %></b></td>
+				<td>&nbsp;</td>
+				<td><%= @challan.try(:vehicle_number) %></td>
+			</tr>
+			<tr>
+				<td><b><%= f.label :service_provider_name, 'Transporter'  %></b></td>
+				<td>&nbsp;</td>
+				<td><%= @at_or_av_vehicle.try(:service_provider).try(:name) %></td>
+			</tr>
+		<% end %>
+		<tr>
+			<td><b id="trip_date_label">Date :</b></td>
+			<td>&nbsp;</td>
+			<td><%= text_field_tag 'manifest[manifest_date]', formatted_date2(Time.current,false), class: 'db_date', style: "width: 150px" %></td>
+		</tr>
+		<tr>
+			<td><b id="trip_ref_label">Ref Trip #:</b></td>
+			<td>&nbsp;</td>
+			<td><%= text_field_tag 'manifest[reference_number]', '', style: "width: 150px" %></td>
+		</tr>
+
+		<% if @challan.try(:vehicle_number).present? %>
+			<% driver1 = @document.try(:driver1).presence || @vehicle.try(:driver) %>
+    	<% driver2 = @document.try(:driver2).presence %>
+			<tr>
+				<td><b>Driver</b><span class="red tipsy_tag" title="required field">*</span></td>
+				<td>&nbsp;</td>
+				<td>
+					<%= f.autocomplete_field :driver_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver_id'},
+              value: driver1.try(:mobile_number), id: 'driver_number', 'min-length' => 3, style: "width: 150px" %>
+          <%= f.hidden_field :driver1_id, {value: driver1.try(:id), id: 'driver_id'} %>
+          <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'POST'})})" %>
+	      </td>
+			</tr>
+			<tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+        <td></td><td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+      </tr>
+			<tr>
+				<td><b>Driver2</b></td>
+				<td>&nbsp;</td>
+				<td>
+					<%= f.autocomplete_field :driver2_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver2_id'},
+              value: driver2.try(:mobile_number), id: 'driver2_number', 'min-length' => 3, style: "width: 150px" %>
+          <%= f.hidden_field :driver2_id, {value: driver2.try(:id), id: 'driver2_id'} %>
+          <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver2_number').val(), field: 'driver2'},type: 'POST'})})" %>
+	      </td>
+			</tr>
+			<tr class="<%= driver2.present? ? '' : 'hidden-default'%>">
+        <td></td><td></td><td id="driver2_detail"><%= driver2.try(:name_and_license) %></td>
+      </tr>
+			<%= f.hidden_field :truck_category_id %>
+			<%= f.hidden_field :attr_vehicle_number, value: @challan.try(:vehicle_number) %>
+			<%= f.hidden_field :service_provider_id %>
+			<%= f.hidden_field :shipper_id %>
+		<% end %>
+	</table>
+	<%= hidden_field_tag 'lr_ids', @lrs.present? ? @lrs.map(&:id) : nil %>
+	<%= hidden_field_tag 'manifest[lane_id]', @lane.try(:id) %>
+	<%= hidden_field_tag 'manifest[vehicle_number]', @challan.try(:vehicle_number) %>
+	<%= hidden_field_tag 'manifest[service_provider_id]', current_company.try(:id) %>
+	<%= hidden_field_tag 'manifest[truck_category_id]', @challan.try(:vehicle).try(:truck_category_id) %>
+	<%= hidden_field_tag 'manifest[provided_service_option_id]', @lane.provided_service_options.detect(&:is_full_load_service?).try(:id) %>
+	<div class="clear">
+    <span class="button"><button type="submit" onclick="return check_prcentage()">Create Trip</button></span>
+  </div>
+<% end %>
+<script type="text/javascript">
+	<% if @percentage.present? %>
+	function check_prcentage(){
+		if(<%= (@percentage > 100) %>){
+			var a = confirm("Vehicle capacity is less than added lrs weight.Do you want to continue");
+			if(a){
+				return true;
+			}else{
+				return false;
+			}
+		}
+	}
+	<% end %>
+	$("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+  $('.db_date').datepicker({
+       dateFormat: 'dd-M-yy'
+   });
+  $("#driver2_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver2_detail").html(ui.item.name_and_license);
+      $("#driver2_detail").closest('tr').show();
+    }
+  }).change();
+</script>

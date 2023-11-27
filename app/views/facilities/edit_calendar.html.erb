@@ -1,0 +1,27 @@
+<h3>Branch - <%=  @facility.print_name %> </h3>
+<%= form_for(@calendar, url: update_pickup_and_delivery_calendar_facility_path(@facility),  html: {method: :post,class: "primary box" ,style: "width: 100%;"}) do |f| -%>
+  <table class="data invisible_table" id="form_table">
+      <thead>
+        <th>Option</th>
+         <th>Pickup Calendar</th>
+        <th>Delivery Calendar</th>       
+      </thead>
+      <% current_company.provided_service_options.each_with_index do |provided_service,index| %>
+          <tr class="<%= cycle('even', 'odd') %>">
+            <td>
+              <%= provided_service.name %>
+            </td>
+            <%= hidden_field_tag "facilities_pickup_calendar#{[index]}[provided_service_option_id]", provided_service.id  %>
+            <td>
+              <%= select_tag "facilities_pickup_calendar#{[index]}[pickup_calendar_id]", options_for_select(current_company.calendars.map { |pso| [pso.name, pso.id] }, PickupCalendar.where(provided_service_option_id: provided_service.id, facility_id: @facility.id).first&.pickup_calendar_id ) , {prompt: '---'} %>
+            </td>
+            <td>
+              <%= select_tag "facilities_pickup_calendar#{[index]}[delivery_calendar_id]", options_for_select(current_company.calendars.map { |pso| [pso.name, pso.id] }, PickupCalendar.where(provided_service_option_id: provided_service.id, facility_id: @facility.id).first&.delivery_calendar_id ) , {prompt: '---'} %>
+            </td>
+          </tr>
+      <% end %>
+    </table>
+    <div class="clear">
+      <span class="button"><button type="submit">Update</button></span>
+    </div>
+<% end %>

@@ -1,0 +1,141 @@
+<h1><%= @pulse_config.name %><%= link_to image_tag('back.png', alt: 'Go back', title: 'Go back', class: 'tipsy'), :back %></h1>
+<%= form_for @schedule_pulse, url: create_metabase_schedule_reports_path(), :html => { :class => "" } do |f| %>
+  <%= f.error_messages %>
+  <table class='invisible_table twoCol', style='width:100%'>
+    <tr>
+      <td><strong>Name</strong></td>
+      <td><%= f.text_field :name, style: "width: 420px;%;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Periodicity</strong></td>
+      <% periodicity_list = SavedReport.periodicity_for_report_execution(@pulse_config.company_id) %>
+      <td><%= f.select :periodicity, periodicity_list.to_h.keys %></td>
+    </tr>
+    <%= f.hidden_field :is_active, value: true %>
+    <tr>
+      <td><strong>Recepient</strong></td>
+      <td><%= f.collection_select :recepients, current_company.users.map{|u| [u.id, "#{u.name} (#{u.email})"]}, :first, :last, {}, multiple: true, class: "chosen", style: "width: 100%;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Additional Recepient</strong></td>
+      <td><%= f.text_field :additional_recepients, value: "", placeholder: "comma separated email ids", style: "width: 420px;" %></td>
+    </tr>
+    <tr>
+      <td><strong>Customer</strong></td>
+      <td><%= f.select :customer_id, current_company.primary_customer_list, {}, {class: "chosen", style: "width:420px;", onchange: 'update_customer_recepient();'} %></td>
+    </tr>
+    <tr id='customer_recepient_list_dropdown'>
+      <td><strong>Customer Recepients</strong></td>
+      <td><%= f.collection_select :customer_recepients, [], :first, :last , {}, multiple: true, class: 'chosen', style: 'width:420px;', id: 'customer_recepients_list' %>
+    </tr>
+    <%= f.hidden_field :pulse_config_id, value: @schedule_pulse&.pulse_config_id %>
+    <% (@pulse_config.base_criteria_json).with_indifferent_access.select{|k, r| r["name"].present? }.each do |criteria_key, criteria_values| %>
+      <tr>
+        <%= f.hidden_field_tag :"#{criteria_key}_label", "#{criteria_values['name']}" %>
+        <td><strong><%= criteria_values["name"].split("_").map(&:camelcase).join(" ") %></strong></td>
+        <% if ["String", "Numeric", "Dropdown"].include?(criteria_values["type"]) %>
+          <% if criteria_values["possible_values"].nil? %>
+            <td><%= f.text_field_tag :"#{criteria_key}_name" %></td>
+          <% else %>
+            <td><%= f.select_tag :"#{criteria_key}_name", options_for_select(criteria_values["possible_values"].split(",").map{|e| e.camelcase}) %></td>
+          <% end %>
+        <% else %>
+          <td>
+            <%= f.select_tag :"#{criteria_key}_selection_type", options_for_select(["past", "this", "next", "date_range"]), {onchange: "toggle_date_criteria()"} %>&nbsp;&nbsp;
+            <%= f.text_field_tag :"#{criteria_key}_unit", "1", {size: 3, required: true} %>&nbsp;&nbsp;
+            <%= f.select_tag :"#{criteria_key}_period", options_for_select({'day(s)': 'days', 'weeks(s)': 'week', 'month(s)': 'months', 'year(s)': 'years'}) %>
+            <%= f.label :start_date, id: "#{criteria_key}_start_date_label" %>&nbsp;&nbsp;
+            <%= f.text_field_tag :"#{criteria_key}_start_date", "", :value => formatted_date2(DateTime.current, true), :class => "date_with_time datetime" %>&nbsp;&nbsp;
+            <%= f.label :end_date, id: "#{criteria_key}_end_date_label"%>&nbsp;&nbsp;&nbsp;
+            <%= f.text_field_tag :"#{criteria_key}_end_date", "", :value => formatted_date2(DateTime.current, true), :class => "date_with_time datetime" %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </table>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end %>
+<script>
+  for (let i=1; i<=5; i++)
+  {
+    $("#criteria_".concat(i).concat("_start_date_label")).css("display", "none");
+    $("#criteria_".concat(i).concat("_end_date_label")).css("display", "none");
+    $("#criteria_".concat(i).concat("_start_date")).css("display", "none");
+    $("#criteria_".concat(i).concat("_end_date")).css("display", "none");
+    $("#criteria_".concat(i).concat("_start_date")).prop("disabled", true);
+    $("#criteria_".concat(i).concat("_end_date")).prop("disabled", true);
+  }
+
+  function toggle_date_criteria() {
+    var clicked_event = event.target.id;
+    var _id = clicked_event.split("_")[1]
+    var _value = event.target.value;
+    if ( _value == 'date_range' )
+    {
+      $("#criteria_".concat(_id).concat("_unit")).hide();
+      $("#criteria_".concat(_id).concat("_period")).hide();
+      $("#criteria_".concat(_id).concat("_unit")).prop("disabled", true);
+      $("#criteria_".concat(_id).concat("_period")).prop("disabled", true);
+      $("#criteria_".concat(_id).concat("_start_date_label")).show();
+      $("#criteria_".concat(_id).concat("_end_date_label")).show();
+      $("#criteria_".concat(_id).concat("_start_date")).show();
+      $("#criteria_".concat(_id).concat("_end_date")).show();
+      $("#criteria_".concat(_id).concat("_start_date")).prop("disabled", false);
+      $("#criteria_".concat(_id).concat("_end_date")).prop("disabled", false);
+//     $("#criteria_".concat(_id).concat("_start_date")).removeAttribute("disabled");
+//     $("#criteria_".concat(_id).concat("_end_date")).removeAttribute("disabled");
+    }
+    else if ( _value == 'this' ) {
+      $("#criteria_".concat(_id).concat("_unit")).prop("disabled", true);
+      $("#criteria_".concat(_id).concat("_unit")).hide();
+      $("#criteria_".concat(_id).concat("_period")).show();
+      $("#criteria_".concat(_id).concat("_period")).prop("disabled", false);
+      $("#criteria_".concat(_id).concat("_start_date_label")).hide();
+      $("#criteria_".concat(_id).concat("_end_date_label")).hide();
+      $("#criteria_".concat(_id).concat("_start_date")).hide();
+      $("#criteria_".concat(_id).concat("_end_date")).hide();
+    }
+    else
+    {
+      $("#criteria_".concat(_id).concat("_start_date_label")).hide();
+      $("#criteria_".concat(_id).concat("_end_date_label")).hide();
+      $("#criteria_".concat(_id).concat("_start_date")).hide();
+      $("#criteria_".concat(_id).concat("_end_date")).hide();
+      $("#criteria_".concat(_id).concat("_unit")).show();
+      $("#criteria_".concat(_id).concat("_period")).show();
+      $("#criteria_".concat(_id).concat("_start_date")).prop("disabled", true);
+      $("#criteria_".concat(_id).concat("_end_date")).prop("disabled", true);
+      $("#criteria_".concat(_id).concat("_unit")).prop("disabled", false);
+      $("#criteria_".concat(_id).concat("_period")).prop("disabled", false);
+//      $("#criteria_".concat(_id).concat("_unit")).removeAttribute("disabled");
+//      $("#criteria_".concat(_id).concat("_period")).removeAttribute("disabled");
+    }
+  }
+
+  $('#customer_recepients_list').prop('disabled', true);
+  function update_customer_recepient(){
+    var customer_id = $('#scheduled_pulse_customer_id').val();
+    var options = "";
+    if ( customer_id == '' ) {
+      $('#customer_recepients_list').prop('disabled', true);
+    } else {
+      $('#customer_recepients_list').prop('disabled', false);
+    }
+
+    $.ajax({
+      data:{customer_id: customer_id},
+      type:"POST",
+      url:'<%= fetch_customer_emails_reports_path %>',
+      success: function(result){
+        var json_data = result.data;
+        if(json_data){
+          $.each(json_data,function(id,value){
+            options += "<option value='"+value[0]+"'>"+value[1]+"</option>";
+          });
+          $("#customer_recepients_list").html(options);
+          $("#customer_recepients_list").trigger("chosen:updated");
+        }
+      }
+    });
+  }
+</script>

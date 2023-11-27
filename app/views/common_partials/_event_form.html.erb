@@ -1,0 +1,331 @@
+<% event_type = nil unless defined?(event_type) %>
+<%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+<p class="event_for" style="display: none;">
+<%= f.label :reason_code, "Reason Code" %><br />
+<%= select_tag :reason_code, options_for_select(CategoryCode.list_for(DELIVERY_EXCEPTION_REASON_CODE, true, @current_company.id)) %>
+</p>
+<p class="operational_event_reason" style="display: none;">
+<%= f.label :operational_reason_code_id, "Reason Code" %><br />
+<%= f.select :operational_reason_code_id, CategoryCode.list_for("OperationalEventReason", true, @current_company.id) %>
+</p>
+<p>
+  <%= f.label :location_type, "Location"%><br />
+  <%= f.radio_button :location_type, 'event_facility', :onclick => "$('#event_facility').show(); $('#event_city').hide();$('#vendor_facility').hide();" %> Facility
+
+  <% if Event.show_city_as_event_location?(f.object.eventable, event_type, current_user) %>
+    &nbsp;&nbsp;
+    <%= f.radio_button :location_type, 'city', :onclick => "$('#event_facility').hide(); $('#event_city').show();$('#vendor_facility').hide();"  %> Other
+  <% end -%>
+
+  <% if Event.show_vendor_facility?(f.object.eventable, event_type) %>
+    &nbsp;&nbsp;
+    <%= f.radio_button :location_type, 'vendor_facility', :onclick => "$('#event_facility').hide(); $('#event_city').hide();$('#vendor_facility').show();"  %> Vendor Facility
+  <% end -%>
+</p>
+
+<div id="event_facility" <%= show_or_hide_event_facility_list(f.object) %>>
+  <p>
+  <%= f.label :event_location_facility_id, "Event Facility" %><br />
+  <%= f.select :event_location_facility_id, Event.event_location_facility_list(f.object.eventable, current_user, event_type),{}, {:class=>"chosen"} %>
+  </p>
+</div>
+
+<% if Event.show_city_as_event_location?(f.object.eventable, event_type, current_user) %>
+  <div id='event_city' <%= show_or_hide_event_location(f.object) %>>
+    <p>
+      <%= f.label :event_location, "Event Location" %><br />
+      <%= f.autocomplete_field :event_location, '/auto_completes/city_with_state', :value => f.object.default_event_city(event_type).presence || current_user.primary_facility.try(:city_name) %>
+    </p>
+    <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+  </div>
+<% end -%>
+
+<% if Event.show_vendor_facility?(f.object.eventable, event_type) %>
+  <div id="vendor_facility"  <%= show_or_hide_vendor_facility_list(f.object) %>>
+    <p>
+      <%= f.label :event_location, "Vendor Facility" %><br />
+      <%= f.select :event_location_vendor_facility_id,  Event.event_location_vendor_facility_list(f.object.eventable, current_user) %>
+    </p>
+  </div>
+<% end -%>
+
+<% if defined?(manifest) && manifest.present? && manifest.seal_number_required? %>
+  <p>
+    <%= f.label :seal_number, "Seal Number" %><br />
+    <%= f.text_field :seal_number %>
+  </p>
+  <% if manifest.seal_number_count > 1 %>
+    <p>
+      <%= f.label :seal_number, "Seal2 Number" %><br />
+      <%= f.text_field :seal_number2 %>
+    </p>
+  <% end %>
+
+<% end -%>
+<% if defined?(consignment) && consignment.present? && consignment.seal_number_required? %>
+  <p>
+    <%= f.label :seal_number, "Seal Number" %><br />
+    <%= f.text_field :seal_number %>
+  </p>
+  <% if consignment.seal_number_count > 1 %>
+    <p>
+      <%= f.label :seal_number, "Seal2 Number" %><br />
+      <%= f.text_field :seal_number2 %>
+    </p>
+  <% end %>
+
+<% end -%>
+
+<% if Event.temperature_controlled?(f.object.eventable) %>
+  <p id="event_temperature">
+    <%= f.label :temperature, "Temperature" %><br />
+    <%= f.text_field :temperature, size: 1 %> &deg;C
+  </p>
+<% end -%>
+
+<p>
+  <%= f.label :occurred_at, "Date of Occurrence" %><br />
+  <%= f.text_field :occurred_at, :value => formatted_date2(Time.current, true), :class => 'date_with_time datetime' %>
+</p>
+
+<p>
+  <%= f.label :reported_by, "Reported By" %><br />
+  <%= f.text_field :reported_by %></td>
+</p>
+
+<% if defined?(manifest) && manifest.present?%>
+  <p id="delay_reason_block">
+    <strong>Delay Reason</strong><br />
+    <%= f.select :dispatch_delay_reason_id, CategoryCode.list_for(CategoryCode::TRIP_DELAY_REASON, true, @current_company.id) %>
+    <br/><em style="font-size: 10px; font-style: italic;">* Delay date is mandatory when the provided dispatch time is greater than Current expected time</em>
+  </p>
+
+<% end %>
+
+<% if @consignment.present? && @consignment.delivered? %>
+  <% ref1_dd_list = @consignment.reference_type1_list %>
+  <% ref1_selected_value = @consignment.delivery_ref1_type.presence || (ref1_dd_list.reject{|k,v| v==nil }.count == 1 ? ref1_dd_list.last : nil) %>
+  <% ref2_dd_list = @consignment.reference_type2_list %>
+  <% ref2_selected_value = @consignment.delivery_ref2_type.presence || (ref2_dd_list.reject{|k,v| v==nil }.count == 1 ? ref2_dd_list.last : nil) %>
+
+  <table class='invisible_table'>
+    <div class='primary'>
+      <p id='d_ref_1_type' style="display:none">
+        <%= f.label :delivery_ref1_type, "Delivery Ref 1 Type" %></br>
+        <%= f.select_tag :delivery_ref1_type, options_for_select(ref1_dd_list, ref1_selected_value), {:style => "width: 98%"} %>
+      </p>
+    
+      <p id='d_ref_2_type' style="display:none">
+        <%= f.label :delivery_ref2_type, "Delivery Ref 2 Type" %></br>
+        <%= f.select_tag :delivery_ref2_type, options_for_select(ref2_dd_list, ref2_selected_value), {:style => "width: 98%"} %>
+      </p>
+    </div>
+      
+    <div class='secondary'>
+      <p id='d_ref_1' style="display:none">
+        <%= f.label :delivery_ref1, "Delivery Ref 1" %></br>
+        <%= text_field_tag :delivery_ref1, @consignment.delivery_ref1 %>
+      </p>
+      <p id='d_ref_2' style="display:none">
+        <%= f.label :delivery_ref2, "Delivery Ref 2" %></br>
+        <%= text_field_tag :delivery_ref2, @consignment.delivery_ref2%>
+      </p>
+    </div>
+  </table>
+<% end %>
+
+<p>
+  <%= f.label :description, "Notes" %><br />
+  <%= f.text_area :description, :rows => "1", :class => 'notes' %>
+</p>
+
+<br />
+<span class="button" style="float:right"><button type="submit" id='event_submit'>Submit</button></span>
+<br /><br />
+<script>
+
+  $("#event_event_master_record_id").change(function(){
+     get_reason_code();
+    var s_val = $("#event_event_master_record_id option:selected").text();
+    if (s_val=="Delivery Attempt Failed")
+    {
+      $('.event_for').hide();
+      $("#event_operational_reason_code_id").val('');
+      $("#event_operational_reason_code_id").prop('required', false)
+      $('.operational_event_reason').show();
+    }else if (s_val=="Operational"){
+      $("#reason_code").val('');
+      $("#event_operational_reason_code_id").prop('required', true)
+      $('.operational_event_reason').show();
+      $('.event_for').hide();
+    }
+    else
+    {
+      $("#event_operational_reason_code_id").val('');
+      $("#reason_code").val('');
+      $('.event_for').hide();
+      $("#event_operational_reason_code_id").prop('required', false)
+      $('.operational_event_reason').hide();
+    }
+  });
+
+  var hide_or_show_ref1_textbox = function(){
+    var x_val=$('#delivery_ref1_type option:selected').val();
+    if (x_val!="") {
+      $('#delivery_ref1').attr("readOnly", false);
+    } else {
+      $('#delivery_ref1').val("");
+      $('#delivery_ref1').attr("readOnly", true);
+    }
+  }
+
+  var hide_or_show_ref2_textbox = function(){
+    var x_val=$('#delivery_ref2_type option:selected').val();
+    if (x_val!="") {
+      $('#delivery_ref2').attr("readOnly", false);
+    } else {
+      $('#delivery_ref2').val("");
+      $('#delivery_ref2').attr("readOnly", true);
+    }
+  }
+
+  $('form').on("change", "#delivery_ref1_type", function(){
+    hide_or_show_ref1_textbox();
+  });
+
+  $('form').on("change", "#delivery_ref2_type", function(){
+    hide_or_show_ref2_textbox();
+  });
+
+  if(typeof($) !== 'undefined') {
+    $('#event_location_type_event_facility').click();
+    if ($("#event_event_location_facility_id option[selected='selected']").length > 1){
+      $("#event_event_location_facility_id option[selected='selected']").each(function(index){
+        if (index != 0){
+          $(this).removeAttr("selected");
+        }
+      });
+    }
+
+    var facility_count = $('select#event_event_location_facility_id option').filter(function(x, opt) {return opt.value}).length;
+    if (facility_count <= 0 && $('#event_location_type_city').length > 0) {
+      $('#event_location_type_city').click();
+    }
+  }
+
+  show_delay_reason_block = function(){
+    _exp_time = $('#event_event_location_facility_id').find(':selected').data('curr_disp_time');
+    _curr_time = $('#event_occurred_at').val();
+
+    if (_exp_time == undefined || _curr_time == undefined){
+      return
+    }
+
+    if (_exp_time != 0){
+      _exp_time = Date.parse(_exp_time.replace(/-/g, '/'));
+    }
+    if (_curr_time != 0){
+      _curr_time = Date.parse(_curr_time.replace(/-/g, '/'));
+    }
+
+    _require_delay_reason = $('#event_event_location_facility_id').find(':selected').data('require_reason');
+
+  };
+
+  $('form').on("change", "#event_event_master_record_id", function(){
+    if ($('#event_event_master_record_id option:selected').text() == 'Received by consignee'){
+      show_delivery_references();
+    } else {
+     hide_delivery_references();
+    }
+  });
+
+  show_delivery_references = function(){
+    $('#d_ref_1').show();
+    $('#d_ref_1_type').show();
+    $('#d_ref_2').show();
+    $('#d_ref_2_type').show();
+  }
+
+  hide_delivery_references = function(){
+    $('#d_ref_1').hide();
+    $('#d_ref_1_type').hide();
+    $('#d_ref_2').hide();
+    $('#d_ref_2_type').hide();
+  }
+
+  on_load_show_ref_event = function(){
+    if ($('#event_event_master_record_id option:selected').text() == "Received by consignee")
+    {
+      show_delivery_references();
+    }
+  }
+
+  $('form').on("click", "#event_submit", function(){
+    var event_type = $('#event_event_master_record_id option:selected').text();
+    var ref1_type  = $('#delivery_ref1_type').val();
+    var ref2_type  = $('#delivery_ref2_type').val();
+    var ref1_val   = $('#delivery_ref1').val();
+    var ref2_val   = $('#delivery_ref2').val();
+    if (event_type == "Received by consignee" && ((ref1_type != "" && ref1_val == "") || (ref2_type != "" && ref2_val == "")) )
+    {
+      alert("Selected Ref type cannot have empty ref values");
+      return false;
+    }
+
+    if ($('#event_event_master_record_id option:selected').text() == "Delivery Attempt Failed" && $('#operational_reason_code_id').val() == '')
+    {
+      alert("Reason Code is mandatory for failed Delivery Attempt");
+      return false;
+    }
+  });
+
+  show_delay_reason_block();
+  hide_or_show_ref1_textbox();
+  hide_or_show_ref2_textbox();
+  on_load_show_ref_event();
+
+ <% if @event&.eventable_type == 'Manifest' %>
+  $(document).on("change", "#event_event_master_record_id", function(){
+    update_event_facility();
+  });
+  <% end %>
+
+  update_event_facility = function(){
+    $('.redbox_spinner').show();
+    var option_html = '';
+    var _eventable_id = '<%= @event&.eventable_id %>';
+    var _eventable_type = '<%= @event&.eventable_type %>';
+    var _event_type = $('#event_event_master_record_id option:selected').text();
+    $.ajax('/events/get_event_facilities',
+     {data: {event_master_record_id: $("#event_event_master_record_id").val(), eventable_id: _eventable_id, eventable_type: _eventable_type, event_type: _event_type},
+      complete: function(result){
+        option_data = result.responseJSON;
+        for (var i = 0; i < option_data.length; i++) {
+        name = option_data[i][0];
+        id = option_data[i][1];
+        option_html += '<option value="' + id + '">' + name + '</option>';
+      }
+      $("#event_event_location_facility_id").html(option_html);
+      $("#event_event_location_facility_id").trigger("chosen:updated");
+      $('.redbox_spinner').hide();
+      }});
+  };
+
+  $(document).ready(function(){
+   get_reason_code();
+  });
+
+  function get_reason_code() {
+    $.ajax({
+      data:{event_type: $('#event_event_master_record_id option:selected').text()},
+      dataType: "script",
+      url: "<%= get_reason_codes_consignments_url %>"
+    });
+  };
+</script>
+<% content_for(:jq) do %>
+  //$('#event_city').hide();
+  //$('#vendor_facility').hide();
+<% end %>
+

@@ -1,0 +1,67 @@
+<% delivery = false unless defined?(delivery) %>
+<div class="clear"></div>
+<% if ShipxConfig::DEMO -%>
+  <h4>Secondary Docket/Challan</h4>
+<% else -%>
+  <h4>Secondary Lr/Challan</h4>
+<% end %>
+ <div id="summary">
+  <% if transport_orders.present? -%>
+    <table class="invisible_table data"><tbody>
+      <% transport_orders.each do |transport_order| -%>
+        <tr class="<%=cycle('odd','even')%>">
+        <td>
+          <strong>Trip#</strong><br />
+          <%= link_to(transport_order.requestable.number, manifest_path(transport_order.requestable)) if transport_order.requestable.is_a?(Manifest) %>
+          <%= "(#{transport_order.requestable.try(:lane).try(:name)})" if transport_order.requestable.is_a?(Manifest) %>
+        </td>
+        <td>
+          <% if ShipxConfig::DEMO -%>
+            <strong>Docket/Challan#:</strong><br />
+          <% else -%>
+            <strong>Lr/Challan#:</strong><br />
+          <% end -%>
+           <%= link_to transport_order.number, procurement_challan_path(transport_order.response, transport_order) %>
+	    <% if @current_user.is_management? && transport_order.is_a?(Lr) && transport_order.can_close_last_mile_lr? %>
+              <%= link_to image_tag('cross.png', alt: "Close", :title => "Close this Last mile LR"), remove_last_mile_child_lr_consignment_path(transport_order)%>
+	    <% end %>
+        </td>
+
+        <% unless delivery %>
+          <td>
+            <strong>Vehicle/Flight#:</strong><br />
+            <%= transport_order.pickup_vehicle_number %>
+          </td>
+        <% end -%>
+
+        <td>
+          <strong>Service Provider:</strong><br />
+          <%=h transport_order.service_provider.try(:name) %>
+        </td>
+
+        <% unless delivery %>
+          <td>
+            <strong>Contact:</strong><br />
+            <%=contact_details(transport_order.response) %>
+          </td>
+  
+          <td>
+            <strong>Status:</strong><br />
+            <%=h transport_order.state.try(:humanize) %>
+          </td>
+        <% end -%>
+
+        <% if delivery %>
+          <td>
+            <strong>Charge:</strong><br />
+            <%=h transport_order.total_charge %>
+          </td>
+        <% end -%>
+
+      </tr>
+    <% end -%>
+  </tbody></table>
+
+    <div class="clear"></div>
+  <% end -%>
+</div>

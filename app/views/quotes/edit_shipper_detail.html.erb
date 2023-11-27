@@ -1,0 +1,23 @@
+
+<h3>Edit Shipper for Reference: <%= @quote.id%>.<%= @response.try(:option_number) %></h3><br>
+<%= form_for @quote, :url => update_shipper_detail_quote_path(response_id: @response.try(:id)), :html => {:class => 'small_border_form twoCol'} do |f| %>
+	<table class="invisible_table">
+	  <tr>
+	  	<td><strong>Current Shipper</strong></td>
+      <td><%= @quote.shipper.try(:name) %></td>
+          <td>&nbsp;</td>
+    </tr>
+	    <td><strong>Shipper</strong>&nbsp;&nbsp;</td>
+	    <td>
+	      <% if has_privilege?(:search_consignment_across_facilities) %>
+	        <%= f.select :creator_shipper_facility_id, current_company.primary_customer_branch_list(false), class: 'chosen', style: "width: 210px" %>
+	      <% else %>
+	        <%= f.select :creator_shipper_facility_id, options_for_facilities_selector(current_user.subscribed_primary_customer_facilities.uniq, f.object.creator_shipper_facility_id), {},{:class => 'chosen', style: "width: 210px"}  %>
+	      <% end %>
+	    </td>
+	    <td colspan="3" id="request_shipper_contact_details"></td>
+	  </tr>
+	</table>
+	<div class="clear"></div>
+	<span class="button"><button type="submit">Submit</button></span>
+<% end %>

@@ -1,0 +1,18 @@
+<% if !current_user.blank? && current_user.is_tt? %>
+  <ul id="second_nav">
+    <li <%= highlight_nav_link("admin/staffs") %> ><%= link_to content_tag(:span, 'Staff'), admin_staffs_path%></li>
+    <li <%= highlight_nav_link("admin/service_providers") %> > <%= link_to content_tag(:span, 'Transporters'), admin_service_providers_path %></li>
+    <li <%= highlight_nav_link("admin/shippers") %> ><%= link_to content_tag(:span, 'Shippers'), admin_shippers_path %></li>
+    <li <%= highlight_nav_link("admin/cities/home") %> ><%= link_to content_tag(:span, 'Cities'), home_admin_cities_path %></li>
+    <li <%= highlight_nav_link("admin/waypoints") %> ><%= link_to content_tag(:span, 'Waypoints'), mapping_admin_waypoints_path %></li>
+    <li <%= highlight_nav_link("admin/pin_codes") %> ><%= link_to content_tag(:span, 'Pin'), home_admin_pin_codes_path %></li>
+    <li <%= highlight_nav_link("admin/services") %> ><%= link_to content_tag(:span, 'Services'), admin_services_path %></li>
+    <li <%= highlight_nav_link("admin/trucks") %> ><%= link_to content_tag(:span, 'Vehicles'), list_admin_truck_categories_path %></li>
+    <li <%= highlight_nav_link("admin/tasks") %> ><%= link_to content_tag(:span, 'Database'), { :controller => '/admin/tasks', :action => 'database' } %></li>
+    <li <%= highlight_nav_link("admin/misc") %> ><%= link_to content_tag(:span, 'Misc'), {:controller => '/admin/tasks', :action => 'misc'} %></li>
+    <li <%= highlight_nav_link("admin/settings") %> ><%= link_to content_tag(:span, 'Account'), profile_user_path(current_user) %></li>
+    <li <%= highlight_nav_link("check_list_headers") %> ><%= link_to content_tag(:span, 'Checklists'), check_list_headers_path %></li>
+    <li <%= highlight_nav_link("admin/hold_types") %> ><%= link_to content_tag(:span, 'Hold Type'), admin_hold_types_path %></li>
+    <li <%= highlight_nav_link("default_holds") %> ><%= link_to content_tag(:span, 'Default Hold'), show_default_hold_subscriptions_list_path(:tab => "admin") %></li>
+  </ul>
+<% end %>

@@ -1,0 +1,1008 @@
+--- 
+users_048: 
+  fax_number: 
+  name: AMAR KALALE
+  salt: 1df462c7eb82b4518c292d08f67919e4804dd3c7
+  created_at: 2009-12-03 07:12:19
+  remember_token_expires_at: 
+  crypted_password: b3c27ab178d17be648754d323c778a36636c96d7
+  designation: 
+  updated_at: 2009-12-03 07:12:19
+  filter: 
+  is_management: "1"
+  creator_id: "146"
+  facility_id: "102"
+  id: "522"
+  updater_id: "146"
+  mobile_number: "919880058473"
+  remember_token: 
+  login: kalale_blr_logistics
+  email: akalale@mailinator.com
+users_037: 
+  fax_number: 
+  name: GHOSH
+  salt: 3e255f17e9eeba662fb69c013cbb0760721ec413
+  created_at: 2009-07-31 05:35:23
+  remember_token_expires_at: 
+  crypted_password: eac872b11e8191221c001aa16163bfa4c27130ee
+  designation: 
+  updated_at: 2009-12-23 05:53:26
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "33"
+  id: "262"
+  updater_id: "262"
+  mobile_number: "919432022002"
+  remember_token: 
+  login: ghoshmsfcipl
+  email: msfreight@msfcipl.com
+users_026: 
+  fax_number: 
+  name: VIKAS GOYAL
+  salt: 84f82d58eaba35713d1ea7eec8521cc738260f25
+  created_at: 2009-07-21 13:06:39
+  remember_token_expires_at: 
+  crypted_password: ea81048da01e62ede03e8c914cb6c336f0b7c402
+  designation: CEO
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "119"
+  id: "147"
+  updater_id: "147"
+  mobile_number: "919322512659"
+  remember_token: 
+  login: vikasshree
+  email: vikas@shreeroadways.com
+users_015: 
+  fax_number: 
+  name: "DINESH "
+  salt: 72d4e294a4e571bd16ed0063a82ddd118dcde082
+  created_at: 2009-07-20 07:42:17
+  remember_token_expires_at: 
+  crypted_password: 174724e6ed460f14612e99cd37fcdf07a65d0c05
+  designation: Director (
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "107"
+  id: "128"
+  updater_id: "1"
+  mobile_number: "912266314747"
+  remember_token: 
+  login: dineshtcihi
+  email: dinesh@tcihi-ways.com
+users_004: 
+  fax_number: 
+  name: RAJ SOMANI (DIRECTOR)
+  salt: 78d711e9b79885398dc95d23932e7361b4450f9d
+  created_at: 2009-07-08 11:52:05
+  remember_token_expires_at: 
+  crypted_password: 6410b60471726e1cfb5bf68a69f21c51dc210df7
+  designation: Director a
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "45"
+  id: "54"
+  updater_id: "2"
+  mobile_number: ""
+  remember_token: 
+  login: rajirtpl
+  email: raj@groupinland.com
+users_049: 
+  fax_number: 
+  name: VENKY MAHADEVAN
+  salt: be9ccfe9c3a6581029c811137ef7436cccfa8fca
+  created_at: 2009-12-07 04:57:10
+  remember_token_expires_at: 
+  crypted_password: 05a78072d0f111247e222c9ab5438e7871580f02
+  designation: 
+  updated_at: 2009-12-07 04:57:10
+  filter: 
+  is_management: "0"
+  creator_id: "146"
+  facility_id: "102"
+  id: "523"
+  updater_id: "146"
+  mobile_number: "919880058473"
+  remember_token: 
+  login: venky
+  email: venky@mailinator.com
+users_038: 
+  fax_number: 
+  name: VIJAY KUMAR
+  salt: 2bd2b4da26efdcc81567a4b0126f2cbd5dba03a2
+  created_at: 2009-08-07 04:46:47
+  remember_token_expires_at: 
+  crypted_password: 5cf7df3a1705b53de80bea42f28e62639750ab0f
+  designation: 
+  updated_at: 2009-12-03 10:03:02
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "234"
+  id: "289"
+  updater_id: "289"
+  mobile_number: "919350183304"
+  remember_token: 
+  login: vijayvtrans
+  email: vijaykumar@vtransgroup.com
+users_027: 
+  fax_number: 
+  name: UTTAM
+  salt: 81ec37dca1aea4e898e9683bdf3ed73069bc69a8
+  created_at: 2009-07-21 13:08:41
+  remember_token_expires_at: 
+  crypted_password: 6152507b4d912dacce23b2a3fbde160d28f7c395
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "119"
+  id: "148"
+  updater_id: "2"
+  mobile_number: "919322740435"
+  remember_token: 
+  login: uttamshree
+  email: uttam@mailinator.com
+users_016: 
+  fax_number: 
+  name: VENKATESH
+  salt: f0f234ae43a14cd0b38c44917208047b31bf6506
+  created_at: 2009-07-20 09:40:44
+  remember_token_expires_at: 
+  crypted_password: 372f01f5ff0b6fdff652705b04788370147ead29
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "105"
+  id: "131"
+  updater_id: "2"
+  mobile_number: "918040828181"
+  remember_token: 
+  login: venkateshdeluxe
+  email: venkateshdeluxe@mailinator.com
+users_005: 
+  fax_number: 
+  name: HARISH BANG
+  salt: 48549af3a7c6441227781993efc87a8a4753bf3e
+  created_at: 2009-07-08 11:54:59
+  remember_token_expires_at: 
+  crypted_password: e123866fd1b77567403c7df00b9c20edf4399845
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "45"
+  id: "55"
+  updater_id: "2"
+  mobile_number: "919831356270"
+  remember_token: 
+  login: Harishirtpl
+  email: ccu@irtpl.com
+users_050: 
+  fax_number: 
+  name: HARSH VARDHAN ARYA
+  salt: 50b1e682c831c74b590a59778d3c3a516dd7ee10
+  created_at: 2009-12-14 09:13:03
+  remember_token_expires_at: 
+  crypted_password: 1248fe9a015e8cbe4fe379ae03a9dbdecc0d908a
+  designation: Managing D
+  updated_at: 2009-12-14 09:14:52
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "463"
+  id: "526"
+  updater_id: "526"
+  mobile_number: "918022124222"
+  remember_token: 
+  login: hvaryapps
+  email: hvarya@pps.in
+users_039: 
+  fax_number: 
+  name: RIPUN KAPUR
+  salt: 3011e1fa906ece61052ba7d14225c8debfe58309
+  created_at: 2009-08-21 03:09:22
+  remember_token_expires_at: 
+  crypted_password: 89db9460a10067928af5963c3851ce3c071975a4
+  designation: 
+  updated_at: 2009-11-25 12:56:44
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "312"
+  id: "372"
+  updater_id: "1"
+  mobile_number: ""
+  remember_token: 
+  login: ripunblr
+  email: ripun.kapur@blrindia.com
+users_028: 
+  fax_number: 
+  name: SANJAY SHARMA
+  salt: 8705fcfc0bbf5d811b4f85da947412293ebef62c
+  created_at: 2009-07-22 10:44:17
+  remember_token_expires_at: 
+  crypted_password: 607946436570ce317b5659404c882f30ba11d6e0
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "114"
+  id: "159"
+  updater_id: "2"
+  mobile_number: "919312690770"
+  remember_token: 
+  login: ""
+  email: sanjaysharma@vtransgroup.com
+users_017: 
+  fax_number: 
+  name: SANJAY
+  salt: dc1ecebcfb35d62a1feb948fcc80e99f96858ea5
+  created_at: 2009-07-20 09:42:21
+  remember_token_expires_at: 
+  crypted_password: f3e1a3777b53ea8a677f1473fab67f915240f55f
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "108"
+  id: "132"
+  updater_id: "2"
+  mobile_number: "912240234836"
+  remember_token: 
+  login: sanjaydeluxe
+  email: sanjaydeluxe@mailinator.com
+users_006: 
+  fax_number: 
+  name: P N KUTTY
+  salt: d6acf2f2bfdec1bd21161dad87fe96dd7fc65fca
+  created_at: 2009-07-08 11:57:57
+  remember_token_expires_at: 
+  crypted_password: d1a23ff0d4bdcfa83be0874a6267d1d6e1703861
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "46"
+  id: "56"
+  updater_id: "2"
+  mobile_number: "919343726888"
+  remember_token: 
+  login: kuttyirtpl
+  email: blr@irtpl.com
+users_051: 
+  fax_number: 
+  name: GOPI
+  salt: c1d81a07a0de70781860c5040e9d03541a152a6e
+  created_at: 2009-12-15 12:13:57
+  remember_token_expires_at: 
+  crypted_password: 8308c29be9e17786555a6e21afc0ec9a963cb898
+  designation: Owner
+  updated_at: 2009-12-23 05:33:33
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "465"
+  id: "527"
+  updater_id: "1"
+  mobile_number: "919442220277"
+  remember_token: 
+  login: gopi
+  email: gopi@gmail.com
+users_040: 
+  fax_number: 
+  name: DHINAKARAN
+  salt: ecd0505a6a96fc8b0e3821c6b2dbb27476725434
+  created_at: 2009-08-21 03:10:13
+  remember_token_expires_at: 
+  crypted_password: 30cbb2f29e0fdc98f0f891c47bebdc2a079cf768
+  designation: 
+  updated_at: 2009-11-25 12:56:44
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "312"
+  id: "373"
+  updater_id: "1"
+  mobile_number: "919940699674"
+  remember_token: 
+  login: dhinakaranblr
+  email: chennai@blrindia.com
+users_052: 
+  fax_number: 
+  name: ANJUM SETH
+  salt: 9b1ae847934afc5dd16d4d2bc165feb569e6fcee
+  created_at: 2009-12-16 04:35:40
+  remember_token_expires_at: 
+  crypted_password: e1eb1d9e39a10663332c5b4d198d27cfbe5fb1bb
+  designation: "Chairmain "
+  updated_at: 2009-12-23 07:04:48
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "467"
+  id: "528"
+  updater_id: "528"
+  mobile_number: "919845113876"
+  remember_token: 
+  login: anjumanjum
+  email: anjum@gmail.com
+users_041: 
+  fax_number: 
+  name: RAJENDRA SHARMA
+  salt: 00e358a969e7a2009ceaade922c40b1f3d5a02d1
+  created_at: 2009-08-26 09:42:10
+  remember_token_expires_at: 
+  crypted_password: 3865e8c868761f71b6366cb2bd241b8ddc706f83
+  designation: 
+  updated_at: 2009-11-25 12:56:44
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "351"
+  id: "415"
+  updater_id: "1"
+  mobile_number: "919341243686"
+  remember_token: 
+  login: rajendrablr
+  email: bangalore@blrindia.com
+users_030: 
+  fax_number: 
+  name: SANJAY
+  salt: d3094c2d97832d274cd1bfff07db00efd3360b28
+  created_at: 2009-07-23 12:02:03
+  remember_token_expires_at: 
+  crypted_password: 7213ab9d845590cc1e4cac81618c582f2e1cd597
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "118"
+  id: "193"
+  updater_id: "2"
+  mobile_number: "919311510034"
+  remember_token: 
+  login: sanjaydel
+  email: delhi@blrindia.com
+users_029: 
+  fax_number: 
+  name: UTTAM KUMAR
+  salt: c8269f59ddf9512ff5079c9ca16e735e9a32ec4e
+  created_at: 2009-07-23 07:39:11
+  remember_token_expires_at: 
+  crypted_password: 17744f02e8da407a743bc21c9114fb83a790f231
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "114"
+  id: "189"
+  updater_id: "2"
+  mobile_number: "919920840210"
+  remember_token: 
+  login: uttamvtrans
+  email: mumsales@vtransgroup.com
+users_018: 
+  fax_number: 
+  name: MAJOR S N SINGH
+  salt: b405dbaf424039eb72331409dc69361e74939eee
+  created_at: 2009-07-21 06:43:38
+  remember_token_expires_at: 
+  crypted_password: a535f062154587e2b465fc7eff13006f7e0b80b9
+  designation: ""
+  updated_at: 2009-12-04 10:41:56
+  filter: 
+  is_management: "1"
+  creator_id: 
+  facility_id: "111"
+  id: "136"
+  updater_id: "136"
+  mobile_number: "919313927450"
+  remember_token: 
+  login: major_appletree
+  email: major.satyanarayan@appletree.co.in
+users_007: 
+  fax_number: 
+  name: ASHISH AGARWAL
+  salt: 20834bc2d6738fbfbd3e26feba8d3e6440889d10
+  created_at: 2009-07-08 12:07:06
+  remember_token_expires_at: 
+  crypted_password: f1e42192901255347a13eb0b4fd60a287a018c00
+  designation: Chairmain
+  updated_at: 2009-12-14 06:40:10
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "47"
+  id: "57"
+  updater_id: "1"
+  mobile_number: ""
+  remember_token: 
+  login: ashishabc
+  email: ashish@abcindia.com
+users_053: 
+  fax_number: 
+  name: PK MURTHY
+  salt: 2aace1aacc9f8301033358890d51b2cfeef24476
+  created_at: 2009-12-23 05:37:01
+  remember_token_expires_at: 
+  crypted_password: 743323cd3c3a19fd883c52b636408704281d9129
+  designation: Manager
+  updated_at: 2009-12-23 05:38:37
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "473"
+  id: "530"
+  updater_id: "530"
+  mobile_number: "919880058473"
+  remember_token: 
+  login: pkmurthyrajkamal
+  email: pkmurthy@mailinator.com
+users_042: 
+  fax_number: 
+  name: SHYAMSUNDER MITTAL
+  salt: ce51100ee970d5271f2a0ce983957ea664cbc6b3
+  created_at: 2009-09-01 07:25:25
+  remember_token_expires_at: 
+  crypted_password: 824843931c3357e90f58427ff2f71e264244b092
+  designation: Zonal Mana
+  updated_at: 2009-11-25 12:56:45
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "407"
+  id: "476"
+  updater_id: "1"
+  mobile_number: "919325026417"
+  remember_token: 
+  login: Shyamasunderblr
+  email: shyam.mittal@blrindia.com
+users_031: 
+  fax_number: 
+  name: YASH VARDHAN CHAMRIA
+  salt: 70f4027e5d854de43cf6bdf65bf3c19b4a4d546d
+  created_at: 2009-07-23 13:55:50
+  remember_token_expires_at: 
+  crypted_password: 1a446853adaeec0b53661c9c5a8c2715dbd4b0c9
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "1"
+  id: "196"
+  updater_id: "196"
+  mobile_number: "919836224701"
+  remember_token: 
+  login: ychamria
+  email: ychamria@shipx.in
+users_020: 
+  fax_number: 
+  name: JOSEPH RM
+  salt: 0d92bbc23c81bfdc6a980233e0cfcd36ba76ec37
+  created_at: 2009-07-21 10:11:59
+  remember_token_expires_at: 
+  crypted_password: 32436dbd0b516eb787b83e060c0a7f5fb8c2e8d3
+  designation: IT Manager
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "114"
+  id: "140"
+  updater_id: "140"
+  mobile_number: "919322407982"
+  remember_token: 
+  login: rmjosephvtrans
+  email: rmjoseph@vtransgroup.com
+users_019: 
+  fax_number: 
+  name: RAHUL (EXEC DIRECTOR)
+  salt: d083e32b73a873120e9f44955336a99edfbff428
+  created_at: 2009-07-21 06:56:59
+  remember_token_expires_at: 
+  crypted_password: e56336a91951e5950d0e33937d01e5cb2856b356
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "105"
+  id: "137"
+  updater_id: "137"
+  mobile_number: "919844009008"
+  remember_token: 
+  login: rahuldeluxe
+  email: rahul@mailinator.com
+users_008: 
+  fax_number: 
+  name: R K SHARMA
+  salt: 1c57f7aed88c06566ff6874676b6f6c178915bda
+  created_at: 2009-07-08 12:09:00
+  remember_token_expires_at: 
+  crypted_password: ca66928c8fc17c82416b49fd5535d16d167f179a
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "47"
+  id: "58"
+  updater_id: "2"
+  mobile_number: "919339343624"
+  remember_token: 
+  login: rksharmaabc
+  email: rksharma@abcindia.com
+users_043: 
+  fax_number: 
+  name: PUNE BLR
+  salt: bb044b441a9f00f1d1bb91d145966c78d4f306ef
+  created_at: 2009-09-01 07:27:16
+  remember_token_expires_at: 
+  crypted_password: 7ca2315e351019f5e5c35f141d236364be1585b4
+  designation: ""
+  updated_at: 2009-11-25 12:56:45
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "407"
+  id: "477"
+  updater_id: "1"
+  mobile_number: "912027660699"
+  remember_token: 
+  login: puneblr
+  email: pune@blrindia.com
+users_032: 
+  fax_number: 
+  name: LAXMAN MANDAYAM
+  salt: 25e0e1413a18c2e62e518972703e34137a72fbf3
+  created_at: 2009-07-23 13:56:13
+  remember_token_expires_at: 
+  crypted_password: cc04f45aab394d6f175a893964ab58a2843acce6
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "1"
+  id: "197"
+  updater_id: "197"
+  mobile_number: ""
+  remember_token: 
+  login: lmandayam
+  email: lmandayam@shipx.in
+users_021: 
+  fax_number: 
+  name: ANIL SHARMA
+  salt: d9bbf14909310efe33783c96a3228acd349a5a3a
+  created_at: 2009-07-21 11:27:49
+  remember_token_expires_at: 
+  crypted_password: d73955f3fc7d5822b6c0b632e0e71042b83a699b
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "115"
+  id: "141"
+  updater_id: "2"
+  mobile_number: "919999913601"
+  remember_token: 
+  login: Anilirtpl
+  email: del@project.irtpl.com
+users_010: 
+  fax_number: 
+  name: SANJAY
+  salt: e4fd7046a9d80bbc56e0657d84ad30bb4fb8e196
+  created_at: 2009-07-20 06:21:38
+  remember_token_expires_at: 
+  crypted_password: 15b728070984a6fb8c8738bc58c2d815cd0bfb54
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "101"
+  id: "122"
+  updater_id: "2"
+  mobile_number: "919833406753"
+  remember_token: 
+  login: sanjayirtpl
+  email: sanjay@project.irtpl.com
+users_009: 
+  fax_number: 
+  name: PARAG
+  salt: 1d7267ea4b802080d7b116c98c2af8b938e3ab04
+  created_at: 2009-07-20 06:20:58
+  remember_token_expires_at: 
+  crypted_password: 8a1dd2029891777985d99ee7bbe7b5f13792d42e
+  designation: 
+  updated_at: 2009-12-23 05:32:51
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "45"
+  id: "121"
+  updater_id: "121"
+  mobile_number: "919163300978"
+  remember_token: 
+  login: paragirtpl
+  email: parag@project.irtpl.com
+users_044: 
+  fax_number: 
+  name: GOURANGA BASU
+  salt: d85629b28f5d78164487150aca321608293724ef
+  created_at: 2009-09-01 08:15:31
+  remember_token_expires_at: 
+  crypted_password: 133ec314d7a4f8a1125cd14b71eb6290e16bb495
+  designation: Manager, W
+  updated_at: 2009-11-25 12:56:45
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "409"
+  id: "479"
+  updater_id: "1"
+  mobile_number: "919377586764"
+  remember_token: 
+  login: Gourangabc
+  email: gouranga.basu@mail.abcindia.com
+users_033: 
+  fax_number: 
+  name: HARI OM SHARMA
+  salt: 4a8094fa232cc943baffecdb731b03e7b0c2ebda
+  created_at: 2009-07-24 04:55:56
+  remember_token_expires_at: 
+  crypted_password: 90f5be838cc31bc89bb53a771ee7059b81c3034f
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "161"
+  id: "199"
+  updater_id: "1"
+  mobile_number: "919314505615"
+  remember_token: 
+  login: hariblr
+  email: hariomsharma@mailinator.com
+users_022: 
+  fax_number: 
+  name: VINAY GOYAL (CEO)
+  salt: e26f5b749429956d67d10fd0e60feb75f0706676
+  created_at: 2009-07-21 11:55:16
+  remember_token_expires_at: 
+  crypted_password: 2fda9d67993b0372739eb291f0b595e614b96c7d
+  designation: CEO
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "117"
+  id: "143"
+  updater_id: "2"
+  mobile_number: "919900251912"
+  remember_token: 
+  login: vinalserl
+  email: vinay.goyal@serl.com
+users_011: 
+  fax_number: 
+  name: ASHOK GOEL
+  salt: e8807d28471f9b281caf9dc0b104160feb5624f5
+  created_at: 2009-07-20 06:25:44
+  remember_token_expires_at: 
+  crypted_password: 45d258c7dcd19d34d08012e7388d84577fa22d97
+  designation: CEO
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "102"
+  id: "123"
+  updater_id: "2"
+  mobile_number: ""
+  remember_token: 
+  login: ashokgoelblrindia
+  email: ashok.goel@blrindia.com
+users_045: 
+  fax_number: 
+  name: RAMESH SINGH
+  salt: cb777eed0d2149e5e5afce3a952b1636c6a4cdf7
+  created_at: 2009-09-01 08:18:54
+  remember_token_expires_at: 
+  crypted_password: 405583787cd05865464d03b744c179053bd4a5d0
+  designation: Zonal Mana
+  updated_at: 2009-11-25 12:56:45
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "410"
+  id: "480"
+  updater_id: "1"
+  mobile_number: "919320470704"
+  remember_token: 
+  login: rameshblr
+  email: ramesh.singh@blrindia.com
+users_034: 
+  fax_number: 
+  name: KRISHNA CHOUDHARY
+  salt: ce23f7980da433ae8852f5e4f8114dfd831c6225
+  created_at: 2009-07-28 12:07:10
+  remember_token_expires_at: 
+  crypted_password: 82158bcaf0ea66e63e52cc9407c84cb02b731bf8
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "196"
+  id: "244"
+  updater_id: "1"
+  mobile_number: "919376215871"
+  remember_token: 
+  login: krishnablr
+  email: baroda@blrindia.com
+users_023: 
+  fax_number: 
+  name: SUKANYA
+  salt: 543079a96035ba0b1a649d46f7909554b912090a
+  created_at: 2009-07-21 11:55:52
+  remember_token_expires_at: 
+  crypted_password: 61dc2dfe63629c71c60565b516b30a2b22e60310
+  designation: ""
+  updated_at: 2009-12-14 06:42:10
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "117"
+  id: "144"
+  updater_id: "144"
+  mobile_number: ""
+  remember_token: 
+  login: sukanyaserl
+  email: sales@serl.com
+users_012: 
+  fax_number: 
+  name: RAJESH GOEL
+  salt: 39b6a45327f5685be5be2663af5e84679098d8ab
+  created_at: 2009-07-20 06:29:48
+  remember_token_expires_at: 
+  crypted_password: 5dd870d0ab90248b1b3b1db9047f3159e8b0b2b2
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "103"
+  id: "124"
+  updater_id: "2"
+  mobile_number: "919331351000"
+  remember_token: 
+  login: rajeshblrindia
+  email: rajesh.goel@blrindia.com
+users_001: 
+  fax_number: 
+  name: AMAR KALALE
+  salt: 
+  created_at: 2009-06-18 11:37:54
+  remember_token_expires_at: 
+  crypted_password: b42eb27ffdffc64ba40ae46c149db4a9b5d74956
+  designation: 
+  updated_at: 2009-11-25 12:56:41
+  filter: 
+  is_management: "0"
+  creator_id: 
+  facility_id: "1"
+  id: "1"
+  updater_id: "1"
+  mobile_number: "911234567890"
+  remember_token: 
+  login: akalale
+  email: akalale@shipx.in
+users_046: 
+  fax_number: 
+  name: VIJAY
+  salt: b52e54168d4d2f42e8ee777d25ac141325f9ba16
+  created_at: 2009-09-02 10:20:03
+  remember_token_expires_at: 
+  crypted_password: 45161a71e0ea70bdc943fef262c299dd0fac5753
+  designation: ""
+  updated_at: 2009-11-25 12:56:45
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "418"
+  id: "488"
+  updater_id: "1"
+  mobile_number: "919377195527"
+  remember_token: 
+  login: vijayitrpl
+  email: amd@irtpl.com
+users_035: 
+  fax_number: 
+  name: CHINMOY BORAH
+  salt: 0dc39e107c35ba7a50b6ae36a35d26f95956192b
+  created_at: 2009-07-28 12:11:26
+  remember_token_expires_at: 
+  crypted_password: a86550d78335487ea433c4e537140666734e5248
+  designation: 
+  updated_at: 2009-11-25 12:56:43
+  filter: 
+  is_management: "0"
+  creator_id: "1"
+  facility_id: "47"
+  id: "245"
+  updater_id: "1"
+  mobile_number: "919051815321"
+  remember_token: 
+  login: Chinmoyabc
+  email: inmoy.borah@abcindia.com
+users_024: 
+  fax_number: 
+  name: RAM AVTAR SHARMA
+  salt: cc0eaf225e1aed7fabc143cff45f7e648a3c5de7
+  created_at: 2009-07-21 12:05:24
+  remember_token_expires_at: 
+  crypted_password: 6ba01cf06d863e106f8c22bc7a25e9c9b61be9dc
+  designation: FTL only
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "0"
+  creator_id: "2"
+  facility_id: "107"
+  id: "145"
+  updater_id: "1"
+  mobile_number: "919323194941"
+  remember_token: 
+  login: ramtcihi
+  email: mktg@tcihi-ways.com
+users_013: 
+  fax_number: 
+  name: P D SHARMA
+  salt: e497f5f25e7eb2d9ccf8cfcbaa02b271620a5052
+  created_at: 2009-07-20 06:32:41
+  remember_token_expires_at: 
+  crypted_password: f791cc2a7b876dca586d24039ea6514c96291cdf
+  designation: 
+  updated_at: 2009-07-20 06:32:41
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "104"
+  id: "125"
+  updater_id: "2"
+  mobile_number: ""
+  remember_token: 
+  login: pdsharmablrindia
+  email: pd.sharma@blrindia.com
+users_002: 
+  fax_number: 
+  name: SHIPX ADMIN
+  salt: 
+  created_at: 2009-06-18 11:37:54
+  remember_token_expires_at: 
+  crypted_password: efcf308021e4b6f63aa022c5fa65be22419df61a
+  designation: 
+  updated_at: 2009-11-25 12:56:41
+  filter: 
+  is_management: "1"
+  creator_id: 
+  facility_id: "1"
+  id: "2"
+  updater_id: "2"
+  mobile_number: "919900563748"
+  remember_token: 
+  login: shipx_admin
+  email: abhinav@shipx.in
+users_047: 
+  fax_number: 
+  name: MITHLESH SINGHAL
+  salt: 0ee06edcbc5a2b03e1f0c69446d3547439e9e428
+  created_at: 2009-09-06 17:24:56
+  remember_token_expires_at: 
+  crypted_password: a17e39ae6c2c1cae7a7892c1e6aab3caa07f49b5
+  designation: 
+  updated_at: 2009-12-03 10:48:36
+  filter: 
+  is_management: "1"
+  creator_id: 
+  facility_id: "437"
+  id: "508"
+  updater_id: "508"
+  mobile_number: "919252141171"
+  remember_token: 
+  login: mithlesh_singhal_transport_company
+  email: mithlesh_singhal3001@yahoomail.com
+users_036: 
+  fax_number: 
+  name: "ASHOK NARANG "
+  salt: 301c6dba25a478523e74ac3849b3f845ccb77b87
+  created_at: 2009-07-29 07:35:30
+  remember_token_expires_at: 
+  crypted_password: 87210ce6995cd3741553e44fdaed10f928137c69
+  designation: (TL only >
+  updated_at: 2009-12-14 07:49:09
+  filter: 
+  is_management: "1"
+  creator_id: "1"
+  facility_id: "202"
+  id: "251"
+  updater_id: "251"
+  mobile_number: ""
+  remember_token: 
+  login: ashokprakash
+  email: prlho@airtelmail.in
+users_025: 
+  fax_number: 
+  name: NAIR B
+  salt: bd3d712686365827bcf0650f836e74216999e7d8
+  created_at: 2009-07-21 12:26:33
+  remember_token_expires_at: 
+  crypted_password: deeb8366673cb3427e5346cff674cdc5f402f54b
+  designation: 
+  updated_at: 2009-12-07 05:02:43
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "118"
+  id: "146"
+  updater_id: "146"
+  mobile_number: "919811426747"
+  remember_token: 
+  login: nairbblr
+  email: b.nair@blrindia.com
+users_014: 
+  fax_number: 
+  name: DEVRAJ
+  salt: 78e7292f6ed31789898751eb5aaa372a5f17553e
+  created_at: 2009-07-20 06:35:40
+  remember_token_expires_at: 
+  crypted_password: 8520d00ef4c8e1b7442f22c3e15e2e85dea87f20
+  designation: Manager
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: "2"
+  facility_id: "105"
+  id: "126"
+  updater_id: "2"
+  mobile_number: ""
+  remember_token: 
+  login: devrajdeluxe
+  email: deluxe@airtelbroadband.in
+users_003: 
+  fax_number: 
+  name: SIDHARTH KHAITAN
+  salt: cb61b3ddfad48aa47d7affb32df0bfafceb5df2b
+  created_at: 2009-07-02 11:57:47
+  remember_token_expires_at: 
+  crypted_password: 7b74c84f17b1ed49123a06f8693b99a1ca3cd443
+  designation: 
+  updated_at: 2009-11-25 12:56:42
+  filter: 
+  is_management: "1"
+  creator_id: 
+  facility_id: "33"
+  id: "37"
+  updater_id: "37"
+  mobile_number: "919433016464"
+  remember_token: 
+  login: sidharth_msfreight
+  email: sidkhaitan@msfcipl.com

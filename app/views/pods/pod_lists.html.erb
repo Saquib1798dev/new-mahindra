@@ -1,0 +1,64 @@
+<div class="primary">
+	<%brn_cus=   @facility.present? ? "Branch" : "Customer"%>
+  <h2> <%= brn_cus%> POD Details <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="clear"></div>
+<br>
+
+<p><strong> <%= brn_cus%>:  <%= @name%></strong></p>
+<p><strong> POD details: <%= @data%></strong></p>
+
+<div class="table-responsive">
+<table class="data zebra">
+<tr>
+		<th style="text-align: left">LR#</th>
+		<th style="text-align: center">POD Branch</th>
+		<th style="text-align: center">Expected Branch</th>
+		<th style="text-align: center">Status</th>
+        <th style="text-align: center">Received Date </th>
+        <th style="text-align: center">Dispatched Date </th>
+        <th style="text-align: center">Received By Commercial Date </th>
+        <th style="text-align: center">Current Branch</th>
+		<th style="text-align: center">Clean POD </th>
+		<th style="text-align: center">Requested By </th>
+
+	</tr>  
+    <% @lrs.each_with_index do |e, index| -%>
+    <% if !e.lr.nil?%>
+    <tr>
+        <td style="text-align: left">
+        <% if current_company == e.lr.service_provider%>
+            <%= link_to e.lr.number, consignment_path(e.lr)%></td>
+        <% else %>
+        <%= e.lr.number%>
+        <% end %>
+        <td style="text-align: center"><%= e.branch_facility_name(e.pod_branch_id)%></td>
+        <td style="text-align: center"><%= e.branch_facility_name(e.expected_branch_id)%></td>
+        <td style="text-align: center"><%= e.fetch_description_pod(e.status)%></td>
+        <td style="text-align: center"><%= formatted_date2(e.received_at_branch_date, false)%></td><td style="text-align: center"><%= formatted_date2(e.dispatched_date, false)%></td><td style="text-align: center"><%= formatted_date2(e.received_by_commercial_date, false)%></td>
+        <td style="text-align: center"><%= e.branch_facility_name(e.current_branch_id).presence || ""%></td>
+        <td style="text-align: center">
+        <% if !e.clean_pod.nil? %>
+            <% if e.clean_pod?  %>
+                <% if e.pod_notes.present? %>
+                    <%= image_tag('tick.png', :alt => 'POD', :title => e.pod_notes.presence , :class => 'tipsy_tag', :'data-toggle' => "modal") %>     
+                <% else %>
+                    <%= image_tag('tick.png') %>
+                <% end %>
+           
+            <% else %>
+                <% if e.pod_notes.present? %>
+                    <%= image_tag('cross.png', :alt => 'POD', :title => e.pod_notes.presence, :class => 'tipsy_tag', :'data-toggle' => "modal") %>     
+                <% else %>
+                    <%= image_tag('cross.png') %>
+                <% end %>
+        <% end %>
+             <% end %>
+        </td>
+        <td style="text-align: center"><%= e.lr.shipper_name%></td>
+    </tr>
+    <% end %>
+  <% end -%>
+</table>
+</div>
+

@@ -1,0 +1,24 @@
+<%= form_tag :url => { :action => :compute, :id => @quote }, 
+   :remote => true,
+   :html => {:id => "add-ons"},
+   :loading => "$('#recompute_loader').show()",
+   :complete => "$('#recompute_loader').hide()" do %>
+  <p><img src="/images/i/Icon-Plus.png" alt="" width="14" height="14" /> Add On</p>
+
+  <fieldset >
+    <input type="checkbox" name="door_pickup_checkbox" id="door_pickup" />
+    <label for="door_pickup">Door Pickup</label>
+    <br />
+    <%= text_field_tag "door_pickup", params[:door_pickup]%>
+  </fieldset>
+  <fieldset class="last">
+    <input type="checkbox" id="door_delivery" name="door_delivery_checkbox" />
+    <label for="door_delivery">Door Delivery</label>
+    <br />
+    <%= text_field_tag "door_delivery", params[:door_delivery]%>
+  </fieldset>
+  <fieldset class="last">
+    <span class="button"><button type="submit">Re-Compute</button></span>
+    <div id="recompute_loader" style="text-align: center; display: none;"><%= image_tag('ajax-loader.gif') %></div>
+  </fieldset>
+<% end -%>

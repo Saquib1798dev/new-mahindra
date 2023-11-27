@@ -1,0 +1,534 @@
+<h3>Vehicle Hire Challan  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'),manifest_path(@manifest.id) %></h3>
+  <table class="invisible_table data" style="background: #F5F5F5;" ><tbody>
+    <tr class="odd">
+      <td>
+         <b>Current Trip# :</b><br>
+         <%=link_to h(@manifest.try(:number)), manifest_path(@manifest.id) %>
+      </td>
+      <td>
+        <b>New Trip# :</b><br>
+         <%=link_to h(@new_trip.try(:number)), manifest_path(@new_trip.id) %>
+      </td>
+  </tr>
+  <tr class="odd">
+    <% if @manifest.service_option.present? %>
+      <td>
+        <b>Service Option:</b><br />
+        <%=h @manifest.provided_service_option.try(:name) %>
+      </td>
+    <% end %>
+    <% if @manifest.truck_category_id.present? %>
+      <td>
+        <b>Vehicle Category:</b><br />
+        <%=h @manifest.truck_category.try(:name) %>
+      </td>
+    <% end %>
+  </tr>
+   <tr class="odd">
+    <td><b>Shipper:</b><br><%= @manifest.shipper_name %></td>
+    <td><b>Summary:</b><br><%= @manifest.lane.try(:summary) %></td>
+  </tr>
+   <tr class="odd">
+    <td><b>Transloading location:</b><br><%= @new_trip.trip_origin_city%>,<%=@new_trip.trip_origin_state%></td>
+  </tr>
+  </tbody></table>
+<div class="clear"></div>
+<br />
+<% @vehicle = params[:selected_vehicle].presence && Vehicle.find_by_registration_number(params[:selected_vehicle]) %>
+<% @vehicle_availability = @vehicle.try(:vehicle_availability) %>
+<%# @attached_vehicle = @vehicle.active_attached_vehicle_for(@response.service_provider_id, @procurement_request.requester_id).first if @vehicle.present? %>
+
+<%= form_for @document, :url => create_challan_now_path(:document_type => document_type(@document), :trip_id => @new_trip.id), :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+
+
+<div class="primary" style="background: #F5F5F5;" >
+  <table class="invisible_table data"  ><tbody>
+  <tr class="odd">
+    <td><h5>Current</h5></td>
+  </tr>
+  <tr>
+        <td width="90px;" id="transporter_label"> Transporter </td>
+        <td>
+          <%=h @manifest.challan.service_provider_name %>
+        </td>
+  <tr>
+     <td width="90px;" id="transporter_label"> Vehicle Type  </td>
+        <td>
+          <%=h @manifest.truck_category.try(:name) %>
+        </td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label"> Vehicle# :  </td>
+        <td>
+          <%=h @manifest.vehicle_number %>
+        </td>
+  </tr>
+  <tr>
+     <td width="90px;" id="transporter_label"> Driver :  </td>
+        <td>
+          <%=h @manifest.challan.driver_name %>
+        </td>
+  </tr>
+  <tr>
+     <td width="90px;" id="transporter_label"> GPS :  </td>
+        <td>
+          <%=h @manifest.challan.gps_device_display_name %>
+        </td>
+  </tr>
+  <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+   <tr>
+     <td width="90px;" id="transporter_label">&nbsp;</td>
+     <td>&nbsp;</td>
+  </tr>
+  </tbody></table>
+  <div class="clear"></div>
+</div>
+
+
+<div class="secondary" style="background: #F5F5F5;" >
+
+
+  <%= f.error_messages :header_message => "Please correct the following errors before we can proceed :"   %>
+  <% _vendor_list = @current_company.valid_vendor_list_for(@procurement_request, false, true) %>
+  <% @vo_custs = _vendor_list.map{|x,y,z| y if z["data-shipx-customer"] == true && x["data-fleet-owner"] != true }.compact %>
+
+ 
+
+  <%= f.hidden_field :request_id , :value => @procurement_request.try(:id) %>
+<% if true %>
+ <span id = "fleet_owner_change"></span>
+  <%= f.hidden_field :is_creation_form, :value => true %>
+  <fieldset class="Left" style="width:auto;">
+    <table class="invisible_table">
+      <tbody>
+      <tr class="odd">
+       <td><h5>New</h5></td>
+      </tr>
+      <tr>
+        <td width="90px;" id="transporter_label"> Transporter </td>
+        <td>
+        <%= f.select :service_provider_id, _vendor_list, {}, { class: 'chosen', style: 'width:220px'} %>
+        <% if current_user.has_privilege?(:manage_vendors) %>
+        <%= facebox_link_to image_tag('plus_small.png', :alt => 'add vendor', :title => 'add vendor', :class => 'tipsy_tag'), :url => ajax_new_with_service_partners_path(:partner => VENDOR, :type => PRIMARY, :requestable_type => @new_trip.class.name ,:requestable_id => @new_trip.id), :method => :get %>
+        <% end %>
+        </td>
+      </tr>
+      <% if current_user.has_privilege?(:can_edit_truck_category_while_procure)%>
+        <tr id="challan_truck_category">
+          <td> Truck Category </td>
+          <td><%= f.select :truck_category_id, current_company.truck_category_list , {selected: @new_trip.truck_category_id}, {disabled: true, id: 'truck_category_id'} %>
+              <%= link_to image_tag('edit_small.png', :alt => 'truck category', :title => 'Assign Truck Category', :id => 'challan_truck_category_icon', :class => 'tipsy_tag'), '#', {onclick: "$('#truck_category_id').attr('disabled',false);"} %>
+    </td>
+        </tr>
+      <% end %>
+        <tr class='additional_details'>
+          <td> Vehicle # <span class="red">*</span></td>
+          <td>
+            <%= select_challan_vehicle_availability(@response, f, :attr_vehicle_number, @vehicle) %>
+            <%= f.hidden_field :vehicle_id, value: @vehicle.try(:id), id: 'vehicle_id' %>
+          </td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> Engine# </td>
+          <td> <%= f.text_field :attr_engine_number, value: @vehicle.try(:engine_number), id: 'attr_engine_number' %> </td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> Chasis# </td>
+          <td> <%= f.text_field :attr_chasis_number, value: @vehicle.try(:chasis_number), id: 'attr_chasis_number' %> </td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> Permit# </td>
+          <td> <%= f.text_field :attr_permit_number, value: @vehicle.try(:permit_number), id: 'attr_permit_number' %> </td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> Insurance# </td>
+          <td> <%= f.text_field :attr_insurance_number, value: @vehicle.try(:insurance_number), id: 'attr_insurance_number' %> </td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> Insurance with </td>
+          <td> <%= f.text_field :attr_insurance_with, value: @vehicle.try(:insurance_with), id: 'attr_insurance_with' %> </td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset class="" id='gps_block'>
+    <table class="invisible_table data">
+      <tbody>
+        <tr>
+        <% if @document.is_a?(Challan) %>
+        <tr class="fleet_owner_create_challan_now" <% if @attached_vehicle.present? -%> style='display:none'<% end -%>>
+          <td> Fleet Owner </td>
+          <td> <%= f.text_field :fleet_owner %> </td>
+        </tr>
+        <tr class="fleet_owner_create_challan_now" <% if @attached_vehicle.present? -%> style='display:none'<% end -%>>
+          <td>Fleet Owner Contact</td>
+          <td> <%= f.text_field :fleet_owner_contact, :value =>"" %> </td>
+        </tr>
+        <tr>
+          <td> GPS Device Id: </td>
+          <td><%= f.select :attr_gps_device_id, current_company.gps_devices_list.unshift(['Select', nil]), {selected: @vehicle.try(:gps_device_id)}, class: "chosen", id: "gps_device_id" %></td>
+        </tr>
+        <% if current_user.has_privilege?(:can_mark_as_market_vehicle) %>
+        <tr>
+          <td> Spot Vehicle? </td>
+          <td>
+            <%= f.fields_for :transport_order_extension do |extensions_form| -%>
+              <%= extensions_form.check_box :is_market_vehicle, {checked: @document.try(:market_vehicle?).present?}, true, false %>
+            <% end -%>
+          </td>
+        </tr>
+        <% end %>
+         <tr class="vendor_pan_number">
+          <td>  Vendor PAN # </td>
+          <td>
+            <%= f.fields_for :transport_order_extension do |extensions_form| -%>
+              <%= extensions_form.text_field :vendor_pan_number %>
+            <% end -%>
+          </td>
+        </tr>
+        <% end %>
+        <tr class='detailed_field' style='display:none'>
+          <td>
+            &nbsp;
+             <%= f.hidden_field :due_date, :value => formatted_date, :class_name => 'datetime' %>
+             <%#= f.hidden_field :consignor_city %>
+             <%#= f.hidden_field :consignee_city %>
+          </td>
+          <td> &nbsp; </td>
+        </tr>
+ 
+        <% if false %>
+          <tr>
+            <td> Weight </td>
+            <td> <%= f.text_field :weight %> <%= f.object.weight_measure %> </td>
+            <%= f.hidden_field :weight_measure %> 
+          </tr>
+          <tr>
+            <td> Packages </td>
+            <td> <%= f.text_field :number_of_packages %> </td>
+          </tr>
+          <tr>
+            <td> Stops </td>
+            <td> <%= f.text_field :number_of_stops %> </td>
+          </tr>
+          <tr>
+            <td> &nbsp; </td>
+            <td>
+              <span style="float:right" class="small">
+                <span class='mimic_link' id='show_charge'>show charges..</span>
+                <span class='mimic_link' id='hide_charge' style="display:none;">hide..</span>
+              </span>
+            </td>
+          </tr>
+         <% end -%>
+      </tbody>
+    </table>
+<% #
+   # <table class="invisible_table" id="charge" style="display:none;">
+   #   <tbody>
+   #     <tr>
+   #       <td> Truck Hire </td>
+   #       <td> Rs. <%= f.object.truck_hire_charge % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> Miscellaneous Charges </td>
+   #       <td> Rs. <%= f.object.misc_charge % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> Less Discount </td>
+   #       <td> Rs. <%= f.object.less_discount % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> Detention Charges </td>
+   #       <td> Rs. <%= f.object.detention_charge % > /day, Free detention hours: <%= f.object.free_detention_time % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> Advance Payable </td>
+   #       <td> Rs. <%= f.object.advance_payable % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> Balance Payable </td>
+   #       <td> Rs. <%= f.object.balance_payable % > </td>
+   #     </tr>
+   #     <tr>
+   #       <td> <strong> Total </strong> </td>
+   #       <td> <strong> Rs. <%= f.object.total % > </strong> </td>
+   #     </tr>
+   #   </tbody>
+   # </table>
+   %>
+  </fieldset>
+
+  <fieldset class="Left" id="driver_details">
+    <% driver1 = @document.try(:driver1).presence || @vehicle.try(:driver) %>
+    <% driver2 = @document.try(:driver2).presence %>
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td width="90px;">Driver Number<span class="red">*</span></td>
+          <td>
+            <%= f.select :driver_country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(driver1.try(:mobile_number))) ,{},:id => "country_code" %>
+            <%= f.autocomplete_field :driver_mobile_number, "/auto_completes/driver?requestable_type=#{@new_trip.class.name}&requestable_id=#{@new_trip.id}", update_elements: {id: '#driver_id', country_code: '#country_code'},
+                value: driver1.try(:mobile_number), id: 'driver_number', 'min-length' => 3, size: 26 %>
+            <%= f.hidden_field :driver1_id, {value: driver1.try(:id), id: 'driver_id'}%>
+            <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val(),country_code: $('#country_code').val()},type: 'POST'})})" %>
+          </td>
+        </tr>
+
+        <tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+          <td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+        </tr>
+        <tr>
+          <td> &nbsp; </td>
+          <td>
+            <span style="float:right" class="small">
+              <span class='mimic_link' id='show_fields'>show more..</span>
+              <span class='mimic_link' id='hide_fields' style="display:none;">hide..</span>
+            </span>
+           </td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset class="" id='driver2_details'>
+    <table class="invisible_table">
+      <tbody>
+        <tr class='detailed_field' style='display:none'>
+          <td> Driver2/Escort <span class="red">*</span> </td>
+          <td>
+            <%= f.select :driver2_country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(driver2.try(:mobile_number))) ,{},:id => "country_code2" %>
+            <%= f.autocomplete_field :driver2_mobile_number, "/auto_completes/driver?requestable_type=#{@new_trip.class.name}&requestable_id=#{@new_trip.id}", update_elements: {id: '#driver2_id', country_code: '#country_code2'},
+                value: driver2.try(:mobile_number), id: 'driver2_number', 'min-length' => 3, size: 26 %>
+            <%= f.hidden_field :driver2_id, {value: driver2.try(:id), id: 'driver2_id'} %>
+            <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver2_number').val(), country_code: $('#country_code2').val(), field: 'driver2'},type: 'POST'})})" %>
+          </td>
+        </tr>
+        <tr class="detailed_field <%= driver2.present? ? '' : 'hidden-default'%>" style='display:none'>
+          <td></td><td id="driver2_detail"><%= driver2.try(:name_and_license) %></td>
+        </tr>
+        <tr class='detailed_field' style='display:none'>
+          <td> &nbsp; </td>
+          <td> &nbsp; </td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset class="Left <% if @procurement_request.is_ftl? && @procurement_request.number_of_trucks_required.eql?(1) -%>hidden-default<% end -%>">
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td> <%= f.check_box :all_documents_for_quote_created, {:checked => @document.last_document_for_request?}, true, false %> </td>
+          <td><strong>Last challan for the request?</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+  <% end -%>
+
+  <div class="clearfix"></div>
+  <span class="button">
+    <button type="submit">Submit </button>
+  </span>
+<% end -%>
+
+<% content_for(:jq  ) do %>
+  $(".datetime").datetimeselect();
+  $('#show_charge').click(function(){
+    $('#charge').show();
+    $('#hide_charge').show();
+    $('#show_charge').hide(); });
+  $('#hide_charge').click(function(){
+    $('#charge').hide();
+    $('#hide_charge').hide();
+    $('#show_charge').show(); });
+
+  $('#show_fields').click(function(){
+    $('.detailed_field').show();
+    $('#hide_fields').show();
+    $('#show_fields').hide(); });
+  $('#hide_fields').click(function(){
+    $('.detailed_field').hide();
+    $('#hide_fields').hide();
+    $('#show_fields').show(); });
+  
+
+  var show_or_hide_lr_field = function(){
+    if($("#lr_service_provider_id :selected").data("autogen-lr-number")){
+      $("#challan_now_lr_field").hide();
+      $('#lr_should_generate_lr_number').val('true')
+    } else {
+      $("#challan_now_lr_field").show();
+      $('#lr_should_generate_lr_number').val('false')
+    }
+  };
+
+  var show_or_hide_challan_number_field = function(){
+  text = $("#challan_service_provider_id :selected").text();
+  c_name = text.substring(0,(text.indexOf("(")));
+  con_fleet = text.substring((text.indexOf(")"))+3,(text.length-1));
+  $("#challan_fleet_owner").val(c_name);
+  $("#challan_fleet_owner_contact").val(con_fleet);
+  var outsource_check = <%= (@new_trip.try(:is_a?, Lr) && @new_trip.try(:outsourced?)) %>;
+    if($("#challan_service_provider_id :selected").data("autogen-lr-number") && !outsource_check){
+      $("#challan_number_field_block").hide();
+    } else {
+      $("#challan_number_field_block").show();
+    }
+    fetch_ba_truck_category();
+  };
+
+  $("#lr_service_provider_id").change(show_or_hide_lr_field);
+  $("#challan_service_provider_id").change(show_or_hide_challan_number_field);
+  show_or_hide_lr_field();
+
+  function fetch_ba_truck_category(){
+    $.ajax('<%= fetch_ba_truck_category_list_path(requestable_params(@new_trip)) %>',
+            {data: {service_provider_id: $('#challan_service_provider_id').val(), requestable_id: <%= @new_trip.id %>}, dataType: 'script'})
+  }
+
+  $("#vehicle_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.driver_id){
+      $("#driver_detail").html(ui.item.driver_name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+
+  $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+
+  $("#driver2_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver2_detail").html(ui.item.name_and_license);
+      $("#driver2_detail").closest('tr').show();
+    }
+  }).change();
+
+
+  var show_or_hide_vehicle_gps_details = function(){
+    var vo_customers = <%= @vo_customers %>
+    var selected_ba_id = $("#challan_service_provider_id :selected").val();
+    n = vo_customers.includes(Number(selected_ba_id));
+    if (n) { 
+      $('#gps_block').hide();
+      $('.additional_details').hide();
+      $('#driver_details').hide();
+      $('#driver2_details').hide();
+      $('.detailed_field').hide();
+    } else {
+      if (selected_ba_id != ""){
+        $('#gps_block').show();
+        $('.additional_details').show();
+        $('#driver_details').show();
+        $('#driver2_details').show();
+      }
+    }
+  };
+
+  $('#challan_service_provider_id').change(show_or_hide_vehicle_gps_details);
+  show_or_hide_vehicle_gps_details();
+<% end -%>
+<script>
+$('#vehicle_number').blur(function(){
+$('#gps_device_id').attr('disabled', <%= @vehicle.try(:gps_device_id).present? %>).trigger("chosen:updated");
+});
+$('#vehicle_number').blur(function(){
+$('#gps_device_id').attr('disabled', <%= @vehicle.try(:gps_device_id).present? %>).trigger("chosen:updated");
+});
+ $('document').ready(function(){
+      if(<%= @procurement_request.try(:requestable).is_a?(Manifest) && !@procurement_request.try(:requestable).is_full_load?%>)
+      {
+        $('#vehicle_number').hide();
+      }
+      else
+      {
+         $('#vehicle_number').show();
+      }
+    });
+
+ $("#challan_service_provider_id").change(function(){
+  var _c_id = $("#challan_service_provider_id").val();
+   $.ajax('<%= service_provider_is_broker_path %>',
+              {
+                data: { c_id: _c_id},
+                dataType: 'json',
+                success:function(data) {
+                  check_for_broker(data);
+                  }
+              });
+
+});
+function check_for_broker(data){
+ if (data["data"] == true )
+ {
+   $('#challan_fleet_owner').val('');
+   $('#fleet_owner_change').val(data["data"]);
+   $("#challan_transport_order_extension_attributes_is_market_vehicle").prop('checked', true);
+   $("#challan_transport_order_extension_attributes_is_market_vehicle").prop('disabled', true);
+   $(".vendor_pan_number").show();
+ }
+ else
+ {
+   $("#challan_transport_order_extension_attributes_is_market_vehicle").prop('checked', false);
+   $("#challan_transport_order_extension_attributes_is_market_vehicle").prop('disabled', false);
+   $(".vendor_pan_number").hide();
+ }
+}
+
+$("form").submit(function(){
+  if ($('#fleet_owner_change').val() == true && $('#challan_fleet_owner').val() == '')
+  {
+    alert("Please enter Fleet Owner");
+    return false;
+  }
+   $("#challan_transport_order_extension_attributes_is_market_vehicle").prop('disabled', false);
+  _vehicle_number = $("#vehicle_number").val();
+  _truck_category_id = "<%= @new_trip.try(:truck_category).try(:id) %>";
+   var myajax = $.ajax({
+                 type: "POST",
+                 url: "<%= validate_truck_category_path %>",
+                 dataType: "json",
+                 data: JSON.stringify({vehicle_number: _vehicle_number, truck_category_id: _truck_category_id}),
+                 contentType: "application/json; charset=utf-8",
+                 async: false, //add this
+                });
+    var is_same_truck= JSON.parse(myajax['responseText'])["same_truck_category"]
+   if (is_same_truck == false)
+    {
+      var value = confirm("Vehicle category is not matching, Do you want to continue?");
+      if (value == false)
+      {
+        return false;
+      }
+    }
+  });
+</script>

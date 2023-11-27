@@ -1,0 +1,16 @@
+<% render_tabnav :bookings, :generate_css => false do
+  add_tab do |t|
+    t.named 'Disabled'
+    t.titled 'Disabled Ranges'
+    t.links_to params["company_id"].present? ?  lr_ranges_path(disabled: true, company_id: params["company_id"], auto_generate: params[:auto_generate], shipper_id: params[:shipper_id], customer_id: params[:customer_id]) : lr_ranges_path(disabled: true, facility_id: params["facility_id"])
+    t.highlights_on :controller => 'lr_ranges' if (['index'].include?(params[:action]) && params[:disabled].to_s == 'true')
+  end
+
+
+  add_tab do |t|
+    t.named 'Active'
+    t.titled 'Active Ranges'
+    t.links_to params["company_id"].present? ?  lr_ranges_path(company_id: params["company_id"], auto_generate: params[:auto_generate], shipper_id: params[:shipper_id], customer_id: params[:customer_id]) : lr_ranges_path(facility_id: params["facility_id"])
+    t.highlights_on :controller => 'lr_ranges' if ( ['index'].include?(params[:action]) && (params[:disabled].blank? || params[:disabled].to_s == "false"))
+  end
+end %>

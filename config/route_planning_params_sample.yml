@@ -1,0 +1,6 @@
+:graphhopper:
+  :API_KEY      : 'some api key'
+  :jobid_url    : 'https://graphhopper.com/api/1/vrp/optimize?key=%{api_key}'
+  :solutions_url: 'https://graphhopper.com/api/1/vrp/solution/%{job_id}?key=%{api_key}'
+  :vehicles     : 10
+  :objectives   : [{"type": "min","value": "vehicles"}]

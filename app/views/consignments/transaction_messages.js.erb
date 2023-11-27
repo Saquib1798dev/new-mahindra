@@ -1,0 +1,6 @@
+<% if @messages.present? %>
+	var data = "<%= escape_javascript(render(:partial => "/messages/transaction_messages",:locals=>{:messageable_type => 'lr', :messageable_id => @consignment.id, :messages => @messages}))%>".slice(25);
+	$("#messages").html(data);
+<% else %>
+	$("#messages").html('<center>Currently no message found</center>');
+<% end %>

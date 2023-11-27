@@ -1,0 +1,15 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name, "Name (Code)" %><br />
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :description %><br />
+  <%= f.text_field :description %>
+</p>
+<p>
+  <%= f.label :privilege_classification %><br />
+  <%= f.collection_select :privilege_classification, @privileges, :to_s, :to_s, :include_blank => "Please Select" %>
+</p>
+
+<button class="text medium">Submit</button>

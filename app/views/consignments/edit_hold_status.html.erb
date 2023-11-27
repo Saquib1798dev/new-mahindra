@@ -1,0 +1,40 @@
+<h3>Add Hold <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => update_hold_status_consignment_path(@consignment), :html => {:class => 'small_border_form'} do |f| %>
+	<table class="invisible_table holds"><tbody>
+  <%= f.fields_for :holds, @hold do |hold_form| %>
+  	<tr id=consignment_hold_<%= hold_form.object.hold_type.try(:downcase).try(:underscorize)%>>
+      <td>
+      	<%= hold_form.hidden_field :added, value: true %>
+        <%= hold_form.hidden_field :_destroy, value: false %>
+      	<b>Add :</b>
+      </td>
+      <td>
+      	<%= hold_form.select :hold_type, @hold_types.map{|_hold_type| [_hold_type.eql?(ConsignmentHold::HOLD_ON_PERMITS) ? "#{_hold_type} ( #{permits_list(f.object.consignor_state,f.object.consignee_state)} )" : _hold_type, _hold_type]}, {}, class: 'chosen', style: 'width:300px'%>
+      </td>
+    </tr>
+    <tr>
+      <td><b>Reason: </b></td>
+      <td><%= hold_form.select :reason_code_id, Lr.put_on_hold_reason_list(@consignment.shipx_customer_id), {:size=>'23'},{class: "chosen"}%></td>
+    </tr>
+    <tr>
+      <td id = "<%= hold_form.object.hold_type.gsub(/\s+/, '_') + '_hold_status_form'%>"><b>Event Time: </b></td>
+      <td><%= hold_form.text_field :date_and_time, :value => formatted_date2(DateTime.current, true), :class => "datetime", :size=>'33' %></td>
+    </tr>
+    <tr>
+      <td><b>Remarks:</b></td>
+      <td><%= hold_form.text_field :remarks, :size=>'33' %></td>
+    </tr>
+  <% end %>
+  	<tr>
+  		<td></td>
+  		<td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+  	</tr>
+	</tbody></table>
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>

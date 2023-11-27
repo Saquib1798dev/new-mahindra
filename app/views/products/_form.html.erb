@@ -1,0 +1,77 @@
+<%= f.error_messages %>
+<table class="invisible_table data">
+  <tbody>
+    <tr>
+      <td> <%= f.label :code %> <span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td> <%= f.text_field :name %> </td>
+    </tr>
+    <tr>
+      <td> <%= f.label :description %> </td>
+      <td> <%= f.text_field :description %> </td>
+    </tr>
+    <tr>
+      <td> <%= f.label :uom, "Units (L x W x H)" %> </td>
+      <td> 
+        <%= f.text_field :length, :size => 6, :class => 'prompt', :title => 'L' %> x
+        <%= f.text_field :width,  :size => 6, :class => 'prompt', :title => 'W' %> x
+        <%= f.text_field :height, :size => 6, :class => 'prompt', :title => 'H' %>
+        <%= f.select     :uom, ConsignmentContent.dimensional_uom_list, {}, { :class => "uom" } %>
+      </td>
+    </tr>
+    <tr>
+      <td> <%= f.label  :unit_type %><span class="red tipsy_tag"  title="required field"> *</span> </td>
+      <td> <%= f.select :unit_type, ConsignmentContent.unit_list(current_company),{}, class: "chosen" %> </td>
+    </tr>
+    <tr>
+      <td> <%= f.label  :unit_weight %> </td>
+      <td>
+        <%= f.text_field :unit_weight, :size => 6 %>
+        <%= f.select :unit_weight_measure, ConsignmentContent.weight_measure_list, selected: current_company.default_weight_measure %> 
+      </td>
+    </tr>
+    <tr>
+      <td> <%= f.label  :master_pack_quantity %> </td>
+      <td><%= f.text_field :master_pack_quantity, :size => 6 %></td>
+    </tr>
+    <tr>
+      <td> <%= f.label  :weight_per_cft %> </td>
+      <td><%= f.text_field :weight_per_cft, :size => 6 %></td>
+    </tr>
+    <tr>
+      <td> <%= f.label  :fifo_period %> </td>
+      <td><%= f.select :fifo_period, Product::FIFO_PERIOD_OPTIONS.clone.selectify %></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :product_category_id, "Product Category" %></td>
+      <td><%= f.select :product_category_id, CategoryCode.list_for(PRODUCT, true, @current_company.id), {}, class: "chosen" %></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :storage_category_id, "Storage Category" %></td>
+      <td><%= f.select :storage_category_id, CategoryCode.list_for(STORAGE_CODE, true, @current_company.id) %></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :allowable_excursion_code, "Allowable Excursion" %></td>
+      <td><%= f.select :allowable_excursion_id, f.object.shipper.allowable_excursions_list %></td>
+    </tr>
+    <tr>
+      <% if ShipxConfig::DEMO && false -%>
+        <td> <%= f.label  :notes, "Service Options" %> </td>
+      <% else -%>
+        <td> <%= f.label  :notes %> </td>
+      <% end -%>
+      <td> <%= f.text_area :notes, :rows => 3, :cols => 60 %> </td>
+    </tr>
+    <tr><td> <%= f.label  :uom_can_be_overridden, "UOM Can Be Overridden" %> </td>
+    <td><%= f.check_box :uom_can_be_overridden, checked: f.object.uom_can_be_overridden %> </td>
+    <tr><td> <%= f.label  :is_default, "Default Product?" %> </td>
+    <td><%= f.check_box :is_default, checked: f.object.is_default %> </td>
+    </tr>
+  </tbody>
+</table>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+<script>
+  <% if @product.persisted? && !f.object.uom_can_be_overridden%>
+  $('#product_unit_type').prop("disabled", true);
+  <% end %>
+</script>

@@ -1,0 +1,608 @@
+<% content_for :title do %>Record Pickup<% end %>
+<% content_for :description do %>Record Pickup<% end %>
+<div class="btn-group btn-group-justified" style="margin-top: -15px;">
+  <%= link_to 'Summary', consignor_lrs_count_list_mobile2_manifest_path(@manifest), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/manifests' ? 'background: #d4d4d4' : ''}" %>
+  <%= link_to 'Pickup', record_pickup_mobile2_lr_path(@lr, manifest_id: @manifest.try(:id)), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/lrs' ? 'background: #d4d4d4' : ''}" %>
+</div>
+<br/>
+<%= form_for @lr, :url => update_pickup_mobile2_lr_path(@lr, manifest_id: @manifest.try(:id)), :method => :put, :html => {:id => 'update_pickup_form'} do |f| %>
+  <table class="invisible_table">
+    <tr>
+      <td>Trip#</td>
+      <td><b>&nbsp;<%= @manifest.try(:number) %></b></td>
+    </tr>
+  </table>
+    <% if @lr.is_draft? %>
+      <div class="row">
+        <div class="col-2">
+          <p>Service Option</p>
+        </div>
+        <div class="col-4">
+          <p><%= f.select :provided_service_option_id, @lr.service_provider.provided_service_option_list(for_transportation=true, nil, "all", ProvidedService::SELL_SIDE), {id: 'lr_provided_service_option_id', style: "width: 207px;"} %></p>
+        </div>
+      </div>
+    <% end %>
+
+  <% if @lr.is_draft? %>
+    <div class="row"  id='should_generate_lr_number'>
+        <div class="col-2">
+          <p><%= f.label :should_generate_lr_number, "Manual lr# :" %></p>
+        </div>
+        <div class="col-4">
+          <%= f.check_box :should_generate_lr_number, {}, false, true %>
+        </div>
+    </div>
+  <% end %>
+
+    <div class="row">
+        <div class="col-2">
+          <p>Lr#</p>
+        </div>
+      <% if @lr.is_draft? %>
+        <div class="col-4" id='tracking_number'>
+          <%= f.text_field :number, class: "form-control textbox_alias", placeholder: 'LR Number'%>
+        </div>
+      <% else %>
+        <b><%= [@lr.number, @lr.try(:invoice_number)].select(&:present?).join(" / ") %></b>
+      <% end %>
+    </div>
+    <% if @lr.is_draft? %>
+      <div class="invoice_form_class">
+        <%= f.fields_for :consignment_invoice, @lr.consignment_invoice.map(&:dup) || @lr.consignment_invoice.build do |invoice_form| %>
+          <% invoice_date = formatted_date2(invoice_form.object.invoice_date,false) || formatted_date2(Time.current, false) %>
+          <% eway_bill_expiry_date = invoice_form.object.eway_bill_expiry_date %>
+          <div class="child_invoice_elements">
+            <div class="row">
+              <div class="col-2">
+                Invoice
+              </div>
+              <div class="col-4" style="padding-bottom:5px;">
+                <%= invoice_form.text_field :invoice_number, class: "form-control textbox_alias main_screen_invoice invoice_check invoice_number", placeholder: 'Invoice Number', required: "required" %>
+              </div>
+              <div class="col-4">
+                <%= invoice_form.text_field :invoice_date, value: formatted_date2(invoice_form.object.invoice_date.presence || Time.current, false),class: "datetime form-control textbox_alias main_screen_invoice invoice_check invoice_date", placeholder: 'Invoice Date', required: "required" %>
+              </div>
+                <%= invoice_form.hidden_field :added_by,:value=>"manual" %>
+            </div>
+            <div class="row">
+              <div class="col-2">
+                Invoice Value
+              </div>
+              <div class="col-4" style="padding-bottom:5px;">
+                <%= invoice_form.text_field :invoice_value, class: "form-control textbox_alias main_screen_invoice invoice_check invoice_value", placeholder: 'Invoice Value'%>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-2">
+                Eway Bill
+              </div>
+              <div class="col-4" style="padding-bottom:5px;">
+                <%= invoice_form.text_field :eway_bill_number, class: "form-control textbox_alias main_screen_invoice invoice_check eway_bill_number", placeholder: 'Eway Bill Number'%>
+              </div>
+              <div class="col-4">
+                <%= invoice_form.text_field :eway_bill_expiry_date, value: eway_bill_expiry_date, placeholder: 'Expiry Date', class: "datetime form-control textbox_alias main_screen_invoice invoice_check eway_bill_expiry_date" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+<% if @lr.is_draft? %>
+  <div class="row">
+    <div class="col-4 "><p class="produc_invoice" style="display: none;">Product Invoices</p></div>
+    <div class="col-4"><p class="p_invoice_text"></p></div>
+    <div class="col-4"><p style="margin-left: 15%; color: #007bff;" id="add_multiple_invoice" data-toggle="modal" data-target="#invoice_modal">&nbsp;&nbsp;+ add invoice</p></div>
+  </div>
+<% end %>
+  <div class="row">
+  <div class="col-4">
+    <p>Consignor</p>
+  </div>
+  <div class="col-8">
+     <% if @lr.consignor_address_id.present? %>
+          <span style="font-size:13px"><b>MR. <%= @lr.consignor_name %></b></span><br/>
+          <span style="font-size:10px">
+            <%= image_tag 'mobile2/phone-call.png', class: "user-icon", style: "width:16px;height:16px;" %>&nbsp;
+            <%= @lr.consignor_address.try(:contact_user_phone) %><br/>
+          <b><%= @lr.consignor_company_name %></b><br/>
+          <%= @lr.consignor_address.try(:short_address) %></span>
+        <% else %>
+          <strong> &nbsp;<%= @lr.consignor_company_name %></strong><br />&nbsp;<%= show_address(@lr, Lr::CONSIGNOR)%>
+        <% end %>
+  </div>
+  </div>
+
+  <div class="row">
+  <div class="col-4">
+    <p>Consignee</p>
+  </div>
+  <div class="col-8">
+    <div id="selectpicker_div">
+    <strong>
+      <% consignee_company_detail = @lr.consignee_company_name.present? ? "#{@lr.consignee_company_name}, #{@lr.consignee_city}" : "#{@lr.consignee_city}, #{@lr.consignee_state}" %>
+      <%= consignee_company_detail %>
+    </strong>
+    <a href="#" id="consignee_facility_form_id"><%= image_tag 'mobile2/edit_small.png' %></a>
+    <div class="row" id="consignee_facility_by_pincode">
+      <div class="col-1">
+        &nbsp;
+      </div>
+      <div class="col-4">
+        <%= radio_button_tag :consignee_pin_code_search, true, :value => 'false' %> Branch
+      </div>
+      <div class="col-4">
+        <%= radio_button_tag :consignee_name_search, false, :value => 'true' %> Consumer
+      </div>
+    </div>
+    <fieldset class="hidden-default-one" style="display:none">
+      <table class="invisible_table">
+        <tbody>
+          <tr>
+            <td>
+              <%= render partial: 'mobile2/common/consignee_form', locals: {f: f} %>
+            </td>
+          </tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td colspan="2"><span id="consignee_address_text" class="hidden-default">&nbsp;</span></td></tr>
+        </tbody>
+      </table>
+    </fieldset>
+    <div id="search_consignee_by_pincode">
+    <%= f.autocomplete_field :consignee_pin,
+                                     '/auto_completes/pincode_with_city',
+                                     update_elements: { city_state: '#lr_consumer_consignee_city_with_state',
+                                       city: '#lr_consumer_consignee_city',
+                                       state: '#lr_consumer_consignee_state'},
+                                     title: "Pincode",
+                                     id: "lr_consumer_consignee_pin",
+                                     style: "width: 100%;",
+                                     placeholder: "Pincode" %>
+  </div>
+    </div>
+  </div>
+</div>
+
+<div class="row" id="search_consignee_by_city">
+  <div class="col-8" style="margin-left: 33.3%;">
+    <%= autocomplete_field_tag :consignee_city_with_state, "",
+                                     '/auto_completes/city_with_state',
+                                     update_elements: { city: '#lr_consumer_consignee_city',
+                                                        state: '#lr_consumer_consignee_state' },
+                                     id: "lr_consumer_consignee_city_with_state",
+                                     style: "width: 100%;",
+                                     placeholder: "City",
+                                     value: params[:consignee_city_with_state] %>
+  </div>
+  <%= f.hidden_field :consignee_city, id: "lr_consumer_consignee_city" %>
+  <%= f.hidden_field :consignee_state, id: "lr_consumer_consignee_state" %>
+</div>
+
+  <div class="row" style="margin-bottom: 2%;margin-top: 2%;margin-left: 0px;">
+    <div class="col-3">
+      <p> Weight</p>
+    </div>
+    <div class="col-4">
+      <%= f.text_field :weight, class: 'form-control textbox_alias' %>
+    </div>
+    <div class="col-5">
+      <%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}, class: "selectpicker",'data-width' => "50%" %>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom: 2%;margin-top: 2%;margin-left: 0px;">
+    <div class="col-3">
+      <%= f.label :volume, "Volume" %>
+    </div>
+    <div class="col-4">
+      <%= f.text_field :volume, class: 'form-control textbox_alias' %>
+    </div>
+    <div class="col-5">
+      <%= f.select :volume_measure, Quote::ROAD_VOLUME_MEASURES, class: "selectpicker",'data-width' => "50%" %>
+    </div>
+  </div>
+  <%= render partial: 'mobile2/common/lr_content_form', locals: {f: f} %>
+  <%= f.hidden_field :ready_for_pickup_at, :value => formatted_date2(Time.current, true) %>
+  <div colspan="3">
+    <%= f.text_area :notes, class: 'form-control textbox_alias user-textbox', placeholder: 'Notes', style: "height: 50px;", value: '' %>
+  </div>
+  <br/>
+  <div class="row" style="margin-top: 10%;width: 100%">
+    <div class="col-6">
+      <div class="form-group">
+        <button type="button" class="btn  button-color entry_button" data-toggle="modal" data-target="#myModal" style="width:100%;">Pickup Attempt</button>
+      </div>
+    </div>
+    <% if request.referer.present? %>
+      <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+    <% end %>
+    <div class="col-6">
+      <div class="form-group">
+        <%= f.submit 'Record Pickup', class: 'btn  button-color entry_button', style: "width:100%;" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="invoice_modal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" style="display: none;">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="header"><h5 align="center">Product Invoice</h5></div>
+        <div class="modal-body">
+        <table id="lr_invoice_contents_table">
+          <tr>
+            <th>Product Invoice</th>
+            <th>Invoice Date</th>
+            <th>Invoice Value</th>
+            <th>Eway Bill Number</th>
+            <th>Expiry Date</th>
+          </tr>
+          <%= f.fields_for :consignment_invoice, @lr.consignment_invoice.presence || @lr.consignment_invoice.build do |invoice_form| -%>
+                <%= render :partial => 'mobile2/manifests/invoice_contents', :locals => { :invoice_form => invoice_form } %>
+              <% end -%>
+        </table>
+        </div>
+        <div class="row">
+          <div class="col-4"></div>
+          <div class="col-4"><p style="float: right;">&nbsp;&nbsp;<%= add_lr_invoice_link_on_manifest_mobile2(f) %></p>&nbsp;&nbsp;&nbsp;&nbsp;</div>
+          <div class="col-4"><p style="float: left; margin-left: 40%">
+          <button type="button" class="btn button-color" data-dismiss="modal">Close</button>
+          </p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<% end %>
+
+<%= form_for @lr, :url => update_pickup_attempt_mobile2_lr_path(@lr, manifest_id: @manifest.try(:id)), :method => :put, :html => {:id => 'update_pickup_attempt_form'} do |f| %>
+  <div class="modal fade" id="myModal" role="dialog">
+    <div class="modal-dialog modal-sm">
+    
+      <!-- Modal content-->
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+          <h4 class="modal-title">Pickup Attempt</h4>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-4"><p> Reason: </p></div>
+            <div class="col-8">
+              <%= select_tag "lr[reason]", options_for_select(CategoryCode.list_for(REASON_FOR_PICKUP_ATTEMPT, false, @current_company.id)), class: "reason form-control selectpicker" %>  
+            </div>    
+          </div>
+        </div>
+        <% if request.referer.present? %>
+          <%= hidden_field_tag "return_url", request.referer %>
+        <% end %>
+        <div class="modal-footer">
+          <%= f.submit 'Submit', class: 'btn  button-color' %>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+<% end %>
+
+<style type="text/css">
+  .table>thead>tr>th {
+    padding: 4px;
+  }
+  .table>tbody>tr>td {
+    padding: 4px;
+  }
+.calendar_date_select{
+  z-index: 9999 !important;
+  left: 172.567px
+  padding: 3px;
+}
+</style>
+
+<script>
+    var show_or_hide_number = function(){
+    if($('#lr_should_generate_lr_number').is(':checked')){
+      $("#tracking_number").show();
+    }else{
+      $("#tracking_number").hide();
+    }
+  };
+  $("#lr_should_generate_lr_number").change(show_or_hide_number);
+  show_or_hide_number();
+  $('body').on('focus',".datetime", function(){
+    $(this).datetimeselect({time: true});
+
+  });
+$('.entry_button').click(function(){
+  var f1 = document.getElementById('update_pickup_attempt_form');
+    var note = document.createElement("input");
+    note.type  = 'hidden';
+    note.id    = 'notes';
+    note.name =  'lr[notes]';
+    note.value = $('#lr_notes').val();
+    f1.appendChild(note);
+});
+  function search_consignee_by_facility(){
+    $("#lr_consumer_consignee_pin").prop("disabled", true);
+    $("#lr_consumer_consignee_city").prop("disabled", true);
+    $("#lr_consumer_consignee_state").prop("disabled", true);
+    $("#lr_consumer_consignee_city_with_state").prop("required", false)
+    $("#lr_consumer_consignee_city").prop("disabled", true);
+    $("#search_consignee_by_pincode").hide();
+    $("#search_consignee_by_city").hide();
+    $(".hidden-default-one").show();
+    $("#lr_consignee_company_name").prop("required", true)
+    $("#lr_consignee_company_name").prop("disabled", false);
+    $("#lr_consignee_address_id").prop("disabled", false);
+    $("#lr_consignee_company_id").prop("disabled", false);
+    $("#lr_consignee_line3").prop("disabled", false);
+    $("#lr_consignee_line1").prop("disabled", false);
+    $("#lr_consignee_line2").prop("disabled", false);
+    $("#lr_consignee_name").prop("disabled", false);
+    $("#lr_consignee_email").prop("disabled", false);
+    $("#lr_consignee_address_name").prop("disabled", false);
+    $("#lr_consignee_company_selected_name").prop("disabled", false);
+  }
+
+  function search_consignee_by_pin(){
+    $("#lr_consignee_company_name").prop("required", false)
+    $("#lr_consignee_company_name").prop("disabled", true);
+    $("#lr_consignee_address_id").prop("disabled", true);
+    $("#lr_consignee_company_id").prop("disabled", true);
+    $("#lr_consignee_line3").prop("disabled", true);
+    $("#lr_consignee_line1").prop("disabled", true);
+    $("#lr_consignee_line2").prop("disabled", true);
+    $("#lr_consignee_name").prop("disabled", true);
+    $("#lr_consignee_email").prop("disabled", true);
+    $("#lr_consignee_address_name").prop("disabled", true);
+    $("#lr_consignee_company_selected_name").prop("disabled", true);
+    $(".hidden-default-one").hide();
+    $("#search_consignee_by_pincode").show();
+    $("#search_consignee_by_city").show();
+    $("#lr_consumer_consignee_pin").prop("required", true)
+    $("#lr_consumer_consignee_pin").prop("disabled", false);
+    $("#lr_consumer_consignee_city_with_state").prop("required", true)
+    $("#lr_consumer_consignee_city").prop("disabled", false);
+    $("#lr_consumer_consignee_state").prop("disabled", false);
+  }
+
+
+
+$(document).ready(function(){
+  var options = {
+    enableHighAccuracy: true,
+    timeout: 5000,
+    maximumAge: 0
+  };
+  $("#consignee_facility_by_pincode").hide();
+  $("#search_consignee_by_pincode").hide();
+  $("#search_consignee_by_city").hide();
+
+  function success(pos) {
+    var crd = pos.coords;
+    var f = document.getElementById('update_pickup_form');
+    var f1 = document.getElementById('update_pickup_attempt_form');
+      var lat = document.createElement("input");
+      lat.type  = 'hidden';
+      lat.id    = 'lat';
+      lat.name =  'lr[lat]';
+      lat.value = crd.latitude;
+      f.appendChild(lat);
+      var lat = document.createElement("input");
+      lat.type  = 'hidden';
+      lat.id    = 'lat';
+      lat.name =  'lr[lat]';
+      lat.value = crd.latitude;
+      f1.appendChild(lat);
+      var lng = document.createElement("input");
+      lng.type  = 'hidden';
+      lng.id    = 'lng';
+      lng.name =  'lr[lng]';
+      lng.value = crd.longitude;
+      f.appendChild(lng);
+      var lng = document.createElement("input");
+      lng.type  = 'hidden';
+      lng.id    = 'lng';
+      lng.name =  'lr[lng]';
+      lng.value = crd.longitude;
+      f1.appendChild(lng);
+  };
+
+  function error(err) {
+    console.warn(`ERROR(${err.code}): ${err.message}`);
+  };
+
+  navigator.geolocation.getCurrentPosition(success, error, options);
+  <%  if @lr.consignment_invoice.count >= 2  %>
+    attach_main_screen_invoice_to_modal_popup();
+    toggle_eway_expiry_date();
+    disable_eway_bill_expiry_date();
+    $('.invoice_form_class').remove();
+  <% end %>
+
+});
+
+  $('#add_multiple_invoice').click(function(){
+    $('#invoice_modal').trigger('click');
+    // Need to add main screen invoice data here on Lr creation failed state
+    attach_main_screen_invoice_to_modal_popup();
+    toggle_eway_expiry_date();
+    disable_eway_bill_expiry_date();
+    $('.invoice_form_class').remove();
+  })
+
+  $("#added_invoice_button").click( function() {
+    var length = $('.invoice_consignment').length;
+    change_content_line(length-1);
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  });
+  
+  change_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var html_content = $('.invoice_consignment')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.invoice_consignment')[to_element].innerHTML = html_content;
+  }; 
+  
+  $('#added_invoice_button').click(function(){
+    toggle_eway_expiry_date();
+    disable_eway_bill_expiry_date()
+  })
+
+//Remove duplicated consignment invoices attached to the modal pop-up.
+  $(window).on('load', function(){
+    // ON single invoice faillure need to remove duplicate invoice
+    if ($("#invoice_modal").find('tr').length > 2){
+      $("#invoice_modal").find('tr:gt(0)').remove();
+    }
+    disable_eway_bill_expiry_date();
+    var arr = []
+    var result = distinct_invoice_numbers();
+    jQuery.each(result,function(k,val){if (val['value'] != ""){arr.push(val['value']);}});
+      if ($('.invoice_form_class').children().length > 1){
+        //show invoice numbers and add invoice button even on LR faillure
+      attach_main_screen_invoice_to_modal_popup();
+      disable_eway_bill_expiry_date();
+        $('.produc_invoice').css("display","block");
+        $('.p_invoice_text').text(arr.toString().substring(0,12)+'('+arr.length+')');
+        $('.invoice_form_class').hide();
+        $('.invoice_check').each(function(){$(this).prop('disabled',true)});
+      $('.invoice_form_class').remove(); 
+      }else{
+        $("#invoice_modal").find('tr:gt(0)').remove();
+      }
+
+    });
+
+  $('#invoice_modal').on('hide.bs.modal', function(){
+    var arr = []
+    var result = distinct_invoice_numbers();
+  jQuery.each(result,function(k,val){if (val['value'] != ""){arr.push(val['value']);}});
+
+    //Add main screen invoice fields to pop-up for first time on visit of page.
+    if ($('#lr_invoice_contents_table tr').length < 2){
+      var inv_number = $( "input[id*='invoice_number']").val() || ''
+      var inv_date = $( "input[id*='invoice_date']").val() || "<%= formatted_date2(Time.now, false) %>"
+      var inv_value = $( "input[id*='invoice_value']").val() || ''
+      var eway_bill_number = $( "input[id*='eway_bill_number']").val() || ''
+      var eway_bill_expiry_date = $( "input[id*='eway_bill_expiry_date']").val() || ''
+      var icon_remove_link = '<%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+              :title => 'Remove this item'), "$(this).parents('tr').remove();" %>'
+      var tr_data = '<tr><td><input class="form-control textbox_alias main_screen_invoice" id="lr_consignment_invoice_attributes_0_invoice_number" name="lr[consignment_invoice_attributes][0][invoice_number]" placeholder="Number" size="30" style="margin-top: 2%; width: 97%;" type="text" value='+inv_number+'></td><td><input class="datetime form-control textbox_alias main_screen_invoice" id="lr_consignment_invoice_attributes_0_invoice_date" name="lr[consignment_invoice_attributes][0][invoice_date]" placeholder="Invoice Date" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value='+inv_date+'></td><td><input class="form-control textbox_alias main_screen_invoice" id="lr_consignment_invoice_attributes_0_invoice_value" name="lr[consignment_invoice_attributes][0][invoice_value]" placeholder="Invoice Value" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value='+inv_value+'></td><td><input class="form-control textbox_alias main_screen_invoice" id="lr_consignment_invoice_attributes_0_eway_bill_number" name="lr[consignment_invoice_attributes][0][eway_bill_number]" placeholder="Eway Bill Number" size="30" style="margin-top: 2%; width: 97%;" type="text" value='+eway_bill_number+'></td><td><input class="datetime form-control textbox_alias main_screen_invoice" id="lr_consignment_invoice_attributes_0_eway_bill_expiry_date" name="lr[consignment_invoice_attributes][0][eway_bill_expiry_date]" placeholder="Expiry Date" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value='+eway_bill_expiry_date+'></td><td>'+ icon_remove_link +'</td></tr>';
+
+     if ($('#lr_invoice_contents_table').find('.main_screen_invoice').length < 4){
+       $('#lr_invoice_contents_table tr:last').after(tr_data);
+     }
+    }
+
+   //Show main screen when user accidentally clicks add_multiple_invoice button without having main screen invoice data.
+   if (arr.length > 0){
+     $('.produc_invoice').css("display","block");
+     $('.p_invoice_text').text(arr.toString().substring(0,12)+'('+arr.length+')');
+     $('.invoice_form_class').hide();
+     $('.invoice_check').each(function(){$(this).prop('disabled',true)})
+   }else{
+     $( ".invoice_form_class").show();
+     $('.invoice_check').each(function(){$(this).prop('disabled',false)})
+     $('.produc_invoice').css("display","none");
+     $('.p_invoice_text').text('')
+   }
+  });
+
+  // show distinct(multiple) invoice numbers on screen.
+  distinct_invoice_numbers = function(){
+    var invoice_obj = $("input[id*='invoice_number']");
+    const result = [];
+  const map = new Map();
+  for (const item of invoice_obj) {
+      if(!map.has(item.id)){
+          map.set(item.id, true);    // set any value to Map
+          result.push({
+              value: $(item).val()
+          });
+      }
+  }
+  return result;
+  }
+
+  attach_main_screen_invoice_to_modal_popup = function(){
+    $('.invoice_form_class').children().each(function(i,v){
+    var inv_number = $(this).find('.invoice_number').val() || ''
+    var inv_date = $(this).find('.invoice_date').val() || "<%= formatted_date2(Time.now, false) %>"
+    var inv_value = $(this).find('.invoice_value').val() || ''
+    var eway_bill_number = $(this).find('.eway_bill_number').val() || ''
+    var eway_bill_expiry_date = $(this).find('.eway_bill_expiry_date').val() || ''
+    var icon_remove_link = '<%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+        :title => 'Remove this item'), "$(this).parents('tr').remove();" %>'
+
+    var tr_data = `<tr><td><input class="form-control textbox_alias" id="lr_consignment_invoice_attributes_${i}_invoice_number" name="lr[consignment_invoice_attributes][${i}][invoice_number]" placeholder="Number" size="30" style="margin-top: 2%; width: 97%;" type="text" value="${inv_number}"></td><td><input class="datetime form-control textbox_alias" id="lr_consignment_invoice_attributes_${i}_invoice_date" name="lr[consignment_invoice_attributes][${i}][invoice_date]" placeholder="Invoice Date" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value="${inv_date}"></td><td><input class="form-control textbox_alias" id="lr_consignment_invoice_attributes_${i}_invoice_value" name="lr[consignment_invoice_attributes][${i}][invoice_value]" placeholder="Invoice Value" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value="${inv_value}"></td><td><input class="form-control textbox_alias" id="lr_consignment_invoice_attributes_${i}_eway_bill_number" name="lr[consignment_invoice_attributes][${i}][eway_bill_number]" placeholder="Eway Bill Number" size="30" style="margin-top: 2%; width: 97%;" type="text" value="${eway_bill_number}"></td><td><input class="datetime form-control textbox_alias" id="lr_consignment_invoice_attributes_${i}_eway_bill_expiry_date" name="lr[consignment_invoice_attributes][${i}][eway_bill_expiry_date]" placeholder="Expiry Date" size="30" style="margin-top: 2%; width: 97%; opacity: 1;" type="text" value="${eway_bill_expiry_date}"></td><td>`+icon_remove_link+`</td></tr>`;
+    if ($('.invoice_form_class').children().length > 1){
+        $('#lr_invoice_contents_table tr:last').after(tr_data);
+    }else{
+        $('#lr_invoice_contents_table tr:first').after(tr_data);
+    }
+  });
+  }
+
+  disable_eway_bill_expiry_date = function(){
+    <% if @manifest.try(:shipper).try(:eway_process_required?) %>
+      $( "input[id*='eway_bill_expiry_date']" ).each(function(){
+        $(this).attr('disabled',true)
+      })
+    <% end %>
+  }
+
+  function toggle_eway_expiry_date(){
+    var _eway_req = $('#lr_shipper_id :selected').data("eway_req")
+    if ( _eway_req == true )
+    {
+      $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+    }else{
+      $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', false);
+    }
+  }
+
+    $("#consignee_facility_form_id").click(function(){
+    <% if @lr.try(:shipper).try(:consignee_address_type) == "C" %>
+      search_consignee_by_pin()
+    <% elsif @lr.try(:shipper).try(:consignee_address_type) == "F" %>
+      search_consignee_by_facility()
+    <% elsif !@lr.try(:shipper).try(:consignee_address_type).present? %>
+      $(".hidden-default-one").show();
+      $("#consignee_facility_by_pincode").show();
+      consignee_search_by_facility_by_default();
+      consignee_search_by_pincode_by_default();
+    <% end %>
+    $(this).data('clicked', true);
+  });
+
+  <% if params['consignee_name_search'] == "false" %>
+    <% if !@lr.try(:shipper).try(:consignee_address_type).present? %>
+      $("#consignee_facility_by_pincode").show();
+    <% end %>
+    $("#consignee_pin_code_search_true").prop("checked", false);
+    search_consignee_by_pin();
+  <% end %>
+
+  function consignee_search_by_pincode_by_default(){
+    if($("#consignee_name_search_false").is(':checked')){
+      $("#consignee_pin_code_search_true").prop("checked", false);
+      search_consignee_by_pin();
+    }
+  }
+
+  function consignee_search_by_facility_by_default(){
+    if($("#consignee_pin_code_search_true").is(':checked')){
+      $("#consignee_name_search_false").prop("checked", false);
+      search_consignee_by_facility();
+    }
+  }
+
+  $("#consignee_pin_code_search_true").change(function(){
+    consignee_search_by_facility_by_default();
+  });
+
+  $("#consignee_name_search_false").change(function(){
+    consignee_search_by_pincode_by_default();
+  });
+
+</script>

@@ -1,0 +1,50 @@
+<h1>Booked Quotes</h1>
+
+<% if @search_result %>
+  <p><%= link_to "go back", bookings_admin_quotes_path %></p>
+<% end %>
+
+<%= form_tag search_admin_quotes_path, :method => :get, :id => "search" do -%>
+  <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>
+
+<br /> <br />
+<table cellspacing="0">
+  <tr>
+    <th>Ref</th>
+    <th>Date</th>
+    <th>Shipper</th>
+    <th>Service Provider</th>
+    <th>Consignment</th>
+    <th>LR</th>
+    <th width="90">Events</th>
+  </tr>
+  <% if @search_result && @quotes.empty? -%>
+    <tr>
+      <td colspan="7" style="text-align: center">
+        No relevant quote found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.empty? %>
+    <tr>
+      <td colspan="7" style="text-align: center">
+        You do not have any booking.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |quote| -%>
+      <tr class="<%= cycle('odd', 'even') %>" >
+        <td class="first"><%= reference_number(quote) %></td>
+        <td> <%= quote.created_at.strftime("%d %b %Y")%> </td>
+        <td> <%= shipper_contact_details(quote) %> </td>
+        <td> <%= content_tag(:strong, "#{service_provider(booked_response(quote)).name}") + content_tag(:br) + content_tag(:br) + content_tag(:strong, ' Contact: ') + "#{contact_details(booked_response(quote))}" %> </td>
+        <td> <%= link_to shipment_summary(quote) , admin_quote_response_path(quote, booked_response(quote)) %> </td>
+        <td> <%= lr_links(quote) %> </td>
+        <td> <%= events_link(quote) %> </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+<%= will_paginate @quotes %>

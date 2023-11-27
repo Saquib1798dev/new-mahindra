@@ -1,0 +1,23 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Seat Assignment
+  <span class="right"><%= link_to [safe_laquo, 'Back to seats'].safe_join_for_html(' '), ct_settings_seats_path(shift_id: @shift.id) %></span>
+</h2>
+
+<%= form_tag(save_assignment_ct_settings_seats_path, class: 'settings_form') do -%>
+  <%= hidden_field_tag "shift_id", @shift.id %>
+  <%= hidden_field_tag "group_id", @group.id %>
+  <p>
+    <b>Shift</b>: <%= @shift.name %>
+  </p>
+  <p>
+    <b>Group</b>: <%= @group.name %>
+  </p>
+  <%= select_tag "seats", options_for_select(@all_seats, @assigned_seats), multiple: true, class: "chosen", style: "width: 500px;" %>
+  <div class="clear">
+    <span class="button"><button type="submit">Update</button></span>
+  </div>
+<% end -%>

@@ -1,0 +1,69 @@
+<div class="table-responsive"><table class="data tablesorter zebra" id="invoice_table">
+  <thead>
+    <tr>
+      <th>ShipX Ref</th>
+      <th>Invoice Group / Facility</th>
+      <% unless @invoice_type == INTERNAL%>
+         <th>Vendor Invoice#</th>
+      <% end %>
+      <%if @invoice_type == CUSTOMER %>
+        <th>Shipper Code</th>
+      <% end %>
+      <%if @invoice_type == INTERNAL %>
+        <th>Customer</th>
+        <th>Vendor</th>
+      <% end %>
+      <% unless @invoice_type == INTERNAL%>
+        <th><%= other_title(@invoice_type) %></th>
+      <% end %>
+      <th>Invoice Value (<%= currency_code(current_user) %>)</th>
+      <th>Invoice Date</th>
+      <% unless Invoice::INVOICE_CREDIT_DEBIT_TYPES.include?(@type) %>
+      <th>Payment Date</th>
+      <% else %>
+      <th>Reason Code</th>
+      <% end %>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if @invoices.size > 0 -%>
+      <% @invoices.each do |invoice| -%>
+        <tr class="<%=cycle('odd', 'even')%>">
+          <td><%= link_to invoice.id, invoice_path(invoice, :type => @invoice_type, :invoice_type => invoice.invoice_type) %><%= common_hold_status_icon(invoice) %></td>
+          <td><%= invoice_group_or_facility_name(invoice, @invoice_type) %>
+              <%= image_tag("lock-orange.png", :alt => invoice.warning_indicator,  :title  => invoice.warning_indicator, :class => 'tipsy_tag') if invoice.warning_indicator.present?%> </td>
+          <% unless @invoice_type == INTERNAL%>
+          <td><%= invoice.number %></td>
+          <% end %>
+          <%if @invoice_type == CUSTOMER %>
+            <td><%= invoice.shipper_code %></td>
+          <% end %>
+          <%if @invoice_type == INTERNAL %>
+          <td><%= other_facility_name(invoice, CUSTOMER)%></td>
+          <td><%= other_facility_name(invoice, VENDOR)%></td>
+          <% end %>
+          <% unless @invoice_type == INTERNAL%>
+          <td><%= other_facility_name(invoice, @invoice_type)%></td>
+          <% end %>
+          <td><%= two_digit_precision(invoice.total_charge_summary, apply_for_negative=true) %></td>
+          <td><%= formatted_date2(invoice.invoice_date) %></td>
+          <% unless Invoice::INVOICE_CREDIT_DEBIT_TYPES.include?(@type) %>
+          <td><%= formatted_date2(invoice.due_date) %></td>
+          <% else%>
+          <td><%= invoice.reason_for_credit_debit_notes%></td>
+          <% end%>
+          <td><%= invoice.status.humanize %></td>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr><td colspan='10' style='text-align: center'>
+          No invoice found
+      </td></tr>
+    <% end -%>
+  </tbody>
+
+</table>
+<% unless @search_result %>
+  <%= will_paginate @invoices %>
+<% end %></div>

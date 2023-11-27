@@ -1,0 +1,174 @@
+<h1>Service Order Report</h1>
+<%= form_tag service_order_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px; width:80%;' do %>
+<%= error_messages_for 'service_order_report_form'  %>
+<div class="primary">
+  <table class="invisible_table data">
+    <tr>
+      <td style="width:23%"><b>Service Category</b></td>
+      <td>
+        <%= select 'service_order_report_form', 'service_category_id', ServiceCategory.where("category_type = ?","Supplementary").map{|sc| [sc.name, sc.id]}, {:selected => @form.try(:service_category_id)}, {:id=> 'service_order_form_service_category', :class => 'chosen', style: "width: 100%"}%>
+        <%= hidden_field 'service_order_report_form', 'current_company_id', :value => current_company.id %>
+      </td>
+    </tr>
+
+  </table>
+</div>
+
+<hr/>
+
+  <div class="primary">
+    <table class="invisible_table data">
+      <tr>
+         <td style="width:23%"><b>Service</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'provided_service_option_id', options_from_collection_for_select([], :id, :custom_name, :selected=>@form.try(:provided_service_option_id)), {include_blank: true},  {:id=> 'service_order_form_service_option', :class => 'chosen', style: "width: 100%"}%>
+        </td>
+      </tr>
+      <tr>
+        <td style="width:23%"><b>Status</b></td>
+        <td >
+          <%= check_box 'service_order_report_form', 'created_so', {:checked => (@form.try(:created_so) == 'true')}, true, false %> Created
+          <%= check_box 'service_order_report_form', 'inprogress_so', {:checked => (@form.try(:inprogress_so) == 'true')}, true, false %> In-Progress
+          <%= check_box 'service_order_report_form', 'completed_so', {:checked => (@form.try(:completed_so) == 'true'), id: "completed_so"}, true, false %> Completed
+          <%= check_box 'service_order_report_form', 'canceled_so', {:checked => (@form.try(:canceled_so) == 'true')}, true, false %> Canceled<br/>
+          
+        </td>
+      </tr>
+      
+    </table>
+  </div>
+  <hr/>
+
+  <div class="primary">
+    <table class="invisible_table data">
+      <tr>
+        <td style="width:23%"><b>Date Type</b></td>
+        <td>
+          <%= collection_select('service_order_report_form', :date_type, ServiceOrderReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form), include_blank: true}, {:id => 'date_type', :class => 'chosen', :style=> "width: 100%"}) %>
+        </td>
+      </tr>
+    </table>
+  </div>
+   
+  <div class="secondary">
+    <table class="invisible_table data">
+      <tr>
+        <td ><b>Date</b></td>
+         <td>
+           <%= collection_select('service_order_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')", :class => 'chosen', :style=> "width: 40%"})%>
+           <%= text_field 'service_order_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:120px"%>
+           <span id='to_literal'>to</span>
+           <%= text_field 'service_order_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:120px"%>
+         </td>
+      </tr>
+    </table>
+  </div>
+ <hr/>
+  
+  
+  <div class="primary">
+    <table class="invisible_table data">
+      <tr>
+        <td style="width:23%"><b>Facility</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'facility_id', options_from_collection_for_select(current_user.has_privilege?(:search_consignment_across_facilities) ? current_company.facility_list : current_user.subscribed_facility_list, :last, :first, @form.try(:facility_id)), {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+          
+          </td>
+        </tr>
+          <tr>
+          <td style="width:23%"><b>Customer</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'customer_id', options_from_collection_for_select(current_company.primary_customer_list, :last, :first, @form.try(:customer_id)), {include_blank: true}, {:class => 'chosen', :style => "width:100%"}%>
+          
+          </td>
+        </tr>
+        <tr>
+          <td style="width:23%"><b>Vendor</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'service_provider_id', options_from_collection_for_select(current_company.vendor_list, :last, :first, @form.try(:service_provider_id)), {include_blank: true}, {:class => 'chosen', :style => "width:100%"}%>
+          
+          </td>
+        </tr>
+
+        
+    </table>
+  </div>
+  <hr/>
+   <div class="primary">
+    <table class="invisible_table data">
+      <tr>
+        <td style="width:23%"><b>Customer Bill Payment Type</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'customer_bill_payment_type', SuppServiceOrderBill::PAYMENT_MODE.map{|pm| [pm.titleize,pm]}, {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+        </td>
+      </tr>
+       <tr>
+        <td style="width:23%"><b>Vendor Bill Payment Type</b></td>
+        <td>
+          <%= select 'service_order_report_form', 'vendor_bill_payment_type', SuppServiceOrderBill::PAYMENT_MODE.map{|pm| [pm.titleize,pm]}, {include_blank: true}, :style => "width:100%", :class => "chosen"%>
+        </td>
+      </tr>
+
+    </table>
+  </div>
+
+  
+ 
+  <table class="invisible_table data">
+    <%= render "report_format", form_name: 'service_order_report_form', curr_form: @form %>
+  </table>  
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('service_order_report_form', @form, ServiceOrderReport::ALL_ATTRIBUTES.sort) %>
+  <%= enable_sort('service_order_report_form', @form, ServiceOrderReport::ALL_ATTRIBUTES.sort) %>
+  <%= render "totalable_columns", form_name: 'service_order_report_form', curr_form: @form, totalable_attrs: ServiceOrderReport::ALL_ATTRIBUTES %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'service_order_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+  $('form').submit(function() {
+    if ($('#from_date').val() == '' && $('#to_date').val() == '' && $('#service_category_name').val() == '' && $('#provided_service_option_id').val()== ''){
+      alert("Please Select Options given");
+      return false;}
+    $("#service_order_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var fetch_services = function() {
+    $.ajax({
+      url: "<%= populate_supplementary_services_list_path %>",
+      type: "GET",
+      data: {service_category_id: $("#service_order_form_service_category").val()},
+     
+      success: function(data) {
+            set_services_list(data);
+          }
+    })
+  }
+
+  $("#service_order_form_service_category").change(fetch_services);
+  fetch_services();
+
+  function set_services_list(data){
+  $('#service_order_form_service_option').empty();
+    
+    listitems = "";
+    $.each(data.services,function(key, value) { listitems += '<option value="' + key+ '">' + value + '</option>'; }); $("#service_order_form_service_option").append(listitems);
+   
+    $('#service_order_form_service_option').trigger("chosen:updated");
+  }
+
+  
+
+
+
+<% end %>

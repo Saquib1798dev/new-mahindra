@@ -1,0 +1,44 @@
+<h1> City Report</h1>
+<%= form_tag city_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'city_report_form' %>
+
+<table class="invisible_table data">
+
+  <tr>
+    <td><b>State</b></td>
+    <td>
+      <%= select 'city_report_form', 'state', State.selection_list(current_company.country_codes), {:selected => @form.try(:state), include_blank: true}, {:class => 'chosen'}%>
+      <%= hidden_field 'city_report_form', 'current_company_id', :value => current_company.id %>
+    </td>
+  </tr>
+
+  <%= render "report_format", form_name: 'city_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('city_report_form', @form, CityReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('city_report_form', @form, CityReport::ALL_ATTRIBUTES.sort)%>
+  
+  <div class="clear"></div>
+
+  <span class="button"><button type="submit">Submit</button></span>
+
+  <%= render 'reports/save_report', type:'city_report_form' %>
+
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  $('form').submit(function() {
+    $("#city_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+<% end %>

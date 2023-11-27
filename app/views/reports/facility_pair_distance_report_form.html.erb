@@ -1,0 +1,133 @@
+<h1>Facility Pair Distance Report</h1>
+<%= form_tag facility_pair_distance_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+<%= error_messages_for 'facility_pair_distance_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Origin</td>
+      <td>
+        <%= radio_button 'facility_pair_distance_report_form', 'origin', FacilityPairDistanceReportForm::FACILITY, :checked => (@form.try(:origin) == FacilityPairDistanceReportForm::FACILITY), id: 'origin' %> Facility
+        <%= radio_button 'facility_pair_distance_report_form', 'origin', FacilityPairDistanceReportForm::COMPANY, :checked => (@form.try(:origin) == FacilityPairDistanceReportForm::COMPANY), id: 'origin' %> Company
+      </td>
+    </tr>
+    <tr id="org_facility">
+      <td>Origin Facility</td>
+      <td>
+        <%= autocomplete_field 'facility_pair_distance_report_form', 'origin_facility_id',
+                               '/auto_completes/facility_name',
+                               update_elements: { id: '#org_facility_id',
+                                                  label: '#org_facility_name'},
+                                id: 'org_facility_name'%>
+        <%= hidden_field 'facility_pair_distance_report_form', 'origin_facility_id', :id => 'org_facility_id' %>
+        </td>
+    </tr>
+
+    <tr id="org_company">
+      <td>Origin Company</td>
+      <td>
+        <%= autocomplete_field 'facility_pair_distance_report_form', 'origin_company_id',
+                               '/auto_completes/customer_company_name_list',
+                                update_elements: { id: '#origin_company_id',
+                                                   label: 'org_company_name'},
+                                id: 'org_company_name'%>
+        <%= hidden_field 'facility_pair_distance_report_form', 'origin_company_id', :id => 'origin_company_id' %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Destination</td>
+      <td>
+        <%= radio_button 'facility_pair_distance_report_form', 'destination', FacilityPairDistanceReportForm::FACILITY, :checked => (@form.try(:origin) == FacilityPairDistanceReportForm::FACILITY), id: 'destination' %> Facility
+        <%= radio_button 'facility_pair_distance_report_form', 'destination', FacilityPairDistanceReportForm::COMPANY, :checked => (@form.try(:origin) == FacilityPairDistanceReportForm::COMPANY), id: 'destination' %> Company
+      </td>
+    </tr>
+
+    <tr id="des_facility">
+      <td>Destination Facility</td>
+      <td>
+        <%= autocomplete_field 'facility_pair_distance_report_form', 'destination_facility_id',
+                               '/auto_completes/facility_name',
+                               update_elements: { id: '#des_facility_id',
+                                                  label: '#des_facility_name'},
+                               id: 'des_facility_name',
+                               selected: @form.try(:destination_facility_id).try(:to_i)%>
+        <%= hidden_field 'facility_pair_distance_report_form', :destination_facility_id, :id => 'des_facility_id' %>
+      </td>
+    </tr>
+
+    <tr id="des_company">
+      <td>Destination Company</td>
+      <td>
+        <%= autocomplete_field 'facility_pair_distance_report_form', 'destination_company_id',
+                               '/auto_completes/customer_company_name_list',
+                               update_elements: { id: '#destination_company_id',
+                                                  label: 'destination_company_name'},
+                                id: 'destination_company_name',
+                                selected: @form.try(:destination_company_id).try(:to_i)%>
+        <%= hidden_field 'facility_pair_distance_report_form', :destination_company_id, :id => 'destination_company_id' %>
+      </td>
+    </tr>
+
+    <%= render "report_format", form_name: 'facility_pair_distance_report_form', curr_form: @form %>
+
+  </table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('facility_pair_distance_report_form', @form, FacilityPairDistanceReport::ALL_ATTRIBUTES.sort) %>
+  <%= enable_sort('facility_pair_distance_report_form', @form, FacilityPairDistanceReport::ALL_ATTRIBUTES.sort) %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'facility_pair_distance_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  
+  var show_hide_facility_or_company = function() {
+    if ($("#origin:checked").val() == "facility"){
+      $('#origin_company_id').val('');
+      $('#org_company_name').val('');
+      $('#facility_pair_distance_report_form_origin_company_id').prop('disabled', true);
+      $('#facility_pair_distance_report_form_origin_facility_id').prop('disabled', false);
+      $("#org_facility").show();
+      $("#org_company").hide();}
+    else if ($("#origin:checked").val() == "company"){
+      $('#org_facility_id').val('');
+      $('#org_facility_name').val('');
+      $('#facility_pair_distance_report_form_origin_facility_id').prop('disabled', true);
+      $('#facility_pair_distance_report_form_origin_company_id').prop('disabled', false);
+      $("#org_company").show();
+      $("#org_facility").hide();}
+    if ($("#destination:checked").val() == "facility"){
+      $('#destination_company_id').val('');
+      $('#destination_company_name').val('');
+      $('#facility_pair_distance_report_form_destination_company_id').prop('disabled', true);
+      $('#facility_pair_distance_report_form_destination_facility_id').prop('disabled', false);
+      $("#des_facility").show();
+      $("#des_company").hide();}
+    else if ($("#destination:checked").val() == "company"){
+      $('#des_facility_id').val('');
+      $('#des_facility_name').val('');
+      $('#facility_pair_distance_report_form_destination_facility_id').prop('disabled', true);
+      $('#facility_pair_distance_report_form_destination_company_id').prop('disabled', false);
+      $("#des_company").show();
+      $("#des_facility").hide();}
+  }
+
+  $("input[type=radio]").change(show_hide_facility_or_company);
+  show_hide_facility_or_company();
+
+  $('form').submit(function() {
+    if ($('#org_facility_id').val() == '' && $('#des_facility_id').val() == '' && $('#origin_company_id').val() == '' && $('#destination_company_id').val() == ''){
+      alert("Please Select Facility/Company");
+      return false;}
+    $("#facility_pair_distance_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+<% end %>
+

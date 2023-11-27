@@ -1,0 +1,126 @@
+<%  
+# this partial renders a tabnav, you can call it in your views with:
+#   <%= tabnav :consignments % > (just the tabnav) 
+# or, if you want a boxed tabnav:
+#   <% tabnav :consignments do % >
+#     your html here
+#   <% end % >
+# (remove the space between % and >, we don't want to mess up your brand new tabnav :-))
+#
+# you can pass render_tabnav a few options:
+#   :generate_css => true|false #=> generates a default inline css for the tabnav, defaults to false
+#   :html => aHash #=> sets html options for the tabnav's div (es :html => {:class=> 'myCssClass', :id=>'myCssId'}) 
+#     
+render_tabnav :bookings, 
+              :generate_css => false do 
+    
+  add_tab :html => {:id => "pickup_requests_dashboard_tab"} do |t|
+    t.named 'Pickup Requests'
+    t.titled 'Pickup Requests'
+    t.links_to dashboard_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'bookings'
+    t.highlights_on :controller => 'quotes', :action => 'dashboard'
+    t.highlights_on :controller => 'quotes', :action => 'bookings_search'
+  end if has_privilege?(:view_pickup_requests) && service_provider?
+
+  add_tab do |t|
+    t.named 'Assigned Indents'
+    t.titled 'Assigned Indents'
+    t.links_to booked_responses_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'booked_responses'
+  end if has_privilege?(:view_booked_procurement_requests) && !current_company.shipx_customer?
+
+  add_tab :html => {:id => "pickup_requests_bookings_tab",:style => "display:none;"}  do |t|
+    t.named 'Pickup Requests'
+    t.titled 'Pickup Requests'
+    t.links_to bookings_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'bookings'
+    t.highlights_on :controller => 'quotes', :action => 'bookings_search'
+  end if has_privilege?(:view_pickup_requests) && service_provider?
+
+  add_tab do |t|
+    t.named 'Consignments'
+    t.titled 'Consignments'
+    t.links_to consignments_path
+    t.highlights_on :controller => 'consignments'
+    t.highlights_on :controller => 'consignments', :action => 'search'
+    t.highlights_on :controller => 'weights', :action => 'record'
+    t.highlights_on :controller => 'weights', :action => 'update_weight'
+  end if has_privilege?(:view_consignments)
+
+  add_tab do |t|
+    t.named 'Planner'
+    t.titled 'Planner'
+    t.links_to planner_service_provider_lanes2_index_path(current_company)
+    t.highlights_on :controller => 'lanes2', :action => 'planner'
+  end if service_provider? && has_privilege?(:view_planner)
+
+  add_tab do |t|
+    t.named 'Trips'
+    t.titled 'Trips'
+    t.links_to manifests_path
+    t.highlights_on :controller => 'manifests', :action => 'index'
+    t.highlights_on :controller => 'lanes', :action => 'active_manifests'
+    t.highlights_on :controller => 'manifests', :action => 'search'
+  end if service_provider? && has_privilege?(:manage_manifests)
+
+  add_tab do |t|
+    t.named 'Challans Provided'
+    t.titled 'Challans Provided'
+    t.links_to list_challans_manifests_path(:type => "Scheduled")
+    t.highlights_on :controller => 'manifests', :action => 'list_challans'
+    t.highlights_on :controller => 'manifests', :action => 'list_challan_search'
+  end if has_privilege?(:view_service_provider_challan)
+
+  add_tab do |t|
+    t.named 'Challans Hired'
+    t.titled 'Challans Hired'
+    t.links_to challans_manifests_path
+    t.highlights_on :controller => 'manifests', :action => 'challans'
+    t.highlights_on :controller => 'quotes', :action => 'challans'
+    t.highlights_on :controller => 'manifests', :action => 'challan_search'
+  end if service_provider? && has_privilege?(:view_challan_tab)
+
+  add_tab do |t|
+    t.named 'Vehicle Orders'
+    t.titled 'Vehicle Orders'
+    t.links_to vehicle_orders_manifests_path
+    t.highlights_on :controller => 'manifests', :action => 'vehicle_orders'
+    t.highlights_on :controller => 'manifests', :action => 'vehicle_order_search'
+  end if service_provider? && has_privilege?(:can_view_vehicle_orders_tab)
+
+add_tab do |t|
+  t.named 'Market Vehicle'
+  t.titled 'Market Vehicle Authorization Dashboard'
+  t.links_to market_vehicle_auths_path
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'dashboard'
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'requested'
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'approved'
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'canceled'
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'rejected'
+  t.highlights_on :controller => 'market_vehicle_auths', :action => 'search'
+ end  if has_privilege?(:can_manage_market_vehicle_approval) || has_privilege?(:can_approve_market_vehicle)
+   
+  add_tab do |t|
+    t.named 'DEPS'
+    t.titled 'DEPS'
+    t.links_to dashboard_deps_incidents_path
+    t.highlights_on :controller => 'deps_incidents', :action => 'dashboard'
+  end if has_privilege?(:manage_deps)
+
+  add_tab do |t|
+    t.named 'Docks'
+    t.titled 'Docks'
+    t.links_to dock_records_path
+    t.highlights_on :controller => 'dock_records', :action => 'index'
+  end if has_privilege?(:manage_docks)
+
+end if has_privilege?(:view_pickup_requests) || 
+      has_privilege?(:manage_manifests) ||
+      has_privilege?(:view_challan_tab) ||
+      has_privilege?(:view_service_provider_challan) || 
+      has_privilege?(:view_consignments) ||
+      has_privilege?(:view_planner) || 
+      has_privilege?(:can_manage_market_vehicle_approval) ||
+      has_privilege?(:can_approve_market_vehicle)
+%>

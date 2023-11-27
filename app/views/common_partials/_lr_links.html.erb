@@ -1,0 +1,44 @@
+<% #
+#<table class="invisible_table" style="vertical-align:top;">
+#  <tbody>
+#    <% if quote.lrs.present? -% >
+#      <% quote.lrs.each do |lr| -% >
+#        <tr>
+#        <% if lr.created? -% >
+#          <td><%= link_to lr.number, consignment_path(lr) % ></td>
+#          <td>
+#            <%= link_to image_tag("record_pickup.png", :alt => "Record Pickup", :title => "Record Pickup", :class => 'tipsy_tag'), record_pickup_quote_lr_path(quote, lr) % >
+#            <%= link_to image_tag("record_delivery.png", :alt => "Create POD", :title => "Record POD", :class => 'tipsy_tag'), record_pod_quote_lr_path(quote, lr) % >
+#          <td>
+#        <% elsif lr.pickup_recorded? -% >
+#          <td><%= link_to lr.number, consignment_path(lr) % ></td>
+#          <td><%= link_to image_tag("record_delivery.png", :alt => "Create POD", :title => "Record POD", :class => 'tipsy_tag'), record_pod_quote_lr_path(quote, lr) % ></td>
+#        <% else -% >
+#          <td><%= link_to lr.number, consignment_path(lr) % ></td>
+#          <td><%= image_tag("complete.png", :alt => "Delivered", :title => "Delivered", :class => 'tipsy_tag') % ></td>
+#        <% end -% >
+#        </tr>
+#      <% end -% >
+#    <% end -% >
+#  </tbody>
+#</table>
+-%>
+<% if quote.valid_lrs.present? -%>
+  <table class="invisible_table" style="vertical-align:top;">
+    <tbody>
+    <% quote.valid_lrs.each do |lr| -%>
+      <tr>
+        <td><%= link_to lr.number, consignment_path(lr) %>
+            <% if lr.pickup_vehicle_number.present? %>
+              (<%= lr.pickup_vehicle_number %>)
+           <% end -%>
+        </td>
+        <% if service_provider? -%> <% # This condition is checked again and again.. make it efficient 
+                                    %>
+          <td> <%= consignment_procurement_link(lr) %> </td>
+        <% end -%>
+      </tr>
+    <% end -%>
+    </tbody>
+  </table>
+<% end -%>

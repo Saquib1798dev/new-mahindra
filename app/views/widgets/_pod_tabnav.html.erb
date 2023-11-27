@@ -1,0 +1,38 @@
+<%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+
+  add_tab do |t|
+    t.named 'Deliveries'
+    t.titled 'View Deliveries'
+    t.links_to deliveries_consignments_path
+    t.highlights_on :controller => 'consignments' ,:action => 'deliveries'
+end
+
+if has_privilege?(:can_view_branch_dashboard)
+  add_tab do |t|
+    t.named 'Branch Pod Dashboard'
+    t.titled 'View Branch pods'
+    t.links_to branch_dashboard_pods_path
+    t.highlights_on :controller => 'pods' ,:action => 'branch_dashboard'
+  end
+end
+if has_privilege?(:can_view_commercial_dashboard)
+  add_tab do |t|
+    t.named 'Commercial Pod Dashboard'
+    t.titled 'View Commercial Pods'
+    t.links_to commercial_dashboard_pods_path
+    t.highlights_on :controller => 'pods', :action=>'commercial_dashboard'
+  end
+end
+if has_privilege?(:can_generate_pods_zip)
+  add_tab do |t|
+    t.named 'Request Pods Zip'
+    t.titled 'Request Pods Zip'
+    t.links_to pods_zip_async_request_form_async_requests_path
+    t.highlights_on :controller => 'async_requests', :action=>'pods_zip_async_request_form'
+  end
+end
+
+end 
+%>

@@ -1,0 +1,89 @@
+
+<div id="banner">
+      <div id=" logo-main-nav" class="clearfix" style="color: #485e88;font-weight: bold;">
+  
+        <% if current_company && current_company.logo_file_name.present? -%>
+             <a id="logo" href="/"><img src="<%=current_company.logo(:small)%>" alt="<%=current_company.name%>" title="<%=current_company.name%>" width="50" height="50"/></a>
+          <% elsif @logo_for_company.present? && @logo_for_company.logo_file_name.present?-%>
+            <a id="logo" href="/"><img src="<%=@logo_for_company.logo(:small)%>" alt="<%=@logo_for_company.name%>" title="<%=@logo_for_company.name%>" width="50" height="50" /></a>
+          <% else -%>
+            <a id="logo" href="/"><img src="/images/i/ShipX-Logo.png" alt="ShipX" title="Back to Home Page" width="50" height="50" /></a>
+        <% end -%> 
+        <%= current_company.name if current_company.present? && !mobile? %>
+  
+  
+      </div>
+  </div>
+  <div id= "user_detail_header" class="d-flex  flex-grow flex-row-reverse">
+    <div id="user-detail-small" style="display: none;">
+      <% if current_user -%>
+      <div>
+        <ul class="container m-0 p-0">
+          <li class="dropdown header-profile">
+              <a href="#" class="dropdown" data-toggle="dropdown">
+                  <span class="user-name-detail"><i class="fa fa-user"></i><%= content_tag(:strong, "#{current_user.name}") %><i class=" fa fa-angle-down"></i></span>
+
+              </a> 
+              <ul class="dropdown-menu ">
+                  <% if current_company.is_a?(ServiceProvider) -%>
+                    <li><a <%=highlight_nav_link("faq") %> href="https://docs.google.com/presentation/d/e/2PACX-1vRw8tY1JZoeS5qsH_fy3MIU-HKW0ObCNbD5TI6vN73Sm9ux8R3dZDobYSBjjoi9kgV9v0YiAqVJd2w8/pub?start=true&loop=false&delayms=3000" target="_blank"><abbr title="Shipx Documents">DOCs</abbr></a>
+                    </li>
+                  <% elsif current_company.is_a?(Shipper) -%>
+                  <li>
+                      <a <%=highlight_nav_link("faq") %> href="https://docs.google.com/presentation/d/e/2PACX-1vRw8tY1JZoeS5qsH_fy3MIU-HKW0ObCNbD5TI6vN73Sm9ux8R3dZDobYSBjjoi9kgV9v0YiAqVJd2w8/pub?start=true&loop=false&delayms=3000" target="_blank"><abbr title="Shipx Documents">DOCs</abbr></a>
+                  </li>
+                  <% end -%>
+                  <li><%= link_to "My Profile", profile_user_path(current_user)  %></li>
+                  <li></i><%= link_to 'Logout', logout_path, :method => :delete %></li>
+              </ul>
+          </li>
+        </ul>
+      </div>
+      <div style = "font-size: 10px;font-weight: bold;" class="d-flex flex-row-reverse">
+        <% if current_user.last_sign_in_at.present? && current_user.last_sign_in_at != current_user.logged_in_at -%>
+          last logged in : <%= formatted_date2(current_user.last_sign_in_at,true) %>
+        <% end -%>
+      </div>
+    <% end %>
+    </div>
+    <div id="user-detail-full">
+      <div class="nav-link clearfix m-0 p-0">
+        <% if current_user -%>
+          <div class="container m-0 p-0">
+            <% if current_company.is_a?(ServiceProvider) -%>
+              <%#= form_tag search_path, :method => :get, :id => "search",:style => "margin-top:-10px;" do -%>
+              <%= form_tag quick_search_path, :method => :get, :id => "search",:style => "margin-top:-10px;" do -%>
+                <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+                <%= submit_tag 'find', :id => "search_submit" %>
+              <% end -%>
+              <span id="nav_link_faq">
+                <a <%=highlight_nav_link("faq") %> href="https://docs.google.com/presentation/d/e/2PACX-1vRw8tY1JZoeS5qsH_fy3MIU-HKW0ObCNbD5TI6vN73Sm9ux8R3dZDobYSBjjoi9kgV9v0YiAqVJd2w8/pub?start=true&loop=false&delayms=3000" target="_blank"><abbr title="Shipx Documents">DOCs</abbr></a>|
+              </span>
+            <% elsif current_company.is_a?(Shipper) -%>
+              <span id="nav_link_faq">
+                <a <%=highlight_nav_link("faq") %> href="https://docs.google.com/presentation/d/e/2PACX-1vRw8tY1JZoeS5qsH_fy3MIU-HKW0ObCNbD5TI6vN73Sm9ux8R3dZDobYSBjjoi9kgV9v0YiAqVJd2w8/pub?start=true&loop=false&delayms=3000" target="_blank"><abbr title="Shipx Documents">DOCs</abbr></a>|
+              </span>
+            <% end -%>
+              <%= link_to (content_tag(:strong, "#{current_user.name}")), profile_user_path(current_user)  %>
+             / 
+            <%= link_to 'Logout', logout_path, :method => :delete, :id => "user-logout" %>
+          </div>
+          <div style = "font-size: 10px;font-weight: bold;" class="d-flex flex-row">
+            <% if current_user.last_sign_in_at.present? && current_user.last_sign_in_at != current_user.logged_in_at -%>
+              last logged in : <%= formatted_date2(current_user.last_sign_in_at,true) %>
+            <% end -%>
+          </div>
+        <% else -%>
+          &nbsp;
+        <% end -%>
+      </div>
+    </div>
+  </div>
+
+    
+      
+        
+            
+              
+        
+

@@ -1,0 +1,315 @@
+<h2> Record DEPS Incident <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+<p><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+
+<p><strong>Transporter: </strong> <%= @consignment.service_provider.try(:name) %>/ <%= facility_contact(@consignment.serving_facility_at_origin) %></p>
+
+<% if @consignment.invoice_number.present? -%>
+<p><strong>Reference #: </strong> <%= @consignment.invoice_number %> </p>
+<% end %>
+
+<%= form_for :consignment, :url => deps_incident_consignment_path, :html => {:class => 'small_border_form oneCol', id: "deps_incident"} do |f| %>
+<div>
+<table class="invisible_table data"> 
+
+ <tr>
+  <%= f.fields_for :deps_incidents do |deps| -%>
+   <%= deps.hidden_field :status, value: DepsIncident::STATUS_OPEN %>
+   <%= deps.hidden_field :facility_id, value:current_user.facility_id %>
+   <td style="width:150px;"><strong>Incident Type</strong></td> 
+   <% deps_types = @consignment.display_package_items.present? ? DepsIncident::DEPS_INCIDENT_TYPES : ["Excess"] %>
+   <td><%= deps.select :incident_type, deps_types, { }, {class: 'chosen', :onchange => "change_packagelabel_selection();", :id => "incident_type" } %></td>
+ </tr>
+ <tr><td>
+  <b>Additional Notes</b> </td><td> <%= deps.text_area :additional_notes, rows: 2, cols: 20 %></td>
+ </tr>
+   <% end%>
+
+</table>
+<br>
+<br>
+<table id="tabel_excess" style="display:none;">
+  <tr><td><h3><input id="by_package" name="by_package" type="checkbox" checked='checked' onclick="change_excess_selection(this)"/>Record Package Labels</h3></td><td><h3><input id="by_units" name="by_units" type="checkbox" onclick="change_excess_selection(this)" />Record Package Count</h3></td><td></td><td></td></tr>
+  <tr class="deps_by_unit" style="display: none;">
+    <th>No of Packages: </th>
+    <th style="width:100px;">Upload Photo</th>
+    <th></th>
+    <th></th>
+  </tr>
+  <tr class="deps_by_unit" style="display: none;">
+    <td><%= number_field_tag 'units',"", class: 'form-control textbox_alias', style: 'padding: 5px;', placeholder: 'No Of Packages', id: 'no_of_packages', min: "1", max: "100",onKeyDown: "if(this.value.length==3 && event.keyCode>47 && event.keyCode < 58)return false" ,autocomplete: "off", required: true%></td>
+    <td style="width:100px;"><input name="deps_images[]" type="file" id="unit_file_0" class="file_upload" required></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr class="deps_by_package">
+    <th style="width:200px;">Package Labels#</th>
+    <th style="width:100px;">Upload Photo</th>
+    <th></th>
+    <th></th>
+  </tr>
+  <tr class="deps_by_package">
+    <td style="width:200px;"><input id="un_package_labels_0" name="package_labels[]" required></td>
+    <td style="width:100px;"><input name="deps_images[]" type="file" id="package_file_0" class="file_upload" required></td>
+    <td><a id="add_package" style="float:left" onclick="add_column();"><img alt="Add" src="/assets/plus_small.png" title="Add"></a></td>
+  </tr>
+</table>
+<table id="package_items_table">
+  <tr><td colspan="4"><h3>Package Labels</h3></td></tr>
+  <tr>
+    <th></th>
+    <th style="width:200px;">Product</th>
+    <th style="width:100px;">Package Labels#</th>
+    <th></th>
+  </tr>
+  <% show_scan_dtl = @consignment.delivered? && @consignment.display_package_items.detect { |_pi| _pi.is_delivered? || _pi.is_damaged?}.present? %>
+
+  <% @consignment.display_package_items.each do |_pi| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+        <% if show_scan_dtl.present? %>
+            <% if _pi.is_damaged?  %>
+            <%= check_box_tag "package_labels[]", _pi.label , false, :id => "damaged"%>
+            <% else %>
+              <% if _pi.is_delivered? %>
+              <%= check_box_tag "package_labels[]", _pi.label , false, :id => "delivered"%>
+              <% else %>
+              <%= check_box_tag "package_labels[]", _pi.label , true, :id => "shortage"%>
+              <% end %>
+            <% end %>
+        <% else %>
+            <%= check_box_tag "package_labels[]", _pi.label , false%>
+        <% end %>
+        </td>
+        <td><%= _pi.product_name %></td>
+        <td><%= _pi.label %></td>
+        <td>
+        <% if show_scan_dtl.present?%>
+          <% if (_pi.is_delivered? || _pi.is_damaged?) %>
+                <%= link_to image_tag('mobile2/check.png', size: "15x15") %>
+          <% else %>
+                <%= link_to image_tag('mobile2/close.png', size: "12x12") %>
+          <% end %>
+        <% end %>
+        </td> 
+      </tr>
+  <% end -%>
+</table>
+</div>
+<span class="align-center button" style="float: left;"><button type="submit">Create DEPS</button></span>
+<% end %>
+
+<script type="text/javascript">
+  function change_packagelabel_selection(){
+    var selection = $("#incident_type").val();
+    if (selection == "Damaged"){
+      $('input[id^=damaged]').prop('checked', true);
+      $('input[id^=shortage]').prop('checked', false);
+      $("input[id*='un_package_labels']").prop('required',false);
+      $("input[id*='package_file_']").prop('required',false);
+      $("input[id*='unit_file_']").prop('required', false)
+      $("#no_of_packages").prop('required', false);
+      $("input[id*='un_package_labels']").val('')
+     } else if(selection == "Shortage") {
+      $('input[id^=damaged]').prop('checked', false);
+      $('input[id^=shortage]').prop('checked', true);
+      $("input[id*='un_package_labels']").prop('required', false);
+      $("input[id*='package_file_']").prop('required', false);
+      $("input[id*='unit_file_']").prop('required', false)
+      $("#no_of_packages").prop('required', false);
+      $("input[id*='un_package_labels']").val('')
+    }else{
+      $("input[name*='package_label'][type='checkbox']").prop('checked', false)
+      $('input[id^=shortage]').prop('checked', false);
+      $('input[id^=damaged]').prop('checked', false);
+      $("input[id*='un_package_labels']").prop('required', true);
+      $("input[id*='package_file_']").prop('required', true);
+      $("input[id*='unit_file_']").prop('required', false)
+      $("#no_of_packages").prop('required', false);
+    }
+    if(selection == "Excess"){
+      $("input[name*='package_label'][type='checkbox']").prop('checked', false)
+      $("#package_items_table").hide();
+      $("#tabel_excess").show();
+    }else{
+      $("#package_items_table").show();
+      $("#tabel_excess").hide();
+    }
+  }
+  change_packagelabel_selection();
+  
+  function change_excess_selection(e){
+    if(e.id == "by_units" && e.checked){
+      $("#by_package").prop('checked', false);
+      $(".deps_by_unit").show()
+      $(".deps_by_package").hide()
+      $("input[id*='un_package_labels']").attr('required', false);
+      $("input[id*='unit_file_']").attr('required', true)
+      $("input[id*='package_file_']").attr('required', false);
+      $("#no_of_packages").attr('required', true);
+    }else if(e.id == "by_units"){
+      $("#by_package").prop('checked', true);
+      $(".deps_by_package").show()
+      $(".deps_by_unit").hide()
+      $("input[id*='un_package_labels']").attr('required', true);
+      $("input[id*='package_file_']").attr('required', true);
+      $("input[id*='unit_file_']").attr('required', false)
+      $("#no_of_packages").attr('required', false);
+    }
+    else if(e.id == "by_package" && e.checked){
+      $("#by_units").prop('checked', false);
+      $(".deps_by_package").show()
+      $(".deps_by_unit").hide()
+      $("input[id*='un_package_labels']").attr('required', true);
+      $("input[id*='package_file_']").attr('required', true);
+      $("input[id*='unit_file_']").attr('required', false)
+      $("#no_of_packages").attr('required', false);
+    }else{
+      $("#by_units").prop('checked', true);
+      $(".deps_by_unit").show()
+      $(".deps_by_package").hide()
+      $("input[id*='un_package_labels']").attr('required', false)
+      $("input[id*='unit_file_']").attr('required', true)
+      $("input[id*='package_file_']").attr('required', false);
+      $("#no_of_packages").attr('required', true);
+    }
+  }
+  function add_column(){
+    ob = $("[id^='un_package_labels_'] ").last()
+    // ob.prop('disabled', true);
+    last_id = parseInt($("[id^='un_package_labels_'] ").last().prop('id').replace ( /[^\d.]/g, ''));
+    next_id = last_id + 1;
+    ob.parent('td').parent('tr').parent().append('<tr class="deps_by_package"><td style="width:200px;"><input id="un_package_labels_'+next_id+'" name="package_labels[]" required></td><td style="width:100px;"><input name="deps_images[]" type="file" class="file_upload" id="package_file_'+next_id+'" required></td><td><a id="add_package" style="float:left" onclick="add_column();"><img alt="Add" src="/assets/plus_small.png" title="Add"></a>&nbsp;&nbsp;<a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><img alt="Minus" src="/assets/minus.png"></a></td></tr>') 
+  }
+  $(document).on('click', '.remove_button', function(){
+    $(this).parent().parent().remove()
+  });
+</script>
+<script>
+  var package_items = <%= @consignment.display_package_items.map(&:label).to_json.html_safe %>
+  $(document).on('click', '.file_upload', function(){
+  //It work only in firefox
+  var fileinput = $(this).get(0)
+  var max_width = 1000;
+  var max_height = 1000;
+  var f = document.getElementById("deps_incident");
+  // this is where it starts. event triggered when user selects files
+  fileinput.onchange = function(){
+    if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+      alertify.error('The File APIs are not fully supported in this browser.');
+      return false;
+      }
+    readfiles(fileinput.files);
+  }
+
+  function readfiles(files) {
+    
+    for (var i = 0; i < files.length; i++) {
+      processfile(files[i]); // process each file at once
+    }
+    // fileinput.value = ""; //remove the original files from fileinput
+    // TODO remove the previous hidden inputs if user selects other files
+  }
+
+  function processfile(file) {
+    if( !( /image/i ).test( file.type ) ){
+      alertify.error( "File "+ file.name +" is not an image." );
+      return false;
+    }
+    // read the files
+    var reader = new FileReader();
+    reader.readAsArrayBuffer(file);
+    reader.onload = function (event) {
+      // blob stuff
+      var blob = new Blob([event.target.result]); // create blob...
+      window.URL = window.URL || window.webkitURL;
+      var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+      // helper Image object
+      var image = new Image();
+      image.src = blobURL;
+      image.onload = function() {
+        // have to wait till it's loaded
+        var resized = resizeMe(image, file.type); // send it to canvas
+        var newinput = document.createElement("input");
+        newinput.type  = 'hidden';
+        last_id = fileinput.id.replace ( /[^\d.]/g, '');
+        newinput.id    = "deps_images_" + last_id
+        newinput.name = 'images[]'
+        val = {}
+        val[file.name] = [document.referrer, file.name, file.type, fileinput.name, resized]
+        newinput.value = JSON.stringify(val); // put result from canvas into new hidden input
+        f.appendChild(newinput);
+        // fileinput.value = [document.referrer, file.name, file.type, fileinput.name, resized];
+      }
+    };
+  }
+
+  // === RESIZE ====
+  function resizeMe(img, file_type) {
+    var canvas = document.createElement('canvas');
+    var width = img.width;
+    var height = img.height;
+    // calculate the width and height, constraining the proportions
+    if (width > height) {
+      if (width > max_width) {
+        //height *= max_width / width;
+        height = Math.round(height *= max_width / width);
+        width = max_width;
+      }
+    }
+    else {
+      if (height > max_height) {
+        //width *= max_height / height;
+        width = Math.round(width *= max_height / height);
+        height = max_height;
+      }
+    }
+    // resize the canvas and draw the image data into it
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+  }
+  });  
+  $("#deps_incident").submit(function( event ) {
+    if($("#incident_type").val() == "Excess"){
+      error = false
+      $("input[id*='un_package_labels']").each(function(k,v){
+        if(package_items.includes(v.value)){
+          v.focus()
+          error = true
+        }
+      })
+      if(error == true){
+        alert("Package labels already part of this LR." )
+        return false;
+      }
+      a=[]
+      $("input[id*='un_package_labels']").each(function(k,v){
+        if(a.includes(v.value)){
+          v.focus()
+          error = true
+        }else{
+          a += v.value
+        }
+      })
+      if(error == true){
+        alert("Package labels are repeated" )
+        return false;
+      }
+    }
+    var form = document.getElementById("deps_incident")
+    $('input[name="images[]"]').each(function(k,v){
+      count = this.id.replace ( /[^\d.]/g, '');
+      id = "package_file_" + count
+      if(document.getElementById(id) != null){
+        // deps_images[this.id + "_" + k] = this.value;
+      }else{
+        form.removeChild(this);
+      }
+    });
+  })
+</script>

@@ -1,0 +1,88 @@
+<p> <strong> Inspect Vehicle Details </strong> </p>
+<div class="row">
+	<div class="col-4">
+		<p>Vehicle#</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @vehicle.try(:registration_number) %></strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Category</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @vehicle.try(:truck_category).try(:name) %></strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Inspected by</p>
+	</div>
+	<div class="col-8">
+		<strong><%= User.find_by_id(@subscribed_vehicle.try(:last_inspected_by)).try(:name) %></strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Inspected at</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @subscribed_vehicle.try(:last_inspected_at).try(:strftime, "%d %b %Y at %I:%M %p") %></strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Inspected status</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @subscribed_vehicle.try(:last_inspected_status) %></strong>
+	</div>	
+</div>
+<div class="row"> 
+	<div class="col-12">
+	 <table class="table table-hover table-bordered table-striped">
+	<% @inspect_vehicle.each do |detail| %>
+
+	<%# if detail.try(:response).present? %>
+	<!-- <div class="row">
+		<div class="col-4">
+			<p> <%#= detail.try(:check_list_header_detail).try(:question) %> </p>
+		</div>
+		<div class="col-8">
+			<%# if detail.try(:check_list_header_detail).response_type != "Ok"%>
+				<strong><%#= detail.try(:response) %></strong>
+			<%# else %>
+				<%# if detail.try(:response) == '1' %>
+					<strong>Yes<strong>
+				<%# end %>
+			<%# end %>
+		</div>	
+	</div> -->
+	<%# end %>
+
+ 	<tr>
+ 		<td> <%= detail.try(:check_list_header_detail).try(:question) %> </td>
+ 		<td>
+ 			<% if detail.try(:check_list_header_detail).try(:response_type) == "Attachment" %>
+			<% _attachment = detail.attachment %>
+			<%= link_to image_tag(_attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{_attachment.creator.try(:name)} [#{formatted_date2(_attachment.created_at, true)}]"), _attachment.document.url if _attachment.present? %>
+			<% elsif detail.try(:check_list_header_detail).response_type != "Ok"%>
+				<strong><%= detail.try(:response) %></strong>
+			<% else %>
+				<% if detail.try(:response) == '1' %>
+					<strong>Ok<strong>
+				<% end %>
+			<% end %> 			
+ 		</td>
+ 	</tr>
+</div>
+</div>
+
+
+<% end %>
+ </table>
+
+  <div class="col-12">
+	<%= link_to 'Back', inspect_vehicle_list_mobile2_inspect_vehicles_path(@manifest), class: 'btn button-color delivery_button', style: 'width: 35%;' %>
+ </div> 

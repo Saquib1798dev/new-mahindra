@@ -1,0 +1,358 @@
+<table class="invisible_table data">
+  <tr>
+    <td><%= f.radio_button :origin_coordinatable_str, 'facility', :checked => "checked"%> Facility</td>
+    <td><%= f.radio_button :origin_coordinatable_str, 'circle'%> Circle</td>
+    <td><%= f.radio_button :origin_coordinatable_str, 'city', :onclick => "$('#origin_any_location_in_city').val('true');"%> City</td>
+    <td><%= f.radio_button :origin_coordinatable_str, 'state', id: 'lane_origin_coordinatable_str_state_rb'%>State</td>
+    <td><%= f.radio_button :origin_coordinatable_str, 'region'%> Region</td>
+  </tr>
+</table>
+<table class="invisible_table data">
+  <tr>
+    <% if @service_provider != current_company %>
+      <td id="origin_by_facility">
+        <%= f.select :origin_coordinatable_str_facility, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "org_facility_drop_down"}%>
+      </td>
+      <td id="origin_by_facility_circle">
+        <%= f.select :origin_coordinatable_str_circle, current_company.lane_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "org_circle_facility_drop_down"}%>&nbsp;&nbsp;<%= f.text_field :origin_region_radius , :placeholder => 'Radius', size: 10 %> Kms
+      </td>
+    <% else %>
+      <td id="origin_by_facility_radio">
+        <input type="radio" id="orig_own_facility" name="orig_facility" value="Own Facility" checked="checked" onclick="enable_orig_facility_block('own')">My Branches 
+        <input type="radio" id="orig_customer_facility" name="orig_facility" value="Customer Facility" onclick="enable_orig_facility_block('customer')">Customer Branches &nbsp;&nbsp;
+        <input type="radio" id="orig_vendor_facility" name="orig_facility" value="Vendor Facility" onclick="enable_orig_facility_block('vendor')"> Vendor Branches
+      </td>
+      <td id="origin_by_circle_facility_radio">
+        <input type="radio" id="orig_own_facility_circle" name="orig_circle_facility" value="Own Facility" checked="checked" onclick="enable_orig_circle_facility_block('own')">My Branches &nbsp;&nbsp;
+        <input type="radio" id="orig_customer_facility_circle" name="orig_circle_facility" value="Customer Facility" onclick="enable_orig_circle_facility_block('customer')">Customer Branches &nbsp;&nbsp;
+        <input type="radio" id="orig_vendor_facility_circle" name="orig_circle_facility" value="Vendor Facility" onclick="enable_orig_circle_facility_block('vendor')"> Vendor Branches 
+      </td>
+    <% end %>
+    <td id="origin_by_city">
+      <%= f.autocomplete_field_tag "lane[origin_coordinatable_str_city]", "", "/auto_completes/city_with_state", size: 25, disabled: false, class: "origin_by_city", id: "origin_city_textbox"%></td>
+      <%= f.hidden_field :any_location_in_origin_city, :id => 'origin_any_location_in_city', :value => 'false' %>
+    <td id='origin_state'><%= f.select :origin_coordinatable_str_state, State.selection_list(current_company.country_codes), {:selected => @form.try(:state), include_blank: true}, {:class => 'chosen', :style=>"width:450px", :id => "lane_origin_coordinatable_str_state_drop_down"}%></td>
+      <%= f.hidden_field :any_location_in_origin_state, :id => 'origin_any_location_in_state', :value => 'false' %>
+  </tr>
+</table>
+<table class="invisible_table data">
+  <tr>
+    <td id="origin_by_own_facility">
+      <%= f.select :origin_coordinatable_str_facility, current_company.branch_list(true), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "org_own_facility_drop_down"}%>
+    </td>
+    <td id="origin_by_customer_facility">
+      <%= autocomplete_field_tag "lane[origin_coordinatable_str_facility]", "", '/auto_completes/primary_customer_branches',update_elements: {value: "#origin_facility_customer_textbox", id: "#origin_coordinatable_str_facility" }, size: 25, disabled: false, class: "origin_by_customer_facility", :style=>"width:450px",id: "origin_facility_customer_textbox"%>
+    </td>
+    <td id="origin_by_vendor_facility">
+      <%= autocomplete_field_tag "lane[origin_coordinatable_str_facility]", "", '/auto_completes/vendor_branches', update_elements: {value: "#origin_facility_vendor_textbox", id: "#origin_coordinatable_str_facility" }, size: 25, disabled: false, class: "origin_by_vendor_facility", :style=>"width:450px",id: "origin_facility_vendor_textbox"%>
+    </td>
+    <%= f.hidden_field :origin_coordinatable_str_facility, {id: "origin_coordinatable_str_facility" }%>
+    <td>
+      <span id="origin_by_circle_own_facility">
+        <%= f.select :origin_coordinatable_str_circle,current_company.branch_list(true), {include_blank: true}, {:class => "chosen", :style=>"width:450px;", :id => "org_own_circle_facility_drop_down"} %>
+      </span>
+      <span id="origin_by_circle_customer_facility">
+        <%= autocomplete_field_tag "lane[origin_coordinatable_str_circle]", "", '/auto_completes/primary_customer_branches',update_elements: {value: "#origin_circle_facility_customer_textbox", id: "#origin_coordinatable_str_circle" }, size: 25, disabled: false, class: "origin_by_circle_customer_facility",:style=>"width:450px", id: "origin_circle_facility_customer_textbox"%>
+      </span>
+      <span id="origin_by_circle_vendor_facility">
+        <%= autocomplete_field_tag "lane[origin_coordinatable_str_circle]", "", '/auto_completes/vendor_branches',update_elements: {value: "#origin_circle_facility_vendor_textbox", id: "#origin_coordinatable_str_circle" }, size: 25, disabled: false, class: "origin_by_circle_vendor_facility",:style=>"width:450px", id: "origin_circle_facility_vendor_textbox"%>
+      </span>
+      <span id="origin_by_region">
+      <%= f.select :origin_coordinatable_str_region, current_company.region_coordinate_list(@service_provider), {include_blank: true}, {:class => "chosen", :style=>"width:450px", :id => "lane_origin_coordinatable_str_region_drop_down"}%>
+      </span>
+      <span id="origin_radius">
+        &nbsp;&nbsp;<%= f.text_field :origin_region_radius , :placeholder => 'Radius', size: 10, disabled: false %> Kms
+      </span>
+      <%= f.hidden_field :origin_coordinatable_str_circle, {id: "origin_coordinatable_str_circle" }%>
+    </td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+
+  function disable_orig_state(){
+    $('#origin_state').hide();
+    $('#lane_origin_coordinatable_str_state').val('');
+    $('#lane_origin_coordinatable_str_state').attr('disabled',false);
+    $('#lane_origin_coordinatable_str_state').trigger("chosen:updated");
+  }
+
+  function disable_orig_circle(){
+    $('#origin_by_facility_circle').hide();
+    $('#lane_origin_region_radius').val('');
+    $("#org_circle_facility_drop_down").val('');
+    $("#org_circle_facility_drop_down").attr('disabled', true);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  }
+
+  function disable_origin_region(){
+    $('#lane_origin_coordinatable_str_region_drop_down').val('');
+    $('#lane_origin_coordinatable_str_region_drop_down').attr('disabled', true);
+    $('#lane_origin_coordinatable_str_region_drop_down').trigger("chosen:updated");
+    $('#origin_by_region').hide();
+  }
+  
+  function disable_origin_facility_block(){
+    $('#origin_by_facility_radio').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_own_facility').hide();
+    $('#origin_by_customer_facility').hide();
+    $('#origin_by_vendor_facility').hide();
+    $('#origin_coordinatable_str_facility').val('');
+    $("#org_own_facility_drop_down").val('');
+  }
+
+  function disable_origin_circle_facility_block(){
+    $('#origin_coordinatable_str_circle').val('');
+    $("#org_own_circle_facility_drop_down").val('');
+    $('#origin_by_circle_facility_radio').hide();
+    $('#origin_by_facility_circle').hide();
+    $('#origin_by_circle_own_facility').hide();
+    $('#origin_by_circle_customer_facility').hide();
+    $('#origin_by_circle_vendor_facility').hide();
+    $('#origin_radius').hide();
+  }
+
+  $('#transit_time_add_stop_btn').click(function(){
+    $('#route_details').show();
+    $('#lane_static_route_attributes_to_be_created').val('true');
+    $('#transit_time_stop_minus_btn').show();
+    $('#transit_time_add_stop_btn').hide();
+  });
+
+  $('#transit_time_stop_minus_btn').click(function(){
+    $('#route_details').hide();
+    $('#lane_static_route_attributes_to_be_created').val('false');
+    $('#transit_time_stop_minus_btn').hide();
+    $('#transit_time_add_stop_btn').show();
+  });
+
+  $("#lane_origin_coordinatable_str_facility").click(function() {
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_own_facility').hide();
+    $('#origin_by_customer_facility').hide();
+    $('#origin_by_vendor_facility').hide();
+    $('#origin_by_facility_radio').show();
+    disable_origin_circle_facility_block();
+    jQuery('#orig_own_facility').click();
+    disable_orig_circle();
+    disable_orig_state();
+    disable_origin_region();
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+  });
+
+  $("#lane_origin_coordinatable_str_circle").click(function() {
+    $('#origin_by_city').hide();
+    disable_origin_facility_block();
+    $('#origin_by_circle_facility_radio').show();
+    $('#origin_by_facility_circle').hide();
+    $('#origin_by_circle_own_facility').hide();
+    $('#origin_by_circle_customer_facility').hide();
+    $('#origin_by_circle_vendor_facility').hide();
+    jQuery('#orig_own_facility_circle').click();
+    disable_orig_state();
+    disable_origin_region();
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+  });
+
+  $('#lane_origin_coordinatable_str_city').click(function(){
+    disable_orig_state();
+    $('#origin_by_city').show();
+    disable_origin_facility_block();
+    disable_origin_circle_facility_block();
+    disable_orig_circle();
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('true');
+    $('#origin_any_location_in_state').val('false');
+    disable_origin_region();
+  });
+
+  $('#lane_origin_coordinatable_str_state_rb').click(function(){
+    disable_origin_facility_block();
+    $('#origin_by_city').hide();
+    disable_origin_circle_facility_block();
+    disable_origin_region();
+    $('#origin_state').show();
+    $('#lane_origin_coordinatable_str_state').show();
+    $('#lane_origin_coordinatable_str_state_drop_down').attr('disabled', false);
+     $('#lane_origin_coordinatable_str_state_drop_down_chosen').width('450px');
+    $('#lane_origin_coordinatable_str_state_drop_down').chosen().trigger("chosen:updated");
+    disable_orig_circle();
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('true');
+  });
+
+  $("#lane_origin_coordinatable_str_region").click(function(){
+    disable_orig_state();
+    $('#origin_by_city').hide();
+    disable_origin_facility_block();
+    disable_origin_circle_facility_block();
+    $('#origin_radius').show();
+    $('#origin_by_region').show();
+    $('#lane_origin_coordinatable_str_region').show();
+    $('#lane_origin_coordinatable_str_state').attr('disabled',true);
+    $('#lane_origin_coordinatable_str_region_drop_down').attr('disabled', false);
+    $('#lane_origin_coordinatable_str_region_drop_down').chosen().trigger("chosen:updated");
+    disable_orig_circle();
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+  });
+
+  disable_orig_circle();
+  disable_orig_state();
+  if ( <%= @lane.new_record? %> ){
+    $('.chosen').chosen("destroy").chosen();
+    jQuery('#lane_origin_coordinatable_str_facility').click();
+    disable_origin_facility_block();
+    jQuery('#orig_own_facility').click();
+  }  else {
+    if ( <%= (@lane.origin_radius? && !@lane.origin_is_a_region?) || @lane.origin_coordinatable_str.present? && @lane.origin_coordinatable_str.include?("Circle") %> ){
+      jQuery('#lane_origin_coordinatable_str_circle').click();
+      if (<%= @service_provider != current_company %>){
+        $("#org_circle_facility_drop_down").val('Facility|<%= @lane.origin_facility_id %>');
+        $("#org_circle_facility_drop_down").trigger("chosen:updated");
+      }else {
+        if (<%= @lane.origin_facility.try(:company) == current_company %>){
+          jQuery("#orig_own_facility_circle").click();
+          $("#org_own_circle_facility_drop_down").val('Facility|<%= @lane.origin_facility_id %>')
+          $("#org_own_circle_facility_drop_down").trigger("chosen:updated");
+        } else if (<%= @service_provider.vendor?(@lane.origin_facility.try(:company_id))%>){
+          jQuery("#orig_vendor_facility_circle").click();
+          $("#origin_circle_facility_vendor_textbox").val('<%= @lane.origin_facility.try(:full_name)%>');
+          $("#origin_coordinatable_str_circle").val('Facility|<%= @lane.origin_facility_id %>');
+        } else {
+          jQuery("#orig_customer_facility_circle").click();
+          $("#origin_circle_facility_customer_textbox").val('<%= @lane.origin_facility.try(:full_name)%>');
+          $("#origin_coordinatable_str_circle").val('Facility|<%= @lane.origin_facility_id %>');
+        }
+      }
+      $("#lane_origin_region_radius").val('<%= @lane.origin_region_radius %>');
+    } else if ( <%= @lane.any_location_in_origin_city? %> ){
+      jQuery('#lane_origin_coordinatable_str_city').click();
+      $('#origin_city_textbox').val(' <%= @lane.origin_city %> ');
+    } else if ( <%= @lane.any_location_in_origin_state? %> ){
+      jQuery('#lane_origin_coordinatable_str_state_rb').click();
+      $('#lane_origin_coordinatable_str_state_drop_down').val('<%= @lane.get_origin_display(current_company_id) %>');
+      $('#lane_origin_coordinatable_str_state_drop_down').trigger("chosen:updated");
+    } else if ( <%= @lane.origin_facility.present?%> ){
+      jQuery('#lane_origin_coordinatable_str_facility').click();
+      if ( <%= @service_provider != current_company %>){
+        $("#org_facility_drop_down").val('Facility|<%= @lane.origin_facility_id %>');
+        $("#org_facility_drop_down").trigger("chosen:updated");
+      }else{
+        if(<%=@lane.origin_facility.try(:company) == current_company %>){
+          jQuery("#orig_own_facility").click();
+          $("#org_own_facility_drop_down").val('Facility|<%= @lane.origin_facility_id %>')
+          $("#org_own_facility_drop_down").trigger("chosen:updated");
+        }else if (<%=@service_provider.vendor?(@lane.origin_facility.try(:company_id)) %>){
+          jQuery("#orig_vendor_facility").click();
+          $("#origin_facility_vendor_textbox").val('<%= @lane.origin_facility.try(:full_name)%>');
+          $("#origin_coordinatable_str").val('Facility|<%= @lane.origin_facility_id %>');
+        }else{
+          jQuery("#orig_customer_facility").click();
+          $("#origin_facility_customer_textbox").val('<%= @lane.origin_facility.try(:full_name)%>');
+          $("#origin_coordinatable_str").val('Facility|<%= @lane.origin_facility_id %>');
+        }
+      }
+    } else {
+      jQuery('#lane_origin_coordinatable_str_region').click();
+      $('#lane_origin_coordinatable_str_region_drop_down').val('<%= @lane.send(:origin_region).try(&:id) %>');
+      $('#lane_origin_coordinatable_str_region_drop_down').trigger("chosen:updated");
+      $("#lane_origin_region_radius").val('<%= @lane.origin_region_radius %>');
+    }
+  }
+
+  function enable_orig_facility_block(facility){
+    if(facility=='own'){
+      $('#origin_by_own_facility').show();
+      $('#origin_by_customer_facility').hide();
+      $('#origin_by_vendor_facility').hide();
+      $('#origin_by_circle_own_facility').hide();
+      $('#origin_by_circle_customer_facility').hide();
+      $('#origin_by_circle_vendor_facility').hide();
+      $('#origin_facility_customer_textbox').prop('disabled', true);
+      $('#origin_facility_vendor_textbox').prop('disabled', true);
+      $('#origin_coordinatable_str_facility').prop('disabled', true);
+      $('#org_own_facility_drop_down').prop('disabled', false);
+      $('#org_own_facility_drop_down').chosen().trigger("chosen:updated");
+      $("#lane_origin_coordinatable_str_circle_facility").trigger("chosen:updated");
+    }
+    else if(facility=='customer'){
+      $('#origin_by_own_facility').hide();
+      $('#origin_by_customer_facility').show();
+      $('#origin_by_vendor_facility').hide();
+      $('#origin_by_circle_own_facility').hide();
+      $('#origin_by_circle_customer_facility').hide();
+      $('#origin_by_circle_vendor_facility').hide();
+      $('#org_own_facility_drop_down').prop('disabled', true);
+      $('#origin_facility_vendor_textbox').prop('disabled', true);
+      $('#origin_coordinatable_str_facility').prop('disabled', false);
+      $('#origin_facility_customer_textbox').prop('disabled', false);
+    }
+    else{
+      $('#origin_by_own_facility').hide();
+      $('#origin_by_customer_facility').hide();
+      $('#origin_by_vendor_facility').show();
+      $('#origin_by_circle_own_facility').hide();
+      $('#origin_by_circle_customer_facility').hide();
+      $('#origin_by_circle_vendor_facility').hide();
+      $('#origin_facility_customer_textbox').prop('disabled', true);
+      $('#org_own_facility_drop_down').prop('disabled', true);
+      $('#origin_coordinatable_str_facility').prop('disabled', false);
+      $('#origin_facility_vendor_textbox').prop('disabled', false);
+    }
+  }
+  function enable_orig_circle_facility_block(facility){
+    if(facility=='own'){
+      $('#origin_by_circle_own_facility').show();
+      $('#origin_radius').show();
+      $('#origin_by_circle_customer_facility').hide();
+      $('#origin_by_circle_vendor_facility').hide();
+      $('#origin_by_own_facility').hide();
+      $('#origin_by_customer_facility').hide();
+      $('#origin_by_vendor_facility').hide();
+      $('#origin_circle_facility_customer_textbox').prop('disabled', true);
+      $('#origin_circle_facility_vendor_textbox').prop('disabled', true);
+      $('#origin_coordinatable_str_circle').prop('disabled', true);
+      $('#origin_coordinatable_str_facility').prop('disabled', true);
+      $('#org_own_circle_facility_drop_down').prop('disabled', false);
+      $("#org_own_circle_facility_drop_down").chosen().trigger("chosen:updated");
+    }
+    else if(facility=='customer'){
+      $('#origin_by_circle_own_facility').hide();
+      $('#origin_by_circle_customer_facility').show();
+      $('#origin_radius').show();
+      $('#origin_by_circle_vendor_facility').hide();
+      $('#origin_by_own_facility').hide();
+      $('#origin_by_customer_facility').hide();
+      $('#origin_by_vendor_facility').hide();
+      $('#org_own_circle_facility_drop_down').prop('disabled', true);
+      $('#origin_circle_facility_customer_textbox').prop('disabled', false);
+      $('#origin_circle_facility_vendor_textbox').prop('disabled', true);
+      $('#origin_coordinatable_str_circle').prop('disabled', false);
+      $('#origin_coordinatable_str_facility').prop('disabled', true);
+    }
+    else{
+      $('#origin_by_circle_own_facility').hide();
+      $('#origin_by_circle_customer_facility').hide();
+      $('#origin_by_circle_vendor_facility').show();
+      $('#origin_radius').show();
+      $('#origin_by_own_facility').hide();
+      $('#origin_by_customer_facility').hide();
+      $('#origin_by_vendor_facility').hide();
+      $('#org_own_circle_facility_drop_down').prop('disabled', true);
+      $('#origin_circle_facility_customer_textbox').prop('disabled', true);
+      $('#origin_circle_facility_vendor_textbox').prop('disabled', false);
+      $('#origin_coordinatable_str_circle').prop('disabled', false);
+      $('#origin_coordinatable_str_facility').prop('disabled', true);
+    }
+  }
+</script>

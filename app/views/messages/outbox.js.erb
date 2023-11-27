@@ -1,0 +1,2 @@
+$("#messages").html("<%=escape_javascript(render(:partial => 'outbox', :locals => {:sent_messages => @sent_messages}))%>");
+$("#search_form").html("<%#=escape_javascript(render(:partial => 'outbox_search_form'))%>");

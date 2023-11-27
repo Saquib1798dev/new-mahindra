@@ -1,0 +1,24 @@
+<% if @is_address_book == true %>
+  <h3>Edit Address</h3>
+<% else %>
+  <h3>Edit Branch for <%= @current_company.name %> (<td><%= @current_company.code %></td>)
+    <% if @facility.holds.present? %>
+    <%= common_hold_status_icon(@facility) %>
+    <% end %>
+  </h3>
+<% end %>
+<%= form_for(@facility, :html => { :class => 'small_border_form threeCol' }) do |f| -%>
+    <%= render :partial => 'form', :locals => {:f => f} %>
+     <div class="clear"> </div>
+     <div>  
+      <%= link_to content_tag(:span, 'Cancel'), facilities_path, :class => 'button' %>
+      <span class="button"><button type="submit">Update</button></span>
+    </div>
+<% end -%>
+<div class="clear"> </div>
+<hr />
+<% if params[:is_address_book] == true %>
+  <%= link_to prefix_with_ltlt('back to address book'), {:action => 'index', :is_address_book => true} %> 
+<% else %>
+  <%= link_to prefix_with_ltlt('back to branches page'), facilities_path %> 
+<% end %>

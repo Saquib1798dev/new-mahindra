@@ -1,0 +1,73 @@
+<%= tabnav :bookings %>
+<h2>Planner</h2>
+
+<div>
+  <%= form_tag planner_service_provider_lanes_path(current_company), method: :get, class: 'inline-form' do %>
+    <%= radio_button_tag 'operation_type', 'is_pickup_lane', @operation_type == 'is_pickup_lane', onchange: "this.form.submit()" %> Pickup
+    <%= radio_button_tag 'operation_type', 'is_line_haul_lane', @operation_type == 'is_line_haul_lane', onchange: "this.form.submit()" %> Line Haul
+    <%= radio_button_tag 'operation_type', 'is_delivery_lane', @operation_type == 'is_delivery_lane', onchange: "this.form.submit()" %> Delivery
+  <% end %>
+</div>
+
+<% # bad bad
+ i = 0
+%>
+<% @lanes.each do |lane| -%>
+  <% if i%2 == 0 %>
+    <div class="clear"></div>
+    <br />
+  <% end -%>
+  <div class="<%=cycle('primary', 'secondary')%>">
+    <div class="grey_box", style="width:90%">
+      <span style="float:left">
+        <h3><%= lane.name %> <%= image_tag 'refresh.png', :alt => 'Refresh', :title => 'Refresh', :class => "tipsy_tag", id: "#{lane.id}" %></h3>
+      </span>
+      <div class="clear"></div>
+      <p>
+        <span style="float:left">
+          Consignments: <span class="h1_size highlight lrs_count_<%= lane.id %>"><%= image_tag 'spinner.gif', id: 'spinner' %></span>
+          <span class="lrs_weight_<%= lane.id %>"></span>
+        </span>
+        <span style="float:right">
+          Trips: <span class="h1_size highlight trip_count_<%= lane.id %>"><%= image_tag 'spinner.gif', id: 'spinner' %></span>
+        </span>
+      </p>
+      <div class="clear"></div>
+        
+       <p style="float:right">
+        <% if current_user.is_management -%>
+          <%= link_to 'view lane', service_provider_lane_path(current_company, lane) %> |
+        <% end -%>
+        <%= show_create_manifest_if_required(lane) %>
+      </p>
+      <div class="clear"></div>
+    </div>
+    <% i = i+1; %>
+  </div>
+
+<% end -%>
+
+<% content_for(:jq) do -%>
+  var ids = <%= @lanes.map(&:id) %>
+
+  var update_content = function(i) {
+    var num = i || 0;
+    var id  = ids[num];
+    if(num < ids.length){
+      $.ajax({url: "/service_providers/<%= current_company_id %>/lanes/"+ids[num]+"/planner_content",
+      dataType: 'script',
+      success: function(data){ update_content(num+1)}
+      });
+    }
+  };
+  update_content();
+
+  $("img[alt='Refresh']").on('click', (function(e){
+    var id = $(this).attr('id');
+    var img = '<%= image_tag "spinner.gif", alt: "Spinner", id: "spinner" %>'
+    $('.lrs_count_'+id).html(img);
+    $('.lrs_weight_'+id).html('');
+    $('.trip_count_'+id).html(img);
+    $.ajax({url: "/service_providers/<%= current_company_id %>/lanes/"+id+"/planner_content", dataType: 'script' });
+  }));
+<% end -%>

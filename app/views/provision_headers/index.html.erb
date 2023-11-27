@@ -1,0 +1,35 @@
+<%= tabnav :invoices %>
+<%= tabnav :provision %>
+
+<div class="primary" >
+  <h3> <%= "#{@type&.titleize}" %></h3>
+</div>
+
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= go_back_link %>
+  </div>
+</div>
+
+<div id="ledgers" >
+    <table class="data zebra ">
+        <thead>
+            <tr>
+                <th>Provision Date </th>
+                <th>Revenue Batch Count</th>
+                <th>Cost Batch Count</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+         <% @provision_headers.each do |row| %>            
+            <tr class="<%=cycle('odd', 'even')%>" >           
+                <td><%= formatted_date(row.provision_date, false) %></td>
+                <td><%= link_to_if row.revenue_batches.count > 0, row.revenue_batches.count, provision_period_provision_header_batch_headers_path(params[:provision_period_id], row, :type => "RevenueBatchHeader", :period_type => params[:period_type]) %></td>
+                <td><%= link_to_if row.cost_batches.count > 0, row.cost_batches.count, provision_period_provision_header_batch_headers_path(params[:provision_period_id], row, :type => "CostBatchHeader", :period_type => params[:period_type]) %></td>
+                <td><%= row.status.capitalize %></td>
+                <td><%= link_to image_tag('record_pickup.png', :alt => 'Post Provision Header', :title => 'Post Provision Header', :class => 'tipsy_tag') , post_header_provision_period_provision_header_path(params[:provision_period_id], row, :type => params[:type], :period_type => params[:period_type]) , :method => :put if has_privilege?(:can_post_provision_header) && row.created? %></td>
+            </tr>
+        <% end %>        
+    </table>
+</div>

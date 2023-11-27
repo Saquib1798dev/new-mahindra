@@ -1,0 +1,32 @@
+<% invoice_date = formatted_date2(invoice_form.object.invoice_date,false) || formatted_date2(Time.current, false) %>
+<tr class="<%= cycle('even', '')%>">
+  <td>
+    <%= invoice_form.text_field :invoice_number, class: "form-control textbox_alias", placeholder: 'Number', required: "required", style: 'margin-top: 2%; width: 97%;' %>
+  </td>
+  <td>
+    <%= invoice_form.text_field :invoice_date, value: invoice_date, class: "datetime form-control textbox_alias", placeholder: 'Invoice Date', required: "required", style: 'margin-top: 2%; width: 97%;' %>
+  </td>
+   <td>
+    <%= invoice_form.text_field :invoice_value, class: "form-control textbox_alias",placeholder: 'Invoice Value', style: 'margin-top: 2%;', style: 'margin-top: 2%; width: 97%;' %>
+    <%= invoice_form.hidden_field :added_by,:value=>"manual" %>
+  </td>
+  <td>
+    <%= invoice_form.text_field :cod_amount, class: "form-control textbox_alias", placeholder: 'COD Amount', style: 'margin-top: 2%; width: 97%;' %>
+  </td>
+  <td>
+    <%= invoice_form.text_field :eway_bill_number, class: "form-control textbox_alias", placeholder: 'Eway Bill Number', style: 'margin-top: 2%; width: 97%;' %>
+  </td>
+  <td>
+    <%= invoice_form.text_field :eway_bill_expiry_date, value: '', placeholder: 'Expiry Date' ,class: "datetime form-control textbox_alias", style: 'margin-top: 2%; width: 97%;' %>
+  </td>
+  <td>
+    <% if invoice_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('tr').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => invoice_form.object.try(:id)),
+          :html => {:id => "delete_content_#{invoice_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>
+ 

@@ -1,0 +1,17 @@
+<% if @charge_type == RatingRule::FREIGHT_CHARGE %>
+  <h2>New Freight Charge (<%= @contract.name %>)</h2>
+<% else -%>
+  <h2>New Additional Charge (<%= @contract.name %>)</h2>
+  <%= label_tag :charge_type, "Charge Type" %>
+  <%= select_tag :additional_charge_type, options_for_select(@contract.additional_charge_types_list, @rating_rule.charge_type) %>
+  &nbsp;&nbsp;<%= image_tag('spinner.gif', :id => 'redbox_spinner_own', :style => 'display:none;', :alt => 'Spinner') %>
+<% end -%>
+<div id="div_form">
+  <%= render 'form' %>
+</div>
+<%= render 'contracts/edit_rates_js' %>
+<script type="text/javascript">
+  if ( "undefined" !== typeof charges_label_generator) {
+    charges_label_generator();
+  }
+</script>

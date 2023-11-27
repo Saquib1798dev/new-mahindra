@@ -1,0 +1,21 @@
+<%= tabnav :corporate unless @vendor%>
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @filter_type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to lanes', :class => 'tipsy_tag'), service_provider_lanes_path(@service_provider) %>
+    <% end -%>
+  </div>
+</div>
+
+<%= show_title(@service_provider, 'Lanes', @vendor) %>
+  <%= render 'lanes_filter' %>
+<% content_for(:jq) do -%>
+  $('.tablesorter').tablesorter();
+  $('.tick').attr('align', 'center');
+<% end -%>

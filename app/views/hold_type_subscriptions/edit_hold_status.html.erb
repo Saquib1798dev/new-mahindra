@@ -1,0 +1,39 @@
+<h3><%= params[:unlock] == "true" ? "Remove Hold" : "Add Hold" %> <%= go_back_link %></h3>
+<p class="bigger_font"><%= prepare_header_detail_hold(params) %> </p>
+<% if params[:parent_type] == "SubscribedVehicle" %>
+<h6>Vehicle# : <%= get_vehicle_number(params) %></h6>
+<% end %>
+<%= form_tag update_hold_status_common_path(:parent_type => params[:parent_type], :type => params[:type], :type_id => params[:id], :unlock => params[:unlock]), :class => "small_border_form twoCol" do -%>
+  <table class="invisible_table holds">
+	  <tbody>
+	  <% @hold_types.each do |hold_type| %>
+        <% if (params[:unlock] == "true" ? true : hold_type.hold_exists?(params[:id])) %>
+    	  	<tr>
+    	  		<td  style="width: 80%"><strong><%= hold_type.hold_type %></strong></td>
+            <td><%= check_box_tag "hold_type[ids][]", hold_type.id , false , :id => "hold_type_#{hold_type.id}" %>
+            <% if params[:unlock] == "true" %>
+              <%= hidden_field "hold", hold_type.id,:value => hold_type.hold_id %>
+            <% end %>
+            </td>
+    	  	</tr>
+          <tr colspan="2" class="hidden-default">
+            <td>Remarks: <%= text_field "hold_type[#{hold_type.id}]", :remarks, :size=>'33' %></td>
+            <td><span>Event Time: </span><%= text_field "hold_type[#{hold_type.id}]", :date_and_time, :value => formatted_date2(DateTime.current, true), :class => "datetime", :size=>'33' %></td>
+          </tr>
+        <% end -%>
+	  <% end -%>
+	  </tbody>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>
+
+<script type="text/javascript">
+  var show_hide_details = function(){
+    $(this).parents("tr").next().toggle();
+  }
+  $("table.holds tbody tr td input[type=checkbox]").change(show_hide_details);
+</script>
+
+

@@ -1,0 +1,2 @@
+$("#consignor_facility_selector").html('<%= escape_javascript(options_for_facilities_selector(current_user.consignment_destination_facilities(params[:consignee_facility_id], params[:form_type].presence.try(:to_sym)), params[:selected_facility])) %>').attr("data-placeholder", "Select Consignor Facility").trigger("chosen:updated");
+fetch_and_set_consignor_data();

@@ -1,0 +1,10 @@
+<h3>Edit Hub</h3>
+
+<%= form_for @hub, :url => admin_hub_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_hub_path(@hub) %>
+  <%= link_to content_tag(:button, 'View All'), admin_hubs_path %>
+</p>

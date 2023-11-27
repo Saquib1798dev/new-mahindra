@@ -1,0 +1,63 @@
+<div class="col-sm-6" style="padding-left:0">
+  <div class="card">
+    <div class="card-body">
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Consignor :</b></td>
+          <td><a href="#" style="color:#3d96de;" title="<%= @consignment.consignor_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= [@consignment.consignor_facility_code, @consignment.consignor_facility_name,  @consignment.consignor_address_text].compact.join(', ') %>"> <b><%= @consignment.consignor_company_name %></b></a>
+            <% if @consignment.edit_charge? %>
+              <% if @consignment.delivered? && (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege))%>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Consignor', :title => 'Edit Consignor', :class => 'tipsy_tag'), :url => edit_consignor_details_consignment_path(@consignment), :method => :get %>
+              <% elsif can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) %>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Consignor', :title => 'Edit Consignor', :class => 'tipsy_tag'), :url => edit_consignor_details_consignment_path(@consignment), :method => :get %>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><b>City :</b></td>
+          <td><%= @consignment.consignor_city_and_state %>, <%=@consignment.consignor_pin%> <%= "(OPA)" if @consignment.is_opa_shipment? %></td>
+        </tr>
+        <tr>
+          <td><b>Contact :</b></td>
+          <td style="font-size:12px;"><%= [@consignment.consignor_name, @consignment.consignor_email, @consignment.consignor_phone].join(' / ') %></td>
+        </tr>
+        <tr id="lr_enquiry_door_pickup_tr" style="display: none;">
+            <td><b> Door Pickup: </b></td>
+            <td><%= @consignment.is_pickup_from_door? ? "Yes" : "No" %></td>
+        </tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+<div class="col-sm-6" style="padding-right:0">
+  <div class="card">
+    <div class="card-body">
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Consignee :</b></td>
+          <td><a href="#" style="color:#3d96de;" title="<%= @consignment.consignee_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= [@consignment.consignee_facility_code, @consignment.consignee_facility_name, @consignment.consignee_address_text].compact.join(', ') %>"><b><%= @consignment.consignee_company_name%></b></a>
+            <% if @consignment.edit_charge? %>
+              <% if @consignment.delivered? && (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege))%>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Consignee', :title => 'Edit Consignee', :class => 'tipsy_tag'), :url => edit_consignee_detail_consignment_path(@consignment), :method => :get %></td>
+              <% elsif can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) %>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Consignee', :title => 'Edit Consignee', :class => 'tipsy_tag'), :url => edit_consignee_detail_consignment_path(@consignment), :method => :get %>
+              <% end %>
+            <% end %>
+        </tr>
+        <tr>
+          <td><b>City :</b></td>
+          <td><%= @consignment.consignee_city_and_state %>, <%=@consignment.consignee_pin%> <%= "(ODA)" if @consignment.is_oda_shipment? %> </td>
+        </tr>
+        <tr>
+          <td><b>Contact :</b></td>
+          <td style="font-size:12px;"><%= [@consignment.consignee_name, @consignment.consignee_email, @consignment.consignee_phone].join(' / ') %></td>
+        </tr>
+        <tr id="lr_enquiry_door_delivery_tr" style="display: none;">
+          <td><b> Door Delivery: </b></td>
+          <td><%= @consignment.is_drop_to_door? ? "Yes" : "No" %></td>
+        </tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>

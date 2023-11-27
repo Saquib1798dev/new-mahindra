@@ -1,0 +1,92 @@
+<h3>Category Code</h3>
+<table class="data invisible_table" >
+  <tr> <td>
+   <strong> Category </strong> 
+  </td>
+  <td>
+    <strong> <%= @category_code.category.titleize %> </strong>
+  </td>
+  </tr>
+  <tr>
+  <td>
+   <strong> Company </strong> 
+  </td>
+  <td>
+    <strong><%= @category_code.company.present? ? @category_code.company.name : "SYSTEM"   %></strong>
+<tr><td>
+  <strong> Name </strong> 
+</td>
+<td>
+  <strong> <%= @category_code.name %> </strong>
+</td></tr>
+<% if @category_code_type.reference_1_desc.present? %>
+  <tr><td>
+    <strong><%= @category_code_type.reference_1_desc %></strong>
+  </td>
+  <td>
+    <%= @category_code.reference_1 %>
+  </td>
+  </td>
+<% end %>
+
+<% if @category_code_type.reference_2_desc.present? %>
+  <tr><td>
+    <strong><%= @category_code_type.reference_2_desc %></strong>
+  </td>
+  <td>
+    <%= @category_code.reference_2 %>
+  </td>
+  </tr>
+<% end %>
+
+<% if @category_code_type.reference_3_desc.present? %></strong>
+  <tr><td>
+    <strong><%= @category_code_type.reference_3_desc %>
+  </td>
+  <td>
+    <%= @category_code.reference_3 %>
+  </td>
+  </tr>
+<% end %>
+
+<% if @category_code_type.reference_4_desc.present? %></strong>
+  <tr><td>
+    <strong><%= @category_code_type.reference_4_desc %>
+  </td>
+  <td>
+    <%= @category_code.reference_4 %>
+  </td>
+  </tr>
+<% end %>
+
+<% if @category_code_type.reference_5_desc.present? %><strong>
+  <tr><td> 
+    <strong><%= @category_code_type.reference_5_desc %>
+  </td>
+  <td>
+    <%= @category_code.reference_5 %>
+  </td>
+  </tr>
+<% end %>
+
+<% if @category_code.company_ref_config(current_company_id).present? %>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><th> Additional References</th><th>&nbsp; </th></tr>
+  <tr><td></td></tr>
+  <% company_ref_with_config_by_group = @category_code.company_ref_with_config(current_company_id).group_by{|k,v| v["ui_group_name"]}.sort_by{|k,v| k.to_s}.to_h %>
+    <% company_ref_with_config_by_group.each do |group_name , company_ref_with_config_for_each_group| %>
+      <tr><th colspan = "2" style = "background-color:#8c8c8c;"> <%= group_name.to_s.titleize %> </th></tr>
+      <% company_ref_with_config_for_each_group.sort_by{|k,v| k.to_s&.downcase }.each do |k, v| %>
+        <tr>
+          <td><strong><%= k.to_s.titleize %></strong></td>
+          <td><%= v['value'] %></td>
+        </tr>
+      <% end %>
+    <%end%>
+<% end %>
+</table>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_category_code_path(@category_code) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_category_code_path(@category_code), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_category_codes_path %>
+</p>

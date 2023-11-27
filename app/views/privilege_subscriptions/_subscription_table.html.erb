@@ -1,0 +1,177 @@
+<p><strong>Privilege Group:</strong></p>
+  <%= select(:nil, :privilege_group_id, @company.privilege_groups.map{|pg| [pg.name, pg.id]}, {:selected => @privilege_group.try(:id)},
+    :data => {:remote => true,
+      :url => update_subscription_table_privilege_subscriptions_url(:company_id => @company.id)
+    }
+  ) %>
+  <span><%= image_tag('spinner.gif', :id => 'privilege_spinner', :style => 'display:none;') %></span>
+
+    <%= facebox_link_to image_tag('plus_small.png', :alt => 'add_privilege_group', :title => 'add new privilge group', :class => 'tipsy_tag'), :url => new_privilege_group_privilege_subscriptions_path(:company_id => @company.id), :method => :get%>
+    <% if @privilege_group.present? -%>
+      <%= link_to image_tag('cross.png', :alt => 'delete_privilege_group', :title => 'delete privilege group', :class => 'tipsy_tag'), delete_privilege_group_privilege_subscriptions_path(:company_id => @company.id, :privilege_group_id => @privilege_group.id), :confirm => 'Are you sure?' %>
+     <%= facebox_link_to(image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: get_privilege_group_audits_privilege_subscriptions_path(:privilege_group_id => @privilege_group.id),:method => :get )%>
+    <% end -%>
+
+
+<div class="primary" style="width: 848px">
+&nbsp; <br/>
+<h3>Permissions</h3>
+<div class="clearfix">
+  <table class="inlineTable" style="float: left" border = "1">
+    <% i = 0 %>
+
+    <% # I can't pass form object, hence doing it this way -%>
+    <% @privilege_subscriptions.group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value|-%>
+      <tr class="odd"><th><%= key.to_s.blank? ? "Others" : key.to_s %> (Select All <input type="checkbox" id="select_all_<%=key.to_s.blank? ? "others" : key.to_s.parameterize.underscore %>"/>) </th></tr>
+      <tr> <td>
+      <% tableize value, :generate_css => false, :cols => 4,  :html => {:id => "table_#{key.to_s.parameterize.underscore}",  :class => "check_box_outer_table"  }  do |val| %>
+        <% i += 1 %>
+            <table class="check_box_table"><tr><td>
+            <%= val.description %>
+            <%= hidden_field "privilege_group[privilege_subscriptions_attributes][#{i}]", :privilege_type, {:value => val.privilege_type} %>
+            <%= hidden_field "privilege_group[privilege_subscriptions_attributes][#{i}]", :privilege_id, {:value => val.privilege_id} %>
+            <%= hidden_field "privilege_group[privilege_subscriptions_attributes][#{i}]", :is_new_record, {:value => val.is_new_record} %>
+            <% unless val.is_new_record -%>
+              <%= hidden_field "privilege_group[privilege_subscriptions_attributes][#{i}]", :id, {:value => val.id} -%>
+            <% end -%>
+          </td>
+          <td><%= check_box "privilege_group[privilege_subscriptions_attributes][#{i}]" ,:is_subscribed, {:checked => val.is_subscribed,  :class => "privilege_group_#{ key.to_s.blank? ? "others" : key.to_s}".parameterize.underscore }, "true", "false" %>
+          </td></tr></table>
+      <% end -%> </td> </tr>
+      <script type= "text/javascript">
+        $("#select_all_<%=key.to_s.blank? ? "others" : key.to_s.parameterize.underscore %>").change(function() {
+          selectAll(this,  ".privilege_group_<%=key.to_s.blank? ? "others" : key.to_s.parameterize.underscore %>");
+        });
+        $( document ).ready(function() {
+          checkIfAllCheckBoxesChecked("#select_all_<%=key.to_s.blank? ? "Others" : key.to_s.parameterize.underscore %>", ".privilege_group_<%=key.to_s.blank? ? "others" : key.to_s.parameterize.underscore %>")
+        });
+      </script>
+
+    <%end%>
+  </table>
+</div>
+&nbsp; <br/>
+<h3> Messages </h3>
+<div class="clearfix">
+  <table class="inlineTable" style="float: left; " border ="1" >
+    <tr class="odd"><th>Message Type  (Select All <input type="checkbox" id="select_all_message_type"/>)</th></tr>
+    <tr><td>
+    <% tableize MessageDetail::MESSAGE_TYPES, :generate_css => false, :cols => 4,  :html => {:id => "table_message_types", :class => 'check_box_outer_table' } do |message_type| -%>
+        <table class="check_box_table"><tr><td>
+        <%= message_type.humanize %></td>
+        <td><%= check_box_tag "privilege_group[message_types][]", message_type,  @privilege_group.try(:message_types).try(:message_types_list).try(:include?, message_type) , {:class => "privilege_group_message_type" } %>
+        </td></tr></table>
+    <% end -%>
+    </td></tr>
+  </table>
+</div>
+&nbsp; <br/>
+<h3>Events</h3>
+<div class="clearfix">
+  <table  class="inlineTable" style="float:left" border ="1">
+  <tr class="odd"> <th colspan=2>Creatable Event Types  (Select All <input type="checkbox" id="select_all_can_create"/>) </th> </tr>
+  <tr><td colspan=2>
+   <% j = 0 %>
+   <% events = EventMasterRecord.where(:is_selectable_from_ui => 1).all.select{|a| EventTypesPrivilegeGroup.has_privilege?(@company, a.entity_type)}.sort_by(&:entity_type) %>
+   <% tableize events, :generate_css => false, :cols => 4,  :html => {:id => "table_events_can_create", :class => 'check_box_outer_table' }  do |m_event| %>
+
+   <% j += 1 %>
+   <table class="check_box_table"> <tr><td>
+   <% present_event = @privilege_group.try(:event_types).present? ? @privilege_group.try(:event_types).where(:event_master_record_id => m_event.id) : [] %>
+     <%= "#{m_event.entity_type}.#{m_event.name.humanize}" %>
+     <%= hidden_field "privilege_group", :current_company_id, {:value => @company.id} %>
+     <%= hidden_field "privilege_group[create_event_types][#{j}]", :event_master_id, {:value => m_event.id} %>
+     </td><td><%= check_box "privilege_group[create_event_types][#{j}]", :can_create, {:checked => present_event.blank? ? false : present_event.first.can_create, :class => "privilege_group_can_create" } %>
+   </td></tr></table> 
+  <% end %>
+
+  </td></tr> 
+
+    <tr class="odd"><th >Viewable Event Types   (Select All <input type="checkbox" id="select_all_can_view"/>) </th>
+    <th><a id="show_viewable_events_details" class="shipx_button" >Show Details</a> </th></tr>
+    <tr><td colspan=2> <div id="viewable_events_details" style="display: None;" >
+     <% j = 0 %>
+     <% events = EventMasterRecord.all.select{|a| EventTypesPrivilegeGroup.has_privilege?(@company, a.entity_type)}.sort_by(&:entity_type) %>
+     <% tableize events, :generate_css => false, :cols => 4,  :html => {:id => "table_events_can_view", :class => 'check_box_outer_table' }  do |m_event| %>
+     <% j += 1 %>
+     <table class="check_box_table"> <tr> <td>
+     <% present_event = @privilege_group.try(:event_types).present? ? @privilege_group.try(:event_types).where(:event_master_record_id => m_event.id) : [] %>
+     <%= "#{m_event.entity_type}.#{m_event.name.humanize}" %>
+        <%= hidden_field "privilege_group[view_event_types][#{j}]", :event_master_id, {:value => m_event.id} %>
+        </td><td><%= check_box "privilege_group[view_event_types][#{j}]", :can_view, {:checked => present_event.blank? ? false : true, :class => "privilege_group_can_view" } %> 
+    </td></tr></table>
+    <% end %>
+    </div>
+
+    </td></tr>
+
+     <tr class="odd"><th >Notifiable Event Types   (Select All <input type="checkbox" id="select_all_can_notify"/>) </th>
+    <th><a id="show_notifiable_events_details" class="shipx_button" >Show Details</a> </th></tr>
+    <tr><td colspan=2> <div id="notifiable_events_details" style="display: None;" >
+     <% j = 0 %>
+     <% n_events = NotificationMasterRecord.all %>
+     <% tableize n_events, :generate_css => false, :cols => 4,  :html => {:id => "table_events_can_view", :class => 'check_box_outer_table' }  do |n_event| %>
+     <% j += 1 %>
+     <table class="check_box_table"> <tr> <td>
+     <% present_event = @privilege_group.try(:notifiable_events).present? ? @privilege_group.try(:notifiable_events).where(:notification_master_record_id => n_event.id) : [] %>
+     <%= "#{n_event.name.humanize}" %>
+        <%= hidden_field "privilege_group[notifiable_event_types][#{j}]", :notification_master_record_id, {:value => n_event.id} %>
+        </td><td><%= check_box "privilege_group[notifiable_event_types][#{j}]", :can_notify, {:checked => present_event.blank? ? false : true, :class => "privilege_group_can_notify" } %>
+    </td></tr></table>
+    <% end %>
+    </div>
+  </table>
+</div>
+</div>
+
+<script type= "text/javascript">
+  function selectAll(that, checkboxesClass) {
+    var checkboxes = $(checkboxesClass);
+    checkboxes.prop('checked', $(that).is(':checked'));
+  }
+  
+  function checkIfAllCheckBoxesChecked(allCheckBoxId, checkBoxesClass) {
+    var checkBoxes = $(checkBoxesClass);
+    allCheckBoxesChecked = true;
+    for (var i = 0; i < checkBoxes.length; i++) {
+      if (!checkBoxes[i].checked) {
+        allCheckBoxesChecked = false;
+        break;
+      }
+    } 
+    if (allCheckBoxesChecked) {
+    $(allCheckBoxId).prop('checked', true)
+    }
+  
+  }
+  
+  $(function() {
+    $("#select_all_can_view").change(function() {
+      selectAll(this,  ".privilege_group_can_view");
+    });
+  
+    $("#select_all_can_create").change(function() {
+      selectAll(this, ".privilege_group_can_create")
+    });
+    $("#select_all_message_type").change(function() {
+      selectAll(this, ".privilege_group_message_type")    
+    });
+    $("#select_all_can_notify").change(function() {
+      selectAll(this, ".privilege_group_can_notify")
+    });
+    $("#show_viewable_events_details").click(function() {
+      $("#viewable_events_details").toggle()
+    });
+    $("#show_notifiable_events_details").click(function() {
+      $("#notifiable_events_details").toggle()
+    });
+  });
+  
+  $( document ).ready(function() {
+    checkIfAllCheckBoxesChecked("#select_all_can_view", ".privilege_group_can_view")
+    checkIfAllCheckBoxesChecked("#select_all_can_create", ".privilege_group_can_create")
+    checkIfAllCheckBoxesChecked("#select_all_message_type", ".privilege_group_message_type")
+  });
+
+</script>
+

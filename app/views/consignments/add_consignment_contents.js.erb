@@ -1,0 +1,73 @@
+<% if @products.present? %>
+  <% @products.each do |_product| %>
+    $('#product_name_0').val("<%= _product.try(:display_name) %>");
+    $('#product_id_0').val("<%= _product.try(:id) %>");
+    $('#unit_type_0').val("<%= _product.try(:unit_type) %>");
+    $('#uom_overridden_0').val("<%= _product.try(:uom_can_be_overridden) %>")
+    $('#unit_weight_0').val("<%= _product.try(:unit_weight).try(:to_f) %>");
+    $('#unit_weight_measure_0').val("<%= _product.try(:unit_weight_measure) %>");
+    $('#length_0').val("<%= _product.try(:length) %>");
+    $('#width_0').val("<%= _product.try(:width) %>");
+    $('#height_0').val("<%= _product.try(:height) %>");
+    $('#uom_0').val("<%= _product.try(:uom) %>");
+    $("#lr_contents_table").append($('#new_consignment_link').children().data('foo').replace(/(\r\n|\n|\r)/gm, ""));
+    var length = $('.consignment').length;
+    copy_content_line(length-1);
+  <% end %>
+<% end %>
+copy_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var html_content = $('.consignment')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.consignment')[to_element].innerHTML = html_content;
+   
+    $('#lr_lr_contents_attributes_'+new_id+'_product_name').val($('#product_name_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_product_id').val($('#product_id_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_request_id').val($('#request_id_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_inventory_reference').val($('#inventory_reference_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_weight').val($('#weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_b_weight').val($('#b_weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_weight').val($('#unit_weight_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_weight_measure').val($('#unit_weight_measure_0').val());
+    var unit = $('#units_0').val()
+    $('#lr_lr_contents_attributes_'+new_id+'_units').val(unit);
+    // $('#lr_lr_contents_attributes_'+new_id+'_units').attr('required', true);
+    var uom = $('#uom_overridden_0').val();
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').val($('#unit_type_0').val());
+    if (uom == "true"){
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').prop("disabled",false);
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').removeClass("unit_type_disable");
+    }
+    $('#lr_lr_contents_attributes_'+new_id+'_uom_overridden').val($('#uom_overridden_0').val());
+
+    $('#lr_lr_contents_attributes_'+new_id+'_unit_type').val($('#unit_type_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_length').val($('#length_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_width').val($('#width_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_height').val($('#height_0').val());
+    $('#lr_lr_contents_attributes_'+new_id+'_uom').val($('#uom_0').val());
+  
+    $('#product_name_'+new_id).text($('#product_name_0').val());
+    $('#inventory_reference_'+new_id).text($('#inventory_reference_0').val());
+    $('#weight_'+new_id).text($('#weight_0').val());
+    $('#b_weight_'+new_id).text($('#b_weight_0').val());
+    $('#units_'+new_id).text(unit);
+    $('#unit_type_'+new_id).text($('#unit_type_0').val());
+    $('#length_'+new_id).text($('#length_0').val());
+    $('#width_'+new_id).text($('#width_0').val());
+    $('#height_'+new_id).text($('#height_0').val());
+    $('#uom_'+new_id).text($('#uom_0').val());
+  
+    $('#product_name_0').val('');
+    $('#product_id_0').val('');
+    $('#request_id_0').val('');
+    $('#inventory_reference_0').val('');
+    $('#weight_0').val('');
+    $('#b_weight_0').val('');
+    $('#units_0').val('');
+    $('#unit_weight_0').val('');
+    $('#unit_weight_measure_0').val('');
+    $('#length_0').val('');
+    $('#width_0').val('');
+    $('#height_0').val('');
+    $('#uom_0').val('');
+ 
+  }; /* end of main click function */

@@ -1,0 +1,34 @@
+<h3> Following category codes exist in the system</h3>
+
+<p><%= facebox_link_to content_tag(:button, 'Create new category codes'), :url => new_admin_category_code_path, :method => :get %></p>
+<table class="data zebra invisible_table datatable">
+  <thead><tr>
+    <th>Name</th>
+    <th>Category Type</th>
+    <th>Company</th>
+    <th>Action</th>
+  </tr></thead>
+  <tbody>
+    <% if @category_codes.empty? %>
+      <tr><td>No category codes</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+    <% else %>
+      <% for category_code in @category_codes %>
+        <tr>
+          <td><%=link_to  category_code.name, admin_category_code_path(category_code), :method => :get %></td>
+          <td><%=h category_code.category %></td>
+          <td><%=h category_code.company.present? ? category_code.company.name : "SYSTEM"  %></td>
+          <td><%= facebox_link_to image_tag("edit.png", :alt => "Edit", :title => "Edit", :class => "tipsy_tag"), :url => edit_admin_category_code_path(category_code), :method => :get %> 
+          <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Code", :class => "tipsy_tag"), admin_category_code_path(category_code), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+
+<br />
+<p><%= facebox_link_to content_tag(:button, 'Create new category code'), :url => new_admin_category_code_path, :method => :get %></p>
+
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp', "order": [[1, "asc"]],  "pageLength": 25, stateSave: true} );
+<% end -%>
+

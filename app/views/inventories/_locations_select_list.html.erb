@@ -1,0 +1,11 @@
+<%= select 'inventory_update_queue', 'location', @locations_list %>
+
+<script type="text/javascript">
+  <% if @locations_list.size == 1 && Location.system_location?(@locations_list.first.last) -%>
+    $('.location_info').hide();
+    $('#inventory_update_queue_inventory_reference').val('')
+  <% else -%>
+    $('.location_info').show();
+  <% end -%>
+  get_current_quantity() ;
+</script>

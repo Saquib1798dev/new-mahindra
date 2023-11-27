@@ -1,0 +1,35 @@
+# == Schema Information
+# Schema version: 20100901091735
+#
+# Table name: coordinate_pairs
+#
+#  id                                         :integer(4)      not null, primary key
+#  name                                       :string(255)
+#  service_provider_id                        :integer(4)
+#  origin_coordinate_id                       :integer(4)
+#  destination_coordinate_id                  :integer(4)
+#  created_at                                 :datetime
+#  updated_at                                 :datetime
+#  type                                       :string(20)
+#  map_distance                               :float
+#  origin_region_radius                       :integer(4)
+#  destination_region_radius                  :integer(4)
+#  should_consider_enroute_locations_old_flag :boolean(1)      default(TRUE)
+#  customer_contract_id                       :integer(4)
+#  creator_company_id                         :integer(4)
+#  enroute_location_type                      :string(30)
+#
+
+# Read about fixtures at http://ar.rubyonrails.org/classes/Fixtures.html
+
+# one:
+#   column: value
+#
+# two:
+#   column: value
+blr_delhi:
+  name: Bangalore Delhi
+  service_provider : venky
+  origin_coordinate: bangalore_hub
+  destination_coordinate: delhi_city
+  type: Lane

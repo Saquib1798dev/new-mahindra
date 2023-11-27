@@ -1,0 +1,127 @@
+<h1> Shipment Summary Report </h1>
+<%= form_tag shipment_summary_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'shipment_summary_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('shipment_summary_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'shipment_summary_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'shipment_summary_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+    <tr> 
+      <td>Consignor</td>
+      <td>
+        <%= autocomplete_field 'shipment_summary_report_form', :consignor_facility_name,
+                               '/auto_completes/consignment_company_name?type=ship_from',
+                               update_elements: { id: '#consignor_address_id',
+                                                  label: '#consignor_facility_name',
+                                                  company_id: '#consignor_company_id' },
+                               value: @form.try(:consignor_facility_name),
+                               id: 'consignor_facility_name' %>
+
+        <%= hidden_field 'shipment_summary_report_form', 'consignor_address_id', :id => 'consignor_address_id', :value => @form.try(:consignor_address_id) %>
+        <%= hidden_field 'shipment_summary_report_form', 'consignor_company_id', :id => 'consignor_company_id' , :value => @form.try(:consignor_company_id) %>
+        <%= hidden_field 'shipment_summary_report_form', 'current_company_id', :value => current_company.id %>
+        <%= hidden_field 'shipment_summary_report_form', 'current_user_id', :value => current_user.id %>
+    </tr>
+    <tr>
+      <td>Branch</td>
+      <td>
+        <%= select 'shipment_summary_report_form', 'facility_id', current_user.subscribed_facility_list, {:selected=>@form.try(:facility_id)},{:class=> "chosen"} %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Customer</td>
+      <td>
+        <%= collection_select('shipment_summary_report_form', 'shipper_id', current_company.primary_customer_list, :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:id => 'shipper_id', :style => "width:320px", :class => "chosen"}) %>
+      </td>
+    </tr>    
+    <tr>
+      <td style='padding-top:20px;'>Summary/Detail</td>
+      <td style='padding-top:20px;'>
+        <%= radio_button 'shipment_summary_report_form', 'summary_or_detail', ShipmentSummaryReportForm::SUMMARY, :checked => (@form.try(:summary_or_detail) == ShipmentSummaryReportForm::SUMMARY), :id => 'summary', :onclick => "$('#extra_parameters').show();$('#summary_by_date').show();$('#summary_by_service').show();$('#display_preferences').hide();"  %> Summary
+        <%= radio_button 'shipment_summary_report_form', 'summary_or_detail', ShipmentSummaryReportForm::DETAIL, :checked => (@form.try(:summary_or_detail) == ShipmentSummaryReportForm::DETAIL), :id => 'detail', :onclick => "$('#extra_parameters').hide();$('#summary_by_date').hide();$('#summary_by_service').hide();$('#display_preferences').show();"   %> Detail
+      </td>
+    </tr>
+
+    <tr id="extra_parameters" style='padding-top:20px; display:none;'>
+      <td style='padding-top:20px;'>Summary by</td>
+      <td style='padding-top:20px;'>
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_branch_or_consignor', ShipmentSummaryReportForm::BY_BRANCH, :checked => (@form.try(:summary_by_branch_or_consignor) == ShipmentSummaryReportForm::BY_BRANCH) %> Service Branch
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_branch_or_consignor', ShipmentSummaryReportForm::BY_CONSIGNOR, :checked => (@form.try(:summary_by_branch_or_consignor) == ShipmentSummaryReportForm::BY_CONSIGNOR) %> Consignor
+      </td>
+    </tr>
+
+    <tr id="summary_by_date" style='padding-top:20px; display:none;'>
+      <td style='padding-top:20px;'>Summary by Date</td>
+      <td style='padding-top:20px;'>
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_date', 'true', :checked => (@form.try(:summary_by_date) == 'true') %> Yes
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_date', 'false', :checked => (@form.try(:summary_by_date) == 'false') %> No
+    </tr>
+
+    <tr id="summary_by_service" style='padding-top:20px; display:none;'>
+      <td style='padding-top:20px;'>Summary by Service</td>
+      <td style='padding-top:20px;'>
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_service', 'true', :checked => (@form.try(:summary_by_service) == 'true') %> Yes
+        <%= radio_button 'shipment_summary_report_form', 'summary_by_service', 'false', :checked => (@form.try(:summary_by_service) == 'false') %> No
+    </tr>
+
+
+    <tr>
+      <td style='padding-top:20px;'>Consignment Status</td>
+      <td style='padding-top:20px;'>
+        <%= radio_button 'shipment_summary_report_form', 'consignment_status', ShipmentSummaryReportForm::DISPATCHED, :checked => (@form.try(:consignment_status) == ShipmentSummaryReportForm::DISPATCHED) %> Dispatched
+        <%= radio_button 'shipment_summary_report_form', 'consignment_status', ShipmentSummaryReportForm::CREATED, :checked => (@form.try(:consignment_status) == ShipmentSummaryReportForm::CREATED) %> Created
+        <%= radio_button 'shipment_summary_report_form', 'consignment_status', ShipmentSummaryReportForm::BOTH, :checked => (@form.try(:consignment_status) == ShipmentSummaryReportForm::BOTH)%> Both
+      </td>
+    </tr>
+    <tr>
+      <td style='padding-top:20px;'>Add pending PODs</td>
+      <td style='padding-top:20px;'>
+        <%= check_box 'shipment_summary_report_form', 'add_pending_pods', :checked => (@form.try(:add_pending_pods) == '1') %>
+      </td>
+    </tr>
+ 
+  <%= render :partial => "report_format", locals: { form_name: 'shipment_summary_report_form', curr_form: @form, hide_report_delivery_row: true }  %>
+  </table>
+  <div class="clear"></div>
+
+  <div id="display_preferences">
+    <hr/>
+    <p><h2>Display Preferences</h2></p>
+    <%= enable_field_selector('shipment_summary_report_form', @form, shipment_summary_all_attrs)%>
+    <%= enable_sort('shipment_summary_report_form', @form, shipment_summary_all_attrs)%>
+  </div>
+
+  <span class="button"><button type="submit">Submit</button></span>
+     <%= render 'reports/save_report', type:'shipment_summary_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  if(($('input:radio[name="shipment_summary_report_form[summary_or_detail]"]:checked').val()) ==  '<%= ShipmentSummaryReportForm::SUMMARY %>')
+  {
+    $('#extra_parameters').show();
+    $('#summary_by_date').show();
+    $('#summary_by_service').show();
+    $('#display_preferences').hide();
+  }
+
+  $('form').submit(function() {
+    $("#shipment_summary_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  $('#extra_parameters').show();
+  $('#summary_by_date').show();
+  $('#summary_by_service').show();
+  $('#report_delivery_row').hide();
+<% end %>

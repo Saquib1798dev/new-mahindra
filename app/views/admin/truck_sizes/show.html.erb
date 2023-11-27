@@ -1,0 +1,10 @@
+<h3>Vehicle Size</h3>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @truck_size.name %>
+</p>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_truck_size_path(@truck_size) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_truck_size_path(@truck_size), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_truck_sizes_path %>
+</p>

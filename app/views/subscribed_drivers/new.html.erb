@@ -1,0 +1,26 @@
+<h2>Add Driver</h2>
+
+<%= form_for @subscribed_driver do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><b>Mobile Number</b></td>
+      <td>
+        <%= f.autocomplete_field :driver_number, '/auto_completes/driver',
+                                  update_elements: {mobile_number: '#driver_number', id: '#driver_id'},
+                                  id: 'driver_number', 'min-length' => 8, size: 18 %>
+        <%= f.hidden_field :driver_id, {id: 'driver_id'} %>
+        <%= f.hidden_field :company_id, value: current_company.try(:id) %>
+        <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{new_driver_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'GET'})})" %>
+      </td>
+    <tr>
+    <tr>
+      <td><b>Login</b></td>
+      <td><%= f.select :user_id, (current_user.admin? ? current_company.users : [current_user]).map{|u| [u.contact_details, u.id]}.unshift("Select"), {selected: current_user.id}, {class: 'chosen', style: 'width:175px'} %></td>
+    </tr>
+    <tr>
+      <td colspan="2">&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end -%>

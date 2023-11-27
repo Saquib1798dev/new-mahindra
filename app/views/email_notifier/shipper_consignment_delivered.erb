@@ -1,0 +1,22 @@
+Hello,
+
+<% request_number = @eventable.try(:quote).try(:reference_number) -%>
+Consignment# <%=@eventable.number%> has been delivered.<%= " This consignment was created for request #{request_number}." if request_number -%>
+
+Details of delivery as below.
+
+Delivered by      : <%= @eventable.service_provider.try(:name)%>
+Origin            : <%= @eventable.origin %>
+Destination       : <%= @eventable.destination %>
+Delivered at      : <%= @eventable.delivered_at_location %>
+Delivered to      : <%= @eventable.delivered_to_contact_name%>
+Delivered on      : <%= @eventable.delivered_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+
+Delivery Contents
+<%= render 'contents_delivered', :eventable => @eventable %>
+
+For more details on the consignment, please click on the link below:
+<%#= consignment_url(@eventable, :host => @eventable.default_host) -%>
+<%= root_url(:host => @eventable.default_host) %>
+--
+Powered by www.shipx.in

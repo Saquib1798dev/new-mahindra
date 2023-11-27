@@ -1,0 +1,15 @@
+<h3>Edit Invoice Range</h3>
+<% url = params[:service_provider_id].present? ? service_provider_invoice_reference_range_url(@service_provider, @invoice_reference_range, :type => params[:type]) : facility_invoice_reference_range_url(@facility, @invoice_reference_range, :type => params[:type]) %>
+<%= form_for(@invoice_reference_range, :url => url, :html => { :class => 'form threeCol' }) do |f| %>
+  <%= f.hidden_field :id %>
+  <%= render :partial => 'form', :locals => {:f => f, :new => false} %>
+  <% if params[:service_provider_id].present? %>
+    <%= link_to content_tag(:span, 'Cancel'), service_provider_invoice_reference_ranges_path(service_provider_id: @service_provider, disabled: @invoice_reference_range.is_disabled, :type => params[:type]), :class => 'button' %>
+    <%= link_to content_tag(:span, 'Delete'), service_provider_invoice_reference_range_path(@service_provider, @invoice_reference_range, :type => params[:type]), :method => :delete, :class => 'button', :confirm => 'Do you want to delete the range?' %>
+  <% else %>
+    <%= link_to content_tag(:span, 'Cancel'), facility_path(@facility), :class => 'button' %>
+    <%= link_to content_tag(:span, 'Delete'), facility_invoice_reference_range_path(@facility, @invoice_reference_range, :type => params[:type]), :method => :delete, :class => 'button', :confirm => 'Do you want to delete the range?' %>
+  <% end %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end -%>
+<div class="clear"></div>

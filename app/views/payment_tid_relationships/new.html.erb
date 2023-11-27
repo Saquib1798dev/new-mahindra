@@ -1,0 +1,19 @@
+  <%= form_for @payment_tid_relationship, :url => payment_tid_relationships_path(:facility_id => @facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @facility.full_name %></strong> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></p>
+  <hr />
+  <p class="bigger_font"><strong>Add Payment TIDs</strong></p>
+  <table class="invisible_table data1">
+    <%= f.hidden_field :facility_id ,:value=> @facility.id%>
+  <tr><td><strong>Payment TID</strong></td>
+    <td>
+       <%= f.select :payment_tid_id, current_company.active_payment_tid_list %>
+    </td>
+  </tr>
+  <tr>
+    <td>&nbsp;</td>
+    <td><span class="button"><button type="submit">Submit</button></span></td>
+  </tr>
+  </table>
+<% end %>
+<div class="clear"></div>

@@ -1,0 +1,18 @@
+<h3>Remove COD</h3>
+<%= form_for @consignment, :url => remove_cod_consignment_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+  <table class="invisible_table data">
+    <tr> 
+     <td><%= f.label :remove_cod, "Remove COD" %></td>
+      <td><%= f.radio_button :remove_cod, true %>Yes
+          <%= f.radio_button :remove_cod, false , :checked => true %>No
+      </td>
+    </tr>
+    <tr>
+      <td>Notes :</td>
+      <td><%= f.text_field :notes%> </td>
+    </tr>
+      </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+<div class="clear"></div>

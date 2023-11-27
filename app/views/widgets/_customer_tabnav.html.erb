@@ -1,0 +1,106 @@
+<%
+# this partial renders a tabnav, you can call it in your views with:
+#   <%= tabnav :consignments % > (just the tabnav)
+# or, if you want a boxed tabnav:
+#   <% tabnav :consignments do % >
+#     your html here
+#   <% end % >
+# (remove the space between % and >, we don't want to mess up your brand new tabnav :-))
+#
+# you can pass render_tabnav a few options:
+#   :generate_css => true|false #=> generates a default inline css for the tabnav, defaults to false
+#   :html => aHash #=> sets html options for the tabnav's div (es :html => {:class=> 'myCssClass', :id=>'myCssId'})
+#
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do
+      
+    add_tab do |t|
+      t.named readable_partner_type
+      t.titled "Manage #{@partner.try(:name)}"
+      t.links_to edit_partner_path(@partner.id, :partner => CUSTOMER)
+      t.highlights_on :controller => 'partners/partners', :action => 'edit'
+    end if current_user.is_management? || check_customers_permission
+
+    add_tab do |t|
+      t.named 'Users'
+      t.titled "Manage Users for #{@partner.try(:name)}"
+      t.links_to users_path(:company_id => @partner.id)
+      t.highlights_on :controller => 'users'
+    end if current_user.is_management? || has_privilege?(:manage_users) 
+
+    add_tab do |t|
+      t.named 'Products'
+      t.titled "Manage Products for #{@partner.try(:name)}"
+      t.links_to shipper_products_path(@partner.id)
+      t.highlights_on :controller => 'products'
+    end if current_user.is_management? || has_privilege?(:manage_products)
+
+    add_tab do |t|
+      t.named 'Trucks'
+      t.titled "Manage Trucks for #{@partner.try(:name)}"
+      t.links_to subscribed_truck_categories_shipper_path(@partner.id)
+      t.highlights_on :controller => 'shippers', :action => 'subscribed_truck_categories'
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'Notifications'
+      t.titled "Notification Management"
+      t.links_to multi_edit_notification_subscriptions_path(:company_id => @partner.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE,
+                                                            :company_role_type => EventNotificationSubscription::SERVICE_USER)
+      t.highlights_on Proc.new { @company_role_type == EventNotificationSubscription::SERVICE_USER }
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'Appointments'
+      t.titled "Manage Appointment Slots for #{@partner.try(:name)}"
+      t.links_to shipper_appointment_slots_path(@partner.id)
+      t.highlights_on :controller => 'appointment_slots'
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'Excursions'
+      t.titled "Manage Excursions for #{@partner.try(:name)}"
+      t.links_to shipper_allowable_excursions_path(:shipper_id => @partner.id)
+      t.highlights_on :controller => 'allowable_excursions', :action => 'index'
+    end if current_user.is_management?
+    add_tab do |t|
+      t.named 'Supplementary Services'
+      t.titled "Manage Supplementary Services for #{@partner.try(:name)}"
+      t.links_to manage_supplementary_services_path(:company_id=> @partner.id, :service_category_id => @partner.service_categories.first.id)
+      t.highlights_on :controller => 'supplementary_services', :action => 'manage_for_shipper'
+    end if current_user.is_management?  || has_privilege?(:manage_customers) && has_privilege?(:manage_supplementary_services)
+    add_tab do |t|
+      t.named 'Transportation Services'
+      t.titled "Manage Transportation Services for #{@partner.try(:name)}"
+      t.links_to fetch_shipper_services_shipper_path(@partner.id,:service_category_id => current_company.service_categories.first.id)
+      t.highlights_on :controller => 'shippers', :action => 'fetch_shipper_services'
+    end if current_user.is_management?  || has_privilege?(:manage_customers) && has_privilege?(:manage_supplementary_services)
+
+    add_tab do |t|
+      t.named 'Reusable Containers'
+      t.titled 'Reusable Containers'
+      t.links_to reusable_packages_path(:shipper_id => @partner.id)
+      t.highlights_on :controller => 'reusable_packages'
+    end if @is_primary_customer && has_privilege?(:manage_reusable_packages)
+
+    add_tab do |t|
+      t.named 'Transporters'
+      t.titled "Manage Transporters for #{@partner.try(:name)}"
+      t.links_to transporters_partners_path(:shipper_id => @partner.id)
+      t.highlights_on :controller => 'partners', :action => 'transporters'
+    end if @is_primary_customer && current_company.is_a?(ServiceProvider) && (current_user.is_management? || has_privilege?(:can_manage_lane))
+
+    # add_tab do |t|
+    #   t.named 'Attach Documents'
+    #   t.titled "Attach documents for #{@partner.try(:name)}"
+    #   t.links_to new_attachment_path(:attachable_type => 'Company', :attachable_id =>@partner.id)
+    #   t.highlights_on :controller => 'attachment', :action => 'new'
+    # end if current_user.is_management?
+#    add_tab do |t|
+#      t.named 'Privilege Groups'
+#      t.titled "Manage Privilige Groups for #{@partner.try(:name)}"
+#      t.links_to multi_edit_privilege_subscriptions_path(:company_id => @partner.id)
+#      t.highlights_on :controller => 'privilege_subscriptions'
+#    end
+end
+%>

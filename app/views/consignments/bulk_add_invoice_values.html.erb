@@ -1,0 +1,126 @@
+<%= form_tag bulk_add_invoice_consignments_path, :id => 'bulk_record_delivery', :class => 'no_border_form full_width' do %>
+<div class="wrapper">
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Criteria', :class => 'tipsy_tag'), bulk_add_invoice_criteria_consignments_path%>
+  </span>
+</div>
+<div class="primary">
+  <table class="invisible_table data">
+    <%if params[:lr][:manifest_number].present?%>
+      <tr>
+        <td><strong><span class="h2_size">Pickup Branch</span></strong></td>
+        <td><span class="h2_size">
+          <%= Facility.find(params[:lr][:pickup_branch_id]).name %>
+          <%= hidden_field_tag "params[lr][pickup_branch_id]", params[:lr][:pickup_branch_id] %>
+        </span></td>
+      </tr>
+      <tr>
+        <td><strong><span class="h2_size">Trip# &nbsp;</span></strong></td>
+        <td><span class="h2_size">
+          <%=h params[:lr][:manifest_number] %>
+          <%= hidden_field_tag "params[lr][manifest_number]", params[:lr][:manifest_number]%>
+        </span></td>
+      </tr>
+    <%else%>
+      <tr>
+        <td><strong><span class="h2_size">Pickup Branch</span></strong></td>
+        <td><span class="h2_size">
+          <%= Facility.find(params[:lr][:pickup_branch_id]).name %>
+          <%= hidden_field_tag "params[lr][pickup_branch_id]", params[:lr][:pickup_branch_id] %>
+        </span></td>
+      </tr>
+      <tr>
+        <td><strong><span class="h2_size">Service Provider</span></strong></td>
+        <td><span class="h2_size">
+          <%= ServiceProvider.find(params[:lr][:service_provider_id]).name %>
+          <%= hidden_field_tag "params[lr][service_provider_id]", params[:lr][:service_provider_id]%>
+        </span></td>
+      </tr>
+      <tr>
+        <td><strong><span class="h2_size">Service</span></strong></td>
+        <td><span class="h2_size">
+          <%= ProvidedServiceOption.find(params[:lr][:service_id]).name %>
+          <%= hidden_field_tag "params[lr][service_id]", params[:lr][:service_id]%>
+        </span></td>
+      </tr>
+    <%end%>
+  </table>
+</div>
+<br /><br />
+
+<hr>
+
+<br />
+<div id="bulk_record_delivery">  
+  <table class="data invisible_table">
+      <thead>
+      <tr>
+        <th>Consignment #</th>
+        <th>Consignee (Name, City)</th>
+        <th>Ref 1</th>
+        <th>Invoice #</th>
+        <th>Invoice Amount</th>
+        <th>Invoice Date</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+      <%unless @consignments.blank?%>
+        <% @consignments.each do |consignment| %>
+        <div class="field_wrapper">
+          <tr id=<%="consignments[#{consignment.id}]"%> class="<%= cycle('odd', 'even')%>">
+            <td><%= consignment.number %></td>
+            <td><%= "#{consignment.consignee_company_name}" + ", " + "#{consignment.consignee_city}" %></td>
+            <td><%= consignment.ref1 %></td>
+            <td><%= text_field_tag "consignments[#{consignment.id}][invoice_number][0]", "", size: 15, disabled: false, size: 10 %></td>
+            <td><%= text_field_tag "consignments[#{consignment.id}][consignment_value][0]", "", size: 15, disabled: false, size: 10 %></td>
+            <td><%= text_field_tag "consignments[#{consignment.id}][invoice_date][0]", "", size: 15, disabled: false, size: 10,:class=>'dp_date',:value=> formatted_date2(Time.current, false) %></td>
+            <td><a href="javascript:void(0);" id=<%="consignments[#{consignment.id}][add_button]"%> class="add_button" title="Add field"><%= image_tag("plus_small.png") %></a></td>
+          </tr>
+        </div>
+        <% end %>
+      <% end %>
+      </tbody>
+   </table>
+
+</div>
+</div>
+
+<br />
+  <span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<% end -%>
+
+<style>
+  body { width: 1050px;}
+  form.full_width { width: 970px;}
+</style>
+
+<% content_for (:jq) do %>
+  $('.dp_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  var x = 1;
+
+  $('.add_button').click(function(){
+    var button_id = $(this).parents('tr').attr('id')
+    var row_html = '<td></td><td><td></td></td><td><input id="dummy_id[invoice_number][each_id]" name="dummy_id[invoice_number][each_id]" type="text" size="10" value=""></td><td><input id="dummy_id[consignment_value][each_id]" name="dummy_id[consignment_value][each_id]" type="text" size="10" value=""></td><td><input id="dummy_id[invoice_date][each_id]" name="dummy_id[invoice_date][each_id]" value="<%= formatted_date2(Time.current, false) %>" class="dp_date" type="text" size="10"></td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>'
+
+    var html = row_html.replace(/dummy_id/g, button_id).replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x)
+    var new_row = $(actual_tr).html(html);
+    $(this).parents('tr').after(new_row.clone());
+    $('.dp_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+    x++;
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  })
+<%end%>

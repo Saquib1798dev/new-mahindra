@@ -1,0 +1,233 @@
+<%= f.error_messages %>
+<p class="bigger_font"><strong>Delivery Details</strong></p>
+<p id="alert_tag", style="color: #ff0000a6; margin-left: 14px; display: none">Please Enter Delivery Units</p>
+<hr />
+
+<table class="data">
+  <tr><th>Product</th><th>Inventory Ref</th><th>Total Units</th><th>Delivered</th><th>Damaged</th><th>Shortages</th><th>Dimensions</th></tr>
+
+  <% @lr_contents.each_with_index do |content, index| %>
+    <tr class="<%= cycle('odd','even') %>">
+      <td>
+        <%= my_h content.product_name %>
+      </td>
+      <td>
+        <%= my_h content.inventory_reference %>
+      </td>
+      <td>
+        <%= my_h content.units %>
+        <%= my_h content.unit_type %>
+        <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][units]", content.units %>
+      </td>
+      <td>
+        <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_delivered]", content.units_delivered.presence || content.units, :size => 3,:onchange => "changed_delivered('#{index}')" %>
+      </td>
+      <td>
+        <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_damaged]", content.units_damaged, :size => 3 %>
+      </td>
+      <td>
+        <% total = content.units_delivered.present? ?  content.units_delivered : content.units %>
+        <% short =  content.units - total %>
+        <span style="font-weight:normal"> <%= label_tag "#{short}", content.units_short, id: "lr[lr_contents_attributes][#{index}][units_short]" %></span>
+      </td>
+      <td>
+        <%= my_h content.length %> X
+        <%= my_h content.width %> X
+        <%= my_h content.height %>
+        <%= my_h content.uom %>
+      </td>
+      <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][id]", content.id %>
+    </tr>
+  <% end %>
+</table>
+
+<div class="primary">
+  <p>
+    <%= f.label :delivered_to_contact_name, "Delivery to" %>
+    <%= f.text_field :delivered_to_contact_name %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </p>
+
+  <% if @consignment.temperature_controlled? %>
+    <p>
+      <%= f.label :temperature, "Temperature" %>
+      <%= f.text_field :temperature, size: 1 %> &deg;C
+    </p>
+  <% end -%>
+
+  <% if @consignment.is_full_load -%>
+    <p>
+      <%= f.label :vehicle_arrived_at_destination_at, "Vehicle Arrival Time" %>
+      <%= f.text_field :vehicle_arrived_at_destination_at, :value => formatted_date2(@consignment.vehicle_arrived_at_destination_at, with_time=true), :class => "date_with_time" %>
+    </p>
+    <p>
+      <%= f.label :delivered_at, "Delivery Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time" %>
+    </p>
+  <% else -%>
+    <p>
+      <%= f.label :delivered_at, "Time" %>
+      <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time", :onchange => "datetime_mismatch" %>
+    </p>
+  <% end -%>
+  <% if @consignment.track_inventory_by_location_at_target? -%>
+    <p>
+      <%= f.label :location, "Location" %>
+      <%= f.select :receiving_dock_location, @consignment.target_inventory_facility.inventory_locations_list %>
+    </p>
+  <% end -%>
+</div>
+
+<div class="secondary">
+    <%= f.label :delivered_at_location, "Delivery Location" %>
+    <%= f.text_field :delivered_at_location, :value => default_delivery_location(@consignment) %>
+</div>
+
+<% if false %>
+  <% if @consignment.seal_number.present? -%>
+    <div class="clear"></div>
+    <br />
+    <p>
+      <strong>Seal#</strong> <%= @consignment.seal_number %> &nbsp;&nbsp;&nbsp;
+      <strong>Seal Broken</strong><%= f.check_box(:seal_broken, {}, "true", "false") %>
+    </p>
+  <% end -%>
+<% end -%>
+
+<% if @barcoded_items.present? -%>
+  <div class="clear"></div>
+  <br />
+
+  <table class="data">
+    <tr><th>Barcode</th><th>Received</th></tr>
+        <%= f.fields_for :barcoded_items, @barcoded_items do |item_form| -%>
+          <tr>
+            <td><%= item_form.object.barcode %></td>
+            <td><%= item_form.check_box(:received, {}, "true", "false") %></td>
+          </tr>
+    <% end -%>
+  </table>
+<% end -%>
+
+
+<br class="clear"/> <br />
+
+<% if @consignment.present? %>
+  <% ref1_dd_list = @consignment.reference_type1_list %>
+  <% ref1_selected_value = @consignment.delivery_ref1_type.presence || (ref1_dd_list.reject{|k,v| v==nil }.count == 1 ? ref1_dd_list.last : nil) %>
+  <% ref2_dd_list = @consignment.reference_type2_list %>
+  <% ref2_selected_value = @consignment.delivery_ref2_type.presence || (ref2_dd_list.reject{|k,v| v==nil }.count == 1 ? ref2_dd_list.last : nil) %>
+
+  <%= f.fields_for :transport_order_extension do |toe| %>
+    <table class='invisible_table'>
+      <div class='primary'>
+        <% if ref1_dd_list.reject{|k,v| v == nil}.size > 0 %>
+        <p id='d_ref_1_type'>
+          <%= f.label :delivery_ref1_type, "Delivery Ref 1 Type" %></br>
+          <%= toe.select :delivery_ref1_type, ref1_dd_list, {selected: ref1_selected_value}, {:style => "width: 96%"} %>
+        </p>
+        <% end %>
+        <% if ref2_dd_list.reject{|k,v| v == nil}.size > 0 %>
+        <p id='d_ref_2_type'>
+          <%= f.label :delivery_ref2_type, "Delivery Ref 2 Type" %></br>
+          <%= toe.select :delivery_ref2_type, ref2_dd_list, {selected: ref2_selected_value}, {:style => "width: 96%"} %>
+        </p>
+        <% end %>
+      </div>
+        
+      <div class='secondary'>
+        <% if ref1_dd_list.reject{|k,v| v == nil}.size > 0 %>
+        <p id='d_ref_1'>
+          <%= f.label :delivery_ref1, "Delivery Ref 1" %></br>
+          <%= toe.text_field :delivery_ref1, value: @consignment.delivery_ref1 %>
+        </p>
+        <% end %>
+        <% if ref2_dd_list.reject{|k,v| v == nil}.size > 0 %>
+        <p id='d_ref_2'>
+          <%= f.label :delivery_ref2, "Delivery Ref 2" %></br>
+          <%= toe.text_field :delivery_ref2, value: @consignment.delivery_ref2 %>
+        </p>
+        <% end %>
+      </div>
+    </table>
+  <% end %>
+<% end %>
+
+<br class="clear"/> <br />
+
+<p>
+  <%= f.label (params[:action] == "edit_delivered_consignment") ? :reason_for_modification : :delivery_notes %>
+  <%= f.text_area :delivery_notes, :rows => 1, :class => 'notes' %>
+</p>
+
+<p>
+  <% if service_provider? && !@consignment.internal? -%>
+    <%= f.check_box(:is_pod_copy_received, {}, "true", "false")%>
+    <%= f.label :is_pod_copy_received, "POD copy received", :style => 'display:inline' %>
+  <% end -%>
+  <%= f.hidden_field :current_user_id, :value => current_user.id %>
+</p>
+<p>
+  <% if service_provider? && has_privilege?(:skip_dispatch_date_validation)-%>
+        <%= f.check_box(:skip_dispatch_date_validation, {}, true, false)%>
+        <%= f.label :skip_dispatch_date_validation, "Skip Dispatch Date Validation", :style => 'display:inline' %><br/>
+  <% end -%>
+</p>
+<div class="clear"></div>
+
+<% if check_for_pending_charge_updates?(f.object) %>
+  <%# render 'check_for_pendinng_charge_updates', :consignment => f.object, :form => f %>
+  <%= f.hidden_field :pending_charge_updates, :value => false %>
+<% end -%>
+
+<p>
+  <%= render 'datetime_mismatch', consignment: f.object, form: f %>
+</p>
+<br />
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<script>
+
+  var hide_or_show_ref1_textbox = function(){
+    var x_val=$('#lr_transport_order_extension_attributes_delivery_ref1_type option:selected').val();
+    if (x_val!="") {
+      $('#lr_transport_order_extension_attributes_delivery_ref1').attr("readOnly", false);
+    } else {
+      $('#lr_transport_order_extension_attributes_delivery_ref1').val("");
+      $('#lr_transport_order_extension_attributes_delivery_ref1').attr("readOnly", true);
+    }
+  }
+
+  var hide_or_show_ref2_textbox = function(){
+    var x_val=$('#lr_transport_order_extension_attributes_delivery_ref2_type option:selected').val();
+    if (x_val!="") {
+      $('#lr_transport_order_extension_attributes_delivery_ref2').attr("readOnly", false);
+    } else {
+      $('#lr_transport_order_extension_attributes_delivery_ref2').val("");
+      $('#lr_transport_order_extension_attributes_delivery_ref2').attr("readOnly", true);
+    }
+  }
+
+  $('form').on("change", "#lr_transport_order_extension_attributes_delivery_ref1_type", function(){
+    hide_or_show_ref1_textbox();
+  });
+
+  $('form').on("change", "#lr_transport_order_extension_attributes_delivery_ref2_type", function(){
+    hide_or_show_ref2_textbox();
+  });
+
+  hide_or_show_ref1_textbox();
+  hide_or_show_ref2_textbox();
+</script>
+<script type="text/javascript">
+ function changed_delivered(index)
+ {
+    var str = '[id$="lr[lr_contents_attributes][index][units_short]"]'.replace(/index/g,index);
+    var t_id = '#lr_lr_contents_attributes_'+index+'_units'
+    var d_id = '#lr_lr_contents_attributes_'+index+'_units_delivered'
+    var show_val = parseInt($(t_id).val()) - parseInt($(d_id).val())
+    $(str).empty();
+    $(str).append(show_val);
+ }
+</script>

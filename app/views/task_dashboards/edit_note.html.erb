@@ -1,0 +1,249 @@
+<% if params["type"] == "bulk_approve_or_reject" %>
+<% state = params[:state] == "approved" ? "Approve" : params[:state] == "completed" ? "Complete" : "Reject" %>
+<h2><%= "#{state}: #{@task.task_type_name}" %></h2>
+<% else %>
+<h1><%= display_assign_task_name(@task) -%><h1>
+<% end %>
+<h5><%= display_revision_requested_for_name(@task) -%><h5>
+<%= remote_or_normal_form_for @task, :use_remote_form => false, :url => cancel_or_reject_task_status_path(@task, :state => params[:state], type: params[:type], tasks: params[:tasks], is_open_tasks: params["is_open_tasks"], is_assigned_tasks: params["is_assigned_tasks"]), :html => {:class => 'threeCol'} do |f| -%>
+<% if @edit_datas.present? -%>
+<div>
+	<span style="font-size: 15px;font-weight: bold;">Requester Notes : <%= @task.trackable.requester_notes%></span>
+<% if @charges.present? %>
+	<table class="invisible_table data zebra box">
+      <tr>
+      	<th></th>
+        <th rowspan="2">Type</th>
+        <th></th>
+        <th rowspan="2">Units</th>
+        <th rowspan="2">Unit Measure</th>
+        <th colspan="2" style="text-align: center;">Units Charge</th>
+        <th rowspan="2">Fixed Charge</th>
+        <th colspan="2" style="text-align: center;">Total</th>
+      </tr>
+      <tr>
+      	<th></th>
+        <th></th>
+        <th>Current</th>
+        <th>New</th>
+        <th>Current</th>
+        <th>New</th>
+      </tr>
+    <% new_total = 0 %>
+    <% current_total = 0 %>
+    <% @charges.each do |c| %>
+        <% if !c.is_tax_line? %>
+            <% object = @edit_datas.find{|v| v.field_id == c.id.to_s } %>
+            <% apply_style = !object.blank? %>
+            <tr style="<%= apply_style ? 'background: lightblue;' : '' %>">
+              <td> <% if apply_style %>
+
+              	<% if params[:state] != "rejected" %><%= check_box_tag "revision_check[]", "#{object.id}", false, {:class => "revision-check-box"}%><%# check_box "edit","detail",{}, true, false %><% end %> 
+              	<% end%>
+              </td>
+              <td>
+                <%= display_charge_description(c.description) %>
+                <% if apply_style %>
+                	<em class="small"><%= object.notes %></em>
+                <% end %>
+              </td>
+              <td></td>
+              <td>
+                  <% if c.unit_measure != RatingRule::ABSOLUTE %>
+                    <%if apply_style %>
+                      <%= text_field "data[#{object.id}]", "requested_unit", :value => object.requested_unit.to_f, :size => 6, :readonly => true, :class=>"edit_text_value", "data-changed" =>  object.requested_unit.to_f %>
+                    <% else %>
+                        <%= c.units.to_f %>
+                    <% end %>
+                  <% end -%>
+              </td>
+              <td><% if !c.fixed %><%= hidden_field "revision[#{object_id}]", "current_unit_measure", :value => c.unit_measure %><%= display_units(c.unit_measure) %><%else%><%= hidden_field "revision[#{object_id}]", "current_unit_measure", :value => 1 %> <% end %></td>
+              <td><%= c.unit_charge.to_f %></td>              
+              <td>
+                  <%if apply_style %>
+                    <%= text_field "data[#{object.id}]", "requested_value", :value => object.requested_value.to_f , :size => 6, :disabled => true, :class=>"edit_text_value", "data-changed" =>  object.requested_value.to_f %>
+                  <% else %>
+                      <%= c.unit_charge.to_f %>
+                  <% end %>
+              </td>
+              <td style="text-align: center;">
+              	<%= hidden_field "revision[#{object_id}]", "fixed_charge", :value => c.fixed_charge.to_f %>
+              	<%= c.fixed_charge.to_f%>
+              </td>
+              <td style="text-align: left;" class="current-row-total">
+              	<%unless RatingRule::percentage_unit_types.map(&:singularize).include?(c.unit_measure) %>
+	              	<% if c.is_minimum_charge == true %>
+		                <% current_total +=  c.rating_rule.min_charges %><%= two_digit_precision(c.rating_rule.min_charges.to_f) %>
+		                <%= image_tag("star_small.png", :alt => 'minimum', :title => 'Minimum Charge', :class => 'tipsy_tag') %>
+                  <% elsif c.is_maximum_charge? %>
+                    <% current_total +=  c.rating_rule.max_charges %><%= two_digit_precision(c.rating_rule.max_charges.to_f) %>
+                    <%= image_tag("star_small.png", :alt => 'maximum', :title => 'Maximum Charge', :class => 'tipsy_tag') %>
+		              <% else %>
+	              	  <% current_total +=  (c.units.to_f * c.unit_charge.to_f) + c.fixed_charge.to_f%><%= two_digit_precision((c.units.to_f * c.unit_charge.to_f)+ c.fixed_charge.to_f) %>
+	              	<% end %>
+              	<% else%>
+	              	<% if c.is_minimum_charge == true %>
+			                <% current_total +=  c.rating_rule.min_charges %><%= two_digit_precision(c.rating_rule.min_charges.to_f) %>
+			                <%= image_tag("star_small.png", :alt => 'minimum', :title => 'Minimum Charge', :class => 'tipsy_tag') %>
+                  <% elsif c.is_maximum_charge? %>
+                    <% current_total +=  c.rating_rule.max_charges %><%= two_digit_precision(c.rating_rule.max_charges.to_f) %>
+                    <%= image_tag("star_small.png", :alt => 'maximum', :title => 'Maximum Charge', :class => 'tipsy_tag') %>
+			         <% else %>
+                 		<% current_total +=  ((c.units.to_f * c.unit_charge.to_f) / 100)+ c.fixed_charge.to_f%><%= two_digit_precision(((c.units.to_f * c.unit_charge.to_f) /100)+c.fixed_charge.to_f) %>
+                 	 <% end %>
+              	<% end%>&nbsp;&nbsp;&nbsp;
+              </td>
+              <td style="text-align: left;" class="new-row-total"><%if apply_style %>
+              	<%unless RatingRule::percentage_unit_types.map(&:singularize).include?(c.unit_measure) %>
+              	<% new_total += (object.requested_value.to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object.requested_unit.to_f : 1)) + c.fixed_charge.to_f%>
+                <%= two_digit_precision((object.requested_value.to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object.requested_unit.to_f : 1))+ c.fixed_charge.to_f) %>
+              	<% else%>
+                 <% new_total += ((object.requested_value.to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object.requested_unit.to_f : 1)) /100)+ c.fixed_charge.to_f%>
+                <%= two_digit_precision(((object.requested_value.to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object.requested_unit.to_f : 1)) / 100)+c.fixed_charge.to_f) %>
+              	<% end%>
+                
+              <% else %>
+              <%= two_digit_precision(0) %>  
+              <% end -%>&nbsp;&nbsp;&nbsp;
+              </td>
+            </tr>
+    	<% end -%>
+  	<% end -%>
+  	<tr style="display: none;">
+  		<td colspan="6" style="text-align: right;">Total</td>
+  		<td style="text-align: right;" id="current_total_td"><%= two_digit_precision(current_total) %></td>
+  		<td style="text-align: right;" id="new_total_td"><%= two_digit_precision(new_total) %></td>
+  	</tr>
+    </table>
+<% else %>
+  	<table class="invisible_table data zebra box">
+	  <tr>
+	    <th><% if params[:state] != "rejected" %><%= check_box "edit","detail",{}, true, false %><% end %>Type</th>
+	    <th>Current</th>
+	    <th>New</th>
+	    <th>Unit Measure</th>
+	    <th colspan="2" style="text-align: center;">Total</th>
+	  </tr>
+	  <% @edit_datas.each do |data| -%>
+	  	<tr>
+	  		<td><%= data.field_name.gsub("_", " ") %></td>
+	  		<td><%= data.current_value %></td>
+	  		<td><%= text_field "data[#{data.id}]", "requested_value",:value => data.requested_value.to_f, :size => 6 %></div></td>
+	  		<td><%= data.requested_unit_measure %></td>
+        <td><%= hidden_field "data[#{data.id}]", "requested_unit_measure", :value => data.requested_unit_measure %>
+  		</tr>
+	  <% end -%>
+  <% end -%>
+</table>
+</div>
+<div class="clearfix"></div>
+<div class="clearfix"></div>
+<% end -%>
+<br>
+<ol class="clearfix">
+  <% if params[:state].try(:downcase) == "rejected" && @task.task_type.rejection_reason_category_code_type.present? %>
+  <li>
+    <%= f.label :closing_reason_code, "Select #{params[:state].humanize} Reason Code" %><span class="red tipsy_tag"  title="required field"> *</span>
+  </li>
+  <li>
+      <%= f.select :closing_reason_code_id,  @task_rejection_reason_codes, {}, class: 'chosen', style: 'width: 260px' %> 
+  </li>
+<% end%>
+<% if (params[:state].try(:downcase) == "approved" || params[:state].try(:downcase) == "completed") && @task.task_type.completion_reason_category_code_type.present? %>
+  <li>
+    <%= f.label :closing_reason_code, "Select #{params[:state].humanize} Reason Code" %><span class="red tipsy_tag"  title="required field"> *</span>
+  </li>
+  <li>
+      <%= f.select :closing_reason_code_id,  @task_completion_reason_codes, {}, class: 'chosen',style: 'width: 260px' %>
+  </li>
+<% end%>
+<li>
+  <%= f.label :notes, "#{params[:state].humanize} Reason - Additional Comments" %>
+</li>
+<li>
+  <%= f.text_area :notes, :rows => 2, :cols => 65, :value => "" %>
+</li>
+
+</ol>
+
+<span class="button"><button tabindex="90" class="text medium" id = "form_submit_button">Submit</button></span>
+<% end -%>
+<script type="text/javascript">
+$("#edit_detail").change(function(){
+	$(".hide-text").show();
+	$(".hide-text-field").hide();
+	$(".hide-notes").hide();
+	$(".charge_notes").hide();
+	$(".edit_text_value").attr("disabled","disabled");
+	$("img.plus-image").attr({ src: "<%= asset_path 'plus_small.png' %>", title: 'Add Note'});
+	if($(this).prop("checked")){
+		$(".hide-text").hide();
+		$(".hide-notes").show();
+		$(".hide-text-field").show();
+		$(".edit_text_value").removeAttr("disabled");
+	}
+});
+$("img.plus-image").click(function(event){
+    event.preventDefault();
+    var tr_id = $(this).parent().attr('id').replace("add_","");
+    $('tr#'+tr_id).toggle();
+    if ($(this).attr('src').includes("/assets/minus")){
+    	$(this).attr({ src: "<%= asset_path 'plus_small.png' %>", title: 'Add Note'});
+    } else {
+    	$(this).attr({ src: "<%= asset_path 'minus.png' %>", title: 'Hide Note'});
+    }
+});
+var percentage_unit_types = "<%= RatingRule::percentage_unit_types.map(&:singularize)%>";
+$(".edit_text_value").change(function(){
+$(this).attr("data-changed",$(this).val());
+var parent_row = $(this).parent().parent(),
+    text_box_el = parent_row.find("input[type='text']"),
+    total;
+    hidden = parent_row.find("input[type='hidden']");
+    unit_measure = hidden.attr("value");
+    fixed_charge = hidden[1].getAttribute("value");
+    if (text_box_el.length == 2){
+      if(percentage_unit_types.includes(unit_measure) || unit_measure ==  "% Freight"){
+        total = (parseFloat(text_box_el[0].getAttribute("data-changed")) * parseFloat(text_box_el[1].getAttribute("data-changed"))).toFixed(2) / 100.0;
+      }else{
+        total = (parseFloat(text_box_el[0].getAttribute("data-changed")) * parseFloat(text_box_el[1].getAttribute("data-changed"))).toFixed(2);
+        total = (parseFloat(fixed_charge) + parseFloat(total)).toFixed(2); 
+      }        
+   } else {
+      total = (parseFloat(text_box_el[0].getAttribute("data-changed"))).toFixed(2);
+      total = (parseFloat(fixed_charge) + parseFloat(total)).toFixed(2);
+    }
+parent_row.find("td:nth-child(10)").text(total);
+var new_total = $.map($(".new-row-total"),function(el,i){return parseFloat($(el).text());}).reduce(function(tot,num){return tot + num;});
+var current_total = $.map($(".current-row-total"),function(el,i){return parseFloat($(el).text());}).reduce(function(tot,num){return tot + num;});
+$("#current_total_td").text(parseFloat(current_total).toFixed(2));
+$("#new_total_td").text(parseFloat(new_total).toFixed(2));
+});
+
+$(".revision-check-box").click(function(){
+if ($(this).prop("checked")){
+  $(this).parent().parent().find("input[type='text']").removeAttr("disabled");
+} else{      
+  $(this).parent().parent().find("input[type='text']").attr("disabled","disabled");
+}
+});
+$("#form_submit_button").click(function(){
+  <% if params[:state].try(:downcase) == "rejected" && @task.task_type.rejection_reason_category_code_type.present? %>
+    if($("#ct_task_closing_reason_code_id").val() == "" || $("#ct_task_closing_reason_code_id").val() == null)
+    {
+      alert("Please select reason code");
+      $.unblockUI;
+      return false;
+    }
+  <% end %>
+  <% if (params[:state].try(:downcase) == "approved" || params[:state].try(:downcase) == "completed") && @task.task_type.completion_reason_category_code_type.present? %>
+    if($("#ct_task_closing_reason_code_id").val() == "" || $("#ct_task_closing_reason_code_id").val() == null)
+    {
+      alert("Please select reason code");
+      $.unblockUI;
+      return false;
+    }
+  <% end %>
+
+});
+</script>

@@ -1,0 +1,17 @@
+<%= f.error_messages %>
+<p class="bigger_font"><strong><%= @appointment_slot.company.try(:name) %></strong></p>
+<%= f.hidden_field :company_id %>
+<hr />
+<table class="invisible_table">
+	<tr><td><strong>Name :</strong></td><td colspan="3"><%= f.text_field :name %></td></tr>
+	<tr>
+		<td><strong>From :</strong></td>
+		<td style="width:39%;"><%= f.text_field :slot_from, size: 10, :required => true, :pattern => '([01]?[0-9]|2[0-3]):[0-5][0-9]' %></td>
+		<td><strong>To :</strong></td>
+		<td><%= f.text_field :slot_to, size: 10, :required => true, :pattern => '([01]?[0-9]|2[0-3]):[0-5][0-9]' %></td>
+	</tr>
+	<tr>
+		<td><strong>Cut-Off :</strong></td>
+		<td colspan="3"><%= f.text_field :cut_off, size: 10 %>(Number of hours before From)</td></tr>
+	<tr><td colspan="7"><span class="button"><button type="submit">Submit</button></span></td></tr>
+</table>

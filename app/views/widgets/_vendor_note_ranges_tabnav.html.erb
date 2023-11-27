@@ -1,0 +1,24 @@
+<% render_tabnav :bookings, :generate_css => false do
+  add_tab do |t|
+    t.named 'Disabled'
+    t.titled 'Disabled Ranges'
+    if  params["service_provider_id"].present?
+      t.links_to service_provider_vendor_note_ranges_path(disabled: true, service_provider_id: params["service_provider_id"],type: params[:type])
+    elsif params["facility_id"].present?
+      t.links_to facility_vendor_note_ranges_path(disabled: true, facility_id: params["facility_id"],type: params[:type])
+    end
+    t.highlights_on :controller => 'vendor_note_ranges' if (['index'].include?(params[:action]) && params[:disabled].to_s == 'true')
+  end
+
+
+  add_tab do |t|
+    t.named 'Active'
+    t.titled 'Active Ranges'
+    if  params["service_provider_id"].present?
+      t.links_to service_provider_vendor_note_ranges_path(service_provider_id: params["service_provider_id"],type: params[:type])
+    elsif params["facility_id"].present?
+      t.links_to facility_vendor_note_ranges_path(facility_id: params["facility_id"],type: params[:type])
+    end
+    t.highlights_on :controller => 'vendor_note_ranges' if ( ['index'].include?(params[:action]) && (params[:disabled].blank? || params[:disabled].to_s == "false"))
+  end
+end %>

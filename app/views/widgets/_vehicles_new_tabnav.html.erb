@@ -1,0 +1,20 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'All Vehicles'
+    t.titled 'All Vehicles'
+    t.links_to vehicles_path
+    t.highlights_on Proc.new { @_type == "subscribed" }
+  end if has_privilege?(:manage_vehicles)
+
+  add_tab do |t|
+    t.named 'My Vehicles'
+    t.titled 'My Vehicles'
+    t.links_to vehicles_path(type: "controlled")
+    t.highlights_on Proc.new { @_type == "controlled" }
+  end if has_privilege?(:manage_fleet)
+
+end if has_privilege?(:manage_vehicles) || has_privilege?(:manage_fleet) 
+%>

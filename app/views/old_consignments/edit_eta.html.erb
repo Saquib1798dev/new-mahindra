@@ -1,0 +1,28 @@
+<div>
+<h3>Edit ETA <%= go_back_link %></h3>
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => update_eta_consignment_path(@consignment, :tab => @from), :html => {:class => 'twoCol'} do |f| %>
+  <%= f.error_messages %>
+  <p>
+    <%= f.label :original_eta, "Original ETA" %><br />
+    <strong><%= formatted_date2(@consignment.original_eta, true) %></strong>
+  </p>
+
+  <p>
+    <%= f.label :current_eta, "New ETA" %><br />
+    <%= f.text_field :current_eta, :value => formatted_date2(@consignment.current_eta, true), :class => 'date_with_time datetime' %>
+  </p>
+
+  <%= fields_for 'lr[events]', @eta_modified_event do |event_form| -%>
+    <%= event_form.hidden_field :event_master_record_id %>
+    <%= render '/common_partials/event_form', :f => event_form %>
+  <% end -%>
+
+<% end -%>
+
+<%= render 'shipper_details' %>
+</div>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

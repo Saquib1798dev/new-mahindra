@@ -1,0 +1,3 @@
+$("#waypoint_mapping_div" ).html("<%= escape_javascript(render(partial: "admin/waypoints/waypoint_mapping_table", locals: { city_pair: @city_pair })) %>");
+$('#redbox_spinner').hide();
+makeTableDnD();

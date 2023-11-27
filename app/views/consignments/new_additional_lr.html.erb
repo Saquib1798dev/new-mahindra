@@ -1,0 +1,10 @@
+<h1> Create Additional Consignment </h1>
+<%= form_for @lr, :url => create_additional_lr_consignment_path(@consignment, manifest_id: @manifest.try(:id)), :html => {:class => 'small_border_form threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :service_provider_id %>
+  <%= render partial: 'lr_creation_from_manifest', locals: {f: f} %>
+  <div class="clearfix">
+    <span class="button" style="margin-top: 7%;"><button type="submit" id="new_manifest_submit">Submit</button></span>
+  </div>
+
+<% end -%>

@@ -1,0 +1,9 @@
+<h3>Edit</h3>
+
+<%= form_for @documentation, :url => admin_documentation_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'View All'), admin_documentations_path %>
+</p>

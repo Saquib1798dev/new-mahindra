@@ -1,0 +1,84 @@
+<%= remote_form_with_spinner_for @manifest, :url => add_lrs_after_dispatch_manifest_path(@manifest), :html => {:class => 'no_border_form', :id => 'lrs_list_form', :class => 'no_border_form full_width'} do %>
+    <%= render 'lrs_table', show_checkbox: true, lrs: lrs, show_cluster: @manifest.service_provider.require_clustering?,  :show_docket_time => true, from_add_after_dispatch: from_add_after_dispatch %>
+    <div class="clearfix">
+      <span class="button">
+        <input type="hidden" id="percentage_weight_uitil" value="<%= @manifest.weight_percentage %>">
+        <button type="submit" onclick="return check_vehicle_util_percentage();">Add</button>
+      </span>
+    </div>
+<% end %>
+<% content_for (:jq) do %>
+
+<!-- Addition of LRs -->
+  update_manifest_summary = function() {
+    $checkbox = $(this);
+    update_manifest_summary_for_one($checkbox);
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+
+  <!-- Vehicle Weight Percentage check -->
+
+  check_vehicle_util_percentage = function() {
+    var percentage = $("#percentage_weight_uitil").val();
+    if(percentage > 100){
+      var a = confirm("Vehicle capacity is less than added lrs weight.Do you want to continue");
+      if(a){
+        return true;
+      }else{
+        return false;
+      }
+    }
+  }
+
+  update_manifest_summary_for_one = function($checkbox) {
+    var lr_weight = parseFloat($checkbox.closest('td').siblings('.lrs_table_weight_kgs').text());
+    var lr_volume = parseFloat($checkbox.closest('td').siblings('.lrs_table_volume_cft').text());
+    var lr_items = parseFloat($checkbox.closest('td').siblings('.lrs_table_items').text());
+
+    if ($checkbox.is(':checked')) {
+      add_lr_to_manifest(lr_items, lr_weight, lr_volume);
+    } else {
+      remove_lr_from_manifest(lr_items, lr_weight, lr_volume);
+    }
+  };
+
+  update_manifest_summary_multiple = function($checkboxes) {
+    set_lrs_data_to_orignal();
+    $checkboxes.each(function(index, checkbox) {
+      update_manifest_summary_for_one($(checkbox));
+    });
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+<!-- End -->
+
+<!-- Removal of LRs -->
+  update_manifest_summary_for_remove_lrs = function() {
+    $checkbox = $(this);
+    update_manifest_summary_for_one_for_remove_lrs($checkbox);
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+
+  update_manifest_summary_for_one_for_remove_lrs = function($checkbox) {
+    var lr_weight = parseFloat($checkbox.closest('td').siblings('.lrs_table_weight_kgs').text());
+    var lr_volume = parseFloat($checkbox.closest('td').siblings('.lrs_table_volume_cft').text());
+    var lr_items = parseFloat($checkbox.closest('td').siblings('.lrs_table_items').text());
+
+    if ($checkbox.is(':checked')) {
+      remove_lr_from_manifest(lr_items, lr_weight, lr_volume);
+    } else {
+      add_lr_to_manifest(lr_items, lr_weight, lr_volume);
+    }
+  };
+
+  update_remove_lr_manifest_summary_multiple = function($checkboxes) {
+    set_lrs_data_to_orignal();
+    $checkboxes.each(function(index, checkbox) {
+      update_manifest_summary_for_one_for_remove_lrs($(checkbox));
+    });
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+<!-- End -->
+
+  $('.lr_select').click(update_manifest_summary);
+  $('.remove_lr_select').click(update_manifest_summary_for_remove_lrs);
+<% end -%>

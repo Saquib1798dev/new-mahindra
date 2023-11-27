@@ -1,0 +1,169 @@
+<h1> Customer Report</h1>
+<%= form_tag secondary_customer_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'secondary_customer_report_form' %>
+
+<table class="invisible_table data">
+  
+  <tr>
+    <td><b>Report for </b></td>
+    <td>
+      <%= radio_button 'secondary_customer_report_form', 'type', 'self'%> Self
+      <%= radio_button 'secondary_customer_report_form', 'type', 'primary_customer'%> Primary Customers
+      <%= radio_button 'secondary_customer_report_form', 'type', 'secondary_customer', :checked => true %> Secondary Customers
+    </td>
+  </tr>
+  <tr id='primary_customer_div'>
+    <td id='primary_cust_label'><b>Primary Customer </b></td>
+    <td id='cust_label'><b>Customer </b></td>
+    <td>
+      <%= collection_select('secondary_customer_report_form', :primary_customer, current_company.primary_customer_list, :last, :first, {:selected => @form.try(:primary_customer).try(:to_i)}, {:id => 'primary_customer', :style => "width:320px", :class => "chosen"}) %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Filter by </b></td>
+    <td><input name="sec_cus" type="radio" id="cities" />City&nbsp;&nbsp;&nbsp;&nbsp;<input name="sec_cus" type="radio" id="states"/>State</td>
+  </tr>
+
+  <tr id="city">
+    <td>&nbsp;&nbsp;</td>
+    <td>
+      <%= autocomplete_field 'secondary_customer_report_form', 'city', '/auto_completes/city?type=ship_from', value: @form.try(:city), class: "city" %>
+    </td>
+  </tr>
+
+  <tr id="state">
+    <td>&nbsp;&nbsp;</td>
+    <td>
+       <%= select 'secondary_customer_report_form', 'state', State.selection_list(current_company.country_codes), {:selected => @form.try(:state)}, {class: "state"} %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Ship Type</b></td>
+    <td>
+      <%= check_box 'secondary_customer_report_form', 'is_ship_from', {:checked => (@form.try(:is_ship_from) == 'true')}, true, false %> Ship From&nbsp;&nbsp;
+      <%= check_box 'secondary_customer_report_form', 'is_ship_to', {:checked => (@form.try(:is_ship_to) == 'true')}, true, false %> Ship To
+    </td>
+  <tr>
+
+  <tr>
+    <td><b>Date Type</b></td>
+    <td>
+      <%= collection_select('secondary_customer_report_form', :date_type, SecondaryCustomerReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>
+    </td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>
+       <%= collection_select('secondary_customer_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>
+       <%= text_field 'secondary_customer_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:83px" %> to 
+       <%= text_field 'secondary_customer_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+     </td>
+  </tr>
+
+  <tr><td colspan='2'><hr/></td></tr>
+
+  <%= render "report_format", form_name: 'secondary_customer_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('secondary_customer_report_form', @form, SecondaryCustomerReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('secondary_customer_report_form', @form, SecondaryCustomerReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'secondary_customer_report_form' %>
+<% end %>
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+  $(".datetime").datetimeselect();
+  $('form').submit(function() {
+    $("#secondary_customer_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000);
+  });
+
+  $('#city').hide();
+  $('.city').prop('disabled', true);
+  $('#state').hide();
+  $('.state').prop('disabled', true);
+
+  function primary_click(){
+    $('#primary_cust_label').hide();
+    $('#cust_label').show();
+  }
+
+  function secondary_click(){
+    $('#primary_cust_label').show();
+    $('#cust_label').hide();
+  }
+
+  function city_click(){
+    $('#state').hide();
+    $('.state').prop('disabled', true);
+    $('#city').show();
+    $('.city').removeAttr('disabled');
+  }
+
+  function state_click(){
+    $('#city').hide();
+    $('.city').prop('disabled', true);
+    $('#state').show();
+    $('.state').removeAttr('disabled');
+  }
+  
+  function state_city_hide(){
+    $('#city').hide();
+    $('.city').prop('disabled', true);
+    $('#state').hide();
+    $('.state').prop('disabled', true);
+  }
+
+  $('#cities').click(function() {
+    city_click();
+  });
+
+  $('#states').click(function() {
+    state_click();
+  });
+
+  $('#secondary_customer_report_form_type_self').click(function(){
+    $('#primary_customer').val('');
+    $('#primary_customer').trigger('chosen:updated');
+    $('#primary_customer_div').hide();
+  });
+
+  $('#secondary_customer_report_form_type_primary_customer').click(function(){
+    $('#primary_customer_div').show();
+    primary_click();
+  });
+
+  $('#secondary_customer_report_form_type_secondary_customer').click(function(){
+    $('#primary_customer_div').show();
+    secondary_click();
+  });
+
+  $(document).ready(function(){
+    state_city_hide();
+    if ($('#cities').prop('checked') == true)
+    {
+      city_click();
+    }
+    else if ($('#states').prop('checked') == true)
+    {
+      state_click();
+    }
+  });
+  
+  $('#secondary_customer_report_form_type_secondary_customer').prop('checked', true);
+  secondary_click();
+
+<% end %>

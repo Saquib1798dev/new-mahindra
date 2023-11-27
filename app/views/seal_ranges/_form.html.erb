@@ -1,0 +1,9 @@
+<%= f.error_messages %>
+<% if @facility.present? %>
+  <p><strong><%= @facility.full_name %></strong></p>
+<% else %>
+  <p><strong><%= @company.try(:name) %></strong></p>
+<% end %>
+<% @url_data = params[:customer_id].present? ? Hash["customer_id" => params[:customer_id]] : Hash["company_id" => params[:company_id]] %>
+<%= f.hidden_field :company_id %>
+<%= render :partial => 'common_partials/numeric_range', :locals => {f: f} %>

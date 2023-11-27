@@ -1,0 +1,567 @@
+<style>
+.alert{
+    display: none;
+}  
+</style>
+<% page_title = "Add & Unload Trailer By Scan" %>
+<% content_for :title do %><%= page_title %><% end %>
+<audio id="beep"></audio>
+
+<%= form_tag update_add_unload_trailer_by_package_scan_mobile2_lrs_path(@manifest), class: 'twoCol lr_form' do %>
+<div class="alert alert-warning mobile_error" role="alert">
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+      <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+<div class="row " id="package-entry">
+    <p id="counts"></p>
+    <table class="invisible_table table-condensed">
+      <tr>
+        <td><b>Trip#</b></td>
+        <td>&nbsp;&nbsp;&nbsp;</td>
+        <td><%= @manifest.try(:number) %></td>
+      </tr>
+      <tr class="" id="add_unload_packages"><td><b>Package#</b></td>
+        <td>&nbsp;&nbsp;&nbsp;</td>
+        <td>
+          <%= text_field_tag :package_label, '', id: "package-entry-field", class: "submit-on-tab form-control textbox_alias" %>
+        </td>
+        <td><%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();"%></td>         
+      </tr>
+      <tr id="add_unload_lr"><td><b>LR#</b></td>
+        <td>&nbsp;&nbsp;&nbsp;</td>
+        <td>
+          <%= text_field_tag :lr_number, '', id: "package-entry-field1", class: "submit-on-tab form-control textbox_alias" %>
+        </td>
+        <td><%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();"%></td>
+          
+      </tr>
+      <%= hidden_field_tag :manifest_id, @manifest.id%>
+      <%= hidden_field_tag :all_pkgs, @all_pkgs %>
+      <%= hidden_field_tag :all_lrs, @all_lrs %>
+      <%= hidden_field_tag :from_ajax %>
+      <%= hidden_field_tag :new_lrs %>
+      <%= hidden_field_tag :only_packages %>
+      <tr><td>&nbsp</td></tr>
+    </table>
+  </div>
+
+  <div id="pending-pkg-table" class="d-none"></div>
+  <div id="back-to-pkg" class="d-none">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= link_to image_tag('back.png', :alt => 'back', :title => "Go back to #{page_title}", :class => 'tipsy_tag'), '', id: "back-to-package-entry" %></div>
+
+<% end %>
+<br/>
+<table class="table table-bordered" style="width:100%">
+  <tbody>
+    <tr><td>LRs Count</td><td> <%= link_to @manifest.try(:lr_count_except_direct_delivery_lr), '', id: "lrs-count" %></td></tr>
+    <tr id ="p_unload_name"><td>Packages (Pending/Total)</td><td><%= link_to '', '', id: "pending-count" %></td></tr>
+  </tbody>
+</table>
+<div class="col-6">
+  <%= link_to 'Back', request.referrer, class: 'btn  button-color delivery_button', id: "back_to_prev" %>
+</div>
+<script type="text/javascript">
+if(window.location.hash.substr(1,2) == "zx"){
+      var bc = window.location.hash.substr(3);
+      localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+      window.close();
+      self.close();
+      window.location.href = "about:blank";//In case self.close isn't allowed
+  }
+
+  var changingHash = false;
+  function onbarcode(event){
+      switch(event.type){
+          case "hashchange":{
+              if(changingHash == true){
+                  return;
+              }
+              var hash = window.location.hash;
+              if(hash.substr(0,3) == "#zx"){
+                  hash = window.location.hash.substr(3);
+                  changingHash = true;
+                  window.location.hash = event.oldURL.split("\#")[1] || ""
+                  changingHash = false;
+                  processBarcode(hash);
+              }
+
+              break;
+          }
+          case "storage":{
+              window.focus();
+              if(event.key == "barcode"){
+                  window.removeEventListener("storage", onbarcode, false);
+                  processBarcode(event.newValue);
+              }
+              break;
+          }
+          default:{
+              console.log(event)
+              break;
+          }
+      }
+  }
+  window.addEventListener("hashchange", onbarcode, false);
+
+  function getScan(){
+    var href = window.location.href;
+    var ptr = href.lastIndexOf("#");
+    if(ptr>0){
+        href = href.substr(0,ptr);
+    }
+    window.addEventListener("storage", onbarcode, false);
+    setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+    localStorage.removeItem("barcode");
+    //window.open  (href + "#zx" + new Date().toString());
+
+    if(navigator.userAgent.match(/Firefox/i)){
+        //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+        window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }else{
+        //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+        window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }
+  }
+
+  function processBarcode(bc){
+      if ($("#package-entry-field").is(":visible")){
+        $("#package-entry-field").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-entry-field').focus();
+        $('#package-entry-field').trigger(e);
+      } else{
+        $("#package-entry-field1").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-entry-field1').focus();
+        $('#package-entry-field1').trigger(e);
+      }
+
+      //put your code in place of the line above.
+  }
+  
+window.onload = function(){  
+  var all_pack;
+  var beeper = document.getElementById('beep');
+  beeper.src = '/beep-05.wav'; // Set the real audio source
+  clearMobileError();
+  if ($("#package-entry-field").is(":visible")){
+    $("#p_unload_name").removeClass("d-none");
+    all_pack = <%= raw @all_pkgs.to_json %>;
+  } else{
+    $("#p_unload_name").hide();
+    all_pack = <%= raw @all_lrs.to_json %>;
+  }
+  store_db(all_pack);
+  getScanedCount(all_pack.length);
+  
+  function store_db(all_pkgs, package_label){
+    var allPkg = new PouchDB('allPkg');
+    var db = new PouchDB('api');
+    allPkg.createIndex({
+      index: {fields: ['_id', 'lr_number', 'status', 'action']}
+    }).then(function() {
+      db.find({
+          selector : {apiName : {'$exists' : true}, _id: {$exists: true}, lr_number: {$exists: true}, action: {$eq: "unload"} }
+        }).then(function (result){
+        if (result.docs.length != 0 || all_pack.length > 0) {
+            allPkg = new PouchDB('allPkg');
+            allPkg.bulkDocs(all_pkgs).then(function () {
+              return allPkg.allDocs({include_docs: true});
+            }).then(function (result) {
+              if(package_label != undefined && package_label.length > 1){
+               update_db(all_pkgs, package_label);
+               return getScanedCount(all_pkgs.length); 
+              }              
+            }).catch(function (err) {
+              console.log(err);
+            });
+        } else {
+            new PouchDB('allPkg').destroy().then(function () {
+              return new PouchDB('allPkg');
+            }).then(function (allPkg) {
+            allPkg.bulkDocs(all_pkgs).then(function () {
+              return allPkg.allDocs({include_docs: true});
+            }).then(function (result) {
+              if(package_label != undefined && package_label.length > 1){
+               update_db(all_pkgs, package_label);
+               return getScanedCount(all_pkgs.length); 
+              }              
+            }).catch(function (err) {
+              console.log(err);
+            });
+        }
+        )};     
+    })});
+    getScanedCount(all_pkgs.length); 
+  }
+
+  $("#pending-count").click(function(e){
+    clearMobileError();
+    getPendingScanPkgsData(getPks);
+    e.preventDefault();
+  });
+
+  $("#lrs-count").click(function(e){
+    clearMobileError();
+    if ($("#package-entry-field1").is(":visible")){
+      getPendingScanPkgsData(getLrs);
+    }
+    e.preventDefault();
+  });
+
+  function getPendingScanPkgsData(cb){
+    allPkg = new PouchDB('allPkg');
+    allPkg.find({
+      selector: {_id: {$exists: true}, manifest: {$eq: <%= @manifest.id %>}, action: {$eq: "unload"}}
+    }).then(function (result){
+        cb(_.uniq(result.docs));
+      });
+  }
+
+  function getLrs(pending_pkgs) {
+    var pendingPkgs = pending_pkgs;
+    var jsonObj = JSON.stringify(pendingPkgs);
+    if ($("#package-entry-field").is(":visible")){
+      var lr_numbers = _.pluck(pending_pkgs, 'lr_number');
+    } else {
+      var lr_numbers = _.pluck(pending_pkgs, '_id');
+    }
+    var unique_lr_numbers = _.uniq(lr_numbers);
+    var arr = [];
+    unique_lr_numbers.forEach(function (lrNo) {
+      arr.push({
+                lr_number: lrNo,
+                destination_code: pending_pkgs.find(p => p.lr_number === lrNo).destination_code
+              });
+    });
+    showTableLrs(arr);
+  }
+
+  function getPks(pending_pkgs) {
+    var pendingPkgs = pending_pkgs;
+    var jsonObj = JSON.stringify(pendingPkgs);
+    var lr_numbers = _.pluck(pending_pkgs, 'lr_number');
+    var unique_lr_numbers = _.uniq(lr_numbers);
+    var arr = [];
+    unique_lr_numbers.forEach(function (lrNo) {
+      if ($("#package-entry-field").is(":visible")){
+        var tc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["_id"] != lrNo & pk["action"] == "unload"}).length;
+        var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["_id"] != lrNo & pk["scanned"] != true & pk["action"] == "unload"}).length;
+      }else{
+        var tc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["_id"] == lrNo & pk["action"] == "unload"}).length;
+        var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["_id"] == lrNo & pk["scanned"] != true & pk["action"] == "unload"}).length;
+      }
+      arr.push({
+               lr_number: lrNo,
+                count: sc.toString().concat(' / ').concat(tc.toString()),
+                destination_code: pending_pkgs.find(p => p.lr_number === lrNo).destination_code
+              });
+    });
+    showTablePkgs(arr);
+  }
+
+  function showTableLrs(arr){
+    var div = document.getElementById("pending-pkg-table");
+    var str = "<table border='1' align='left'><tr><th>Lr Number</th><th>Destination</th>";
+    for(var i = 0; i<arr.length; i++)
+      {
+        var dest_code="";
+        if(arr[i].destination_code){
+          dest_code=arr[i].destination_code
+        }
+        str += "<tr><td>"+arr[i].lr_number+
+                      "</td><td>"+dest_code+"</td></tr>"
+      }
+      str += "</table>";
+      div.innerHTML = str;
+      $('.table').addClass('d-none');
+      $('#back_to_prev').addClass('d-none');
+      $('#package-entry').addClass('d-none');
+      $('#pending-pkg-table').removeClass('d-none');
+      $('#back-to-pkg').removeClass('d-none');
+  }
+
+  function showTablePkgs(arr){
+    var div = document.getElementById("pending-pkg-table");
+    var str = "<table border='1' align='left'><tr><th>Lr Number</th>"+
+      "<th>Count</th><th>Destination</th>";
+    for(var i = 0; i<arr.length; i++)
+      {
+        var dest_code="";
+        if(arr[i].destination_code){
+          dest_code=arr[i].destination_code
+        }
+        str += "<tr><td>"+arr[i].lr_number+
+                      "</td><td>"+arr[i].count+"</td><td>"+dest_code+"</td></tr>"
+      }
+      str += "</table>";
+      div.innerHTML = str;
+      $('.table').addClass('d-none');
+      $('#back_to_prev').addClass('d-none');
+      $('#package-entry').addClass('d-none');
+      $('#pending-pkg-table').removeClass('d-none');
+      $('#back-to-pkg').removeClass('d-none');
+  }
+
+  function getScanedCount(all_pkgs_count){
+    var allPkg = new PouchDB('allPkg');
+    allPkg.createIndex({
+      index: {fields: ['_id', 'lr_number', 'status', 'action']}
+    }).then(function () {
+      allPkg.find({
+        selector: {$or: [{scanned: {$eq: true}}, {status: {$eq: true}}], _id: {$exists: true}, manifest: {$eq: <%= @manifest.id %>}, action: {$eq: "unload"}}
+      }).then(function (result){
+        scanCount(result.docs.length, all_pkgs_count);
+     });
+    });
+  }
+
+  function scanCount(fetched_count, apc){
+    var apc = apc;
+    var spc = fetched_count;
+    var uspc = (apc - spc);
+    if (uspc >= 0){
+      document.getElementById("pending-count").innerHTML = uspc.toString() + "/" + apc.toString();
+    }
+  }
+
+  $('#package-entry-field').bind('keydown', function(e) { 
+    clearMobileError();
+    var keyCode = e.keyCode || e.which;
+    if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+      clearMobileError();
+      if ( this.value != '' ) { 
+        e.preventDefault();
+      }
+      clearMobileError();
+      package_submit_and_handle_result(all_pack);
+    }
+  });
+
+  $('#package-entry-field1').bind('keydown', function(e) { 
+    clearMobileError();
+    var keyCode = e.keyCode || e.which;
+    if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+      clearMobileError();
+      if ( this.value != '' ) { 
+        e.preventDefault();
+      }
+      clearMobileError();
+      package_submit_and_handle_result(all_pack);
+    }
+  });
+
+  $("#back-to-package-entry").click(function(e){
+    $('#pending-pkg-table').addClass('d-none');
+    $('#back-to-pkg').addClass('d-none');
+    $('.table').removeClass('d-none');
+    $('#package-entry').removeClass('d-none');
+    $('#back_to_prev').removeClass('d-none');
+    e.preventDefault();
+    getScanedCount(all_pack.length);
+  });
+
+  var update_db = function(allPkgs, package_label){
+    var b = package_label;
+    var x = b.toString();
+    var pkgs = allPkgs.map(function(x) {return x._id});
+    var c = _.intersection(pkgs, [x]);
+    if (c.length > 0) {
+      var db = new PouchDB('api');
+      var allPkg = new PouchDB('allPkg');
+      var pkgNo  = b;
+      var allPkgCount = allPkgs.length;
+      allPkg.createIndex({
+        index: {fields: ['_id', 'lr_number', 'status', 'action']}
+      }).then(function() {
+      allPkg.find({
+        selector: {_id: {$eq: pkgNo}, scanned: {$ne: true}, action: {$eq: "unload"}}
+      }).then(function (result){
+        if (result.docs.length != 0){
+          result.docs.forEach(function(doc){
+            if (doc != undefined) {                 
+              var ndoc = {
+                          _id: doc._id.toString(),
+                          lr_number: doc.lr_number,
+                          _rev: doc._rev,
+                          scanned: true,
+                          destination_code: doc.destination_code,
+                          manifest: <%= @manifest.id %>,
+                          action: "unload"
+                        };
+              allPkg.put(ndoc, function callback(err, result) {
+              })
+              return getScanedCount(allPkgCount);
+            } else {
+              console.log('Nothing to update!');
+              return getScanedCount(allPkgCount);
+            }
+          });
+        }
+      })});
+      $("#package-entry-field").val('').focus();
+      $("#package-entry-field1").val('').focus();
+    }
+  }
+
+  clearMobileError = function() {
+    $('.mobile_error').hide();
+  };
+
+  setMobileError = function(str) {
+    if(str.includes("Success"))
+    {
+      $('.mobile_error').css("color", "#4F8A10");
+      $('.mobile_error').css("background-color", "#DFF2BF");
+    }else{
+      $('.mobile_error').css("color", "#9F6000");
+      $('.mobile_error').css("background-color", "#FEEFB3");
+    }
+    $('.mobile_error').text(str).show();
+  };
+
+  var package_submit_and_handle_result = function(allPkgs){
+    var pkg_val = $("#package-entry-field").val().trim()
+    $("#package-entry-field").val(pkg_val)
+    var pkg_val1 = $("#package-entry-field1").val().trim()
+    $("#package-entry-field1").val(pkg_val1)
+    var form = $("form.lr_form");
+    var a = form.serializeArray();
+    var data = {};
+    $(a).each(function(index, obj){
+      data[obj.name] = obj.value;
+    });
+    if ($("#package-entry-field").is(":visible")){
+      var b = data['package_label'];
+    } else{
+      var b = data['lr_number'];
+    }  
+    var x = b.toString();
+    if ($("#package-entry-field").is(":visible")){
+      var pkgs = allPkgs.map(function(x) {return x._id});
+    } else{
+      var pkgs = allPkgs.map(function(x) {return x.lr_number});
+    }
+    var c = _.intersection(pkgs, [x]);
+    if (c.length > 0) {
+      var db = new PouchDB('api');
+      var allPkg = new PouchDB('allPkg');
+      if ($("#package-entry-field").is(":visible")){
+        var pkgNo  = a[2].value;
+      } else{
+        var pkgNo  = a[3].value;
+      }     
+      var allPkgCount = allPkgs.length;
+      var pkg_record = _.where(allPkgs, {_id: pkgNo})[0];
+      allPkg.createIndex({
+        index: {fields: ['_id', 'lr_number', 'status', 'action']}
+      }).then(function() {
+      allPkg.find({
+        selector: {_id: {$eq: pkgNo}, status: {$eq: false}, scanned: {$ne: true}, action: {$eq: "unload"}}
+      }).then(function (result){
+    
+        if (result.docs.length != 0){
+          result.docs.forEach(function(doc){
+            if (doc != undefined) {    
+              var ndoc = {
+                          _id: doc._id.toString(),
+                          lr_number: doc.lr_number,
+                          _rev: doc._rev,
+                          scanned: true,
+                          destination_code: doc.destination_code,
+                          manifest: <%=@manifest.id%>,
+                          action: "unload"
+                        };
+              allPkg.put(ndoc, function callback(err, result) {
+                if (!err) {
+                  if ($("#package-entry-field").is(":visible")){
+                    document.getElementById("package-entry-field").value = result.id.toString();
+                    $("#only_packages").val(true);
+                  } else{
+                    document.getElementById("package-entry-field1").value = result.id.toString();
+                    $("#only_packages").val(false);
+                  }
+                  $("#from_ajax").val(true);
+                  $("#new_lrs").val(false);
+                  $.ajax({
+                            type: form.attr('method'),
+                            url: form.attr('action'),
+                            data: form.serialize(),
+                            cache: false,
+                            success: function(data){
+                              document.getElementById("package-entry-field").value = "";
+                              document.getElementById("package-entry-field1").value = "";
+                              if(data["message"] != undefined && data["message"] != ''){
+                                setMobileError(data["message"]);
+                              }
+                            }
+                      });
+                  console.log('Successfully Unloaded!!!');
+                  getScanedCount(allPkgCount);
+                } else {
+                  console.log('Failed to updated Unloading!!! - ' + err);
+                  return getScanedCount(allPkgCount);
+                }
+              })
+            } else {
+              console.log('Nothing to update!');
+              return getScanedCount(allPkgCount);
+            }
+          });
+          beeper.play();
+        }else{
+          beeper.play();
+          var count = 1
+          beeper.onended = function() {
+            if(count <= 1){
+              count++;
+              this.play();
+            }
+          };
+          setTimeout(function(){
+            if(typeof alertify != 'undefined'){alertify.alert(pkgNo + ' : Package already Unloaded')}
+            else{alert(pkgNo + ' : Package already delivered')}
+          }, 1000);
+        }
+      })});
+      $("#package-entry-field").val('').focus();
+      $("#package-entry-field1").val('').focus();
+    } else if (x != '') {
+      if ($("#package-entry-field").is(":visible")){
+        $("#only_packages").val(true);
+      }else{
+        $("#only_packages").val(false);
+      }
+      $("#from_ajax").val(true);
+      $("#new_lrs").val(true);
+      $.ajax({
+      type: form.attr('method'),
+      url: form.attr('action'),
+      data: form.serialize(),
+      cache: false,
+      success: function(data){
+        if ($("#package-entry-field").is(":visible")){
+          all_pack = data["all_pkgs"];
+        } else{
+          all_pack = data["all_lrs"];
+        }
+        document.getElementById("lrs-count").innerHTML = data["lrs_count"]
+        if(data["message"] != undefined && data["message"] != ''){
+          setMobileError(data["message"]);
+        }
+        if(all_pack != undefined && all_pack.length >= 1){
+          if ($("#package-entry-field").is(":visible")){
+            store_db(all_pack, data["package_label"]);
+          } else{
+            store_db(all_pack, data["lr_number"]);
+          }
+        }  
+      }
+      });
+      $("#package-entry-field").val('').focus();
+      $("#package-entry-field1").val('').focus();
+    }
+  };
+
+}
+</script>

@@ -1,0 +1,444 @@
+<% content_for :title do %>Create Challan <% end %>
+<% content_for :description do %>Create Challan Page <% end %>
+<%= form_for @document, :url => create_challan_mobile2_loading_supervisors_path(requestable_params(@requestable)), :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+<style>
+  .ui-helper-hidden-accessible{
+    display: none;
+  } 
+  .bootstrap-select.btn-group .dropdown-menu{
+    width: 200%;
+  }
+  .dd {
+    width: 200%;
+    display: none;
+  }
+  .bootstrap-select>.dropdown-toggle{
+    width: 200%;
+  }
+  #driver_name_number1{
+    margin-top: 2%;
+    display: none;
+  }
+  #driver_name_number2{
+    margin-top: 2%;
+    display: none;
+  }
+  .edit_driver{
+    margin-top: 2%;
+  }
+  .btn-group>.btn:first-child{
+    z-index: unset;
+  }
+  .bootstrap-select>select{
+    display: none !important;
+  } 
+  #selectpicker_div{
+    margin-top: 2%;
+  } 
+ .alert, .notice, .alert-sucess {
+    background: #E0ECFF;
+    border: 1px solid #90B8DC;
+}
+.alert-error, .alert-warning{
+  background: #FFEFD5;
+  border: 1px solid #90B8DC;
+}
+
+.check_driver_name {
+  width : 150px;
+  height : 100px;
+  padding : 20px;
+  background-color : red;
+  background: blue;
+}
+
+.ui-dialog-titlebar {display:none;}
+
+.ui-widget-overlay {
+  background: black;
+  opacity: .8;
+  filter: Alpha(Opacity=30);
+}
+
+#confirmMessage {
+  background-color : rgb(183, 240, 121);
+  width : 205px;
+}
+</style>
+
+<div id="ls_new_challan" style="display: block;">
+<div class="row">
+  <div class="col-4">
+    <p><strong><%= requestable_type(@requestable) %>:</strong></p>
+  </div>
+  <div class="col-8">
+    <strong><%= @requestable.try(:number) %> </strong>
+  </div>  
+</div>
+<div class="row" >
+  <% if quote? %>
+    <div class="col-4">
+      <strong>Summary: </strong>
+    </div>
+    <div class="col-8">
+      <p><%= @requestable.summary %></p>
+    </div> 
+  <% end %>
+</div>
+<div class="row" >
+  <% if @procurement_request.present? %>
+    <div class="col-4">
+      <strong>Service Option: </strong>
+    </div>
+    <div class="col-8">
+      <p><%= TransportOrder.service_option_name_for(@procurement_request.try(:requestable), current_company) %></p>
+    </div>
+  <% end %>
+</div>
+
+<% if @response.blank?  %>
+  <div class="row" >
+    <% if quote? %>
+      <div class="col-4">
+        <strong>Hired from: </strong>
+      </div>
+      <div class="col-8">
+          <%= f.select :service_provider_id, options_for_select(current_company.valid_vendor_list_for(@procurement_request, nil, true)), class: 'selectpicker', "data-live-search" => true, 'data-width' => "50%", :id => 'service_provider_id' %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row" ><br/>
+    <div class="col-4" id="vhc_lr_div">
+        <strong>VHC/LR # <!--<span class="red" style="color: red;">*</span>--></strong>
+    </div>
+    <div class="col-8">
+      <%= f.text_field :number %>
+    </div>
+  </div>
+<% else %>
+  <div class="row" >
+    <% if quote? %>
+      <div class="col-4">
+        <strong>Hired from: </strong>
+      </div>
+      <div class="col-8">
+          <p><%= @response.try(:service_provider).try(:name) %></p>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+
+  <div class="row" style="margin-top: 2%;">
+    <div class="col-4">
+     <strong>Vehicle # <span class="red" style="color: red;"> *</span></strong>
+    </div>
+    <div class="col-8">
+      <%= autocomplete_field_tag 'challan[attr_vehicle_number]', '', "/mobile2/auto_completes/vehicles", update_elements: { id: "#challan_vehicle_id", number: "#service_provider", label: "#service_provider_name"}, :style => "width:150px;", class: 'form-control textbox_alias', :required => true, 'min-length' => 4, id: '_vehicle_number' %>  
+    <p id="valid_vehicle_number" style="display: none;color: red;">Please enter valid vehicle number </p>
+    <%= f.hidden_field :vehicle_id %>
+
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 2%;">
+        <% driver1 = @document.try(:driver1).presence || @vehicle.try(:driver) %>
+        <% driver2 = @document.try(:driver2).presence %>
+     
+      <div class="col-4">
+            <strong>Driver Number<span class="red" style="color: red;"> *</span></td></strong>
+      </div>
+
+      <div class="col-7">
+            <%= f.select :driver_country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(driver1.try(:mobile_number)))  ,{},:id=>"country_code" %>
+            <%= f.autocomplete_field :driver_mobile_number, "/auto_completes/driver?requestable_type=#{@requestable.class.name}&requestable_id=#{@requestable.id}", update_elements: {id: '#driver_id',name: '#dname', license: '#dlicense',country_code: '#country_code'},
+                    value:  TranstechHelper.parse_mobile_number(driver1.try(:mobile_number)), id: 'driver_number', 'min-length' => 3, size: 26, :style => "width:100%;" %>
+            <%= f.hidden_field :driver1_id, {value: driver1.try(:id), id: 'driver_id'}%>
+            <%= hidden_field_tag :dname, {value: driver1.try(:name), id: 'dname'}%>
+            <%= hidden_field_tag :dlicense, {value: driver1.try(:license), id: 'dlicense'}%>
+
+           <p id="submit_driver1_error_msg1" style="display: none;color: red;">Please enter or select valid Driver number </p>
+            <tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+              <td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+            </tr>
+
+            <p id="submit_driver1_error_msg" style="display: none;color: red;"> Please click + icon and  enter Driver name & license</p>
+    <input type="text" name="" id="driver_name_number1" class="" readonly="" style="border: none;">
+
+      </div>
+    <div class="col-1">
+      <img src="<%= asset_path 'mobile2/plus.png' %>", placeholder='plus-icon' onclick="edit_driver1_details()" id="plus-icon" style="display: none;">
+      <img src="<%= asset_path 'mobile2/edit-icon.png' %>", placeholder='plus-icon' onclick="edit_driver1_details()" id="edit-icon" style="display: none;">
+    </div>
+  </div>
+
+    <% if @document.is_a?(Challan) %>
+      <div class="row" style="margin-top: 2%;">
+        <div class="col-4">
+             <strong>GPS Device Id:</strong>
+        </div>
+        <div class="col-8">
+            <%= f.select :attr_gps_device_id, current_company.gps_devices_list.unshift(['Select', nil]), {selected: @vehicle.try(:gps_device_id),}, class: 'selectpicker','data-width' => "50%", id: "gps_device_id" %>
+        </div>
+      </div>
+    <% end %>
+
+  <div class="row">
+    <div class="col-6">
+        <%= link_to 'Back', indent_tab_mobile2_loading_supervisors_path, class: 'btn  button-color delivery_button' %>
+    </div>
+    <div class="col-6">
+      <%= f.submit 'Submit',class: 'btn  button-color delivery_button', id: 'challan_submit' %>
+    </div>
+  </div>
+
+</div>
+<div id="driver1_details" style="display: none;">
+  <div class="row">
+    <div class="col-12">
+      <strong> Create or Modify Driver </strong>
+    </div>
+  </div>
+  <br>
+  <div class="row">
+    <div class="col-4">
+      <p>Mobile</p>
+    </div>
+    <div class="col-8">
+      <%= select_tag 'driver[driver1_country_code]', options_for_select(State.country_with_prefix, current_user.default_country_code) ,:id => "driver1_country_code", :class => 'form-control textbox_alias edit_driver' %>
+      <%= text_field_tag 'driver[driver1_number]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_number',placeholder: 'Driver Mobile Number', readonly: true %>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p>Name</p>
+    </div>
+    <div class="col-8">
+      <%= text_field_tag 'driver[driver1_name]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_name', style: 'display: none',placeholder: 'Driver Name' %>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p>License</p>
+    </div>
+    <div class="col-8">
+      <%= text_field_tag 'driver[driver1_license]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_license', style: 'display: none', placeholder: 'License Number' %>
+    </div>
+    <p id="driver1_error_msg" style="display: none;color: red;"> Please enter driver1 name & license</p>
+  </div>
+
+  <div class="row">
+    <div class="col-6">
+      <button type="button" onclick="hide_driverdet()"  class= 'btn  button-color delivery_button'> Back </button>
+    </div>
+    <div class="col-6">
+      <button type="button" onclick="driver1_clicked()"  class= 'btn  button-color delivery_button'> Submit </button>
+    </div>
+  </div>
+</div>
+<%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+<% end %>
+<div id="check_driver_name" class="check_driver_name"
+ style="border: 1px solid #000000; display: none;">
+  <div class="sectionHeader" style="top: 0px;">
+    <span class="sectionTitle">d</span>
+  </div>  
+</div>
+<script type="text/javascript">
+
+$("#challan_submit").click(function(){
+
+  v = $('#_vehicle_number').val()
+        var IndNum =  /^(?:[a-zA-Z]{2}\d{1,2}\w*|[a-zA-Z]{2,3})\d{4}$/
+        if((IndNum.test(v)) != true) {
+        $('#valid_vehicle_number').hide().delay(1).fadeIn(1);
+        $('#valid_vehicle_number').hide().delay(10).fadeOut(3000);
+        //$('#_vehicle_number').val('');
+          return false;
+        }
+
+  var v=$('#driver_number').val().length
+
+    if($('#driver_id').val()== "" || $('#driver_number').val()== "") {
+      $('#submit_driver1_error_msg1').hide().delay(1).fadeIn(1);
+      $('#submit_driver1_error_msg1').hide().delay(10).fadeOut(3000);
+        return false;
+    }
+    $('#driver_name_number1').css('display', 'none');
+
+  _vehicle_number    = $('#_vehicle_number').val()
+  _truck_category_id = "<%= @requestable.try(:truck_category).try(:id) %>";
+   var myajax = $.ajax({
+                 type: "POST",
+                 url: "<%= validate_truck_category_path %>",
+                 dataType: "json",
+                 data: JSON.stringify({vehicle_number: _vehicle_number, truck_category_id: _truck_category_id}),
+                 contentType: "application/json; charset=utf-8",
+                 async: false, //add this
+                });
+    var is_same_truck= JSON.parse(myajax['responseText'])["same_truck_category"]
+   if (is_same_truck == false)
+    {
+      var value = confirm("Vehicle category is not matching, Do you want to continue?");
+      if (value == false)
+      {
+        return false;
+      }
+    }
+});
+
+// Check driver mobile number is exist or not, if yes show name and license and if not add the driver name and license
+$('#driver_number').on('keyup keypress blur change',function(){
+ // $('#driver_number').val(($('#driver_number').val()).substring(0,10))
+      var d_id=$('#driver_id').val();
+
+      if(d_id!="")
+      { //// If exists
+        $('#driver_name_number1').css('display', 'block');
+        $('#plus-icon').css('display', 'none');
+        $('#edit-icon').css('display', 'block');
+
+        $('#driver1_name').val($('#dname').val());
+        $('#driver1_license').val($('#dlicense').val());
+        $('#driver_name_number1').val($('#dname').val()+'/'+$('#dlicense').val())
+
+        $('#driver1_number').val($('#driver_number').val());
+        $('#submit_driver1_error_msg').css('display','none');
+      }
+      else
+      {
+        // $('#driver_number').val(($('#driver_number').val()).substring(0,10))
+         $('#driver_name_number1').hide();
+         $('#plus-icon').css('display', 'block');
+         $('#edit-icon').css('display', 'none');
+         $('#driver1_name').val('');
+         $('#driver1_license').val('');
+         $('#driver1_number').val($('#driver_number').val());
+
+//          $('#submit_driver1_error_msg').hide().delay(1).fadeIn(1);
+          $('#submit_driver1_error_msg').css('display','block');
+
+//        $('#submit_driver1_error_msg').hide().delay(10).fadeOut(3000);
+      }
+  
+  
+});
+
+// Driver submit is clicked, validates the data and save it db
+  function driver1_clicked(){
+    $('#driver1_details').css('display','none');
+    $('#ls_new_challan').css('display','block');
+
+    var driver1_name = $('#driver1_name').val();
+    var driver1_license = $('#driver1_license').val();
+    var driver_number = $('#driver_number').val();
+    var driver_country_code = $('#country_code').val();
+
+    $('#dname').val($('#driver1_name').val());
+    $('#dlicense').val($('#driver1_license').val());
+
+    var authenticity_token = $('#authenticity_token').val();
+
+if($('#driver_number').val() != "" && $('#driver1_name').val() != ""){
+$.ajax({
+        url : "/mobile2/loading_supervisors/add_edit_driver",
+        type : "put",
+        data : { driver1_name: driver1_name, driver1_license: driver1_license, driver1_mobile_number: driver_number,driver1_country_code: driver_country_code, authenticity_token: authenticity_token },
+      success: function(data) {
+        if (data['data'] != undefined){
+          $('#driver_id').val(data.data);
+          $('#driver_name_number1').css('display', 'block');
+          $('#driver_name_number1').val($('#driver1_name').val()+'/'+$('#driver1_license').val());
+          $('#plus-icon').css('display', 'none');
+          $('#edit-icon').css('display', 'block');
+        }else {
+          $('#driver1_details').css('display','block');
+          $('#ls_new_challan').css('display','none');
+
+          $('.sectionTitle').text(data['error'])
+          var arr = data['error'].split(' ')
+          var driver_name = arr[7]
+           $("#check_driver_name").dialog({
+                resizable: false,
+                modal: true,
+                title: "Modal",
+                height: 150,
+                width: 300,
+                buttons: {
+                    "cancel": function () {
+                        $(this).dialog('close');
+                    },
+                        "continue": function () {
+                        $(this).dialog('close');
+                        driver1_performAction(true,driver_name);
+                    }
+                }
+            });
+
+        }
+      },
+      error: function() {
+          //alertify.set('notifier','position', 'top-center');
+          alertify.error('Unable to create Driver.');
+      }
+    });
+    }
+    else
+    {
+    $('#driver1_details').css('display','block');
+    $('#ls_new_challan').css('display','none');
+    $('#driver1_error_msg').text('Please enter driver1 name & license');
+    $('#driver1_error_msg').hide().delay(1).fadeIn(1);
+    $('#driver1_error_msg').hide().delay(10).fadeOut(3000);
+      return false;
+    }
+  }
+
+  function driver1_performAction(action, driver_name) {
+    if (action) {
+      $('#driver1_details').css('display','none');
+      $('#ls_new_challan').css('display','block');
+      $('#driver_name_number1').css('display', 'block');
+      $('#driver1_name').val(driver_name);
+      $('#driver_name_number1').val($('#driver1_name').val()+'/'+$('#driver1_license').val());
+      $('#plus-icon').css('display', 'none');
+      $('#edit-icon').css('display', 'block');
+    }
+  }
+ // If you click driver edit button, showing driver name and license editible field
+function edit_driver1_details()
+{
+    $('#driver1_details').css('display','block');
+    $('#ls_new_challan').css('display','none')
+    $('#driver_name_number1').css('display', 'none');
+    $('#driver1_name').css('display','block');
+    $('#driver1_license').css('display','block');
+    $('#driver1_country_code').val($('#country_code').val());
+    $('#submit_driver1_error_msg').css('display','none');
+
+}
+
+function hide_driverdet()
+{
+    $('#driver1_details').css('display','none');
+    $('#ls_new_challan').css('display','block');
+}
+
+var show_or_hide_lr_field = function(){
+    if($("#challan_service_provider_id :selected").data("autogen-lr-number")){
+      $("#challan_number").hide();
+      $("#vhc_lr_div").hide();
+      $('#challan_should_generate_lr_number').val('true')
+    } else {
+      $("#challan_number").show();
+      $("#vhc_lr_div").show();
+      $('#challan_should_generate_lr_number').val('false')
+    }
+  };
+
+  $("#challan_service_provider_id").change(show_or_hide_lr_field);
+  //$("#challan_service_provider_id").change(show_or_hide_challan_number_field);
+  show_or_hide_lr_field();
+</script>
+

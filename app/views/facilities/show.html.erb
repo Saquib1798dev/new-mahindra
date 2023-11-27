@@ -1,0 +1,64 @@
+<div>
+  <div class="box">
+    <h2> <%= @facility.name %> </h2>
+    <% if @facility.code.present? %>
+      (<%= @facility.code %>)
+    <% end -%>
+    <%= print_facility_update_address_alert_message(@facility) %>
+
+    <p class="bigger_font">
+      <%= print_if_not_blank(@facility.address_line1) %>
+      <%= print_if_not_blank(@facility.address_line2) %>
+      <%= print_if_not_blank(@facility.address_line3) %>
+      <%= print_if_not_blank(@facility.city) %>
+      State: <%= my_h @facility.state %> <br />
+      Pin: <%= my_h @facility.pin %> <br />
+      Phone: <%= my_h @facility.phone_number %> <br />
+      <% if @is_address_book == true %>
+        Ship-from Address: <%= bool_to_img(@facility.is_ship_from_address) %> <br />
+        Ship-to Address: <%= bool_to_img(@facility.is_ship_to_address) %>
+      <% end %>
+    </p>
+    <p class="bigger_font">
+      Service Provider Facility: <%= @facility.inventory_facility_show_name(current_company.id) %>
+    </p>
+    <p>
+      <%= link_to content_tag(:span, 'iEdit'), edit_facility_path(@facility), :class => 'button' %>
+      <% if !@facility.is_primary -%>
+        <%= link_to content_tag(:span, 'Delete'), facility_path(@facility), :method => :delete, :confirm => "Delete this facility?", :class => 'button' %>
+      <% end -%>
+      <%= link_to content_tag(:span, 'Schedule'), schedules_path(:facility_id => @facility.id), :class => 'button' %>
+      <%= link_to content_tag(:span, 'LR Ranges'), lr_ranges_path(:facility_id => @facility.id), :class => 'button' %>
+      <% if @facility.track_inventory_by_location? -%>
+        <%= link_to content_tag(:span, 'Locations'), locations_path(:facility_id => @facility.id), :class => 'button' %> 
+      <% end -%>
+      <% if current_company.shipx_customer? %>
+        <%= link_to content_tag(:span, 'SLA'), activity_slas_path(:facility_id => @facility.id), :class => 'button' %>
+      <% end %>
+
+    </p>
+  </div>
+  <div>
+    <%= render '/tag_relationships/tags', entity: @facility %>
+  </div>
+</div>
+
+<!--div class="secondary">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 300) %>
+</div-->
+
+<div class="clear"> </div>
+<% if current_user.is_management? || current_user.is_tt? || has_privilege?(:manage_users) %>
+  <%= render(:partial => "users" , :users => @facility.users) %>
+<% end %>
+
+<% if @is_address_book == true %>
+  <hr />
+  &laquo; <%= link_to 'back to address list', {:action => 'index', :is_address_book => true} %>
+<% else %>
+  <p class="bigger_font"> <%= link_to "Associate users with this branch", "#" %></p>
+  <hr />
+  &laquo; <%= link_to 'back to branch list', facilities_path %>
+<% end %>

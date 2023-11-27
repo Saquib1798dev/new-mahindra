@@ -1,0 +1,91 @@
+$.facebox.close();
+var field_name = "<%= params[:field] %>",
+	other_field = "origin",
+	other_field1 = "pickup";
+if (field_name == ""){
+	field_name = "consignee";
+}
+var set_value = function(id, value, protect_field) {
+  $(id).removeClass('fadedPrompt');
+  $(id).val(value);
+  if(protect_field) {
+    $(id).attr('readOnly', true);
+  }
+};
+  var company_id = '<%=@partner.id%>';
+  var type_of_company = '<%= params[:type_of_company]%>';
+  var facility_id = '<%= @facility.id%>';
+  var consignment_type = $('#toe_consignment_type').find(":selected").attr("data-ref");
+
+  if(type_of_company == "Consignor")
+  {
+    $.ajax({url : "<%= get_facility_details_partners_url %>",
+    type : "get",
+    data : { facility_id: facility_id },
+    success: function(data, id) {     
+      $.each(data,function(key,value){
+        var name = value["label"];
+        var id = value['id'];
+
+          $('#consignor_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+
+          $("#consignor_facility_selector").val(id);
+          $("#consignor_facility_selector").trigger('chosen:updated'); 
+          fetch_and_set_consignor_data();
+          refresh_consignee_facilities_list();  
+        $.facebox.close();
+      });
+
+      }
+    });
+  }else if(type_of_company == "Consignee"){
+    $.ajax({url : "<%= get_facility_details_partners_url %>",
+    type : "get",
+    data : { facility_id: facility_id },
+    success: function(data) { 
+      $.each(data,function(key,value){
+        var name = value["label"];
+        var id = value['id'];
+
+          $('#consignee_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+
+          $("#consignee_facility_selector").val(id);
+          $("#consignee_facility_selector").trigger('chosen:updated'); 
+          fetch_and_set_consignee_data();
+          // refresh_consignor_facilities_list();          
+          $.facebox.close();
+      });
+      } 
+    });
+  }
+
+  else{
+      $.ajax({url : "<%= get_company_details_partners_url %>",
+    type : "get",
+    data : { company_id: company_id },
+    success: function(data) { 
+        var name = data["company_name"];
+        var id = data["company_id"]
+
+        $("#lr_shipper_id").append($('<option>', {value: id, text: name, "data-eway_req": "false" }));
+        $("#lr_shipper_id").val(id);
+        $("#lr_shipper_id").trigger('chosen:updated');
+        
+        get_facility(facility_id, consignment_type);
+
+        var permission = "<%= has_privilege?(:can_create_new_consignor_consignee) %>";
+        if ($('#lr_shipper_id').length > 0 && $('#lr_shipper_id').val() != '' && permission == "true" )
+        {
+          $("#consignor").show();
+          $("#consignee").show();
+        }else{
+          $("#consignor").hide();
+          $("#consignee").hide();
+        }
+        $.facebox.close();
+
+      } 
+    });
+
+  }
+

@@ -1,0 +1,11 @@
+$("#content-table").html('<%= escape_javascript(render("ct/dashboards/supervisor_assignment_content_table", data_list: @data_list)) %>');
+
+var activate_assign_button = function(){
+  if($("#content-table input[type=checkbox]:checked").length > 0){
+    $("#assign-form button").removeAttr("disabled");
+  } else {
+    $("#assign-form button").attr("disabled", "disabled");
+  }
+};
+$("#assign-form input[type=checkbox]").click(activate_assign_button);
+

@@ -1,0 +1,94 @@
+$.facebox.close();
+var field_name = "<%= params[:field] %>",
+	other_field = "origin",
+	other_field1 = "pickup";
+if (field_name == ""){
+	field_name = "consignee";
+}
+var set_value = function(id, value, protect_field) {
+  $(id).removeClass('fadedPrompt');
+  $(id).val(value);
+  if(protect_field) {
+    $(id).attr('readOnly', true);
+  }
+};
+<% if @current_company.primary_customer?(@partner.id)%>
+  $('#quote_requester_id').append("<option value=<%=@partner.id%>><%=@partner.name%></option>");
+  $('#quote_requester_id').trigger('chosen:updated');
+<% end %>
+<% if params[:form_class] == "lr" %>
+  set_value("#"+field_name+"_company_id", '<%=@partner.id%>', true);
+  set_value("#lr_"+field_name+"_company_name", '<%=@partner.name%>', true);
+  set_value("#lr_"+field_name+"_address_id", '<%=@partner.id%>', true);
+  set_value("#lr_"+field_name+"_address_name", '<%=@partner.name%>', true);
+  set_value("#lr_"+field_name+"_address_line1", '<%=@facility.address_line1%>', true);
+  set_value("#lr_"+field_name+"_address_line2", '<%=@facility.address_line2%>', true);
+  set_value("#lr_"+field_name+"_address_line3", '<%=@facility.address_line3%>', true);
+  set_value("#lr_"+field_name+"_city", '<%=@facility.city%>', true);
+  set_value("#lr_"+field_name+"_state", '<%=@facility.state%>', true);
+  set_value("#lr_"+field_name+"_pin", '<%=@facility.pin%>', true);
+  set_value("#lr_"+field_name+"_name", '<%=@facility_primary_user.name%>', false);
+  set_value("#lr_"+field_name+"_email", '<%=@facility_primary_user.email%>', false);
+  set_value("#lr_"+field_name+"_phone", '<%=TranstechHelper.parse_mobile_number(@facility_primary_user.mobile_number)%>', false);
+  set_value("#lr_"+field_name+"_line1", '<%=@facility.address_line1%>',true);
+  set_value("#lr_"+field_name+"_line2", '<%=@facility.address_line2%>',true);
+  set_value("#lr_"+field_name+"_line3", '<%=@facility.address_line3%>',true);
+    if (field_name == "consignor"){
+        set_value("#lr_consigonor_country_code", '<%=TranstechHelper.get_country_code(@facility_primary_user.mobile_number)%>', true);
+    }
+  if (field_name == "consignee"){
+      set_value("#lr_consignee_country_code", '<%=TranstechHelper.get_country_code(@facility_primary_user.mobile_number)%>', true);
+    }
+  $("#"+field_name+"_facility_selector").append(
+                  $('<option>')
+                          .text('<%= @partner.name %>')
+                          .attr('value', '<%= @facility.id %>')
+                          .attr('selected', 'selected')
+              );
+              $("#"+field_name+"_facility_selector").trigger("chosen:updated");
+              $("#lr_"+field_name+"_address_id").val("<%= @facility.id %>");
+              $("#lr_"+field_name+"_company_id").val("<%=@partner.id%>");
+
+
+<% else %>
+  set_value("#quote_"+field_name+"_name", '<%=@facility_primary_user.name%>', false);
+  set_value("#quote_"+field_name+"_email", '<%=@facility_primary_user.email%>', false);
+  set_value("#quote_"+field_name+"_phone", '<%=TranstechHelper.parse_mobile_number(@facility_primary_user.mobile_number)%>', false);
+  set_value("#quote_"+field_name+"_country_code", '<%=TranstechHelper.get_country_code(@facility_primary_user.mobile_number)%>', false);
+  
+  if (field_name == "consignee"){
+  	other_field = "destination";
+  	other_field1 = "delivery";
+  }
+
+  set_value("#quote_attr_"+other_field+"_address_line1", '<%=@facility.address_line1%>', true);
+  set_value("#quote_attr_"+other_field+"_address_line2", '<%=@facility.address_line2%>', true);
+  set_value("#quote_"+other_field+"_input", '<%="#{@facility.city}, #{@facility.state}"%>', true);
+  set_value("#quote_attr_"+other_field+"_pin", '<%=@facility.pin%>', false);
+  set_value("#quote_attr_"+other_field+"_state", '<%=@facility.state%>', false);
+  set_value("#"+other_field+"_facility_id", '<%=@facility.id%>', true);
+
+  <% if @facility.address_line3.present? && @facility.pin.present? -%>
+    set_value("#quote_"+other_field1+"_area", '<%="#{@facility.address_line3} [#{@facility.pin}]"%>', true);
+  <% elsif @facility.address_line3.present? -%>
+    set_value("#quote_"+other_field1+"_area", '<%=@facility.address_line3%>', true);
+  <% else -%>
+    set_value("#quote_"+other_field1+"_area", '<%=@facility.pin%>', true);
+  <% end%>
+  if(typeof $('#challan_service_provider_id') != "undefined"){
+    $('#challan_service_provider_id').append(
+                  $('<option>')
+                          .html('<%= @partner.name %>')
+                          .attr('value', '<%= @partner.id %>')
+                          .attr('selected', 'selected')
+              );
+              $('#challan_service_provider_id').trigger("chosen:updated");
+  }
+
+  set_value("#quote_"+field_name+"_user_id", '<%=@facility_primary_user.id%>', true);
+  set_value("#"+field_name+"_company_id", '<%=@partner.id%>', true);
+  set_value("#quote_"+field_name+"_company_name", '<%=@partner.name%>', true);
+<% end %>
+$('.success').html("Successfully added company/address");
+$('.success').show();
+

@@ -1,0 +1,18 @@
+<h3>Custom Report</h3>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @custom_report.name %>
+</p>
+<p class="bigger_font">
+  <strong>Privilege</strong>
+  <%=h @custom_report.privilege_description %>
+</p>
+<p class="bigger_font">
+  <strong>Url</strong>
+  <%=h @custom_report.report_url %>
+</p>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_custom_report_path(@custom_report) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_custom_report_path(@custom_report), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_custom_reports_path %>
+</p>

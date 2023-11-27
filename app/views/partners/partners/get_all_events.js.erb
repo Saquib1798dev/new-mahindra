@@ -1,0 +1,4 @@
+$("#events").html("<%= escape_javascript(render(:partial => "common_partials/partner_events",:locals=>{:events => @events}))%>");
+$("#all_events").hide();
+$('#partner_event').children('br:first').remove();
+$('#partner_event').children('h4:first').remove();

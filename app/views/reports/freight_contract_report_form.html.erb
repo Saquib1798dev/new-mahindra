@@ -1,0 +1,122 @@
+<h1> Freight Contract Report</h1>
+<%= form_tag freight_contract_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'freight_contract_report_form' %>
+
+<table class="invisible_table data">
+  
+  <tr>
+    <td><b>Customer</b></td>
+    <td>
+      <%= select 'freight_contract_report_form', 'customer_id', options_from_collection_for_select(current_company.primary_customer_list(self), :last, :first, @form.try(:customer_id)), {include_blank: true}, {:class => 'chosen', :style => "width:240px"} %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Vendor</b></td>
+    <td>
+      <%= select 'freight_contract_report_form', 'vendor_id', options_from_collection_for_select(current_company.self_and_vendor_list.unshift(['Select', nil]), :last, :first, @form.try(:vendor_id)), {include_blank: true}, {:class => 'chosen', :style => "width:240px"} %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Contract Name</b></td>
+    <td>
+      <%= text_field 'freight_contract_report_form', 'contract_name', value: @form.try(:contract_name) %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Status</b></td>
+    <td>
+      <%= check_box_tag 'freight_contract_report_form[created_status]', 'true', @form.try(:created_status) == 'true' %>&nbsp;Created&nbsp;&nbsp;
+      <%= check_box_tag 'freight_contract_report_form[suspended_status]', 'true', @form.try(:suspended_status) == 'true' %>&nbsp;Suspended&nbsp;&nbsp;
+      <%= check_box_tag 'freight_contract_report_form[closed_status]', 'true', @form.try(:closed_status) == 'true' %>&nbsp;Closed
+    </td>
+  </tr>
+
+  <tr id="expired_field">
+    <td><b>Expired only ?</b></td>
+    <td>
+      <%= check_box_tag 'freight_contract_report_form[expired]', 'true', @form.try(:expired) == 'true' %>
+    </td>
+  </tr>
+
+  <tr id="revision_field">
+    <td><b>Revision Required only ?</b></td>
+    <td>
+      <%= check_box_tag 'freight_contract_report_form[revision_required]', 'true', @form.try(:revision_required) == 'true' %>
+    </td>
+  </tr>
+
+  <tr id="only_current_rating_rule">
+    <td><b>Only Current Rating Rule?</b></td>
+    <td>
+      <%= check_box_tag 'freight_contract_report_form[only_current_rating_rule]', 'true', @form.try(:only_current_rating_rule) == 'true' %>
+    </td>
+  </tr>
+
+  <tr id="date_field">
+    <td><b>Date Type</b></td>
+     <td>
+       <%= collection_select('freight_contract_report_form', :date_type, FreightContractReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>&nbsp;&nbsp; is &nbsp;&nbsp;
+       <%= number_field 'freight_contract_report_form', 'number_of_days', :value => @form.try(:number_of_days), :style => "width:50px"%> Day/s from Today <%= image_tag("help.png", :alt => 'help', :title => "Number of Days from today (Eg: 1 = Today, 30 = After 30 days from today)", :class => 'tipsy_tag') %>
+     </td>
+  </tr>
+
+  <tr>
+    <td><b>Service Option</b></td>
+    <td>
+      <%= select 'freight_contract_report_form', 'provided_service_option_id', options_from_collection_for_select(current_company.provided_service_options, :id, :name, @form.try(:provided_service_option_id)), {include_blank: true}%>
+      <%= hidden_field 'freight_contract_report_form', 'current_company_id', :value => current_company.id %>
+    </td>
+  </tr>
+
+  <%= render "report_format", form_name: 'freight_contract_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('freight_contract_report_form', @form, FreightContractReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('freight_contract_report_form', @form, FreightContractReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'freight_contract_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#freight_contract_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var show_hide_date = function() {
+    if ($("#freight_contract_report_form_expired").prop("checked") == true){
+      $("#expired_field").show();
+      $("#revision_field").hide();
+      $("#date_field").hide();
+    }else if($("#freight_contract_report_form_revision_required").prop("checked") == true){
+      $("#expired_field").hide();
+      $("#revision_field").show();
+      $("#date_field").hide();
+    }else {
+      $("#expired_field").show();
+      $("#revision_field").show();
+      $("#date_field").show();
+    }
+  }
+
+  $("#freight_contract_report_form_expired").change(show_hide_date);
+  $("#freight_contract_report_form_revision_required").change(show_hide_date);
+  show_hide_date();
+
+<% end %>

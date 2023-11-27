@@ -1,0 +1,35 @@
+<h2>Create Company Group</h2>
+<div class="secondary"></div>
+<div class="clear"></div>
+
+<%= remote_form_with_spinner_for @company_group, :url => ajax_create_company_groups_path(field: params[:field]), :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label  :name, "Group Name" %><td>
+      <td><%= f.text_field :name, required: true, maxlength: 225, size: 30%></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :description %></td><td></td>
+      <td><%= f.text_field :description, maxlength: 225, size: 30 %></td>
+    </tr>
+      <%= hidden_field_tag "company_type", @type.presence || "" %></td>
+      <%= f.hidden_field :holder_id, value: @current_company.id %>
+      <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+
+<script type="text/javascript">
+  $("#new_company_group").submit(function(){
+    var group_name = $("#company_group_name").val().split(' ').join('');
+    if (group_name.length > 0){
+      return true
+    }
+    else{
+      $("#alert_tag").show();
+      return false
+    }
+  });
+</script>

@@ -1,0 +1,61 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<%= link_to content_tag(:span, 'New'), new_reconciliation_path(:type => @invoice_type), :class => 'button' %>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @invoice_type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+     <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to reconciliations', :class => 'tipsy_tag'), reconciliations_path(:type => @invoice_type) %>
+    <% end -%>
+  </div>
+</div>
+<br/><br/>
+
+<div class="responsive" ><table class="data zebra invisible_table datatable">
+  <thead>
+  <tr>
+    <th>File Name</th>
+    <th>Uploaded at</th>
+    <th>Status</th>
+    <th><%= "#{@invoice_type.try(:titleize)}" %></th>
+    <th>Total</th>
+    <% ReconcileDetail::ALL_STATES.each do |state| %>
+    	<th><%= state.try(:titleize) %></th>
+    <% end %>
+    <th class="no-sort" width="100px;">Action</th>
+  </tr>
+  </thead>
+  <% for reconcile in @reconciliations %>
+    <tr class="<%= cycle('odd', 'even')%>">
+      <td><%= facebox_link_to reconcile.file_import_translation.present? ?  "#{reconcile.file_name}(#{reconcile.file_import_translation.template_name})" : reconcile.file_name , :url => reconciliation_path(reconcile), method: :get %></td>
+      <td data-sort="<%= reconcile.created_at&.to_time&.to_i %>"><%= reconcile.created_at.try(:strftime,'%d %b %Y, %I %M %p') %></td>
+      <td><%= my_h reconcile.status.try(:titleize) %></td>
+      <td><%= my_h display_company_name_for(reconcile) %></td>
+      <% if reconcile.status == Reconciliation::INITIAL %>
+      	<td colspan="7"></td>
+      <% else %>
+      	<% (['eligible_count'] + ReconcileDetail::ALL_STATES).each do |state| %>
+		    	<td><%= link_to_if !(reconcile.group_by_count[state].to_i.zero? || state == 'eligible_count'), reconcile.group_by_count[state].to_i, reconcile_details_path(reconcile_id: reconcile.id, state: state) %></td>
+		    <% end %>
+        <td>
+          <%= link_to image_tag('close_invoice.png', :alt => 'Close', :title => 'Close', :class => 'tipsy_tag'), check_for_close_reconciliation_path(reconcile) %>
+          <%= link_to image_tag('resolve.png', :alt => 'Bulk Reconcile', :title => 'Bulk Reconcile', :class => 'tipsy_tag', :size => '22x22'), bulk_resolve_form_reconcile_details_path(reconcile_id: reconcile.id, state: ReconcileDetail::PENDING) if (reconcile.group_by_count["pending"].to_i > 0 || reconcile.group_by_count["in_progress"].to_i > 0) && has_privilege?(:can_manage_bulk_reconcile)%>
+        </td>
+		  <% end %>
+    </tr>
+  <% end %>
+</table>
+<%= will_paginate @reconciliations %>
+</div>
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {searching: false, paging: false, info: false,
+  'columnDefs': [{ "targets": 'no-sort',"orderable": false}],
+  "order": [[1, "desc"]]
+});
+<% end -%>

@@ -1,0 +1,60 @@
+<h5>Add Truck Transit Time<%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'),  request.referer %></h5>
+<%= form_for @lane_service, :url => add_truck_transit_time_service_provider_lanes2_path(id: @lane_service.lane_id, ln_service_id: @lane_service.id), :method => :put, :html => {:class => 'laneForm twoCol'} do |f| -%>
+ <div>
+    <table id="lane_truck_type_table"  width="90%" cellspacing="0" border="4">
+      <thead>
+        <tr>
+          <th>Truck Category</th>
+          <th class="hide_for_mobile">Transit Days</th>
+          <th width="12"></th>
+        </tr>
+      </thead>
+
+      <%= f.fields_for :lane_truck_types do |content_form| -%>
+        <tr class="lane odd" id="lr_content_0">
+           <td><%= content_form.select :truck_category_id, @current_company.truck_category_list, {}, {style: "width:200px;" ,class: 'chosen nn'} %></td>
+           <td><%= content_form.text_field :transit_days, :id => 'product_id_0', :size =>8, :class => ' transitDays' %>days
+           <%= content_form.text_field :transit_hours, :id => 'request_id_0',:size =>8, :class => '' %>hours</td>
+           <td>
+           <% if content_form.object.new_record? -%>
+              <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',:title => 'Remove this item'), "$(this).closest('tr').remove();" %>
+           <% else -%>
+              <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_truck_transit_time_service_provider_lanes2_path(id: @lane_service.lane_id, ln_service_id: @lane_service.id, lane_truck_type_id: content_form.object.id),
+          :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+          <% end -%>
+          </td>
+       </tr>
+      <% end -%>
+    </table>
+   <span>
+     <p id="new_truck_type_link"><%= add_lane_truck_transit_link(f) %></p>
+   </span>
+  </div>
+   <span class="button"><button type="submit" value="Update">Submit</button></span>
+<% end %>
+
+<script type="text/javascript">
+$(document).ready(function(){
+  $("form.laneForm .transitDays").each(function(){
+    if($(this).val() != '' && $(this).val() == 0){
+      $(this).next().removeAttr("disabled");
+    } else {
+      $(this).next().val('');
+      $(this).next().attr("disabled", "disabled");
+    }
+  });
+
+  $("form.laneForm").on("change", ".transitDays", function(){
+    if($(this).val() == 0){
+      $(this).next().removeAttr("disabled");
+    } else {
+      $(this).next().val('');
+      $(this).next().attr("disabled", "disabled");
+    }
+  });
+});
+</script>
+
+<style type="text/css">
+
+</style>

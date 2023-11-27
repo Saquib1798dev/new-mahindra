@@ -1,0 +1,88 @@
+<%= tabnav :proposal_requests %>
+
+<div class="primary">
+  <% unless @search_result %>
+    <%= link_to content_tag(:span, 'Create new RFP'), new_rfp_header_path, :class => 'button' %>
+  <% end %>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= form_tag search_rfp_headers_path, method: :get, id: "search" do -%>
+      <%= text_field_tag :q, params[:q], id: "search_text_field" %>
+      <%= hidden_field_tag :referer, "rfp_headers#index" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'ProposalRequestHeader', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to RFPs', :class => 'tipsy_tag back_link'), requested_rfp_headers_path %>
+    <% end %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Ref</th>
+    <th>Due Date</th>
+    <th>Start-End date</th>
+    <th>Lanes</th>
+    <th>Responses</th>
+    <th>Accepted</th>
+    <th>Actions</th>
+  </tr>
+  <% if @search_result && @rfp_headers.blank? -%>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        No relevant RFP found
+      </td>
+    </tr>
+  <% elsif @rfp_headers.blank? %>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        No open RFPs
+      </td>
+    </tr>
+  <% else -%>
+    <% @rfp_headers.each do |rfp_header| -%>
+      <% next if rfp_header.blank? %>
+      <tr class="<%= cycle('odd', 'even') %>" id="proposal_request_header_<%= rfp_header.id %>">
+        <td class="first">
+          <%= link_to rfp_header.reference, rfp_header_path(rfp_header) %>
+        </td>
+        <td>
+          <%= formatted_date2(rfp_header.due_at) %>
+        </td>
+        <td>
+          <%= formatted_date2(rfp_header.starts_at) %> - <%= formatted_date2(rfp_header.ends_at) %>
+        </td>
+        <td>
+          <%= link_to rfp_header.proposal_requests.count, lanes_rfp_header_path(rfp_header) %>
+        </td>
+        <td>
+          <%= link_to display_responses_count(rfp_header),
+                service_providers_rfp_header_path(rfp_header),
+                title: "Responses received / Requests sent",
+                class: 'tipsy_tag' %>
+        </td>
+        <td>
+          <%= display_accepted_responses_count(rfp_header) %>
+        </td>
+        <td>
+          <% if rfp_header.closed %>
+            Closed
+          <% else %>
+            <%= send_reminders_rfp_header_link(rfp_header) %>
+            <%= edit_rfp_header_link(rfp_header) %>
+            <%= close_rfp_header_link(rfp_header) %>
+            <%= delete_rfp_header_link(rfp_header) %>
+          <% end %>
+        </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+<% unless @rfp_headers.blank? || params[:action] == 'search' %>
+  <%= will_paginate @rfp_headers %>
+<% end %>

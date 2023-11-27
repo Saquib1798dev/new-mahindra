@@ -1,0 +1,91 @@
+<% content_for(:jq) do %>
+
+  protect_date_range = function(date_range_id, start_date_id, end_date_id) {
+    var range = document.getElementById(date_range_id) ;
+    var start_date = document.getElementById(start_date_id) ;
+    var end_date = document.getElementById(end_date_id) ;
+
+    if (range.value != 'date_range')
+    {
+      start_date.disabled = true ;
+      end_date.disabled = true ;
+    }
+    else
+    {
+      start_date.disabled = false ;
+      end_date.disabled = false ;
+    };
+  };
+
+
+  listbox_moveacross = function (sourceID, destID) {
+    var src = document.getElementById(sourceID);
+    var dest = document.getElementById(destID);
+   
+    for(var count=0; count < src.options.length; count++) {
+   
+        if(src.options[count].selected == true) {
+                var option = src.options[count];
+   
+                var newOption = document.createElement("option");
+                newOption.value = option.value;
+                newOption.text = option.text;
+                newOption.selected = false;
+                try {
+                         dest.add(newOption, null); //Standard
+                         src.remove(count, null);
+                 }catch(error) {
+                         dest.add(newOption); // IE only
+                         src.remove(count);
+                 }
+                count--;
+        }
+    }
+  };
+  
+  listbox_move = function (listID, direction) {
+   
+    var listbox = document.getElementById(listID);
+    var selIndex = listbox.selectedIndex;
+   
+    if(-1 == selIndex) {
+        alert("Please select an option to move.");
+        return;
+    }
+   
+    var increment = -1;
+    if(direction == 'up')
+        increment = -1;
+    else
+        increment = 1;
+   
+    if((selIndex + increment) < 0 ||
+        (selIndex + increment) > (listbox.options.length-1)) {
+        return;
+    }
+   
+    var selValue = listbox.options[selIndex].value;
+    var selText = listbox.options[selIndex].text;
+    listbox.options[selIndex].value = listbox.options[selIndex + increment].value
+    listbox.options[selIndex].text = listbox.options[selIndex + increment].text
+   
+    listbox.options[selIndex + increment].value = selValue;
+    listbox.options[selIndex + increment].text = selText;
+   
+    listbox.selectedIndex = selIndex + increment;
+  };
+  
+  toggle = function(toggler, block) {
+    var text = document.getElementById(toggler);
+    var ele = document.getElementById(block);
+  
+    if(ele.style.display == "block") {
+      ele.style.display = "none";
+      text.innerHTML = "show";
+    }
+    else {
+      ele.style.display = "block";
+      text.innerHTML = "hide";
+    }
+  }; 
+<% end %>

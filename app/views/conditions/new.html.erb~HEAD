@@ -1,0 +1,7 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<h3>Add Condition <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , conditions_path %></h3>
+
+<%= form_for @condition, :url => conditions_path, :method => :post, :html => {:class => "threeCol"} do |f| -%>
+<%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>

@@ -1,0 +1,9 @@
+<%= @content.html_safe %>
+<% content_for(:jq) do -%>
+  <% if @print %>
+    window.addEventListener('load', (event) => {
+      print();
+    });
+   //  print();
+  <% end -%>
+<% end -%>

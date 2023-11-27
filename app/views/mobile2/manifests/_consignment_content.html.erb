@@ -1,0 +1,42 @@
+<tr class="request odd">
+  <td>
+    <%= consignment_form.autocomplete_field :description,  
+                                            '/auto_completes/consignment_product_name',
+                                            fields: { consignor_company_id: '#consignor_company_id',
+                                                      consignee_company_id: '#consignee_company_id' },
+                                            update_elements: { length: '#length_0',
+                                                               height: '#height_0',
+                                                               width: '#width_0',
+                                                               uom: '#dimensional_uom_0',
+                                                               unit_type: '#unit_type_0',
+                                                               id: '#product_id_0',
+                                                               unit_weight: '#unit_weight_0',
+                                                               unit_weight_measure: '#unit_weight_measure_0' },
+                                            class: 'populate prompt consignment_form form-control textbox_alias consignment_content_description',
+                                            title: 'Item Description', size: 15,
+                                            id: 'description_0'%>
+    <%= consignment_form.hidden_field :product_id, :id => 'product_id_0', :class => 'consignment_form'  %>
+    <%= consignment_form.hidden_field :unit_weight, :id => 'unit_weight_0', :class => 'consignment_form'   %>
+    <%= consignment_form.hidden_field :unit_weight_measure, :id => 'unit_weight_measure_0', :class => 'consignment_form' %>
+  </td>
+  <td>
+    <% if quote.blank? || quote.is_a?(ProposalRequest) -%>
+      <%= consignment_form.hidden_field :units, :class => 'number populate w30 consignment_form form-control textbox_alias', :id => 'units_0', :value => 1%>
+    <% else -%>
+      <%= consignment_form.text_field :units, :class => 'number populate w30 consignment_form form-control textbox_alias', :id => 'units_0', :title => '1'  %>
+    <% end -%>
+  </td>
+  <td>
+    <%= consignment_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0', :class => 'consignment_form form-control textbox_alias' }) %>
+  </td>
+  <!-- <td> -->
+    <%#= consignment_form.text_field :length, :class => 'length populate prompt consignment_form', :title => 'L', :id => 'length_0', style: 'width: 20px;' %>
+    <%#= consignment_form.text_field :width, :class => 'width populate prompt consignment_form', :title => 'W', :id => 'width_0', style: 'width: 20px;' %>
+    <%#= consignment_form.text_field :height, :class => 'height populate prompt consignment_form', :title => 'H', :id => 'height_0', style: 'width: 20px;' %>
+    <%#= consignment_form.select(:dimensional_uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom consignment_form", :id => 'dimensional_uom_0', style: 'width: 50px;' }) %>
+  <!-- </td> -->
+  <!-- <td> -->
+      <%#= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+  <!-- </td> -->
+</tr>

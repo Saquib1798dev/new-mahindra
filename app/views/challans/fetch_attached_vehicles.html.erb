@@ -1,0 +1,56 @@
+<h4>Attached Vehicles</h4>
+<% if @attached_vehicle.present? %>
+  <p style="font-size: 9pt;">
+    <table class="invisible_table">
+      <tr>
+        <td><b>Vehicle#</b></td>
+        <td><%= facebox_link_to(@attached_vehicle.vehicle_number, url: attached_vehicle_path(@attached_vehicle), method: :get) %></td>
+      </tr>
+      <tr>
+        <td><b>Service Provider :</b></td>
+        <td><%= @attached_vehicle.service_provider.name %>/<%= contact_details(@response) %></td>
+      </tr>
+    </table>
+  </p>
+<% end %>
+<table cellspacing="0" id="attached_vehicles_table" class="zebra data tablesorter">
+  <thead>
+    <th style="width:120px">Vehicle #</th>
+    <th>Service Provider</th>
+    <th>Contract Name</th>
+    <th>Attached to facility</th>
+    <th>Available upto</th>
+    <th>&nbsp;</th>
+  </thead>
+  <tbody>
+  <% @attached_vehicles.each do |av| %>
+    <tr class="<%= cycle('odd', 'even') %>">
+      <td>
+        <%= facebox_link_to(av.vehicle_number, url: attached_vehicle_path(av), method: :get) %>
+        <%= attached_vehicle_available_free_kms(av.vehicle, @document.service_provider_id, @document.shipper_id) %>
+      </td>
+      <td>
+        <span>
+          <%= fleet_owner_icon(av) %>
+          <%= av.service_provider.name %>
+        </span> <br />
+        <span><%= contact_details(@response) %></span>
+      </td>
+      <td><%= av.contract.try(:name) %></td>
+      <td><%= av.facility.try(:name) %></td>
+      <td><%= av.ends_at.try(:strftime, "%d %b %Y") %></td>
+      <td>
+        <%if @document.attached_vehicle_id == av.id %>
+          Booked
+        <% else %>
+          <%= link_to content_tag(:span, 'Select'), attach_to_attached_vehicle_procurement_challan_path(@response.id, @document.id, leased_vehicle_id: av.id, ), :class => 'button' %>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+  </tbody>
+</table>
+
+<% content_for(:jq) do -%>
+  $("#attached_vehicles_table").tablesorter();
+<% end -%>

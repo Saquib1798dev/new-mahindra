@@ -1,0 +1,84 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<h2><%= @invoice_type.try(:titleize) %> Charges Import<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), reconciliations_path(:type => @invoice_type) %></h2>
+
+<div class="clear"></div>
+<%= form_for @reconcile, {:url => reconciliations_path(@reconcile, :type => @invoice_type), :class => 'small_border_form'} do |f| %>
+<%= f.error_messages %>
+  <table class="invisible_table data">
+    <tr><td><b>Date Type</b></td><td><%= f.collection_select :date_type, Reconciliation::DATE_TYPE_OPTIONS, :to_s, :titleize, {include_blank: true} %></td></tr>
+    <tr>
+      <td><b>Date</b></td>
+       <td>
+         <%= f.collection_select :date_range_type, ['date_range', 'yesterday' , 'last_week', 'last_month'], :to_s, :titleize, {include_blank: true}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}%>&nbsp;&nbsp;&nbsp;
+         <%= f.text_field :start_date, :class => "datetime", :id => 'start_datetime', :style => "width:83px"%>
+         <span id='to_literal'>to</span>
+         <%= f.text_field :end_date, :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+       </td>
+    </tr>
+
+    <% if @invoice_type == CUSTOMER %>
+      <tr>
+        <td><b>Customer</b></td>
+        <td>
+          <%= f.select :customer_id, current_user.subscribed_or_primary_customer_list, {}, {class: 'chosen'} %>
+          <%= f.hidden_field :vendor_id, :value => current_company.id %>
+        </td>
+      </tr>
+    <% elsif @invoice_type == VENDOR %>
+      <tr>
+        <td><b>Vendor</b></td>
+        <td>
+          <%= f.autocomplete_field :vendor_name, '/auto_completes/vendor_name', update_elements: { id: '#vendor_id' } %>
+          <%= f.hidden_field :customer_id, :value => current_company.id %>
+          <%= f.hidden_field :vendor_id, :id => 'vendor_id' %>
+        </td>
+      </tr>
+    <% end %>
+    <%= f.hidden_field :status, :value => Reconciliation::INITIAL %>
+    <%= f.hidden_field :invoice_type, :value => @invoice_type %>
+    <%= f.fields_for :file_upload do |f_fu| %>
+     <tr>
+       <td><%= f_fu.label :import_translation %></td>
+       <td><%= f_fu.select :import_translation_header_id, current_company.translation_templates_for_reconciliation, {}, {class: 'chosen', style: 'width:275px'}  %></td>
+    </tr>
+      <tr><td><b>File Upload</b></td><td> <%= f_fu.file_field :document %></td></tr>
+      <%= f_fu.hidden_field :shipper_id %>
+      <%= f_fu.hidden_field :status, :value => FileUpload::FILE_UPLOAD_STATUS_INITIAL %>
+      <%= f_fu.hidden_field :action, :value => FileUpload::RECONCILIATION %>
+    <% end %>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<% content_for(:jq) do %>
+  protect_date_range = function(date_range_id, start_date_id, end_date_id) {
+    var range = document.getElementById(date_range_id) ;
+    var start_date = document.getElementById(start_date_id) ;
+    var end_date = document.getElementById(end_date_id) ;
+
+    if (range.value != 'date_range')
+    {
+      start_date.disabled = true ;
+      end_date.disabled = true ;
+    }
+    else
+    {
+      start_date.disabled = false ;
+      end_date.disabled = false ;
+    };
+  };
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+  $(".datetime").datetimeselect();
+
+  var set_shipper_id = function(){
+    $('#reconciliation_file_upload_attributes_shipper_id').val($("#reconciliation_customer_id").val());
+  };
+  $("#reconciliation_customer_id").change(set_shipper_id);
+  set_shipper_id();
+<% end %>

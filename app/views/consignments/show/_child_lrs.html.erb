@@ -1,0 +1,21 @@
+<h5 class="card-header">Child LRs Info :-
+  <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-collapsed" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-collapsed"><i class="fa fa-chevron-down "></i></a>
+</h5>
+<div id="collapse-collapsed" class="collapse" aria-labelledby="heading-collapsed">
+  <div class="card-body">
+	  <table class="invisible_table data"><tbody>
+	    <th>LR#</th>
+	    <th>Current Status</th>
+	    <% @child_lrs.each do |transport_order| -%>
+	      <tr class="<%=cycle('odd','even')%>">
+	        <td>
+	          <%= link_to(transport_order.number, consignment_path(transport_order)) %>
+	        </td>
+	        <td>
+	          <%= transport_order.tracking_status %>
+	        </td>
+	      </tr>
+	      <% end %>
+	    </tbody></table>
+  </div>
+</div>

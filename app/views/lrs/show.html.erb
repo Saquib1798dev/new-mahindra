@@ -1,0 +1,120 @@
+<% title "Lr" %>
+
+<p>
+  <strong>Number:</strong>
+  <%=h @lr.number %>
+</p>
+<p>
+  <strong>Is Full Load:</strong>
+  <%=h @lr.is_full_load %>
+</p>
+<p>
+  <strong>Notes:</strong>
+  <%=h @lr.notes %>
+</p>
+<p>
+  <strong>Quote Service Provider Response:</strong>
+  <%=h @lr.quote_service_provider_response_id %>
+</p>
+<p>
+  <strong>Service Provider Pickup Contact:</strong>
+  <%=h @lr.service_provider_pickup_contact_id %>
+</p>
+<p>
+  <strong>Service Provider Delivery Contact:</strong>
+  <%=h @lr.service_provider_delivery_contact_id %>
+</p>
+<p>
+  <strong>Vehicle:</strong>
+  <%=h @lr.vehicle_id %>
+</p>
+<p>
+  <strong>Driver1:</strong>
+  <%=h @lr.driver1_id %>
+</p>
+<p>
+  <strong>Driver2:</strong>
+  <%=h @lr.driver2_id %>
+</p>
+<p>
+  <strong>Loading Superviser:</strong>
+  <%=h @lr.loading_superviser_id %>
+</p>
+<p>
+  <strong>Pickup Reported By:</strong>
+  <%=h @lr.pickup_reported_by %>
+</p>
+<p>
+  <strong>Vehicle Arrived At:</strong>
+  <%=h @lr.vehicle_arrived_at %>
+</p>
+<p>
+  <strong>Loading Finished At:</strong>
+  <%=h @lr.loading_finished_at %>
+</p>
+<p>
+  <strong>Total Weight:</strong>
+  <%=h @lr.weight %> <%= h @lr.weight_measure %>
+</p>
+<p>
+  <strong>Pickup Notes:</strong>
+  <%=h @lr.pickup_notes %>
+</p>
+<p>
+  <strong>Pickup Location:</strong>
+  <%=h @lr.pickup_location %>
+</p>
+<p>
+  <strong>Delivered By Driver:</strong>
+  <%=h @lr.delivered_by_driver_id %>
+</p>
+<p>
+  <strong>Delivered By Vehicle:</strong>
+  <%=h @lr.delivered_by_vehicle_id %>
+</p>
+<p>
+  <strong>Delivered At Location:</strong>
+  <%=h @lr.delivered_at_location %>
+</p>
+<p>
+  <strong>Is Damaged:</strong>
+  <%=h @lr.is_damaged %>
+</p>
+<p>
+  <strong>Is Shortage:</strong>
+  <%=h @lr.is_shortage %>
+</p>
+<p>
+  <strong>Delivery Notes:</strong>
+  <%=h @lr.delivery_notes %>
+</p>
+<p>
+  <strong>Delivered To Contact Name:</strong>
+  <%=h @lr.delivered_to_contact_name %>
+</p>
+<p>
+  <strong>Delivery Reported By:</strong>
+  <%=h @lr.delivery_reported_by %>
+</p>
+<p>
+  <strong>Delivered At:</strong>
+  <%=h @lr.delivered_at %>
+</p>
+<p>
+  <strong>Vehicle Arrived At Destination At:</strong>
+  <%=h @lr.vehicle_arrived_at_destination_at %>
+</p>
+<p>
+  <strong>Creator:</strong>
+  <%=h @lr.creator_id %>
+</p>
+<p>
+  <strong>Updater:</strong>
+  <%=h @lr.updater_id %>
+</p>
+
+<p>
+  <%= link_to "Edit", edit_lr_path(@lr) %> |
+  <%= link_to "Destroy", @lr, :confirm => 'Are you sure?', :method => :delete %> |
+  <%= link_to "View All", lrs_path %>
+</p>

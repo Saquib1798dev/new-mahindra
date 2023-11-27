@@ -1,0 +1,28 @@
+<% if !attachments.empty? %>
+ <h3> Attached Documents </h3>
+ <div class="attachments">
+   <% tableize attachments, :generate_css => 'false', :cols => 4 do |attachment| %>
+     <span id="attachment_<%=attachment.id%>">
+       <%= link_to image_tag(attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]"), attachment.document.url %>
+       <% if current_user.present? && (!defined?(attachable_id) || attachment.attachable_id == attachable_id) -%>
+         <p>
+          <% if current_user.can_user_manage_attachment?(attachment) %>
+            <% if attachment.document_type != Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE %>
+              <%= facebox_link_to attachment.document_type.try(:humanize), :url => edit_attachment_path(attachment, attachable_params(attachment.attachable)), :method => :get, :html => {:title => 'Edit this', :class => 'tipsy_tag'} %>
+            <% else %>
+              <%= attachment.document_type.try(:humanize)%>
+            <% end %>
+            <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete this attachment", :class => "tipsy_tag"), :url => attachment_path(attachment, attachable_params(attachment.attachable)), :method => :delete,
+                :html => {:id => "remove_attachment_#{attachment.id}", class: "doc_attachments", :title => "Click here to delete this attachment"}, :confirm => 'Do you really want to delete this attachment?' %>
+            <% else %>
+                <%= attachment.document_type.try(:humanize)%>
+            <% end %>
+             <%= facebox_link_to image_tag("event_icon.png", :alt => "Attachment Event", :title => "Event", :class => "tipsy_tag"), :url => attachment_events_path(attachment.id), :method => :get %> 
+         </p>
+      <% else -%>
+        <p><%= attachment.document_type.try(:humanize) %></p>
+      <% end -%>
+     </span>
+  <% end %>
+ </div>
+<% end %>

@@ -1,0 +1,17 @@
+<h3><%= "#{@service_category.name}: Add Products" -%><%= go_back_link %></h3><%= form_for @service_product, url: update_products_shipper_subscribed_service_path(@shipper, @provided_service, service_category_id: @service_category.id, provided_service_option_id: @provided_service_option.id) do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+  	<tr>
+  		<td><b>Product Name </b></td>
+  		<td>
+  			<%= hidden_field_tag :current_company_id, current_company_id %>
+  			<%= autocomplete_field_tag ' ', ' ', '/auto_completes/product_name', 
+																						fields: {manufacturer_id: '#current_company_id'},
+																						update_elements: {id: '#service_product_product_id'} %>
+  			<%= f.hidden_field :product_id %>
+  		</td>
+  	</tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Add</button></span>
+<% end %>

@@ -1,0 +1,109 @@
+<% content_for(:jq) do -%>
+  $('#is_consignor').click(function() {
+    if($('#is_consignor')[0].checked) {
+      $('#consignor_company').removeClass('fadedPrompt');
+      $('#consignor_company')[0].value = "<%= @quote.shipper.name %>";
+    /*
+      $('input[id^=consignor]').removeClass('fadedPrompt');
+      $('#consignor_company')[0].value = "<%= @quote.shipper.name %>";
+      $('#consignor_facility_name')[0].value = "<%= @quote.creator.facility.print_name %>";
+      $('#consignor_address_line')[0].value = "<%= @quote.creator.facility.address_lines %>";
+      if($('#consignor_pincode').length != 0) {
+        $('#consignor_pincode')[0].value = "<%= @quote.creator.facility.pin %>";
+      }
+      $('#consignor_name')[0].value = "<%= @quote.creator.name %>";
+      $('#consignor_phone')[0].value = "<%= @quote.creator.mobile_number %>";
+      $('#consignor_email')[0].value = "<%= @quote.creator.email %>";
+      */
+    } else {
+      $('#consignor_company').addClass('fadedPrompt');
+      $('#consignor_company')[0].value = "Consignor Company";
+    /*
+      $('input[id^=consignor]').addClass('fadedPrompt');
+      $('#consignor_company')[0].value = "Consignor Company";
+      $('#consignor_facility_name')[0].value = "Branch/Facility Name";
+      $('#consignor_address_line')[0].value = "Building, Street";
+      if($('#consignor_pincode').length != 0) {
+        $('#consignor_pincode').removeClass('fadedPrompt');
+        $('#consignor_pincode')[0].value = "Pincode";
+      }
+      $('#consignor_name')[0].value = "Contact Person";
+      $('#consignor_phone')[0].value = "Phone Number";
+      $('#consignor_email')[0].value = "Email";
+      */
+    }});
+  
+  $('#is_consignee').click(function() {
+    if($('#is_consignee')[0].checked) {
+      $('#consignee_company').removeClass('fadedPrompt');
+      $('#consignee_company')[0].value = "<%= @quote.shipper.name %>";
+    /*
+      $('input[id^=consignee]').removeClass('fadedPrompt');
+      $('#consignee_company')[0].value = "<%= @quote.shipper.name %>";
+      $('#consignee_facility_name')[0].value = "<%= @quote.creator.facility.print_name %>";
+      $('#consignee_address_line')[0].value = "<%= @quote.creator.facility.address_lines %>";
+      if($('#consignee_pincode').length != 0) {
+        $('#consignee_pincode')[0].value = "<%= @quote.creator.facility.pin %>";
+      }
+      $('#consignee_name')[0].value = "<%= @quote.creator.name %>";
+      $('#consignee_phone')[0].value = "<%= @quote.creator.mobile_number %>";
+      $('#consignee_email')[0].value = "<%= @quote.creator.email %>";
+      $('#consignee_state').val("<%= @quote.creator.facility.state %>");
+      */
+    } else {
+      $('#consignee_company').addClass('fadedPrompt');
+      $('#consignee_company')[0].value = "Consignee Company";
+    /*
+      $('input[id^=consignee]').addClass('fadedPrompt');
+      $('#consignee_company')[0].value = "Consignee Company";
+      $('#consignee_facility_name')[0].value = "Branch/Facility Name";
+      $('#consignee_address_line')[0].value = "Building, Street";
+      if($('#consignee_pincode').length != 0) {
+        $('#consignee_pincode').removeClass('fadedPrompt');
+        $('#consignee_pincode')[0].value = "Pincode";
+      }
+      $('#consignee_name')[0].value = "Contact Person";
+      $('#consignee_phone')[0].value = "Phone Number";
+      $('#consignee_email')[0].value = "Email";
+      */
+    }});
+
+    <% # TODO Hack; calls facility_user method again and again.. think of a better way.. 
+    %>
+    <% if facility_user(@quote.origin_facility).present? %>
+      $('#consignor_name').removeClass('fadedPrompt');
+      $('#consignor_name')[0].value  = "<%= facility_user(@quote.origin_facility).try(:name)%>";
+      <% if facility_user(@quote.origin_facility).try(:mobile_number).present? %>
+        $('#consignor_phone').removeClass('fadedPrompt');
+        $('#consignor_phone')[0].value = "<%= facility(@quote.origin_facility).mobile_number%>";
+      <% end %>
+      <% if facility_user(@quote.origin_facility).try(:email).present? %>
+        $('#consignor_email').removeClass('fadedPrompt');
+        $('#consignor_email')[0].value = "<%= facility_user(@quote.origin_facility).email%>";
+      <% end %>
+    <% end %>
+
+    <% if facility_user(@quote.destination_facility).present? %>
+      $('#consignee_name').removeClass('fadedPrompt');
+      $('#consignee_name')[0].value  = "<%= facility_user(@quote.destination_facility).try(:name)%>";
+      <% if facility_user(@quote.destination_facility).try(:mobile_number).present? %>
+        $('#consignee_phone').removeClass('fadedPrompt');
+        $('#consignee_phone')[0].value = "<%= facility_user(@quote.destination_facility).mobile_number%>";
+      <% end %>
+      <% if facility_user(@quote.destination_facility).try(:email).present? %>
+        $('#consignee_email').removeClass('fadedPrompt');
+        $('#consignee_email')[0].value = "<%= facility_user(@quote.destination_facility).email%>";
+      <% end %>
+    <% end %>
+
+<% end %>
+
+<h1>Book Quote</h1>
+
+<p><strong>Quote</strong>: <%= @quote.id%>.<%= @response.option_number %> 
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %> </p>
+<p><strong>Booking</strong>: <%= current_user.employed_by.currency_code %> <%= @response.total %> + actuals</p>
+
+<%= form_for @quote, :url => process_booking_form_admin_quote_response_path(@quote), :html => {:class => "twoCol small_border_form"} do |f| -%>
+  <%= render :partial => '/responses/book', :locals => {:caller_view => "admin", :f => f} %>
+<% end -%>

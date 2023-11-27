@@ -1,0 +1,207 @@
+<div class="success" style="display:none;"></div>
+<h2>Adjust Inventory</h2>
+
+<%= form_for @inv_upd_que, :url => adjust_update_inventories_path, :html => {:class => 'twoCol sp_form1', id: "#{@inv_upd_que.location.blank? ? 'new' : 'update'}_inventory_adjust"} do |adjust_form| -%>
+  <%= adjust_form.error_messages :header_message => "Please correct the following errors before we can proceed :"   %>
+  <table class="invisible_table data">
+    <tr>
+      <td><%= adjust_form.label :owner %></td>
+      <td><%= adjust_form.select('owner_id', stringify_list(@current_user.employed_by.inventory_owner_list))%></td>
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :manufacturer %></td>
+      <td><%= adjust_form.select('manufacturer_id', stringify_list(@current_user.employed_by.primary_customer_list(true)))%></td>
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :product_name %></td>
+      <td>
+          <%= adjust_form.autocomplete_field :product_name,
+                                             '/auto_completes/product_name',
+                                             fields: { manufacturer_id: '#inventory_update_queue_manufacturer_id' },
+                                             update_elements: { id: '#inventory_update_queue_product_id', 
+                                                                value: '#inventory_update_queue_hidden_product_name',
+                                                                unit_type: '.unit_type' },
+                                             class: 'populate w250 product_name prompt',
+                                             title: 'Product',
+                                             value: @inv_upd_que.product_name
+                                             %>
+      <%= adjust_form.hidden_field :product_id%>
+      <%= adjust_form.hidden_field :hidden_product_name%>
+      <%= adjust_form.hidden_field :submitted_from_form, :value=>'true'%>
+      </td>
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :facility %></td>
+      <td><%= adjust_form.select('facility_id', stringify_list(@current_user.inventory_facility_list))%></td>
+    </tr>
+    <tr>
+      <td class="location_info" style="display:show;"><%= adjust_form.label :location %></td>
+      <td class="location_info" style="display:show;"><div id="locations_div"><%= select 'inventory_update_queue', 'location', adjust_form.object.locations_list, {:selected => adjust_form.object.location} %></div></td>
+    </tr>
+    <tr>
+      <td class="location_info inv_ref_label"><%= adjust_form.label :inventory_reference, "Reference" %></td>
+      <td class="location_info"><%= adjust_form.text_field :inventory_reference%></td>
+    </tr>
+    <tr class="fifo">
+      <td><%= adjust_form.label :fifo_no, "Fifo#" %></td>
+      <td>
+        <span class="fifo_no"><%= @inv_upd_que.fifo_no %></span>
+        <%= adjust_form.hidden_field :fifo_no %>
+      </td>
+    </tr>
+    <tr height="30">
+      <td><%= adjust_form.label :current_quantity %></td>
+      <td>
+        <span class='current_qty'><%= @inv_upd_que.quantity_before%></span>
+        &nbsp;<span class="unit_type"><%= @inv_upd_que.product_unit_type%></span>
+        <%= adjust_form.hidden_field :quantity_before%>
+      </td
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :adjustment %></td>
+      <td>
+          <%= adjust_form.select('operator', [InventoryUpdateQueue::ADD, InventoryUpdateQueue::REMOVE])%>
+          <%= adjust_form.text_field  :tran_quantity, :class => 'number prompt', :size => 10, :title => 'Adjustment Qty' %>
+      </td>
+    </tr>
+    <tr height="30">
+      <td><%= adjust_form.label :new_quantity %></td>
+      <td>
+        <span class='quantity_after'><%= @inv_upd_que.quantity_after%></span>
+        &nbsp;<span class="unit_type"><%= @inv_upd_que.product_unit_type%></span>
+        <%= adjust_form.hidden_field :quantity_after%>
+      </td>
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :reason_code %></td>
+      <td><%= adjust_form.select('reason_code', stringify_list(CategoryCode.list_for(ADJUSTMENT_REASON_CODE, true,  @current_company.id)))%></td>
+    </tr>
+    <tr>
+      <td><%= adjust_form.label :notes %></td>
+      <td><%= adjust_form.text_field :adjustment_notes, :id => 'adjustment_notes' , :class => 'w250 prompt', :title => 'Notes'%></td>
+    </tr>
+  </table>
+<%= adjust_form.hidden_field :operation, :value => Inventory::INVENTORY_ADJUSTMENT %>
+
+ <div class="clear"></div>
+ <span class="button"><button type="submit">Adjust</button></span>
+
+<% end -%>
+<% content_for(:jq) do %>
+
+  <% if @inv_upd_que.facility_id.blank? || (@inv_upd_que.locations_list.size == 1 && Location.system_location?(@inv_upd_que.locations_list.first.last)) -%>
+    $('.location_info').hide();
+  <% end -%>
+
+  $('#inventory_update_queue_product_name').on('railsAutocomplete.select', function(event, data) {
+    $('.unit_type').html(data.item.unit_type);
+    get_current_quantity();
+  });
+
+  blank_out_product_info = function() {
+    $('#inventory_update_queue_product_id').val('');
+    $('#inventory_update_queue_product_name').val('');
+    update_current_qty(null);
+  };
+
+  isRemove = function() {
+    return $('#inventory_update_queue_operator')[0].value === '<%=InventoryUpdateQueue::REMOVE%>';
+  };
+
+  updates_on_owner_change = function() {
+    var owner_id = $('#inventory_update_queue_owner_id').val();
+
+    if ($('#inventory_update_queue_manufacturer_id').val() !== owner_id) {
+      $('#inventory_update_queue_manufacturer_id').val(owner_id);
+      blank_out_product_info();
+    } else {
+      get_current_quantity() ;
+    }
+  };
+
+  updates_on_quantity_change = function() {
+    var new_qty = '';
+    var curr_qty = Number($('.current_qty').text());
+    var adjust_qty = Number($('#inventory_update_queue_tran_quantity').val());
+
+    if (!$.isNumeric(adjust_qty)) { adjust_qty = 0; }
+    if (isRemove()) { adjust_qty = -1 * adjust_qty; }
+
+    if ($.isNumeric(curr_qty)) { new_qty = Math.round((curr_qty + adjust_qty)*1000)/1000; }
+
+    $('.quantity_after').text(new_qty);
+    $('#inventory_update_queue_quantity_after').val(new_qty);
+  };
+
+  get_current_quantity = function() {
+    var manufacturer_id = $('#inventory_update_queue_manufacturer_id').val();
+    var product_id = $('#inventory_update_queue_product_id').val();
+    var owner_id = $('#inventory_update_queue_owner_id').val();
+    var facility_id = $('#inventory_update_queue_facility_id').val();
+    var location = $('#inventory_update_queue_location').val();
+    var inventory_reference = $('#inventory_update_queue_inventory_reference').val();
+    var hidden_product_name = $('#inventory_update_queue_hidden_product_name').val();
+    var product_name = $('#inventory_update_queue_product_name').val();
+
+    if (isVoid(manufacturer_id) || isVoid(product_id) || isVoid(owner_id) || 
+        isVoid(facility_id) || isVoid(location) || product_name !== hidden_product_name) {
+      update_current_qty(null);
+      return;
+    }
+
+    $.ajax({
+      beforeSend: function(request){$('#redbox_spinner').show();},
+      data: ajaxInput({ manufacturer_id: manufacturer_id,
+                          product_id: product_id,
+                          owner_id: owner_id,
+                          facility_id: facility_id,
+                          location: location,
+                          inventory_reference: inventory_reference,
+                          authenticity_token: getAuthToken()
+                      }),
+      dataType: 'script', 
+      success: update_current_qty,
+      complete: function() { $('#redbox_spinner').hide(); },
+      type: 'get',
+      url: '/inventories/get_current_quantity'
+    });
+  };
+
+  update_current_qty = function(data) {
+
+    var result = parseAjaxJsonReply(data, {current_quantity: 0, fifo_no: ""});
+
+    $('.current_qty').text(result.current_quantity);
+    $('#inventory_update_queue_quantity_before').val(result.current_quantity);
+    $('.fifo_no').text(result.fifo_no);
+    $('#inventory_update_queue_fifo_no').val(result.fifo_no);
+    updates_on_quantity_change();
+  }
+
+  get_facility_list = function() {
+    var facility_id = $('#inventory_update_queue_facility_id').val();
+
+    $.ajax({
+      beforeSend: function(request){$('#redbox_spinner').show();},
+      data: ajaxInput({ facility_id: facility_id, 
+                          authenticity_token: getAuthToken()
+                        }),
+      dataType: 'script', 
+      complete: function(result){$('#redbox_spinner').hide();},
+      type: 'get',
+      url: '/inventories/get_facility_list'
+    });
+  };
+
+  $(document).on('change', '#inventory_update_queue_manufacturer_id', blank_out_product_info);
+  $(document).on('change', '#inventory_update_queue_owner_id', updates_on_owner_change);
+  $(document).on('change', '#inventory_update_queue_facility_id', get_facility_list);
+  $(document).on('change', '#inventory_update_queue_location', get_current_quantity);
+  $(document).on('change', '#inventory_update_queue_inventory_reference', get_current_quantity);
+
+  $(document).on('change', '#inventory_update_queue_tran_quantity', updates_on_quantity_change);
+  $(document).on('change', '#inventory_update_queue_operator', updates_on_quantity_change);
+
+  updates_on_quantity_change();
+
+<% end %>

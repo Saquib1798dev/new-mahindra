@@ -1,0 +1,8 @@
+<%= # show_customer_tabnav_if_required(@customer) 
+-%>
+<%= show_title(@company, 'Edit Product', @customer, false) %>
+
+<%= form_for @product, :url => shipper_product_path(@company), :html => { :class => "threeCol" } do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+<div class="clear"></div>

@@ -1,0 +1,137 @@
+<h3>Additional Charge </h3>
+<div class="clear"></div>
+<%= form_for @chargeable, as: :transport_order, url: add_new_charge_charges_path(chargeable_params(@chargeable)), html: {class: "full_width"} do |f| -%>
+<div>
+    <table class="invisible_table data zebra box" id="charge_line_item_table">
+        <tr>
+          <th colspan="3">Charge Type</th>
+          <th>Actual Units</th>
+          <th>Units Charge</th>
+          <th>UOM</th>
+          <th>Total</th>
+        </tr>
+        <% if @charge_line_items.present? %>
+            <%= f.fields_for :charge_line_items, @charge_line_items  do |charge_line| -%>
+            <%= render :partial => 'added_additional_charge', :locals => { :charge_line => charge_line} %>
+            <% end -%>
+        <% else %>
+            <%= f.fields_for :charge_line_items, f.object.charge_line_items.build do |charge_line| -%>
+            <%= render :partial => 'additional_charge', :locals => { :charge_line => charge_line} %>
+            <% end -%>
+        <% end -%>
+    </table>
+     <p id="new_consignment_link">&nbsp;&nbsp;<%= add_new_charge_link(f, @chargeable, true) %></p>
+</div>
+<div class="right">
+    <h6>Total:</h6><span id="total_charge"></span>
+</div>
+<div class="clear"></div>
+<br/>
+<div>
+    <b> To be recovered from customer </b> 
+       <%= radio_button nil, :recovered_from_customer, true, {:checked => (params[:recovered_from_customer].present?), :onclick => "$('#consignment_number_block').show();"} %> Yes
+        &nbsp;&nbsp;
+        <%= radio_button nil, :recovered_from_customer, false, {:checked => (!params[:recovered_from_customer].present?), :onclick => "$('#consignment_number_block').hide();"} %> No
+</div>
+<div id= "consignment_number_block">
+    <b> Consignment# : </b> <%= text_field_tag :consignment_number %>
+</div>
+<div class="clearfix"></div>
+<div class="clear"></div>
+<span class="button"><button type="submit" id="revision_button_id">Submit</button></span>
+<br />
+<% end -%>
+<script type="text/javascript">
+    $('#consignment_number_block').hide()
+
+    <% if @chargeable&.customer_billables.present? && @chargeable&.customer_billables&.size == 1%>
+    let number = '<%=  @chargeable&.customer_billables.first.number %>' 
+    $("#consignment_number").val(number);
+    <% end %>
+
+   $("#add_item_button").click( function() {
+    var length = $('.transport_order').length;
+    copy_content_line(length-2);
+  }); 
+
+  if (<%= params[:recovered_from_customer].present? %>){
+    $('#consignment_number_block').show();
+  }
+
+ window.onload = function() {
+  total_calculater();
+};
+
+ copy_content_line =  function(to_element) {
+    var new_id = new Date().getTime();
+    var old_id= $('.transport_order').last().find('.row_total').prop('id').split("_")[6];
+    var html_content = $('.transport_order')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.transport_order')[to_element].innerHTML = html_content;
+    $('#transport_order_charge_line_items_attributes_'+new_id+'_description').val($('#transport_order_charge_line_items_attributes_'+old_id+'_description').val());
+    $('#transport_order_charge_line_items_attributes_'+new_id+'_units').val($('#transport_order_charge_line_items_attributes_'+old_id+'_units').val());
+    $('#transport_order_charge_line_items_attributes_'+new_id+'_unit_charge').val($('#transport_order_charge_line_items_attributes_'+old_id+'_unit_charge').val());
+    $('#transport_order_charge_line_items_attributes_'+new_id+'_unit_measure').val($('#transport_order_charge_line_items_attributes_'+old_id+'_unit_measure').val());
+    $('#transport_order_charge_line_items_attributes_'+new_id+'_total_charge').val($('#transport_order_charge_line_items_attributes_'+old_id+'_total_charge').val());
+
+    $('#transport_order_charge_line_items_attributes_'+old_id+'_description').val('');
+    $('#transport_order_charge_line_items_attributes_'+old_id+'_units').val('');
+    $('#transport_order_charge_line_items_attributes_'+old_id+'_unit_charge').val('');
+    $('#transport_order_charge_line_items_attributes_'+old_id+'_unit_measure').val('');
+    $('#transport_order_charge_line_items_attributes_'+old_id+'_total_charge').val('');
+   }
+
+  var percentage_unit_types = "<%= RatingRule::percentage_unit_types.map(&:singularize)%>";
+
+   function row_total_calculater(chargeObject){
+    var id = chargeObject.getAttribute("id").split("_")[6];
+    var unit = parseFloat($('#transport_order_charge_line_items_attributes_'+id+'_units').val());
+    var unit_charge = parseFloat($('#transport_order_charge_line_items_attributes_'+id+'_unit_charge').val());
+    var uom = $('#transport_order_charge_line_items_attributes_'+id+'_unit_measure').val()
+    unit = unit ? unit : 1
+    var total = 0;
+    if(percentage_unit_types.includes(uom)){
+      total = unit_charge ? (unit * unit_charge) / 100.0 : 0
+    }
+    else if(uom == '<%= RatingRule::ABSOLUTE %>'){
+        total = unit_charge ? 1 * unit_charge : 0
+    }
+    else{
+        total = unit_charge ? unit * unit_charge : 0
+    }
+    $('#transport_order_charge_line_items_attributes_'+id+'_total_charge').val(total);
+    total_calculater();
+   }
+
+   function total_calculater(){
+    var current_total = $.map($(".row_total"),function(el,i){return parseFloat($(el).val());}).reduce(function(tot,num){return tot + num;});
+    $('#total_charge').text(current_total)
+   }
+
+   function row_remove(){
+    var td = event.target.parentNode.parentNode;
+    td.parentNode.remove();
+    total_calculater()
+   }
+
+   function valid_uom_list(chargeObject){
+    var id = chargeObject.getAttribute("id").split("_")[6];
+    var charge_type = $('#transport_order_charge_line_items_attributes_'+id+'_description').val()
+    $.ajax({
+       url: '<%= get_valid_uoms_for_charge_type_charges_path(chargeable_params(@chargeable)) %>',
+       type: "GET",
+       data: {charge_type: charge_type},
+       success: function(data) { uom_list_option(data, id); },
+       error: function(data){ error_action(); }
+    });
+
+   }
+
+  function uom_list_option(data, id){
+    $('#transport_order_charge_line_items_attributes_'+id+'_unit_measure').find('option').remove(); 
+    for (i=0; i < data["data"].length; i++){
+       $('#transport_order_charge_line_items_attributes_'+id+'_unit_measure').append($('<option>', {value: data["data"][i][1], text: data["data"][i][0] }));
+    }
+  }
+
+
+</script>

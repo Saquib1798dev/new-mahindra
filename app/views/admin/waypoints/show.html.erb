@@ -1,0 +1,24 @@
+<h3>Waypoint</h3>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @waypoint.name %>
+</p>
+<p class="bigger_font">
+  <strong>City:</strong>
+  <%=h "#{@waypoint.city}, #{@waypoint.state}" %>
+</p>
+<p class="bigger_font">
+  <strong>Lat/Lng:</strong>
+  <%=h @waypoint.lat %> <strong>/</strong> <%=h @waypoint.lng %>
+</p>
+<p class="bigger_font">
+  <strong>Geofence:</strong>
+  <%=h @waypoint.geo_fence_radius %> meters
+</p>
+
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_waypoint_path(@waypoint) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_waypoint_path(@waypoint), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_waypoints_path %>
+  <%= link_to content_tag(:button, 'New'), new_admin_waypoint_path %>
+</p>

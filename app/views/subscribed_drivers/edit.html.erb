@@ -1,0 +1,27 @@
+<h2>Edit Driver</h2>
+
+<%= form_for @subscribed_driver do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><b>Name</b></td>
+      <td><%= @subscribed_driver.try(:driver).try(:name) %></td>
+    <tr>
+    <tr>
+      <td style="width:125px;"><b>Mobile Number</b></td>
+      <td><%= @subscribed_driver.try(:driver).try(:mobile_number) %></td>
+    <tr>
+    <tr>
+      <td><b>Login</b></td>
+      <td><%= f.select :user_id, current_company.users.select([:id, :mobile_number, :email, :name]).map{|u| [u.contact_details, u.id]}.unshift(["Select", nil]), {}, {class: 'chosen', style: 'width:175px'} %></td>
+    </tr>
+    <tr>
+      <td><b>Facility</b></td>
+      <td><%= f.select :facility_id, current_company.facilities.map{|f| [f.name,f.id]}.unshift(["Select", nil]), {:selected=> @subscribed_driver.facility_id}, {:class=>"chosen"} %></td>
+    </tr>
+    <tr>
+      <td colspan="2">&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end -%>

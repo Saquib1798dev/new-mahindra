@@ -1,0 +1,11 @@
+<% if current_company.customer?(@facility.company.id).present? %>
+  <%= tabnav :customer_facility %>
+<% end %>
+<% if current_company.vendor?(@facility.company.id).present? %>
+  <%= tabnav :vendor_facility %>
+<% end %>
+<h3><%= @facility.name %></h3>
+<h3> New Activity SLA <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %></h3>
+<%= form_for @activity_sla do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>

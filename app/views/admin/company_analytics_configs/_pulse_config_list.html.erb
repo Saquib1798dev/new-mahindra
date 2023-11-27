@@ -1,0 +1,26 @@
+<h2>Advanced Report Configs`</h2>
+<p><%= link_to content_tag(:span, 'New Advanced Report Config'), new_pulse_config_admin_company_analytics_config_path(@company_analytics_config), :class => :button %></p>
+<table class='data zebra'>
+  <tr>
+    <th>Pulse Name</th>
+    <th>Metabase ID</th>
+    <th>Locked Params</th>
+    <th>Pulse Type</th>
+    <th>Status</th>
+    <th>Actions</th>
+  </tr>
+  <% if @pulse_configs.blank? %>
+    <tr><td colspan=5><center>No data available</center></td></tr>
+  <% else %>
+    <% @pulse_configs.each do |pc| %>
+      <tr>
+        <% ["name", "metabase_id", "locked_parameters", "pulse_type"].each do |attr|%>
+          <td><%= pc.send(attr) %></td>
+        <% end %>
+        <td><%= pc.is_active? ? "Enabled" : "Disabled" %></td>
+        <% toggle_action = pc.is_active? ? 'disable' : 'enable' %>
+        <td> <%= link_to image_tag("#{pc.is_active? ? 'cross.png' : 'check.png'}", :alt => "#{toggle_action.titlecase}", :title => "#{toggle_action.titlecase}", :class => "tipsy_tag"), enable_or_disable_pulse_config_admin_company_analytics_config_path(@company_analytics_config, pulse_config_id: pc.id, toggle_action: toggle_action), :confirm => "Do you want to #{toggle_action} the Advanced report config- #{pc.name} ?", :method => :get %> </td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>

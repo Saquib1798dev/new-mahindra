@@ -1,0 +1,26 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %>
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :service_id %>
+  <%= f.select :service_id, Service.name_and_id_list(ServiceCategory.find_by_category_type(ServiceCategory::TYPE_TRANSPORTATION)), {}, {class: 'chosen'} %>
+</p>
+<p>
+  <%= f.label :charge_type %>
+  <%= f.select :charge_type, [], {}, {class: 'chosen', style: 'width:100%;'} %>
+</p>
+<div class="clear"></div>
+<br />
+<button class="text medium">Submit</button>
+
+<% content_for(:jq) do -%>
+	$(document).on('change', '#special_service_service_id', fetch_and_set_special_service_data);
+	function fetch_and_set_special_service_data(){
+    $.ajax('<%= refresh_charge_types_admin_special_services_path %>',
+           { data: { service_id: $("#special_service_service_id").val(), id: '<%= @special_service.try(:id).to_s %>' },
+             dataType: 'script'});
+  }
+  fetch_and_set_special_service_data();
+<% end -%>

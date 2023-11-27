@@ -1,0 +1,14 @@
+<h3> Create new Import Template </h3>
+<%= form_for @template, :url => import_translation_path(@template.id),method: :put do |f| %>
+<%= f.error_messages %>
+<p>
+  <%= f.label :template_name %><br />
+  <%= f.text_field :template_name %>
+</p>
+<p>
+  <%= f.label :import_type %><br />
+  <%= f.object.import_type %>
+</p>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+<% end %>

@@ -1,0 +1,34 @@
+<%= u.error_messages %>
+<%= u.hidden_field :facility_id %>
+<%= u.hidden_field :company_id %>
+<table class="invisible_table data" >
+  <tr>
+    <td><%= u.label :company %></td>
+    <td><%= @partner.name %>
+    <td><%= u.label :contact_name %></td>
+    <td><%= u.text_field :name, :class => 'text'  %></td>
+    <% unless @user.new_record? %>
+        <td><%= u.label :primary_facility %></td>
+        <td>
+          <%= u.select :facility_id, @user.facilities.collect {|f| [f.name, f.id]}, {}, {}%>
+        </td>
+    <% else %>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    <% end %>
+  </tr>
+  <tr>
+    <td><%= u.label :mobile_number %></td>
+    <td><%= u.select :country_code, options_for_select(State.country_with_prefix, :selected => u.object.default_country_code(current_user))%>
+      <%= u.text_field :mobile_number , :size=>12 ,:value =>  TranstechHelper.parse_mobile_number(u.object.try(:mobile_number))%></td>
+    <td><%= u.label :email %></td>
+    <td colspan="3"><%= u.text_field :email, :class => 'text' ,:size=>60 %></td>
+  </tr>
+  <tr>
+    <td><%= u.check_box :notify_by_email %></td>
+    <td><%= u.label :notify_by_email, "Notify by Email" %></td>
+    <td><%= u.check_box :notify_by_sms %></td>
+    <td><%= u.label :notify_by_sms, "Notify by SMS" %></td>
+    <td colspan="2">&nbsp;</td>
+  </tr>
+</table>

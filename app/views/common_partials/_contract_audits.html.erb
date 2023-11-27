@@ -1,0 +1,45 @@
+<h3>Audits 
+<% if defined?(back_url) && back_url.present? %>
+ : <%= @contract.name %>
+<span style="float: right;">
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to contract list', :class => 'tipsy_tag'), back_url %>
+</span>
+<% end %>
+</h3>
+<table class="invisible_table data zebra">
+  <thead>
+    <tr><th>Name</th><th>Date</th><th>Action</th><th>Changes</th></tr>
+    <tbody>
+    <% audits = [] if !defined?(audits) || audits.blank? %>
+    <% audits.each do |audit| %>
+      <tr>
+        <td><%= User.find_by_id(audit.user_id).try(:name) %></td>
+        <td><%= audit.created_at.strftime("%d-%m-%Y %I:%M %p")%></td>
+        <td><%= audit.action %></td>
+        <td>
+        <% unless audit.action == 'create' && audit.auditable_type == 'Contract' %>
+          <% if audit.auditable_type == "RatingRule" %>
+            <p><%= "Charge Type : #{audit.auditable.try(:charge_type).try(:humanize).presence || audit.audited_changes["charge_type"].try(:first).try(:humanize).presence}"%></p>
+            <p><%= audit.auditable.try(:lane_name).present? ? "Lane : #{audit.auditable.try(:lane_name)}" : ""%></p>
+            <p><%= audit.auditable.try(:serviced_truck_category).present? ? "Truck Category : #{audit.auditable.try(:serviced_truck_category).try(:name)}" : ""%></p>
+          <% elsif audit.auditable_type == "ContractDistance" || audit.auditable_type == "FreightChargeRevision" %>
+            <p>
+              <%= "#{audit.auditable_type.try(:titleize)}"%>
+            </p>
+          <% end %>
+          <% unless audit.action == 'create' && audit.auditable_type == "RatingRule" %>
+            <% audit.audited_changes.each do |key,value| %>
+                <p><%= "#{key.humanize} : #{value.is_a?(Array) ? value.join(',').gsub(/,/,' => ') : value.to_s.try(:gsub, /,/,' => ') }" %></p>
+            <% end %>
+          <% end %>
+        <% end %>
+        </td>
+      </tr>
+    <% end %>
+    <% unless defined?(back_url) && back_url.present? %>
+      <tr><td><%=link_to 'Show All Audits', contract_audits_contract_path(@contract, :type => @contract_type)%></td></tr>
+    <% end %>
+    </tbody> 
+  </thead>
+</table>
+

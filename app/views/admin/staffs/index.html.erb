@@ -1,0 +1,29 @@
+<h3>List of all staff (Hub Organization)</h3>
+<% unless flash[:generated_password].blank? %>
+  <div class="success span-19 last">
+    <%= flash[:generated_password] %>
+  </div>
+<% end %>
+
+<%= link_to content_tag(:button, 'Add a new Staff'), new_admin_staff_path %>
+<br /> <br />
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Login</th> <th>Mobile No</th> <th>Email</th>
+  </tr>
+  <% @staffs.each do |staff| %>
+    <tr>
+      <td><%= link_to staff.name, admin_staff_path(staff) %></td> 
+      <td><%= staff.login %></td> 
+      <td><%= staff.mobile_number %></td>
+      <td><%= staff.email %></td>
+    </tr>
+  <% end %>
+</table>
+
+<%= will_paginate @staffs %>
+
+<br />
+<%= link_to content_tag(:button, 'Add a new Staff'), new_admin_staff_path %>
+

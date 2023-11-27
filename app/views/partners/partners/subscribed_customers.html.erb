@@ -1,0 +1,63 @@
+<% if current_company_is_a_service_provider? && customer? -%>
+  <%= tabnav :primary_and_secondary_customers %>
+<% elsif vendor? %>
+  <%= tabnav :vendors %>
+<% elsif hub_company? %>
+  <%= tabnav :hubs %>
+<% end -%>
+
+<div class="primary">
+  <%if (has_privilege?(:can_add_customer_to_branch) || current_user.is_management?) %>
+      <%= facebox_link_to content_tag(:span, 'Add customer to branch'), {:url => add_customer_to_branch_form_partners_path, :method => :get}, {:class => 'button' } %>
+  <%end%>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :partner => @partner_type, :type => params[:type], :entity => params[:entity], :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+<% show_cusotmer_of = (params[:type] == "secondary") %>
+<div class="clear"></div>
+<%= show_search_note_if_required(@customer_facilities, DEFAULT_SEARCH_PAGE_SIZE) if @search_result%>
+<table class="invisible_table data zebra">
+  <thead>
+  <tr>
+    <th>Company Name/Code</th>
+    <th>Facility Name/Code</th>
+    <th>Address</th>
+    <th>Primary</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% @customer_facilities.compact.each do |facility| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+          <td>
+            <% if current_user.is_management? || has_privilege?(:manage_secondary_customers) %>
+           <%= link_to my_h("#{facility.company_name} (#{facility.company&.code})"), edit_partner_path(facility.company, :partner => @partner_type) %>
+           <% if facility.company&.state == "suspended" %> <span class='red_dot' title="Inactive"></span> <%end %>
+           <% elsif has_privilege?(:can_view_customers)%>
+           <%= link_to my_h("#{facility.company_name} (#{facility.company&.code})"), partner_path(facility.company, :partner => @partner_type, :entity => params[:entity]) %>
+           <% else %>
+           <%= facility.company_name %>
+           <% end %>
+          </td>
+          <td><%= my_h facility.try(:name) %> (<%= my_h facility.try(:code) %>)</td>
+          <td><%= my_h facility.try(:address) %> </td>
+          <td><%= current_company.secondary_customer?(facility.company) ? "No" : "Yes" %>  </td>
+      </tr>
+    <% end -%>
+  </tbody>
+
+</table>
+
+<%= will_paginate @customer_facilities %>
+
+<div class="primary">
+ <%if (has_privilege?(:can_add_customer_to_branch) || current_user.is_management?) %>
+      <%= facebox_link_to content_tag(:span, 'Add customer to branch'), {:url => add_customer_to_branch_form_partners_path, :method => :get}, {:class => 'button' } %>
+  <%end%>
+</div>

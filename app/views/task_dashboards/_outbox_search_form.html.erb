@@ -1,0 +1,10 @@
+<div class="float_right">
+  <%= form_tag outbox_search_task_dashboards_path, :method => :get, :id => "search" do -%>
+    <%= text_field_tag :task_dash_search, params[:task_dash_search], :id => "search_text_field" %>
+    <%= hidden_field_tag :referer, "messages#inbox" %>
+    <%= submit_tag 'search', :id => "search_submit" %>
+  <% end %>
+  <% if @search_result %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Sent', :class => 'tipsy_tag back_link'), outbox_task_dashboards_path %>
+  <% end %>
+</div>

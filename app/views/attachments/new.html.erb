@@ -1,0 +1,11 @@
+<%if base_model_name(@attachable) == "Contract"%>
+<h3>Attach Document for <%= @attachable.try(&:name)%></h3>
+<% else %>
+<h3>Attach Document </h3>
+<% end %>
+<%= form_for @attachment, :url => attachments_path(:attachable_id => @attachable.id, :attachable_type => base_model_name(@attachable)), :html => { :multipart => true, :class => 'threeCol' } do |form| %>
+	<% if request.referer.present? %>
+		<%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+	<% end %>
+  <%= render 'form', :form => form %>
+<% end %>

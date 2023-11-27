@@ -1,0 +1,70 @@
+<table>
+  <tr>
+    <td> <b>Pickup & Delivery Preference</b> </td> <td><%= @quote.pickup_and_delivery_preference %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Origin</b> </td> <td><%= @quote.origin_input %><%#= in_place_editor_field :quote, :origin_input, {}, :url => url_for(:controller => "/admin/quotes", :action => "set_quote_origin", :id => @quote.id) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Destination</b> </td> <td><%= @quote.destination_input %><%#= in_place_editor_field :quote, :destination_input , {}, :url => url_for(:controller => "/admin/quotes", :action => "set_quote_destination", :id => @quote.id)%> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Consignment Weight</b> </td> <td><%= "#{@quote.weight} #{@quote.weight_measure}" %><%#= in_place_editor_field :quote, :weight, {}, :url => url_for(:controller => "/admin/quotes", :action => "set_quote_weight", :id => @quote.id) %> 
+      <%#= in_place_editor_field :quote, :weight_measure, {}, :url => url_for(:controller => "/admin/quotes", :action => "set_quote_weight_measure", :id => @quote.id) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Consignment Detail</b> </td> <td> <%= @quote.consignment_contents.size %> item(s) </td>
+  </tr>
+
+  <% @quote.consignment_contents.each do |consignment_content| -%>
+    <tr>
+       <td> &nbsp; </td> <td><%= "#{consignment_content.description} - #{consignment_content.units} #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom} per #{consignment_content.unit_type.try(:singularize)}" %> </td>
+    </tr>
+  <% end -%>
+
+  <tr>
+    <td> <b> Pickup </b> </td> <td> <%= pickup_area(@quote) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b> Delivery </b> </td> <td> <%= delivery_area(@quote) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b> Payment Terms </b> </td> <td> <%= @quote.payment_mode.humanize %> </td>
+  </tr>
+
+  <tr>
+    <td> <b> Consignment Value </b> </td> <td> <%= @quote.consignment_value %> </td>
+  </tr>
+
+  <% if @quote.is_ftl? -%>
+    <tr>
+      <td><b>Truck Requirement </b> <td> <%= @quote.truck_details %></td>
+     </tr>
+   <% end -%>
+
+  <tr>
+    <td> <b>Ready for Pickup on </b> </td> <td> <%= @quote.ready_for_pickup_at.try(:strftime, "%d-%m-%Y") %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Instructions</b> </td> <td><%= @quote.additional_notes %><%#= in_place_editor_field :quote, :additional_notes, {}, :nil_content_replacement => '(add notes)', :url => url_for(:controller => "/admin/quotes", :action => "set_quote_instructions", :id => @quote.id) %> </td>
+  </tr>
+  <tr>
+    <td> <b>Additional Notes</b> </td> <td><%= @quote.additional_notes %><%#= in_place_editor_field :quote, :additional_notes, {}, :nil_content_replacement => '(add notes)', :url => url_for(:controller => "/admin/quotes", :action => "set_quote_additional_notes", :id => @quote.id) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Additional Email</b> </td> <td><%= @quote.additional_email %><%#= in_place_editor_field :quote, :additional_email, {}, :nil_content_replacement => '(add email)', :url => url_for(:controller => "/admin/quotes", :action => "set_quote_additional_email", :id => @quote.id) %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Additional Mobile </b> </td> <td><%= @quote.additional_mobile %><%#= in_place_editor_field :quote, :additional_mobile, {}, :nil_content_replacement => '(add mobile)', :url => url_for(:controller => "/admin/quotes", :action => "set_quote_additional_mobile", :id => @quote.id)  %> </td>
+  </tr>
+
+</table>

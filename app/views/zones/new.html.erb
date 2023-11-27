@@ -1,0 +1,10 @@
+<%= form_for @zone, :url => zones_path(:facility_id => @facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @zone.facility.try(:full_name) %></strong></p>
+  <%= f.hidden_field :facility_id %>
+  <hr />
+  <p>&nbsp;<p>
+  <p><strong>Zone :</strong> <%= f.text_field :zone %></p>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end -%>
+<div class="clear"></div>

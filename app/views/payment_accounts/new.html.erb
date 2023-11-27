@@ -1,0 +1,9 @@
+<%= tabnav :root_payment_account %>
+<%= tabnav :payment_account %>
+<h3>Create Payment Account <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , payment_accounts_path(entity_type: @entity_type) %>  </h3>
+
+<%= form_for @payment_account, :url => payment_accounts_path(entity_type: @entity_type), :method => :post, :html => {:class => "PaymentAccountForm twoCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>
+

@@ -1,0 +1,35 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<h3>Calendars for <%= current_company.try(:name) %></h3>
+
+<p><%= link_to content_tag(:span, 'Add Calendar'), new_calendar_path, :class => "button" %></p>
+<table class="data zebra invisible_table datatable">
+  <thead><tr>
+    <th>Name</th>
+    <th>Updated at</th>
+    <th>Creator</th>
+    <th>Action</th>
+  </tr></thead>
+  <tbody>
+    <% if @calendars.empty? %>
+      <tr><td>No calendars found</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+    <% else %>
+      <% for calendar in @calendars %>
+        <tr>
+          <td><%=link_to  calendar.name, calendar_path(calendar), :method => :get %></td>
+          <td data-sort="<%= calendar.updated_at&.to_time&.to_i %>"><%=h formatted_date2(calendar.updated_at) %></td>
+          <td><%=h calendar.creator.try(:name) %></td>
+          <td>
+          <% if current_user.is_management? %>
+            <%= link_to image_tag("edit.png", :alt => "Edit", :title => "Edit", :class => "tipsy_tag"), edit_calendar_path(calendar), :method => :get %> 
+            <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Calendar", :class => "tipsy_tag"), calendar_path(calendar), :confirm => 'Are you sure?', :method => :delete %>
+          <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp', "order": [[1, "desc"]],  "pageLength": 25, stateSave: true} );
+<% end -%>
+

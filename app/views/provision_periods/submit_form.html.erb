@@ -1,0 +1,11 @@
+<h3><b>Close Provision Period</b></h3>
+For : <%= formatted_date(@provision_period.start_date, false) %> to <%= formatted_date(@provision_period.end_date, false) %>
+<br />
+<%= form_for @provision_period, :url => submit_provision_period_path(@provision_period),:html => {:class => 'threeCol'} do |f| %>
+  <p>
+    <%= label_tag 'provision[notes]', "Notes" %><br />
+    <%= text_area_tag "provision[notes]", "", :id => "message", :rows => 2, :cols => 60 %>
+  </p>
+
+<span class="button"><button class="text medium">Submit</button></span>
+<% end %>

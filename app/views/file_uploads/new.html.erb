@@ -1,0 +1,13 @@
+<h3 class='twoCol'>Upload files
+	<span id="shipx_data_import">
+	  <a <%=highlight_nav_link("api") %> href="https://docs.google.com/document/d/e/2PACX-1vRaekCbOxe56Dw3o8FrVKdbG_dYZzWyBvXStfZEKrPeFnIAYJJZhN0mopfaltJ1GOg0sw9RA1LUQLAw/pub" target="_blank"><abbr title="shipX Data Import FAQ"><%= image_tag("help.png", :alt => "shipX Data Import FAQ", :title => "shipX Data Import FAQ", :class => "tipsy_tag") %></abbr></a>
+	</span>
+</h3>
+
+	<div class="bookings_tabnav">
+		<%= link_to content_tag(:span, 'Status'), file_uploads_path %>
+	</div>
+	<br>
+<%= form_for @file_upload, :url => file_uploads_path(upload_type: params[:upload_type]), :html => { :multipart => true, :class => 'twoCol' } do |form| %>
+  <%= render 'form', :form => form %>
+<% end %>

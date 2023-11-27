@@ -1,0 +1,5 @@
+<h4>Information about the account</h4>
+<hr /> <br />
+<%= form_for @user, :url => user_path(@user, :company_id => @company.id) do |f| %>
+  <%= render 'form', :f => f %>
+<% end %>

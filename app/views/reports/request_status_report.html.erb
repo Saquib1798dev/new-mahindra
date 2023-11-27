@@ -1,0 +1,38 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:request_status_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:request_status_report_form]), :referer => 'reports#request_status_report_form', :base_report_name => @base_report_title), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<p class="bigger_font"><strong>
+  <br />
+  Print Date: <%= get_datetime(Time.current) %><br/>
+  From <%= get_date_for_criteria(@report.start_date) %>
+  to <%= get_date_for_criteria(@report.end_date) %>
+  <% if @report.date_type.present? then -%> ( <%= @report.date_type.titleize -%> ) <% end -%>
+  <% if @report.service_provider_id.present? && @report.service_provider_id != current_company.id.to_s -%>
+    <br />
+    Service Provider: <%= ServiceProvider.find_by_id(@report.service_provider_id).try(:name) %>
+  <% end -%>
+  <% if @report.shipper_id.present? && @report.shipper_id != current_company.id.to_s -%>
+    <br />
+    Shipper: <%= Company.find_by_id(@report.shipper_id).try(:name) %>
+  <% end -%>
+</strong></p>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, RequestStatusReport::REQUEST_NUMBER, "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

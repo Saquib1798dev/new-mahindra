@@ -1,0 +1,23 @@
+<h3>Record Delivery <span class="highlight"><%= link_to "back to bookings", booking_link_for_lrs %></span></h3>
+
+<%= render 'service_provider_details' %>
+
+<%= form_for @lr, :url => pickup_update_quote_lr_path(@quote, @lr), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <p class="bigger_font"><strong>LR Number: <%= @lr.number %></strong></p>
+  <%= f.error_messages %>
+  <%= render :partial => 'pickup_form', :locals => {:f => f} %>
+
+  <br />
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /> <br />
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<hr />
+<p class="clear bigger_font"><%= link_to prefix_with_ltlt('back to bookings'), booking_link_for_lrs %></p>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>
+

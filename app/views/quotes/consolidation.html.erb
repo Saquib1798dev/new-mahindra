@@ -1,0 +1,26 @@
+<h2>Consolidate</h2>
+<p><strong>Reference:</strong> Request <%= link_to reference_number(@request), quote_response_path(@request.id, @request.booked_service_provider_response) %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@request) %> / <%= shipment_summary(@request)%>/<span id="distance"></span></p>
+
+<p><strong>You can consolidate this request with any of the following pickup requests</strong></p>
+<table class="data zebra">
+  <tbody>
+    <% @consolidatable_requests.each do |consolidatable_request| -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= link_to reference_number(consolidatable_request), quote_response_path(consolidatable_request.id, consolidatable_request.booked_service_provider_response)%></td>
+        <td><%= shipment_summary(consolidatable_request)%></td>
+        <td>
+          <%= my_h consolidatable_request.readable_status %>
+          <% if consolidatable_request.consignments_created? && consolidatable_request.lrs.first.present? -%>
+            <%= link_to consolidatable_request.lrs.first.number, consignment_path(consolidatable_request.lrs.first) %>
+          <% end -%>
+        </td>
+        <td><%= link_to content_tag(:span, 'Consolidate'), consolidate_quote_path(@request.id, :with_request => consolidatable_request.id), :class => "button" %></td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<%= link_to content_tag(:span, '&nbsp; &nbsp; &nbsp; &nbsp; Skip &nbsp; &nbsp; &nbsp;'), bookings_quotes_path, :class => "button", :style => 'float:right; margin-right:105px;' %>
+

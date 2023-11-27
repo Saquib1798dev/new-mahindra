@@ -1,0 +1,8 @@
+<h3>Invoice Facility Group for <%= @cr.customer.name %></h3>
+
+<%= form_for @invoice_facility_group,
+             url: partner_invoice_facility_group_path(@cr, @invoice_facility_group),
+             html: {class: 'small_border_form full_width'} do |f| -%>
+  <%= render 'form', f: f %>
+  <span class="button"><button tabindex="90" class="text medium">Update</button></span>
+<% end -%>

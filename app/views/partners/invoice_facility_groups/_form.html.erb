@@ -1,0 +1,18 @@
+<%= f.error_messages %>
+
+<table class="invisible_table">
+<tr>
+  <td>Name</td>
+  <td><%= f.text_field :name %>
+</tr>
+<tr>
+  <td>Facilities</td>
+  <td><%= f.collection_select :service_provider_facility_list, current_company.facilities, :id, :full_name, {}, class: "chosen", multiple: true %>
+</tr>
+<tr>
+  <td>Locations</td>
+  <td><%= f.collection_select :shipper_facility_list, @cr.customer.facilities, :id, :full_name, {}, class: "chosen", multiple: true %>
+</tr>
+</table>
+
+<div class="clear"></div>

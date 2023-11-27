@@ -1,0 +1,26 @@
+<% if current_company == @company -%>
+<% else -%>
+  <%= show_customer_tabnav_if_required(@is_partner && !@is_sp) %>
+  <%= show_vendor_tabnav_if_required(@is_partner && @is_sp) %>
+<% end -%>
+
+<h3>Manage Notifications for <%= @company.name %></h3>
+<% if !@is_partner && @is_sp %>
+  <%= render 'service_provider_tabnav' -%>
+<% end -%>
+<p><strong>Notification preferences for users</strong>: Email - <%= email_users_count(@company) %> users, SMS - <%= sms_users_count(@company) %> users [<%= link_to "Edit", users_path(:company_id => @company.id)%>]</p>
+
+<%= form_for @company, :as => :company, :url => multi_update_notification_subscriptions_path(:company_id => @company.id), :method => :put, :html => {:class => 'full_width no_border_form'} do |f| -%>
+  <%= f.error_messages %>
+   <div id="subscription_table">
+     <%= render 'subscription_table' %>
+   </div>
+   <%= hidden_field_tag :company_role_type, @company_role_type %>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Save Changes</button></span>
+<% end -%>
+<% content_for(:jq) do -%>
+  $(document).on('DOMSubtreeModified', function(){
+    add_ajax_spinner('#nil_role_type', false, '#notification_spinner');
+  });
+<% end -%>

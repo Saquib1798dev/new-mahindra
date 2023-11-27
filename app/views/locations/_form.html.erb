@@ -1,0 +1,31 @@
+<table class="invisible_table data">
+    <tbody>
+      <tr>
+        <% if @location.name.blank? %>
+          <td width="120px"><strong>Location :</strong></td>
+          <td><%= f.text_field :name %></p></td>
+        <% else %>
+          <td width="120px"><strong>Location :</strong></td>
+          <td><%= @location.name %></td>
+        <% end %>
+      </tr>
+      <%if params[:is_dock] != "true" %>
+        <tr>
+          <td><strong>Size Code :</strong></td>
+          <td><%= f.select :size_code, @facility.location_size_codes_list %></td>
+        </tr>
+        <tr>
+          <td><strong>Zone :</strong></td>
+          <td><%= f.select :zone, @facility.zone_list %></td>
+        </tr> 
+        <tr>
+          <td><strong>Shipping Dock? :</strong></td>
+          <td><%= f.check_box :is_shipping_dock, {},"true","false" %></td>
+        </tr> 
+      <% else %>
+        <tr>
+          <td><%= f.check_box :is_shipping_dock, {checked: true, hidden: true} %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>

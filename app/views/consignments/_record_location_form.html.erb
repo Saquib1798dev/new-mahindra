@@ -1,0 +1,30 @@
+<% lr = f.object %>
+<% m = lr.last_active_manifest_record if lr.present? && lr.has_active_manifest? %>
+<table class="invisible_table holds">
+  <tbody>
+    <p class="bigger_font">
+      <strong>Unload at</strong>
+      <% if m.present? && lr.respond_to?(:parent_lr) && lr.parent_lr.present? && (lr.parent_lr.split? || lr.parent_lr.request_rto?) %>
+        <% if lr.parent_lr.request_rto? %>
+          <% consignee_list = lr.consignor_address.present? ? [lr.consignor_address.try(:full_name), lr.consignor_address_id] : ['Select', nil] %>
+        <% else %>
+          <% consignee_list = lr.consignee_address.present? ? [lr.consignee_address.try(:full_name), lr.consignee_address_id] : ['Select', nil] %>
+        <% end %>
+        <%= select('lr', :unloaded_at_facility_id, current_user.facility_list.unshift(consignee_list),{},{class: "chosen"}) %>
+      <% else %>
+        <%= select('lr', :unloaded_at_facility_id, current_user.facility_list,{},{class: "chosen"}) %>
+      <% end %>
+     </p>
+     <p>
+      <strong>Time</strong>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= f.text_field :unload_date_and_time, :value => formatted_date2(DateTime.current, true), :class => "datetime"  %>
+    </p>
+
+    <% if lr.temperature_controlled? && !m.present? %>
+      <p id="event_temperature">
+        <%= f.label :temperature, "Temperature" %>
+        <%= f.text_field :temperature, size: 4, required: true %> &deg;C
+      </p>
+    <% end -%>
+  </tbody>
+</table>

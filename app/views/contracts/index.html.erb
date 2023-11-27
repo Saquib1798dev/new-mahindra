@@ -1,0 +1,171 @@
+<%= tabnav :contract %>
+<h2>
+  <%=@contract_type.humanize%> Contracts
+  <%= facebox_link_to 'Add new contract', :url => new_contract_path(:type => @contract_type), :html => {:class=>"highlight"}, :method => :get %>
+
+  <div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :type => @contract_type, :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :contract_type, @contract_type %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to contracts', :class => 'tipsy_tag'), contracts_path(:type => @contract_type) %>
+    <% end -%>
+  </div>
+</div>
+
+</h2>
+
+<div class="table-responsive"> <table class="zebra tablesorter" width="100%" id="contracts_table">
+  <thead>
+    <tr>
+      <% if @contract_type == CUSTOMER || @contract_type == MEDIATOR -%>
+        <th>Customer Name </th>
+        <th class="contract_index_customer_code">Customer Code </th>
+        <th class="contract_index_internal_order", style="display: none;">Internal Order</th>
+      <% end -%>
+      <% if @contract_type == VENDOR || @contract_type == MEDIATOR -%>
+        <th>Vendor Name </th>
+        <th>Vendor Code </th>
+      <% end -%>
+
+      <% if @contract_type == CUSTOMER -%>
+        <th class="contract_index_to_invoice", style="display: none;">To Invoice</th>
+      <% end -%>
+      <% if @contract_type == VENDOR -%>
+        <th class="contract_index_from_invoice", style="display: none;">From Invoice</th>
+      <% end -%>
+
+      <th>Contract Name</th>
+
+      <% if @contract_type == VENDOR -%>
+        <th class="contract_index_customer_name", style="display: none;">Customer Name</th>
+      <% end -%>
+
+      <th>Start date</th>
+      <th>End date</th>
+      <th>Service</th>
+      <th class="contract_index_invoice_group">Invoice Group</th>
+
+      <th>Payment Mode</th>
+      <th>Priority</th>
+      <th class="contract_index_category">Category</th>
+      <th>Freight From</th>
+      <th class="contract_index_addnl_charges_from">Addnl Charges From</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+
+<% @contracts.each do |contract| %>
+  <tr class="<%= cycle('odd', 'even')%>">
+    <% if @contract_type == CUSTOMER  || @contract_type == MEDIATOR -%>
+      <td><%= contract.customer.try(:name) %> <%= common_hold_status_icon(contract) %></td>
+      <td class="contract_index_customer_code"><%= contract.customer_code %>
+
+      <td class="contract_index_internal_order", style="display: none;"><%=my_h contract.try(:internal_order_id) %></td>
+    <% end -%>
+    <% if @contract_type == VENDOR  || @contract_type == MEDIATOR -%>
+      <td><%= contract.vendor.try(:name) %> <%= common_hold_status_icon(contract) %></td>
+      <td><%= contract.vendor.try(:code) %></td>
+    <% end -%>
+
+    <% if @contract_type == CUSTOMER -%>
+      <td class="contract_index_to_invoice", style="display: none;"><%=my_h contract.invoice_to.try(:code) %></td>
+    <% end %>
+    <% if @contract_type == VENDOR -%>
+      <td class="contract_index_from_invoice", style="display: none;"><%=my_h contract.invoice_from.try(:code) %></td>
+    <% end %>
+
+    <td>
+    <% if ( @contract_type == VENDOR ? has_privilege?("edit_vendor_contract") : has_privilege?("edit_customer_contract"))%>
+      <%=link_to(my_h(contract.try(:name)), edit_rates_contract_path(contract, :type => @contract_type)) %>
+    <% elsif ( @contract_type == VENDOR ? has_privilege?("view_vendor_contract") : has_privilege?("view_customer_contract"))%>
+      <%=link_to(my_h(contract.try(:name)), show_rates_contract_path(contract, :type => @contract_type)) %>
+    <% else %>
+      <%= contract.try(:name) %>
+    <% end -%>
+      <% if @contract_type == CUSTOMER || @contract_type == VENDOR %>
+         <%= image_tag("lock-orange.png", alt: contract.hold_indicator,  title: contract.hold_indicator, class: 'tipsy_tag') if contract.hold_indicator.present?%>
+      <% end -%>
+    </td>
+
+    <% if @contract_type == VENDOR -%>
+      <td class="contract_index_customer_name", style="display: none;"><%= contract.customer.try(:name) %> </td>
+    <% end -%>
+
+    <td><%=my_h formatted_date2(contract.start_date) %></td>
+    <td><%=my_h formatted_date2(contract.end_date) %></td>
+    <td><%=my_h contract.provided_service_option.try(:name) %></td>
+    <td class="contract_index_invoice_group"><%=my_h contract.invoice_group %></td>
+
+
+    <% if contract.payment_mode.present? %>
+      <td><%=my_h contract.payment_mode.humanize %></td>
+    <% else %>
+      <td></td>
+    <% end %>
+    <td>
+      <%= contract.priority%>
+    </td>
+    <td class="contract_index_category">
+      <%= contract.category %>
+    </td>
+      <td><%= contract.inherited_from_contract&.name unless contract.defined_by_supplementary_service? %></td>
+      <td class="contract_index_addnl_charges_from"><%= contract.additional_charge_inherited_from_contract&.name %></td>
+    <td>
+    <% if ( @contract_type == VENDOR ? ( has_privilege?("view_vendor_contract") && !has_privilege?("edit_vendor_contract")) : ( has_privilege?("view_customer_contract") && !has_privilege?("edit_customer_contract")) ) -%>
+      <%= facebox_link_to image_tag("view.png", :alt => 'View', :title => 'View Contract', :class => 'tipsy_tag'), url: contract_path(contract, :type => @contract_type), method: :get %>
+    <% end -%>
+      <% if contract.editable?(@current_company.id) -%>
+        <% if ( @contract_type == VENDOR ? has_privilege?("edit_vendor_contract") : has_privilege?("edit_customer_contract"))%>
+          <%= link_to image_tag("edit_small.png", :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_contract_path(contract, :type => @contract_type) %>
+          <%= facebox_link_to image_tag("attach.png", :alt => 'Attach ', :title => 'Attach Dcoument', :id => 'btn_attach' , :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Contract', :attachable_id => contract.id), :method => :get %>
+        <% end %>
+        <% unless contract.closed? %>
+          <%= facebox_link_to image_tag("create_lr.png", :alt => 'close', :title => 'Close', :class => 'tipsy_tag'), url: close_form_contract_path(contract, :type => @contract_type), method: :get %>
+        <% end -%>
+        <% unless contract.suspended? %>
+          <%= facebox_link_to image_tag("lock-blue.png", :alt => 'suspend', :title => 'Suspend', :class => 'tipsy_tag small_image'), url: suspend_form_contract_path(contract, :type => @contract_type), method: :get %>
+        <% else %>
+          <%= facebox_link_to image_tag("unlock-blue.png", :alt => 'un-suspend', :title => 'Un-Suspend', :class => 'tipsy_tag small_image'), url: activate_form_contract_path(contract, :type => @contract_type), :method => :get %>
+        <% end -%>
+        <% if ( @contract_type == VENDOR ? has_privilege?("edit_vendor_contract") : has_privilege?("edit_customer_contract"))%>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this contract', :class => 'tipsy_tag' ), contract_path(contract, :type => @contract_type), {:confirm => 'Are you sure?', :method => :delete} %>
+        <% end -%>
+      <% end -%>
+      <%# if @contract_type == CUSTOMER || @contract_type == MEDIATOR -%>
+        <%# if permitted_to?(:add_contract_hold, :holds) -%>
+          <%#= common_revision_link(contract) %>
+          <%#= common_hold_link(contract) %>
+        <%# end -%>
+        <%# if permitted_to?(:remove_contract_hold, :holds) -%>
+          <%#= common_unlock_link(contract) %>
+        <%# end -%>
+      <%# end -%>
+    </td>
+  </tr>
+<% end %>
+</table></div>
+
+<br />
+<% unless @search_result %>
+  <%= will_paginate @contracts %>
+<% end %>
+<% if params[:action] == "search" -%>
+  <%= show_search_note_if_required(@contracts) %>
+<% end -%>
+<%= facebox_link_to content_tag(:span, 'New contract'), :url => new_contract_path(:type => @contract_type), :html => {:class=>"button"}, :method => :get %>
+<%= render 'form_js' %>
+<%= render 'defined_by_consignment_js' %>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+
+  $(document).bind('reveal.facebox', function() {
+    show_cost_plus_percentage();
+  });
+
+  $("#contracts_table").tablesorter();
+
+<% end -%>

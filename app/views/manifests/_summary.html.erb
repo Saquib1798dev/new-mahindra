@@ -1,0 +1,532 @@
+<div id="summary">
+  <table class="invisible_table data" style="background: #F5F5F5;" ><tbody>
+  <tr class="odd">
+    <% hide_icon = manifest.try(:service_provider_id) != current_company.try(:id)%>
+    <% if manifest.lane -%>
+      <td>
+        <b>Lane:</b><br />
+        <% if hide_icon  %>
+        <%= manifest.lane.try(:name) %>
+        <% else %>
+        <%=link_to h(manifest.lane.try(:name)), service_provider_lanes2_path(current_company, manifest.lane_id, lane_type: Lane::OPERATION) %>
+        <% end %> <br />
+        <% if manifest.lane&.tags_array.present? %>
+          (<%= manifest.lane.tags_array.join(', ') %>)
+        <% end %>
+      </td>
+	  <% end -%>
+    <td>
+      <% edit_option = manifest.active? && !manifest.is_confirmed? && !manifest.dispatched? && (!defined?(edit_flag) || edit_flag.present?) %>
+      <% edit_ps_tc = defined?(edit_ps_tc) && edit_ps_tc %>
+      <b>Type: </b><br>
+      <span id='current_manifest_type'><%= manifest.procurement_type.try(:humanize) %></span>
+      <% if edit_option == true && !hide_icon %>
+      <%= select_tag :manifest_type_edit, options_for_select(manifest.service_provider.get_trip_types.selectify, selected: manifest.procurement_type) %>
+      <%= link_to(image_tag("edit_small.png", :alt => 'Manifest Type', :title => 'Edit Manifest Type', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_type_change')%>
+      <% end -%>
+    </td>
+    <% if manifest.service_option.present? %>
+      <td>
+        <% edit_option = manifest.active? && manifest.challan.blank? && !manifest.dispatched? && (!defined?(edit_flag) || edit_flag.present?) %>
+        <b>Service Option:</b><br />
+        <span id='current_service_option'><%=h manifest.provided_service_option.try(:name) %></span>
+        <% if edit_option == true && !hide_icon && edit_ps_tc%>
+        <%= select_tag :manifest_provided_service_option_id, manifest.service_provider.provided_service_option_list_with_attrs, selected: manifest.provided_service_option_id %>
+        <%= link_to(image_tag("edit_small.png", :alt => 'Edit Service', :title => 'Edit Service', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_service_option_change')%>
+        <% end -%>
+      </td>
+    <% end %>
+
+    <% if manifest.pickup_vehicle_number %>
+      <td>
+         <b>Vehicle:</b><br/>
+         <%= facebox_link_to("#{manifest.pickup_vehicle_number}",
+            alt: "Vehicle",
+            title: "Vehicle",
+            class: 'tipsy_tag',
+            method: :get,
+            url: details_vehicle_path(Vehicle.find_by_id_or_number(manifest.pickup_vehicle_number)))%>
+      </td>
+    <% end %>
+
+    <% if manifest.truck_category_id.present? || manifest.ftl?%>
+      <td>
+        <b>Vehicle Category:</b><br />
+        <span id='current_truck_category'><%=h manifest.truck_category.try(:name) %></span>
+        <% if edit_option == true && !hide_icon && edit_ps_tc%>
+          <%= select_tag :manifest_truck_category_id, (@truck_lists.presence || []).selectify.unshift("Select"), selected: manifest.truck_category_id %>
+          <%= link_to(image_tag("edit_small.png", :alt => 'Edit Truck Category', :title => 'Edit Truck Category', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_truck_category_change')%>
+          <%if  manifest.truck_category.blank?%> <span class="crimson tipsy_tag" title="Required">*</span><% end %>
+        <% end -%>
+      </td>
+    <% end %>
+
+    <% if manifest.trip_distance.present? && manifest.trip_distance.to_i > 0 %>
+      <td>
+        <b>Distance:</b><br />
+        <%=h manifest.trip_distance %> Kms
+      </td>
+    <% end %>
+
+    <td>
+      <b>Date:</b><br />
+      <span id='current_manifest_date'><%=h formatted_date2(manifest.manifest_date) %></span>
+      <% edit_option = !defined?(edit_flag) || edit_flag.present? %>
+      <% if edit_option == true && !hide_icon %>
+      <%= text_field 'manifest','date_edit',{:value => formatted_date2(manifest.manifest_date), :class => "datetime", :style => "width:83px"} %>
+      <%= link_to(image_tag("edit_small.png", :alt => 'Manifest Date', :title => 'Edit Date', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_date_change')%>
+      <% end -%>
+	  </td>
+
+    <td><b>Status:</b><br/> <%= manifest.status.capitalize %> </td>
+    <% if manifest.challan.present? && manifest.challan.requestable.is_a?(Request) %>
+      <% _req = manifest.challan.requestable %>
+      <td colspan='5'><b>Pickup Request #: </b><br /><%= link_to reference_number(_req), pickup_request_path(_req)%>
+                                              <%= _req.invoice_number.present? ? " ( #{_req.invoice_number} )" : "" %></td>
+    <% end %>
+
+  </tr>
+ <% if manifest.manifest_stops.select(&:is_skipped?).present? %>
+  <tr class="odd">
+    <td colspan="3"><b>Revised route:</b><br/><%= manifest.revised_route %></td>
+    <td colspan="5"><b>Shipper:</b><br/><%= manifest.shipper_name %></td>
+  </tr>
+  <%else %>
+  <tr class="odd">
+    <td colspan="8"><b>Shipper:</b><br/><%= manifest.shipper_name %></td>
+  </tr>
+  <% end %>
+  <tr class="odd">
+    <% if !manifest.closed? && !@is_response_screen %><td><b>ETA:</b><br /> <%=h manifest_display_eta(manifest) %></td><% end %>
+    <td id="trip_ref">
+      <b id="trip_ref_label">Ext-Reference #:</b><br /><span id='current_reference_number'><%=h manifest.reference_number %></span>
+      <% edit_option = !defined?(edit_flag) || edit_flag.present? %>
+      <% if edit_option == true && !hide_icon %>
+        <%= text_field 'manifest', 'reference_edit',{:value => manifest.reference_number, :style => "width:83px"} %>
+        <%= link_to(image_tag("edit_small.png", :alt => 'Reference', :title => 'Edit Reference', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_reference_change')%>
+      <% end -%>
+    </td>
+    <td>
+      <b>Notes:</b><br />
+      <span id='current_notes'><%=h manifest.notes %></span>
+      <% edit_option = !defined?(edit_flag) || edit_flag.present? %>
+      <% if edit_option == true && !hide_icon && current_user.has_privilege?(:can_edit_notes) %>
+        <%= text_field 'manifest', 'notes_edit',{:value => manifest.notes, :style => "width:83px"} %>
+        <%= link_to(image_tag("edit_small.png", :alt => 'Notes', :title => 'Edit Notes', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_notes_change')%>
+      <% end -%>
+    </td>
+    <td>
+      <b>Procurement Notes:</b><br />
+      <span id='current_procurement_notes'><%=h manifest.procurement_notes %></span>
+      <% edit_option = !defined?(edit_flag) || edit_flag.present? %>
+      <% if edit_option == true && !hide_icon %>
+        <%= text_field 'manifest', 'procurement_notes_edit',{:value => manifest.procurement_notes, :style => "width:83px", maxlength: 225} %>
+        <%= link_to(image_tag("edit_small.png", :alt => 'ProcurementNotes', :title => 'Edit Procurement Notes', :class => 'tipsy_tag'), '', remote: true, :id =>  'manifest_procurement_notes_change')%>
+      <% end -%>
+    </td>
+    <% unless @is_response_screen %>
+    <td><b>Schedule Code:</b><br /><%=h manifest.schedule_code%></td>
+    <% end %>
+    <% if current_user.has_privilege?(:manage_deps) && !@is_response_screen%>
+    <% facility_ids = current_user.facility_ids %>
+    <td><b>DEPS Incidents</b> <% if manifest.manifest_deps_packages.present?%><%= facebox_link_to image_tag('warning.png',  title: "DEPS Verification Pending"), url: get_temp_deps_summary_manifest_path(manifest), method: :get%><% end%> <b>:   <% if manifest.deps_incidents.present? %> <%=link_to manifest.try(:deps_incidents).count , get_deps_incidents_manifest_path(manifest)%><% else%>0<% end%></b></td>
+    <% end %>
+    <% if manifest.can_be_unloaded?(facility_ids) || manifest.can_be_closed?(facility_ids) %>
+    <% end %>
+    <% if current_user.has_privilege?(:view_charges) %>
+      <% if @manifest.try(:trip_order).try(:chargeable_list).present? %>
+        <td><b>Total Charge:</b><br /><%= currency_code(current_user) %> <%= @manifest.try(:trip_order).try(:chargeable_list).try(:last).try(:total_charge).to_f %></td>
+      <% end %>
+      <td >
+        <% if @manifest&.trip_order.present? && !@manifest.trip_order&.attached_vehicle_order.present? %>
+          <b>Payment Mode</b><br /><%= TransportOrder.payment_mode_display(@manifest&.trip_order&.payment_mode) %>
+          <% if current_user.has_privilege?(:can_edit_payment_mode) && @manifest.trip_order&.can_change_payment_mode?(_payment_mode=nil,current_user) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment Mode', :title => 'Edit Payment Mode', :class => 'tipsy_tag'), :url => edit_payment_mode_manifest_path(@manifest), :method => :get %>
+          <% end %>  
+        <% end %>
+      </td>
+    <% end %>
+  </tr>
+  <% if manifest.line_haul? && (current_user.has_privilege?(:manage_direct_pickup) || manifest.allow_direct_pickup_from_customer?) %>
+  <tr class="odd">
+    <% if manifest.can_edit_direct_pickup_flag? %>
+    <td>
+    <b id="">Allow Pickup From Customer?:&nbsp;</b>
+    <%= link_to(image_tag("cross.png", :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag', :id => 'pickup_from_customer_field'), '', remote: true, :id => 'manifest_direct_pickup_from_customer_change')%>
+    </td>
+    <% else %>
+    <td>
+    <b id="">Allow Pickup From Customer?:&nbsp;</b>
+    <%= image_tag("check.png", :alt => '', :title => '', :class => 'tipsy_tag') %>
+    </td>
+    <%end %>
+  </tr>
+  <% end %>
+  </tbody></table>
+  <% if @is_response_screen %>
+  <table class="invisible_table data">
+        <tbody>
+          <tr class="odd" id='manifest_lrs_row'>
+            <td id="manifest_lrs_size"/>
+            <td id="manifest_lrs_items"/>
+            <td id="manifest_lrs_weight"/>
+            <td id="manifest_lrs_volume"/>
+            <td id="manifest_lrs_chargable_weight"/>
+            <td class="has-tooltip weight_volume_by_categoty" data-toggle="tooltip" title="weight and volume by product category" style="">
+               <%= facebox_link_to('By category', url: weight_volume_details_manifests_path(id: manifest.id), class: "tag-tooltip", :data => {:toggle=>"tooltip"}, 'data-original-title' => "", method: :get) %>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+  <% end %>
+  <% unless @is_response_screen %>
+  <div>
+    <div class="card-header"><strong>Details</strong>
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#" aria-expanded="true" aria-controls="collapse-collapsed"><i class="fa fa-chevron-down " id="expand_collapse_details"></i></a>
+  </div>
+
+  <div id="additional_details" class="odd">
+    <div class="load_unload_summary " id='load_unload_summary_block'>
+      <table class="invisible_table data">
+        <tbody>
+          <tr class="odd" id='package_details_row'>
+            <td id="manifest_packages_count"/>
+            <td id="manifest_packages_unloaded_count"/>
+            <td id="manifest_packages_lrs_loaded_count"/>
+            <td id="manifest_packages_lrs_unloaded_count"/>
+          </tr>
+        </tbody>
+      </table>
+      <hr/>
+      <table class="invisible_table data">
+        <tbody>
+          <tr class="odd" id='manifest_lrs_row'>
+            <td id="manifest_lrs_size"/>
+            <td id="manifest_lrs_items"/>
+            <td id="manifest_lrs_weight"/>
+            <td id="manifest_lrs_volume"/>
+            <td id="manifest_lrs_chargable_weight"/>
+            <td class="has-tooltip weight_volume_by_categoty" data-toggle="tooltip" title="weight and volume by product category" style="">
+               <%= facebox_link_to('By category', url: weight_volume_details_manifests_path(id: manifest.id), class: "tag-tooltip", :data => {:toggle=>"tooltip"}, 'data-original-title' => "", method: :get) %>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+  <div class="clear"></div>
+</div>
+
+<% content_for (:jq) do %>
+$('#manifest_date_edit').hide();
+$('#manifest_reference_edit').hide();
+$('#manifest_notes_edit').hide();
+$('#manifest_procurement_notes_edit').hide();
+$('#manifest_type_edit').hide();
+$('#manifest_provided_service_option_id').hide();
+$('#manifest_truck_category_id').hide();
+$(".datetime").datetimeselect();
+$('#manifest_direct_pickup_from_customer').hide();
+
+$('#manifest_date_change').click(function(event){
+  $('#manifest_date_edit').toggle();
+  $('#current_manifest_date').toggle();
+   if ($("img[alt='Manifest Date']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {manifest_date: $("#manifest_date_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='Manifest Date']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Date'});
+});
+$('#manifest_reference_change').click(function(event){
+  $('#manifest_reference_edit').toggle();
+  $('#current_reference_number').toggle();
+   if ($("img[alt='Reference']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {reference_number: $("#manifest_reference_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='Reference']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Reference'});
+});
+
+$('#manifest_notes_change').click(function(event){
+  $('#manifest_notes_edit').toggle();
+  $('#current_notes').toggle();
+   if ($("img[alt='Notes']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {notes: $("#manifest_notes_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='Notes']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Notes'});
+});
+$('#manifest_procurement_notes_change').click(function(event){
+  $('#manifest_procurement_notes_edit').toggle();
+  $('#current_procurement_notes').toggle();
+   if ($("img[alt='ProcurementNotes']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {procurement_notes: $("#manifest_procurement_notes_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='ProcurementNotes']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Notes'});
+});
+$('#manifest_type_change').click(function(event){
+  $('#manifest_type_edit').toggle();
+  $('#current_manifest_type').toggle();
+   if ($("img[alt='Manifest Type']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {procurement_type: $("#manifest_type_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='Manifest Type']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Type'});
+});
+$('#manifest_service_option_change').click(function(event){
+  $('#manifest_provided_service_option_id').toggle();
+  $('#current_service_option').toggle();
+  if($("#manifest_provided_service_option_id option:selected").data("is_partial_load")){
+    var tc_id = null;
+  }else{
+    var tc_id = $("#manifest_truck_category_id").val();
+  }
+  if ($("img[alt='Edit Service']").attr('src').includes("/assets/check"))
+  {
+    $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {provided_service_option_id: $("#manifest_provided_service_option_id").val(), can_change_service: true, truck_category_id: tc_id}},
+              success: function(data) { location.reload(); }
+             });
+  }
+  else
+    $("img[alt='Edit Service']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Service'});
+});
+$('#manifest_truck_category_change').click(function(event){
+  $('#manifest_truck_category_id').toggle();
+  $('#current_truck_category').toggle();
+  if ($("img[alt='Edit Truck Category']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>', type: 'GET', data: {manifest: {provided_service_option_id: $("#manifest_provided_service_option_id").val(), truck_category_id: $("#manifest_truck_category_id").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+  else
+    $("img[alt='Edit Truck Category']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Truck Category'});
+});
+  max_manifest_weight = <%= manifest.max_weight_in_tonnes * 1000 %>;
+  max_manifest_volume = <%= manifest.max_volume_in_cft %>;
+  current_manifest_lrs_size = 0;
+  current_manifest_lrs_items = 0;
+  current_manifest_lrs_weight = 0.0;
+  current_manifest_lrs_chargable_weight = 0.0;
+  current_manifest_lrs_chargable_weight_pct = 0.0;
+  current_manifest_lrs_weight_pct = 0.0;
+  current_manifest_lrs_volume = 0.0;
+  current_manifest_lrs_volume_pct = 0.0;
+  original_manifest_lrs_size = 0;
+  original_manifest_lrs_items = 0;
+  original_manifest_lrs_weight = 0.0;
+  original_manifest_lrs_chargable_weight = 0.0;
+  original_manifest_lrs_chargable_weight_pct =0.0;
+  original_manifest_lrs_weight_pct = 0.0;
+  original_manifest_lrs_volume = 0.0;
+  original_manifest_lrs_volume_pct = 0.0;
+
+  repaint_manifest_summary = function() {
+    $('#manifest_lrs_size').html("<b>Consignments: </b>" + current_manifest_lrs_size);
+    $('#manifest_lrs_items').html("<b>Packages: </b>" + current_manifest_lrs_items);
+    $('#manifest_lrs_weight').html("<b>Total Weight: </b>" + current_manifest_lrs_weight.toFixed(2) + " <%= Lr::KGS %> (" + current_manifest_lrs_weight_pct.toFixed(2) + " <b>%</b>)");
+    $('#manifest_lrs_volume').html("<b>Total Volume: </b>" + current_manifest_lrs_volume.toFixed(2) + " cft (" + current_manifest_lrs_volume_pct.toFixed(2) + " <b>%</b>)");
+    $('#manifest_lrs_chargable_weight').html("<b>Total Chargable weight: </b>" + current_manifest_lrs_chargable_weight.toFixed(2)
+     + " <%= Lr::KGS %> (" + parseFloat(current_manifest_lrs_chargable_weight_pct).toFixed(2)  + " <b>%</b>)");
+  };
+
+
+  set_lrs_data = function(size, items, weight, weight_pct, volume, volume_pct, chargable_weight ,chargable_weight_pct) {
+    current_manifest_lrs_size = size;
+    current_manifest_lrs_items = items;
+    current_manifest_lrs_weight = weight;
+    current_manifest_lrs_chargable_weight = chargable_weight;
+    current_manifest_lrs_chargable_weight_pct = chargable_weight_pct;
+    current_manifest_lrs_weight_pct = weight_pct;
+    current_manifest_lrs_volume = volume;
+    current_manifest_lrs_volume_pct = volume_pct;
+    original_manifest_lrs_size = size;
+    original_manifest_lrs_items = items;
+    original_manifest_lrs_weight = weight;
+    original_manifest_lrs_chargable_weight = chargable_weight;
+    original_manifest_lrs_chargable_weight_pct = chargable_weight_pct;
+    original_manifest_lrs_weight_pct = weight_pct;
+    original_manifest_lrs_volume = volume;
+    original_manifest_lrs_volume_pct = volume_pct;
+    repaint_manifest_summary();
+  };
+
+  set_lrs_data_to_orignal = function() {
+    current_manifest_lrs_size = original_manifest_lrs_size;
+    current_manifest_lrs_items = original_manifest_lrs_items;
+    current_manifest_lrs_weight = original_manifest_lrs_weight;
+    current_manifest_lrs_weight_pct = original_manifest_lrs_weight_pct;
+    current_manifest_lrs_volume = original_manifest_lrs_volume;
+    current_manifest_lrs_volume_pct = original_manifest_lrs_volume_pct;
+    current_manifest_lrs_chargable_weight = original_manifest_lrs_chargable_weight;
+    current_manifest_lrs_chargable_weight_pct = original_manifest_lrs_chargable_weight_pct;
+    repaint_manifest_summary();
+  };
+
+  get_percentage = function(numerator, denominator) {
+    if (typeof denominator !== "number" || denominator === 0) {
+      return 0;
+    } else {
+      return (numerator / denominator * 100);
+    }
+  }
+
+  add_lr_to_manifest = function(items, weight, volume) {
+    current_manifest_lrs_size += 1 ;
+    current_manifest_lrs_items += items;
+    current_manifest_lrs_weight += weight;
+    current_manifest_lrs_volume += volume;
+    current_manifest_lrs_weight_pct = get_percentage(current_manifest_lrs_weight, max_manifest_weight);
+    current_manifest_lrs_volume_pct = get_percentage(current_manifest_lrs_volume, max_manifest_volume);
+    $("#percentage_weight_uitil").val(current_manifest_lrs_weight_pct);
+    repaint_manifest_summary();
+  };
+
+  remove_lr_from_manifest = function(items, weight, volume) {
+    current_manifest_lrs_size -= 1 ;
+    current_manifest_lrs_items -= items;
+    current_manifest_lrs_weight -= weight;
+    current_manifest_lrs_volume -= volume;
+    current_manifest_lrs_weight_pct = get_percentage(current_manifest_lrs_weight, max_manifest_weight);
+    current_manifest_lrs_volume_pct = get_percentage(current_manifest_lrs_volume, max_manifest_volume);
+    repaint_manifest_summary();
+  };
+
+  set_summary_data = function(package_count, unloaded_count, lrs_loaded_count, lrs_unloaded_count){
+    $('#manifest_packages_count').html("<b>Packages Loaded:</b>" + package_count);
+    $('#manifest_packages_unloaded_count').html("<b>Packages Unloaded:</b>" + unloaded_count);
+    $('#manifest_packages_lrs_loaded_count').html("<b>LRs Loaded:</b>" + lrs_loaded_count);
+    $('#manifest_packages_lrs_unloaded_count').html("<b>LRs Unloaded:</b>" + lrs_unloaded_count);
+  }
+
+  get_summary_data = function(without_package_count){
+    $.ajax({url: '<%= fetch_summary_data_manifest_path(manifest) %>.json?without_package_count='+without_package_count, type: 'GET',
+      success: function(data) {
+        data = data["data"]
+        set_summary_data(data["package_count"], data["unloaded_count"], data["lrs_loaded_count"], data["lrs_unloaded_count"])
+        set_lrs_data(data["size"], data["items"], parseFloat(data["weight"]), parseFloat(data["weight_pct"]), parseFloat(data["volume"]), parseFloat(data["volume_pct"]), parseFloat(data["chargable_weight"]), parseFloat(data["chargable_weight_pct"]))
+      }
+    });
+  }
+
+  <% if @is_response_screen %>
+    get_summary_data(true);
+  <% end %>
+
+  $('#expand_collapse_details').click(function(){
+  $('.has-tooltip').tooltip();
+
+    var x = document.getElementById("additional_details");
+    if (x.style.display === "none") {
+      x.style.display = "block";
+      if($('#manifest_lrs_size').text().replace( /^\D+/g, '') == '' || $('#manifest_lrs_size').text().replace( /^\D+/g, '') == '0'){
+        get_summary_data(false);
+      }
+    } else {
+      x.style.display = "none";
+    }
+  });
+
+  $('#additional_details').hide();
+
+  $(document).ready(function() {
+   $('.has-tooltip').tooltip();
+   });
+<% end %>
+<script type="text/javascript">
+  pso_list();
+  get_truck_category_lists();
+
+  function pso_list()
+    {
+      var selected_lane_id = <%= manifest.lane_id %>;
+      var authenticity_token = $('#authenticity_token').val();
+      $.ajax({
+            url : "/manifests/get_manifest_service_option?from_summary_edit=true",
+            type : "get",
+            data : { lane_id: selected_lane_id, authenticity_token: authenticity_token },
+          success: function(data) {
+            pso_list_option(data);
+            var pso_id = <%= manifest.provided_service_option.try(:id) %>
+            $('#manifest_provided_service_option_id').val(pso_id);
+            var tr_id = <%= manifest.truck_category_id %>
+            $('#manifest_truck_category_id').val(tr_id);
+          },
+          error: function() {
+          }
+        });
+  }
+  function pso_list_option(data)
+  {
+    var pso_list = data['pso_list'];
+    var shipper_list = data['shipper_list'];
+    $('#manifest_provided_service_option_id').find('option').remove();
+    
+    if(pso_list.length > 1){
+      pso_list.forEach(function(ps){
+        $('#manifest_provided_service_option_id').append($('<option>', {value: ps[1] , text:  ps[0], data: {is_partial_load: ps[2]["data-is_partial_load"] }}))
+      });
+    }else{
+      $('#manifest_provided_service_option_id').append($('<option>', {value: pso_list[1] , text:  pso_list[0], data: {is_partial_load: pso_list[2] }}));
+    }
+  }
+  function get_truck_category_lists(){
+    var lane_id = <%= manifest.lane_id %>;
+    var authenticity_token = $('#authenticity_token').val();
+    $.ajax({
+      data:{lane_id: lane_id},
+      type:"get",
+      url:'<%= load_truck_lists_for_lane_manifests_path%>',
+      success: function(result){
+        var json_data = result.data;
+        if(json_data){
+          $('#manifest_truck_category_id').find('option').remove();
+          json_data.forEach(function(value){
+            $("#manifest_truck_category_id").append($('<option>', {value: value[1], text: value[0]}));
+          });
+        }
+        var pso_id = <%= manifest.provided_service_option.try(:id) %>
+        $('#manifest_provided_service_option_id').val(pso_id);
+        var tr_id = <%= manifest.truck_category_id %>
+        $('#manifest_truck_category_id').val(tr_id);
+      }
+      
+    });
+  }
+
+$(document).ready(function(){
+  var direct_pickup_from_customer = <%= @direct_pickup_from_customer.nil? ? false : @direct_pickup_from_customer %>
+  if(direct_pickup_from_customer){
+    $('#pickup_from_customer_field').attr({ src: '<%= asset_path 'check.png' %>'});
+   }
+  else
+  {
+    $('#pickup_from_customer_field').attr({ src: '<%= asset_path 'cross.png' %>'});
+  }
+ });
+
+  $('#manifest_direct_pickup_from_customer_change').click(function(event){
+  var direct_pickup_from_customer = <%= @direct_pickup_from_customer.nil? ? false : @direct_pickup_from_customer %>
+   var conform_tab = direct_pickup_from_customer ? confirm('This will disable direct pickup from customer. Do you want to continue?') : confirm('This will allow direct pickup from customer. Do you want to continue?')
+     if(conform_tab) {
+      $.ajax({url: '<%= update_manifest_manifest_path(manifest) %>',
+      type: 'GET',
+      data: {manifest: {direct_pickup_from_customer: !direct_pickup_from_customer}},
+      success: function(data) {
+       location.reload();
+      }
+     });
+    }
+  });
+</script>

@@ -1,0 +1,7 @@
+ETA Modified for Consignment# <%=eventable.number%>
+<%=eventable.origin_full_name%> to <%=eventable.destination_full_name%>
+<% if eventable.is_full_load -%>
+<%= eventable.truck_category.try(:name) %>
+<% end -%>
+<%= eventable.weight %> <%= eventable.weight_measure %>.
+Current ETA: <%= eventable.eta.try(:strftime, '%b %d, %I:%M %p') %>

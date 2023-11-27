@@ -1,0 +1,72 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:service_lane_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:service_lane_report_form]), :referer => 'reports#service_lane_report_form', :base_report_name => 'Service Lane Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font"><strong>
+    Print Date: <%= get_datetime(Time.current) %></strong><br />
+
+    <% if @report.service_provider.present? -%>
+      <b>Service Provider: </b><%= Company.find_by_id(@report.service_provider).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.provided_service_option_id.present? -%>
+      <b>Service Options: </b><%= ProvidedServiceOption.find_by_id(@report.provided_service_option_id).try(:name) %><br />
+    <% end -%>
+    
+    <% if @report.origin_facility.present? -%>
+     <b>Origin Facility:</b><%= Facility.find_by_id(@report.origin_facility.split("|").last).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.origin_city.present? -%>
+      <b>Origin City: </b><%= @report.origin_city %><br />
+    <% end -%>
+
+    <% if @report.origin_state.present? -%>
+      <b>Origin State: </b><%= @report.origin_state %><br />
+    <% end -%>
+
+     <% if @report.origin_region.present? %>
+      <b>Origin Region: </b><%= Region.find_by_id(@report.origin_region).try(:name) %>
+    <% end %>
+
+  </p></div>
+  <div class="primary"><p>
+
+    <% if @report.destination_facility.present? -%>
+     <b>Destination Facility:</b><%= Facility.find_by_id(@report.destination_facility.split("|").last).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.destination_city.present? -%>
+      <b>Destination City: </b><%= @report.destination_city %><br />
+    <% end -%>
+
+    <% if @report.destination_state.present? -%>
+      <b>Destination State: </b><%= @report.destination_state %><br />
+    <% end -%>
+    
+    <% if @report.destination_region.present? %>
+      <b>Destination Region: </b><%= Region.find_by_id(@report.destination_region).try(:name) %>
+    <% end %>
+  </strong></p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

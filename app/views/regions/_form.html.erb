@@ -1,0 +1,62 @@
+  <table class="invisible_table data">
+  <tr>
+    <td id="name_label"><strong>Name</strong><span class="red tipsy_tag"  title="required field">*</span></td>
+    <td><%= f.text_field :name, :required=>'required' %></td>
+  </tr>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr>
+    <td><strong>Type</strong><span class="red tipsy_tag"  title="required field">*</span></td>
+      <td>
+        <%= f.radio_button :region_type, Region::PIN ,:disabled => @region.state_edit_option(current_user, Region::PIN), :onclick => "$('#state_block').show(); $('#region_sub_type_block').show();" %> Pincode
+        &nbsp;&nbsp;
+        <%= f.radio_button :region_type, Region::CITY,:disabled=> @region.state_edit_option(current_user, Region::CITY), :onclick => "$('#state_block').show(); $('#region_sub_type_block').hide(); $('#region_region_sub_type_none').prop('checked', true);
+          $('#region_region_sub_type_oda').prop('checked', false);
+          $('#region_region_sub_type_nsl').prop('checked', false); "%> City
+          &nbsp;&nbsp;
+        <%= f.radio_button :region_type, Region::STATE,:disabled=>@region_details.present?, :onclick => "$('#state_block').hide(); $('#region_state').val(''); $('#region_sub_type_block').hide();
+          $('#region_region_sub_type_none').prop('checked', true);
+          $('#region_region_sub_type_oda').prop('checked', false);
+          $('#region_region_sub_type_nsl').prop('checked', false);"  %> State
+      </td>    
+  </tr>
+  <% if @region.region_type == Region::PIN %>
+      <% sub_type_display="" %>
+  <% else %>
+      <% sub_type_display="none" %>
+  <% end %>
+  <tr id="region_sub_type_block" style="display: <%= sub_type_display %>;">
+    <td><strong>Sub Type</strong><span class="red tipsy_tag"  title="required field">*</span></td>
+    <td>
+      <%= f.radio_button :region_sub_type, Region::PINCODE_REGION_ODA ,:disabled => @region.state_edit_option(current_user, Region::PIN)  %> ODA
+      &nbsp;&nbsp;
+      <%= f.radio_button :region_sub_type, Region::PINCODE_REGION_NSL,:disabled=> @region.state_edit_option(current_user, Region::PIN)  %> NSL 
+      &nbsp;&nbsp;
+      <%= f.radio_button :region_sub_type, Region::PINCODE_REGION_NONE,:disabled=> @region.state_edit_option(current_user, Region::PIN) %> None
+    </td>    
+  </tr>
+  
+  <% unless @region.region_type == Region::STATE %>
+    <% display="" %>
+    <% else %>
+    <% display="none" %>
+  <% end %>
+  <% if @region.region_details.present? %>
+  <tr>
+    <td><%= f.label  :attr_lat, "Latitude" %></td>
+    <td><%= f.text_field :attr_lat, value: f.object.lat, :size=>"10", oninput: '' %></td>
+    <td><%= f.label  :attr_lng, "Longitude" %> </td>
+    <td><%= f.text_field :attr_lng, value: f.object.lng, :size=>"10", oninput: '' %></td>
+  </tr>
+  <% end %>
+  <tr id="state_block" style="display: <%= display %>;">
+    <td><strong>State</strong></td>
+      <td>    
+       <%= f.autocomplete_field :state,  
+                                  '/auto_completes/state',
+                                  title: "State",
+                                  :disabled=>@region_details.present? &&  !current_user.is_management?
+                                   %>
+      </td>    
+  </tr>
+  </table>
+  <span class="button"><button type="submit">Submit</button></span>

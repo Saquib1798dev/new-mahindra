@@ -1,0 +1,43 @@
+<%= render 'saved_queries' %>
+<% if @dashboard_searches.present? -%>
+  <br /> <br />
+<% end -%>
+<div class="primary">
+  <div class="bookings_tabnav">
+    <ul>
+      <li> <%= link_to("Inbox", {:action =>'inbox', :controller => 'messages'}, 
+                            {:id => 'inbox_link'}
+                      )%>
+      </li>
+      <li><%= link_to("Outbox", {:action =>'outbox', :controller => 'messages'},
+                           {:id => 'outbox_link'}
+                     )%>
+      </li>
+      <li><%= image_tag('spinner.gif', :id => 'message_spinner', :style => 'display:none;') %></li>
+    </ul>
+  </div>
+</div>
+<div class="secondary float_right" id="search_form">
+  <%#= render '/messages/inbox_search_form' %>
+</div>
+<div class="clear"></div>
+
+<div id="messages">
+  <%= render '/messages/inbox', :received_messages => @messages %>
+</div>
+
+<% content_for(:jq) do %>
+
+  $('#inbox_link').addClass('active');
+
+  add_ajax_spinner('#inbox_link, #outbox_link', false, '#message_spinner');
+
+  $('#inbox_link').on('ajax:complete', function () {
+    switch_class('#inbox_link', '#outbox_link', 'active');
+  });
+
+  $('#outbox_link').on('ajax:complete', function () {
+    switch_class('#outbox_link', '#inbox_link', 'active');
+  });
+
+<% end %>

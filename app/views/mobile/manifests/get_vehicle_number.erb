@@ -1,0 +1,19 @@
+<%= form_for @manifest, :url => mobile_trips_get_vehicle_number_path, :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+	<%= f.error_messages %>
+	<table class="invisible_table">
+		<tr>
+			<td><b><%= f.label :vehicle_number, 'Vehicle #'  %></b></td>
+			<td>&nbsp;</td>
+			<td>
+				<%= f.text_field :vehicle_number, style: "width: 150px" %>
+				<a href="zxing://scan/?ret=<%=ShipxConfig::CURRENT_HOST_NAME%>/mobile/manifests/get_vehicle_number/%7BCODE%7D" accesskey="1">
+					<%= image_tag("barcode_scan.png", :alt => 'Scan Number', :title => 'Scan Number', :id => 'btn_attach', :class => 'tipsy_tag') %>
+				</a>
+			</td>
+		</tr>
+		<tr>
+			<td colspan="2"></td>
+			<td align="right"><span class="button"><input type="submit" value="Next" /></span></td>
+		</tr>
+	</table>
+<% end %>

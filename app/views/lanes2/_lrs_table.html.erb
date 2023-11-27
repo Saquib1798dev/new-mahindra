@@ -1,0 +1,175 @@
+<div class="clearfix"> </div>
+<div class="Left" style="width: 40%;">
+  <table class="data tablesorter zebra">
+    <thead>
+     <tr>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+        <th>Number</th>
+        <th style="display: none;" class="lrs_table_lr_ref1">Ref1</th>
+        <th style="width:150px;">Consignor</th>
+        <th id ="h_or_s_consinor_name" class="lrs_table_consignor_name"> Consignor name </th>
+        <th id ="h_or_s_consinor_pin">Consignor pin</th>
+        <th>Consignee</th>
+        <th id ="h_or_s_consinee_name" class="lrs_table_consignee_name"> Consignee name </th>
+        <th id ="h_or_s_consinee_pin">Consignee pin</th>
+        <th class='lr_ready_for_pickup_at' title="Ready for pickup at">Pickup Date</th>
+        <th title="Delivery Slot">Delivery Appoinment Slot</th>
+        <th class = "lr_created_at" style="width:150px; display: none;">Created Date</th>
+        <!-- <th>Current Location</th> -->
+        <th>Service Option</th>
+        <th>Weight</th>
+        <th class="lrs_table_volume_cft_for_lane" style="">Volume</th>
+        <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+        <th>Items</th>
+        <th class="lrs_table_purpose">Purpose</th>
+        <% if @lane.is_line_haul_lane || @lane.is_delivery_lane %>
+          <th>Arrived at location</th>
+        <% end %>
+        <th class="lrs_table_invoice_number", style="display: none;" >Invoice Number</th>
+        <th class="lrs_table_inventory_reference_number", style="display: none;">Inventory Ref No</th>
+        <% if @lane.is_line_haul_lane? %>
+          <th>Unload Location</th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% lrs.each do |lr| %>
+        <tr class="<%=cycle 'odd','even'%>">
+          <td class='noprint'>
+            <% if current_user.can_add_lr_to_manifest?(@manifest, lr) %>
+              <input type="checkbox" name="lrs[<%=lr.id%>]" class="lr_select"/> 
+            <% end %>
+          </td>
+          <td><%= link_to lr.number, consignment_path(lr) %>
+            <% if lr.display_package_items.size != lr.number_of_package_labels %>
+              <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"/>
+            <% end %>
+          </td>
+          <td style="display: none;" class="lrs_table_lr_ref1">
+            <%= lr.ref1 %>
+          </td>
+          <td>
+            <%= my_h lr.consignor_company_name %> /
+            <%= my_h lr.consignor_address.try(:name) %>
+          </td>
+          <td id ="h_or_s_consinor_name" class="lrs_table_consignor_name">
+            <%= my_h lr.consignor_name%>
+          </td>
+          <td id ="h_or_s_consinor_pin">
+            <%= my_h lr.consignor_pin %>
+          </td>
+          <td>
+            <%= my_h lr.consignee_company_name %> /
+            <%= my_h lr.consignee_address.try(:name) %>
+          </td>
+          <td id="h_or_s_consinee_name" class="lrs_table_consignee_name">
+            <%= my_h lr.consignee_name%>
+          </td>
+          <td id ="h_or_s_consinee_pin">
+            <%= my_h lr.consignee_pin %>
+          </td>
+          <td class = "lr_ready_for_pickup_at"><%= my_h TranstechHelper.notify_date(lr.try(:ready_for_pickup_at)) %></td>
+          <td><% if lr.display_delivery_appointment_slot.present? %>
+                  <%= lr.display_delivery_appointment_slot %>
+                  (<%= lr.display_delivery_appointment_slot_company %>)
+              <% else %>
+                ETA: <%= formatted_date(lr.current_eta)%>
+              <% end %>
+          </td>
+          <td class = "lr_created_at" style="display: none;"><%= my_h TranstechHelper.notify_date(lr.try(:created_at)) %></td>
+          <!-- <td><%#= lr.current_location %></td> -->
+          <td><%= my_h lr.provided_service_option.try(:name) %></td>
+          <td><%= my_h lr.weight %> <%= h lr.weight_measure %></td>
+          <td class="lrs_table_volume_cft_for_lane" style=""><%= facebox_link_to("#{lr.volume_in_cft.to_f.round(3)} CFT", url: weight_volume_details_for_lr_consignment_path(id: lr.id), method: :get) %></td>
+          <td style="display: none;" class="transport_order_dos_column"><%= my_h lr.delivery_order_numbers %> </td>
+          <td><%= my_h lr.number_of_pieces %> </td>
+          <td class="lrs_table_purpose"><%= @lane.manifest_lr_purpose(nil, lr) %> </td>
+          <td class="lrs_table_weight_kgs" style="display: none;"><%= my_h lr.weight_in_kgs.to_f.round(3) %></td>
+          <td class="lrs_table_items" style="display: none;"><%= my_h lr.number_of_pieces %></td>
+          <td class="lrs_table_charges" style = "display:none"><%= my_h lr.total_charges %></td>
+          <% if @lane.is_line_haul_lane || @lane.is_delivery_lane %>
+            <td><%= formatted_date(lr.arrival_time_at_current_facility, true) %></td>
+          <% end %>
+          <td class="lrs_table_invoice_number", style="display: none;"><%= my_h lr.invoice_number %></td>
+          <td class="lrs_table_inventory_reference_number", style="display: none;"><%= my_h lr.lr_contents.map(&:inventory_reference).join(', ') %></td>
+          <% if @lane.is_line_haul_lane? %>
+            <td><%= my_h lr.drop_point_name %></td>
+          <% end %>
+         </tr>
+      <% end %>
+    </tbody> 
+  </table>
+</div>
+<div class="Right" style="width: 25%; float:right;">
+  <table class="data tablesorter zebra">
+    <thead>
+     <tr>
+        <th>Vehicle Type</th>
+        <th style="width:100px;"># Available Vehicles</th>
+        <th style="width:100px;"># Vehicles Assigned</th>
+      </tr>
+    </thead>
+    <tbody id="lane_attached_vehicles">      
+      <tr id="spinner_for_lane_attached_vehicles"><td colspan="3"><center><%= image_tag 'spinner.gif', id: 'spinner' %></center></td></tr>
+    </tbody> 
+  </table>
+  <table class="data tablesorter zebra available_table_in_lanes hidden">
+    <thead>
+    <tr><td id="vehicle_type_label"><b>Vehicle Type:-</b></td><td colspan="3" id="vehicle_type"></td></tr>
+     <tr>
+        <th>Vehicle #</th>
+        <th id="available_vehicles_fields">Location</th>
+        <th id="assigned_vehicles_fields">Assigned Trips</th>
+        <th>&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody id="lane_procurement_list">
+    </tbody> 
+  </table>  
+</div>
+<div class="clearfix"> </div>
+
+<% content_for(:jq) do -%>
+
+  $('form').submit(function() {
+    if($('.lr_select:checked').length < 1 && '<%= @lane.try(:is_pickup_lane?) || @lane.try(:is_line_haul_lane?) %>' == 'false'){
+      $('#content').prepend("<div class='error'>Please Select Consignments</div>");
+      $('.error').delay(1500).fadeOut();
+      return false;
+    }
+  });
+
+  var show_vehicle_list = function() {
+    $.ajax('<%= attached_vehicles_count_list_lanes2_path(@lane) %>', {dataType: 'script'});
+  };
+  show_vehicle_list();
+ if('<%= @lane.try(:is_pickup_lane?) %>'== 'true')
+ {
+   $('#h_or_s_consinor_name').show();
+   $('#h_or_s_consinor_pin').show();
+   $('#h_or_s_consinee_name').hide();
+   $('#h_or_s_consinee_pin').hide();
+   $('td#h_or_s_consinee_name').hide();
+   $('td#h_or_s_consinee_pin').hide();
+ }
+ else if ('<%= @lane.try(:is_delivery_lane?) %>' ==  'true')
+ {
+   $('#h_or_s_consinor_name').hide();
+   $('#h_or_s_consinor_pin').hide();
+   $('td#h_or_s_consinor_name').hide();
+   $('td#h_or_s_consinor_pin').hide();
+   $('#h_or_s_consinee_name').show();
+   $('#h_or_s_consinee_pin').show();
+ }
+ else
+ {
+   $('#h_or_s_consinor_name').hide();
+   $('#h_or_s_consinor_pin').hide();
+   $('td#h_or_s_consinor_name').hide();
+   $('td#h_or_s_consinor_pin').hide();
+   $('#h_or_s_consinee_name').hide();
+   $('#h_or_s_consinee_pin').hide();
+   $('td#h_or_s_consinee_name').hide();
+   $('td#h_or_s_consinee_pin').hide();
+ }
+<% end -%>

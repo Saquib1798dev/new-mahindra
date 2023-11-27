@@ -1,0 +1,42 @@
+<div class="primary">
+<h3>Template Master<%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , admin_template_masters_path %>  </h3>
+
+<table class="invisible_table data" >
+  <tr>
+  <td id = "template_type_label"><strong>Template Type </strong></td>
+  <td> <%= @template_master.template_type.titleize %></td>
+  </tr>
+  <tr>
+  <td id = "template_sub_type_label"><strong>Template Sub Type </strong></td>
+  <td> <%= @template_master.template_name.titleize %></td>
+  </tr>
+  <tr>
+  <td id= "name_label" > <strong>Name</strong></td>
+  <td > <%= @template_master.name  %> </td>
+  </tr>
+  <tr>
+  <td id= "desc_label" > <strong>Description</strong></td>
+  <td > <%= @template_master.description %> </td>
+  </tr>
+
+  <tr>
+  <td id= "file_name_label" > <strong>File Name</strong></td>
+  <td > <%= @template_master.file_name %> </td>
+  </tr>
+  
+  <tr><td colspan =2>
+  <br/>
+<%= render 'common_partials/attachments', {:attachments => @template_master.attachments } %>
+   </td></tr>
+
+  </table>
+
+</div>
+  <div class="secondary w410">
+    <div style="float:right;">
+        <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Template Image', :title => 'Attach Template Image', :id => 'btn_attach_' + @template_master.id.to_s , :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'template_master', :attachable_id => @template_master.id), :method => :get %>
+        <%= link_to image_tag('edit.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_admin_template_master_path(@template_master)%>
+        <%= link_to image_tag("cross.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), admin_template_master_path(@template_master), :confirm => 'Are you sure?', :method => :delete %> </td>
+
+</div>
+

@@ -1,0 +1,72 @@
+<%= tabnav :customer_note_ranges %>
+
+<h3>
+  <% is_service_provider = params[:service_provider_id].present? %>
+  <% if is_service_provider %>
+        <%= @service_provider&.name %>
+    <% else %>
+        <%= @facility&.name %>    
+    <% end %>
+</h3>
+
+<% if @customer_note_ranges.nil? || @customer_note_ranges.empty? %>
+    <% if is_service_provider %>
+      <p class="bigger_font">No Customer Note Ranges defined, <%= link_to "create one", new_service_provider_customer_note_range_path(service_provider_id: params[:service_provider_id],type: params[:type]), :class => "highlight" unless params["disabled"].to_s == "true" %>
+    <% else %>
+      <p class="bigger_font">No Customer Note Ranges defined, <%= link_to "create one", new_facility_customer_note_range_path(facility_id: params[:facility_id],type: params[:type]), :class => "highlight" unless params["disabled"]%>
+    <% end %>
+<% else %>
+    <% if is_service_provider %>
+      <%= link_to content_tag(:span, 'New CustomerNote Range'), new_service_provider_customer_note_range_path(service_provider_id: params[:service_provider_id],type: params[:type]), :class => "button" %>
+    <% else %>
+      <%= link_to content_tag(:span, 'New CustomerNote Range'), new_facility_customer_note_range_path(facility_id: params[:facility_id],type: params[:type]), :class => "button" %>
+    <% end %>
+  <table class="data zebra invisible_table tablesorter" style="width: 100%;" id= "ranges">
+    <thead><tr>
+      <th style="width: 20%;">Service Provider</th>
+      <th style="width: 20%;">Range 1</th>
+      <th style="width: 20%;">Range 2</th>
+      <th style="width: 20%;">Priority</th>
+      <th style="width: 20%;">&nbsp;</th>
+    </tr>
+    </thead>
+    <tbody>
+    <% for customer_note_range in @customer_note_ranges %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h(customer_note_range.company.name)%></td>
+        <td><%= customer_note_range.range_prefix_1 %><%= customer_note_range.range_1_start %><%= customer_note_range.range_suffix_1 %> - <%= customer_note_range.range_prefix_1 %><%= customer_note_range.range_1_end %><%= customer_note_range.range_suffix_1 %>
+          <% if !customer_note_range.range_1_current.nil? %>
+            &nbsp;(<%= customer_note_range.range_prefix_1 %><%= customer_note_range.range_1_current %><%= customer_note_range.range_suffix_1 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= customer_note_range.range_prefix_2 %><%= customer_note_range.range_2_start %><%= customer_note_range.range_suffix_2 %> - <%= customer_note_range.range_prefix_2 %><%= customer_note_range.range_2_end %><%= customer_note_range.range_suffix_2 %>
+          <% if !customer_note_range.range_2_current.nil? %>
+            &nbsp;(<%= customer_note_range.range_prefix_2 %><%= customer_note_range.range_2_current %><%= customer_note_range.range_suffix_2 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td> <%= customer_note_range.try(:priority) %></td>
+        
+        <td>
+          <% if is_service_provider %>
+            <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => customer_note_range.id, :service_provider_id=>@service_provider.id ,:type => params[:type]}, :method => :get %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), service_provider_customer_note_range_path(:id => customer_note_range.id, :service_provider_id=>@service_provider.id ,:type => params[:type]), :method => :delete %>
+            <%= link_to image_tag(customer_note_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => customer_note_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_customer_note_range_path(:id => customer_note_range.id, :service_provider_id=>@service_provider.id ,:type => params[:type])%>
+          <% else %>
+            <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => customer_note_range.id, :facility_id=>@facility.id,:type => params[:type]}, :method => :get %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), facility_customer_note_range_path(:id => customer_note_range.id, :facility_id=>@facility.id,:type => params[:type]), :method => :delete %>
+            <%= link_to image_tag(customer_note_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => customer_note_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_customer_note_range_path(:id => customer_note_range.id, :facility_id=>@facility.id,:type => params[:type])%>
+          <%end %>
+        </td>
+        
+      </tr>
+    <% end %>
+  </tbody>
+ </table>
+<% end %>
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

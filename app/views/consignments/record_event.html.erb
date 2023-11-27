@@ -1,0 +1,15 @@
+<h3>Record an Event <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @event, :url => event_update_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <%= render 'common_partials/record_event', :f => f %>
+<% end %>
+
+<%if !@consignment.requires_consignor_address_entry  || !@consignment.requires_consignee_address_entry %>
+    <%= render 'shipper_details' %>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

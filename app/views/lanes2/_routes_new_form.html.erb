@@ -1,0 +1,790 @@
+<%= f.error_messages %>
+<%= f.hidden_field :is_service_lane, :value => @lane.is_service_lane?.presence || false %>
+<%= f.hidden_field :is_operation_lane, :value => @lane.is_operation_lane?.presence || true %>
+<%= f.hidden_field :is_contract_lane, :value => @lane.is_contract_lane?.presence || false %>
+
+<table class="invisible_table data">
+  <tr>
+    <td id="name_label"><strong>Name</strong></td>
+    <td><%= f.text_field :name %> </td>
+  </tr>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <td colspan=2><hr /></td>
+
+  <% active_trips_present = @lane&.active_manifests.present?%>
+  <tr>
+    <td><strong>Origin</strong><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td>
+        <%if @lane.new_record? %>
+          <%= render 'edit_lane_origin', :f => f %>
+        <% else %>
+          <%= my_h @lane.get_origin_display(current_company_id) %>
+          <%=" ("+(print_radius @lane.origin_region_radius)+")" if @lane.origin_region_radius.present?%>
+          <% unless active_trips_present %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit origin', title: 'Edit origin', id: 'lane_origin_edit'), :url => edit_lane_origin_service_provider_lanes2_path(lane_type: Lane::OPERATION), :method => :get %>
+          <% else %>
+            <%= image_tag('exclamation.png', alt: 'Active trips are present', title: 'Active trips are present', class: "tipsy_tag", size: '12x12') %>
+          <% end %>
+
+        <% end %>
+      </td>
+  </tr>
+  <td colspan=2><hr /></td>
+
+  <tr id="origin_attr_list", style="display:none;">
+    <td colspan="2">
+      <%= render 'lanes2/show_addnl_attr_list', :f => f, :collection => @lane.origin_addnl_attrs, :location_type => 'origin' %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><strong>Destination</strong><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td>
+        <%if @lane.new_record? %>
+          <%= render 'edit_lane_destination', :f => f %>
+        <% else %>
+          <%= my_h @lane.get_destination_display(current_company_id) %>
+          <%=" ("+(print_radius @lane.destination_region_radius)+")" if @lane.destination_region_radius.present?%>
+          <% unless active_trips_present %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit Destination', title: 'Edit Destination', id: 'lane_destination_edit'), :url => edit_lane_destination_service_provider_lanes2_path(lane_type: Lane::OPERATION), :method => :get %>
+          <% else %>
+            <%= image_tag('exclamation.png', alt: 'Active trips are present', title: 'Active trips are present', class: "tipsy_tag", size: '12x12') %>
+          <% end %>
+        <% end %>
+      </td>
+  </tr>
+  <td colspan=2><hr /></td>
+  <tr id='round_trip_tr'>
+    <td><strong>Round Trip?</strong></td>
+    <td>
+      <%= f.check_box :is_round_trip, {}, 'true', 'false' %>
+    </td>
+  </tr>
+
+  <tr id='generic_lane_tr'>
+    <td><strong>Generic Lane?</strong></td>
+    <td><%= f.check_box :is_generic_lane, {}, 'true', 'false' %></td>
+  </tr>
+
+  <tr id='seal_not_required'>
+    <td><strong>Skip Seal Number</strong></td>
+    <td><%= f.check_box :is_seal_not_required, {},"true","false" %></td>
+  </tr>
+
+  <tr id="destination_attr_list", style="display:none;">
+    <td colspan="2">
+      <%= render 'lanes2/show_addnl_attr_list', :f => f, :collection => @lane.destination_addnl_attrs, :location_type => 'destination' %>
+    </td>
+  </tr>
+  <tr><td colspan="2"><hr /></td></tr>
+  <tr>
+    <td>
+      <% if @lane.new_record? -%>
+        <h2>Stops &nbsp; &nbsp;<%= image_tag('plus_small.png', alt: 'Add stops', title: 'Add Stops', class: 'tipsy_tag', id: "transit_time_add_stop_btn") %><%= image_tag('minus.png', alt: 'Add stops', title: 'Add Stops', class: 'tipsy_tag', id: "transit_time_stop_minus_btn") %></h2>
+    </td>
+    <td>
+        <div id="route_details" style="display:none;">
+          <%= render :partial => 'stops_for_lane', :locals => { :f => f } %>
+        </div>
+      <% end -%>
+    </td>
+  </tr>
+  <tr><td colspan="2"></td></tr>
+
+  <% if !@lane.new_record? && @lane.enroute_location_type == Lane::SPECIFIC_ENROUTE_LOCATIONS && @lane.static_route.present? && @lane.static_route.stop_sequences.present? -%>
+    <tr>
+      <td><strong>Enroute Locations</strong></td>
+      <td><%= @lane.enroute_location_type.humanize %></td>
+    </tr>
+    <%= f.fields_for :static_route do |r| -%>
+    <% end -%>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <% if @lane.static_route.present? %>
+      <% @lane.static_route.stop_sequences.each do |ss| -%>
+        <tr>
+          <td><strong>Stop <%= ss.position %></strong> </td> <td> <%= ss.facility.try(:full_name) %> </td>
+        </tr>
+      <% end -%>
+    <%end%>
+  <% end -%>
+  <tr><td colspan=2><hr /></td></tr>
+  <tr>
+    <td><strong>Operation Type</strong><span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td>
+      <%= f.check_box :is_pickup_lane, {}, 'true', 'false' %> Pickup &nbsp;&nbsp;
+      <%= f.check_box :is_feeder_lane, {}, 'true', 'false'%> Feeder &nbsp;&nbsp;
+      <%= f.check_box :is_line_haul_lane,{},  'true', 'false' %> Line Haul &nbsp;&nbsp;
+      <%= f.check_box :is_delivery_lane, {}, 'true', 'false' %> Delivery
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Vehicle Request Only?</strong></td>
+    <td>
+      <%= f.check_box :vehicle_request_only, {}, 'true', 'false' %>
+    </td>
+  </tr>
+  <tr id='outsourced_delivery_cb'>
+    <td><strong>Outsourced Delivery</strong></td>
+    <td>
+      <%= f.check_box :is_outsourced_delivery_lane, {}, 'true', 'false' %>
+    </td>
+  </tr>
+  <tr id='bill_at_trip_level_cb'>
+    <td><strong>Bill at Trip Level</strong></td>
+    <td><%= f.check_box :trip_level_billing, {}, 'true', 'false' %></td>
+  </tr>
+  <tr id='delivery_by_package_scan'>
+    <td><strong>Delivery By Package Scan?</strong></td>
+    <td>
+      <%= f.check_box :delivery_by_package_scan, {}, 'true', 'false' %>
+    </td>
+  </tr>
+  <tr id='operate_from_pikcup_location_cb'>
+    <td><strong>Operate from Pickup Location</strong></td>
+    <td><%= f.check_box :operate_from_pickup_location, {}, 'true', 'false' %></td>
+  </tr>
+  <tr><td colspan=2><hr /></td></tr>
+  <tr><td><h2>Consignment Creation</h2></td>
+  </tr>
+  <%= f.fields_for :lane_planning_attribute do |lpa| %>
+  <tr>
+    <td><strong>Consignor as lane stops only</strong></td>
+    <td>
+          <%= lpa.radio_button :consider_pickup_points_only_consignor , true %> yes
+          <%= lpa.radio_button :consider_pickup_points_only_consignor , false %>No
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Consignee as lane stops only</strong></td>
+    <td>  <%= lpa.radio_button :consider_drop_points_only_consignee , true %> yes
+          <%= lpa.radio_button :consider_drop_points_only_consignee , false %>No
+    </td>
+  </tr>
+  <tr><td colspan=2><hr /></td></tr>
+  <tr>
+    <td><h2>Trip Execution</h2></td></tr>
+    <tr>
+    <td><strong>Default Trip Service</strong></td>
+     <td><%= f.select :default_trip_service_id, @lane.all_service_option_list , {selected: @lane.default_trip_service.try(:id) }, {class: 'chosen' ,:style => "width:350px" } %>
+     </td>
+  </tr>
+  <tr>
+    <td><strong>Trip settlement required</strong></td>
+    <td><%= f.check_box :trip_settlement_required, {}, 'true', 'false' %></td>
+  </tr>
+  <tr><td colspan=2><hr /></td></tr>
+  <tr><td><h2>Trip Distance</h2></td></tr>
+  <tr>
+    <td><strong>Compute Trip distance using Google api</strong></td>
+    <td><%= lpa.radio_button :compute_trip_distance , true %> yes
+        <%= lpa.radio_button :compute_trip_distance , false %>No
+    </td>
+  <tr>
+    <td><strong>Consider aggregated distance of stops</strong></td>
+    <td><%= f.radio_button :consider_aggregate_stop_distance, true %> yes
+        <%= f.radio_button :consider_aggregate_stop_distance, false %> No
+    </td>
+  </tr>
+
+  <tr><td colspan=2><hr /></td></tr>
+  <tr><td><h2>Planning</h2></td></tr>
+    <tr>
+    <td><strong>Planner Lane</strong></td>
+    <td>
+      <%= f.check_box :is_planner_lane, {}, 'true', 'false' %>
+    </td>
+  </tr>
+  <tr class="route_plan" style="display: none;">
+    <td><strong>Route Planning Required?</strong></td>
+    <td>
+      <%= lpa.radio_button :route_planning_required , true %> yes
+      <%= lpa.radio_button :route_planning_required , false %>No
+    </td>
+  <tr>
+<% end %>
+  <tr>
+    <td>&nbsp;</td>
+    <td>
+      <div class='row'>
+        <div class="col-6">
+          <%= radio_button_tag :single_shipper, true %>
+          Shipper
+        </div>
+        <div class="col-6">
+          <%= radio_button_tag :company_group, false %>
+          Company Group
+        </div>
+      </div>
+    </td>
+  </tr>
+  <tr id="service_or_operation_lane_setting_id">
+    <td><strong>Customer</strong></td>
+    <td>
+      <%= f.select :shipper_id, current_company.shippers_and_shipx_customers_list, {:selected => @lane.shipper_id}, :class => 'chosen', :style => "width:350px", id: 'single_shipper_id' %>
+      <%= f.select :company_group_id, current_company.company_group_and_shipx_customers_company_group_list, {:selected => @lane.company_group_id},:class => 'chosen', :style => "width:350px", id: 'company_group_id' %>
+    </td>
+  </tr>
+  <tr id="app-slot">
+    <td><strong>Slot</strong></td>
+    <td>
+      <%= f.select :appointment_slot_id, f.object.all_appointment_slots.map{|s| ["#{s[:name]} (#{s[:company]})", s[:id]]},{include_blank: "Select Slot"}, {class: 'chosen', style: "width:200px"}%>
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Draft Lr ?</strong></td>
+    <td>
+      <%= f.radio_button :consider_draft_lr, "Y", {} %> Include &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      <%= f.radio_button :consider_draft_lr, "N", {} %> Exclude &nbsp;&nbsp;&nbsp;
+      <%= f.radio_button :consider_draft_lr, "", {} %> Both
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Consider Permit Hold?</strong></td>
+    <td>
+      <%= f.radio_button :consider_permit_hold, "Y", {} %> Only Held &nbsp;&nbsp;
+      <%= f.radio_button :consider_permit_hold, "N", {} %> Not Held &nbsp;&nbsp;
+      <%= f.radio_button :consider_permit_hold, "", {} %> All
+    </td>
+  </tr>
+  <%= render 'edit_tags'%>
+  <tr><td colspan=2><hr /></td></tr>
+
+</table>
+
+<%= f.hidden_field :creator_company_id, :value => @current_company.id %>
+
+<div class="clear"></div>
+
+<hr />
+<p class="bigger_font"><strong>Service Subscription</strong><p>
+<table class="invisible_table">
+  <tr>
+    <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+    <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></td><td><strong>Service</strong></td>
+  </tr>
+  <%= f.fields_for :lane_services do |ls| %>
+    <% if ls.object.name.present? %>
+      <tr>
+        <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+        <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+        <td>
+          <%= ls.check_box :is_subscribed, disable_if_customer_lane(@lane),"true","false" %>
+          <%= ls.hidden_field :is_new_record %>
+          <%= ls.hidden_field :provided_service_option_id %>
+          <%= ls.hidden_field :service_option_id %>
+        </td>
+        <td><%= ls.object.name %></td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>
+<%if !@lane.new_record? %>
+<hr />
+<table class='invisible_table'>
+  <tr>
+    <td><%= f.check_box :is_service_lane, {}, 'true', 'false'%>&nbsp;&nbsp; Used for Transit Time</td>
+    <td><%= f.check_box :is_contract_lane, {}, 'true', 'false'%>&nbsp;&nbsp; Used for Rating</td>
+  </tr>
+</table>
+<%end%>
+
+<%= f.hidden_field :service_provider_id %>
+ <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+
+
+<%= render 'lanes2/stop_sequence_js' %>
+<%= render 'lanes2/same_city_state_js' %>
+<% content_for(:jq) do -%>
+
+  function if_delivery_lane_checked(){
+    if ( $('#lane_is_delivery_lane').is(':checked') ){
+      $('#outsourced_delivery_cb').show();
+      $('#delivery_by_package_scan').show();
+      $('#bill_at_trip_level_cb').show();
+    } else {
+      $('#lane_is_outsourced_delivery_lane').prop('checked',false);
+      $('#outsourced_delivery_cb').hide();
+      $('#lane_delivery_by_package_scan').prop('checked',false);
+      $('#delivery_by_package_scan').hide();
+      if ( $('#bill_at_trip_level_cb').prop('checked') == false ){
+        $('#lane_trip_level_billing').prop('checked',false);
+        $('#bill_at_trip_level_cb').hide();}
+    }
+  }
+
+  function if_pickup_lane_checked(){
+    if ( $('#lane_is_pickup_lane').is(':checked') ){
+      $('#operate_from_pikcup_location_cb').show();
+    } else {
+      $('#lane_operate_from_pickup_location').prop('checked',false);
+      $('#operate_from_pikcup_location_cb').hide();
+    }
+  }
+
+  $('#transit_time_add_stop_btn').click(function(){
+    $('#route_details').show();
+    $('#lane_static_route_attributes_to_be_created').val('true');
+    $('#transit_time_stop_minus_btn').show();
+    $('#transit_time_add_stop_btn').hide();
+  });
+
+  $('#transit_time_stop_minus_btn').click(function(){
+    $('#route_details').hide();
+    $('#lane_static_route_attributes_to_be_created').val('false');
+    $('#transit_time_stop_minus_btn').hide();
+    $('#transit_time_add_stop_btn').show();
+  });
+
+
+  function disable_orig_state(){
+    $('#origin_state').hide();
+    $('#lane_origin_coordinatable_str_state').val('');
+    $('#lane_origin_coordinatable_str_state').attr('disabled',false);
+    $('#lane_origin_coordinatable_str_state').trigger("chosen:updated");
+  }
+
+  function disable_dest_state(){
+    $('#destination_state').hide();
+    $('#lane_destination_coordinatable_str_state').val('');
+    $('#lane_destination_coordinatable_str_state').attr('disabled',true);
+    $('#lane_destination_coordinatable_str_state').trigger("chosen:updated");
+  }
+
+  function disable_orig_circle(){
+    $('#origin_by_facility_circle').hide();
+    $('#lane_origin_region_radius').val('');
+    $("#org_circle_facility_drop_down").val('');
+    $("#org_circle_facility_drop_down").attr('disabled', true);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+  }
+
+  function disable_dest_circle(){
+    $('#destination_by_facility_circle').hide();
+    $("#dest_circle_facility_drop_down").val('');
+    $("#dest_circle_facility_drop_down").attr('disabled', true);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+    $('#lane_destination_region_radius').val('');
+  }
+
+  function disable_origin_region(){
+    $('#lane_origin_coordinatable_str_region_drop_down').val('');
+    $('#lane_origin_coordinatable_str_region_drop_down').attr('disabled', true);
+    $('#lane_origin_coordinatable_str_region_drop_down').trigger("chosen:updated");
+    $('#origin_by_region').hide();
+  }
+
+  function disable_destination_region(){
+    $('#lane_destination_coordinatable_str_region_drop_down').val('');
+    $('#lane_destination_coordinatable_str_region_drop_down').attr('disabled', true);
+    $('#lane_destination_coordinatable_str_region_drop_down').trigger("chosen:updated");
+    $('#destination_by_region').hide();
+  }
+
+  $('#transit_time_add_stop_btn').click(function(){
+    $('#route_details').show();
+    $('#lane_static_route_attributes_to_be_created').val('true');
+    $('#transit_time_stop_minus_btn').show();
+    $('#transit_time_add_stop_btn').hide();
+  });
+
+  $('#transit_time_stop_minus_btn').click(function(){
+    $('#route_details').hide();
+    $('#lane_static_route_attributes_to_be_created').val('false');
+    $('#transit_time_stop_minus_btn').hide();
+    $('#transit_time_add_stop_btn').show();
+  });
+
+  $("#lane_origin_coordinatable_str_facility").click(function() {
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').show();
+    disable_orig_circle();
+    disable_orig_state();
+    disable_origin_region();
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+    disable_origin_region();
+  });
+
+  $("#lane_origin_coordinatable_str_circle").click(function() {
+    disable_orig_state();
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_facility_circle').show();
+    $("#org_circle_facility_drop_down").attr('disabled', false);
+    $("#org_circle_facility_drop_down").trigger("chosen:updated");
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+    disable_origin_region();
+  });
+  
+  $('#lane_origin_coordinatable_str_city').click(function(){
+    disable_orig_state();
+    $('#origin_by_city').show();
+    $('#origin_by_facility').hide();
+    enable_or_disable_region_block('origin');
+    disable_orig_circle();
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('true');
+    $('#origin_any_location_in_state').val('false');
+    disable_origin_region();
+  });
+
+  $('#lane_origin_coordinatable_str_state_rb').click(function(){
+    $('#lane_origin_coordinatable_str_state').attr('disabled',false);
+    $('#lane_origin_coordinatable_str_state').trigger("chosen:updated");
+    disable_origin_region();
+    disable_orig_circle();
+  });
+  
+  $("#lane_origin_coordinatable_str_region").click(function(){
+    disable_orig_state();
+    $('#origin_by_city').hide();
+    $('#origin_by_facility').hide();
+    $('#origin_by_region').show();
+    $('#lane_origin_coordinatable_str_region_drop_down').attr('disabled', false);
+    $('#lane_origin_coordinatable_str_region_drop_down').trigger("chosen:updated");
+    disable_orig_circle();
+    $('#org_facility_drop_down').val('');
+    $('#org_facility_drop_down').trigger('chosen:updated');
+    $('#origin_any_location_in_city').val('false');
+    $('#origin_any_location_in_state').val('false');
+  });
+
+  $('#lane_destination_coordinatable_str_facility').click(function(){
+    disable_dest_state();
+    disable_destination_region();
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').show();
+    $('#lane_destination_coordinatable_str_region_drop_down').val('');
+    $('#destination_any_location_in_city').val('false');
+    $('#destination_any_location_in_state').val('false');
+    disable_dest_circle();
+  });
+
+  $('#lane_destination_coordinatable_str_circle').click(function(){
+    disable_dest_state();
+    disable_destination_region();
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').hide();
+    $('#destination_by_facility_circle').show();
+    $("#dest_circle_facility_drop_down").attr('disabled', false);
+    $("#dest_circle_facility_drop_down").trigger("chosen:updated")
+    $('#dest_facility_drop_down').val('');
+    $('#dest_facility_drop_down').trigger('chosen:updated');
+    $('#destination_any_location_in_city').val('false');
+    $('#destination_any_location_in_state').val('false');
+  });
+
+  $('#lane_destination_coordinatable_str_city').click(function(){
+    disable_dest_state();
+    $('#destination_by_city').show();
+    $('#destination_by_facility').hide();
+    disable_dest_circle();
+    disable_destination_region();
+    $('#dest_facility_drop_down').val('');
+    $('#dest_facility_drop_down').trigger('chosen:updated');
+    $('#destination_any_location_in_city').val('true');
+    $('#destination_any_location_in_state').val('false');
+  });
+
+  $('#lane_destination_coordinatable_str_state_rb').click(function(){
+    $('#lane_destination_coordinatable_str_state').attr('disabled',false);
+    $('#lane_destination_coordinatable_str_state').trigger("chosen:updated");
+    disable_dest_circle();
+    disable_destination_region();
+  });
+
+  $('#lane_destination_coordinatable_str_region').click(function(){
+    disable_dest_state();
+    $('#destination_by_city').hide();
+    $('#destination_by_facility').hide();
+    $('#destination_by_region').show();
+    disable_dest_circle();
+    $('#dest_facility_drop_down').val('');
+    $('#dest_facility_drop_down').trigger('chosen:updated');
+    $('#destination_any_location_in_city').val('false');
+    $('#destination_any_location_in_state').val('false');
+    $('#lane_destination_coordinatable_str_region_drop_down').attr('disabled', false);
+    $('#lane_destination_coordinatable_str_region_drop_down').trigger("chosen:updated");
+  });
+
+  disable_dest_circle();
+  disable_orig_circle();
+  disable_dest_state();
+  disable_orig_state();
+
+  if ( <%= @lane.new_record? %> ){
+    jQuery('#lane_origin_coordinatable_str_facility').click();
+    }  else {
+      if ( <%= @lane.origin_radius? || @lane.origin_coordinatable_str.present? && @lane.origin_coordinatable_str.include?("Circle") %> ){
+        jQuery('#lane_origin_coordinatable_str_circle').click();
+        $("#org_circle_facility_drop_down").val('Facility|<%= @lane.origin_facility_id %>');
+        $("#org_circle_facility_drop_down").trigger("chosen:updated");
+        $("#lane_origin_region_radius").val('<%= @lane.origin_region_radius %>');
+      } else if ( <%= @lane.any_location_in_origin_city? %> ){
+        jQuery('#lane_origin_coordinatable_str_city').click();
+        $('#origin_city_textbox').val(' <%= @lane.origin_city %> ');
+      } else if ( <%= @lane.any_location_in_origin_state? %> ){
+        jQuery('#lane_origin_coordinatable_str_state_rb').click();
+        $('#lane_origin_coordinatable_str_state').val('<%= @lane.origin_state %>');
+        $('#lane_origin_coordinatable_str_state').trigger("chosen:updated");
+      } else if ( <%= @lane.origin_facility.present?%> ){
+        jQuery('#lane_origin_coordinatable_str_facility').click();
+        $('#org_facility_drop_down').val('Facility|<%= @lane.origin_facility_id %>');
+        $('#org_facility_drop_down').trigger("chosen:updated");
+      } else {
+        jQuery('#lane_origin_coordinatable_str_region').click();
+        $('#lane_origin_coordinatable_str_region_drop_down').val('<%= @lane.send(:origin_region).try(&:id) %>');
+        $('#lane_origin_coordinatable_str_region_drop_down').trigger("chosen:updated");
+      }
+    }
+
+  if ( <%= @lane.new_record? %> ){
+    jQuery('#lane_destination_coordinatable_str_facility').click();
+    }  else {
+      if ( <%= @lane.destination_radius? || @lane.destination_coordinatable_str.present? && @lane.destination_coordinatable_str.include?("Circle") %> ){
+        jQuery('#lane_destination_coordinatable_str_circle').click();
+        $("#dest_circle_facility_drop_down").val('Facility|<%= @lane.destination_facility_id %>');
+        $("#dest_circle_facility_drop_down").trigger("chosen:updated");
+        $("#lane_destination_region_radius").val('<%= @lane.destination_region_radius %>');
+      } else if ( <%= @lane.any_location_in_destination_city? %> ){
+        jQuery('#lane_destination_coordinatable_str_city').click();
+        $('#destination_city_textbox').val(' <%= @lane.destination_city %> ');
+      } else if ( <%= @lane.any_location_in_destination_state? %> ){
+        jQuery('#lane_destination_coordinatable_str_state_rb').click();
+        $('#lane_destination_coordinatable_str_state').val('<%= @lane.destination_state %>');
+        $('#lane_destination_coordinatable_str_state').trigger("chosen:updated");
+      } else if ( <%= @lane.destination_facility.present?%> ){
+        jQuery('#lane_destination_coordinatable_str_facility').click();
+        $('#dest_facility_drop_down').val('Facility|<%= @lane.destination_facility_id %>');
+        $('#dest_facility_drop_down').trigger("chosen:updated");
+      } else {
+        jQuery('#lane_destination_coordinatable_str_region').click();
+        $('#lane_destination_coordinatable_str_region_drop_down').val('<%= @lane.send(:destination_region).try(&:id) %>');
+        $('#lane_destination_coordinatable_str_region_drop_down').trigger("chosen:updated");
+      }
+    }
+
+  $('#route_details').hide();
+  $('#lane_static_route_attributes_to_be_created').val('false');
+  $('#transit_time_stop_minus_btn').hide();
+
+  $('#lane_is_delivery_lane').click(function(){ if_delivery_lane_checked(); });
+  $('#lane_is_pickup_lane').click(function(){ if_pickup_lane_checked(); });
+    
+  if_delivery_lane_checked();
+  if_pickup_lane_checked();
+
+<% end -%>
+<script type="text/javascript">
+
+  $('#lane_is_round_trip').change(function(){
+    if ( $('#lane_is_round_trip').is(':checked') ){
+      $('#lane_is_generic_lane').prop('checked', false);
+    } 
+  });
+
+  $('#lane_is_generic_lane').change(function(){
+    if ( $('#lane_is_generic_lane').is(':checked') ){
+      $('#lane_is_round_trip').prop('checked', false);
+    } 
+  });
+
+  $('#lane_is_feeder_lane').change(function(){
+    if ( $('#lane_is_feeder_lane').is(':checked') ){
+      $('#lane_is_line_haul_lane').prop('checked', true);
+    }
+  });
+  $('#lane_is_line_haul_lane').change(function(){
+     if ( $('#lane_is_line_haul_lane').not(':checked') ){
+       $('#lane_is_feeder_lane').prop('checked', false);
+     }
+   });
+
+  $('#lane_vehicle_request_only').change(function(){
+    if ( $('#lane_vehicle_request_only').is(':checked') ){ 
+      $('#bill_at_trip_level_cb').show();  
+      $('#lane_trip_level_billing').prop('checked', true);    
+      $('#lane_trip_level_billing').attr('disabled', true);
+    }
+    else{
+      $('#lane_trip_level_billing').prop('disabled', false);
+        if ( $('#lane_is_delivery_lane').prop('checked') == false ){
+          $('#lane_trip_level_billing').prop('checked',false);
+          $('#bill_at_trip_level_cb').hide();
+          $('#lane_trip_level_billing').attr(':checked', false);
+          $('#lane_trip_level_billing').attr('disabled', false);
+        }
+    }
+  });
+  $('#lane_vehicle_request_only').change();
+  
+  $('form').submit(function() {
+    if ( $('#lane_vehicle_request_only').is(':checked') ){ 
+      $('#lane_trip_level_billing').prop('disabled', false);
+      $('#lane_trip_level_billing').prop('checked', true);}
+    if ( $("#consignor_included_true").is(':checked')){
+      $("#consignor_excluded_show").prop('disabled', true);
+      $("#consignor_none_false").prop('disabled', true);
+      $("#consignor_included_show").prop('disabled', false);
+    }else if($("#consignor_excluded_false").is(':checked')){
+      $("#consignor_included_show").prop('disabled', true);
+      $("#consignor_excluded_show").prop('disabled', false);
+      $("#consignor_none_false").prop('disabled', true)
+    }else{
+      $("#consignor_none_false").prop('disabled', false);
+      $("#consignor_included_show").prop('disabled', true);
+      $("#consignor_excluded_show").prop('disabled', true);
+    }
+    if ( $("#consignee_included_true").is(':checked')){
+      $("#consignee_excluded_show").prop('disabled', true);
+      $("#consignee_included_show").prop('disabled', false);
+    }else if($("#consignee_excluded_false").is(':checked')){
+      $("#consignee_included_show").prop('disabled', true);
+      $("#consignee_excluded_show").prop('disabled', false);
+    }else{
+      $("#consignee_none_false").prop('disabled', false);
+      $("#consignee_included_show").prop('disabled', true);
+      $("#consignee_excluded_show").prop('disabled', true);
+    }
+
+  });
+
+// this is a hack for the popup window. 
+// checking if function defined to ensure javascript file is loaded. 
+// in case of popup from show, this will be true. in case of new, it will be false
+if (typeof enable_or_disable_origin_extended_region_flags == 'function') {
+  enable_or_disable_origin_extended_region_flags();
+  enable_or_disable_destination_extended_region_flags();
+
+}
+
+
+// $('#lane_is_line_haul_lane, #lane_is_pickup_lane, #lane_is_delivery_lane').click(function() {
+//   var trip_service = 'all'
+//   var authenticity_token = $('#authenticity_token').val();
+// 	var _lane_id = <%= @lane.new_record? %>;
+// 	if (_lane_id == true)
+// 	{
+// 	  var _url = "lanes2/fetch_service_option_list";
+// 	} else {
+//           var _url = "fetch_service_option_list";
+// 	}
+//         $.ajax({
+          
+//             url : _url,
+//             type : "get",
+// 	    data : { service_type: trip_service, authenticity_token: authenticity_token},
+//           success: function(data) {
+//             ftl_pso_list(data);
+//           }
+//         })
+//    });
+
+    // function ftl_pso_list(data)
+    // {
+    //   $('#lane_default_trip_service_id').find('option').remove();
+    //   for (var i = 0, len = data.length; i < len; ++i) {
+    //     $('#lane_default_trip_service_id').append($('<option>', {value: data[i][1] , text: data[i][0] }));
+    //   }
+    //   $("#lane_default_trip_service_id").trigger("chosen:updated");
+    //   var pso =  '<%#=  @lane.default_trip_service.try(:id)%>'
+    //   $('#lane_default_trip_service_id').val(pso);
+    //   $('#lane_default_trip_service_id').trigger("chosen:updated");
+    // };
+
+    // $('document').ready(function(){
+    //   var trip_service = 'all'
+    //   var authenticity_token = $('#authenticity_token').val();
+    //   var _lane_id = <%= @lane.new_record? %>;
+    //   if (_lane_id == true)
+    //   {
+    //     var _url = "lanes2/fetch_service_option_list";
+    //   } else {
+    //           var _url = "fetch_service_option_list";
+    //   }
+    //     $.ajax({
+    //         url : _url,
+    //         type : "get",
+    //   data : { service_type: trip_service, authenticity_token: authenticity_token},
+    //       success: function(data) {
+    //         ftl_pso_list(data);
+    //       }
+    //     })
+    // });
+
+
+  $(document).ready(function() {
+    if ( <%= @lane.shipper_id.present? %> ){
+        $("#single_shipper_true").prop("checked", true);
+        $("#single_shipper_id_chosen").css("display", "block");
+        $("#company_group_false").prop("checked", false);
+        setTimeout(function(){
+          $("#company_group_id_chosen").css("display","none");
+        }, 100);
+      } else {
+        $("#single_shipper_true").prop("checked", false);
+        $("#company_group_false").prop("checked", true);
+        $("#company_group_id_chosen").css("display", "block");
+        setTimeout(function(){
+          $("#single_shipper_id_chosen").css("display","none");
+        }, 100);
+      }
+    if($("#lane_appointment_slot_id option").length == 1){
+      $('#app-slot').hide();   
+    }
+  });
+
+  $("#single_shipper_true").change(function(){
+    $("#single_shipper_true").prop("checked", true);
+    $("#company_group_false").prop("checked", false);
+    $("#single_shipper_id_chosen").css("display", "block");
+    $("#company_group_id_chosen").css("display", "none");
+    refresh_appointment_slots_list($('#single_shipper_id').val(), "");
+  });
+
+  $("#company_group_false").change(function(){
+    $("#single_shipper_true").prop("checked", false);
+    $("#company_group_false").prop("checked", true);
+    $("#single_shipper_id_chosen").css("display", "none");
+    $("#company_group_id_chosen").css("display", "block");
+    refresh_appointment_slots_list("", $('#company_group_id').val());
+  });
+
+  $("#single_shipper_id").change(function(){ refresh_appointment_slots_list($('#single_shipper_id').val(), ""); });
+  $("#company_group_id").change(function(){ refresh_appointment_slots_list("", $('#company_group_id').val()); });
+
+  function refresh_appointment_slots_list(shipper, company_group){
+    if(shipper || company_group)
+    {
+    $.ajax({url : "<%= fetch_appointment_slots_service_provider_lanes2_index_path(service_provider_id: @service_provider.id) %>",
+        type : "get",
+       data : { shipper_id: shipper , company_group_id: company_group},
+        success: function(data) {
+          $('#lane_appointment_slot_id').empty();
+          set_appoinment_slots_list(data)
+          $('#lane_appointment_slot_id').trigger("chosen:updated");
+        }
+    });
+    }
+  }
+
+  function set_appoinment_slots_list(data){
+  
+    if(data === " ") {
+      $('#app-slot').hide();
+    }else{
+      $('#app-slot').show();
+      $("#lane_appointment_slot_id_chosen").width("200px")
+      $("#lane_appointment_slot_id").prepend("<option value='' selected='selected'>Select Slot</option>");
+      $.each(data, function(key, value) {
+        $('#lane_appointment_slot_id').append($('<option>', {value: value["id"], text: value["name"] + " " + " (" + value["company"]+")"}));
+      });
+    }
+  }
+</script>

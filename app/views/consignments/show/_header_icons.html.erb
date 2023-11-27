@@ -1,0 +1,195 @@
+Consignment: &nbsp;&nbsp;<b style="font-size:24px;"><%= @consignment.number %><% if  @consignment.internal? %> (Internal)<% end %></b>&nbsp;<%= hold_status_icon(@consignment) %>
+<% if (permitted_to?(:can_change_lr_number, :consignments) || current_user.has_privilege?(:trouble_shooter_privilege)) && @consignment.can_change_lr_number? %>
+  <%= facebox_link_to image_tag('edit_small.png', title: "Edit Number", alt: "Edit Number"), :url => edit_lr_number_consignment_path(@consignment), :method => :get %>
+<%end%>
+<span style="float:right;">
+  <% if !@consignment.canceled? && @consignment.confirmed?   -%>
+  <%= consignment_record_deps_incident_link(@consignment) %>
+<% end %>
+  <% if !@consignment.canceled? && (!@consignment.closed? || (@consignment.request_rto? && @consignment.child_lrs.present?) )-%>
+    <% if @consignment.confirmed? %>
+      <% if !@consignment.delivered? %>
+        <% if !shipper?%>
+        <%= consignment_show_close(@consignment) %>
+        <%= show_pick_or_pickup_action(@consignment) %>
+        <%= show_unpick_action(@consignment) %>
+        <%= show_eta_link(@consignment, params[:action]) %>
+        <% end %>
+        <%= show_delivery_actions(@consignment, params[:action]) %>
+        <% if !shipper? %>
+        <% if permitted_to?(:can_request_rto, :consignments) %>
+        <%= consignment_show_request_rto(@consignment) %>
+        <% end %>
+        <%= consignment_show_split(@consignment) %>
+        <% end %>
+      <% end -%>
+      <% if !shipper? %>
+      <% if @consignment.outsourced? %>
+        <%= cancel_secondary_link(@consignment) %>
+      <% end %>
+      
+      <% unless @consignment.has_active_manifest? %>
+        <%= consignment_procurement_link(@consignment) %>
+      <% end %>
+      <%= show_consignment_payments_link(@consignment) %>
+      <%= consignment_show_record_weight(@consignment) %>
+      <%= consignment_show_record_barcode(@consignment) %>
+    <% end -%>
+    <% end %>
+    <% if ( shipper? && @consignment.can_shipper_assign_vehicle? )%>
+        <%= link_to image_tag('truck.png', :alt => 'Assign Vehicle', :title => 'Assign Vehicle', :class => 'tipsy_tag') ,  add_vehicle_details_consignment_path(@consignment) %>
+    <% end %>
+    <%if (service_provider? || ( shipper? && !@consignment.service_provider.shipx_customer?)) && @consignment.can_be_dispatched? && check_for_dispatch(@consignment)%>
+      <%if @consignment.is_full_load? && has_privilege?(:can_dispatch_ftl_consignments)%>
+        <%= dispatch_events_link(@consignment) %>
+      <%elsif has_privilege?(:can_dispatch_part_load_consignments)%>
+        <%= dispatch_events_link(@consignment) %>
+      <%end%>
+    <%end%>
+    <% if @consignment.can_be_dispatched_by_ba?(current_company) && @consignment.requestable.present? %>
+     <% if @consignment.first_step_lr_errors.present? %>
+      <%= link_to image_tag('right.png', :alt => 'Dispatch', :title => @consignment.first_step_lr_errors.join(', '), :class => 'tipsy_tag') %>
+     <% else %>
+      <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_path(:id => @consignment.try(:id), :from_lr => true), :method => :get %>
+     <% end %>
+    <% end -%>
+    <% if permitted_to?(:create_task, :tasks) %>
+      <%= facebox_link_to image_tag('task-blue.png', :alt => 'Create Task', :title => 'Create Task', :class => 'tipsy_tag'), :url => create_execute_task_path(:trackable_type => base_model_name(@consignment), :trackable_id => @consignment.id), :method => :get %>
+    <% end -%>
+    <%# if can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) -%>
+      <%#= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this consignment', :class => 'tipsy_tag'), edit_consignment_path(@consignment) %>
+    <%# end -%>
+    <% if permitted_to?(:edit_hold, :consignments) && !@consignment.delivered? %>
+      <%= hold_link(@consignment) %>
+      <%= if @consignment.on_hold?.present?
+          facebox_link_to(image_tag('unlock-blue.png', alt: "Remove Hold", title: "Remove Hold", class: "tipsy_tag"),
+                        url: remove_hold_status_consignment_path(@consignment),
+                        method: :get)
+      end %>
+    <% end %>
+  <% elsif current_user.has_privilege?(:trouble_shooter_privilege) -%>
+    <%= consignment_show_record_weight(@consignment) %>
+  <% end %>
+  <% if @consignment.delivered? %>
+    <%= consignment_show_record_barcode(@consignment) %>
+    <%#consignment_record_deps_incident_link(@consignment) %>
+
+  <% end %>
+  <% if !@consignment.delivered? && (@consignment.parent_lr_id.blank? || @consignment.parent_lr.split?) %>
+    <%= show_rto(@consignment) %>
+  <% end %>
+  <% if !@consignment.canceled? && !shipper? %>
+    <%= record_events_link(@consignment) %>
+    <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Lr', :attachable_id => @consignment.id), :method => :get %>
+    <%= show_edit_delivered_consignment(@consignment)%>
+  <% end %>
+  <% unless @current_user&.employed_by.is_a?(ServiceProvider) && !@current_user&.employed_by&.shipx_customer?  %>
+    <% if has_privilege?(:manage_supplementary_service_orders) %>
+      <%= link_to image_tag('picklist.png', alt: "Service Order", title: 'Create Service Order', class: 'tipsy_tag'), new_service_order_path(provided_for_type: 'TransportOrder', provided_for_id: @consignment.id) %>
+      <% end %>
+  <% end %>
+  <% if !@consignment.canceled? %>
+    <%= consignment_show_draft_consolidate(@consignment)%>
+    <%= show_consignment_charges_link(@consignment) %>
+  <% end %>
+   <% if show_chargeable_link(@consignment).blank? %>
+   <% if permitted_to?(:view, :charges) -%>
+      <% if permitted_to?(:revision_consignment_charge, :revision) %>
+      <%= consignment_show_revision_charge(@consignment,"Charge",2) %>
+      <% end %>
+   <% end%>
+  <%end%>
+  <%= consignment_show_consolidate(@consignment)%>
+  <% if !shipper? %>
+  <%= consignment_show_cancel(@consignment) %>
+  <% end %>
+  <% if @consignment.confirmed? && !@consignment.closed? %>
+    <%= print_product_invoice_link(@consignment) if !@consignment.outsourced? %>
+  <% end -%>
+  <% unless @consignment.child_lrs.present? %>
+    <% if labels_print_list(@consignment).size == 1 %>
+      <%= generate_package_labels_directly(@consignment, true) %>
+    <% elsif labels_print_list(@consignment).present? %>
+      <% if @consignment.display_package_items.present? && @consignment.display_package_items.size != @consignment.number_of_packages %>
+        <%= generate_package_labels_directly(@consignment) %>
+      <% else %>
+        <div class="dropdown">
+          <%= image_tag('package_labels.png', :alt => 'Generate Package Labels') %>
+          <%= content_tag :li, nil, :class => "dropdown-content" do %>
+          <% labels_print_list(@consignment).each do |p| %>
+            <%= link_to p.values.first, "/consignments/#{p.keys.first}/#{@consignment.id}", 'data-popup' => true, :target => "_blank" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if !shipper? %>
+    <%= print_lr_link(@consignment) %>
+    <%= email_lr_link(@consignment) %>
+    <%= ugc_notice_print_link(@consignment) %>
+  <% end %>
+  <% if has_privilege?(:can_record_location_for_consignments) && !shipper? && @consignment.can_record_location?%>
+    <%= record_location_link(@consignment) %>
+  <% end %>
+  <% if @consignment.unconfirmed? && can_edit_consignment_with_permmission?(@consignment) && permitted_to?(:can_split_draft_consignment, :consignments) && -%>
+    <%= link_to image_tag('confirm_v1.1.png', :alt => 'Confirm Draft Consignment', :title => 'Confirm this Draft Consignment', :class => 'tipsy_tag'), confirm_lr_form_new_consignment_path(@consignment) %>
+      <% if @consignment.consignment_invoice.present? %>
+        <%= link_to image_tag('cut.png', :alt => 'Split and Confirm Draft Consignment', :title => 'Split Draft Consignment', :class => 'tipsy_tag split_consignment_confirm_user_class'), draft_lr_details_consignment_path(@consignment) %>
+
+        <%= link_to image_tag('cut.png', :alt => 'Split Consignment', :title => 'Split Consignment', :class => 'tipsy_tag split_consignment_user_class',:style=>"display:none"), split_lrs_consignment_path(@consignment) %>
+      <% end %>
+  <% end -%>
+  <% if @consignment.confirmed? && can_edit_consignment_with_permmission?(@consignment) && has_privilege?(:can_remove_dos_consignment) && @consignment.consignment_invoice.map(&:delivery_order_number).uniq.count > 1 %>
+    <%= link_to image_tag('cut.png', :alt => 'Remove DOs', :title => 'Remove DOs', :class => 'tipsy_tag remove_dos_consignment_user_class'), remove_dos_consignment_path(@consignment) %>
+  <% end %>
+  <% if (@consignment.dispatched? || @consignment.delivered?) && @current_user.is_management? && !@consignment.has_active_manifest?%>
+  
+    <%= facebox_link_to image_tag('cross.png', :alt => "Cancel Consignment", :title => 'Cancel Consignment', :class => 'tipsy_tag'), :url => cancel_form_consignment_path(@consignment, :type => 'cancel_delivered_lr'), :method => :get %>
+  <% end %>
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment list', :class => 'tipsy_tag'), consignment_back_path %>
+</span>
+
+<script>
+$(document).ready(function(){
+    $('[data-toggle="popover"]').popover(); 
+});
+</script>
+<style type="text/css">
+  .dropdown {
+      position: relative;
+      display: inline-block;
+  }
+  .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+  }
+  .dropdown-content a {
+      color: black;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+  }
+
+  .dropdown-content a:hover {background-color: #f1f1f1}
+
+  .dropdown:hover .dropdown-content {
+      display: block;
+
+  }
+  @media (max-width: 767px) {
+      .table-responsive .dropdown-content {
+          position: static !important;
+      }
+  }
+  @media (min-width: 768px) {
+      .table-responsive {
+          overflow: inherit;
+      }
+  }
+
+</style>

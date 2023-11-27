@@ -1,0 +1,211 @@
+<div >
+  <h3> Payment / Receipt <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , @return_url || show_advance_paid_charges_path(chargeable_params(@chargeable)) %> </h3>
+<div >
+  <span style="float:right;" >
+    <% if @payment.active %>
+      <%= link_to image_tag('printer.png', :alt => 'Print Payment', :title => 'Print Payment', :class => 'tipsy_tag'), print_advance_paid_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @advance_paid_line_item_id)) %>
+      <% if (current_company == @payment.payor && current_user.has_privilege?(:manage_payments)) || (current_company == @payment.payee && current_user.has_privilege?(:manage_receipts)) %>
+        <% if @payment.edit_payment_entry_allowed? %>
+          <%= facebox_link_to image_tag('approve.png', :alt => 'Pay', :title => 'Mark this payment entry paid', :class => 'tipsy_tag' ), :url => mark_as_paid_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:id => "mark_paid_#{@payment.id}"}, :method => 'get' %>
+          <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this payment entry', :class => 'tipsy_tag' ), edit_advance_paid_entry_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:id => "edit_advance_paid_#{@payment.id}"} %>
+        <% end %>
+        <% if @payment.cancel_payment_entry_allowed? %>
+          <%= link_to image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this payment entry', :class => 'tipsy_tag' ),  deactivate_advance_paid_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:id => "advance_paid_#{@payment.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+        <% elsif @payment.can_user_cancel_paid_payment(current_company,current_user) %>
+            <%= link_to image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this paid payment entry', :class => 'tipsy_tag' ), cancel_paid_payment_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:id => "advance_paid_#{@payment.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+        <% end %>
+      <% end %>
+      <% if @payment.pg_payment.present? && ![Payment::STATUS_CANCELED, Payment::STATUS_PAID].include?(@payment.status) %>
+        <%= link_to image_tag('refresh.png', :alt => 'Refresh', :title => 'Refresh this payment entry', :class => 'tipsy_tag' ), refresh_pg_payment_charges_path(chargeable_params(@chargeable).merge(:advance_paid_line_item_id => @payment.id)), :html => {:id => "refresh_payment"} %>
+      <% end %>
+    <% end %>
+  </span>
+</div>
+
+<div >
+  <div style="width:550px; float:left;">
+
+    <table class="invisible_table data">
+    
+      <tr>
+      <td><strong>Shipx Payment Reference</strong></td>
+      <td style="width:300px"> <%= @payment.shipx_payment_reference.presence || @payment.id %> </td>
+      </tr>
+      <tr>
+      <td><strong>Reference</strong> </td>
+      <td> <%= @payment.payment_entity_detail %> </td>
+      </tr>
+      <tr>
+      <td><strong>Payment Type</strong></td>
+      <td><%= @payment.payment_type&.titleize %> </td>
+      </tr>
+      <tr>
+      <td><strong>Payor</strong></td>
+      <td> <%= @payment.payor&.name %> </td>
+      </tr>
+      <tr>
+        <td><strong>Payee</strong></td>
+      <td> <%= @payment.payee&.name %> </td>
+      </tr>
+      <tr>
+      <td><strong>Amount Paid</strong></td>
+      <td><%= two_digit_precision(@payment.amount.to_f - @payment.tds_amount.to_f) %> </td>
+      </tr>
+      <tr>
+      <td><strong>TDS</strong></td>
+      <td><%= two_digit_precision(@payment.tds_amount) %></td>
+      <tr>
+      <td><strong>Total Amount </strong></td>
+      <td><%= two_digit_precision(@payment.amount) %></td>
+      </tr>
+      <tr>
+      <td><strong>Payment Date</strong></td>
+      <td><%= @payment.payment_date %></td>
+      </tr>
+      <tr>
+      <td><strong>Payment Mode</strong></td>
+      <td><%= @payment.payment_mode %><span>( <%= @payment.system_payment_mode %> )<span> </td>
+      </tr>
+      <tr>
+      <td><strong>Payment Detail</strong></td>
+      <td id="payment_details" ><span style="white-space: pre-wrap;"><%= @payment.payment_details %></span></td>
+      <% if current_user.has_privilege?(:manage_payment_accounts) && @payment.payment_details != @payment.unmasked_payment_details %>
+      <td id="payment_details_um" style="display:none" ><span style="white-space: pre-wrap"><%= @payment.unmasked_payment_details %></span></td>
+      <td><%= image_tag("unlock-blue.png", id: "payment_detail_lock") %></td>
+      <% end %>
+      </tr>
+      <tr>
+        <td><strong>Published to:</strong></td>
+        <td>
+          <%= bool_to_img( @payment.payee_published? )%><span>Payee<span>
+          <%= bool_to_img( @payment.payor_published? )%><span>Payor<span>
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Credit Ledger:</strong></td>
+        <td><%= @payment.payment_entity_credit_ledger&.display_name %></td>
+      </tr>
+      <tr>
+      <tr>
+      <td><strong>TDS Category<strong></td>
+      <td><%= @payment.tds_percentage_category&.description %></td>
+      </tr>
+      <% if @payment.pg_payment.present? %>
+        <tr>
+          <td><strong>Payment Link</strong></td><td><%= @payment.pg_payment.payment_url %></td>
+        </tr>
+        <tr>
+          <td><strong>Payee contact</strong></td><td><%= "#{[@payment.pg_payment.payee_email_id,@payment.pg_payment.payee_phone_no].compact.join(" / ")}" %></td>
+        </tr>
+        <tr>
+          <td><strong>Payment Gateway</strong></td><td><%= "#{@payment.pg_payment.payment_tid&.name} (#{@payment.pg_payment.payment_tid&.impl_class&.titleize})" %></td>
+        </tr>
+      <% end %>
+      <td><strong>Payment Status</strong></td>
+      <td><%= @payment.display_status&.titleize %> <%= bool_to_img( @payment.is_completed? ) if @payment.is_completed?%></td>
+      </tr>
+      <tr>
+      <td><strong>Notes</strong></td>
+      <td><%= @payment.notes %></td>
+      </tr>
+      <tr> 
+      <td><strong>Recorded by</strong></td>
+      <td><%= @payment.creator&.name %></td>
+      </tr>
+      <tr>
+      <td><strong>Recorded Date</strong></td>
+      <td><%= @payment.created_at %></td>
+      </tr>
+    
+    </table>
+  </div>
+  <% if @payment&.pg_payment&.qr_code.present? %>
+    <div style="margin-left:600px;width:240px">
+      <img width=200 src="<%=TranstechHelper.data_uri(@payment.pg_payment.qr_code) %>" alt="QR Code" />
+    </div>
+  <% end %>
+  <% if @chargeable_charges_summary_array.present? %>
+    <div style="margin-left:570px;width:300px" >
+      <br/>
+      <%= render "charges/charges_summary" %>
+    </div>
+  <% end %>
+</div>
+
+<div class="clear"></div>
+<div>
+<br/>
+<h4>Payment audits</h4>
+<table class="data zebra invisible_table tablesorter" id="user_table">
+  <thead>
+    <tr>
+      <th>Name</th><th>Date</th><th>Action</th> <th>Changes</th>
+    </tr>
+  </thead>
+    <% @audits.each do |audit|  %>
+    <% user = User.find_by_id(audit.user_id) if audit.user_id.present?%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <% if user.present? %>
+             <%= user.name %>
+          <% else %>
+             &nbsp;
+          <% end %>
+        </td>
+        <td><%= TranstechHelper.notify_date(audit.created_at) %></td>
+        <td><%= audit.action %></td>
+        <td>
+            <% audit.audited_changes.each do |key,value| %>
+              <% unless audit.action == 'create' || audit.action == 'destroy' %>
+                <% if key == 'active' and value[1] == false %>
+                  <%= "status : changed to canceled"%> <br>
+                <% elsif key == 'payee_payment_account_id' %>
+                  <%= "Payee Payment Account : #{PaymentAccount.find_by_id(value[0])&.account_number.presence || "Nil" } #{value[0].present? ? '(' + PaymentAccount.find_by_id(value[0])&.account_provider_name.to_s + ')' : ''  } => #{PaymentAccount.find_by_id(value[1])&.account_number.presence || "Nil" } #{value[1].present? ? '(' + PaymentAccount.find_by_id(value[1])&.account_provider_name.to_s + ')' : '' }"%> <br />
+                <% elsif key == 'payor_payment_account_id' %>
+                  <%= "Payor Payment Account :  #{PaymentAccount.find_by_id(value[0])&.account_number.presence || "Nil" } #{value[0].present? ? '(' + PaymentAccount.find_by_id(value[0])&.account_provider_name.to_s + ')' : "" } => #{PaymentAccount.find_by_id(value[1])&.account_number.presence || "Nil"} #{value[1].present? ? '(' + PaymentAccount.find_by_id(value[1])&.account_provider_name.to_s + ')' : '' }"%> <br />
+                <% elsif key == 'ledger_id' %>
+                  <%= "Wallet : #{Ledger.find_by_id(value[0])&.ledger_name.presence || "Nil" }  => #{Ledger.find_by_id(value[1])&.ledger_name.presence || "Nil" }"%> <br />
+                <% else %>
+                  <%= "#{key} : #{value.join(',').gsub(/,/,' => ')}"%><br>
+                <% end %>
+              <% end %>
+            <% end %>
+        </td>
+      </tr>
+    <% end %>
+</table>
+<br>
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = @payment.events %>
+      <%= render 'common_partials/events', {:events => events,:show_more => events.count >= 10, _controller: params["controller"], obj: @payment } %>
+    </div>
+  </div>
+</div><br/>
+
+<%= will_paginate @audits %>
+
+<% content_for(:jq) do %>
+  $("#user_table").tablesorter();
+<%  end %>
+
+
+</div>
+
+<script>
+  $('#payment_detail_lock').on('click', function(event) {        
+  console.log("clicking lock");
+    $('#payment_details').toggle();
+    $('#payment_details_um').toggle();
+    if ($('#payment_detail_lock').attr('src').includes("/assets/unlock-blue")) {
+      $('#payment_detail_lock').attr('src','<%= asset_path 'lock-blue.png' %>');
+    } else { 
+      $('#payment_detail_lock').attr('src','<%= asset_path 'unlock-blue.png' %>');
+    }
+  });
+
+</script>

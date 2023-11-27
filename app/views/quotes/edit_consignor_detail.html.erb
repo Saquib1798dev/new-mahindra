@@ -1,0 +1,80 @@
+<h3>Edit Consignor Details for Reference: <%= @quote.id%>.<%= @response.try(:option_number) %></h3>
+  <%= form_for @quote, :url => update_consignor_detail_quote_path(response_id: @response.try(:id)), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  	<table class="invisible_table">
+	    <tr>
+	      <td>
+	        <%= f.label :consignor_company_name, "Consignor" %>
+	        <%= f.autocomplete_field :consignor_company_name,
+	                                 '/auto_completes/consignment_company_name?type=ship_from',
+	                                 update_elements: { id: '#quote_origin_facility_id',
+	                                                    name: '#consignor_address_name',
+	                                                    company_id: '#consignor_company_id',
+	                                                    user_id: '#quote_consignor_user_id',
+	                                                    is_primary_customer: '#quote_is_consignor_primary_customer',
+	                                                    address_line1: '#quote_attr_origin_address_line1',
+	                                                    address_line2: '#quote_attr_origin_address_line2',
+	                                                    address_line3: '#quote_attr_origin_address_line3',
+	                                                    pin: '#quote_attr_origin_pin',
+	                                                    city: '#quote_origin_input',
+	                                                    state: '#quote_attr_origin_state',
+	                                                    user_name: '#quote_consignor_name',
+	                                                    user_country_code: '#quote_consignor_country_code',
+	                                                    user_phone: '#quote_consignor_phone',
+	                                                    user_email: '#quote_consignor_email' },
+	                                 class: "consignor_company_name", 
+	                                 title: "Company Name", 
+	                                 id: 'quote_consignor_company_name' %>
+	        <%= f.hidden_field :consignor_user_id %>
+	        <%= f.hidden_field :origin_facility_id %>
+	        <%= f.hidden_field :consignor_company_id, id: 'consignor_company_id' %>
+	        <%= f.hidden_field :attr_origin_address_line3 %>
+	        <%= hidden_field_tag :consignor_address_name %>
+	        <%= f.hidden_field :pickup_area %>
+	      </td>
+	    </tr>
+	    <tr><td colspan="2"><span id="consignor_address_text" class="hidden">&nbsp;</span></td></tr>
+	    <tr><td colspan="2"> Or, <a href="#" onclick="$('table.consignor_address_detail').toggleClass('hidden');">fill details manually</a></td></tr>
+	    <tr>
+	      <table class="invisible_table hidden consignor_address_detail">
+	        <tr><td><%= f.label :attr_origin_pin, "Pin" %></td>
+            <td><%= f.autocomplete_field :attr_origin_pin,
+                                         '/auto_completes/pin',
+                                         update_elements: { city: '#quote_origin_input',
+                                                            state: '#quote_attr_origin_state',
+                                                            name: '#quote_attr_origin_address_line3'},
+                                         title: "Pincode", value: "#{@quote.try(:pickup_pincode)}" %></td>
+          </tr>
+	        <tr><td><%= f.label :origin_input, "City" %></td>
+            <td><%= f.autocomplete_field :origin_input,
+                                         '/auto_completes/city',
+                                         update_elements: { state: '#quote_attr_origin_state' },
+                                         value: "#{@quote.origin_input.split(',').first if @quote.origin_input.present?}" %></td>
+	        </tr>
+	        <tr>
+	          <td><%= f.label :attr_origin_state, "State" %></td>
+	          <td><%= f.select :attr_origin_state, State.selection_list(current_company.country_codes), selected: "#{@quote.origin_input.split(',').last.strip if @quote.origin_input.present?}"%></td>
+	        </tr>
+
+	        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+	        <tr>
+	          <td><%= f.label :consignor_name, "Contact" %></td>
+	          <td><%= f.text_field :consignor_name,  :title => "Contact Name" %></td>
+	        </tr>
+	        <tr>
+	          <td><%= f.label :consignor_phone, "Phone" %></td>
+            <td><%= f.select :consignor_country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(f.object.consignor_phone)) %>
+              <%= f.text_field :consignor_phone, :title => "Contact Phone", :value => TranstechHelper.parse_mobile_number(f.object.try(:consignor_phone))  %></td>
+	        </tr>
+	        <tr>
+	          <td><%= f.label :consignor_email, "Email" %></td>
+	          <td><%= f.text_field :consignor_email, :title => "Contact Email" %></td>
+	        </tr>
+	      </table>
+	    </tr>
+	    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+	  </table>
+	  <div class="clear"></div>
+  	<span class="button"><button type="submit">Submit</button></span>
+	<% end %>
+</fieldset>

@@ -1,0 +1,147 @@
+
+<%= form_tag update_close_mobile2_manifest_path(@manifest), :method => :put, :class => 'twoCol lr_form', id: "close_trip_form" do %>
+
+	<div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Trip #</p>
+			</div>
+			<div class="col-8">
+				<strong> <%= @manifest.try(:number) %> <%="-" + @manifest.try(:reference_number) if @manifest.try(:reference_number).present?%> </strong>
+			</div>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Vehicle #</p>
+			</div>
+			<div class="col-8">
+				<strong> <%= @manifest.try(:vehicle_number) %><%= ' / ' + @manifest.try(:truck_category).try(:name) if @manifest.try(:vehicle_number).present? %> </strong>
+			</div>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-4">
+			<p>Lane</p>
+		</div>
+		<div class="col-8">
+			<strong><%= @manifest.try(:lane).try(:name) %></strong>
+		</div>
+	</div>
+
+	<% is_challan = @challan.present? %>
+
+	<div class="form-group">
+		<div class="row" style="margin-bottom: 2%;">
+			<div class="col-4">
+				<p>Odometer Start</p>
+			</div>
+			<div class="col-8">
+				<%= number_field :challan, :odometer_start, :class => 'form-control textbox_alias' %>
+				<%= hidden_field "trip", :odometer_info_mandatory, :value=> is_challan %>  
+			</div>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<div class="row" style="margin-bottom: 2%;">
+			<div class="col-4">
+				<p>Odometer End</p>
+			</div>
+			<div class="col-8">
+				<%= number_field :challan, :odometer_end, :class => 'form-control textbox_alias' %>
+			</div>
+		</div>
+	</div>
+	<p style="display: none;color: red" id="odometer_val"> Odometer start should be less than  odometer end</p>
+	<div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Pickup Additional Kms :</p>
+			</div>
+			<div class="col-8">
+				<%= number_field "challan[transport_order_extension_attributes]",:pickup_additional_kms, size: 15, class: "form-control textbox_alias", value: @challan.try(:transport_order_extension).try(:pickup_additional_kms) %>
+			</div>
+		</div>
+	</div>
+	<div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Delivery Additional Kms</p>
+			</div>
+			<div class="col-8">
+				<%= number_field "challan[transport_order_extension_attributes]", :delivery_additional_kms, size: 15, class: "form-control textbox_alias", value: @challan.try(:transport_order_extension).try(:delivery_additional_kms)%>
+			</div>
+	</div>
+	<div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Extra Hours</p>
+			</div>
+			<div class="col-8">
+				<%= number_field :challan, :extra_hours, :class => 'form-control textbox_alias' %>
+			</div>
+		</div>
+	</div>
+    <div class="form-group">
+		<div class="row">
+			<div class="col-4">
+				<p>Closure Note</p>
+			</div>
+			<div class="col-8">
+				<%= text_field '','closure_data[close_notes]', :class => 'form-control textbox_alias' %>
+			</div>
+		</div>
+	</div>
+	<%= hidden_field :challan, :distance_ran, value: 10 %>
+  <div class="row" style="margin-bottom: 1%;">
+    <div class="col-12">
+			<span class="button"><button type="button" id="close_trip_btn" class= "btn button-color delivery_button">Close Trip</button></span>
+    </div>
+  </div>
+<% end %>
+
+<script>
+  var recalculate_distance_ran = function(){
+    if($("#challan_odometer_start").val() != '' && $("#challan_odometer_end").val() != ''){
+      var distance_ran = parseFloat($("#challan_odometer_end").val()) - parseFloat($("#challan_odometer_start").val());
+      $("#distance_ran").html(distance_ran);
+      $("#challan_distance_ran").val(distance_ran);
+    }
+  }
+
+  $("#challan_odometer_start,#challan_odometer_end").change(function(){
+    recalculate_distance_ran();
+  });
+
+  $("#override_distance").click(function(){
+    $("#challan_distance_ran").attr("type", "text").attr("size", "10");
+    $("#distance_ran").hide();
+    return false;
+  });
+
+	$('#close_trip_btn').click(function(){
+	if (($('#trip_odometer_info_mandatory').val() == "true") && $("#challan_odometer_start").val() == ""){
+		alertify.error("Please Enter Odometer Start");
+        return false; 
+    }else if (($('#trip_odometer_info_mandatory').val() == "true") && $("#challan_odometer_end").val() == ""){
+        alertify.error("Please Enter Odometer End");
+        return false;
+    }else if (($("#challan_odometer_start").val() != "" && $("#challan_odometer_end").val() == "") || ($("#challan_odometer_start").val() == "" && $("#challan_odometer_end").val() != "") ){
+        alertify.error("Odometer Start and End required for calculate distance");
+        return false;  
+    }else if (parseInt($("#challan_odometer_start").val()) > parseInt($("#challan_odometer_end").val())) {
+  		$('#odometer_val').css('display','block');
+  		return false;	
+  	} else{
+		$("#close_trip_form").submit();
+  	}
+  	// if ($("#challan_distance_ran").val() < 0 ) {
+  	// 	$('#odometer_val').css('display','block');
+  	// 	return false;	
+  	// }
+  });
+</script>

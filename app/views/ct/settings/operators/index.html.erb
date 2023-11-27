@@ -1,0 +1,28 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Operators
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), ct_settings_path %></span>
+</h2>
+
+<div>
+  <%= form_tag ct_settings_operators_path, method: :get, class: "thinForm" do %>
+    <b>Group</b>:
+    <%= select_tag "group_id", options_from_collection_for_select(@groups.compact.map{|g| [g.id, g.name]}, :first, :last, @group.id), class: "chosen" %><br/>
+    <br/><b>Account Manager: </b> <%= @group.account_manager.try(:name) %>
+  <% end %>
+</div>
+<div class="clear"></div>
+
+<div id="seat_assignment_table">
+  <%= render "operator_assignment_by_groups", groups: @groups, group: @group%>
+</div>
+<div class="clear"></div>
+
+<% content_for(:jq) do -%>
+  $("#group_id").chosen().change(function(){
+    $(this).parent().submit();
+  });
+<% end -%>

@@ -1,0 +1,60 @@
+<h1> RFP Report</h1>
+<%= form_tag rfp_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'rfp_report_form' %>
+
+<table class="invisible_table data">
+  
+  <tr>
+    <td><b>RFP Name</b></td>
+    <td>
+      <%= select 'rfp_report_form', 'rfp_name', ProposalRequestHeader.all.map{|prh| prh.reference}, {}, {:class => "chosen", :style=>"width:150px"}%>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Service Provider</b></td>
+    <td>
+      <%= select 'rfp_report_form', 'service_provider_id', options_from_collection_for_select(current_company.vendor_minus_self_list.unshift(["Select",nil]), :last, :first, @form.try(:service_provider_id)), {include_blank: true}, {:class => "chosen"} %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Response Status</b></td>
+    <td>
+      <%= check_box 'rfp_report_form', 'response_under_review', {:checked => (@form.try(:response_under_review) == 'true')}, true, false %> Under Review
+      <%= check_box 'rfp_report_form', 'waiting_for_response', {:checked => (@form.try(:waiting_for_response) == 'true')}, true, false %> Waiting For Response<br/>
+      <%= check_box 'rfp_report_form', 'response_provided', {:checked => (@form.try(:response_provided) == 'true')}, true, false %> Response Provided
+      <%= check_box 'rfp_report_form', 'response_accepted', {:checked => (@form.try(:response_accepted) == 'true')}, true, false %> Response Accepted
+      <%= check_box 'rfp_report_form', 'response_rejected', {:checked => (@form.try(:response_rejected) == 'true')}, true, false %> Response Rejected
+    </td>
+  </tr>
+
+  <%= render "report_format", form_name: 'rfp_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('rfp_report_form', @form, RfpReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('rfp_report_form', @form, RfpReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'rfp_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#rfp_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+<% end %>

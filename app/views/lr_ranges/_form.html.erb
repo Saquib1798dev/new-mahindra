@@ -1,0 +1,91 @@
+<%= f.error_messages %>
+<% @url_data = params[:customer_id].present? ? Hash["customer_id" => params[:customer_id]] : Hash["company_id" => params[:company_id]] %>
+<table class="invisible_table">
+  <tbody>
+    <tr class ='threecol'>
+     <% if @recod_internal %>
+        <%= f.hidden_field :company_id, :value => params[:company_id] %>
+      <% else %>
+        <td style="width: 35%;">
+          <fieldset class="primary">
+            <ul>
+              <li>             
+                <%= f.label :service_provider -%></br>
+                <% if !defined?(new) || new == false || !@is_self%>
+                  <strong><%= f.object.company.name %></strong>
+                <% else -%>
+                  <%= f.select :company_id, current_company.self_and_vendor_list(@url_data).selectify,{}, :class=>"chosen" %>
+                <% end -%>              
+              </li>
+            </ul>
+          </fieldset>
+        </td>
+      <% end %>
+      <td style="width: 35%;">
+        <fieldset class="secondary">
+          <ul>
+            <li style="width: 150px;">
+              <%= f.label :provided_service_id  %></br>
+              <% service_company = params[:customer_id].present? ? @company : current_company %>
+                <% if service_company.is_a?(Shipper) %>
+                  <%= f.select :provided_service_id, service_company.subscribed_services.map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.id]}.selectify,{}, :class=>"chosen" %>
+                <% else %>
+                  <%= f.select :provided_service_id, service_company.provided_services.map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.id]}.selectify,{}, :class=>"chosen" %>
+                <% end %>
+            </li>
+          </ul>
+        </fieldset>
+      </td>
+      <% unless @facility.present? || params[:customer_id].present? %>
+        <% if @recod_internal %>
+            <%= f.hidden_field :customer_id, :value => params[:company_id]%>
+        <% else %>
+          <td style="width: 30%;">
+            <fieldset>
+              <ul>            
+                <% if current_user.is_management? %>
+                  <li>
+                    <%= f.label :customer_id  %></br>
+                    <%= f.collection_select(:customer_id, current_company.primary_customer_list(false, true), :last, :first, {:selected => @lr_range.try(:customer_id).try(:to_i)}, {:style => "width:200px", class: 'chosen'}) %>
+                  </li>
+                <% else %>
+                  <li>
+                    <%= f.label :customer_id  %></br>
+                    <%= f.select :customer_id, options_for_select(current_user.shipper_list, params[:customer_id])%>
+                  </li>
+                <% end %>
+              </ul>
+            </fieldset>
+          </td>
+        <% end %>
+      <% end %>
+      <td style="width: 30%;">
+            <fieldset>
+              <ul>            
+                  <li>
+                  <%= f.label :consignment_type  %></br>
+                  <% @list = current_user.list_with_name_for_consignment_type(false, false) %>
+                   <%= f.select :consignment_type, @list, {include_blank: "Select"}, {:class => "chosen", :style=>"width: 30%"}%>
+                </li>
+              </ul>
+            </fieldset>
+      </td>
+
+    </tr>
+  </tbody>
+</table>
+<hr/>
+<%= render :partial => 'common_partials/numeric_range', :locals => {f: f, show_validation: true} %>
+
+<% content_for(:jq) do -%>
+var fetch_provided_service = function(){
+var url_data = <%= (params[:customer_id].present? ? Hash["customer_id" => params[:customer_id]] : Hash["company_id" => params[:company_id]]).to_json.html_safe%>;
+url_data['service_provider_id'] = $(this).val();
+
+  $.ajax({type: "GET",
+          url: '<%=fetch_provided_service_for_lr_range_path %>',
+          data: url_data});
+}
+
+$('#numeric_range_company_id').change(fetch_provided_service);
+<% end %>

@@ -1,0 +1,54 @@
+<%= tabnav :corporate %>
+
+<div>
+  <div class="box">
+    <h2> <%= h @service_provider.name %></h2>
+    <% if @service_provider.code.present? %>
+      (<%= @service_provider.code %>)
+    <% end -%>
+    <%= print_update_address_alert_message_if_required %>
+
+    <p class="bigger_font"> 
+      <%= print_if_not_blank(@corporate_office.address_line1) %>
+      <%= print_if_not_blank(@corporate_office.address_line2) %>
+      <%= print_if_not_blank(@corporate_office.address_line3) %>
+      <%= print_if_not_blank(@corporate_office.city) %>
+      State: <%= @corporate_office.state %> <br />
+      Pin: <%= @corporate_office.pin %> <br />
+      Phone: <%= @corporate_office.phone_number %> <br />
+      Website: <%= @service_provider.website %><br/>
+      LR Range From: <%= ServiceProvider.find_by_id(@service_provider.lr_range_inherit_from_company_id).try(:name) %><br />
+      Payment Terms: <%= @service_provider.payment_terms %>
+    <p>
+    <%= link_to content_tag(:span, 'Edit'), edit_service_provider_path(@service_provider), :class => "button" %>
+    <%= link_to_invoice_reference_range(@service_provider) %>
+    <%= link_to_vendor_invoice_range(@service_provider) %>
+    <%= link_to_lr_range(@service_provider) %>
+    <%= link_to_pickup_request_range(@service_provider) %>
+    <%= link_to_customer_note_range(@service_provider) %>
+    <%= link_to_vendor_note_range(@service_provider) %>
+
+    <%= link_to_manifest_range(nil) %>
+    <%= link_to_customer_code_range %>
+    <%= link_to_vendor_code_range %>
+    <%= link_to_seal_ranges(@service_provider) %>
+    <%= link_to_custom_ranges(@service_provider) %>
+    <%= facebox_link_to content_tag(:span, 'Attach Document'), {:url => new_attachment_path(:attachable_type => 'Company', :attachable_id => current_user.company_id), :method => :get}, {:class => 'button' } %>
+    </p>
+  </div>
+</div>
+
+<!--div class="secondary">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 350) %>
+</div-->
+<% if has_privilege?(:manage_users) || current_user.is_management? %>
+<div class="clear"> </div>
+<h3>Corporate Users</h3>
+<%= render '/common_partials/show_users', :users => @corporate_office.users -%>
+<% end %>
+<%= render '/common_partials/audits' %>
+<%  if !current_user.company.attachments.nil? %>
+<%= render 'common_partials/attachments', {:attachments => current_user.company.attachments } %>
+<% end %>

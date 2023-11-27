@@ -1,0 +1,37 @@
+<div class="success flash" style="display: none;"></div>
+
+<%= tabnav :corporate %>
+<br />
+<div class="clear"></div>
+<h2>
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), settings_hold_type_subscriptions_path %></span>
+</h2>
+<%= facebox_link_to content_tag(:span, 'Mapping revision and task type'), :url => create_revision_task_type_mapping_path, :html => {:class=>"button"}, :method => :get %>
+<div class="">
+  <table id="list_revision_task_type" class="data zebra">
+    <tr>
+      <th>Revision Type</th>
+      <th>Task Type</th>
+      <th>Editable</th>
+      <th>&nbsp;</th>
+    </tr>
+    <tbody>
+    <% @revision_task_lists.each do |revision_task_type| %>
+    	<tr>
+    		<td><%= revision_task_type.revision_type_name %></td>
+    		<td><%= revision_task_type.task_type.name %></td>
+        <td><%= (revision_task_type.is_editable ? "Yes" : "No") %></td>
+    		<td>
+          <%= facebox_link_to(image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag"),
+            url: create_revision_task_type_mapping_path(:id => revision_task_type, :revision_type_id => revision_task_type.revision_type_id, :task_type_id => revision_task_type.task_type_id,:is_editable => revision_task_type.is_editable,:is_default => revision_task_type.is_default),
+            method: :get) %>
+    		<% if !Ct::Task.is_record_exists?(revision_task_type) -%>
+          		<%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this revision and task type mapping', :class => 'tipsy_tag' ), destroy_revision_type_subscriptions_path(revision_task_type), {:confirm => 'Are you sure?', :method => :delete} %>
+      		<% end -%>
+    		</td>
+    	</tr>
+    <% end %>
+    </tbody>
+  </table>
+</div>
+<div class="clear"></div>

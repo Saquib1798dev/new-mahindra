@@ -1,0 +1,38 @@
+<div class="primary">
+  <h3>Manage Service providers | Lane <%= @lane.name %> </h3>
+</div>
+
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= facebox_link_to image_tag('add.png', :alt => 'add service provider', :title => "Add service provider", :class => 'tipsy_tag'),
+      :url => add_service_provider_service_provider_lanes2_path(:lane_type => @lane_type, from_customer: params[:from_customer]), :method => :get %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to lane', :class => 'tipsy_tag'), service_provider_lanes2_path(@service_provider, @lane, view: params[:from_customer] != "true" ? 'lane' : '', lane_type: @lane_type, from_customer: params[:from_customer]) %>
+  </span>
+</div>
+<%= form_for @lane, :url => update_lane_service_provider_service_provider_lanes2_path(@service_provider, @lane, lane_type: @lane_type, from_customer: params[:from_customer]), :html => {:class => 'no_border_form full_width'} do |f| -%>
+<%= f.error_messages %>
+<table class="zebra sort_table data" id="manage_service_providers">
+    <thead>
+        <tr>
+            <th>Service Provider</th>
+            <th id="prio">Priority</th>
+            <th>&nbsp;</th>
+        </tr>
+    </thead>
+    <tbody>
+      <%= f.fields_for :lane_service_providers, @lane_service_providers do |lsp| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= lsp.object.service_provider.name %></td>
+        <td><%= lsp.number_field :priority %></td>
+        <td>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove service provider', :class => 'tipsy_tag'), delete_lane_service_provider_service_provider_lanes2_path(@service_provider, @lane, :lane_service_provider_id => lsp.object.id, from_customer: params[:from_customer]), {:confirm => "Are you sure?" } %></td>
+      </tr>
+    <% end %>
+    </tbody>
+</table>
+<span class="button"><button type="submit">Save</button></span>
+<% end %>
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

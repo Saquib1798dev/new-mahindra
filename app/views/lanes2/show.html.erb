@@ -1,0 +1,23 @@
+<% if params[:from_customer].to_s == "true"%>
+  <h3><%= 'Showing Lane: '+ @lane.name %><%= link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), transporters_partners_path(:shipper_id => @lane.shipper_id)) %></h3>
+<% else %>
+  <% if params[:view] == 'lane' || current_user.is_management?-%>
+    <% if !@vendor && is_contract_type?%>
+      <%= tabnav :contract %>
+    <% elsif !@vendor %>
+      <%= tabnav :corporate %>
+    <% end %>
+    <%= show_vendor_tabnav_if_required(@vendor) %>
+    <%= show_lane_title(@service_provider, 'Showing Lane: '+ @lane.name, @lane_type, true) %>
+  <% else -%>
+    <h3><%= 'Showing Lane: '+ @lane.name %><%= go_back_link %></h3>
+  <% end -%>
+<% end %>
+
+<% if is_service_type? %>
+  <%= render 'transit_lane_show_form' %>
+<% elsif is_contract_type? %>
+  <%= render 'contract_lane_show_form' %>
+<% elsif is_operation_type? %>
+  <%= render 'routes_show_form' %>
+<% end %>

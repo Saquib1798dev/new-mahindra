@@ -1,0 +1,40 @@
+<div id="ajax1" class="table-responsive">
+  <h1>Feedback</h1>
+	  
+  <%= form_tag submit_feedback_path, {:remote => true, :class => 'settings_form'}  do -%>
+    <table class="invisible_table"><tbody>
+    <% if current_user.blank? -%>
+      <tr>
+        <td><label title="Enter your Name">Your Name</label></td>
+        <td><%= text_field_tag :name, '', :class => 'w250' %></td>
+      </tr>
+      <tr>
+        <td><label title="Enter your Email Address">Your Email</label></td>
+        <td><%= text_field_tag :email, '', :class => 'w250' %></td>
+      </tr>
+      <tr>
+        <td><label title="Enter your Suggestions/Comments">Suggestions/Comments</label></td>
+        <td><%= text_area_tag :suggestion, "", :rows => 3, :cols => 41 %></td>
+      </tr>	    
+    <% else -%>
+     <%= hidden_field_tag :name, feedback_user_name %>
+     <%= hidden_field_tag :email, feedback_user_email %>
+     <tr>
+       <td>&nbsp;</td>
+       <td>Suggestions/Comments</td>
+     </tr>
+     <tr>
+       <td>&nbsp;</td>
+       <td><%= text_area_tag :suggestion, "", :rows => 3, :cols => 41 %></td>
+     </tr>
+    <% end -%>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit" value="Submit">Send</button></span></td>
+    </tr>
+
+     <%= hidden_field_tag :c, params[:c] %>
+     <%= hidden_field_tag :a, params[:a] %>
+    </tbody></table>
+  <% end -%>
+</div>

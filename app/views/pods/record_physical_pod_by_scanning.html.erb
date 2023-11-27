@@ -1,0 +1,133 @@
+<h1>Receive Physical POD <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h1>
+<%= form_for :lr, :url => record_physical_pod_by_scanning_pods_path, :html => {:class => 'small_border_form ', :style => 'margin-bottom: 25px; width: 550px;' }  do |f| %>
+<%= f.error_messages %>
+
+<table class="table" id="podTable" style="display: none">
+  <thead>
+    <tr>
+      <th>Lr#</th>
+      <th>Customer</th>
+      <th></th>
+      <th>Clean POD</th>
+    </tr>
+  </thead>
+</table>
+<br><br>
+<table class="invisible_table data">
+  <tr>
+     <td><b><%= f.label :lr_number, "Consignment/LR#" %></b></td>
+     <td><%= f.text_field :lr_number, :autofocus => true%></td>
+  </tr>
+</table>
+
+<div class="clear"></div>
+
+<% end -%>
+
+<div id="mylink" style="display: none;">
+<h3>Edit POD</h3>
+<%= form_tag record_clean_pod_pods_path(),:method => :put, :html => {:class => ""},:remote => true do %>
+    <table class="invisible_table" >
+    <tbody>
+      <%=  hidden_field_tag :pod_id %>
+      <%=  hidden_field_tag :clean_pod_value %>
+      <tr><td><b>Lr#</b></td> <td id="lr_number"></td></tr>
+      <tr><td> <b>Clean POD</b></td><td id="clean_pod"></td></tr>
+      <tr><td><b>POD Notes</b></td> <td><%= text_area :pod, :notes, :rows => 2, :cols => 20, :value => "" %></td></tr>
+    </tbody>
+    </table>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span> 
+    <span class="button"><button type="reset" onclick='$("#"+g_selectedCheckboxId[0]).prop("checked",true);jQuery(document).trigger("close.facebox");
+'>Cancel</button></span> 
+
+<%end%>
+
+</div>
+
+<% content_for (:jq) do %>
+   $("div.facebox").css('width', 'auto');    
+
+document.getElementById('lr_lr_number').focus();
+if($('.notice').text() != "" ) { alert($('.notice').text()); }
+
+$('#lr_lr_number').keydown(function(event){
+var keycode = (event.keyCode ? event.keyCode : event.which);
+    if(keycode == '13' || event.key === "Tab"){
+          $.ajax({url : "<%= record_pod_pods_path %>",
+          type : "get",
+          data : { lr_number: $("#lr_lr_number").val() },
+          success: function(data) {
+          set_lr_details(data);}
+          });
+          return false; 
+    }                                   
+});
+function set_lr_details(data){
+  var error = data["error"];
+  if(error){
+    alert(error);
+    $("#lr_lr_number").val("");
+    return false;
+  }
+  var checkbox = '<input type="checkbox" class=" custom-control-input" id="customSwitches" name="clean_pod[]" checked="checked" onclick="setLastSelected(this)"><label class=" custom-control-label" name= "label" for="customSwitches" style="width:10px;"></label>'
+
+  var customer = data["customer"];
+  var lr_number = data["lr_number"];
+
+  $('#podTable').show();
+  $('#podTable').append("<tr><td>"+ lr_number+ "</td><td>"+ customer+ "</td><td></td><td class='custom-switch' style='padding-left: 4.25rem !important'>" + checkbox + "</td></tr>");
+
+  $("#customSwitches").prop("id", "customSwitches_" + data["lr_id"]+ "_" + lr_number);
+  $("label[for='customSwitches']").attr("for", "customSwitches_" + data["lr_id"]+ "_" + lr_number);
+
+  $("#lr_lr_number").val("");
+  if($("#podTable").find("tr").length > 4){
+  $("tr:eq(1)").remove();
+  }
+
+$('input[type="checkbox"]').change(function() {
+     var id = this.id.split("_")[1]; 
+     var lr_number_display = this.id.split("_")[2]
+     $("#pod_id").val(id);
+     document.getElementById('lr_number').innerHTML = lr_number_display;
+
+     if ( $(this).is(':checked') ){
+        document.getElementById('clean_pod').innerHTML =  "&#10004;";
+        $("#clean_pod_value").val("true");
+     }else{
+        document.getElementById('clean_pod').innerHTML =  "&#10005;";
+        $("#clean_pod_value").val("false");
+   }
+   jQuery.facebox({ div: '#mylink'});
+});
+
+}
+
+
+<% end %>
+
+<script type="text/javascript">// Define a global variable array to store the last selected checkbox Id
+var g_selectedCheckboxId = [];
+
+// setter method to update checkbox id array
+function setLastSelected(checkboxObj) {
+  if(checkboxObj.checked) {
+    g_selectedCheckboxId.push(checkboxObj.id);
+  } else {
+    g_selectedCheckboxId.splice(g_selectedCheckboxId.indexOf(checkboxObj.id), 1);
+  }
+  if (checkboxObj.checked == false){
+        g_selectedCheckboxId.push(checkboxObj.id);
+  } else {
+    g_selectedCheckboxId.splice(g_selectedCheckboxId.indexOf(checkboxObj.id), 1);
+  }
+
+}
+
+// getter method to get ID of the last checked checkbox 
+function getLastSelected() {
+  if(g_selectedCheckboxId.length > 0)
+    return g_selectedCheckboxId[g_selectedCheckboxId.length-1];
+  return null;
+}</script>

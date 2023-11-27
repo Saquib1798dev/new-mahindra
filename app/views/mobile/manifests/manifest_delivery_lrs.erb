@@ -1,0 +1,20 @@
+<p><strong>Delivery Lr</strong></p>
+<table class="invisible_table">
+<tr><td><b>Trip#</b></td><td></td><td><%= @manifest.number %></td></tr>
+<tr><td><b>Vehicle #</b></td><td></td><td><%= @manifest.vehicle_number %></td></tr>
+<tr><td><b># of Lrs</b></td><td></td><td><%= @manifest.added_lrs.count %></td></tr>
+<tr><td><b>Lane Name</b></td><td></td><td><%= @manifest.try(:lane).try(:name) %></td></tr>
+</table><br/>
+<%= form_for Lr.new, :url => mobile_manifest_lrs_record_delivery_path(manifest_id: @manifest.id), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+	<table>
+	<% if @lrs.present? %>
+			<tr><td></td><td><b>Lr #</b></td><td><b>Consignee</b></td></tr>
+	  <% @lrs.each do |lr| %>
+	    <tr><td><%= radio_button_tag '[lr_id]', lr.id %></td><td><%= lr.number %></td><td><%= lr.consignee_company_name %></td></tr>
+	  <% end %>
+	<% end %>
+	</table><br/><br/>
+
+<span class="button"><button type="submit" class="text medium">Delivery</button></span>
+<!--input type="submit" value="Delivery" /-->
+<% end %>

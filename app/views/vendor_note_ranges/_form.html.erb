@@ -1,0 +1,9 @@
+<%= f.error_messages %>
+<p><strong>
+    <% if params[:service_provider_id].present? %>
+        <%= @service_provider.name %>
+    <% else %>
+        <%= @facility.name %>    
+    <% end %>
+</strong></p>
+<%= render :partial => 'common_partials/numeric_range', :locals => {:f => f} %>

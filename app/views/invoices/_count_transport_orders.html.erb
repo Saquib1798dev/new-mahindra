@@ -1,0 +1,12 @@
+<div id="article1">
+  <table class="invisible_table">
+    <tr><td colspan="2"> <h5>Bill Types</h5> </td></tr>
+    <% total_count = 0 %>
+    <% a = @invoice.count_of_transport_orders.sort.to_h.each do |transport_order_type, counts| %>
+      <tr><td><strong><%= transport_order_type%>: </strong></td><td> <%= counts %></td></tr>
+      <% total_count = total_count + counts %>
+    <%end%>
+    <tr><td><hr></td><td><hr></td></tr>
+    <tr><td><strong>Total:</strong></td><td><%= total_count %></td></tr>
+  </table>
+</div>

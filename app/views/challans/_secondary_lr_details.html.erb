@@ -1,0 +1,10 @@
+<div id="article1">
+    <table class="invisible_table">
+        <tr><td colspan="2"> <h3>Secondary Vehicle Details</h3> </td></tr>
+        <tr><td><strong>LR#: </strong></td><td> <%= @document.number %></td></tr>
+        <tr><td><strong>Current Location: </strong></td><td> <%= @document.current_location %></td></tr>
+        <tr><td><strong>Status: </strong></td><td> <%= @document.status %></td></tr>
+        <tr><td><strong>Driver Name: </strong></td><td> <%=@document.notification_driver.present? ? "#{@document.notification_driver.try(:name)} / #{@document.notification_driver.try(:mobile_number)}" : " "  %></td></tr>
+        <tr><td><strong>Vehicle Number: </strong></td><td> <%= @document.notification_vehicle_number %></td></tr>
+    </table>
+</div>

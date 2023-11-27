@@ -1,0 +1,61 @@
+<% if current_company.present? && current_company.is_a?(ServiceProvider) %>
+  <%= show_title(@shipper, 'Transportation Services', true, false) %>
+<% end %>
+
+<%= tabnav :shipper if current_user.is_management? %>
+
+<%= render 'subcribed_truck_categories', {:shipper => @shipper } %>
+<h3>Available Truck Categories</h3>
+<% j = 0 %>
+<div class="row">
+<%= form_for @shipper, :url => create_available_shipper_truck_categories_shipper_path(@shipper), :method => :put, :html =>
+  {:class => 'box primary', id: "post_form", style: "margin-left: 30px;"} do |f| %>
+  <%= f.error_messages %>
+
+  <table class="data zebra" id="form_table">
+    <tr>
+      <th>&nbsp;</th>
+      <th>Truck Categories</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% i = 0 %>
+    <% @truck_categories.each do |serviced_truck_category| %>
+      <% if !serviced_truck_category.should_be_saved_in_db %>
+        <% j += 1%>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= check_box "shipper[subscribed_truck_categories][#{i}]", :should_be_saved_in_db, {:checked => serviced_truck_category.should_be_saved_in_db}, "true", "false" %>
+            <td><%= my_h serviced_truck_category.name %></td>
+          <td><%= hidden_field "shipper[subscribed_truck_categories][#{i}]", :truck_category_id, :value => serviced_truck_category.truck_category_id%></td>
+          <%= hidden_field "shipper[subscribed_truck_categories][#{i}]", :id, :value => serviced_truck_category.id%></td>
+          <% i = i + 1 -%>
+        </tr>
+      <% end %>  
+    <% end %>
+  </table>
+  <% if j > 0 %>
+    <span class="button"><button type="submit" value="Subscribe">Subscribe</button></span>
+  <% end %>
+<% end %>
+</div>
+
+<% content_for(:jq) do %>
+  $('#post_form').submit(function() {
+    var checked = check();
+    if (checked == ""){
+      return false;
+    } else {
+      return true;
+    }
+  });
+
+  function check() {
+    var selectedVal = "";
+    $('#form_table td:first-child').each(function () {
+        if ($(this).find('input[type=checkbox]').prop('checked') == true) {
+            selectedVal = $(this).find('input[type=checkbox]').val();
+        }
+    });
+    return selectedVal;
+  }
+
+<% end %>

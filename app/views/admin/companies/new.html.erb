@@ -1,0 +1,109 @@
+<div class="span-20 last">
+  <h3>Create a new company:</h3>
+  <%= form_for :company, :url => admin_companies_path do |f| -%>
+    <fieldset>
+      <legend>Enter details about the company</legend>
+      <div class="span-20 last">
+        <%= f.hidden_field :type %>
+        <p>
+          <%= f.error_messages %>
+        </p>
+        <p>
+          <%= f.label :name %><br />
+          <%= f.text_field :name, :class => 'text' %>
+        </p>
+        <%= f.label :mode_of_operation %>
+        <p>
+          <%= f.check_box :is_road %> Road
+        </p>
+        <p>
+          <%= f.check_box :is_air %> Air
+        </p>
+        <p>
+          <%= f.check_box :is_sea %> Sea
+        </p>
+        <% if @company.instance_of? Shipper %>
+          <p>
+            <%= f.label :import_export_code %><br />
+            <%= f.text_field :import_export_code, :class => 'text' %>
+          </p>
+        <% end %>
+      </div>
+
+      <div class="span-10">
+        <h4>Main address of this company</h4>
+        <%= fields_for @company.primary_facility do |facility| %>
+          <p>
+            <%= facility.label :name %><br />
+            <%= facility.text_field :name, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :address_line1 %><br />
+            <%= facility.text_field :address_line1, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :address_line2 %><br />
+            <%= facility.text_field :address_line2, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :city %><br />
+            <%= facility.text_field :city, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :state %><br />
+            <%= facility.text_field :state, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :pin %><br />
+            <%= facility.text_field :pin, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :phone_number %><br />
+            <%= facility.text_field :phone_number, :class => 'text' %>
+          </p>
+
+        <% end %>
+      </div>
+
+      <div class="span-10 last">
+        <h4>Primary User for this company</h4>
+        <%= fields_for @company.primary_user do |user| %>
+          <p>
+            <%= user.label :name %><br />
+            <%= user.text_field :name, :class => 'text' %>
+          </p>
+          <p>
+            <%= user.label :email %><br />
+            <%= user.text_field :email, :class => 'text' %>
+          </p>
+          <p>
+            <%= user.label :login %><br />
+            <%= user.text_field :login, :class => 'text' %>
+          </p>
+          <p>
+            <%= user.label :mobile_number %><br />
+            <%= user.text_field :mobile_number, :class => 'text' %>
+          </p>
+          <p>
+            <%= user.label :designation %><br />
+            <%= user.text_field :designation, :class => 'text' %>
+          </p>
+          <p>
+            <%= user.label :pan %><br />
+            <%= user.text_field :pan, :class => 'text' %>
+          </p>
+        <% end -%>
+      </div>
+      
+      <div class="span-20">
+        <button class="text medium">Create</button>
+      </div>
+    </fieldset>
+  <% end -%>
+</div>

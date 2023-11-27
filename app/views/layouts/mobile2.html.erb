@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- PROGRESSIVE WEB UI --> 
+	<link rel="manifest" href="/webmnf/manifest.json">
+	
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="application-name" content="ShipX">
+	<meta name="apple-mobile-web-app-title" content="ShipX">
+	<meta name="msapplication-starturl" content="<%= mobile2_path %>">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	
+	<link rel="icon" href="/webmnf/shipx-192.png">
+	<link rel="apple-touch-icon" href="/webmnf/shipx-192.png">
+    <!-- PROGRESSIVE WEB UI END --> 
+
+    <!--
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    duplicated
+    -->
+
+    <title><%= content_for?(:title) ? yield(:title) : "SHIPX" %></title>
+    <meta name="description" content="<%= content_for?(:description) ? yield(:description) : "SHIPX LOGISTICS" %>">
+    <%= load_default_theme_css -%>
+    <%= load_customer_specific_css(current_company,current_user) -%>
+    <%= stylesheet_link_tag "mobile2", media: "all", "data-turbolinks-track" => true %>
+      <%= javascript_include_tag "application_polyfill" %>
+        <%= javascript_include_tag "mobile2", "data-turbolinks-track" => true %>
+          <%= stylesheet_link_tag '/stylesheets/calendar_date_select/jquery.calendardateselect.css' %>
+
+    <%= csrf_meta_tags %>
+    <!-- Service Worker for PROGRESSIVE WEB APP  has to be in root folder.  --> 
+    <script>
+		if('serviceWorker' in navigator) {
+		  navigator.serviceWorker
+		  .register('/manifest.js', { scope : '/' } )
+		  .then(function() {
+
+		  })
+		  .catch(function(err) {
+
+		  });
+		}
+
+    window.setTimeout(function() {
+      $(".alert.alert-success").fadeTo(200, 0).slideUp(500, function(){
+        $(this).remove();
+      });
+    }, 2000);
+
+    window.setTimeout(function() {
+      $("#showalert").fadeTo(200, 0).slideUp(500, function(){
+        $(this).remove();
+      });
+    }, 4000);
+
+    </script>
+
+  </head>
+  <body>
+    <header>
+      <!-- rendering menu bar partial file -->
+      <%= render 'layouts/mobile2_head' %>
+    </header>
+    <main role="main">
+      <div class="container-fluid">
+      <% flash.each do |key, value| %>
+<div class="alert alert-<%= key %>" role="alert" id="showalert">
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <%= value %>
+</div>
+        
+      <% end %>  
+      <% flash.clear %>      
+        <!-- write your content -->
+        <%= yield %>
+      </div>
+    </main>
+    <!-- rendering footer partial file -->
+    <%= render 'layouts/mobile2_footer' %> 
+  </body>
+</html>
+<%= load_default_theme_js -%>
+<%= load_customer_specific_js(current_company,current_user) -%>

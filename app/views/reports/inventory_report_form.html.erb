@@ -1,0 +1,79 @@
+<h1> Inventory Report Form</h1>
+<%= form_for @form, :url => inventory_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do |f| %>
+  <%= error_messages_for 'inventory_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Facility</td>
+      <td><%= f.select(:facility_id, stringify_list(@current_user.inventory_facility_list))%></td>
+    </tr>
+    <tr>
+      <td>Owner</td>
+      <td><%= f.select('owner_id', stringify_list(@current_user.employed_by.inventory_owner_list))%></td>
+    </tr>
+    <tr>
+      <td>Manufacturer</td>
+      <td><%= f.select(:manufacturer_id, stringify_list(@current_user.employed_by.primary_customer_list(true)), {}, {:class => 'chosen'})%></td>
+    </tr>
+    <tr>
+      <td>Product</td>
+      <td>
+        <%= f.autocomplete_field :product_name,
+                                 '/auto_completes/product_name',
+                                 fields: { manufacturer_id: '#inventory_report_form_manufacturer_id' },
+                                 update_elements: { id: '#inventory_report_form_product_id' },
+                                 class: 'populate w250 product_name prompt',
+                                 title: 'Product' %>
+        <%= f.hidden_field :product_id %>
+      </td>
+    </tr>
+    <tr>
+      <td>Location</td>
+      <td><%= f.text_field :location %></td>
+    </tr>
+    <%= render :partial => "report_format", locals: { form_name: 'inventory_report_form', curr_form: @form, hide_report_delivery_row: true }  %>
+  </table>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('inventory_report_form', @form, inventory_all_attrs)%>
+  <%= enable_sort('inventory_report_form', @form, inventory_all_attrs)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'inventory_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+
+  $('form').submit(function() {
+    $("#inventory_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+  $('#report_delivery_row').hide();
+
+  updates_on_manufacturer_change = function() {
+    var product_id = '';
+    var product_name = '';
+    $('#inventory_report_form_product_id').val(product_id);
+    $('#inventory_report_form_product_name').val(product_name);
+  };
+
+  updates_on_owner_change = function() {
+    var owner_id = $('#inventory_report_form_owner_id').val();
+    var manufacturer_id = $('#inventory_report_form_manufacturer_id').val();
+
+    if (owner_id != manufacturer_id) {
+      var product_id = '';
+      var product_name = '';
+      $('#inventory_report_form_manufacturer_id').val(owner_id);
+      $('#inventory_report_form_product_id').val(product_id);
+      $('#inventory_report_form_product_name').val(product_name);
+    }
+
+  };
+
+  $(document).on('change', '#inventory_report_form_manufacturer_id', updates_on_manufacturer_change);
+  $(document).on('change', '#inventory_report_form_owner_id', updates_on_owner_change);
+<% end %>

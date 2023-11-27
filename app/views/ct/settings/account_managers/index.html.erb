@@ -1,0 +1,36 @@
+<%= tabnav :ct %>
+<br /><div class="clear"></div>
+
+<h2>
+  Account Managers
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), ct_settings_path %></span>
+</h2>
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th>Name</th>
+      <th>Group</th>
+      <th>Operators </th>
+    </tr>
+    <% @account_manager.each do |account_manager| %>
+      <% groups = Ct::Group.where(account_manager_id: account_manager.id) %>
+      <% if groups.present? %>
+        <% groups.each do |group| %>
+          <tr>
+            <td><%= account_manager.try(:name) %></td>
+            <td><%= group.try(:name) %></td>  
+            <td><%= group.operator_assignments.map(&:operator).compact.map(&:name).join(',') %></td>
+            <td>
+          </tr>
+        <% end %>
+      <% end%>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to reassign_ct_settings_account_managers_path do %>
+      <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+      Edit Account Manager assignments
+    <% end %>
+  </p>
+</div>
+<div class="clear"></div>

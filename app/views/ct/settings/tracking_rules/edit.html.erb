@@ -1,0 +1,15 @@
+<%= tabnav set_tabnav_task_or_default_setting %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Edit Tracking rule
+  <span class="right"><%= link_to [safe_laquo, 'Back to tasks'].safe_join_for_html(' '), set_task_setting_action(ct_settings_tracking_rule_path) %></span>
+</h2>
+
+<%= form_for(@tracking_rule, as: :tracking_rule, url: set_task_setting_action(ct_settings_tracking_rule_path(@tracking_rule)), html: {class: 'ctSettings'}) do |f| -%>
+  <%= render "form", f: f %>
+  <div class="clear">
+    <span class="button"><button type="submit">Update</button></span>
+  </div>
+<% end -%>

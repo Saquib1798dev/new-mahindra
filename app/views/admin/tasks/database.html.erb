@@ -1,0 +1,27 @@
+<div class="primary">
+  <h3>Clear Database</h3>
+  <hr /> <br />
+  <% unless Rails.application.config.shipx_production -%>
+    <%= link_to content_tag(:button, 'Clear all transactional data'), clear_transactional_admin_tasks_path, :confirm => 'This action cannot be undone. Are you sure you want to clear the transaction DB?' %>
+    <%= link_to content_tag(:button, 'Clear cache'), cache_clear_admin_tasks_path, :confirm => 'This action cannot be undone. Are you sure you want to clear cache?' %>
+
+    <%= # link_to content_tag(:button, 'Clear all data'), { :action => 'clear_all' },
+    # :confirm => 'This action cannot be undone. Are you sure you want to clear the DB?' 
+    %>
+   <% else -%>
+     <p>Please contact admin </p>
+  <% end -%>
+</div>
+
+<div class="secondary">
+  <h3>Index</h3>
+  <hr /> <br />
+  <%= link_to content_tag(:button, 'Rebuild search index'),
+      { :action => 'rebuild_search_index' },
+      :confirm => 'This may take a few minutes to finish, depending on the size of the DB.' %>
+
+   <%= link_to content_tag(:button, 'Update search index'),
+      { :action => 'update_search_index' },
+      :confirm => 'This may take a few minutes to finish, depending on the size of the DB.' %>
+</div>
+</div>

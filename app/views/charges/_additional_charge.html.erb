@@ -1,0 +1,24 @@
+<tr class="transport_order" id="charge_line_item_0">
+    <td colspan="3"> 
+        <%
+         charge_types= @chargeable.additional_charge_types.map { |ct| [ChargeHelperMethods.display_description(ct), ct] }
+        %>
+        <%= charge_line.select :description, options_for_select(charge_types),{}, :id => "transport_order_charge_line_items_attributes_0_description", :onchange => "valid_uom_list(this)" %>
+        &nbsp;&nbsp;<%= image_tag('spinner.gif', :id => 'redbox_spinner_own', :style => 'display:none;', :alt => 'Spinner') %>
+    </td>
+    <td>
+       <%= charge_line.text_field :units, size: 6, :id =>"transport_order_charge_line_items_attributes_0_units" , :onchange => "row_total_calculater(this)" %>
+    </td>
+    <td>
+       <%= charge_line.text_field :unit_charge, size: 6, :id =>"transport_order_charge_line_items_attributes_0_unit_charge", :onchange => "row_total_calculater(this)"%>
+    </td>
+    <td>
+        <%
+    valid_uom_list = RatingRule.valid_rating_uoms_for(@chargeable.additional_charge_types.first).map { |u| [u.singularize, u] }
+    %>
+        /<%= charge_line.select :unit_measure, options_for_select(valid_uom_list), {}, :id => "transport_order_charge_line_items_attributes_0_unit_measure", :onchange => "row_total_calculater(this)" %></td>
+    <td>
+         <%= charge_line.text_field :total_charge, size: 5, readonly: true, :class => "row_total" %>
+    </td>
+    <td></td>
+</tr>

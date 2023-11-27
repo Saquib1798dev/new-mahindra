@@ -1,0 +1,30 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'Requested'
+    t.titled 'Requested'
+    t.links_to requested_rfp_headers_path
+    t.highlights_on :controller => 'rfp_headers', :action => 'requested'
+    t.highlights_on :controller => 'rfp_headers', :action => 'service_providers'
+    t.highlights_on :controller => 'rfp_headers', :action => 'lanes'
+    t.highlights_on :controller => 'rfp_headers', :action => 'new'
+    t.highlights_on :controller => 'rfp_headers', :action => 'full'
+    t.highlights_on :controller => 'rfp_headers', :action => 'edit'
+    t.highlights_on :controller => 'rfp_headers', :action => 'show'
+    t.highlights_on :controller => 'rfp_headers', :action => 'search'
+  end if has_privilege?(:view_initiated_rfps)
+
+  add_tab do |t|
+    t.named 'Received'
+    t.titled 'Received'
+    t.links_to received_rfp_headers_path
+    t.highlights_on :controller => 'rfp_headers', :action => 'received'
+    t.highlights_on :controller => 'rfp_headers', :action => 'respondable_requests'
+    t.highlights_on :controller => 'rfp_headers', :action => 'search_received'
+  end if has_privilege?(:view_received_rfps)
+
+
+end 
+%>

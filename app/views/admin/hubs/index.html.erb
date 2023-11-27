@@ -1,0 +1,27 @@
+<h3> Following hubs exist in the system</h3>
+
+<p><%= link_to content_tag(:button, 'Create new hub'), new_admin_hub_path %></p>
+<table class="data zebra">
+  <tr>
+    <th>Name</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% if @hubs.empty? %>
+    <tr><td>No hubs</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+  <% else %>
+    <% for hub in @hubs %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%=h hub.name %></td>
+        <td><%= link_to "Show", admin_hub_path(hub) %></td>
+        <td><%= link_to "Edit", edit_admin_hub_path(hub) %></td>
+        <td><%= link_to "Destroy", admin_hub_path(hub), :confirm => 'Are you sure?', :method => :delete %></td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>
+
+<%= will_paginate @hubs %>
+<br />
+<p><%= link_to content_tag(:button, 'Create new hub'), new_admin_hub_path %></p>

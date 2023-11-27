@@ -1,0 +1,22 @@
+<p>
+  <%= f.error_messages %>
+</p>
+<p>
+  <%= f.label :task_type_id %>
+  <%= f.collection_select :task_type_id, Ct::TaskType.where(active: true, company_id: current_user.employed_by), :id, :name, {}, class: "chosen" %>
+</p>
+
+<p>
+  <%= f.label :customer_id %>
+  <%= f.select :customer_id, current_user.employed_by.customers.map {|c| [c.name, c.id]}.unshift(["Any", nil]), {}, class: "chosen" %>
+</p>
+
+<p>
+  <%= f.label :transporter_id %>
+  <%= f.select :transporter_id, current_user.employed_by.vendors.map {|v| [v.name, v.id]}.unshift(["Any", nil]), {}, class: "chosen" %>
+</p>
+
+<p>
+  <%= f.label :shifts, "Execute in shifts" %>
+  <%= f.collection_select :shifts, Ct::Shift.where(active: true, company_id: current_user.employed_by.id), :id, :name, {}, multiple: true, class: "chosen", style: "width: 200px;" %>
+</p>

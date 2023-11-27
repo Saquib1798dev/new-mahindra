@@ -1,0 +1,255 @@
+<% if current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<div class="primary">
+  <h1>Add Lrs/SOs To Invoice
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%  if has_privilege?(:view_customer_invoices) || has_privilege?(:view_vendor_invoices) || has_privilege?(:view_mediated_invoices) || has_privilege?(:can_edit_customer_invoice) || has_privilege?(:can_edit_vendor_invoice)%>
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to invoice', :class => 'tipsy_tag'), invoice_path(@invoice, :type => @invoice_type)%>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+  <% log_time_taken "Header 1" do -%>
+  <p>
+      <strong>Billed by:</strong> <%= "#{@invoice.vendor_name}: #{@invoice.vendor_facility_name}" %><br/>
+      <strong>Shipper:</strong> <%= "#{@invoice.shipper_name}: #{@invoice.customer_facility_name}" %><br/>
+      <strong>Customer:</strong> <%= "#{@invoice.customer_name}" %><br/>
+      <% template_name = @invoice.actual_template_name(current_company) %>
+      <strong>Template:</strong> <%= "#{template_name}" %><br/>
+      <strong>Billing Cycle:</strong> <%= billing_cycle_name(@invoice.billing_cycle_code) %> (<%= billing_period(@invoice.billing_cycle_code) %>)<br/>
+      <strong>Invoice Group:</strong> <%= [@invoice.invoice_group, @invoice.invoice_facility_group].reject(&:blank?).join(' / ') %><br/>
+  </p>
+  <% end -%>
+<hr />
+<p>
+  <table class="invisible_table">
+    <tr>
+      <td><input type="radio" id="lr_challan_radio" name="transport_order_type" value="lr" checked = "true"/> Add LR/Challan</td>      
+      <td><input type="radio" id="lr_so_radio" name="transport_order_type" value="so"/> Add SO</td>
+    </tr>
+  </table>
+</p><br/>
+
+<%= form_tag inspect_to_add_invoice_invoice_path(@invoice), :method => 'get',:class=>'primary' ,:id => 'search_lr_for_invoice' do %>
+<% if @invoice_type == "customer" %>
+  LR/Challan # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+                  <%= hidden_field_tag :type,@invoice_type %>
+<% else %>
+ Challan/Trip # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+                  <%= hidden_field_tag :type,@invoice_type %>
+<% end %>
+  <%= submit_tag "Go", :id => "search_submit" %>
+<% end %>
+
+<%= form_tag inspect_to_add_so_to_invoice_invoice_path(@invoice), :method => 'get',:class=>'primary' ,:id => 'search_so_for_invoice' do %>
+<% if @invoice_type == "customer" %>
+  LR/SO # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+                  <%= hidden_field_tag :type,@invoice_type %>
+<% else %>
+ Lr/SO # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+                  <%= hidden_field_tag :type,@invoice_type %>
+<% end %>
+  <%= submit_tag "Go", :id => "search_submit" %>
+<% end %>
+
+<br>
+<br>
+<div class="clear"></div>
+<% if @transport_order.present?%>
+  <%= form_for @invoice, :url => add_consignments_invoice_path(@invoice,type: @invoice_type), :method => 'get', :html => {:id => 'force_lr_form', :class => 'no_border_form'} do |f|%>
+    <p class="bigger_font">
+      <table class="invisible_table">
+        <tr>
+          <% if @transport_order.respond_to?(:response) && @transport_order.response.present? %>
+          <td><strong>Consignment #: </strong></td>
+           <td><b><%= link_to @transport_order.number, procurement_challan_path(@transport_order.response, @transport_order) %></b></td>
+          <% elsif @transport_order.is_a?(Lr) %>
+          <td><strong>Consignment #: </strong></td>
+          <td><b><%= link_to my_h(@transport_order.try(:number)), consignment_path(@transport_order) %><%= hold_status_icon(@transport_order) %></b></td>
+          <% elsif @transport_order.is_a?(Challan) %>
+          <td><strong>Challan #: </strong></td>
+          <% if @transport_order.response.present? %>
+            <td><%= link_to @transport_order.number, procurement_challan_path(@transport_order.response, @transport_order) %></td>
+          <% else %>
+            <td><%= link_to @transport_order, consignment_path(@transport_order, :tab => 'challans') %></td>
+          <% end %>
+          <% elsif @transport_order.is_a?(SuppServiceOrderBill) %>
+          <td><strong>Service Order #:</strong></td>
+          <% if has_privilege?(:view_supplementary_service_orders) %>
+            <td><b><%=link_to my_h(@transport_order.try(:supplementary_service_order).try(:number)), service_order_path(@transport_order.try(:supplementary_service_order)) %></b></td>
+          <% else %>
+            <td><b><%= @transport_order.transport_order_reference %></b></td>
+          <% end %>
+          <td></td>
+          <%else%>
+          <td><strong>Manifest #: </strong></td>
+          <td><b><%=link_to my_h(@transport_order.try(:manifest).try(:number)), @transport_order.try(:manifest) %></b></td>
+          <% end %>
+          <td colspan="3"></td>
+        </tr>
+        <tr>
+         <td><strong>Contract Name:</strong></td>
+         <td><%=@transport_order.try(:contract_name)%></td>
+        </tr>
+      </table>
+      <table class="invisible_table">
+        <tr>
+          <td><strong>Summary: </strong></td>
+          <td><%= @transport_order.summary_with_delivery %></td>
+        </tr>
+        <tr>
+          <td colspan="5" style="text-align:left"><span class="button"><%= f.submit "Add", @lr.present? ? {:autofocus => true, id: 'force_add_button'} : {} %></span></td>
+        </tr>
+      </table>
+    </p>
+    <%= hidden_field_tag :lr_id, @transport_order.id  %>
+    <%= hidden_field_tag :type, @invoice_type %>
+  <% end %>
+<% elsif @transport_order_list.present? %>
+  <%= form_for @invoice, :url => add_service_orders_invoice_path(@invoice,type: @invoice_type), :method => 'get', :html => {:id => 'force_so_form', :class => 'no_border_form'} do |f|%>
+    <%= render 'form_add_so_to_invoice', :f => f, :to_list =>@transport_order_list %>
+    <%= hidden_field_tag :type, @invoice_type %>
+  <% end %>
+<% end %>
+<div class="clear"></div>
+
+
+  <style type="text/css">
+    div#invoice_spinner {
+    position: absolute;
+    padding-left: 50%;
+    width: auto;
+    padding-top: 15%;
+    opacity: 0.7;
+    height: 100%;
+    width: 44%;
+    z-index: 9;
+    background: white;
+}
+  </style>
+<% if @transport_orders.present? %>
+  <div id="invoice_spinner" style="display:none;" >
+    <%= image_tag "redbox_spinner.gif", alt: "Spinner" %>
+  </div>
+  <table class="data zebra">
+    <tr>
+      <% if consignments_moveable?(@invoice) -%>
+       <th>&nbsp;</th>
+       <% else %>
+       <th></th>
+      <% end -%>
+      <th style="width:80px;">Lr#/VHC#/VO#/SO#</th>
+      <% if @invoice_type == VENDOR -%>
+        <th>Procured For</th>
+      <% end %>
+      <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+      <th>Summary</th>
+      <th>Transaction Date</th>
+      <th>Freight Charge</th>
+      <th>Other Charges</th>
+      <th>Discount/Penalty</th>
+      <th>Total Tax</th>
+      <th style="width:80px;">Total</th>
+    </tr>
+    
+    <% if @transport_orders.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
+    <% log_time_taken "Generate Transport Order Lines" do -%>
+      <% @transport_orders.each do |transport_order| -%>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <% log_time_taken "f2" do -%>
+          <td><%= show_pending_invoice_action(transport_order) %></td>
+          <% end -%> 
+          <% log_time_taken "f3" do -%>
+          <% if transport_order.is_a?(Lr) || transport_order.is_a?(TripOrder) || transport_order.is_a?(Manifest)-%>
+          <% if has_privilege?(:view_consignments) %>
+          <td><%= transport_order_reference_with_link(transport_order) %></td>
+          <% else -%>
+          <td><%= transport_order.transport_order_reference %></td>
+          <% end -%>
+          <% elsif transport_order.is_a?(SuppServiceOrderBill) %>
+            <% if has_privilege?(:view_supplementary_service_orders) %>
+              <td><%= transport_order_reference_with_link(transport_order) %></td>
+            <% else -%>
+              <td><%= transport_order.transport_order_reference %></td>
+            <% end -%>
+            
+          <% else -%>
+          <% if check_vehicle_permission %>
+          <td><%= transport_order_reference_with_link(transport_order) %></td>
+          <% else -%>
+          <td><%= transport_order.transport_order_reference %></td>
+          <% end -%>
+          <% end -%>
+          <% end -%>
+          <% if @invoice_type == VENDOR -%>
+            <td><%= transport_order.requestable.number if transport_order.try(:requestable).present? %></td>
+          <% end %>
+          <td style="display: none;" class="transport_order_dos_column"><%= my_h transport_order.delivery_order_numbers if transport_order.respond_to?(:delivery_order_numbers) %> </td>
+          <% log_time_taken "f4" do -%>
+          <td><%= transport_order.summary_with_delivery %></td>
+          <% end -%> 
+          <td><%= formatted_date2(transport_order.transaction_date) %></td>
+          <% log_time_taken "f5" do -%>
+          <td><%= currency_code(current_user) %><%= " #{two_digit_precision((transport_order.is_a?(SuppServiceOrderBill) ? 0 : transport_order.freight_charge), false, true)}" %></td></td>
+          <% end -%> 
+          <% log_time_taken "f6" do -%>
+          <td><%= currency_code(current_user) %><%= " #{two_digit_precision(transport_order.total_charge.to_f - transport_order.service_tax.to_f - (transport_order.is_a?(SuppServiceOrderBill) ? 0 : transport_order.freight_charge.to_f) - transport_order.total_penalties.to_f, false, true)}" %></td>
+          <% end -%> 
+          <td><%= currency_code(current_user) %><%= " #{two_digit_precision(transport_order.total_penalties.to_f, false, true)}" %></td>
+          <% log_time_taken "f7" do -%>
+          <td><%= currency_code(current_user) %><%= " #{two_digit_precision(transport_order.service_tax, false, true)}" %></td>
+          <% end -%> 
+          <% log_time_taken "f8" do -%>
+          <td><%= show_invoiced_charges_link(@invoice, transport_order) %></td>
+          <% end -%> 
+        </tr>
+      <% end -%>
+    <% end -%>
+  </table>
+  
+  <%= will_paginate(@transport_orders) %>
+  <% end %>
+  <script type="text/javascript">
+    $(function(){
+      if($('#lr_challan_radio').is(':checked')) {
+       $('#search_lr_for_invoice').show();
+       $('#search_so_for_invoice').hide();
+      }
+      else if($('#lr_so_radio').is(':checked')) {
+       $('#search_lr_for_invoice').hide();
+       $('#search_so_for_invoice').show();
+      }
+      else{
+        $('#search_lr_for_invoice').hide();
+        $('#search_so_for_invoice').hide();
+      }
+    });
+    $("#all_invoices").click(function() {
+      if ($(this).prop('checked')) {
+        $(".invoice_checkbox").prop("checked", true);
+      }
+      else
+        $(".invoice_checkbox").prop("checked",false);
+      });
+    
+    $('#lr_challan_radio').change(function() {
+      if(this.checked) {
+        $('#search_lr_for_invoice').show();
+        $('#search_so_for_invoice').hide();
+      }
+    });
+    $('#lr_so_radio').change(function() {
+      if(this.checked) {
+        $('#search_so_for_invoice').show();
+        $('#search_lr_for_invoice').hide();
+      }
+    });
+
+    <% if @transport_order.is_a?(SuppServiceOrderBill) %>
+     $("#lr_so_radio").prop("checked", true);
+    <% end %>
+
+  </script>

@@ -1,0 +1,16 @@
+---
+service_categories_001:
+    id: 1
+    name: Transportation
+service_categories_002:
+    id: 2
+    name: Warehousing
+service_categories_003:
+    id: 3
+    name: Products
+service_categories_004:
+    id: 4
+    name: People
+service_categories_005:
+    id: 5
+    name: Maintenance

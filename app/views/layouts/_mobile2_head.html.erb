@@ -1,0 +1,28 @@
+<div class="navbar navbar-dark mb-3 p-0">
+		<div class="container-fluid p-0" style="margin-left:0px;" >
+			<div class="col-2">
+				<div class="dropdown">
+					<a href="#" class="dropdown-toggler" data-toggle="dropdown">
+					<%= image_tag 'mobile2/menu.png', {class: "home-icon", alt: "Menu", style: "height:25px; margin: 3px 0;border: 1px solid #fff;"}%>
+					</a>
+					<% if current_user.try(:name).present? %>
+					<div class="dropdown-menu">	
+						<div class="user-name-highlight dropdown-item"> <strong><%= current_user.try(:name) %></strong> </div>
+						<div class="dropdown-divider" ></div>	
+						<%= link_to 'Profile', profile_mobile2_user_path(current_user), class: "dropdown-item" %>
+						<div class="dropdown-divider" ></div>
+						<%= link_to 'Change Password', password_mobile2_user_path(current_user), class: "dropdown-item" %>
+						<div class="dropdown-divider" ></div>
+						<a href="/mobile2/logout" class="dropdown-item">Sign Out</a>
+          </div>
+					<% end %>
+				</div>
+			</div>
+			<div class="col-8" style="margin: 6px 0;">
+				<strong style="color: #fff;"> <%= content_for?(:title) ? yield(:title) : "SHIPX" %> </strong>
+			</div>
+			<div class="col-2" >    
+				<a href="<%= mobile2_dashboard_path %>" class="menu-icon-right"><strong> <%= image_tag 'mobile2/home.png', {class: "home-icon", alt:"Home", style: "background: #b3553a;border: 1px solid #fff;float:right"}%></strong></a>
+			</div>
+		</div>
+</div>

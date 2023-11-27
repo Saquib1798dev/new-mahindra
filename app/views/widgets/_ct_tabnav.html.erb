@@ -1,0 +1,96 @@
+<%
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do
+    add_tab do |t|
+      t.named has_privilege?(:ct_head) ? 'Dashboard_V2' : 'Dashboard'
+      t.titled 'Dashboard' 
+      t.links_to ct_ct_head_dashboard_v2_path
+      t.highlights_on :controller => 'ct', :action => 'ct_head_dashboard_v2'
+    end if has_privilege?(:ct_head_v2)
+  
+    add_tab do |t|
+      t.named 'Dashboard'
+      t.titled 'Dashboard'
+      t.links_to ct_ct_head_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'ct_head_dashboard'
+    end if has_privilege?(:ct_head)
+  
+    add_tab do |t|
+      t.named has_privilege?(:ct_supervisor) ? 'Dashboard_V2' : 'Dashboard'
+      t.titled 'Dashboard' 
+      t.links_to ct_supervisor_dashboard_v2_path
+      t.highlights_on :controller => 'ct', :action => 'supervisor_dashboard_v2'
+    end if has_privilege?(:ct_supervisor_v2)
+
+    add_tab do |t|
+      t.named 'Dashboard'
+      t.titled 'Dashboard'
+      t.links_to ct_supervisor_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'supervisor_dashboard'
+    end if has_privilege?(:ct_supervisor)
+  
+    add_tab do |t|
+      t.named 'Dashboard'
+      t.titled 'Dashboard'
+      t.links_to ct_ct_account_manager_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'ct_account_manager_dashboard'
+    end if has_privilege?(:ct_account_manager_v2)
+
+    add_tab do |t|
+      t.named 'Assignment'
+      t.titled 'Assignment'
+      t.links_to ct_supervisor_assignment_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'supervisor_assignment_dashboard'
+    end if has_privilege?(:ct_supervisor) || has_privilege?(:ct_supervisor_v2)
+
+    add_tab do |t|
+      t.named 'Operators'
+      t.titled 'Operators'
+      t.links_to ct_account_manager_operators_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'account_manager_operators_dashboard'
+    end if has_privilege?(:ct_account_manager_v2)
+
+    add_tab do |t|
+      t.named 'Operators'
+      t.titled 'Operators'
+      t.links_to ct_supervisor_operators_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'supervisor_operators_dashboard'
+    end if has_privilege?(:ct_supervisor) || has_privilege?(:ct_head) || has_privilege?(:ct_supervisor_v2) || has_privilege?(:ct_head_v2)
+
+    add_tab do |t|
+      t.named has_privilege?(:ct_operator) ? 'Dashboard_V2' : 'Dashboard'
+      t.titled 'Dashboard'
+      t.links_to ct_operator_dashboard_v2_path
+      t.highlights_on Proc.new {(controller_name.eql?('ct') && action_name.eql?('operator_dashboard_v2')) || (controller_name.eql?('operators') && action_name.eql?('workspace'))}
+    end if has_privilege?(:ct_operator_v2)
+    
+    add_tab do |t|
+      t.named 'Dashboard'
+      t.titled 'Dashboard'
+      t.links_to ct_operator_dashboard_path
+      t.highlights_on :controller => 'ct', :action => 'operator_dashboard'
+    end if has_privilege?(:ct_operator)
+  
+    add_tab do |t|
+      t.named 'Rostering'
+      t.titled 'Rostering'
+      t.links_to (has_privilege?(:ct_operator) || has_privilege?(:ct_operator_v2)) ? ct_rosterings_path : summary_ct_rosterings_path
+      t.highlights_on Proc.new { controller_name.eql?('rosterings') }
+    end if has_privilege?(:ct_view_rostering)
+
+    add_tab do |t|
+      t.named 'Reports'
+      t.titled 'Reports'
+      t.links_to ct_reports_path
+      t.highlights_on :controller => 'ct', :action => 'reports'
+    end if has_privilege?(:ct_reports)
+
+    add_tab do |t|
+      t.named 'Settings'
+      t.titled 'Settings'
+      t.links_to ct_settings_path
+      t.highlights_on Proc.new { controller_name.eql?('ct') && action_name.eql?('settings') ||
+                                 controller_path.to_s.match('^ct/settings').present? }
+    end if has_privilege?(:ct_settings)
+end if has_privilege?(:ct_operator) || has_privilege?(:ct_supervisor) || has_privilege?(:ct_head) || has_privilege?(:ct_account_manager_v2) || has_privilege?(:ct_operator_v2) || has_privilege?(:ct_supervisor_v2) || has_privilege?(:ct_head_v2)
+%>

@@ -1,0 +1,166 @@
+<div class="success flash" style="display: none;"></div>
+<div>
+	<div style="float:left;">
+	  <h2>Checklist Detail for <font color="bule"><%= @cl_header.name%></font></h2>
+	</div>
+	<div style="float:right;">
+		<p class="clear"><%= link_to content_tag(:button, 'Back to List'), check_list_headers_path %></p>
+	</div>
+</div>
+<%if @cl_header.company.present? %>
+<% if @cl_header.end_date.to_date >= Date.today %>
+<form onsubmit="return false;" style="width:100%">
+	<table style="width:100%;border: 0px;">
+		<tr><td colspan="2" style="border-bottom: 0px;">
+		<h4><strong>Add New Checklist Detail</strong></h4></td></tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Question</strong></p></td>
+			<td style="border-bottom: 0px;"><div id="question_div"><%= text_field "list_detail","question" %></div><span id="error_question" style="color:red;display:none;"></span></td>
+		</tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Response Type</strong></p></td>
+			<td style="border-bottom: 0px;"><%= select_tag "response_type", options_for_select(get_response_type),{:onchange=>"selectOnChange()"} %>
+			</td>  
+		</tr>
+		<tr id="type_option_tr">
+			<td style="border-bottom: 0px;"><p><strong>Type Option</strong></p></td>
+			<td style="border-bottom: 0px;"><div id="typeoption_div"><%= text_field "list_detail","type_option",{:placeholder=>"Enter Comma separated value"} %></div><span id="error_typeoption" style="color:red;display:none;"></span></td>
+		</tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Default Type Option</strong></p></td>
+			<td style="border-bottom: 0px;"><%= text_field "list_detail","default_type_option",{:placeholder=>"Enter Default value", :onkeypress=> "return isNumberKey(event)"} %>
+			</td>  
+		</tr>
+		<tr id="acceptable_values_tr">
+			<td style="border-bottom: 0px;"><p><strong>Acceptable Values</strong></p></td>
+			<td style="border-bottom: 0px;"><div id="acceptance_values_div"><%= text_field "list_detail","acceptable_values",{:placeholder=>"Enter Acceptable value", :onkeypress=> "return isNumberKey(event)"} %></div><span id="error_acceptance_values" style="color:red;display:none;"></span>
+			</td>  
+		</tr>
+		<tr>
+			<td colspan="2" style="border-bottom: 0px;">
+				<span class="button"><button id="create_list_detail" type="submit" onclick="postHeaderDetail(event)">Submit</button></span>
+			<!-- <button id="create_list_detail" class="text medium" onclick="postHeaderDetail(event)">Submit</button></td> -->
+		</tr>
+	</table>
+</form>
+<% end %>
+<% end %>
+<table id="list_detail_table" class="class" style="width: 100%;">
+  <tr>
+    <th>Question</th>
+    <th>Response Type</th>
+    <th>Option</th>
+    <th>Default Option</th>
+    <th>Acceptable Values</th>
+    <th>Status</th>
+    <th>&nbsp;</th>
+  </tr>
+
+<% @list_details.each do |list_detail| %>
+  <tr>
+    <td><%= list_detail.question%></td>
+    <td><%= list_detail.response_type %></td>
+    <td><%= list_detail.type_option%></td>
+    <td><%= list_detail.default_type_option%></td>
+    <td><%= list_detail.acceptable_values %></td>
+    <td><% if @cl_header.end_date.to_date >= Date.today %>
+    <img class="status_image" src="<%= asset_path 'check.png' %>" style="<%= (list_detail.status =='Active'? '' : 'display:none;') %>" data-id="<%= list_detail.id %>" data-status="Supended" onclick="imageOnClick(event)"/>
+    <img src="<%= asset_path 'cross.png' %>" class="status_image" style="<%= (list_detail.status !='Active'? '' : 'display:none;') %>" data-id="<%= list_detail.id %>" data-status="Active" onclick="imageOnClick(event)"/><% else %><%= list_detail.status %><% end %></td>
+    <td>
+			<%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), url: get_header_detail_check_list_header_path(@cl_header, check_list_header_detail_id: list_detail.id), :method => :get-%>
+    </td>
+  </tr>
+<% end %>
+</table>
+
+<script>
+	function selectOnChange(){
+		if($("#response_type").val() == "Radio"){
+			$("#type_option_tr").show();
+			$("#acceptable_values_tr").show();
+		} else {
+			$("#type_option_tr").hide();
+			$("#acceptable_values_tr").hide();
+		}
+	}
+
+	function isNumberKey(evt){
+  	if($("#response_type").val() == "Number")
+  	{
+      var charCode = (evt.which) ? evt.which : event.keyCode
+      if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+        return false;
+      }
+	    return true;
+	  }
+  }
+  
+	function postHeaderDetail(e){
+		e.preventDefault();
+		form_submit();
+		$("#question_div").removeClass("field_with_errors");
+		$("#acceptance_values_div").removeClass("field_with_errors");
+		$("#typeoption_div").removeClass("field_with_errors");
+		$("#error_question").hide();
+		$("#error_typeoption").hide();
+		$("#error_acceptance_values").hide();
+		$(".flash").hide();
+		$.ajax({
+		  method: "POST",
+		  url: "/check_list_headers/create_list_detail",
+		  data: { "detail[check_list_header_id]": "<%= params[:id] %>", "detail[question]": $("#list_detail_question").val(), "detail[response_type]":$("#response_type").val(), "detail[type_option]":($("#response_type").val() == "Radio"?$("#list_detail_type_option").val():""), "detail[default_type_option]": $("#list_detail_default_type_option").val(), "status":"create", "detail[acceptable_values]": $("#list_detail_acceptable_values").val()}
+		})
+		.done(function( msg ) {
+			if (typeof msg.check_list_header_detail != "undefined"){
+				$(".flash").text("Checklist detail created sucessfully.");
+				$(".flash").show();
+				$("#list_detail_table").append("<tr><td>"+msg.check_list_header_detail.question+"</td><td>"+msg.check_list_header_detail.response_type+ "</td><td>"+msg.check_list_header_detail.type_option +"</td><td>"+msg.check_list_header_detail.default_type_option +"</td><td>"+msg.check_list_header_detail.acceptable_values+"</td><td> <img src=" + '<%= asset_path 'check.png' %>' +" data-id="+msg.check_list_header_detail.id+" data-status='Suspended' class='status_image' onclick='imageOnClick(event)'/><img src="+ '<%= asset_path 'cross.png' %>' +" data-id="+msg.check_list_header_detail.id+"  data-status='Active' class='status_image' style='display:none;' onclick='imageOnClick(event)'/></td></tr>");
+				$("#list_detail_question").val("");
+				$("#list_detail_type_option").val("");
+		    $("#list_detail_default_type_option").val("");
+		    $("#list_detail_acceptable_values").val("");
+		    window.location.reload()
+			} else{
+				if (typeof msg.question !== "undefined"){
+					$("#question_div").addClass("field_with_errors");
+					$("#error_question").text(" Question " + msg.question[0].replace("^","").replace("Question",""));
+					$("#error_question").show();
+				}
+				if (typeof msg.type_option !== "undefined"){
+					$("#typeoption_div").addClass("field_with_errors");
+					$("#error_typeoption").text(" Type Option " + msg.type_option[0].replace("^","").replace("Type Option",""));
+					$("#error_typeoption").show();
+				}
+				if (typeof msg.acceptable_values !== "acceptable_values"){
+					$("#acceptance_values_div").addClass("field_with_errors");
+					$("#error_acceptance_values").text(msg.acceptable_values[0].replace("^","").replace("Type Option",""));
+					$("#error_acceptance_values").show();
+				}
+
+			}
+	    })
+		.fail(function( jqXHR, textStatus, status, res ) {
+			alert(textStatus);
+		});	
+	}
+
+	function imageOnClick(e){
+		form_submit();
+		var ldId = e.target.getAttribute("data-id"),
+			status = e.target.getAttribute("data-status");
+		$.ajax({
+		  method: "POST",
+		  url: "/check_list_headers/create_list_detail",
+		  data: { "detail[id]": ldId, "status" : status }
+		})
+		.done(function( msg ) {
+			$("[data-id="+ldId+"]")[0].style = 'display:none;';
+			$("[data-id="+ldId+"]")[1].style = 'display:none;';
+			if (msg.status == "Active"){
+				$("[data-id="+ldId+"]")[0].style = '';
+			} else {
+				$("[data-id="+ldId+"]")[1].style = '';
+			}
+		});
+	}
+</script>

@@ -1,0 +1,30 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<div id="additional_ref_configs">
+
+<p> <%= link_to content_tag(:span, 'New Additional Reference'), new_additional_ref_config_path, :class => "button" %></p>
+  <table class="data zebra datatable">
+    <thead>
+    <tr>
+      <th>Company</th><th>Name</th><th>Entity</th><th>Type</th><th>Filter</th><th>Actions</th>
+    </tr>
+    </thead>
+    <% @additional_ref_configs.each do |additional_ref_config| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= additional_ref_config.company&.name %></td>
+        <td><%= additional_ref_config.name %></td>
+        <td><%= additional_ref_config.entity.titleize %></td>
+        <td><%= additional_ref_config.additional_attributes['ref_type'] %><%= additional_ref_config.additional_attributes['select_ref_category_code'].present? ? " (#{additional_ref_config.additional_attributes['select_ref_category_code']})" : "" %></td>
+        <td><%= "#{additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_KEY)} #{additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_OPER)} #{additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_VALUE)}" %> </td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_additional_ref_config_path(additional_ref_config.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), additional_ref_config, :confirm => 'Are you sure?', :method=> :delete %>
+       </td>
+      </tr>
+    <% end %>
+  </table>
+
+<p> <%= link_to content_tag(:span, 'New Additional Reference'), new_additional_ref_config_path, :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

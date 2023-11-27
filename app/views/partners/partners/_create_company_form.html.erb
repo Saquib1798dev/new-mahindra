@@ -1,0 +1,161 @@
+  <%= f.error_messages %>
+
+  <table class="invisible_table data table-with-border">
+    <tr>
+      <td><%= f.label :company_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+      <td>
+        <% type_variable = case @partner_type
+                           when VENDOR then 'service_provider'
+                           when HUB_COMPANY then 'hub_company'
+                           else 'shipper'
+                           end
+        %>
+        <%= f.autocomplete_field :name,  
+                                    "/auto_completes/partner_name?partner=#{@partner_type}",
+                                    update_elements: { id: '#company_id',
+                                                       name: "##{type_variable}_name",
+                                                       code: "##{type_variable}_code",
+                                                       cst_number: "##{type_variable}_cst_number" },
+                                    class: "company_name",
+                                    tabindex: 10 %>
+        <%= f.hidden_field :id, :id => 'company_id' %>                
+        <%= hidden_field_tag :type_of_company, params[:type_of_company] %>
+        
+      </td>
+      <td><%= f.label :code %></td>
+      <td><%= f.hidden_field :parent_company,:value => current_user.employed_by.id %>
+        <% if @partner.system_generated_code%>
+          <%= f.text_field :code ,:readonly=> true%><br><br>
+          <%= f.check_box :regenerate_code%> Re-Generate Code
+          <%= f.hidden_field :system_generated_code, :value=>"true"%>
+        <% else %>
+          <%= f.text_field :code %>
+        <% end%>
+      </td>
+    </tr>
+    <% if params[:type_of_company] != "Consignor" && params[:type_of_company] != "Consignee"%>
+    <tr>
+       <td><%= f.label :company_type, "Company Type" %></td>
+       <td>
+        <%= f.select :company_type, CategoryCode.list_for(CategoryCode::COMPANY_TYPE, true, @current_company.id,false),{}, {class: "chosen" , style: "width: 264px;"}%>
+       </td>
+       <td></td><td></td>
+      </tr>
+    <% end %>
+      <tr>
+        <% if params[:type_of_company] != "Consignor" && params[:type_of_company] != "Consignee"%>
+            <%= f.fields_for relationship_name, setup_company_relationship(@partner) do |cr|  %><%= cr.hidden_field :vendor_id -%>
+              <%= cr.hidden_field :is_primary_customer, :value => true -%>
+            <% end %>
+        <% else %>
+            <%= f.fields_for relationship_name, setup_company_relationship(@partner) do |cr|  %>
+                <%= cr.hidden_field :is_primary_customer, :value => false %>
+                <%= cr.hidden_field :vendor_id -%>
+                <%= cr.hidden_field :primary_company_id_for_secondary_customer-%>
+            <% end %>
+        <% end %>
+      </tr>
+  </table> 
+
+  <table class="invisible_table data table-with-border">
+    <%= f.fields_for :facilities, @facility do |facility| %>
+      <tr>
+          <% if @facility.new_record? %>
+            <%= facility.hidden_field :created_through, value: THROUGH_UI %>
+          <% else %>
+            <%= facility.hidden_field :updated_through, value: THROUGH_UI %>
+          <% end %>
+          <td>  <% unless params[:field].present? %> <%= facility.hidden_field :name, {:value => "Corporate Office"}%> <%end  %></td>
+          <td>
+            <%= facility.hidden_field :is_primary, {:value=>true} %>
+            <%= # facility.hidden_field :should_not_add_primary_user_to_facility_users, {:value => true} 
+            %>
+          </td>
+          <td></td>
+          <td></td>
+      </tr>
+      <tr>
+        <td><%= facility.label :address_line1 %></td>
+        <td><%= facility.text_field :address_line1, :class => 'text' ,:tabindex => 10 %></td>
+        <td><%= facility.label :pin %> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td>
+          <%= facility.autocomplete_field :pin,  
+                                '/auto_completes/pin',
+                                update_elements: { state: '#company_state', city: "#company_city" },
+                                id: 'company_pincode',
+                                class: 'text',
+                                tabindex: 60 %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= facility.label :address_line2 %></td>
+        <td><%= facility.text_field :address_line2, :class => 'text' ,:tabindex => 20%></td>
+        <td><%= facility.label :city%> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td>
+          <%= facility.autocomplete_field :city,
+                                        '/auto_completes/city',
+                                        update_elements: { state: '#company_state' },
+                                        id: 'company_city',
+                                        class: 'text',
+                                        tabindex: 40 %>
+          <% if params[:type_of_company] == "Consignor" %>
+            <%= facility.hidden_field :is_ship_from_address, :value => true %>
+          <% elsif params[:type_of_company] == "Consignee"%>
+            <%= facility.hidden_field :is_ship_to_address, :value => true %>
+          <% else %>
+            <%= facility.hidden_field :is_ship_to_address, :value => false %>
+            <%= facility.hidden_field :is_ship_from_address, :value => true %>
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= facility.label :address_line3 %></td>
+        <td><%= facility.text_field :address_line3, :class => 'text' ,:tabindex => 30 %></td>
+        <td><%= facility.label :state %> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td><%= facility.select :state, State.selection_list(current_company.country_codes), {}, {:tabindex => 50, :id => 'company_state' , style: "width: 264px;"}%></td>
+      </tr>
+      <tr>
+        <td><%= facility.label :phone_number %></td>
+        <td><%= facility.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user))%>
+        <%= facility.text_field :phone_number, :class => 'text' ,:tabindex=>80,:value=>TranstechHelper.parse_mobile_number(facility.object.try(:phone_number))%></td>
+        <td></td>
+        <td></td>
+      </tr>   
+  </table>
+
+  <table class="invisible_table data table-with-border">
+    
+      <%= facility.fields_for :facility_users, @facility_user do |fu| %>
+        <%= fu.fields_for :user, @facility_primary_user do |u| %>
+          <tr>
+            <td><%= u.label :primary_contact_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+            <td><%= u.text_field :name, :class => 'text' ,:tabindex => 70 %></td>
+            <td></td>
+            <td></td>            
+          </tr>
+          <tr>            
+            <td><%= u.label :mobile_number %> <span class="red tipsy_tag" title="Either email or mobile number is required" >+</span></td>
+            <td><%= u.select :country_code, options_for_select(State.country_with_prefix, :selected =>  u.object.default_country_code(current_user))%>
+            <%= u.text_field :mobile_number ,:tabindex=>80, :value => TranstechHelper.parse_mobile_number(u.object.try(:mobile_number)) %></td>
+            <td><%= u.label :email %> <span class="red tipsy_tag" title="either email or mobile number is required" >+</span></td>
+            <td><%= u.text_field :email, :class => 'text' ,:tabindex => 70 %></td>
+          </tr>
+        <% end %>
+      <% end %>
+  </table>
+ 
+      <table class="invisible_table data table-with-border">
+          <tr>
+              <td><b>PAN#</b></td>
+              <td><%= facility.text_field :tin, :class => 'text' ,:tabindex=>10 %></td>
+              <td><b>GST#</b></td>
+              <td><%= facility.text_field :gst_no, :class => 'text' ,:tabindex=>10 %></td>
+          </tr>
+          <tr>
+              <td><b>TAN#</b></td>
+              <td><%= facility.text_field :tan_no, :class => 'text' ,:tabindex=>10 %></td>
+          </tr>
+      </table>
+
+  <% end %>
+

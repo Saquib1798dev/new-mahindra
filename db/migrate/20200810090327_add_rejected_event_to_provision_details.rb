@@ -1,0 +1,11 @@
+class AddRejectedEventToProvisionDetails < ActiveRecord::Migration
+  def up
+    unless EventMasterRecord.find_by_entity_type_and_name('ProvisionDetail', Event::REJECTED).present?
+      EventMasterRecord.create!(name: Event::REJECTED, entity_type: 'ProvisionDetail', sequence_number: 221, is_selectable_from_ui: true) 
+    end
+  end
+
+  def down
+    EventMasterRecord.where(entity_type: 'ProvisionDetail', name: Event::REJECTED).map(&:destroy)
+  end
+end

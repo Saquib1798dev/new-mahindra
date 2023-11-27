@@ -1,0 +1,92 @@
+<h3>Request RTO <%= go_back_link %></h3>
+
+<%= form_for @consignment, :url => request_rto_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <div class="clear"></div>
+  <table class="invisible_table holds">
+  <tbody>
+		<tr>
+			<td>&nbsp;</td>
+			<td>
+				<%= radio_button_tag :no_facility_select_on_rto, true %> <span id="consumer">Consumer</span>
+				<%= radio_button_tag :facility_select_on_rto, false %> Facility
+				&nbsp;&nbsp;
+			</td>
+		</tr>
+		<tr>
+			<td><strong>Return Location</strong></td>
+			<% if @consignment.consignor_address_id.blank? %>
+		    <td id="consignor_with_facility" style="display: none;">
+		      <%= select('lr', :return_to_facility_id, Facility.where(company_id: @consignment.outsourced_lr? ? @consignment.try(:outsourced_from_lr).try(:shipper_id) : @consignment.shipper_id).map { |f| [f.full_name, f.id] }, {class: 'chosen', style: "width:450px"}) %>
+		    </td>
+			<% else %>
+				<td id="consignor_with_facility" style="display: none;">
+		      <%= select('lr', :return_to_facility_id, Facility.where(company_id: [@consignment.consignor_company_id, @consignment.outsourced_lr? ? @consignment.try(:outsourced_from_lr).try(:shipper_id) : @consignment.shipper_id].compact).map { |f| [f.full_name, f.id] }, {selected: @consignment.consignor_address_id}, {class: 'chosen', style: "width:450px"}) %>
+		    </td>
+			<% end %>
+	    <td id="consignor_without_facility" style="display: none;">
+	      <%= @consignment.consignor_address_text %>
+	    </td>
+		</tr>
+	  <tr>
+	    <td><strong>Notes</strong></td>
+	    <td>
+	      <%= text_area 'lr', :description, :rows => "2", :class => 'notes' %>
+	    </td>
+	  </tr>
+	  <tr>
+	    <td><strong>Reason <span class="crimson tipsy_tag" title="Required">*</span></strong></td>
+	    <td>
+	      <%= select('lr', :return_reason_code_id, CategoryCode.list_for(CategoryCode::RETURN_REASON, true, @current_company.id), {selected: @consignment.return_reason_code_id}, {class: 'chosen', style: "width:450px", required: true}) %>
+	    </td>
+	  </tr>
+	  <tr>
+	  	<td>&nbsp;</td>
+	  	<td><span class="button" style="float:right"><button type="submit">Return</button></span></td>
+	  </tr>
+  </tbody>
+</table>
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>
+<script type="text/javascript">
+	$("#facility_select_on_rto_false").click(function(){
+	  if($("#facility_select_on_rto_false").is(':checked')){
+	    $("#consignor_with_facility").show();
+	    $("#lr_return_to_facility_id").prop("disabled", false);
+	    $("#no_facility_select_on_rto_true").prop("checked", false);
+	    $("#consignor_without_facility").hide();
+	  }
+	});
+
+	$("#no_facility_select_on_rto_true").click(function(){
+	  if($("#no_facility_select_on_rto_true").is(':checked')){
+			$("#consignor_without_facility").show();
+	    $("#facility_select_on_rto_false").prop("checked", false);
+	    $("#lr_return_to_facility_id").prop("disabled", true);
+	    $("#consignor_with_facility").hide();
+	  }
+	});
+
+  function no_facility_auto_click_function(){
+		$("#no_facility_select_on_rto_true").prop("checked", true);
+		$("#consignor_without_facility").show();
+    $("#facility_select_on_rto_false").prop("checked", false);
+    $("#lr_return_to_facility_id").prop("disabled", true);
+    $("#consignor_with_facility").hide();
+  }
+
+  function facility_auto_click_function(){
+		$("#facility_select_on_rto_false").prop("checked", true);
+		$("#consumer").hide();
+		$("#consignor_with_facility").show();
+    $("#no_facility_select_on_rto_true").hide();
+    $("#consignor_without_facility").hide();
+  }
+  <% if @consignment.consignor_address_id.blank? %>
+		no_facility_auto_click_function();
+	<% else %>
+		facility_auto_click_function();
+	<% end %>
+</script>

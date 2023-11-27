@@ -1,0 +1,179 @@
+<div class="grey_box">
+  <h3><%= @service_provider.name %>
+    <% if ShipxCustomer.shipx_customer?(@service_provider.id) -%>
+      <%= image_tag("corp.png", :title => 'shipX Customer', :class => 'tipsy_tag') %>
+    <% end -%>
+  </h3>
+  <% if @service_provider.active? -%>
+    <p>Service Provider is Active</p>
+    <%= link_to content_tag(:button, 'Suspend'), suspend_admin_service_provider_path(@service_provider), :method => :put %>
+  <% elsif @service_provider.created? -%>
+    <p>Service Provider has requested registration</p>
+    <div class="alt">
+      <p><%= no_login_present_before_activate_message(@service_provider) %></p>
+    </div>
+    <%= link_to content_tag(:button, 'Approve'), approve_admin_service_provider_path(@service_provider), :method => :put %>
+  <% elsif @service_provider.suspended? -%>
+    <p>Service Provider is suspended</p>
+    <%= link_to content_tag(:button, 'Un-suspend'), activate_admin_service_provider_path(@service_provider), :method => :put %>
+    <%= link_to content_tag(:button, 'Reject'), decline_admin_service_provider_path(@service_provider), :method => :put, :confirm => "Really reject service provider?" %>
+  <% end %>
+
+  <% if ShipxCustomer.shipx_customer?(@service_provider.id) -%>
+    <%= link_to content_tag(:button, 'Remove from shipX Customer List'), admin_shipx_customer_path(@service_provider.id), :method => :delete %>
+  <% else -%>
+    <%= link_to content_tag(:button, 'Make shipX Customer'), admin_shipx_customers_path(:company_id => @service_provider.id), :method => :post %>
+  <% end -%>
+</div>
+
+<div class="primary">
+  <h3>Additional Information</h3>
+  <hr />
+  <p><strong>Mediator:</strong> <%= bool_to_img(@service_provider.is_mediator) %> <p>
+  <p><strong>Transporter:</strong> <%= bool_to_img(@service_provider.is_transporter) %> <p>
+  <p><strong>Fleet Owner:</strong> <%= bool_to_img(@service_provider.is_fleet_owner) %> <p>
+  <p><strong>Broker:</strong> <%= bool_to_img(@service_provider.is_broker) %> <p>
+  <p><strong>Allowed to see shipper names:</strong> <%= bool_to_img(@service_provider.show_names) %> <p>
+
+  <p><strong>Allowed to record payments:</strong> <%= bool_to_img(@service_provider.is_payment_enabled) %> <p>
+  <p><strong>Generate customer invoices:</strong> <%= bool_to_img(@service_provider.generate_customer_invoices) %></p>
+  <p><strong>Generate self-billing invoices:</strong> <%= bool_to_img(@service_provider.generate_self_billing_invoices) %></p>
+  <p><strong>Email Notification Sender Id:</strong> <%= @service_provider.email_notification_sender_id %></p>
+  <p><strong>Curvature:</strong> <%= @service_provider.curvature %></p>
+  <p><strong>Default Avg kms per day:</strong> <%= @service_provider.default_average_kms_per_day %></p>
+  <p><strong>Term acceptance required: </strong> <%= @service_provider.accepted_term_required ? "Yes" : "No" %></p>
+  <p><strong>Analytics: </strong> <%= bool_to_img(@service_provider.analytics_enabled )%> </p>
+  <p><strong>Timezone: </strong> <%= @service_provider.time_zone %>
+  <p><strong>Sso Configuration: </strong> <%= @service_provider.sso_config&.name %>
+  <% if @service_provider.self_or_shipx_customer_sso_config.present? %>
+    <p><strong>Desktop SSO Login: </strong> <%= @service_provider.self_or_shipx_customer_sso_config.desktop_login_url(root_url) %>
+    <p><strong>Mobile2 SSO Login: </strong> <%= @service_provider.self_or_shipx_customer_sso_config.mobile2_login_url(root_url) %>
+  <% end %>
+  <%if @service_provider.shipx_customer? %>
+    <p><strong>PAN/GST Number Validation Type: </strong> <%= @service_provider.gst_pan_number_validation_type.try(:titleize) %></p>
+  <% end %>
+  <br />
+
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_service_provider_path(@service_provider) %>
+
+  <h3>Privilege Groups</h3>
+  <hr />
+  <ul>
+    <% @service_provider.privilege_groups.each do |privilege_group| %>
+      <li><%= privilege_group.name %></li>
+    <% end -%>
+  </ul>
+  <%= link_to content_tag(:button, 'Manage'), multi_edit_privilege_subscriptions_path(:company_id => @service_provider.id) %>
+  <br /> <br />
+  
+  <% if @service_provider.analytics_enabled %>
+    <h3>Analytics Configuration</h3>
+    <hr/> <br />
+    <% if @service_provider.company_analytics_config.present? %>
+      <%= link_to content_tag(:button, 'Manage' ), edit_admin_company_analytics_config_path(@service_provider.company_analytics_config) %>
+    <% else %>
+      <%= link_to content_tag(:button, 'Create'), new_admin_company_analytics_config_path({company_id: @service_provider.id}) %>
+    <% end %>
+    <br /> <br />
+  <% end %>
+    
+</div>
+
+<div class="secondary">
+  <h3>Privileges</h3>
+  <hr />
+  <ul>
+    <%unless @service_provider.subscribed_privileges.blank?%>
+      <div class="accordion">
+        <% CompanyPrivilege.find_all_by_description(@service_provider.subscribed_privileges).group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value| %>
+          <h4><%= key.to_s.blank? ? "Others" : key.to_s %></h4>
+          <div class="pane">
+            <%for val in value%>
+              <li><%= val.description %></li>
+            <%end%>
+          </div>
+        <% end -%>
+      </div>
+    <%end%>
+  </ul>
+  <%= link_to content_tag(:button, 'Manage'), edit_subscribed_privileges_admin_company_privileges_path(:company_id => @service_provider) %>
+
+<!--  Bad way of commenting erb but it is just for an admin page. :) 
+  <h3>Service Categories</h3>
+  <hr />
+  <p> <%= @service_provider.subscribed_service_categories_array.to_sentence %></p>
+  <%= link_to content_tag(:button, 'Manage'), edit_subscribed_service_categories_admin_company_path(@service_provider) %>
+--> 
+  <h3>Custom Templates</h3>
+  <hr /><br/>
+  <table class="data zebra">
+    <tr><th>Type</th><th>Template Name</th><th>Reference</th><th>File Name</th></tr>
+    <% @service_provider.custom_templates.order([:template_type, :template_name, :reference_1]).each do |p| -%>
+      <tr>
+        <td><%=p.template_type.humanize%></td>
+        <td><%=p.template_name.humanize%></td>
+        <td><%=p.reference_1%></td>
+        <td><%=p.custom_file_name%></td>
+      </tr>
+    <% end -%>
+    <% if @service_provider.theme.present? %>
+      <tr><td>Theme</td><td><%= @service_provider.theme %></td><td></td><td></td></tr>
+    <% end %>
+  </table>
+  <%#= link_to content_tag(:button, 'Manage'), edit_subscribed_service_categories_admin_company_path(@service_provider) %>
+</div>
+
+<div class="clear" ></div>
+<h4>Facilities of this Service Provider:</h4>
+<%= link_to content_tag(:button, 'Add a new Facility'), new_admin_service_provider_facility_path(@service_provider) %>
+<br />
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Location</th><th>Phone Number</th>
+  </tr>
+  <% @service_provider.facilities.each do |facility| %>
+    <tr>
+      <td><%= link_to facility.name, admin_service_provider_facility_path(@service_provider, facility) %></td>
+      <td><%= facility.city %>, <%= facility.state %></td>
+      <td><%= facility.phone_number %></td>
+    </tr>
+  <% end %>
+</table>
+
+<h4>Users of this Service Provider:</h4>
+<%= link_to content_tag(:button, 'Add a new User'), new_admin_service_provider_user_path(@service_provider) %>
+<br />
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Login</th> <th>Facility</th><th>Email</th><th>Mobile Number</th><th>Privilege Group</th>
+  </tr>
+  <% @service_provider.users.each do |user| %>
+    <tr>
+      <td><%= link_to(user.name, admin_service_provider_user_path(@service_provider, user)) %></td>
+      <td><%= user.login %></td>
+      <% if user.facility&.name -%>
+        <td><%= user.facility&.name %></td>
+      <% else -%>
+        <td><%= user.employed_by.name %> (Company)</td>
+      <% end -%>
+      <td><%= user.email %></td>
+      <td><%= user.mobile_number %></td>
+      <td><%= user.privilege_group_name %></td>
+    </tr>
+  <% end %>
+</table>
+
+<script>
+$(function () {
+    //  Accordion Panels
+    $(".accordion div").show();
+    setTimeout("$('.accordion div').slideToggle('slow');", 1000);
+    $(".accordion h4").click(function () {
+        $(this).next(".pane").slideToggle("slow").siblings(".pane:visible").slideUp("slow");
+        $(this).toggleClass("current");
+        $(this).siblings("h4").removeClass("current");
+    });
+});
+</script>

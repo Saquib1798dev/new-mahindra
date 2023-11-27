@@ -1,0 +1,962 @@
+--- 
+facilities_048: 
+  is_address_book: "1"
+  fax_number: 
+  city: Bangalore
+  address_line3: Whitefield
+  name: FicusPax
+  created_at: 2009-12-30 08:37:07
+  updated_at: 2009-12-30 08:37:07
+  is_ship_from_address: "1"
+  creator_id: "136"
+  id: "480"
+  updater_id: "136"
+  phone_number: ""
+  company_id: "88"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: "560038"
+  state: Karnataka
+  address_line2: ""
+facilities_037: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-12-14 09:13:03
+  updated_at: 2009-12-14 09:32:01
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "463"
+  updater_id: "526"
+  phone_number: 08022124222
+  company_id: "401"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 5, Mission Road
+  pin: "560027"
+  state: Karnataka
+  address_line2: ""
+facilities_026: 
+  is_address_book: 
+  fax_number: 
+  city: Pune
+  address_line3: ""
+  name: PUNE Branch
+  created_at: 2009-09-01 07:24:35
+  updated_at: 2009-09-01 07:24:35
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "407"
+  updater_id: "1"
+  phone_number: "020-27661400 "
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+facilities_015: 
+  is_address_book: 
+  fax_number: 
+  city: Delhi
+  address_line3: ""
+  name: Delhi Branch
+  created_at: 2009-07-21 11:27:04
+  updated_at: 2009-07-21 11:27:04
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "115"
+  updater_id: "2"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Delhi
+  address_line2: ""
+facilities_004: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Bangalore Branch
+  created_at: 2009-07-08 11:57:23
+  updated_at: 2009-07-08 11:57:23
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "46"
+  updater_id: "2"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+facilities_038: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: Andheri East
+  name: Mumbai
+  created_at: 2009-12-15 07:28:01
+  updated_at: 2009-12-15 07:28:01
+  is_ship_from_address: "1"
+  creator_id: "526"
+  id: "464"
+  updater_id: "526"
+  phone_number: 02228574555
+  company_id: "401"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: Kantilal Compound
+  pin: "400072"
+  state: Maharashtra
+  address_line2: Sakinaka
+facilities_027: 
+  is_address_book: 
+  fax_number: 
+  city: Ahmedabad
+  address_line3: ""
+  name: Gujrat
+  created_at: 2009-09-01 08:14:25
+  updated_at: 2009-09-01 08:14:25
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "409"
+  updater_id: "1"
+  phone_number: ""
+  company_id: "34"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Gujrat
+  address_line2: ""
+facilities_016: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Corporate Office (BLR)
+  created_at: 2009-07-21 11:55:15
+  updated_at: 2009-12-23 05:59:35
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "117"
+  updater_id: "144"
+  phone_number: +91-80-40653000
+  company_id: "93"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 5, vialikaval
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+facilities_005: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: Corporate office
+  created_at: 2009-07-08 12:07:06
+  updated_at: 2009-07-23 06:01:53
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "47"
+  updater_id: "2"
+  phone_number: "03324614203"
+  company_id: "34"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 40/8
+  pin: "700055"
+  state: West Bengal
+  address_line2: Ballygunge circular road
+facilities_039: 
+  is_address_book: 
+  fax_number: 
+  city: Erode
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-12-15 12:13:56
+  updated_at: 2009-12-18 11:18:13
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "465"
+  updater_id: "527"
+  phone_number: 08378899281
+  company_id: "402"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 3, 5th Cross
+  pin: "638052"
+  state: Tamil Nadu
+  address_line2: ""
+facilities_028: 
+  is_address_book: "1"
+  fax_number: 
+  city: Hubli
+  address_line3: ""
+  name: Hubli Branch
+  created_at: 2009-09-01 08:17:38
+  updated_at: 2009-12-02 05:04:50
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "410"
+  updater_id: "146"
+  phone_number: 08322313968
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 13, 5th Main
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+facilities_017: 
+  is_address_book: "1"
+  fax_number: 
+  city: Delhi
+  address_line3: ""
+  name: Delhi Branch
+  created_at: 2009-07-21 12:25:29
+  updated_at: 2009-12-04 05:52:24
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "118"
+  updater_id: "146"
+  phone_number: 011 2356 2452
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 23, MG Road
+  pin: ""
+  state: 
+  address_line2: ""
+facilities_006: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: ""
+  name: Mumbai Branch
+  created_at: 2009-07-20 06:15:46
+  updated_at: 2009-07-20 06:15:46
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "101"
+  updater_id: "2"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+facilities_040: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Bangalore
+  created_at: 2009-12-15 12:14:41
+  updated_at: 2009-12-15 12:14:41
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "466"
+  updater_id: "1"
+  phone_number: "9800288334"
+  company_id: "402"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 5, Kalasipalyam
+  pin: "560002"
+  state: Karnataka
+  address_line2: ""
+facilities_029: 
+  is_address_book: 
+  fax_number: 
+  city: Ahmedabad
+  address_line3: ""
+  name: Ahmedabad Branch
+  created_at: 2009-09-02 10:19:31
+  updated_at: 2009-09-02 10:19:31
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "418"
+  updater_id: "1"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+facilities_018: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-07-21 13:06:39
+  updated_at: 2009-07-21 13:06:39
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "119"
+  updater_id: "2"
+  phone_number: ""
+  company_id: "94"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: ""
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+facilities_007: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: ""
+  name: Corporate Office (Mumbai)
+  created_at: 2009-07-20 06:25:44
+  updated_at: 2009-12-03 07:12:18
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "102"
+  updater_id: "146"
+  phone_number: 22 40419090
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: Virwani Industrial estate
+  pin: 400 063
+  state: Maharashtra
+  address_line2: Goregoan
+facilities_041: 
+  is_address_book: 
+  fax_number: 
+  city: Mysore
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-12-16 04:35:39
+  updated_at: 2009-12-16 05:54:45
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "467"
+  updater_id: "528"
+  phone_number: 08212842745
+  company_id: "403"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 5, 5th Cross
+  pin: "570008"
+  state: Karnataka
+  address_line2: Nanjumolige
+facilities_030: 
+  is_address_book: 
+  fax_number: 
+  city: Barmer
+  address_line3: ""
+  name: Barmer office
+  created_at: 2009-09-06 17:24:56
+  updated_at: 2009-12-03 10:51:47
+  is_ship_from_address: "1"
+  creator_id: 
+  id: "437"
+  updater_id: "508"
+  phone_number: 02982-230308
+  company_id: "389"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 3, 5th main
+  pin: ""
+  state: Rajasthan
+  address_line2: ""
+facilities_019: 
+  is_address_book: 
+  fax_number: 
+  city: Jaipur
+  address_line3: ""
+  name: Jaipur Facility
+  created_at: 2009-07-24 04:55:23
+  updated_at: 2009-07-24 04:55:23
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "161"
+  updater_id: "1"
+  phone_number: ""
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Rajasthan
+  address_line2: ""
+facilities_008: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: KOLKATA Branch
+  created_at: 2009-07-20 06:28:10
+  updated_at: 2009-07-20 06:28:10
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "103"
+  updater_id: "2"
+  phone_number: 033 3258 8816
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 1/7, Fakir Ghosh Lane
+  pin: 700 108
+  state: West Bengal
+  address_line2: NEar 34B bus stop,Dunlop
+facilities_042: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: Kolkata
+  created_at: 2009-12-16 04:40:27
+  updated_at: 2009-12-17 08:39:49
+  is_ship_from_address: "1"
+  creator_id: "528"
+  id: "468"
+  updater_id: "528"
+  phone_number: 03328427459
+  company_id: "403"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 5, 5th Cross
+  pin: "700002"
+  state: West Bengal
+  address_line2: ""
+facilities_031: 
+  is_address_book: "1"
+  fax_number: 
+  city: Mumbai
+  address_line3: ""
+  name: Mumbai Branch
+  created_at: 2009-11-27 05:07:03
+  updated_at: 2009-11-27 05:07:03
+  is_ship_from_address: "1"
+  creator_id: "251"
+  id: "449"
+  updater_id: "251"
+  phone_number: ""
+  company_id: "169"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Maharshtra
+  address_line2: ""
+facilities_020: 
+  is_address_book: 
+  fax_number: 
+  city: Vadodara
+  address_line3: ""
+  name: VADODARA Branch
+  created_at: 2009-07-28 12:06:22
+  updated_at: 2009-07-28 12:06:22
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "196"
+  updater_id: "1"
+  phone_number: 02652485241
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+facilities_009: 
+  is_address_book: 
+  fax_number: 
+  city: Navi Mumbai
+  address_line3: Dronagiri Road
+  name: Mumbai Branch
+  created_at: 2009-07-20 06:32:05
+  updated_at: 2009-07-20 06:32:05
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "104"
+  updater_id: "2"
+  phone_number: 022 64522432
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: BLR House
+  pin: "400702"
+  state: Maharashtra
+  address_line2: 25, Secor 2
+facilities_043: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-12-23 05:37:01
+  updated_at: 2009-12-23 05:46:30
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "473"
+  updater_id: "530"
+  phone_number: 08022223991
+  company_id: "404"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 5, 5th Avenue
+  pin: "560002"
+  state: Karnataka
+  address_line2: ""
+facilities_032: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: Lalbagh Road
+  name: Bangalore
+  created_at: 2009-12-14 06:18:17
+  updated_at: 2009-12-14 06:18:17
+  is_ship_from_address: "1"
+  creator_id: "289"
+  id: "458"
+  updater_id: "289"
+  phone_number: 08022121888
+  company_id: "91"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 37/2, 4th Cross
+  pin: "560027"
+  state: Karnataka
+  address_line2: KS Garden
+facilities_021: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Corporate Office
+  created_at: 2009-07-29 07:35:30
+  updated_at: 2009-11-27 05:05:09
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "202"
+  updater_id: "251"
+  phone_number: ""
+  company_id: "169"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 4th Cross
+  pin: ""
+  state: Karnataka
+  address_line2: Kalasipalyam
+facilities_010: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-07-20 06:35:40
+  updated_at: 2009-10-21 05:31:09
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "105"
+  updater_id: "137"
+  phone_number: 08026709470
+  company_id: "83"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: ""
+  pin: "560002"
+  state: Karnataka
+  address_line2: Kalasipalyam
+facilities_044: 
+  is_address_book: 
+  fax_number: 
+  city: Hyderabad
+  address_line3: ""
+  name: Hyderabad
+  created_at: 2009-12-23 05:42:20
+  updated_at: 2009-12-23 05:42:20
+  is_ship_from_address: "1"
+  creator_id: "530"
+  id: "474"
+  updater_id: "530"
+  phone_number: ""
+  company_id: "404"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 4, 5th Avenue
+  pin: "500002"
+  state: Andhra Pradesh
+  address_line2: ""
+facilities_033: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: ""
+  name: Vashi
+  created_at: 2009-12-14 06:46:32
+  updated_at: 2009-12-14 06:46:32
+  is_ship_from_address: "1"
+  creator_id: "144"
+  id: "459"
+  updater_id: "144"
+  phone_number: 022-32435228
+  company_id: "93"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 2, Sector KWC
+  pin: "400705"
+  state: Maharashtra
+  address_line2: CIDCO Truck Terminal
+facilities_022: 
+  is_address_book: 
+  fax_number: 
+  city: Vadodara
+  address_line3: ""
+  name: Vadodara (NO BRANCH)
+  created_at: 2009-07-31 05:29:59
+  updated_at: 2009-07-31 05:29:59
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "212"
+  updater_id: "1"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+facilities_011: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: 
+  name: Corporate Office
+  created_at: 2009-07-20 07:42:17
+  updated_at: 2009-07-20 07:42:17
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "107"
+  updater_id: "2"
+  phone_number: 02237398810
+  company_id: "85"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: G-2 ARIHANT BUILDING,
+  pin: ""
+  state: Maharashtra
+  address_line2: " AHEMDABAD STREET,MASJID (EAST) "
+facilities_045: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Bangalore Plant
+  created_at: 2009-12-25 11:00:32
+  updated_at: 2009-12-25 11:00:32
+  is_ship_from_address: "1"
+  creator_id: "136"
+  id: "477"
+  updater_id: "136"
+  phone_number: "8028427459"
+  company_id: "88"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 5, 5th Cross
+  pin: "560032"
+  state: Karnataka
+  address_line2: Peenya Industrial Area
+facilities_034: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: Howrah
+  created_at: 2009-12-14 06:48:02
+  updated_at: 2009-12-14 06:48:02
+  is_ship_from_address: "1"
+  creator_id: "144"
+  id: "460"
+  updater_id: "144"
+  phone_number: 033-26668444
+  company_id: "93"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: RTC, 30, Belilious Road
+  pin: "711101"
+  state: West Bengal
+  address_line2: Howrah
+facilities_023: 
+  is_address_book: 
+  fax_number: 
+  city: Gurgaon
+  address_line3: ""
+  name: Gurgaon
+  created_at: 2009-08-07 04:46:03
+  updated_at: 2009-12-03 10:14:57
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "234"
+  updater_id: "289"
+  phone_number: ""
+  company_id: "91"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Haryana
+  address_line2: ""
+facilities_012: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: ""
+  name: Mumbai Branch
+  created_at: 2009-07-20 09:40:07
+  updated_at: 2009-07-20 09:40:07
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "108"
+  updater_id: "2"
+  phone_number: ""
+  company_id: "83"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+facilities_001: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: 
+  name: Transtech Bangalore Office
+  created_at: 2009-06-18 11:37:54
+  updated_at: 2010-01-04 11:16:39
+  is_ship_from_address: "1"
+  creator_id: 
+  id: "1"
+  updater_id: "1"
+  phone_number: "9876543210"
+  company_id: "1"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: Jayanagar
+  pin: "560001"
+  state: Karnataka
+  address_line2: 
+facilities_046: 
+  is_address_book: "1"
+  fax_number: 
+  city: Delhi
+  address_line3: Karolbagh
+  name: Gurgaon office
+  created_at: 2009-12-26 11:08:28
+  updated_at: 2009-12-30 10:54:43
+  is_ship_from_address: "1"
+  creator_id: "136"
+  id: "478"
+  updater_id: "136"
+  phone_number: ""
+  company_id: "88"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 5, Park street
+  pin: "110005"
+  state: Haryana
+  address_line2: ""
+facilities_035: 
+  is_address_book: 
+  fax_number: 
+  city: Bhopal
+  address_line3: ""
+  name: Bhopal
+  created_at: 2009-12-14 07:35:36
+  updated_at: 2009-12-14 07:35:36
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "461"
+  updater_id: "1"
+  phone_number: 07554228088
+  company_id: "91"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 249, C Sector
+  pin: "462022"
+  state: Madhya Pradesh
+  address_line2: Indrapuri BHEL
+facilities_024: 
+  is_address_book: 
+  fax_number: 
+  city: Chennai
+  address_line3: ""
+  name: Chennai Branch
+  created_at: 2009-08-21 03:08:05
+  updated_at: 2009-08-21 03:10:35
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "312"
+  updater_id: "1"
+  phone_number: 91-44-32962002
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Tamil Nadu
+  address_line2: ""
+facilities_013: 
+  is_address_book: 
+  fax_number: 
+  city: Gurgaon
+  address_line3: ""
+  name: Gurgaon office
+  created_at: 2009-07-21 06:43:38
+  updated_at: 2009-12-17 08:37:57
+  is_ship_from_address: "1"
+  creator_id: 
+  id: "111"
+  updater_id: "136"
+  phone_number: 0124-4009915
+  company_id: "88"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 5, Park street
+  pin: ""
+  state: Haryana
+  address_line2: ""
+  primary_user_id: "136"
+facilities_002: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: Kolkata office
+  created_at: 2009-07-02 11:57:47
+  updated_at: 2009-12-23 05:57:54
+  is_ship_from_address: "1"
+  creator_id: 
+  id: "33"
+  updater_id: "262"
+  phone_number: "03322357046"
+  company_id: "23"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: 3, Salt lake drive
+  pin: ""
+  state: 
+  address_line2: ""
+facilities_047: 
+  is_address_book: "1"
+  fax_number: 
+  city: Bangalore
+  address_line3: Jigani
+  name: Reliance Industries - Bangalore
+  created_at: 2009-12-30 07:30:39
+  updated_at: 2009-12-30 07:30:39
+  is_ship_from_address: "1"
+  creator_id: "136"
+  id: "479"
+  updater_id: "136"
+  phone_number: ""
+  company_id: "88"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: "560038"
+  state: Karnataka
+  address_line2: ""
+facilities_036: 
+  is_address_book: 
+  fax_number: 
+  city: Indore
+  address_line3: ""
+  name: Indore
+  created_at: 2009-12-14 07:40:59
+  updated_at: 2009-12-14 07:40:59
+  is_ship_from_address: "1"
+  creator_id: "289"
+  id: "462"
+  updater_id: "289"
+  phone_number: 07314021668
+  company_id: "91"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: 7/2, AB Road
+  pin: "453771"
+  state: Madhya Pradesh
+  address_line2: Lasudia Mori Dewas Naka
+facilities_025: 
+  is_address_book: 
+  fax_number: 
+  city: Bangalore
+  address_line3: ""
+  name: Bangalore Branch
+  created_at: 2009-08-26 09:41:11
+  updated_at: 2009-08-26 09:42:34
+  is_ship_from_address: "1"
+  creator_id: "1"
+  id: "351"
+  updater_id: "1"
+  phone_number: (080) 32939821
+  company_id: "82"
+  is_ship_to_address: "1"
+  is_primary: 
+  address_line1: ""
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+facilities_014: 
+  is_address_book: 
+  fax_number: 
+  city: Mumbai
+  address_line3: 
+  name: Corporate office
+  created_at: 2009-07-21 10:11:59
+  updated_at: 2009-09-04 07:37:23
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "114"
+  updater_id: "494"
+  phone_number: ""
+  company_id: "91"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: Plot No 5 , Navre Apartment,
+  pin: 400 022.
+  state: Maharashtra
+  address_line2: Swami Vallabhdas Marg,
+facilities_003: 
+  is_address_book: 
+  fax_number: 
+  city: Kolkata
+  address_line3: ""
+  name: Corporate office (KOLKATA)
+  created_at: 2009-07-08 11:52:05
+  updated_at: 2009-12-23 05:33:14
+  is_ship_from_address: "1"
+  creator_id: "2"
+  id: "45"
+  updater_id: "121"
+  phone_number: ""
+  company_id: "33"
+  is_ship_to_address: "1"
+  is_primary: "1"
+  address_line1: P221/2
+  pin: ""
+  state: West Bengal
+  address_line2: Strand Bank Road

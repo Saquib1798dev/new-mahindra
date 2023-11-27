@@ -1,0 +1,57 @@
+<% if quote.procurement_request? && (show_names? || number_of_filled_responses(quote) > 0) -%>
+  <% vehicle_availability_by_sp = quote.all_matching_vehicle_availabilities.group_by(&:service_provider_id) %>
+  <% if responses.select { |response| (show_names? || response.displayable?) && can_book?(quote, response) }.present? && vehicle_availability_by_sp.present? %>
+    <h4>Available Vehicles</h4>
+    <table cellspacing="0" id="response_table" class="data zebra tablesorter">
+      <thead>
+      <tr>
+        <th>&nbsp;</th>
+        <th style="width:120px">Vehicle #</th>
+        <th>&nbsp;</th>
+        <th>Service Provider</th>
+        <th>Location</th>
+        <th>Checked in / ETA</th>
+        <th>Driver</th>
+        <th class="sorter-false">&nbsp;</th>
+      </tr>
+      </thead>
+      <% responses.select { |r| show_names? || r.displayable? }.each do |response| -%>
+        <% vehicle_availabilities = vehicle_availability_by_sp[response.service_provider_id].presence || [] %>
+        <% vehicle_availabilities.sort_by(&:status).each do |va| %>
+        <tr>
+          <td>
+            <%= vehicle_availability_status_icon(va) %>
+          </td>
+          <td>
+            <%= facebox_link_to(va.vehicle_number, url: vehicle_availability_path(va), method: :get) %>
+            <%= attached_vehicle_available_free_kms(va.vehicle, response.service_provider_id, quote.requester_id) %>
+          </td>
+          <td>
+            <%= attached_vehicle_status_icon(va.vehicle, response.service_provider_id, quote.requester_id) %>
+          </td>
+          <td>
+            <span>
+              <%= fleet_owner_icon(response) %>
+              <%= response.service_provider.name %>
+            </span> <br />
+            <span><%= contact_details(response) %></span>
+          </td>
+          <td><%= va.available_at %></td>
+          <td><%= va.checkin_time.present? ? va.checkin_time.try(:strftime, "%d %b %Y %I:%M %p") : va.available_date.try(:strftime, "%d %b %Y %I:%M %p") %></td>
+          <td><%= va.driver_name.present? || va.driver_mobile_number.present? ? [va.driver_name, va.driver_mobile_number].reject(&:blank?).join(' / ') : "-" %></td>
+          <td>
+            <% if can_book?(quote, response) -%>
+              <%= link_to content_tag(:span, 'Details'), new_procurement_challan_path(response, selected_vehicle: va.vehicle_number), :class => 'button' %>
+            <% elsif response.is_booked -%>
+              <%= "#{book_literal(quote)}ed" -%>
+            <% else %>
+              &nbsp;
+            <% end %>
+          </td>
+        </tr>
+        <% end %>
+      <% end %>
+    </table>
+    <br />
+  <% end %>
+<% end %>

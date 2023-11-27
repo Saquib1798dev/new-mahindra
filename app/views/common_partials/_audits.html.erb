@@ -1,0 +1,22 @@
+<h3>Audits</h3>
+<table class="invisible_table data zebra">
+  <thead>
+    <tr><th>Name</th><th>Date</th><th>Action</th><th>Changes</th></tr>
+    <tbody>
+    <% @audits.each do |audits| %>
+      <tr>
+        <td><%= User.find_by_id(audits.user_id).try(:name) %></td>
+        <td><%= audits.created_at.strftime("%d-%m-%Y %I:%M %p")%></td>
+        <td><%= audits.action %></td>
+        <td>
+        <% unless audits.action == 'create' %>
+          <% audits.audited_changes.each do |key,value| %>
+            <p><%= "#{key.humanize} : #{value.join(',').gsub(/,/,' => ')}" %></p>
+          <% end %>
+        <% end %>
+        </td>
+      </tr>
+    <% end %>
+    </tbody> 
+  </thead>
+</table>

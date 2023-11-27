@@ -1,0 +1,126 @@
+<div class="primary">
+  <h3>Force Unload Consignments: Trip <%= link_to @manifest.number, manifest_path(@manifest) %> </h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), manifest_path(@manifest) %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+
+<br />
+
+<%= form_tag force_unload_lrs_manifest_path(@manifest), :id => 'force_unload_lrs', :class => 'no_border_form full_width' do %>
+  <p class="bigger_font">
+    <strong>Unload at</strong>
+    <%= select('manifest', :unloaded_at_facility_id, current_user.facility_list(@manifest), {}, {class: "chosen"})%>
+  </p>
+  <p class="bigger_font">
+    <strong>Unload time</strong>
+    <%= text_field 'manifest', :unload_time, :value => formatted_date2(Time.current, true), :class => 'date_with_time datetime' %>
+  </p>
+  <p class="bigger_font">
+    <strong> Unload Notes </strong>
+    <%= text_field '','manifest[unload_notes]'%>
+  </p>
+
+  <% if @manifest.present? && @manifest.procurement_type == Manifest::SCHEDULED %>
+    <p id='reason_for_unload_delay' hidden="true">
+      <strong> Reason for Delay </strong>
+      <%= select('manifest', :unload_delay_reason_id, CategoryCode.list_for(CategoryCode::TRIP_DELAY_REASON)) %>
+          </br><em style="font-size: 10px; font-style: italic;">* Delay date is mandatory when the provided Unload time is greater than Current expected time</em>
+    </p>
+  <% end %>
+
+  <% if @manifest.present? %>
+    <p class="bigger_font">
+      <strong> Closure Notes </strong>
+      <%= text_field '','manifest[close_notes]'%>
+    </p>
+  <% end %>
+
+  <% if @manifest.seal_number_required? %>
+    <table class="invisible_table data" >
+      <tr class="odd">
+        <td><strong>Seal# &nbsp;</strong><span class="h2_size"><%=h @manifest.seal_number %></span></td>
+        <% if @manifest.seal_number_count > 1 %>
+          <td><strong>Seal2# &nbsp;</strong><span class="h2_size"><%=h @manifest.seal_number2 %></span></td>
+        <% end %>
+        <td><strong>Seal Intact? &nbsp;</strong> <input type="checkbox" name="manifest[is_seal_intact]" id='seal_intact' value='true'/></td>
+        <td><strong>Seal Mismatch? &nbsp;</strong> <input type="checkbox" name="manifest[is_seal_mismatch]" id='manifest_seal_number_mismatch' value='true'/></td>
+        <td class="dummy_seal_number" style="width:45%">&nbsp;</td>
+        <td style='display:none;width:45%;vertical-align:text-top;' class='actual_seal_number'><strong>Actual Seal# &nbsp;</strong> <input name="manifest[actual_seal_number]" id='manifest_actual_seal_number' /></td>
+      </tr>
+    </table>
+    <br/>
+  <% end -%>
+  <br/>
+
+  <div class="clearfix"><span class="button"><button type="submit">Unload</button></span></div>
+<% end %>
+
+<hr /> <br />
+
+
+<script>
+  show_delay_reason_block = function(){
+    _exp_time  = $('#manifest_unloaded_at_facility_id').find(':selected').data('curr_arr_time');
+    _curr_time = $('#manifest_unload_time').val();
+
+    if (_exp_time == undefined || _curr_time == undefined){
+      return
+    }
+    if (_exp_time != 0){
+      _exp_time = Date.parse(_exp_time.replace(/-/g, '/'));
+    }
+    if (_curr_time != 0){
+      _curr_time = Date.parse(_curr_time.replace(/-/g, '/'));
+    }
+
+    if (_curr_time > _exp_time)
+    {
+      $('#reason_for_unload_delay').removeAttr('hidden');
+    }
+  };
+
+  show_delay_reason_block();
+</script>
+
+<% content_for (:jq) do %>
+  <% if @print == true -%>
+    print();
+  <% else -%>
+    $('#manifest_seal_number_mismatch').click(function() {
+      if($(this).is(':checked')) {
+        $('.actual_seal_number').show();
+        $('.dummy_seal_number').hide();
+      }
+      else {
+        $('.actual_seal_number').hide();
+        $('.dummy_seal_number').show();
+      }
+    });
+
+    var $form = $('#force_unload_lrs');
+    var $display = <%=@manifest.seal_number_required?.present?.to_json %>;
+    $form.on('submit', function(e) {
+      if($display) {
+        if(!$('#seal_intact').is(':checked')) {
+          if(!$('#manifest_seal_number_mismatch').is(':checked')) {
+              alert('Please Select Seal Intact or Seal Mismatch');
+              return false;
+          }
+          else if($('#manifest_actual_seal_number').val().length == 0) {
+            alert('Please Enter Actual Seal Number');
+            return false;
+          }
+        }
+      }
+    });
+
+  <% end -%>
+<% end %>
+

@@ -1,0 +1,4 @@
+$('#div_form').html("<%=escape_javascript(render(:partial => 'form'))%>");
+if ( "undefined" !== typeof charges_label_generator) {
+  charges_label_generator();
+}

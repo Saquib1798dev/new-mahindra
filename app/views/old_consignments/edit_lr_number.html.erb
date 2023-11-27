@@ -1,0 +1,13 @@
+<h3>Edit LR number</h3>
+<%= form_for @consignment, :url => update_lr_number_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <table id="edit_lr_number" class="invisible_table">
+    <tr>
+      <td><%= f.label :new_number, "LR Number :"%></td>
+      <td><%= f.text_field :number, value: @consignment.number, :size => 15 %></td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+    <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<%end%>

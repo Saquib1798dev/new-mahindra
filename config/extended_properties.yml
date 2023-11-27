@@ -1,0 +1,13 @@
+#### List of extended properties file
+---
+  :paperclip: :paperclip.yml
+  :restrict_concurrent_requests: :restrict_concurrent_requests.yml
+  :app_info: :app_info.yml
+  :custom_docs: :custom_docs.yml
+  :country_currency_codes: :country_currency_codes.yml
+  :sms_content_template_ids: :sms_content_template_ids.yml
+  :additional_ref_config: :additional_ref_config.yml
+  :dwh: :dwh.yml
+  :geo_keys_config: :geo_keys_config.yml
+  :api_metadata: :api_metadata.yml
+  :operational: :operational.yml

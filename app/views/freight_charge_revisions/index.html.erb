@@ -1,0 +1,62 @@
+<%= tabnav :contract %>
+<div>
+  <div style="float:left;"><h3> Charge Revision </h3></div>
+  <div style="float:right;">
+    <%= facebox_link_to content_tag(:span, 'New Revision'), :url => new_contract_freight_charge_revision_path(@contract, :type => @contract_type), :method => :get, :html => {:class => 'button'} %>
+  </div>
+</div>
+<div class="clear"></div>
+<%= render 'contracts/summary', :contract => @contract, :contract_type => @contract_type %>
+<br />
+<div>
+  <div style="float:left;"><h3> Freight Charge Revision </h3></div>
+  <div style="float:right;">
+    <p class="bigger_font">
+      <b>Accumulate Revisions ?</b>&nbsp;&nbsp;
+      <%= link_to(image_tag("cross.png", :alt => 'Change', :title => 'Change', :class => 'tipsy_tag', :id => 'edit_accumulate_revisions_field'), '', remote: true, :id => 'can_accumulate_revision')%>
+    </p>
+  </div>
+</div>
+<table class="data zebra invisible_table">
+  <tr class="odd">
+    <td><strong>Name</strong></td>
+    <td><strong>Effective Date</strong></td>
+    <td><strong>Uom</strong></td>
+    <td><strong>Charge</strong></td>
+    <td><strong>Notes</strong></td>
+    <td><strong>Recorded at</strong></td>
+    <td><strong>Reported by</strong></td>
+    <td><strong>Action</strong></td>
+  </tr>
+
+  <% if @freight_revisions.blank? -%>
+      <tr class="even"><td colspan="8" align="center">No freight charge revision defined for this contract</td></tr>
+  <% else -%>
+    <% @freight_revisions.each do |fr| %>
+      <tr>
+        <td><%= fr.name %></td>
+        <td><%= formatted_date(fr.effective_date) %></td>
+        <td><%= fr.uom == "Absolute" ? "As Per Contract" : fr.uom %></td>
+        <td><%= fr.display_sign_charge %></td>
+        <td><%= fr.notes %></td>
+        <td><%= formatted_date(fr.created_at, true) %></td>
+        <td><%= fr.creator.try(:name) %></td>
+        <td>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), contract_freight_charge_revision_path(:contract_id => @contract.id, type: @contract_type, :id => fr.id), :confirm => 'Are you sure?', :method => :delete %>
+        </td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>
+
+<% content_for(:jq) do -%>
+  var accumulate_revisions = <%= @contract.try(:can_accumulate_revision?) %>
+  if(accumulate_revisions){$('#edit_accumulate_revisions_field').attr({ src: "<%= asset_path 'check.png' %>"});}
+  else{$('#edit_accumulate_revisions_field').attr({ src: "<%= asset_path 'cross.png' %>"});}
+
+  $('#can_accumulate_revision').click(function(event){
+    $.blockUI({ message: '<img src="/images/facebox/loading.gif" alt="Please wait" />', 
+    css: {width: '20%', border: '2px solid #356AA0','-webkit-border-radius': '4px','-moz-border-radius': '4px', padding: '15px', top: '10%' }});
+    $.ajax({url: '<%= update_contract_contract_freight_charge_revisions_path(:contract_id => @contract.id, type: @contract_type) %>', type: 'GET', data: {contract : {can_accumulate_revision: !accumulate_revisions}}, success: function(data) { window.location.reload(); } });
+  });
+<% end -%>

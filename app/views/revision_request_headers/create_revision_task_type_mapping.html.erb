@@ -1,0 +1,75 @@
+<h3>
+  <%= "Edit " if params[:id].present? %>Revision Type and Task types
+</h3>
+<form onsubmit="return false;" class="small_border_form twoCol">
+	<table style="width:100%;border: 0px;">
+		<tr><td colspan="2" style="border-bottom: 0px;">
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Revision Type</strong></p></td>
+			<td style="border-bottom: 0px;"><div id="hold_type_div"><%= select(:revision_type, :id, RevisionTaskType::Type.map{|k,v| [v.keys[0],k]}) %></div><span id="error_revision_type" style="color:red;display:none;"></span></td>
+		</tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Task Type</strong></p></td>
+			<td style="border-bottom: 0px;"><%= collection_select(:task_type, :id, @task_types,:id, :name) %></td>  
+		</tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Editable</strong></p></td>
+			<td style="border-bottom: 0px;"><%= check_box(:task_type, :ediatble, {}, true, false) %></td>  
+		</tr>
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Default current</strong></p></td>
+			<td style="border-bottom: 0px;"><%= check_box(:task_type, :is_default, {}, true, false) %></td>  
+		</tr>
+		<tr>
+			<td colspan="2" style="border-bottom: 0px;">
+			<span class="button"><button id="create_list_detail" class="text medium" onclick="postRevisionTaskType(event)"><%= params[:id].blank? ? "Save" : "Edit" %></button></span></td>
+		</tr>
+	</table>
+</form>
+<script type="text/javascript">
+	if ("<%= params[:revision_type_id] %>" != ""){
+		$("#revision_type_id").val(<%= params[:revision_type_id] %>);
+		$("#task_type_id").val(<%= params[:task_type_id] %>);
+		if ("<%= params[:is_editable] %>" != "false"){
+			$("#task_type_ediatble").prop("checked",true);
+		}
+		if ("<%= params[:is_default] %>" != "false"){
+			$("#task_type_is_default").prop("checked",true);
+		}
+	}
+	function postRevisionTaskType(e){
+		e.preventDefault();
+		$("#error_revision_type").hide();
+		$(".flash").hide();
+		if ($("#task_type_id").val() == null){
+			alert("Please select task type");
+			$.unblockUI;
+			return false;
+		}
+		if ($("#revision_type_id").val() == null){
+			alert("Please select revison type");
+			$.unblockUI;
+			return false;
+		}
+		form_submit();
+		$.ajax({
+		  method: "POST",
+		  url: "/revision_request_headers/create_revision_task_type",
+		  data: { "revision_type[revision_type_id]": $("#revision_type_id").val(), "revision_type[task_type_id]": $("#task_type_id").val(), "revision_type[is_editable]": $("#task_type_ediatble").prop("checked"), "revision_type[is_default]": $("#task_type_is_default").prop("checked"),"revision_type[id]":"<%= params[:id] %>"}
+		})
+		.done(function( msg ) {
+			if (typeof msg.id != "undefined"){
+				$("#facebox").hide();
+				location.reload();
+			} else{
+				if (typeof msg.revision_type_id !== "undefined"){
+					$("#error_revision_type").text(" Revision Type " + msg.revision_type_id[0].replace("^","").replace("Revision Type",""));
+					$("#error_revision_type").show();
+				}
+			}
+	    })
+		.fail(function( jqXHR, textStatus, status, res ) {
+			alert(textStatus);
+		});	
+	}
+</script>

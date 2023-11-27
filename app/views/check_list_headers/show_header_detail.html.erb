@@ -1,0 +1,23 @@
+<div>
+  <h2>Checklist : <%= @clrh.check_list_header.try(:name) %></h2>
+  <h2><%= show_header_detail(@clrh) %></h2>
+</div>
+<%= render 'check_list_headers/vehicle_details'  if params[:type] == "SubscribedVehicle"%>
+<table style="width: 100%;">
+  <tr>
+    <th>Check</th>
+    <th>Response</th>
+  </tr>
+	<% @list_details.each do |list_detail| %>
+		<tr>
+			<td><%= list_detail.check_list_header_detail.question %></td>
+			<% if list_detail.check_list_header_detail.response_type == "Attachment" %>
+			<% _attachment = list_detail.attachment %>
+			<td><%= link_to image_tag(_attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{_attachment.creator.try(:name)} [#{formatted_date2(_attachment.created_at, true)}]"), _attachment.document.url if _attachment.present? %></td>
+			<% else %>
+			<td><%= (list_detail.check_list_header_detail.response_type != "Ok" ? list_detail.response : (list_detail.response == "1" ? "OK" : ""))%></td>
+			<% end %>
+		</tr>
+	<% end %>
+</table>
+<strong>Checklist submitted by <%= @user.name%> on <%= formatted_date2(@list_details.last.created_at,true)%></strong>

@@ -1,0 +1,11 @@
+<ul>
+  <% suggested_pincodes.each do |pincode| %>
+    <li> 
+      <div class= "element_show"><%= pincode.name %> [<%= pincode.code %>] [District: <%= pincode.district %>] </div>
+      <div class= "element_name" style="display: none;"><%= pincode.name %> [<%= pincode.code %>] </div>
+      <div class= "element_line3" style="display:none;"><%= pincode.name %> </div>
+      <div class= "element_pin" style="display:none;"><%= pincode.code %> </div>
+      <div class= "element_state" style="display:none;"><%= pincode.state %> </div>
+    </li>
+  <% end %>
+</ul>

@@ -1,0 +1,30 @@
+<%= form_for @lane, :url => update_stop_service_provider_lane_path(:service_provider_id => current_company_id, :id => @lane.id) do |f| %>
+  <h2>Route Details</h2>
+  <%= f.fields_for :static_route, @lane.create_specific_route do |r| -%>
+    <%= r.fields_for :stop_sequences, r.object.stop_sequences.build do |s| -%>
+      <table class="invisible_table data">
+        <tr>
+          <td><Strong>Select Stop</strong></td>
+          <td>
+            <%= s.autocomplete_field :facility_name,  
+                                     '/auto_completes/facility_name',
+                                     fields: { service_provider_id: '#labe_service_provider_id' },
+                                     update_elements: { id: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_id',
+                                                        label: '#lane_static_route_attributes_stop_sequences_attributes_0_facility_name'},
+                                     title: "stop name" %>
+           <%= s.hidden_field :facility_id %>
+         </td>
+         <td><%= s.check_box :is_pickup_point, :id => 'is_pickup_point', :checked => 'checked' %>Pickup</td>
+         <td><%= s.check_box :is_drop_point, :id => 'is_drop_point', :checked => 'checked' %>Drop</td>
+         <td><%= s.check_box :is_transit_point, :id => 'is_transit_point', :checked => 'checked' %>Transit</td>
+         <td>&nbsp;</td>
+         <td>&nbsp;</td>
+
+        </tr>
+      </table>
+    <% end -%>
+    <div class="clear">
+      <span class="button"><button type="submit">Submit</button></span>
+    </div>
+  <% end -%>
+<% end %>

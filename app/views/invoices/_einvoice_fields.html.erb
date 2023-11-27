@@ -1,0 +1,44 @@
+<%if !invoice.is_equivalent_invoice? %>
+<div class="card">
+  <div class="card-header">E-Invoice References
+    <div class="float-right">
+      <a class="collapsed " data-toggle="collapse" href="#collapse-einvoice_ref" aria-expanded="true" aria-controls="einvoice_ref-collapsed" id="heading-einvoice_ref"><i class="fa fa-chevron-down " id="show_additional_ref"></i></a>
+    </div>
+  </div>
+  <div id="collapse-einvoice_ref" class="collapse" aria-labelledby="heading-einvoice_ref">
+    <div class="card-body einvoice_ref">
+      <div class="row">
+        <% if invoice.b2c_invoice? %>
+          <div class="col-2" >
+            <strong id ='e_invoice_qr_code_label'>QR Code </strong>
+          </div>
+          <div class="col-4">
+            <% if invoice.e_invoice_code.present? %>
+              <img src="<%=TranstechHelper.data_uri(invoice.e_invoice_code) %>" alt="QR Code" />
+            <% end %>
+          </div>
+        <% else %>
+          <div class="col-2" %>
+            <strong id='e_invoice_number'>IRN: </strong>
+          </div>
+          <div class="col-4" %>
+            <strong> <%= invoice.e_invoice_number %></strong>
+          </div>
+        <% end %>
+        <div class="col-2" %>
+          <strong id='e_invoice_status'>Status: </strong>
+        </div>
+        <div class="col-4" %>
+          <strong><%= invoice.e_invoice_status.try(:humanize) %></strong>
+        </div>
+        <div class="col-2" %>
+          <strong id='e_invoice_cancel_expire_date'>Cancel Expiry Date: </strong>
+        </div>
+        <div class="col-4" %>
+          <strong><%= formatted_date2(invoice.e_invoice_cancel_expire_date, true) %></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% end %>

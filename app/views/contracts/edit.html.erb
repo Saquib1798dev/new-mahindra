@@ -1,0 +1,13 @@
+<%= tabnav :corporate %>
+
+<h2>Edit Contract</h2>
+
+<%= form_for @contract, :url => contract_path(@contract, :type => @contract_type), :method => :put, :html => {:class => 'threeCol'} do |f| %>
+  <%= render 'form', :f => f %>
+<% end %>
+<div class="clear"></div>
+<%= render 'form_js' %>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+<% end %>
+

@@ -1,0 +1,8 @@
+<%= remote_form_with_spinner_for @facility, :url => partner_facility_path(@partner, @facility, :partner => @partner_type), :html => {:class => 'small_border_form threeCol' } do |facility| %>
+  <%= render :partial => 'header', :locals => {:facility => facility} %>
+  <table class="invisible_table" width="100%">
+    <%= render :partial => 'facility', :locals => {:facility => facility} %>
+  </table>
+  <br/>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end %>

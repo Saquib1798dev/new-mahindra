@@ -1,0 +1,48 @@
+<div class="primary">
+  <p class="bigger_font"><strong>Reference:  <%= reference_number(@quote.id)  %></strong>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request', :class => 'tipsy_tag'), correct_request_path(@quote) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Shipment:</strong>
+    <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %>
+  </p>
+</div>
+<div class="clear"></div>
+<%= form_for  @quote, :url=> correct_request_path(@quote), :html => {:method=>'put', :class => "twoCols"} do |f| -%>
+  <%= f.error_messages %>
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td><%= f.label :invoice_number, "Reference#" %></td>
+          <td><%= f.text_field :invoice_number,  :title => "Reference#" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :additional_contact_name, "Additonal Contact" %></td>
+          <td><%= f.text_field :additional_contact_name,  :title => "Additional Contact" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :additional_email, "Additonal Email" %></td>
+          <td><%= f.text_field :additional_email,  :title => "Additional Email" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :additional_mobile, "Additonal Phone" %></td>
+          <td><%= f.select :addnl_country_code, options_for_select(State.country_with_prefix, :selected =>  current_user.country_code_for(f.object.try(:additional_mobile))) %>
+            <%= f.text_field :additional_mobile, :size => 20, placeholder: "Additional Mobile Number" ,:value => TranstechHelper.parse_mobile_number(f.object.try(:additional_mobile))%></td>
+        </tr>
+        <tr>
+          <td><%= f.label :instructions %></td>
+          <td><%= f.text_area :instructions, :rows => 3, :cols => 50 %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :additional_notes %></td>
+          <td><%= f.text_area :additional_notes, :rows => 3, :cols => 50 %></td>
+        </tr>
+
+      </tbody>
+    </table>
+
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+<% end -%>

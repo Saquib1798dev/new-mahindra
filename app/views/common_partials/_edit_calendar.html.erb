@@ -1,0 +1,75 @@
+<p>
+  <%= f.error_messages %>
+</p>
+<table class="invisible_table">
+  <tr>
+    <th>&nbsp;</th>
+    <th width="102px">Monday <%= f.check_box :monday_is_working %></th>
+    <th width="102px">Tuesday <%= f.check_box :tuesday_is_working %></th>
+    <th width="102px">Wednesday <%= f.check_box :wednesday_is_working %></th>
+    <th width="102px">Thursday <%= f.check_box :thursday_is_working %></th>
+    <th width="102px">Friday <%= f.check_box :friday_is_working %></th>
+    <th width="102px">Saturday <%= f.check_box :saturday_is_working %></th>
+    <th width="102px">Sunday <%= f.check_box :sunday_is_working %></th>
+  </tr>
+  <tr>
+    <td>Opens at</td>
+    <td><%= f.text_field :monday_opens_at, size: 5, disabled: !f.object.monday_is_working? %></td>
+    <td><%= f.text_field :tuesday_opens_at, size: 5, disabled: !f.object.tuesday_is_working? %></td>
+    <td><%= f.text_field :wednesday_opens_at, size: 5, disabled: !f.object.wednesday_is_working? %></td>
+    <td><%= f.text_field :thursday_opens_at, size: 5, disabled: !f.object.thursday_is_working? %></td>
+    <td><%= f.text_field :friday_opens_at, size: 5, disabled: !f.object.friday_is_working? %></td>
+    <td><%= f.text_field :saturday_opens_at, size: 5, disabled: !f.object.saturday_is_working? %></td>
+    <td><%= f.text_field :sunday_opens_at, size: 5, disabled: !f.object.sunday_is_working? %></td>
+  </tr>
+  <tr>
+    <td>Closes at</td>    
+    <td><%= f.text_field :monday_closes_at, size: 5, disabled: !f.object.monday_is_working? %></td>
+    <td><%= f.text_field :tuesday_closes_at, size: 5, disabled: !f.object.tuesday_is_working? %></td>
+    <td><%= f.text_field :wednesday_closes_at, size: 5, disabled: !f.object.wednesday_is_working? %></td>
+    <td><%= f.text_field :thursday_closes_at, size: 5, disabled: !f.object.thursday_is_working? %></td>
+    <td><%= f.text_field :friday_closes_at, size: 5, disabled: !f.object.friday_is_working? %></td>
+    <td><%= f.text_field :saturday_closes_at, size: 5, disabled: !f.object.saturday_is_working? %></td>
+    <td><%= f.text_field :sunday_closes_at, size: 5, disabled: !f.object.sunday_is_working? %></td>
+  </tr>
+</table>
+
+<div class="clear"></div>
+<hr />
+
+<% unless defined?(hide_exceptions) && hide_exceptions %>
+  <h4>Exceptions</h4>
+  <div id="calendar_exceptions">
+    <% @calendar.calendar_exceptions.sort_by{|a| Date.parse(a.effective_on) }.each do |exception| %>
+    <%= f.fields_for :calendar_exceptions,exception do |fce| %>
+      <%= render "common_partials/calendar_exception_form", builder: fce %>
+    <% end %>
+    <% end %>
+  </div>
+  <%= link_to_add_calendar_exception(f) %>
+  <div class="clear"></div>
+  <hr />
+<% end %>
+
+<% content_for(:jq) do %>
+  $("input[type=checkbox]").change(function(){
+   var _master_id = $(this).attr("id").split('_is_working')[0];
+   console.log(_master_id);
+    if($(this).is(":checked")){
+      $('#'+ _master_id + '_opens_at').removeAttr("disabled");
+      $('#'+ _master_id + '_closes_at').removeAttr("disabled");
+    } else {
+      $('#'+ _master_id + '_opens_at').attr("disabled", "disabled");
+      $('#'+ _master_id + '_closes_at').attr("disabled", "disabled");
+    }
+  });
+
+  $(".add_snippet_calendar_exception").click(function(){
+    var new_id = new Date().getTime();
+    var regexp = new RegExp("new_cal_exp", "g");
+    var form_snippet = $(this).data("snippet");
+    $('#calendar_exceptions').append(form_snippet.replace(regexp, new_id));
+    $('#calendar_exceptions .date').datetimeselect();
+    return false;
+  });
+<% end %>

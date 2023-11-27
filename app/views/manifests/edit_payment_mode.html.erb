@@ -1,0 +1,24 @@
+<h3>Edit Payment Mode</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @manifest.number %></strong></p>
+<p><strong>Summary: </strong> <%= @manifest.trip_order.summary_with_delivery %></p>
+<p><strong>Current Payment Mode: </strong> <%= @manifest.trip_order&.payment_mode&.titleize %></p>
+  <%= form_for @manifest, :url => update_payment_mode_manifest_path(@manifest), :html => {:class => 'small_border_form twoCol'} do |f| %>
+    <%= f.error_messages %>
+    <table class="invisible_table"><tbody>
+      <tr>
+        <td><%= label :payment_mode, "Payment Mode" %></td>
+        <td><%= select_tag :payment_mode, options_for_select(TripOrder::PAYMENT_MODE.map{|m| [TransportOrder.payment_mode_display(m), m] }, @manifest.trip_order&.payment_mode), {style: "width: 200px;" , class: :chosen}  %></td>
+      </tr>
+      <tr>
+        <td><%= label :consignment_edit_reason_type, "Reason Code" %></td>
+        <td><%= select_tag :consignment_edit_reason_type, options_for_select(current_company.get_consignment_edit_reason_codes.selectify), {style: "width:200px;", class: :chosen, include_blank: "Select Reason Code" } %></td>
+      </tr>
+      <tr>
+        <td><%= label :reason_notes, "Notes" %></td>
+        <td><%= text_area_tag :reason_notes, nil, { rows: 2, cols: 30}  %></td>
+      </tr>
+    </table></tbody>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end %>
+<div class="clear"></div>

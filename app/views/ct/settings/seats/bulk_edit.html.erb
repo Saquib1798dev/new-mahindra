@@ -1,0 +1,19 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Edit Seats
+  <span class="right"><%= link_to [safe_laquo, 'Back to seats'].safe_join_for_html(' '), ct_settings_seats_path %></span>
+</h2>
+
+<%= form_tag(ct_settings_seats_path, class: 'settings_form') do -%>
+  <p>
+    <%= text_area_tag "seats", @seats.map(&:number).join(', '), size: "80x4" %>
+    <br />
+    <em>Enter comma separated seat numbers</em>
+  </p>
+  <div class="clear">
+    <span class="button"><button type="submit">Update</button></span>
+  </div>
+<% end -%>

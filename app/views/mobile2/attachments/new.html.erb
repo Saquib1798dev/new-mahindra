@@ -1,0 +1,65 @@
+
+  <% content_for :title do %>Attach Document<% end %>
+   <div class="row">
+      <div class="col-4">
+      <strong><%= params[:attachable_type] %># :</strong>
+   </div>
+    <div class="col-6">
+     <%= @attachable.try(:number )%>&nbsp;&nbsp;<%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag', style: 'margin-bottom: 8px;'), params[:return_url].presence || request.referer) %>
+    </div>
+   </div>
+   <% if params[:attachable_type]!="Vehicle"%>
+     <div class="row">
+       <div class="col-4">
+         <strong>Summary : </strong>
+       </div>
+       <div class="col-6">
+       <%= @attachable.try(:request).try(:origin) %> - <%= @attachable.try(:request).try(:destination) %>
+    </div>
+     </div>
+<% end %>
+<%= form_for @attachment, :url => mobile2_attachments_create_path(:attachable_id => @attachable.id, :attachable_type => base_model_name(@attachable)), :html => { :multipart => true, :class => 'threeCol' } do |form| %>
+  <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+  <%= render 'form', :form => form %>
+<% end %>
+<% if @attachable.attachments.count > 0 %>
+<hr/>
+ <div class="card-header" >Attached Documents :
+      <% tableize @attachable.attachments, :generate_css => 'false', :cols => 3 do |attachment| %>
+      <% if attachment.try(:id).present? %>
+        <div id="attachment_<%=attachment.id%>">
+          <a href="<%= attachment.document.url%>"> <%= image_tag(attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', :title =>"Attached by - #{attachment.creator.try(:name)}") %></a><br/>
+           <%= attachment.document_type.try(:humanize) %>
+          <% if current_user.present? && (!defined?(attachable_id) || attachment.attachable_id == attachable_id) && current_user.can_user_manage_attachment?(attachment) -%>
+            <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete this attachment", :class => "tipsy_tag"), mobile2_attachments_destory_path(attachable_params(attachment.attachable).merge({id: attachment.id, return_url: params[:return_url].presence || request.referer})), :method => :delete, :html => {:id => "remove_attachment_#{attachment.id}", :title => "Click here to delete this attachment"}, :confirm => 'Do you really want to delete this attachment?' %><br/><br>
+          <% end -%>
+     </div>
+     <% end -%>
+   </div>
+   <% end %>
+<% end %>
+
+<style type="text/css">
+.thead-inverse th {
+    color: #fff;
+    background-color: #b3553a;
+    font-size-adjust: 0.58;
+}
+
+table {
+        width: 60%;
+    font-size: 0.8em;
+    margin-left:auto;
+    margin-right:auto;
+    border-collapse: collapse;
+    }
+  .alert, .notice, .alert-sucess {
+    background: #E0ECFF;
+    border: 1px solid #90B8DC;
+}
+.alert-error, .alert-warning{
+  background: #FFEFD5;
+  border: 1px solid #90B8DC;
+}
+
+</style>

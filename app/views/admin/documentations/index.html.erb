@@ -1,0 +1,25 @@
+<h3>Documentation configuration</h3>
+
+<p><%= facebox_link_to content_tag(:button, 'Create new documentation config'), :url => new_admin_documentation_path, :method => :get %></p>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>State</th>
+    <th>In/Out</th>
+    <th>Form Numbers</th>
+    <th width="50%">Remarks</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% for documentation in @documentations %>
+    <tr class="<%=cycle('odd', 'even')%>">
+      <td><%=h documentation.state %></td>
+      <td><%=h documentation.movement_type %></td>
+      <td><%=h documentation.form_numbers %></td>
+      <td><%= simple_format(documentation.remarks) %></td>
+      <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit this', :class => 'tipsy_tag'), :url => edit_admin_documentation_path(documentation), :method => :get %></td>
+    </tr>
+  <% end %>
+</table>
+
+<%= will_paginate @documentations %>
+<br />
+<p><%= facebox_link_to content_tag(:button, 'Create new documentation config'), :url => new_admin_documentation_path, :method => :get %></p>

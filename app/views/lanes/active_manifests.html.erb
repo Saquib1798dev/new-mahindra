@@ -1,0 +1,20 @@
+<h2>Lane: <%= @lane.name %></h2>
+<h3>Active Trips</h3>
+
+<% if @manifests.blank? -%>
+  <p>No active trip found for this lane</p>
+<% else -%>
+  <div>
+    <table class="data">
+      <tr><th style="width:50%">Trip#</th><th>Service Provider</th><th>Vehicle/Flight#</th><th>Status</th></tr>
+      <% @manifests.each do |manifest| -%>
+        <tr>
+          <td><%= link_to manifest.number, manifest_path(manifest.id) %></td>
+          <td><%= procurement_request_service_provider(manifest) %></td>
+          <td><%= transport_order_vehicle_number(manifest) %></td>
+          <td><%= dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
+        </tr>
+      <% end -%>
+  </table>
+  </div>
+<% end -%>

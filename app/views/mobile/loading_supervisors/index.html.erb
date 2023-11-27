@@ -1,0 +1,25 @@
+<h3>Challans</h3>
+ <div class="table-responsive">
+  <table class="table table-striped">
+  <thead>
+    <tr>
+    	<th>Challan #</th>
+      <th>Ready For Pickup on</th>
+    	<th>Consignor company, facility</th>
+      <th>Vehicle# / Type</th>
+    </tr>
+  </thead>
+    <% @challans.each do |challan| %>
+        <tr title="<%= challan.response.present? ? '' : 'No procurement request created' %>">
+        	<td><% if challan.response.present? %><%= link_to challan.number, list_lr_detail_path(:id => challan.id) %><% else %> <%= challan.number %><% end %></td>
+          <td><%= formatted_date2(challan.requestable_pickup_at, true) %></td>
+        	<td><%= challan.consignor_company_name %> , <%= challan.consignor_city_and_state %></td>
+          <td><%= challan.vehicle_number %><%= truck_details(challan) %></td>
+        </tr>
+      <% end -%>
+  </table>
+</div>
+
+<% unless @challans.blank? %>
+  <%= will_paginate @challans %>
+<% end %>

@@ -1,0 +1,40 @@
+<table class="invisible_table data">
+  <tr class="odd">
+    <td>
+      <strong>Ref:</strong>
+      <%= link_to rfp_header.reference, rfp_header_path(rfp_header) %>
+    </td>
+    <% if show_names? %>
+      <td>
+        <strong>Requester:</strong>
+        <%= rfp_header.requester.name %>
+      </td>
+    <% end %>
+    <td>
+      <strong>Due date:</strong>
+      <%= formatted_date2 rfp_header.due_at %>
+    </td>
+    <td>
+      <strong>Contract dates:</strong>
+      <%= formatted_date2 rfp_header.starts_at %> - <%= formatted_date2 rfp_header.ends_at %>
+    </td>
+    <% contact_info = [rfp_header.additional_contact_name,
+                       rfp_header.additional_email,
+                       rfp_header.additional_mobile].reject(&:blank?).join(', ') %>
+    <% if contact_info.present? %>
+      <td>
+        <strong>Contact:</strong>
+        <%= contact_info %>
+      </td>
+    <% end %>
+    <% if rfp_header.attachments.present? %>
+      <td>
+        <strong>Attachments:</strong>
+        <% rfp_header.attachments.each do |attachment| %>
+          <%= link_to attachment.document_file_name, attachment.document.url %>
+        <% end %>
+      </td>
+    <% end %>
+  </tr>
+</table>
+<br />

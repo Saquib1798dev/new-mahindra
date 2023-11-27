@@ -1,0 +1,9 @@
+<div id="overlay"> </div>
+<div id="ajax">
+  <%=  link_to image_tag('i/Icon-Delete.png', :alt => "Close this Window", :title => "Close this Window"), :url => correct_close_popup_requests_path, :remote => true, :html => {:style => "float :right"} %>
+  <h1>Booking Successful!</h1>
+  <p>Thank you for booking with shipX!</p>
+  <p>Your request has been booked with <strong>"<%= @service_provider_response.service_provider.name %>"</strong>.</p>
+  <p>They will contact you for further steps.</p>
+  <%= link_to content_tag(:span, 'Done'), correct_bookings_requests_path, :class => 'button' %>
+</div>

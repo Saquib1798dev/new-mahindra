@@ -1,0 +1,22 @@
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <%= render 'common_partials/events', {:events => @response.events.presence || @quote.events } %>
+    </div>
+  </div>
+</div><br/>
+
+
+<script type="text/javascript">
+	
+  $('#icon_show_events').click();
+  $('#consignment_event').children('br:first').remove();
+  $('#consignment_event').children('h4:first').remove();  
+  $('#messages').children('br:first').remove();
+  $('#messages').children('h3:first').remove();
+  $('#recorded_weight').children('h3:first').remove();
+  
+</script>

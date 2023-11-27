@@ -1,0 +1,20 @@
+<% if @response.total.present? -%>
+  <div class="clear"></div>
+  <h3>Price Breakup</h3>
+  <hr />
+  <p>
+    <% if @response.is_full_load_response -%>
+      <strong>Full Load Response</strong>
+    <% else -%>
+      <strong>Partial Load Response</strong>
+    <% end -%>
+    <% if @response.transit_time.present? -%>
+      (Transit Time: <%= transit_time(@response)%>)
+    <% end -%>
+  </p>
+  <% if @response.total > 0 -%>
+    <table class="invisible_table data">
+      <%= render "/charges/show_charges", :chargeable => @response %>
+    </table>
+  <% end -%>
+<% end -%>

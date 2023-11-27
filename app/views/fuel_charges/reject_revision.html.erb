@@ -1,0 +1,14 @@
+<h3> Cancel Revision for Contract <%= @contract.name %></h3>
+<%= form_for @task, :url => update_revision_fuel_charges_path(:type => @invoice_type, task_id: @task.try(:id)) do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Reason</td>
+      <td><%= f.text_field :notes, required: true %></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Close</button></span></td>
+    </tr>
+  </table>
+<% end %>

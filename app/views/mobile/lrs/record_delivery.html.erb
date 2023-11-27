@@ -1,0 +1,31 @@
+<p><strong>Record Delivery</strong></p>
+<%= form_for @lr, :url => mobile_update_delivery_lrs_path(@lr), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+<%= f.error_messages  %>
+  <% unless @lr.number.blank? || @lr.draft? then %>
+    <b>Lr # <%= f.text_field :number , :readonly=>"readonly" ,:value=>@lr.number %></b><br/>
+    <% if @lr.temperature_controlled? %>
+      <b><%= f.label :temperature, "Temperature" %></b>
+      <%= f.text_field :temperature, size: 1 %> &deg;C
+      <br/>
+    <% end %>
+    <% if @lr.late_delivery? %>
+      <% reason = Lr.allowed_delay_reason_list(@current_company.id); reason.shift %>
+      <b><%= f.label  :reason_for_delay_code_id, 'Delay Reason'  %></b>
+      <%= f.select :reason_for_delay_code_id,  reason, {:id => 'lr_reason_for_delay_code_id'}, style: "width: 100px"%>
+      <br/>
+    <% end %>
+  <% else %>
+    <strong>LR</strong><br/>
+    <%= f.text_field :number %>
+  <% end %>
+  <br/>
+  <strong>Delivery</strong><br/>
+  <%= f.radio_button   :delivery_attempt_status , Lr::DELIVERY_ATTEMPT_SUCCESS , :checked=>true %>Completed Successfully
+  <br/>
+  <%= f.radio_button   :delivery_attempt_status , Lr::DELIVERY_ATTEMPT_SUCCESS_WITH_EXCEPTION %>Completed With Exception
+  <br/>
+  <%= f.radio_button   :delivery_attempt_status , Lr::DELIVERY_ATTEMPT_FAILED %>Attempt failed
+
+<span class="button"><button type="submit">Submit</button></span>
+<% end %>
+

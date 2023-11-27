@@ -1,0 +1,96 @@
+ <script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?key=<%=GoogleDirection.get_google_api_key(current_company.id, client_side=true)%>&amp;hl=&amp;sensor=false"></script>
+ <!-- <script type="text/javascript" src="<%=shipx_gmap_url%>"></script> -->
+ <script type="text/javascript">
+  var map;
+  var gdir;
+  var geocoder = null;
+  var addressMarker;
+  var directionsRenderer;
+  var gdir = new google.maps.DirectionsService();
+
+  function initialize() {
+  map = new google.maps.Map(document.getElementById("map_div"), {mapTypeControl: true});
+  directionsRenderer = new google.maps.DirectionsRenderer();
+  directionsRenderer.setPanel(document.getElementById("directions"));
+  directionsRenderer.setMap(map);
+  // map.addControl(new GSmallMapControl());
+  // map.addControl(new GMapTypeControl());
+  // gdir = new GDirections(map, document.getElementById("directions"));
+  // google.maps.event.addListener(gdir, "route", onGDirectionsLoad());
+  google.maps.event.addListener(gdir, "error", handleErrors);
+  // commented so that I can reuse it for procurement_request (pickup_area is not available)
+  <% # // # setDirections("<%= "#{request.pickup_area_name}, #{request.origin_city}" % >", "<%= "#{request.delivery_area_name}, #{request.destination_city}" % >", "en_US");
+  %>
+  setDirections("<%= "#{request.origin_city}" %>", "<%= "#{request.destination_city}" %>", "en_US");
+    }
+
+    function setDirections(fromAddress, toAddress, locale) {
+      gdir.route({origin: fromAddress, destination: toAddress, travelMode: google.maps.DirectionsTravelMode.DRIVING}, 
+        function(result, status) {
+          if (status == google.maps.DirectionsStatus.OK) {
+            directionsRenderer.setDirections(result);
+            onGDirectionsLoad(result)
+          }
+        }
+      )
+      // gdir.load("from: " + fromAddress + " to: " + toAddress,
+      //           { "locale": locale });
+    }
+
+    function handleErrors(){
+	   if (gdir.getStatus().code == G_GEO_UNKNOWN_ADDRESS)
+     { setDirections("<%= request.origin_city %>", "<%= request.destination_city %>", "en_US");
+       <% if shipper? %>
+       <% #
+          # var msg = "Warning: Please make sure you have entered pickup and delivery area correctly"
+          # document.getElementById("message_box").innerHTML = msg;
+          # $('#message_box').show();
+       %>
+       <% end %>
+       //alert("No corresponding geographic location could be found for one of the specified addresses. This may be due to the fact that the address is relatively new, or it may be incorrect.\nError code: " + gdir.getStatus().code);
+     }
+	   else if (gdir.getStatus().code == G_GEO_SERVER_ERROR)
+     {
+       <% if shipper? %>
+        var msg = "Quote can not be displayed in map because of an external server error"
+        document.getElementById("message_box").innerHTML = msg;
+        $('#message_box').show();
+       <% end %>
+	     //alert("A geocoding or directions request could not be successfully processed, yet the exact reason for the failure is not known.\n Error code: " + gdir.getStatus().code);
+     }
+	   else if (gdir.getStatus().code == G_GEO_MISSING_QUERY)
+	     ; //alert("The HTTP q parameter was either missing or had no value. For geocoder requests, this means that an empty address was specified as input. For directions requests, this means that no query was specified in the input.\n Error code: " + gdir.getStatus().code);
+
+	//   else if (gdir.getStatus().code == G_UNAVAILABLE_ADDRESS)  // Doc bug... this is either not defined, or Doc is wrong
+	//     alert("The geocode for the given address or the route for the given directions query cannot be returned due to legal or contractual reasons.\n Error code: " + gdir.getStatus().code);
+	     
+	   else if (gdir.getStatus().code == G_GEO_BAD_KEY)
+	     ; //alert("The given key is either invalid or does not match the domain for which it was given. \n Error code: " + gdir.getStatus().code);
+
+	   else if (gdir.getStatus().code == G_GEO_BAD_REQUEST)
+	    ; //alert("A directions request could not be successfully parsed.\n Error code: " + gdir.getStatus().code);
+	    
+	   //else alert("An unknown error occurred.");
+	   
+	}
+
+	function onGDirectionsLoad(response){ 
+    <% # if params[:controller] == "quotes" && params[:action] == "addons" 
+    %>
+    <% if @quote.actual_distance.blank? || @quote.actual_distance == 0 %>
+      const route = response.routes[0];
+      var dist = 0
+      for (let i = 0; i < route.legs.length; i++) {
+        dist += route.legs[i].distance.value/1000;
+      }
+      dist_value = dist.toString() + " Km"
+      document.getElementById("distance").innerHTML = "approximately " + dist_value;
+      var url = '<%= "/quotes/#{request.id}/set_distance?distance="%>'+encodeURIComponent(dist);
+      $.post(url, null, null);
+    <% end %>
+	}
+</script>
+
+<% content_for(:jq) do %>
+  initialize();
+<% end %>

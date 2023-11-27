@@ -1,0 +1,4 @@
+<h3>Save your report </h3>
+<%= remote_form_with_spinner_for @saved_report, :url => saved_reports_path, :html => {:class => 'twoCol'} do |f| -%>
+  <%= render "form", f: f %>
+<% end -%>

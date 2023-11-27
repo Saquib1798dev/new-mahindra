@@ -1,0 +1,57 @@
+<% content_for(:jq) do -%>
+  charge_calculator = function() {
+    total = 10*myParseFloat($("#weight")[0].value);
+    if (isNaN(total)) {
+      total = 0;
+      } else {
+      total = Math.round(total * 2) / 2.0;
+      }
+    $("#charge").text(total);
+  };
+
+  $(document).on("change", "#weight", charge_calculator);
+
+<% end -%>
+<h1> Charge Calculator </h1>
+
+<%= form_tag do -%>
+  <div class="clearfix">
+    <fieldset >
+      <legend>Origin</legend>
+      <ol>
+        <li>
+          <%= text_field_tag "origin", "", :class => "prompt w250", :title => "Enter Origin"%>
+        </li>
+      </ol>
+    </fieldset>
+
+    <fieldset class="Right">
+      <legend>Destination</legend>
+      <ol>
+        <li>
+          <%= text_field_tag "destination", "", :class => "prompt w250", :title => "Enter Destination"%>
+        </li>
+      </ol>
+    </fieldset>
+   </div>
+
+   <div class="clearfix">
+    <fieldset>
+      <legend>Weight</legend>
+      <ol>
+        <li>
+        <%= text_field_tag "weight", "0", :id => "weight", :size => 10%> <b>KGs</b>
+        </li>
+      </ol>
+    </fieldset>
+
+   <fieldset class="Right">
+    <legend>Charge</legend>
+      <ol>
+        <li>
+        <p><span id="charge">0</span> <b><% if currency_code(current_user) == "Rs." %>INR<% else %><%= currency_code(current_user) %><% end %></b></p>
+        </li>
+      </ol>
+    </fieldset>
+  </div>
+<% end -%>

@@ -1,0 +1,500 @@
+<h2>Bulk Reconcile<%= link_to image_tag('back.png', :alt => 'Reconcile List', :title => 'Reconcile List', :class => 'tipsy_tag'), reconciliations_path(:type => @invoice_type) %>
+</h2>
+<br>
+<div style="background: none repeat scroll 0 0 #fafafa; border-style: groove; border-width: 2px;">
+<strong>&nbsp;Filter Criteria:</strong>
+<br>
+   <%= hidden_field_tag 'currency_code', current_company.currency_code%>
+  <table class="invisible_table">
+    <tr>
+      <td style="width:30%">
+        <label for="amount">Difference Amount Range: <%= text_field_tag 'amount', '', readonly: true, style: "border:0; font-weight:bold; background: none repeat scroll 0 0 #fafafa;" %></label>
+      </td>
+      <td style="width:5%"></td>
+      <td style="width:5%"></td>
+      <td style="width:5%"></td>
+      <td style="width:5%"></td>
+      <td style="width:5%"></td>
+      <td></td>
+      <td style="width:30%">
+        <label for="amount_percentage">Difference %:<%= text_field_tag 'amount_percentage', '', readonly: true, style: "border:0; font-weight:bold; background: none repeat scroll 0 0 #fafafa;" %></label>
+      </td>
+    </tr>
+    <tr>
+      <td><div id="slider-range" style=""></div></td>
+      <td style="width: 5%"></td>
+      <td style="width: 5%"></td>
+      <td style="width:20%"><strong>Freight Charge Mismatch: </strong>
+        <%= radio_button nil, :filter_type, 'Yes', {:checked => "", :onclick=>"show_only_freight_charge_mismatch()"} %> Yes
+        <%= radio_button nil, :filter_type, 'No',  {:checked => "", :onclick=>"show_only_freight_charge_match()"} %> No
+        <%= radio_button nil, :filter_type, 'All', {:checked => "checked" , :onclick => "show_all()"}  %> All
+      </td>
+      <td style="width: 5%"></td>
+      <td style="width: 5%"></td>
+      <td></td>
+      <td style=""><div id="slider-range-1"></div></td>
+    </tr>
+  </table>
+</div>
+<br>
+<div >
+ <table class="invisible_table">
+   <tr>
+     <td><strong>File Name:</strong></td>
+     <td><%= @reconcile.file_name %></td>
+     <td width="50px"></td>
+     <% if @reconcile.invoice_type == VENDOR %>
+       <td><strong>Vendor Name:  </strong></td>
+       <td><%= @reconcile.vendor_name %></td>
+     <% elsif @reconcile.invoice_type == CUSTOMER %>
+       <td><strong>Customer Name:  </strong></td>
+       <td><%= @reconcile.customer_name %></td>
+       <td></td>
+    <% end %>
+    <td id="rec_de_size"></td>
+    <td>
+      <div>
+        <%= form_tag bulk_resolve_form_reconcile_details_path(:reconcile_id => @reconcile.id), :id => '', class: 'inline-form' do %>
+        <%= radio_button_tag 'state', 'pending', @state == 'pending', onchange: "this.form.submit()" %> Pending
+        <%= radio_button_tag 'state', 'in_progress', @state == 'in_progress', onchange: "this.form.submit()"%> In Progress
+        <%= radio_button_tag 'state', 'both', @state == 'both', onchange: "this.form.submit()" %> Both
+        <% end %>
+     </div>
+    </td>
+     <td>
+        <div type="button" class="icon-refresh" id="refresh" style="float: left;   border-style: groove; border-width: 0.0;width: 50px;">
+          <%= image_tag('icons-refresh.png', alt: 'Refresh Table', title: "Refresh Table", :id => "refresh") %>
+            <%= ajax_loader_image %>
+          </div>
+     </td>
+ </tr>
+ </table>
+ </div>
+ <br>
+<%= form_tag bulk_resolve_update_reconcile_details_path(reconcile_id: @reconcile_details.last.try(:reconcile_id)), :id => 'bulk_reconcile', :class => 'no_border_form full_width' do %>
+  <%= render 'reconcile_details/reconcile_details' %>
+<% end -%>
+
+<style>
+ 
+</style>
+
+<% content_for (:jq) do %>
+  $("form#bulk_reconcile").submit(function(){
+      if($('input:checkbox[class="rec_det_select"]:checked').length == 0){
+        alert("Please select one or more Reconcile Details first");
+        return false;
+      }
+      if ($("#reconcile_detail_reconcile_reason_code").val() == ""){
+        alert("Please select Reason code");
+        return false;
+     }
+    });
+   $(document).on("click","#all_reconcile_details", function(){
+    var ids = <%= @reconcile_details.map(&:id) %>;
+    if ($("#all_reconcile_details").prop('checked')) {
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+               if ($("#reconcile_details_selected_"+id+"_selected").is(":hidden"))
+                {
+                   $("#reconcile_details_selected_"+id+"_selected").prop("checked", false);
+                }
+                else
+                {
+                   $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                }
+             }
+    }
+    else
+    {
+      $(".rec_det_select").prop("checked",false);
+    }
+    $('#rec_de_size').html("<b>Reconcile Details: </b>" + $('input:checkbox[class="rec_det_select"]:checked').length);
+  });
+  $(document).on("click",".rec_det_select", function(){
+    if ($(this).prop('checked') && $("#all_reconcile_details").prop('checked')) {
+      $("#all_reconcile_details").prop("checked", true);
+    }
+    else
+    {
+      $("#all_reconcile_details").prop("checked",false);
+    }
+    $('#rec_de_size').html("<b>Reconcile Details: </b>" + $('input:checkbox[class="rec_det_select"]:checked').length);
+  });
+
+  $('#rec_de_size').html("<b>Reconcile Details: </b>" + $('input:checkbox[class="rec_det_select"]:checked').length);
+<%end%>
+
+<style>
+.inline-form {
+    background: none repeat scroll 0 0 #fafafa;
+    border: medium none;
+    border-radius: 8px;
+    float: left;
+    margin-bottom: 0;
+    padding: 0;
+}
+.inline-form-1{
+    background: none repeat scroll 0 0 #fafafa;
+    border: medium none;
+    border-radius: 8px;
+    float: left;
+    margin-bottom: 0;
+    padding: 0;
+}
+table#myTable tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+.dataTables_scrollHeadInner{  width:100% !important; }
+.dataTables_scrollHeadInner table{  width:100% !important; }
+
+</style>
+<script type="text/javascript">
+  $( function() {
+     var range_of_total_charge_diff = <%= @range_of_total_charge_differences %>;
+     var range_of_total_charge_df_percentage = <%= @range_of_total_charge_diff_percentage %>;
+     $( "#slider-range" ).slider({
+      step: 0.01,
+      range: true,
+      min: range_of_total_charge_diff[0],
+      max: range_of_total_charge_diff[1],
+      values: range_of_total_charge_diff,
+      slide: function( event, ui ) {
+        $( "#amount" ).val( $("#currency_code").val() + ui.values[ 0 ] + " - " + $("#currency_code").val() + ui.values[ 1 ] );
+        },
+        change: function(event, ui) {
+             var $slider = $("#slider-range");
+             var _min = round($slider.slider("values", 0), 0);
+             var _max = round($slider.slider("values", 1), 0);
+             min_range = round(range_of_total_charge_diff[0], 0);
+             max_range = round(range_of_total_charge_diff[1], 0);
+             if(_min != min_range  || _max != max_range){
+              diff_percentage_resetSlider();
+             }
+             var ids = <%= @reconcile_details.map(&:id) %>;
+             var range = ui.values;
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+              diff_amt = $("#defference_amount_"+id).val();
+              freight_charge_diff = $("#freight_charge_defference_"+id).val();
+              if (range[1] >= diff_amt && diff_amt >= range[0])
+                {
+                  if ($('#_filter_type_yes').prop("checked") == true && freight_charge_diff != 0.0){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($('#_filter_type_no').prop("checked") == true && freight_charge_diff == 0.0) {
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($("#_filter_type_all").prop("checked") == true){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                }
+                else
+                {
+                    $('tr#reconcile_detail_'+id).hide();
+                    $("#reconcile_details_selected_"+id+"_selected").prop("checked", false);
+                }
+             }
+           $('#rec_de_size').html("<b>Reconcile Details count: </b>" + $('input:checkbox[class="rec_det_select"]:checked').length);
+         }
+     });
+    $( "#amount" ).val($( "#slider-range" ).slider( "values", 0 ) + $("#currency_code").val() +  " - "  + $( "#slider-range" ).slider( "values", 1 ) + $("#currency_code").val() );
+  });
+
+$( function() {
+     var range_of_total_charge_df_percentage = <%= @range_of_total_charge_diff_percentage %>;
+     var range_of_total_charge_diff = <%= @range_of_total_charge_differences %>;
+      $( "#slider-range-1" ).slider({
+      step: 0.01,
+      range: true,
+      min: range_of_total_charge_df_percentage[0],
+      max: range_of_total_charge_df_percentage[1],
+      values: range_of_total_charge_df_percentage,
+      slide: function( event, ui ) {
+        $( "#amount_percentage" ).val(ui.values[ 0 ] + "%" + " - " + ui.values[ 1 ] + "%" );
+        },
+        change: function(event, ui) {
+             var $slider_1 = $("#slider-range-1");
+             var _min = round($slider_1.slider("values", 0), 0)
+             var _max = round($slider_1.slider("values", 1), 0)
+             min_range = round(range_of_total_charge_df_percentage[0], 0);
+             max_range = round(range_of_total_charge_df_percentage[1], 0);
+             if(_min != min_range || _max != max_range){
+               diff_amt_range_resetSlider();
+             }
+             var ids = <%= @reconcile_details.map(&:id) %>;
+             var range = ui.values;
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+              diff_amt_per = $("#defference_amount_percentage_"+id).val();
+              freight_charge_diff = $("#freight_charge_defference_"+id).val();
+              if (((range[1] >= diff_amt_per && diff_amt_per >= range[0]) || diff_amt_per == "NA "))
+                {
+                  if ($('#_filter_type_yes').prop("checked") == true && freight_charge_diff != 0.0){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($('#_filter_type_no').prop("checked") == true && freight_charge_diff == 0.0) {
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($("#_filter_type_all").prop("checked") == true){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                }
+                else
+                {
+                    $('tr#reconcile_detail_'+id).hide();
+                    $("#reconcile_details_selected_"+id+"_selected").prop("checked", false);
+                }
+            }
+            $('#rec_de_size').html("<b>Reconcile Details count: </b>" + $('input:checkbox[class="rec_det_select"]:checked').length);
+        }
+    });
+    $( "#amount_percentage" ).val($( "#slider-range-1" ).slider( "values", 0 )+ "%" +" -  " + $( "#slider-range-1" ).slider( "values", 1 )+ "%" );
+  });
+
+function show_only_freight_charge_mismatch()
+{
+             var ids = <%= @reconcile_details.map(&:id) %>;
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+               freight_charge_diff = $("#freight_charge_defference_"+id).val();
+               if (freight_charge_diff != 0.0 )
+                {
+                   $('tr#reconcile_detail_'+id).show();
+                }
+                else
+                {
+                   $('tr#reconcile_detail_'+id).hide();
+                }
+        }
+    resetSlider();
+}
+
+function show_only_freight_charge_match()
+{
+    var ids = <%= @reconcile_details.map(&:id) %>;
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+               freight_charge_diff = $("#freight_charge_defference_"+id).val();
+               if (freight_charge_diff == 0.0 )
+                {
+                   $('tr#reconcile_detail_'+id).show();
+                }
+                else
+                {
+                    $('tr#reconcile_detail_'+id).hide();
+                }
+        }
+    resetSlider();
+}
+
+function show_all()
+{
+  var ids = <%= @reconcile_details.map(&:id) %>;
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+                $('tr#reconcile_detail_'+id).show();
+              }
+      resetSlider();
+}
+
+function resetSlider() {
+  var range_of_total_charge_diff = <%= @range_of_total_charge_differences %>;
+  var $slider = $("#slider-range");
+  $slider.slider("values", 0, range_of_total_charge_diff[0]);
+  $slider.slider("values", 1, range_of_total_charge_diff[1]);
+  $( "#amount" ).val(range_of_total_charge_diff[0] + $("#currency_code").val() + "-  " + range_of_total_charge_diff[1] + $("#currency_code").val());
+
+  var  range_of_total_charge_df_percentage = <%= @range_of_total_charge_diff_percentage %>;
+  var $slider_1 = $("#slider-range-1");
+  $slider_1.slider("values", 0, range_of_total_charge_df_percentage[0]);
+  $slider_1.slider("values", 1, range_of_total_charge_df_percentage[1]);
+  $( "#amount_percentage" ).val(range_of_total_charge_df_percentage[0]+ "%" +" -  " + range_of_total_charge_df_percentage[1]+ "%" );
+
+  $("#all_reconcile_details").prop("checked",false);
+  $(".rec_det_select").prop("checked",false);
+}
+
+function diff_amt_range_resetSlider(){
+  var $slider = $("#slider-range");
+  var range_of_total_charge_diff = <%= @range_of_total_charge_differences %>;
+  var _min = round($slider.slider("values", 0), 0);
+  var _max = round($slider.slider("values", 1), 0);
+  min_range = round(range_of_total_charge_diff[0], 0);
+  max_range = round(range_of_total_charge_diff[1], 0);
+
+  if (_min != min_range && _max != max_range){
+    $slider.slider('option',{values: range_of_total_charge_diff})
+  }
+  if(_min != min_range){
+    $slider.slider("values", 0, range_of_total_charge_diff[0]);
+  }
+  if(_max != max_range){
+    $slider.slider("values", 1, range_of_total_charge_diff[1]);
+  }
+  $( "#amount" ).val(range_of_total_charge_diff[0] + $("#currency_code").val() + "-  " + range_of_total_charge_diff[1] + $("#currency_code").val());
+
+  $("#all_reconcile_details").prop("checked",false);
+  $(".rec_det_select").prop("checked",false);
+}
+
+function diff_percentage_resetSlider(){
+  var $slider_1 = $("#slider-range-1");
+  var  range_of_total_charge_df_percentage = <%= @range_of_total_charge_diff_percentage %>;
+  var _min = round($slider_1.slider("values", 0), 0)
+  var _max = round($slider_1.slider("values", 1), 0)
+  min_range = round(range_of_total_charge_df_percentage[0], 0);
+  max_range = round(range_of_total_charge_df_percentage[1], 0);
+
+ if (_min != min_range && _max != max_range){
+    $slider_1.slider('option',{values: range_of_total_charge_df_percentage})
+  }
+  if (_min != min_range){
+  $slider_1.slider("values", 0, range_of_total_charge_df_percentage[0]);
+  }
+  if (_max != max_range){
+  $slider_1.slider("values", 1, range_of_total_charge_df_percentage[1]);
+  }
+  $( "#amount_percentage" ).val(range_of_total_charge_df_percentage[0]+ "%" +" -  " + range_of_total_charge_df_percentage[1]+ "%" );
+
+  $("#all_reconcile_details").prop("checked",false);
+  $(".rec_det_select").prop("checked",false);
+}
+
+function round(value, precision) {
+    var multiplier = Math.pow(10, precision || 0);
+    return Math.round(value * multiplier) / multiplier;
+}
+
+$('.datatable').DataTable( {"dom":'lfrtp', "paging": false, "scrollY": 650} );
+
+$(document).on("click","#refresh", function(){
+   $(".loading_img").show();
+  var _authenticity_token = $('#authenticity_token').val();
+    $.ajax({
+        type: 'GET',
+        url: '<%= refreshed_reconcile_details_reconcile_details_path %>',
+        data: {reconcile_id: '<%= @reconcile.try(:id) %>', state: '<%= @state %>', authenticity_token: _authenticity_token  },
+        success: function(data){
+           $("#bulk_reconcile")[0].innerHTML = data.html;
+           $(".loading_img").hide();
+           $('.datatable').DataTable( {"dom":'lfrtp', "paging": false, "scrollY": 650} );
+
+           var range_of_total_charge_diff = <%= @range_of_total_charge_differences %>;
+           var $slider = $("#slider-range");
+           var _min = round($slider.slider("values", 0), 0);
+           var _max = round($slider.slider("values", 1), 0);
+           min_range = round(range_of_total_charge_diff[0], 0);
+           max_range = round(range_of_total_charge_diff[1], 0);
+             if(_min != min_range  || _max != max_range){
+             var ids = <%= @reconcile_details.map(&:id) %>;
+             range_min = $( "#slider-range" ).slider( "values", 0 );
+             range_max = $( "#slider-range" ).slider( "values", 1 );
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+              diff_amt = $("#defference_amount_"+id).val();
+              freight_charge_diff = $("#freight_charge_defference_"+id).val();
+              if (range_max >= diff_amt && diff_amt >= range_min)
+                {
+                  if ($('#_filter_type_yes').prop("checked") == true && freight_charge_diff != 0.0){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($('#_filter_type_no').prop("checked") == true && freight_charge_diff == 0.0) {
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($("#_filter_type_all").prop("checked") == true){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                }
+                else
+                {
+                    $('tr#reconcile_detail_'+id).hide();
+                    $("#reconcile_details_selected_"+id+"_selected").prop("checked", false);
+                }
+             }
+           }
+
+             var range_of_total_charge_df_percentage = <%= @range_of_total_charge_diff_percentage %>;
+             var $slider_1 = $("#slider-range-1");
+             var _min = round($slider_1.slider("values", 0), 0)
+             var _max = round($slider_1.slider("values", 1), 0)
+             min_range = round(range_of_total_charge_df_percentage[0], 0);
+             max_range = round(range_of_total_charge_df_percentage[1], 0);
+
+             if(_min != min_range || _max != max_range){
+             var ids = <%= @reconcile_details.map(&:id) %>;
+             range_min = $( "#slider-range-1" ).slider( "values", 0 );
+             range_max = $( "#slider-range-1" ).slider( "values", 1 );
+             ids.forEach(myFunction);
+             function myFunction(id, index)
+              {
+              diff_amt_per = $("#defference_amount_percentage_"+id).val();
+              freight_charge_diff = $("#freight_charge_defference_"+id).val();
+              if (((range_max >= diff_amt_per && diff_amt_per >= range_min) || diff_amt_per == "NA "))
+                {
+                  if ($('#_filter_type_yes').prop("checked") == true && freight_charge_diff != 0.0){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($('#_filter_type_no').prop("checked") == true && freight_charge_diff == 0.0) {
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                  else if ($("#_filter_type_all").prop("checked") == true){
+                    $('tr#reconcile_detail_'+id).show();
+                    if($("#all_reconcile_details").prop('checked')){
+                      $("#reconcile_details_selected_"+id+"_selected").prop("checked", true);
+                    }
+                  }
+                }
+                else
+                {
+                    $('tr#reconcile_detail_'+id).hide();
+                    $("#reconcile_details_selected_"+id+"_selected").prop("checked", false);
+                }
+
+              }
+           }
+         }
+      });
+  });
+</script>

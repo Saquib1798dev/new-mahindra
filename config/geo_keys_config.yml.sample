@@ -1,0 +1,20 @@
+direction_providers: 
+  1060: ['google', 'tomtom']
+  1061: ['tomtom']
+  default: ['google']
+google:
+  1060:
+   :client_side:
+     client_side_key
+   :server_side:
+     server_side_key
+  1061:
+    client_and_server_side_key
+  default:
+    default_key
+tomtom:
+  1060:
+    customer_tomtom_key
+  default:
+    default_tom_tom_key
+    

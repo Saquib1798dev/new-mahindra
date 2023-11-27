@@ -1,0 +1,30 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+  <h3>DEPS Incidents</h3>
+  <p><strong>LR#:  <%= link_to @consignment.number, consignment_path(@consignment) %> 
+                <% if @consignment.on_hold?.present?%>
+              <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+              <% end %>
+
+     </strong> - (<span class="highlight"><%= @consignment.state.humanize %></span>)     
+  </p>
+  <p><strong>Summary: </strong> 
+     <%= consignment_summary(@consignment) %></p>
+  <% if @consignment.active_manifest && @consignment.active_manifest_lrs.present? -%>
+    <p><strong>Active Trip #: </strong> 
+      <%= link_to @consignment.active_manifest.try(:number), manifest_path(@consignment.active_manifest.id) %>
+    - (<%= @consignment.active_manifest.try(:status)%>)
+  <% end %></p><p>
+  <strong>Total DEPS Incidents: <%= @deps.count%></strong> </p>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+<%= render :partial => 'deps_incidents/get_deps_incidents', :locals => { :deps_incidents => @deps } %>

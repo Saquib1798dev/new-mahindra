@@ -1,0 +1,38 @@
+<% content_for(:jq) do -%>
+  <% if facility_user(@quote.origin_facility).present? %>
+    $('#consignor_name').removeClass('fadedPrompt');
+    $('#consignor_name')[0].value  = "<%= facility_user(@quote.origin_facility).try(:name)%>";
+    <% if facility_user(@quote.origin_facility).try(:mobile_number).present? %>
+      $('#consignor_phone').removeClass('fadedPrompt');
+      $('#consignor_phone')[0].value = "<%= facility_user(@quote.origin_facility).mobile_number%>";
+    <% end %>
+    <% if facility_user(@quote.origin_facility).try(:email).present? %>
+      $('#consignor_email').removeClass('fadedPrompt');
+      $('#consignor_email')[0].value = "<%= facility_user(@quote.origin_facility).email%>";
+    <% end %>
+  <% end %>
+
+  <% if facility_user(@quote.destination_facility).present? %>
+    $('#consignee_name').removeClass('fadedPrompt');
+    $('#consignee_name')[0].value  = "<%= facility_user(@quote.destination_facility).try(:name)%>";
+    <% if facility_user(@quote.destination_facility).try(:mobile_number).present? %>
+      $('#consignee_phone').removeClass('fadedPrompt');
+      $('#consignee_phone')[0].value = "<%= facility_user(@quote.destination_facility).mobile_number%>";
+    <% end %>
+    <% if facility_user(@quote.destination_facility).try(:email).present? %>
+      $('#consignee_email').removeClass('fadedPrompt');
+      $('#consignee_email')[0].value = "<%= facility_user(@quote.destination_facility).email%>";
+    <% end %>
+  <% end %>
+<% end -%>
+
+<h1><%=book_literal(@quote)%> Request</h1>
+
+<p><strong>Request</strong>: <%= @quote.id%>.<%= @response.option_number %> 
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %> </p>
+<p><strong>Booking</strong>: <%= currency_code(current_user) %> <%= @response.total %> + actuals</p>
+
+<%= form_for @quote, :url => correct_done_request_response_path(@quote), :html => {:class => "twoCol small_border_form", :style => "#{'border:none;' unless params[:full_form].blank? || params[:full_form].eql?('yes')}"} do |f| -%>
+  <%= render :partial => 'book', :locals => {:caller_view => "user", :f => f }  %>
+<% end -%>
+

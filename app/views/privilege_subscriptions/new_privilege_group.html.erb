@@ -1,0 +1,6 @@
+<h1>New Privilege Group</h1>
+
+<%= form_for @privilege_group, :url => create_privilege_group_privilege_subscriptions_path(:company_id => @company.id) do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+<div class="clear"></div>

@@ -1,0 +1,81 @@
+<h3>List of all <%= @facility.name %> Gates</h3>
+<div class="primary">    
+  <%= facebox_link_to content_tag(:span, 'Add a new Gate'), {:url =>  new_gate_path(:facility_id => @facility.id),  :method => :get }, {:class=> 'button'} %>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to lanes', :class => 'tipsy_tag'), facility_path(@facility) %>
+  </div>
+</div>
+<br /><br /><br />
+<div class="table-responsive">
+<div class="clear"></div>
+
+<div class="grey_box">
+<table class="invisible_table" style="width:auto;">
+  <tbody>
+    <tr>
+     <td><strong>Manual Gate Check in Mandatory :</strong></td><td><%= @facility.manual_gate_check_in_mandatory ? "Yes" : "No" %></td>
+     <td><strong>Manual Gate Check out Mandatory:</strong></td><td><%= @facility.manual_gate_check_out_mandatory ? "Yes" : "No" %></td>
+   </tr>
+    <tr>
+     <td><strong>Allow vehicles not assigned to trip :</strong></td><td><%= @facility.allow_vehicles_not_assigned_to_trip ? "Yes" : "No" %></td>
+     <td><strong>Allow users to reject gate check in :</strong></td><td><%= @facility.allow_users_to_reject_gate_check_in ? "Yes" : "No" %></td>
+   </tr>
+  </tbody>
+</table>
+</div>
+<div>
+  <div class="box">
+    <table class="zebra data invisible_table tablesorter" id="facility_table">
+      <thead>
+      <tr>
+        <th>Gate</th>
+        <th>Check in allowed </th>
+        <th>Check out allowed </th>
+        <th>Action</th>
+      </tr>
+      </thead>
+      <% @gates.each do |gate| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          </td>
+          <td><%= gate.try(:name) %> </td>
+          <td><%= gate.try(:check_in_allowed) ? "Yes" : "No" %></td>
+          <td><%= gate.try(:check_out_allowed) ? "Yes" : "No" %></td>
+          <td>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_gate_path(:facility_id => @facility.id, :id => gate.id), :method => :get %>
+            <% if gate.gate_in_use? %>
+             <%= image_tag('exclamation.png', alt: 'Gate in use.', title: 'Gate in use.', class: "tipsy_tag", size: '12x12') %>
+            <% else %>
+            <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), gate_path(:facility_id => @facility.id, :id => gate.id), method: :delete, confirm: "Delete this Gate record?" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+
+    <%unless @gate.blank?%>
+      <%= will_paginate @gates %>
+    <% end %>
+
+    <% content_for(:jq) do %>
+      $("#facility_table").tablesorter();
+    <%  end %>
+
+  <%= facebox_link_to content_tag(:span, 'Add a new Gate'), {:url =>  new_gate_path(:facility_id => @facility.id),  :method => :get }, {:class=> 'button'} %>
+  </div>
+</div>
+
+<!--div class="secondary" style="margin-left: 20px;">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 640) %>
+</div-->
+
+<div class="clear"></div>
+
+<script type="text/javascript">
+  function validateform(){
+    return true;
+  }
+</script>

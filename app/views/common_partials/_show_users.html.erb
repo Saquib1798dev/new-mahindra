@@ -1,0 +1,29 @@
+<%= form_tag update_users_notification_attributes_path(:company_id => current_company.id), :class => "small_border_form full_width" do -%>
+<div>
+  <table class="data zebra invisible_table">
+    <thead>
+      <tr><th>Name</th><th>Designation</th> <th>Email</th><th>Mobile Number</th><th>Notify by Email</th><th>Notify by SMS</th></tr>
+    </thead>
+    <tbody>
+      <% users.each do |user| -%>
+        <tr class="<%= cycle('odd', 'even') %> ">
+          <td><%= link_to h(user.name), user_path(user) %></td>
+          <td><%= h user.designation %></td>
+          <td><%= h user.email %></td>
+          <td><%= h user.mobile_number %></td>
+          <td><input type="checkbox" name="user_ids_for_notify_by_email[<%=user.id%>]", <%=checkbox_checked_attribute(user.notify_by_email)%> /></td>
+          <td>
+            <input type="checkbox" name="user_ids_for_notify_by_sms[<%=user.id%>]", <%=checkbox_checked_attribute(user.notify_by_sms)%>  />
+            <%= hidden_field_tag "all_user_ids[]", user.id %>
+          </td>
+        </tr>
+      <% end -%>
+    </tbody>
+  </table>
+  <div class="clearfix">
+    <span class="button">
+      <button type="submit">Update</button>
+    </span>
+  </div>
+</div>  
+<% end %>

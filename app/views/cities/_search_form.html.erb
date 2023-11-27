@@ -1,0 +1,5 @@
+<%= form_tag url_for(:action => 'search', :method => :get), :id => "search" do -%>
+  <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+  <%=  hidden_field_tag :referer, "cities#index" %>
+  <%= submit_tag 'search', :id => "search_submit"%>
+<% end %>

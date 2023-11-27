@@ -1,0 +1,81 @@
+<% if @vendor %>
+	<%= show_vendor_tabnav_if_required(@vendor) %>
+<% else %>
+	<%= tabnav :service if current_user.is_management? || has_privilege?(:manage_transportation_services) %>
+<% end %>
+<%= render 'subcribed_provided_service_options', { service_provider: @service_provider, service_category: @service_category } %>
+
+<h3>Available Service Options</h3>
+<% j = 0 %>
+<%= form_for  @service_provider, url: create_provider_service_options_service_provider_path(@service_provider, service_category_id: @service_category.id), :html => {:class => "primary box", :style => "width: 100%", id: "post_form"} do |f| %>
+  <%= f.error_messages %>
+  <table class="data invisible_table" id="form_table">
+    <thead>
+      <th>&nbsp;</th>
+      <th>Option</th>
+      <th>Name</th>
+      <th>Self Pickup/Delivery</th>
+      <th>Trip billing for outsourced delivery</th>
+    </thead>
+    <% @provided_services.each do |provided_service| %>
+			<%= f.fields_for :provided_services, provided_service do |fs| %>
+				<% if @vendor %>
+					<% ps_provided_service_options = provided_service.build_vendor_provided_service_options(current_company.id) %>
+				<% else %>
+					<% ps_provided_service_options = provided_service.build_provided_service_options %>
+    		<% end %>
+		    <% ps_provided_service_options.each do |provided_service_option| %>
+		      <%= fs.fields_for :provided_service_options, provided_service_option do |pso| %>
+		      	<% if !pso.object.should_be_saved_in_db %>
+							<% j += 1 %>
+			        <tr class="<%= cycle('even', 'odd') %>">
+			          <% if pso.object.should_be_saved_in_db  && !current_user.is_management?  %>
+			            <td><%= pso.check_box :should_be_saved_in_db, {:disabled => true,}, "true", "false"%></td>
+			          <% else%>
+			            <td id="form_checkbox"><%= pso.check_box :should_be_saved_in_db, {}, "true", "false" %></td>
+			          <% end %>
+			          <td><%= my_h pso.object.service.try(:name) %>-<%= my_h pso.object.service_option.name %></td>
+			          <td>
+			            <%= pso.text_field :custom_name, value: (pso.object.custom_name.presence || current_company.get_company_provided_service_options(pso.object.service_option_id).try(:custom_name)) %>
+			            <%= pso.hidden_field :service_option_id %>
+			          </td>
+			          <td>
+			            <%= pso.check_box :is_self_pickup, {}, "true", "false"%>
+			          </td>
+			          <td>
+			            <%= pso.check_box :challan_billing_for_outsourced_delivery, {}, "true", "false"%>
+			          </td>
+			        </tr>
+			      <% end %>
+		      <% end %>
+		    <% end %>
+		  <% end %>
+		<% end %>
+  </table>
+<div class="clear"></div>
+<% if j > 0 %>
+	<span class="button"><button type="submit">Subscribe</button></span>
+<% end %>
+<% end %>
+
+<% content_for(:jq) do %>
+	$('#post_form').submit(function() {
+		var checked = check();
+		if (checked == ""){
+			return false;
+		} else {
+			return true;
+		}
+	});
+
+	function check() {
+    var selectedVal = "";
+    $('#form_table td:first-child').each(function () {
+        if ($(this).find('input[type=checkbox]').prop('checked') == true) {
+            selectedVal = $(this).find('input[type=checkbox]').val();
+        }
+    });
+    return selectedVal;
+  }
+
+<% end %>

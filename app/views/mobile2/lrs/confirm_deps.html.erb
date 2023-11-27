@@ -1,0 +1,249 @@
+<style>
+.alert{
+  display: none;
+}  
+.red_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: red;
+    font-size: 20px;
+    line-height: 20px;
+}
+.yellow_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: orange;
+    font-size: 20px;
+    line-height: 20px;
+}
+.green_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: green;
+    font-size: 20px;
+    line-height: 20px;
+}
+</style>
+<% content_for :title do %>DEPS - Verification<% end %>
+
+<div class="" id="pending_pkgs">
+<div class="row"  style="margin-left: 100px "><h5><strong>  Discrepancy List  </strong> </h5> 
+</div>
+  <div class="row">
+    <div class="col-2" style="margin-left: 10px ">
+       <label for="sell"><strong>Trip#: </strong> <%= @manifest&.number %></label>
+    </div>
+    <div class="col-6" id="trip_no"> 
+    </div>
+  </div>
+
+<%= form_tag(confirm_deps_mobile2_deps_incidents_path, method: :put, class: 'twoCol lr_form', id: 'confirm_deps') do %>
+  <table class="table table-striped table-bordered" id="pending_package_details">
+    <thead>
+      <tr>
+        <th>LR#</th>
+        <th>Total </th>
+        <th>Shortage<span class="red_dot"></span></th>
+        <th>Damaged<span class="yellow_dot"></span></th>
+        <th>Excess<span class="green_dot"></span></th>
+        <th>Review Photo</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <%= hidden_field_tag :trip_number, @manifest&.number %>
+      <%= hidden_field_tag :trip_scan_complete, 'true'%>
+      <% package_labels, damaged_package_labels,  un_known_package_labels, ex_known_package_labels = "", "", "", ""%>
+      <%@lr_ids.reverse_each do |lr_id|%>
+        <tr>
+          <td> <%= ManifestDepsPackage.lr_number(lr_id) %></td>
+          <td> <%= lr_id.present? ? ManifestDepsPackage.get_lr_total_count(lr_id) : @total_excess[lr_id]%><%= %></td>
+          <td> <%= count_with_link_for_deps(lr_id, "Shortage", @manifest, @total_shortage[lr_id]) %>
+            <% if package_labels.present? %>
+            <% package_labels += "," + get_maifest_deps_packages(lr_id, "Shortage", @manifest)%>
+            <% else %>
+            <% package_labels += get_maifest_deps_packages(lr_id, "Shortage", @manifest)%>
+            <% end %>
+          </td>
+          <td> <%= count_with_link_for_deps(lr_id, "Damaged", @manifest, @total_damaged[lr_id]) %>
+            <% if damaged_package_labels.present? %>
+            <% damaged_package_labels += "," + get_maifest_deps_packages(lr_id, "Damaged", @manifest)%>
+            <% else %>
+            <% damaged_package_labels += get_maifest_deps_packages(lr_id, "Damaged", @manifest)%>
+            <% end %>
+         </td>
+          <td> <%= count_with_link_for_deps(lr_id, "Excess", @manifest, @total_excess[lr_id]) %>
+            <% if lr_id.present? %>
+              <% if ex_known_package_labels.present? %>
+              <% ex_known_package_labels += "," + get_maifest_deps_packages(lr_id, "Excess", @manifest)%>
+              <% else %>
+              <% ex_known_package_labels << get_maifest_deps_packages(lr_id, "Excess", @manifest)%>
+              <% end %>
+            <% else%>
+              <% if un_known_package_labels.present? %>
+              <% un_known_package_labels += "," + get_maifest_deps_packages(lr_id, "Excess", @manifest)%>
+              <% else %>
+              <% un_known_package_labels << get_maifest_deps_packages(lr_id, "Excess", @manifest)%>
+              <% end %>
+            <% end %>
+          </td>
+          <td><%= count_with_link_for_deps_images(lr_id, @manifest, @total_images[lr_id].present? ? @total_images[lr_id] : 0 ) %>
+            <%= hidden_field_tag "tempimages[]", @total_images[lr_id], :id => "images_#{lr_id.present? ? lr_id : 'unidentified'}" %>
+          </td>
+        </tr>
+      <% end %>
+      <%= hidden_field_tag :package_labels, package_labels%>
+      <%= hidden_field_tag :damaged_package_labels, damaged_package_labels%>
+      <%= hidden_field_tag :un_known_package_labels, un_known_package_labels%>
+      <%= hidden_field_tag :ex_known_package_labels, ex_known_package_labels%>
+    </tbody>
+    <tfoot></tfoot>
+  </table>
+
+    <div class="row" style="margin-top: 2%; margin-left: 1%;" id="blk-2">
+    <div class="col-8">
+      <label><input id="rdb1" type="radio" name="toggler" value="0" /> Packages without BarCode</label>
+    </div> 
+    <div class="col-6 d-none" id="no_of_packages"> 
+      <%= number_field_tag 'units',"", class: 'form-control textbox_alias', placeholder: 'No of Packages', id: 'no_of_pkgs', min: "1", max: "100" , onKeyDown: "if(this.value.length==3 && event.keyCode>47 && event.keyCode < 58)return false" ,autocomplete: "off"%>
+      <label for="fileToUpload_no_bc_document">
+        <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="OpenImgUpload", style="margin: auto;", placeholder: "camera" , id='no_bc_document', onclick="image(this)" >
+        <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-tick_no_bc_document">
+        <%= file_field_tag :document , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload_no_bc_document', :style =>'display:none' %>  
+      </label>
+    </div>
+  </div>
+
+
+  <div class="col-8" style="margin-top: 3%;">
+    <div class="form-group">
+      <%= submit_tag 'Create DEPS', id: "confirm_deps_submit", class: 'btn  button-color' %>        
+      <%= link_to 'Cancel', "", id: "", class: 'btn  button-color' %>
+    </div> 
+  </div>
+</div>
+</div>
+<% end %>
+<script type="text/javascript">
+<%= render 'mobile2/lrs/unload_trailer_by_package_scan_deps_summary.js' %>
+
+$("#confirm_deps_submit").click(function(event){
+  if ($("#no_of_pkgs").val() > 100){
+     alertify.error("Packages without Barcode cannot be more than 100.");
+     return false;
+  }
+
+  var image_not_present = "false";
+
+  $('input[name="tempimages[]"]').each(function(){
+    var Shortage = $(this).closest('tr').find('td:nth-child(3)').text().trim();
+    var Damaged = $(this).closest('tr').find('td:nth-child(4)').text().trim();
+    var Excess = $(this).closest('tr').find('td:nth-child(5)').text().trim();
+    if(($("#"+ this.id).val() == "0") && ((Excess != "0") || (Damaged != "0"))){
+         image_not_present = "true";
+         return image_not_present;
+      }
+  });
+  
+  if (($("#no_of_pkgs").val() != "") && (!$('#show-tick_no_bc_document').is(':visible'))){
+        image_not_present = "true";
+  }
+
+  if (image_not_present == "true"){
+    alertify.error("Please upload one image for each DEPS.");
+    return false;
+  }else{
+      alertify.success('DEPS Created!'); 
+    }
+});
+
+function image(img) {
+  var id = img.id;
+  var fileinput = document.getElementById('fileToUpload_' + id);
+  var max_width = 1000;
+  var max_height = 1000;
+
+// this is where it starts. event triggered when user selects files
+fileinput.onchange = function(){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alert('The File APIs are not fully supported in this browser.');
+    return false;
+    }
+  readfiles(fileinput.files);
+}
+
+function readfiles(files) {
+  // var existinginputs = document.getElementsByName('images[]');
+  // while (existinginputs.length > 0) {
+  //   form.removeChild(existinginputs[0]);
+  // }
+  for (var i = 0; i < files.length; i++) {
+    processfile(files[i]); // process each file at once
+  }
+  $('#show-tick_'+ id).css("display", "block");
+}
+
+function processfile(file) {
+  if( !( /image/i ).test( file.type ) ){
+  }
+
+  // read the files
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+
+  reader.onload = function (event) {
+    // blob stuff
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+    // helper Image object
+    var image = new Image();
+    image.src = blobURL;
+    image.onload = function() {
+      // have to wait till it's loaded
+      var resized = resizeMe(image, file.type); // send it to canvas
+      var newinput = document.createElement("input");
+      newinput.type  = 'hidden';
+      newinput.id    = id;
+      newinput.name = 'images[]';
+      newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+     var form = document.getElementById('confirm_deps');
+
+      form.appendChild(newinput);
+    }
+  };
+}
+
+// === RESIZE ====
+
+function resizeMe(img, file_type) {
+  var canvas = document.createElement('canvas');
+  var width = img.width;
+  var height = img.height;
+
+  // calculate the width and height, constraining the proportions
+  if (width > height) {
+    if (width > max_width) {
+      //height *= max_width / width;
+      height = Math.round(height *= max_width / width);
+      width = max_width;
+    }
+  }
+  else {
+    if (height > max_height) {
+      //width *= max_height / height;
+      width = Math.round(width *= max_height / height);
+      height = max_height;
+    }
+  }
+
+  // resize the canvas and draw the image data into it
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+
+  return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+}
+
+}
+
+</script>

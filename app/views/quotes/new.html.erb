@@ -1,0 +1,208 @@
+<%= render :partial => '/requests/consignment_content_js' %>
+<h1>Get Quote</h1>
+<% # NOTE hide this for now: <p><a href="#">Saved searches <img src="/images/i/Arrow-Down.png" alt="" width="8" height="10" /></a></p>
+-%>
+
+<%= form_for setup_quote(@quote), :url => quotes_path, :html => {:class => 'threeCol sp_form'} do |quote_form| -%>
+  <%= quote_form.error_messages %>
+  <div class="clearfix">
+    <fieldset>
+      <legend>Origin</legend>
+      <ol>
+        <li>
+          <%= quote_form.hidden_field :origin_facility_id, :id => 'origin_facility_id' %>
+          <%= quote_form.hidden_field :o_city_id, :id => 'o_city_id' %>
+          <%= quote_form.hidden_field :attr_origin_state %>
+          <%= quote_form.label :origin_input, "Enter Origin", :class => 'structural' %>
+          <%= quote_form.autocomplete_field :origin_input,
+                                            '/auto_completes/origin_input',
+                                            fields: { consignor_company_id: '#consignor_company_id'},
+                                            update_elements: { state: '#quote_attr_origin_state' },
+                                            class: "populate w250 origin prompt",
+                                            title: "City, State" %>
+        </li>
+        <li>
+          <%= quote_form.autocomplete_field :pickup_area,  
+                                            '/auto_completes/pin',
+                                            fields: { state: '#quote_attr_origin_state' },
+                                            update_elements: { area: '#quote_pickup_area',
+                                                               state: '#quote_attr_origin_state',
+                                                               value: '#quote_attr_origin_pin',
+                                                               name: '#quote_attr_origin_address_line3' },
+                                            title: 'Enter pincode or area', 
+                                            class: 'w250 pickup_area prompt',
+                                            id: 'quote_pickup_area' %>
+        </li>
+      </ol>
+    </fieldset>
+    <fieldset class="Right">
+      <legend>Destination</legend>
+      <ol>
+        <li>
+          <%= quote_form.hidden_field :destination_facility_id, :id => 'destination_facility_id' %>
+          <%= quote_form.hidden_field :d_city_id, :id => 'd_city_id' %>
+          <%= quote_form.hidden_field :attr_destination_state %>
+          <%= quote_form.label :destination_input, "Enter Destination", :class => 'structural' %>
+         <%= quote_form.autocomplete_field :destination_input,
+                                           '/auto_completes/destination_input',
+                                           fields: { consignee_company_id: '#consignee_company_id'},
+                                           update_elements: { state: '#quote_attr_destination_state' },
+                                           class: "populate w250 destination prompt",
+                                           title: "City, State" %>
+       </li>
+       <li>
+         <%= quote_form.autocomplete_field :delivery_area,  
+                                           '/auto_completes/pin',
+                                           fields: { state: '#quote_attr_destination_state' },
+                                           update_elements: { area: '#quote_delivery_area',
+                                                              state: '#quote_attr_destination_state',
+                                                              value: '#quote_attr_destination_pin',
+                                                              name: '#quote_attr_destination_address_line3' },
+                                           title: 'Enter pincode or area', 
+                                           class: 'w250 delivery_area prompt consignee',
+                                           id: 'quote_delivery_area' %>
+       </li>
+      </ol>
+    </fieldset>
+
+    <div id="ltl_or_ftl">
+      <fieldset class="radio">
+        <%= quote_form.radio_button :is_full_load, true, :id => 'ftl_checkbox', :onclick => "$('#ftl_div').show('slow');" %>
+        <%= quote_form.label :is_full_load, "Request by trucks" %>
+      </fieldset>
+      <fieldset class="Right radio">
+        <%= quote_form.radio_button :is_full_load, false, :id => 'ltl_checkbox', :onclick => "$('#ftl_div').hide('slow');"%>
+        <%= quote_form.label :is_full_load, "Request by consignment" %>
+      </fieldset>
+    </div>
+
+  </div>
+
+  <hr />
+
+  <div id="ftl_div", style="display: none;">
+    <div class="clearfix">
+     <fieldset>
+       <h2>Type of Truck</h2>
+       <ol>
+         <li class="fltLeft">
+           <%= quote_form.select("truck_category_id", current_company.truck_category_list) %>
+         </li>
+       </ol>
+     </fieldset>
+     <fieldset class="Right">
+       <h2>Number of Trucks</h2>
+       <ol>
+         <li class="fltLeft">
+           <%= quote_form.text_field :number_of_trucks_required, :class => 'w250', :title => "Enter number of trucks required", :value => 1%>
+         </li>
+       </ol>
+     </fieldset>
+    </div>
+   <hr />
+ </div>
+
+
+  <div class="clearfix">
+    <fieldset>
+      <legend>Consignment Details</legend>
+      <ol>
+        <li>
+          <h3>Total Weight</h3>
+          <%= quote_form.text_field :weight, :id => 'weight', :class => 'w170'%>
+          <%= quote_form.select("weight_measure", Quote::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure) %>
+        </li>
+      </ol>
+    </fieldset>
+    <fieldset class="Right">
+      <legend>&nbsp;</legend>
+      <ol>
+        <li>
+          <h3>Value ( <%= currency_code(current_user) %> )</h3>
+          <%= quote_form.text_field :consignment_value, :size => 20, :class => "prompt", :title => "Consignment Value" %>
+      </ol>
+    </fieldset>
+  </div>
+
+  <div class="clearfix">
+    <table id="lr_contents_table" cellspacing="0">
+      <tr>
+        <th>Description</th>
+        <th>Units</th>
+        <th>Dimensions</th>
+        <th></th>
+      </tr>
+      
+      <%= quote_form.fields_for :consignment_contents do |consignment_form| -%>
+        <%= render :partial => '/requests/consignment_content', :locals => { :consignment_form => consignment_form, :quote => @quote} %>
+      <% end -%>
+    </table>
+    <p id="new_consignment_link">&nbsp;&nbsp;<%= add_road_consignment_content_link(quote_form) %></p>
+  </div>
+
+  <hr />
+
+  <div class="clearfix">
+    <h2>Payment Details</h2>
+    <%= quote_form.radio_button :payment_mode, Quote::PREPAID %>
+    <label style="display :inline">Prepaid</label>
+    <%= quote_form.radio_button :payment_mode, Quote::TO_PAY %> 
+    <label style="display :inline">To Pay</label>
+    <%= quote_form.radio_button :payment_mode, Lr::TO_BILL, :checked => true %>
+    <label style="display :inline">To Bill</label>
+  </div>
+  <br />
+
+  <p><b style="color: red">Please note: </b>
+     For prepaid shipments, payment must be made at the time of pick up. 
+     For collect (To Pay) shipments, payment must be made before collecting the consignment.
+     Payment must be made in the form of cheque or DD.
+  </p>
+
+ <%= quote_form.hidden_field :creator_shipper_facility_id, :value => current_user.facility_id %>
+
+ <span class="button"><button type="submit" value="Continue">Continue</button></span>
+
+<% end -%>
+
+<% content_for(:jq) do -%>
+  if (<%= @quote.is_ftl? %> ){
+    $('#ftl_div').show('slow');
+  }
+  else {
+    $('#ftl_div').hide('slow');
+  };
+
+  $('#quote_origin_input').on('railsAutocomplete.select', function(event, data) {
+    selected = data.item;
+    if (!isVoid(selected.id)) { 
+      if (selected.type === 'FACILITY') {
+        $('#origin_facility_id').val(selected.id);
+        $('#quote_pickup_area').removeClass('fadedPrompt');
+        $('#quote_pickup_area').val(selected.pin);
+      } 
+      else if (selected.type === 'CITY') {
+        $('#o_city_id').val(selected.id);
+      }
+    } else {
+      $('.origin').val('');
+    } 
+  });
+
+  $('#quote_destination_input').on('railsAutocomplete.select', function(event, data) {
+    selected = data.item;
+    if (!isVoid(selected.id)) { 
+      if (selected.type === 'FACILITY') {
+        $('#destination_facility_id').val(selected.id);
+        $('#quote_delivery_area').removeClass('fadedPrompt');
+        $('#quote_delivery_area').val(selected.pin);
+      } 
+      else if (selected.type === 'CITY') {
+        $('#o_city_id').val(selected.id);
+      }
+    } else {
+      $('.destination').val('');
+    } 
+  });
+
+<% end %>

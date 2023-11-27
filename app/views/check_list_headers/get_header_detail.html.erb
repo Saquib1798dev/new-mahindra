@@ -1,0 +1,32 @@
+<h1>Edit Checklist Header Detail</h1>
+<%= form_for @list_detail, :url => check_list_header_update_header_detail_path(@list_detail, check_list_header_detail_id: @list_detail&.id), :html => {:class => "full_width small_border_form"} do |f| -%>
+	<%= f.error_messages %>
+	<table class="invisible_table">
+	  <tr>
+	    <td><%= f.label :question %></td><td>&nbsp;</td>
+	    <td><%= f.text_field :question %></td>
+	  </tr>
+		</tr>
+	  	<td><p><strong>Response Type</strong></p></td><td>&nbsp;</td>
+				<td><%= select_tag "response_type", options_for_select(get_response_type, @list_detail.response_type), disabled: true %>
+			</td>
+		</tr>
+	  <% if @list_detail.response_type == "Radio"%>
+		  <tr>
+		  	<td><%= f.label :type_option %></td><td>&nbsp;</td>
+		  	<td> <%= f.text_field :type_option %></td>
+			</tr>
+		<% end %>
+		<tr>
+			<td><%= f.label :default_type_option %></td><td>&nbsp;</td>
+			<td> <%= f.text_field :default_type_option %></td>
+		</tr>
+		<% if @list_detail.response_type == "Radio"%>
+			<tr>
+				<td><%= f.label :acceptable_values %></td><td>&nbsp;</td>
+				<td> <%= f.text_field :acceptable_values %></td>
+			</tr>
+		<% end %>
+	  <tr><td>&nbsp;</td><td>&nbsp;</td><td><span class="button"><button type="submit">Submit</button></span></td></tr>
+	</table>
+<% end %>

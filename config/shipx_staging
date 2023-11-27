@@ -1,0 +1,52 @@
+<VirtualHost *:80>
+   ServerName staging.shipx.co.in
+   DocumentRoot /home/rails/apps/transtechindia_shipx_staging/current/public
+   Include /etc/apache2/vhosts.d/deflate.conf
+   # The maximum number of seconds that a Ruby on Rails application instance may be idle.
+   # That is, if an application instance hasn't done anything after the given number of seconds,
+   # then it will be shutdown in order to conserve memory. ( 1 hour)
+   # RailsPoolIdleTime 3600
+   PassengerMaxPoolSize 8
+   <Location /phpmyadmin>
+     PassengerEnabled off
+   </Location>
+   RailsBaseURI /
+   RailsEnv staging
+
+   Alias /bugzilla /var/www/bugzilla/
+   ScriptAlias /cgi-bin/ /usr/lib/cgi-bin/ 
+   <Location /bugzilla>
+     SetEnv X_BUGZILLA_SITE "staging.shipx.co.in/bugzilla"
+     SetEnv X_BUGZILLA_WEBPATH "/"
+     # RewriteEngine On    # Rewrite the index access to the CGI path. This avoids the use of the
+     #HTML redirect file and causes the next rule to be processed as well.
+     # RewriteRule ^/index.html /index.cgi [N]    #All requests for cgi get dumped to the relevant bugzilla script.
+     # RewriteRule ^/(.*\.cgi.*) /cgi-bin/bugzilla/$1 [PT]
+   </Location>
+
+   <Directory />
+     Options FollowSymLinks
+     AllowOverride AuthConfig
+     AuthType Basic
+     AuthName "Transtech India Dev server"
+     AuthUserFile /etc/apache2/access/passwords
+     Require valid-user
+     Order deny,allow
+     Allow from all
+   </Directory>
+
+    # From: http://cjohansen.no/en/rails/multi_staging_environment_for_rails_using_capistrano_and_mod_rails
+    # Gzip/Deflate
+    # http://fluxura.com/2006/5/19/apache-for-static-and-mongrel-for-rails-with-mod_deflate-and-capistrano-support
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/javascript text/css application/x-javascript
+    BrowserMatch ^Mozilla/4 gzip-only-text/html
+    BrowserMatch ^Mozilla/4\.0[678] no-gzip
+    BrowserMatch \bMSIE !no-gzip !gzip-only-text/html
+
+    <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|js|css|swf)$">
+        Header set Expires "Wed, 13 May 2015 20:00:00 GMT"
+    </FilesMatch>
+    # Configure ETag as per YSlow recommendation.
+    FileETag none
+
+</VirtualHost>

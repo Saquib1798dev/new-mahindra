@@ -1,0 +1,20 @@
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<h3>Subscribed Tasks: <%= @user.name %></h3>
+
+
+<%= form_for @user, :url => update_tasks_subscriptions_user_path(:company_id => @company.id, :user_id => @user.id), :method => :put, :html => {:class => 'twoCol'} do |f| -%>
+  <% f.error_messages %>
+  <table style="width:100%"> 
+    <tr><th>&nbsp;</th><th>Task Type</th></tr>
+
+    <%@task_types.each do |s| -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= check_box_tag "task_types[]", s.id, !s.fetch_user_task(@user.id).blank?, :id => "task_types_#{s.id}" %></td>
+        <td><%= s.name %></td>
+      </tr>
+    <% end -%>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+
+<% end -%>

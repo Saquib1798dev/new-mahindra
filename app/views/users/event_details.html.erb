@@ -1,0 +1,8 @@
+<div class="" id="">
+      <% events = @user.events %>
+      <% if events.present? %>
+        <%= render 'common_partials/events', {:events => events, _controller: params["controller"], :heading => "Events Recorded For User: #{@user.name}"  } %>
+      <%else %>
+        <strong><h3>No events Recorded.</h3></strong>
+      <% end %>
+</div>

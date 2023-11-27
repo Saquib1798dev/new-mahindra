@@ -1,0 +1,11 @@
+<div class="float_right">
+  <%= form_tag outbox_search_messages_path, :method => :get, :id => "search" do -%>
+    <%= text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%= hidden_field_tag :referer, "messages#outbox" %>
+    <%= submit_tag 'search', :id => "search_submit" %>
+  <% end %>
+  <% if @search_result %>
+    <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'SentMessage', :display_query => @display_query, :referer => @referer), :method => :get %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to inbox', :class => 'tipsy_tag back_link'), outbox_messages_path %>
+  <% end %>
+</div>

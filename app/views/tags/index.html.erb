@@ -1,0 +1,26 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<div id="tags">
+
+<p> <%= link_to content_tag(:span, 'New Tag'), new_tag_path, :class => "button" %></p>
+  <table class="data stripe datatable">
+    <thead>
+    <tr>
+      <th>Tag Name</th><th>Actions</th>
+    </tr>
+    </thead>
+    <% @tags.each do |tag| %>
+      <tr >
+        <td style="width:80%"><%= tag.tag %></td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_tag_path(tag.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), tag, :confirm => 'Are you sure?', :method=> :delete %>
+       </td>
+      </tr>
+    <% end %>
+  </table>
+
+<p> <%= link_to content_tag(:span, 'New Tag'), new_tag_path, :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

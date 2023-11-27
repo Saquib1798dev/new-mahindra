@@ -1,0 +1,184 @@
+<div>
+<table class="data tablesorter zebra">
+  <thead>
+   <tr>
+      <% if show_checkbox == true && !defined?(show_sub_manifest_number) %>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+      <% elsif show_checkbox == true %>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="remove_lr_select_all"/>All</th>
+      <% end %>
+      <%# else %>
+        <!-- <th style="display:none;"></th> hack to prevent disabling sort for first column does not disbale sort for Number -->
+      <%# end %>
+      <% if defined?(show_sub_manifest_number) && show_sub_manifest_number %>
+        <th class="lrs_table_sub_manifest">Mnfst#</th>
+      <% else %>
+        <th style="display:none;"></th> <!-- hack to prevent disabling sort for first column does not disbale sort for Number -->
+      <% end %>
+      <th>Number</th>
+      <th style="display: none;" class="lrs_table_lr_ref1">Ref1</th>
+      <% if @manifest.lane&.is_pickup_lane? %>
+        <th>Original Shipper</th>
+      <% end %>
+      <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+      <th>Consignor</th>
+      <th>Consignee</th>
+      <% if show_checkbox == true %>
+        <th>Pickup Date</th>
+        <% if @manifest.can_show_delivery_appointment? %>
+          <th>Delivery Appointment</th>
+        <% end %>
+      <% end %>
+      <% # ShipxConfig::DEMO 
+        # <th>Destination Area</th>
+        # <th>Destination City</th>
+      -%>
+      <th class = "lr_created_at" style="display: none;">Created Date</th>
+      <% if params[:action] == "lrs" && defined?(show_docket_time) && show_docket_time  && (@manifest.lane.try(:is_line_haul_lane) || @manifest.lane.try(:is_delivery_lane)) %>
+        <th>Arrived at location</th>
+      <% end %>
+      <th>Current Location</th>
+      <th>Unload Location</th>
+      <th>Destination</th>
+      <% if defined?(show_cluster) && show_cluster %>
+        <th>Cluster</th>
+      <% else %>
+        <th style="display:none;"></th> <!-- hack to prevent disabling sort for first column does not disbale sort for Number -->
+      <% end %>
+      <th>Service</th>
+      <th>Weight</th>
+      <th class="lrs_table_volume_cft">Volume (cft)</th>
+      <th>Packages</th>
+      <th class="lrs_table_purpose">Purpose</th>
+      <th class="noprint lrs_table_weight_kgs">Weight (Kgs)</th>
+      <th class='noprint'>Status</th>
+      <th class="lrs_table_invoice_number", style="display: none;">Invoice Number</th>
+      <th class="lrs_table_inventory_reference_number", style="display: none;">Inventory Ref No</th>
+      <th class="{sorter: false} noprint ">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% (lrs.presence || []).each do |lr| %>
+      <tr class="<%=cycle 'odd','even'%>">
+        <% if show_checkbox == true %>
+          <% if (current_user.can_add_lr_to_manifest?(@manifest, lr) || (defined?(from_add_after_dispatch) && from_add_after_dispatch && current_user.can_add_lr_to_manifest_after_dispatch?(@manifest, lr))) && !defined?(show_sub_manifest_number) %>
+            <td class='noprint'> <input type="checkbox" name="lrs[<%=lr.id%>]" class="lr_select"/> </td>
+          <% elsif (defined?(show_remove_link) && show_remove_link) && lr.manifest_lrs.sort.try(:last).try(:status) == 'added' && !lr.is_in_direct_delivery_sub_manifest %>
+            <td class='noprint'> <input type="checkbox" name="lrs[<%=lr.id%>]" class="remove_lr_select"/> </td>
+          <% else %>
+            <td></td>
+          <% end %>
+        <% else %>
+          <td style="display:none;"></td>
+        <% end %>
+        <% if defined?(show_sub_manifest_number) && show_sub_manifest_number %>
+          <td class="lrs_table_sub_manifest"><%= my_h @manifest.sub_manifest_number(lr) %></td>
+        <% else %>
+          <td style="display:none;"></td>
+        <% end %>
+        <td><%= link_to lr.number, consignment_path(lr) %><%= image_tag('ddst_2.jpg', alt: 'Marked Lr as Direct Delivery.', title: 'Marked Lr as Direct Delivery.', class: "tipsy_tag", size: '17x17') if @manifest.marked_lr_as_direct_delivery?(lr&.id) %><%= image_tag('corp.png', alt: 'Direct Picked Lr.', title: 'Direct Picked Lr.', class: "tipsy_tag", size: '17x17') if @manifest.is_direct_pickup_lr?(lr&.id) %><%= hold_status_icon(lr) %><%= annotate_lr_if_required(lr) %>
+          <% if lr.display_package_items.size != lr.number_of_package_labels %>
+            <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"/>
+          <% end %>
+        </td>
+        <td style="display: none;" class="lrs_table_lr_ref1"><%= lr.ref1 %></td>
+        <% if @manifest.lane&.is_pickup_lane? %>
+          <td><%= lr.original_shipper_name %></td>
+        <% end %>
+        <td style="display: none;" class="transport_order_dos_column"><%= my_h lr.delivery_order_numbers %> </td>
+        <td>
+          <%= my_h lr.consignor_company_name %> /
+          <%= my_h lr.consignor_address.try(:name) %>
+        </td>
+        <td>
+          <%= my_h lr.consignee_company_name %> /
+          <%= my_h lr.consignee_address.try(:name) %>
+        </td>
+        <% if show_checkbox == true %>
+          <td><%= my_h lr.pickup_expected_at.to_date %></td>
+          <% if @manifest.can_show_delivery_appointment? %>
+            <td><% if lr.display_delivery_appointment_slot.present? %>
+                  <%= lr.display_delivery_appointment_slot %>
+                  (<%= lr.display_delivery_appointment_slot_company %>)
+              <% else %>
+                ETA: <%= formatted_date(lr.current_eta)%>
+              <% end %></td>
+          <% end %>
+        <% end %>
+        <% # ShipxConfig::DEMO
+        #<td>
+        #  < % if @manifest.is_delivery_to_customer == true % >
+        #    < %= my_h lr.full_area(Lr::CONSIGNEE) % >
+        #  < % else % >
+        #    < %= my_h lr.serving_facility_at_origin.try(:name) % >
+        #  < % end % >
+        #</td>
+        #<td>
+        #  < % if @manifest.is_delivery_to_customer == true % >
+        #    < %= my_h lr.consignee_city % >
+        #  < % else % >
+        #    < %= my_h lr.serving_facility_at_destination.try(:name) % >
+        #  < % end % >
+        #</td>
+        -%>
+        <td class = "lr_created_at" style="display: none;"><%= my_h TranstechHelper.notify_date(lr.try(:created_at)) %></td>
+        <% if params[:action] == "lrs" && defined?(show_docket_time) && show_docket_time && (@manifest.lane.try(:is_line_haul_lane) || @manifest.lane.try(:is_delivery_lane)) %>
+          <td><%= formatted_date(lr.arrival_time_at_current_facility, true) %></td>
+        <% end %>
+        <td><%= lr.current_location %></td>
+        <td><%= @manifest.lr_exit_facility(lr.id) %></td>
+        <td><%= lr.area_and_city(Lr::CONSIGNEE) %></td>
+        <% if defined?(show_cluster) && show_cluster %>
+          <td><%= my_h lr.cluster_id %> 
+        <% else %>
+          <td style="display:none;"></td>
+        <% end %>
+        <td><%= my_h lr.display_service_name %> </td>
+        <td><%= my_h lr.weight %> <%= lr.weight_measure %></td>
+         <td style="" class="lrs_table_volume_cft"><%= facebox_link_to("#{lr.volume_in_cft.to_f.round(3)} CFT", url: weight_volume_details_for_lr_consignment_path(id: lr.id), method: :get) %></td>
+        <td class="lrs_table_items"><%= my_h lr.number_of_pieces %> </td>
+        <td class="lrs_table_purpose"><%= lr.display_purpose_for_manifest(@manifest) %></td>
+        <td class="noprint lrs_table_weight_kgs"><%= my_h lr.weight_in_kgs.to_f.round(3)%></td>
+        <td class='noprint'> <%= manifest_lr_status_with_link(@manifest, lr,'status') %>
+          <% if @manifest.first_step_common_errors(lr).present? %>
+            <%= image_tag('exclamation.png', :alt => 'Invalid', :title => @manifest.first_step_common_errors(lr).safe_join_for_html(', ')) %> </td>
+          <% end %>
+        
+        <td class="lrs_table_invoice_number", style="display: none;"><%= my_h lr.invoice_number %></td>
+        <td class="lrs_table_inventory_reference_number", style="display: none;"><%= my_h lr.lr_contents.map(&:inventory_reference).join(', ') %></td>
+       
+        <td class='noprint'>
+        <% if (defined?(show_remove_link) && show_remove_link) || (defined?(show_procure) && show_procure)  %>
+            <%# if defined?(show_remove_link) && show_remove_link && lr.manifest_lrs.sort.try(:last).try(:status) == 'added' %>
+              <%#= link_to_with_remote_and_spinner image_tag('minus.png', :alt => 'Remove', :title => 'Remove LR'),  :url  => remove_lr_manifest_path(@manifest, :lr_id => lr.id),
+                 :html => {:id => "remove_lr_#{lr.id}", :title => "Click here to remove this LR"} %>
+            <%# end -%>
+            <% if false && defined?(show_procure) && show_procure %>
+              <%= consignment_procurement_link(lr, false) %>
+            <% end -%>
+        <% end %>
+          <%= manifest_lr_status_with_link(@manifest, lr,'action') %>
+          <% if @manifest.marked_lr_as_direct_delivery?(lr&.id) %>
+           <%= link_to image_tag('cross.png', :alt => 'Cancel Direct Delivery.', :title => 'Cancel Direct Delivery.', :class => 'tipsy_tag'), cancel_direct_delivery_manifest_path(lr_id: lr&.id) if @manifest.can_cancel_direct_delivery_for(lr) &&has_privilege?(:manage_direct_delivery) %>
+           <%= show_delivery_actions(lr, params[:action]) if has_privilege?(:manage_direct_delivery) && @manifest.can_do_direct_delivery?(lr&.id, current_user.facility_ids)%>
+          <% else %>
+          <% if defined?(show_sub_manifest_number) && show_sub_manifest_number -%>
+          <%= link_to image_tag('direct_delivery_1.png', :alt => 'Mark Lr as Direct Delivery', :title => 'Mark Lr as Direct Delivery', :class => 'tipsy_tag', size: '22x22'), direct_delivery_form_manifest_path(lr_id: lr&.id) if @manifest.can_mark_lr_as_direct_delivery?(lr&.id) && has_privilege?(:manage_direct_delivery) %>
+            <% if lr.unconfirmed? && can_edit_consignment_with_permmission?(lr) -%>
+              <%= link_to image_tag('confirm_v1.1.png', :alt => 'Confirm Draft Consignment', :title => 'Confirm this Draft Consignment', :class => 'tipsy_tag'), confirm_lr_form_new_consignment_path(lr) %>
+            <% end -%>
+            <% if has_privilege?(:can_create_consignments_on_manifest_lr) && lr.confirmed? && @manifest.pickup? && !@manifest.closed? && !@manifest.try(:lane).try(:operate_from_pickup_location) && !lr.outsourced_from_lr && !lr.outsourced? -%>
+              <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_additional_lr_consignment_path(lr, :manifest_id => @manifest.id)) %>
+            <% end -%>
+          <% end -%>
+          <% if defined?(show_reload) && show_reload && !@manifest.closed? && @manifest.can_lr_be_reloaded?(lr, current_user.facilities).present? %>
+            <%= facebox_link_to image_tag("ct-refresh.png", :alt => "Reload LR", :title => "Reload LR", :class => "tipsy_tag reload_unloaded_lr"), :url => reload_unloaded_lr_manifest_path(id: @manifest, lr_id: lr.id), :method => :get %>
+          <% end %>
+          <% end %>
+        </td>
+
+        </tr>
+    <% end %>
+  </tbody> 
+</table>
+</div>

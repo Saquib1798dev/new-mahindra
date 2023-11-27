@@ -1,0 +1,12 @@
+<ul>
+<% unless @suggested_addresses_and_cities.nil? -%>
+  <% @suggested_addresses_and_cities.each do |a| -%>
+    <li>
+      <div class="element_name"><%= h a.print_name %></div>
+      <div class="element_type" style="display: none;"><%= h class_name_constant(a) %></div>
+      <div class="element_id" style="display: none;"><%= h a.id %></div>
+      <div class="element_pincode"><%= pincode(a) %></div>
+    </li>
+  <% end -%>
+<% end -%>
+</ul>

@@ -1,0 +1,4 @@
+<div><strong>Attach <%= (params[:type].present? ? params[:type].gsub("_", " ") : "POD")%></strong></div>
+<%= form_for @attachment, :url => mobile_attachments_create_path(:attachable_id => @attachable.id, :attachable_type => base_model_name(@attachable)), :html => { :multipart => true, :class => 'twoCol lr_form' } do |form| %>
+  <%= render 'form', :form => form %>
+<% end %>

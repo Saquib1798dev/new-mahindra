@@ -1,0 +1,2 @@
+module Ct::OperatorsHelper
+end

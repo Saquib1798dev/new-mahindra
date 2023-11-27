@@ -1,0 +1,23 @@
+<%= show_title(@company, 'Edit Excursion') %>
+
+<%= form_for @allowable_excursion, url: "/shippers/#{@company.id}/allowable_excursions/#{@allowable_excursion.id}", :html => { :class => "twoCol" } do |f| %>
+<table class="invisible_table data">
+  <tr>
+    <td><%= f.label :code %></td>
+    <td><%= f.text_field :code %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :description %></td>
+    <td><%= f.text_field :description %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :min_temperature %></td>
+    <td><%= f.text_field :min_temperature %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :max_temperature %></td>
+    <td><%= f.text_field :max_temperature %></td>
+</tr>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<% end %>

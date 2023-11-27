@@ -1,0 +1,29 @@
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @service.name %>
+</p>
+<p class="bigger_font">
+  <strong>Partial/Parcel Service:</strong>
+  <%= bool_to_img(@service.is_partial_load) %>
+</p>
+<p class="bigger_font">
+  <strong>Hub and Spoke:</strong>
+  <%= bool_to_img(@service.is_hub_and_spoke) %>
+</p>
+
+<% if !@service.service_options.empty? %>
+  <p class="bigger_font">Service Types available with this service </p>
+  <ul>
+    <% for service_option in @service.service_options %>
+      <li class="bigger_font">
+         -- <%=h service_option.name %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_service_path(@service) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_service_path(@service), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_services_path %>
+</p>

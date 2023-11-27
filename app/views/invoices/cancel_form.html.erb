@@ -1,0 +1,33 @@
+  <h2> Cancel Invoice </h2>
+  <table class="invisible_table">
+   <tr>
+      <% if @invoice.number.present? %>
+      <td><strong>Invoice:</strong></td><td><%= @invoice.number %></td>
+      <% else %>
+      <td><strong>shipX Ref#:</strong></td><td><%= @invoice.shipx_reference %></td>
+      <% end %>
+   </tr>
+   <tr>
+     <td><strong>Billed by:</strong></td><td><%= "#{@invoice.vendor_name}: #{@invoice.vendor_facility_name}" %></td>
+   </tr>
+   <tr>
+     <td><strong>Shipper:</strong></td><td><%= "#{@invoice.shipper_name}: #{@invoice.customer_facility_name}" %></td>
+   </tr>
+   <tr>
+     <td><strong>Customer:</strong></td><td><%= "#{@invoice.customer_name}" %></td>
+   </tr>
+  </table>
+  <%= remote_or_normal_form_for @invoice, :use_remote_form => @use_remote_form, :url => cancel_invoice_path(@invoice, :type => @invoice_type), :html => {:class => 'small_border_form'} do |f| -%>
+  <table class="invisible_table">
+    <tr>
+    <td style="width:250px;"><strong>Reason for Cancel:</strong></td>
+       <td><%= f.select "reason_code_id",CategoryCode.list_for(REASON_FOR_CANCEL_INVOICE, true,  @current_company.id) , {}, {:class => 'chosen' , style: 'width:250px;'} %><td>
+       </td>
+    <tr>
+       <td><%= f.label :notes, 'Notes:' %></td>
+       <td><%= f.text_area :notes, :rows => 2, :cols => 65 %></td>
+    </tr> 
+  </table>
+  <br>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+  <% end %>

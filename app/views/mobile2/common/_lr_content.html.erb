@@ -1,0 +1,78 @@
+<% units_val =  content_form.object.units.to_i > 0 ? content_form.object.units : 0 %>
+<tr class="consignment odd" id="mobile_lr_content_0">
+  <td><%= content_form.autocomplete_field :product_name,  
+'/auto_completes/consignment_product_name',
+fields: { consignor_company_id: '#lr_consignor_company_id',
+        consignor_address_id: '#lr_consignor_address_id',
+        consignee_company_id: '#lr_consignee_company_id',
+        consignee_address_id: '#lr_consignee_address_id',
+        shipper_id: '#lr_shipper_id',
+        service_provider_id: '#lr_service_provider_id',
+        pso_id: '#lr_provided_service_option_id'},
+update_elements: { length: '#length_0',
+                 height: '#height_0',
+                 width: '#width_0',
+                 uom: '#uom_0',
+                 unit_type: '#unit_type_0',
+                 uom_overridden: '#uom_overridden_0',
+                 id: '#product_id_0' },
+size: 18,
+id: 'product_name_0', style: 'text-align:center;border:none;' %></td>
+  <td><%= content_form.text_field :units,:value=>units_val, placeholder: 'Units', style: 'width:100%;text-align:center;border:none;', :id => 'units_0', :class => "mobile_units" %></td>
+  <% product_uom = Product.find_by_id(content_form.object.product_id).uom_can_be_overridden if content_form.object.product_id.present? %>
+  <td>
+  <% if product_uom == true %>
+    <%#content_form.text_field :unit_type%>
+    <%= content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0'}) %>
+  <% else %>
+  <%#content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0',class: 'tackledisable', style: 'border:none; width: 100%;', readonly: true, disabled: true }) %>
+  <%= content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0',:class => 'content_form unit_type_disable' }) %>
+
+  <%# content_form.text_field :unit_type, style: 'border:none; width: 100%;', readonly: true %>
+  <% end %>   
+
+  </td>
+  <td><%= content_form.text_field :length, style: 'border:none;width: 95%;text-align:center;border:none;',:id => 'length_0' %></td>
+  <td><%= content_form.text_field :width, style: 'border:none;width: 95%;text-align:center;border:none;', :id => 'width_0' %></td>
+  <td><%= content_form.text_field :height, style: 'border:none;width: 95%;text-align:center;border:none;',:id => 'height_0' %></td>
+  <td>
+      <%= content_form.select(:uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, {:id => 'uom_0'}) %>
+  </td>
+  <td>
+    <% if content_form.object.new_record? -%>
+      <%#= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove', :title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => content_form.object.try(:id)), :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+  <%= content_form.hidden_field  :weight_input, :id => 'weight_0' %>
+  <%= content_form.hidden_field  :weight_measure, :id => 'weight_measure_0' %>
+  <%= content_form.hidden_field  :product_id, :id => 'product_id_0' %>
+</tr>
+
+<script type="text/javascript">
+$('.unit_type_disable').prop("disabled",true);
+
+$("#lr_content_0").change(function(){
+  if($("#uom_overridden_0").val() == "true"){
+    $('#unit_type_0').prop("disabled",false);
+    $('#unit_type_0').removeClass("unit_type_disable");
+  }
+  else{
+    $('#unit_type_0').prop("disabled",true);
+    $('#unit_type_0').addClass("unit_type_disable");
+  }
+});
+
+$("form").submit(function(){
+$('.unit_type_disable').prop("disabled",false);
+
+$('.check_required_inputs').each(function (i, el) {
+var data = $(el).val();
+var len = data.length;
+if (len<1) {
+$('.unit_type_disable').prop("disabled",true);
+}
+});
+});
+</script>

@@ -1,0 +1,11 @@
+---
+# We ship with no configuration. This should be configured in extended/{env}/api_metadata.yml. 
+# Following is example of configuration
+#
+#  :reports:          #Controller Name
+#    :_all:            #This means all actions
+#  :analytics:        #Controller Name
+#    :show_view:           #Action Name
+#      :ref1:         #ref1, ref2 and ref3 can be set
+#        :location: :params   #Where to get value from. Current only :params supported
+#        :prop: :view         #Param name. in future, it might be something other than param name when we support more locations

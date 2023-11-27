@@ -1,0 +1,9 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<div style="float:left; width:80%">
+  <%= show_title(@service_provider, "#{@service_category.name}: New Service", @vendor) %>
+  <%= form_for @provided_service, :url => service_provider_provided_services_path(@service_provider, :service_category_id => @service_category.id), :html => {:class => "settings_form", :style => 'width:100%'} do |f| %>
+    <%= render :partial => 'form', :locals => {:f => f} %>
+  <% end %>
+</div>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), service_provider_provided_services_path(@service_provider, :service_category_id => @service_category.id) %></p>

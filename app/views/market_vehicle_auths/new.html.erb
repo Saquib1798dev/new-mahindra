@@ -1,0 +1,94 @@
+<h2> Market Vehicle Authorization &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</h2>
+<p class="bigger_font"><strong>Procurement for: </strong> 
+<%= @pr.reference_number %>
+<% if @pr.requestable.present? -%>
+  <% if is_manifest? %>
+    <strong>Trip:</strong> <%= link_to @pr.requestable.number, manifest_path(@pr.requestable) %>
+    <div class="clear"></div>
+  <% elsif is_lr? %>
+    <strong>Consignment:</strong> <%= link_to @pr.requestable.number, consignment_path(@pr.requestable) %>
+  <% elsif is_quote? %>
+    <strong>Request:</strong> <%= link_to @pr.requestable.reference_number, @pr.requestable %>
+  <% end %>
+<% end -%> 
+</p>
+
+
+<p class="bigger_font"><strong>Summary:</strong> <%= @pr.requestable.lane.try(:summary) if is_manifest? %> 
+   <%= @response.lane.try(:summary) if is_quote? && @response.present?%>
+</p>
+
+<p class="bigger_font"><strong>Vehicle Type: </strong> <%= @pr.truck_category.try(:name)%>  </p>
+
+<hr>
+<hr>
+<br>
+<%= form_for @market_vehicle_authorization, :url => market_vehicle_auth_path(:request_id => @pr.id, :response_id => @response&.id), :method => :post, :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+<table class="invisible_table">
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected Weight: </strong>  
+</p></td><td><%= f.text_field :weight, size: 10 , value: @pr.weight_in_kgs%></td>
+<td> <%= f.select("weight_measure", Request::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure) %></td>
+</tr>
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected Volume: </strong>  
+
+</p></td><td><%= f.text_field :volume, size: 10 , value: @pr.volume%></td>
+<td> <%= f.select("volume_measure", Request::ROAD_VOLUME_MEASURES, selected: current_company.default_weight_measure) %></td></tr>
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected # of Packages: </strong>  
+
+</p></td><td><%= f.text_field :no_of_packages , size: 10, value: @pr.number_of_packages%></td></tr>
+
+</table>
+<hr>
+<hr>
+<br>
+<table class="invisible_table">
+<tr><td width="50%">
+<p class="bigger_font"><strong>Transporter: </strong> </p></td>
+<td><% if @response.present? %>
+	<%= f.text_field  :transporter_id, :value => @response.service_provider.try(&:name) , readonly: true%>
+	<%= f.hidden_field :transporter_id,  :value=> @response.service_provider.try(&:id)%>
+	<% else %>
+  <%= f.select :transporter_id, @current_company.valid_vendor_list_for(@pr), {include_blank: true}, { class: 'chosen', style: 'width:220px'} %>
+	<% end %>
+</td></tr>
+<tr><td width="50%">
+<p class="bigger_font"><strong>Fleet Owner Name: </strong>  
+</p></td><td>
+  <%= f.text_field :fleet_owner, size: 20 , required: true%> 
+</td></tr>
+
+<tr><td width="50%">
+<p class="bigger_font"><strong>Freight Charge: </strong>  
+</p></td><td>
+<%if @response.present? &&  @response.freight_charge.present?%>
+  <%= f.text_field :freight_charge, size: 20, value: @response.freight_charge, readonly: true %> Absolute
+<% else %>
+  <%= f.text_field :freight_charge, size: 20 , required:true%> Absolute
+<% end %>
+</td></tr>
+
+<tr><td width="50%"><p class="bigger_font"><strong>Advance Hire: </strong></p></td>
+  <td><%= f.text_field :advance_hire_percentage, :size => 7 %> % <strong> <!--(OR) </strong> <%#f.text_field :advance_hire_amount, :size => 7%> <%#currency_code- %> --></td>
+</tr>
+
+<tr><td width="50%"><p class="bigger_font"><strong>Transit Hours: </strong></p></td>
+  <td><%= f.text_field :transit_hours, :size => 10 %></td>
+</tr>
+<%#unless @response.present?  %>
+<tr><td width="50%">
+<p class="bigger_font"><strong>Reason for Market Hire: </strong>  
+</p></td><td>
+  <%= f.text_area :reason_for_hire, cols: 25, rows: 5 , required: true%>
+</td></tr>
+<% #end %>
+
+</table>
+<div class="clearfix"></div>
+  <span class="button">
+    <button type="submit">Request Approval </button>
+  </span>
+<% end %>

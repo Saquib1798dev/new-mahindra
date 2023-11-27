@@ -1,0 +1,71 @@
+<h3>Subscribed Service Options<%= " : #{service_provider.try(:name)}" if @vendor %></h3>
+<% i = 0 %>
+<%= form_for service_provider, :url => update_provider_service_options_service_provider_path(service_provider, :service_category_id => service_category.id), :html => {:class => "primary box", :style => "width: 100%"} do |f| %>
+  <%= f.error_messages %>
+  <table class="data invisible_table">
+    <thead>
+      <th>Option</th>
+      <th>Name</th>
+      <th>Rateable Service</th>
+      <th>Transit Time Service</th>
+      <th>Self Pickup/Delivery</th>
+      <th>Trip billing for outsourced delivery</th>
+      <th>Physical POD Required</th>
+      <th>Disabled</th>
+      <th>PTL Tracking Required</th>
+      <th>Calendar</th>
+      <th>Product</th>
+    </thead>
+    <%= f.fields_for :provided_services, service_provider.provided_services.build do |fs| %>
+      <%= fs.fields_for :provided_service_options, service_provider.provided_service_options do |s| %>
+        <tr class="<%= cycle('even', 'odd') %>">
+          <% if s.object.id.present? %>
+            <% i += 1 %>
+            <td><%= my_h s.object.service_option_name %></td>
+            <td>
+              <%= s.text_field :custom_name, value: (s.object.custom_name.presence || current_company.get_company_provided_service_options(s.object.service_option_id).try(:custom_name)), disabled: s.object.is_disabled, style: "max-width: 156px !important;" %>
+              <%= s.hidden_field :service_option_id %>
+            </td>
+            <td>
+              <%= s.select :rateable_provided_service_option_id, service_provider.provided_service_option_list(true, s.object.provided_service.ftl_service?).try(:select_dropdown), {}, {disabled: s.object.is_disabled} %>
+            </td>
+            <td>
+              <%= s.select :transit_provided_service_option_id, service_provider.provided_service_option_list(true, s.object.provided_service.ftl_service?).try(:select_dropdown), {}, {disabled: s.object.is_disabled} %>
+            </td>
+            <td>
+              <%= s.check_box :is_self_pickup, disabled: s.object.is_disabled %>
+            </td>
+            <td>
+              <%= s.check_box :challan_billing_for_outsourced_delivery, disabled: s.object.is_disabled %>
+            </td>
+            <td>
+              <%= s.check_box :physical_pod_required, {}, "true", "false"%>
+            </td>
+            <td>
+              <%= s.check_box :is_disabled, {}, "true", "false"%>
+            </td>
+            <td>
+              <%= s.check_box :ptl_tracking_required, {checked: s.object.ptl_tracking_required?, disabled: s.object.provided_service.ftl_service?}, true, false %>
+            </td>
+            <td>
+              <%= link_to_if(!s.object.is_disabled, "Calendar", edit_calendar_service_provider_provided_service_path(service_provider, s.object.provided_service, service_category_id: service_category.id, provided_service_option_id: s.object.id)) %>
+            </td>
+            <td>
+              <%= link_to_if(!s.object.is_disabled, "Product", product_list_service_provider_provided_service_path(service_provider, s.object.provided_service, service_category_id: service_category.id, provided_service_option_id: s.object.id))  %>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+    <% end %>
+  </table>
+<div class="clear"></div>
+<% if i > 0 %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end %>
+<% end %>
+
+<style type="text/css">
+  select{
+    max-width: 156px !important;
+  }
+</style>

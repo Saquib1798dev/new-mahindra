@@ -1,0 +1,103 @@
+<p>
+  <span><%= link_to [safe_laquo, 'Back'].safe_join_for_html(' '), "javascript:window.history.back();" %></span>
+</p>
+
+<h2>Task: <%= @task.reference %></h2>
+
+<% if @task.trackable_type == "Lr" %>
+  <p>
+    <b>Consignor:</b>
+    <%= @task.trackable.try(:consignor_name) %>
+  </p>
+
+  <p>
+    <b>Consignee:</b>
+    <%= @task.trackable.try(:consignee_name) %>
+  </p>
+<% end %>
+
+<p>
+  <b>Task type:</b>
+  <%= @task.task_type.try(:name) %>
+</p>
+
+<% if @task.lane %>
+  <p>
+    <b>Lane:</b>
+    <%= @task.lane.try(:name) %>
+  </p>
+<% end %>
+
+<% if @task.last_event %>
+  <p>
+    <b>Last event:</b>
+    <%= @task.last_event %>
+  </p>
+<% end %>
+
+<p>
+  <b>ETA:</b>
+  <%= @task.eta %>
+</p>
+
+<p>
+  <b>Tracking:</b>
+  <%= trackable_description(@task.trackable) %>
+</p>
+
+<p>
+  <b>Group:</b>
+  <%= @task.group.name %>
+</p>
+
+<% if @task.customer %>
+  <p>
+    <b>Customer:</b>
+    <%= @task.customer.try(:name) %>
+  </p>
+<% end %>
+
+<p>
+  <b>Transporter:</b>
+  <%= @task.transporter.try(:name) %>
+</p>
+
+<p>
+  <b>Vehicle &amp; Driver:</b>
+  <%= Ct::Task.extract_vehicle_and_driver_details_from_object(@task.trackable).compact.join(', ') %>
+</p>
+
+<p>
+  <b>Priority:</b>
+  <%= @task.task_priority.humanize %>
+</p>
+
+<p>
+  <b>Start no earlier than:</b>
+  <%= formatted_date2(@task.start_no_earlier_than, true) %>
+  (ETA: <%= formatted_date2(@task.eta, true) %>)
+</p>
+
+<p>
+  <b>Can be executed in shifts:</b>
+  <%= Ct::Shift.find(@task.valid_shifts).map(&:name).join(', ') %>
+</p>
+
+<p>
+  <b>Status</b>
+  <%= task_status_with_action(@task) %>
+</p>
+
+<p>
+  <b>Notes:</b>
+  <%= @task.notes %>
+</p>
+
+<% if @task.sub_tasks.present? %>
+  <h4>Sub Tasks</h4>
+  <%= render "sub_tasks", task: @task %>
+  <div class="clear"></div>
+<% end %>
+
+<h4>Audit</h4>
+<%= render "task_audits", task: @task %>

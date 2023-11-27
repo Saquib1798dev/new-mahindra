@@ -1,0 +1,57 @@
+
+<%= show_corporate_tabnav_if_required(true) %>
+
+<p> <%= link_to content_tag(:span, 'New Fuel Location'), new_fuel_location_path, :class => "button" %></p>
+
+<div class="primary">
+<h3>Fuel Locations <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+</div>
+
+<div class="clear"></div>
+<% if !@fuel_locations.empty? %>
+<table class="data zebra tablesorter datatable">
+<thead>
+<tr>
+  <th>&nbsp;</th>
+  <th style="text-align: left">Name</th>
+  <th style="text-align: left;">Locations / Cities</th>
+  <th style="text-align: left;">Description</th>
+  <th style="text-align: left">Created Date</th>
+  <th style="text-align: left">Created By</th>
+  <th style="text-align: left">Actions</th>
+
+</tr>
+</thead>
+<tbody>  
+<% unless @fuel_locations.empty? %>
+   <% @fuel_locations.each do |cfl| -%>
+      <tr>
+        <td></td>
+        <td><%= cfl.name%></td>
+        <td style="text-align: left"><%= cfl.get_location_names%></td>
+        <td style="text-align: left"><%= cfl.description%></td>
+        <td style="text-align: left" data-sort="<%= cfl.created_at&.to_time&.to_i %>"><%= formatted_date2(cfl.created_at, true)%></td>
+        <td style="text-align: left"><%= cfl.try(&:creator).try(:name)%></td>
+        </td>
+        <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_fuel_location_path(cfl.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), cfl, :confirm => 'Are you sure?', :method=> :delete %></td>
+      </tr>
+    <% end %>
+<% else %>
+<tr class="odd"><td colspan='11' style="text-align: center">No Fuel Locations</td></tr>
+<% end %>
+</tbody>
+
+</table>
+
+<%= will_paginate @fuel_locations %>
+<% else %>
+NO Fuel Location Created.
+<% end %>
+<style type="text/css">
+<% content_for(:jq) do %>
+$(".tablesorter").tablesorter({
+headers: {0: {sorter: false}}
+});
+<%  end %>
+</style>

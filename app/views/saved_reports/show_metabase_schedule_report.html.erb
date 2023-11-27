@@ -1,0 +1,46 @@
+<h2>Advanced Report Details:</h2>
+<table class="data zebra visible_table" style="width: 100%;">
+  <th colspan=2>Report Details:</th>
+  <tr>
+    <td><strong>Name</strong></td>
+    <td><%= @scheduled_pulse&.name %></td>
+  </tr>
+  <tr>
+    <td><strong>Periodicity</strong></td>
+    <td><%= @scheduled_pulse&.periodicity%></td>
+  </tr>
+  <tr>
+    <td><strong>Customer</strong></td>
+    <% customer = Company.find_by_id(@scheduled_pulse.customer_id) %>
+    <td style='width: 80%;'><%= customer.present? ? "#{customer.name}(#{customer.code})" : "-" %></td>
+  </tr>
+  <tr>
+    <td><strong>Recipients</strong></td>
+    <td style='width: 80%;'><%= @scheduled_pulse.all_recepients.join(', ').presence || "-" %></td>
+  </tr>
+  <tr>
+    <td><strong>Created By</strong></td>
+    <td><%= @scheduled_pulse&.creator.name%></td>
+  </tr>
+  <th colspan=2>Criterias:</th>
+  <% @scheduled_pulse.saved_criteria_json.each do |k,v| %>
+  <tr>
+    <td><strong><%= k %></strong></td>
+    <td><%= v.presence || '-' %></td>
+  </tr>
+  <% end %>
+</table>
+<table class="data zebra visible_table" style="width: 100%;">
+  <tr>
+    <th>Event Type</th>
+    <th>Event description</th>
+    <th>Occurred At</th>
+  </tr>
+  <% @scheduled_pulse.events.each do |e| %>
+    <tr>
+      <td><%= e.event_type %></td>
+      <td style='width:400px;'><%= e.description %></td>
+      <td><%= formatted_date2(e.occurred_at, true) %></td>
+    </tr>
+  <% end %>
+</table>

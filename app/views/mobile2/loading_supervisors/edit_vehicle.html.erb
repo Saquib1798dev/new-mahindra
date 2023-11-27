@@ -1,0 +1,841 @@
+<style>
+.ui-helper-hidden-accessible{
+  display: none;
+} 
+.bootstrap-select.btn-group .dropdown-menu{
+  width: 200%;
+}
+.dd {
+  width: 200%;
+  display: none;
+}
+.bootstrap-select>.dropdown-toggle{
+  width: 200%;
+}
+#driver_name_number1{
+  margin-top: 2%;
+  display: none;
+}
+#driver_name_number2{
+  margin-top: 2%;
+  display: none;
+}
+.edit_driver{
+  margin-top: 2%;
+}
+.btn-group>.btn:first-child{
+  z-index: unset;
+}
+.bootstrap-select>select{
+  display: none !important;
+} 
+
+.check_driver_name {
+  width : 150px;
+  height : 100px;
+  padding : 20px;
+  background-color : red;
+  background: blue;
+}
+
+.ui-dialog-titlebar {display:none;}
+
+.ui-widget-overlay {
+  background: black;
+  opacity: .8;
+  filter: Alpha(Opacity=30);
+}
+#confirmMessage {
+  background-color : rgb(183, 240, 121);
+  width : 205px;
+}
+</style>
+<% content_for :title do %>Assign Vehicle / Driver<% end %>
+<% content_for :description do %>Assign Vehicle / Driver<% end %>
+<%= form_for @document, :url => update_vehicles_mobile2_loading_supervisors_path, :method => :put, :html => {:id => 'update_trip_form'} do |f| %>
+<!-- Assign Vehicle -->
+<%= hidden_field_tag :response_id, params[:response_id] %>
+<div id="all" style="display: block;">  
+<div class="row">
+<div class="col-4">
+  <p>Challan# :</p>
+</div>
+<div class="col-8">
+    
+    <%= @document.number %>
+</div>  
+</div>
+<div class="row" >
+<div class="col-4">
+  <p>Summary</p>
+</div>
+<div class="col-8">
+  <strong><%= @document.request.origin %> - <%= @document.request.destination %></strong>
+</div>  
+</div>
+<div class="row" >
+<div class="col-4">
+  <p>Consignor</p>
+</div>
+<div class="col-8">
+  <strong><%= @document.consignor_company_name %></strong>
+</div>  
+</div>
+<div class="row" >
+  <div class="col-4">
+    <p>Service Option:</p>
+  </div>
+  <div class="col-8">
+    <%= TransportOrder.service_option_name_for(@document.requestable_for_billing.presence || @document.requestable, current_company) %>
+  </div>
+</div>
+<hr style="margin-top: -1%;margin-bottom:  2%;"/>
+
+<div class="row">
+  <div class="col-4">
+    <p>Vehicle#</p>
+  </div>
+  <div class="col-6">
+    <%= hidden_field_tag :id, params[:id] %>
+    <%= autocomplete_field_tag 'vehicle_number', @document.vehicle_number, "/mobile2/auto_completes/vehicles", update_elements: { id: "#vehicle_id", number: "#service_provider", label: "#service_provider_name"}, :style => "width:150px;", class: 'form-control textbox_alias', :required => true, 'min-length' => 4, id: '_vehicle_number' %>
+    <p id="valid_vehicle_number" style="display: none;color: red;"> Please enter valid vehicle number</p>
+    <%= hidden_field_tag :vehicle_id %>
+  </div>
+  <div class="col-2">
+    <% url =  "zxing://scan/?ret=#{ShipxConfig::CURRENT_HOST_NAME}/mobile2/loading_supervisors/#{params[:id]}/get_vehicle_number_scan?vehicle_number=%7BCODE%7D" %>
+    <%= link_to image_tag("mobile2/barscode-with-a-magnifier-business-symbol.png", :width => 40, :alt => '', :title => ''), url, :class => 'dock-item' %>
+  </div>
+</div>
+<% if @document.truck_category_id.present? && (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege)) && @document.can_edit_vehicle_number? %>
+  <div class="row">
+    <div class="col-4">
+      <p>Truck Category</p>
+    </div>
+    <div class="col-6">
+      <%= select_tag :truck_category_id, options_for_select(@document.service_provider.truck_category_list, selected: @document.truck_category_id) %>
+    </div>
+  </div>
+<% end %>
+<hr /><br>
+<div class="row" style="margin-top: -4%;">
+<div class="col-4">
+  <p>Driver1</p>
+</div>
+<% driver1 = @document.try(:driver1).try(:mobile_number).presence || @vehicle.try(:driver).try(:mobile_number)%>
+<% driver1_country_code = current_user.country_code_for(driver1) %>
+<div class="col-7">
+<div class="form-group" style="margin-bottom: 6px;">
+  <%= select_tag :driver1_country_code, options_for_select(State.country_with_prefix, :selected => driver1_country_code) %>
+  <%= number_field_tag :driver1_mobile_number, TranstechHelper.parse_mobile_number(driver1.to_i), class: 'form-control textbox_alias edit_driver', style: "placeholder: 'Driver1 Phone Number'; border: '1px solid red';", :onchange=> '', :required => true %>
+
+  <p id="submit_driver1_error_msg1" style="display: none;color: red;"> Please enter the valid mobile number</p>
+  <p id="submit_driver1_error_msg" style="display: none;color: red;"> Please click + icon and  enter driver1 name & license</p>
+  <input type="text" name="" id="driver_name_number1" class="" readonly="" style="border: none;">
+</div> 
+</div>
+<div class="col-1">
+  <img src="<%= asset_path 'mobile2/plus.png' %>", placeholder='plus-icon' onclick="edit_driver1_details()" id="plus-icon" style="display: none;">
+  <img src="<%= asset_path 'mobile2/edit-icon.png' %>", placeholder='plus-icon' onclick="edit_driver1_details()" id="edit-icon" style="display: none;">
+</div>
+</div>
+<div class="row">
+<div class="col-4">
+  <p>Driver2</p>
+</div>
+<div class="col-7">
+  <div class="form-group">
+  <% driver2 = @document.try(:driver2).try(:mobile_number).presence %>
+  <% driver2_country_code = current_user.country_code_for(driver2) %>
+    <%= select_tag :driver2_country_code, options_for_select(State.country_with_prefix, :selected => driver2_country_code)%>
+    <%= number_field_tag :driver2_mobile_number, TranstechHelper.parse_mobile_number(driver2.to_i), class: 'form-control textbox_alias edit_driver', style: "placeholder: 'Driver2 Phone Number'", :onchange=> '' %>
+    <p id="submit_driver2_error_msg1" style="display: none;color: red;"> Please enter the valid mobile number </p>
+    <p id="submit_driver2_error_msg" style="display: none;color: red;"> Please click + icon and  enter driver2 name & license</p>
+  <input type="text" name="" id="driver_name_number2" class="" readonly="" style="border: none;">
+  </div> 
+</div>
+<div class="col-1">
+  <img src="<%= asset_path 'mobile2/plus.png' %>", placeholder='plus-icon' onclick="edit_driver2_details()" id="plus2-icon" style="display: none;">
+  <img src="<%= asset_path 'mobile2/edit-icon.png' %>", placeholder='plus-icon' onclick="edit_driver2_details()" id="edit2-icon" style="display: none;">
+</div>  
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>GPS Device ID</p>
+  </div> 
+  <div class="col-6">
+    <div class="form-group">
+      <% if @document.can_edit_gps_id? %>
+        <%= select_tag :attr_gps_device_id, options_for_select(current_company.gps_devices_list.unshift(['Select', nil]), :selected=> @document.gps_device_id), class: "chosen", id: "gps_device_id" %>
+      <% else %>
+        <%= @document.gps_device_display_name %>
+      <% end %>
+    </div>
+  </div>
+</div>
+<div class="row vendor_pan_number"> 
+  <div class="col-4">
+    <p> Vendor PAN Number:</p>
+  </div>
+  <div class="col-7">
+    <div class="form-group">
+      <%= text_field_tag 'toe[pan_number]', '', class: 'form-control textbox_alias' %>
+    </div>
+  </div>
+</div>
+<div class="row">
+<div class="col-6">
+  <div class="form-group">
+    <%= link_to 'Back', lrs_list_mobile2_loading_supervisors_path(:id=>@document.id), class: 'btn  button-color entry_button' %>
+  </div> 
+</div>
+<div class="col-6">
+  <div class="form-group">
+    <%= f.submit 'Submit',class: 'btn  button-color entry_button', id: 'assign_vehicle_submit' %>
+  </div> 
+</div>            
+</div>
+
+</div>
+
+<div id="driver1_details" style="display: none;">
+<div class="row">
+  <div class="col-12">
+    <strong> Create or Modify Driver </strong>
+  </div>    
+</div>
+<br>
+<div class="row">
+  <div class="col-4">
+    <p>Mobile</p>
+  </div>
+  <div class="col-8">
+    <%= select_tag 'driver[driver11_country_code]', options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(@document.driver1.try(:mobile_number))), :id=>"driver11_country_code"  %>
+    <%= text_field_tag 'driver[driver11_mobile_number]', '', class: 'form-control textbox_alias edit_driver', id: 'driver11_mobile_number',placeholder: 'Driver1 Mobile Number', readonly: true %>
+  </div>
+</div>    
+<div class="row">
+  <div class="col-4">
+    <p>Name</p>
+  </div>
+  <div class="col-8">
+    <%= text_field_tag 'driver[driver1_name]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_name', style: 'display: none',placeholder: 'Driver1 Name' %>
+  </div>
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>License</p>
+  </div>
+  <div class="col-8">
+    <%= text_field_tag 'driver[driver1_license]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_license', style: 'display: none', placeholder: 'License Number' %>
+  </div>
+</div>
+  <p id="driver1_error_msg" style="display: none;color: red;"> Please enter driver1 name & license</p>
+<div class="row">
+  <div class="col-6">
+    <button type="button" class= 'btn  button-color delivery_button driver1_cancel_button' style="display: none;"> Cancel </button>
+  </div>
+  <div class="col-6">
+    <button type="button" onclick="driver1_clicked()"  class= 'btn  button-color delivery_button'> Submit </button>
+  </div>
+</div>
+</div>
+
+<div id="driver2_details" style="display: none;">
+<div class="row">
+  <div class="col-12">
+    <strong> Create or Modify Driver </strong>
+  </div>    
+</div>
+<br>
+<div class="row">
+  <div class="col-4">
+    <p>Mobile</p>
+  </div>
+  <div class="col-8">
+    <%= select_tag 'driver[driver22_country_code]', options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(@document.driver2.try(:mobile_number))) ,:id=>"driver22_country_code" %>
+    <%= text_field_tag 'driver[driver22_mobile_number]', '', class: 'form-control textbox_alias edit_driver', id: 'driver22_mobile_number', style: '',placeholder: 'Driver2 mobile Number', readonly: true %>
+  </div>
+</div>  
+<div class="row">
+  <div class="col-4">
+    <p>Name</p>
+  </div>
+  <div class="col-8">
+    <%= text_field_tag 'driver[driver2_name]', '', class: 'form-control textbox_alias edit_driver', id: 'driver2_name', style: 'display: none',placeholder: 'Driver2 Name' %>
+  </div>
+</div>
+<div class="row">
+  <div class="col-4">
+    <p>License</p>
+  </div>
+  <div class="col-8">
+    <%= text_field_tag 'driver[driver2_license]', '', class: 'form-control textbox_alias edit_driver', id: 'driver2_license', style: 'display: none',placeholder: 'License Number' %>
+  </div>
+</div>
+<p id="driver2_error_msg" style="display: none;color: red;"> Please enter driver2 name & license</p>
+<div class="row">
+  <div class="col-6">
+    <button type="button" class= 'btn  button-color delivery_button driver2_cancel_button' style="display: none;"> Cancel </button>
+  </div>
+  <div class="col-6">
+    <button type="button" onclick="driver2_clicked()"  class= 'btn  button-color delivery_button'> Submit </button>
+  </div>
+</div>
+</div>  
+<%= hidden_field_tag :authenticity_token, form_authenticity_token -%>   
+<!-- Assign Vehicle -->
+<% end %>
+
+<div id="check_driver_name" class="check_driver_name"
+ style="border: 1px solid #000000; display: none;">
+  <div class="sectionHeader" style="top: 0px;">
+    <span class="sectionTitle">d</span>
+  </div>  
+</div>
+    
+
+<script type="text/javascript">
+// Driver 1 mobile number validation
+$( document ).ready(function() {  
+$('#service_provider_content').css('display','none');
+ var _c_id = '<%= @document.service_provider_id %>'
+   $.ajax('<%= service_provider_is_broker_path %>',
+              {
+                data: { c_id: _c_id},
+                dataType: 'json',
+                success:function(data) {
+                  check_for_broker(data);
+                  }
+              });
+});
+function check_for_broker(data){
+       if (data["data"] == true )
+       {
+         $(".vendor_pan_number").show();
+       }
+       else
+       {
+         $(".vendor_pan_number").hide();
+       }
+  }
+$('#driver1_mobile_number').on('keyup keypress blur change',function(){
+if($('#driver1_mobile_number').val().length > 5 ){
+$('#edit-icon').css('display', 'none');
+$('#plus-icon').css('display', 'block');  
+$('#driver1_mobile_number').css('border','1px solid #ccc');
+$('#driver1_mobile_number').val(($('#driver1_mobile_number').val()).substring(0,10))
+}
+else
+{
+$('#driver1_mobile_number').css('border','1px solid red');  
+// return false;
+}
+}); 
+// Driver 2 mobile number validation
+$('#driver2_mobile_number').on('keyup keypress blur change',function(){
+if($('#driver2_mobile_number').val().length > 5 ){
+$('#edit2-icon').css('display', 'none');  
+$('#plus2-icon').css('display', 'block'); 
+$('#driver2_mobile_number').css('border','1px solid #ccc');
+$('#driver2_mobile_number').val(($('#driver2_mobile_number').val()).substring(0,10))
+}
+else
+{
+$('#driver2_mobile_number').css('border','1px solid red');
+$('#plus2-icon').css('display', 'none');
+// return false;
+}
+});
+$('#driver1_mobile_number').on('keyup keypress blur change',driver1_mobile_check);
+driver1_mobile_check();
+
+// Check driver 1 mobile number is exist or not, if yes show name and license and if not add the driver name and license
+function driver1_mobile_check(){
+if($('#driver1_mobile_number').val().length > 3 ){
+var driver1_mobile_number = $('#driver1_mobile_number').val();
+var driver1_country_code = $('#driver1_country_code').val();
+var authenticity_token = $('#authenticity_token').val();
+$.ajax({
+      url : "/mobile2/manifests/driver_is_exist",
+      type : "post",
+      data : { driver1_mobile_number: driver1_mobile_number, driver1_country_code: driver1_country_code,authenticity_token: authenticity_token,requestable_type: "<%= @document.requestable.class.name %>", requestable_id: "<%= @document.requestable.id%>" },
+    success: function(data) { 
+      if(data == " ")
+      {
+        $('#driver_name_number1').hide();
+        // $('#plus-icon').css('display', 'block');
+        $('#edit-icon').css('display', 'none'); 
+        $('#driver1_name').val('');
+        $('#driver1_license').val('');  
+        $('#driver11_mobile_number').val($('#driver1_mobile_number').val());  
+        $('#driver11_country_code').val($('#driver1_country_code').val());                           
+      }
+      else
+      {
+      $('#driver_name_number1').css('display', 'block'); 
+      license_number = data['driver']['driver']['license'] == undefined ? '' : data['driver']['driver']['license'] ;
+      $('#driver_name_number1').val(data['driver']['driver']['name']+'/'+ license_number); 
+        $('#plus-icon').css('display', 'none');
+        $('#edit-icon').css('display', 'block'); 
+        $('#driver1_name').val(data['driver']['driver']['name']);
+        $('#driver1_license').val(data['driver']['driver']['license']);
+        $('#driver1_country_code').val(data['country_code']);   
+        $('#driver11_mobile_number').val($('#driver1_mobile_number').val());   
+        $('#driver11_country_code').val($('#driver1_country_code').val());                                                  
+      }     
+    },
+    error: function() {
+      $('#driver11_mobile_number').val($('#driver1_mobile_number').val());
+      $('#driver11_country_code').val($('#driver1_country_code').val());                           
+
+       // alert('An error occurred');
+    }        
+  });
+}
+}
+
+$('#driver2_mobile_number').on('keyup keypress blur change',driver2_mobile_check);
+driver2_mobile_check();
+// Check driver 2 mobile number is exist or not, if yes show name and license and if not add the driver name and license
+function driver2_mobile_check(){
+if($('#driver2_mobile_number').val().length > 3 ){
+// function driver2_mobile_number_exists(){
+var driver2_mobile_number = $('#driver2_mobile_number').val();
+var driver2_country_code = $('#driver2_country_code').val();
+
+var authenticity_token = $('#authenticity_token').val();
+$.ajax({
+      url : "/mobile2/manifests/driver_is_exist",
+      type : "post",
+      data : { driver2_mobile_number: driver2_mobile_number,driver2_country_code: driver2_country_code, authenticity_token: authenticity_token,requestable_type: "<%= @document.requestable.class.name %>", requestable_id: "<%= @document.requestable.id%>" },
+    success: function(data) {
+      if(data == " ")
+      {
+        $('#driver_name_number2').hide();
+        // $('#plus2-icon').css('display', 'block');
+        $('#edit2-icon').css('display', 'none');  
+        $('#driver2_name').val('');
+        $('#driver2_license').val('');    
+        $('#driver22_mobile_number').val($('#driver2_mobile_number').val());
+        $('#driver22_country_code').val($('#driver2_country_code').val());           
+         
+      }
+      else
+      {
+      $('#driver_name_number2').css('display', 'block');  
+    $('#driver_name_number2').val(data['driver']['driver']['name']+'/'+data['driver']['driver']['license']); 
+        $('#plus2-icon').css('display', 'none');
+        $('#edit2-icon').css('display', 'block');  
+      $('#driver2_name').val(data['driver']['driver']['name']);
+    $('#driver2_license').val(data['driver']['driver']['license']); 
+    $('#driver2_country_code').val(data['country_code']);   
+    $('#driver22_mobile_number').val($('#driver2_mobile_number').val());  
+    $('#driver22_country_code').val($('#driver2_country_code').val());           
+                  
+      }       
+    },
+    error: function() {
+      $('#driver22_mobile_number').val($('#driver2_mobile_number').val())
+       // alert('An error occurred');
+    }        
+  });
+}
+}
+// Check the vehicle is attached/non attached/not in db based on the will work,,, 1. Attahced vehicle - show the default vehicle category and service provicer 2 .Non Attached vehicle but vehicel present in db - show the vehicle category as default selected and servicer can select 3. Vehicle is not present in db, can select truck category and service provider
+$("#_vehicle_number").on('keyup keypress blur',function(){
+var url = (window.location).href;
+var id = url.split('/')
+  // var manifest = id[5];
+  var challan = <%= @document.id %>
+if($('#_vehicle_number').val().length > 1)
+{ 
+$('#_vehicle_number').val($('#_vehicle_number').val().toUpperCase());
+
+      var vehicle_number = $('#_vehicle_number').val();
+  $.getJSON( "/mobile2/loading_supervisors/get_vehicle_number?challan_id=".concat(challan)+"&vehicle_number="+vehicle_number, function(data) {
+    if(Object.keys(data).length == 2){
+      var f = document.getElementById('update_trip_form');
+        var service_provider = document.createElement("input");
+        service_provider.type  = 'hidden';
+        service_provider.id    = 'service_provider_id';
+        service_provider.name =  'service_provider_id';
+        service_provider.value = data['service_provider']['service_provider']['id'];
+        f.appendChild(service_provider);
+      $('#attached-vehicle-category').val(data["vehicle"]["truck_category"]["name"]);
+      $('#attached-vehicle-provider').val(data["service_provider"]["service_provider"]["name"]);
+      var id = data["vehicle"]["truck_category"]["id"];
+      <% number = '+id+'%>
+      $("#truck_category_id").val(id);
+      $("#truck_category_id").selectpicker('refresh');
+      $('#truck_category').css('display', 'block');
+      $('#service_provider_content').css('display','none');     
+      $('#attached-vehicle-category').css("display", "block");
+      $('#attached-vehicle-provider').css("display", "block");
+    }
+    else if(Object.keys(data).length == 1){
+      $('#attached-vehicle-category').css("display", "none");
+      $('#attached-vehicle-provider').css("display", "none");       
+      var id = data["vehicle"]["truck_category"]["id"];
+      // alert(id);
+      <% number = '+id+'%>
+      $("#truck_category_id").val(id);
+      $("#truck_category_id").selectpicker('refresh');      
+      $('#truck_category').css('display', 'block');
+      $('.dd').css("display", "block");
+      $('#service_provider_content').css('display','block');
+      $('#service_provider_label').css('display', 'block');       
+      $('#truck_category_label').css('display', 'block') ;        
+      $('#attached-vehicle-category').val(data["vehicle"]["truck_category"]["name"]);
+      $('.dd').css("display", "block");
+      $('#service_provider_label').css('display', 'block');
+
+
+var vehicle_truck_category = id;
+  var manifest_id = <%= @document.id %>
+  var authenticity_token = $('#authenticity_token').val();
+$('#service_provider_id').find('option').remove();    
+// $.ajax({
+//         url : "/mobile2/manifests/update_vehicle_truck_category",
+//         type : "put",
+//         data : { 'manifest[truck_category_id]': vehicle_truck_category, id: manifest_id, authenticity_token: authenticity_token },
+//       success: function(data) {
+
+// for (var i = 0, len = data.length; i < len; ++i) {
+//   $('#service_provider_id').append($('<option>', {value: data[i][1] , text:  data[i][0] }));
+// }
+
+// $("#service_provider_id").selectpicker('refresh');
+//       },
+//       error: function() {
+//          // alert('An error occurred');
+//       }
+//     });
+
+
+
+
+    }
+    else if(data == false){
+      $("#truck_category_id").val('');
+      $("#truck_category_id").selectpicker('refresh');        
+      $('#attached-vehicle-category').css("display", "none");
+      $('#attached-vehicle-provider').css("display", "none");         
+      $('#truck_category').css('display', 'block')
+      $('#truck_category_label').css('display', 'block')
+      $('.dd').css("display", "block");
+      $('#service_provider_label').css('display', 'block');
+      $('#service_provider_content').css('display','block');
+
+    }
+    else
+    {
+      $('.service_provider_names').css("display", "block");
+    }
+
+   });
+}
+
+});
+
+$('.driver1_cancel_button').click(function(){
+  $('#driver1_details').css('display','none');
+  $('#all').css('display','block');
+  $('#driver1_error_msg').text('')
+  $('#driver1_error_msg').css('display','none')
+  $('.driver1_cancel_button').css('display','none')
+});
+
+$('.driver2_cancel_button').click(function(){
+  $('#driver2_details').css('display','none');
+  $('#all').css('display','block');
+  $('#driver2_error_msg').text('')
+  $('#driver2_error_msg').css('display','none')
+  $('.driver2_cancel_button').css('display','none')
+});
+
+// Driver 1 submit is clicked, validates the data and save it db
+function driver1_clicked(){
+  $('#driver1_details').css('display','none');
+  $('#driver2_details').css('display','none');
+  $('#all').css('display','block');
+  var manifest_id = <%= @document.id %>
+  var driver1_name = $('#driver1_name').val();
+  var driver1_license = $('#driver1_license').val();
+  var driver1_mobile_number = $('#driver1_mobile_number').val();
+  var driver1_country_code = $('#driver1_country_code').val();
+  var service_provider_id = $('#service_provider_id').val();
+  var authenticity_token = $('#authenticity_token').val();
+
+if($('#driver1_mobile_number').val() != "" && $('#driver1_name').val() != ""){      
+$.ajax({
+      url : "/mobile2/manifests/add_edit_driver",
+      type : "put",
+      data : { id: manifest_id, driver1_name: driver1_name, driver1_license: driver1_license, driver1_mobile_number: driver1_mobile_number,driver1_country_code: driver1_country_code, service_provider_id: service_provider_id, authenticity_token: authenticity_token },
+    success: function(data) {
+      if (data == true){
+        $('#driver_name_number1').css('display', 'block');
+        $('#driver_name_number1').val($('#driver1_name').val()+'/'+$('#driver1_license').val());
+        $('#plus-icon').css('display', 'none');
+        $('#edit-icon').css('display', 'block');        
+      }else{
+        $('#driver1_details').css('display','block');
+        $('#all').css('display','none');
+        $('.driver1_cancel_button').css('display','block');
+
+        $('.sectionTitle').text(data['error'])
+        var arr = data['error'].split(' ')
+        var driver_name = arr[7]
+        $("#check_driver_name").dialog({
+          resizable: false,
+          modal: true,
+          title: "Modal",
+          height: 150,
+          width: 300,
+          buttons: {
+              "cancel": function () {
+                  $(this).dialog('close');
+              },
+                  "continue": function () {
+                  $(this).dialog('close');
+                  driver1_performAction(true,driver_name);
+              }
+          }
+        });
+      }
+    },
+    error: function() {
+       // alert('An error occurred');
+    }        
+  });
+  }
+  else
+  {
+  $('#driver1_details').css('display','block');
+  $('#driver2_details').css('display','none');
+  $('#all').css('display','none');
+  $('#driver1_error_msg').text('Please enter driver1 name & license');
+  $('#driver1_error_msg').hide().delay(1).fadeIn(1);
+  $('#driver1_error_msg').hide().delay(10).fadeOut(3000);    
+    return false;
+  }         
+}
+
+function driver1_performAction(action, driver_name) {
+  if (action) {
+    $('#driver1_details').css('display','none');
+    $('#all').css('display','block');
+    $('#driver_name_number1').css('display', 'block');
+    $('#driver1_name').val(driver_name);
+    $('#driver_name_number1').val($('#driver1_name').val()+'/'+$('#driver1_license').val());
+    $('#plus-icon').css('display', 'none');
+    $('#edit-icon').css('display', 'block');
+  }
+}
+
+// Driver 2 submit is clicked, validates the data and save it db
+function driver2_clicked(){
+    $('#driver1_details').css('display','none');
+  $('#driver2_details').css('display','none');
+  $('#all').css('display','block')
+  var driver2_name = $('#driver2_name').val();
+  var driver2_license = $('#driver2_license').val();
+  var driver2_country_code = $('#driver2_country_code').val();
+  var driver2_mobile_number = $('#driver2_mobile_number').val();
+  var service_provider_id = $('#service_provider_id').val();
+  var authenticity_token = $('#authenticity_token').val();
+if($('#driver2_mobile_number').val() != "" && $('#driver2_name').val() != ""){    
+$.ajax({
+      url : "/mobile2/manifests/add_edit_driver",
+      type : "put",
+      data : { driver2_name: driver2_name, driver2_license: driver2_license, driver2_mobile_number: driver2_mobile_number,driver2_country_code: driver2_country_code, service_provider_id: service_provider_id, authenticity_token: authenticity_token },
+    success: function(data) {
+      if (data == true){
+        $('#service_provider_label').css('display', 'block');
+        $('#driver_name_number2').css('display', 'block');
+        $('#driver_name_number2').val($('#driver2_name').val()+'/'+$('#driver2_license').val());
+        $('#plus2-icon').css('display', 'none');
+        $('#edit2-icon').css('display', 'block');
+      }else{
+        $('#driver2_details').css('display','block');
+        $('#all').css('display','none');
+        $('.driver2_cancel_button').css('display','block');
+
+        $('.sectionTitle').text(data['error'])
+        var arr = data['error'].split(' ')
+        var driver_name = arr[7]
+        $("#check_driver_name").dialog({
+              resizable: false,
+              modal: true,
+              title: "Modal",
+              height: 150,
+              width: 300,
+              buttons: {
+                  "cancel": function () {
+                      $(this).dialog('close');
+                  },
+                      "continue": function () {
+                      $(this).dialog('close');
+                      driver2_performAction(true, driver_name);
+                  }
+              }
+        });
+      }     
+    },
+    error: function() {
+       // alert('An error occurred');
+    }        
+  });
+  }
+  else
+  {
+    $('#driver1_details').css('display','none');
+  $('#driver2_details').css('display','block');
+  $('#all').css('display','none');
+  $('#driver2_error_msg').text('Please enter driver2 name & license');
+  $('#driver2_error_msg').hide().delay(1).fadeIn(1);
+  $('#driver2_error_msg').hide().delay(10).fadeOut(3000);    
+    return false;
+  }         
+}
+
+function driver2_performAction(action, driver_name) {
+  if (action) {
+    $('#driver2_details').css('display','none');
+    $('#all').css('display','block');
+    $('#driver2_name').val(driver_name);
+    $('#driver_name_number2').css('display', 'block');
+    $('#driver1_mobile_number').val();
+    $('#driver_name_number2').val($('#driver2_name').val()+'/'+$('#driver2_license').val());
+    $('#plus-icon').css('display', 'none');
+    $('#edit-icon').css('display', 'block');
+  }
+}
+
+// If you click driver1 edit button, showing driver1 name and license editible field
+function edit_driver1_details()
+{
+  $('#driver1_details').css('display','block');
+  $('#all').css('display','none') 
+  $('#driver_name_number1').css('display', 'none');
+  $('#driver1_name').css('display','block');
+  $('#driver1_license').css('display','block'); 
+  $("#driver11_country_code").val($("#driver1_country_code").val());   
+
+}
+// If you click driver2 edit button, showing driver2 name and license editible field
+function edit_driver2_details()
+{
+  $('#driver2_details').css('display','block');
+  $('#all').css('display','none');
+  $("#driver22_mobile_number").val($("#driver2_mobile_number").val());   
+  $("#driver22_country_code").val($("#driver2_country_code").val());
+  $("#driver22_country_code").attr("selected","selected");
+  $("#driver22_country_code").trigger("chosen:updated");
+
+  $('#driver_name_number2').css('display', 'none');
+  $('#driver2_name').css('display','block');
+  $('#driver2_license').css('display','block'); 
+}
+// Saving truck category id whenever user select the dropdown from truck category and vehicle number validation
+function truck_category_request()
+{
+var vehicle_truck_category = $('#truck_category_id').val();
+  var manifest_id = <%= @document.id %>
+  var authenticity_token = $('#authenticity_token').val();
+$.ajax({
+      url : "/mobile2/manifests/update_vehicle_truck_category",
+      type : "put",
+      data : { 'manifest[truck_category_id]': vehicle_truck_category, id: manifest_id, authenticity_token: authenticity_token },
+    success: function(data) {
+      $('.dd').css("display", "block");
+      $('#service_provider_label').css('display', 'block');
+$('#service_provider_id').find('option').remove();
+
+for (var i = 0, len = data.length; i < len; ++i) {
+$('#service_provider_id').append($('<option>', {value: data[i][1] , text:  data[i][0] }));
+}           
+
+$("#service_provider_id").selectpicker('refresh');    
+    },
+    error: function() {
+       // alert('An error occurred');
+    }        
+  });
+}
+
+$('#assign_vehicle_submit').click(function(){
+v = $('#_vehicle_number').val()
+var IndNum =  /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{2,3})\d{4}$/    
+if((IndNum.test(v)) != true) {
+$('#valid_vehicle_number').hide().delay(0).fadeIn(1);
+$('#valid_vehicle_number').hide().delay(10).fadeOut(3000);  
+return false;
+}
+if ($('#truck_category').css('display') == "block") { 
+if($('#truck_category_id').val()==""){
+$('#select_truck_category').hide().delay(0).fadeIn(1);
+$('#select_truck_category').hide().delay(10).fadeOut(3000);
+return false; 
+} 
+}
+if($('#service_provider_id').val() == "Select"){
+if ($('#truck_category').css('display') == "block") {
+$('#select_service_provider').hide().delay(1).fadeIn(1);
+$('#select_service_provider').hide().delay(10).fadeOut(3000);
+return false;
+}
+} 
+// Driver 1 mobile number error message
+if($('#driver1_mobile_number').val().length < 6)
+{
+$('#submit_driver1_error_msg1').hide().delay(1).fadeIn(1);
+$('#submit_driver1_error_msg1').hide().delay(10).fadeOut(3000); 
+return false; 
+}
+
+if($('#driver1_mobile_number').val() != "" &&  $('#driver1_name').val() == ""){ 
+$('#submit_driver1_error_msg').hide().delay(1).fadeIn(1);
+$('#submit_driver1_error_msg').hide().delay(10).fadeOut(3000);  
+return false;
+}
+if($('#driver2_mobile_number').val() != ""){
+if($('#driver2_mobile_number').val().length < 6){
+$('#submit_driver2_error_msg1').hide().delay(1000).fadeIn();
+$('#submit_driver2_error_msg1').hide().delay(10).fadeOut(3000); 
+return false; 
+}
+}
+if($('#driver2_mobile_number').val() != ""){
+if($('#driver2_mobile_number').val() != "" && $('#driver2_name').val() == ""){
+$('#submit_driver2_error_msg').hide().delay(1000).fadeIn();
+$('#submit_driver2_error_msg').hide().delay(10).fadeOut(3000);  
+return false;
+}
+}
+});
+
+$("#_vehicle_number").change(function(){
+v = $('#_vehicle_number').val()
+var IndNum =  /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/    
+if((IndNum.test(v)) != true) {
+$('#valid_vehicle_number').hide().delay(1000).fadeIn();
+$('#valid_vehicle_number').hide().delay(10).fadeOut(3000);  
+return false;
+}
+});
+</script>
+
+
+<% if params.try(:[],:vehicle_number).present? %>
+<script>
+setTimeout(
+  function() {
+var vehicle_scan_number = '<%= params[:vehicle_number] %>';
+vehicle_scan_number = vehicle_scan_number;
+  $('#_vehicle_number').val(vehicle_scan_number);
+  $('#_vehicle_number').keypress();
+  }, 500);  
+
+
+</script>
+<% end%>

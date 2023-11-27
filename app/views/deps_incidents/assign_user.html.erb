@@ -1,0 +1,30 @@
+<h3>Assign user </h3>
+<p class="bigger_font"><strong>Facility:</strong>  <%= @deps_incident.facility_name_and_code%> </p>
+<p class="bigger_font"><strong>Incident Type: </strong>  <%= @deps_incident.incident_type %></p>
+<p class="bigger_font"><strong>LR#: </strong>  
+  <% if @deps_incident.lr.present? %>
+    <%= link_to @deps_incident.lr_number, consignment_path(@deps_incident.lr)%>
+    <% if @deps_incident.lr.on_hold?.present?%>
+      <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+    <% end %>
+  <% end %>
+</p>
+<p class="bigger_font"><strong>Manifest# </strong>  
+  <% if @deps_incident.manifest.present? %>
+    <%= link_to @deps_incident.manifest_number, manifest_path(@deps_incident.manifest.id) %>- (<%= @deps_incident.manifest.try(:status)%>)
+  <% end %>
+</p>
+
+<%= form_for @deps_incident, :url => update_assign_user_deps_incidents_path(id: @deps_incident.id), :html => {:class => 'small_border_form oneCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tbody>
+    <tr>
+    <td style="width:150px;"><strong>Users</strong></td> 
+    <td><%= f.select :assigned_user_id, @deps_incident.assignable_users_list, { include_blank: true }, {class: 'chosen'} %></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>

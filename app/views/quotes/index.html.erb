@@ -1,0 +1,98 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :service_provider_quotes %>
+<% end -%>
+
+<div class="primary">
+  <h2>Requests</h2>
+  <% if shipper? -%>
+    <%= link_to content_tag(:span, 'Create Request'), new_request_quotes_path, :class => 'button', :id => 'initiated_quotes_create_request' %>
+  <% end -%>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= form_tag search_quotes_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "quotes#index" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Quote', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to requests', :class => 'tipsy_tag back_link'), quotes_path %>
+    <% end %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<%= show_search_note_if_required(@quotes) %>
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Request#</th>
+    <th>Ref#</th>
+    <th>Request Date</th>
+    <th class="quotes_hidden_created_date hidden-default">Created Date</th>
+    <th class="quotes requested_by">Requested By</th>
+    <th>Summary</th>
+    <th>Procured For</th>
+    <th>Type</th>
+
+    <th>Responses</th>
+    <th>Actions</th>
+  </tr>
+  <% if @search_result && @quotes.blank? -%>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        No relevant request found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.blank? %>
+    <tr>
+      <td colspan="6" style="text-align: center">
+        You do not have any saved request.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |quote| -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="quote_<%=quote.id%>">
+        <td class="first">
+          <%# link_to(image_tag("i/audits.png") , quote_audits_path(quote)) %>
+          <%= link_to reference_number(quote), quote_path(quote) %>
+        </td>
+        <td><%= quote.requestable_reference_number %></td>
+        <td> <%= quote.created_at.try(:strftime, "%d %b %Y") %> </td>
+        <td class="quotes_hidden_created_date hidden-default"> <%= TranstechHelper.notify_date_without_time(quote.created_at) %> </td>
+
+        <td class="quotes requested_by"> <%= quote.original_shipper.try(:name) %> </td>
+        <td> <%= shipment_summary(quote) %></td>
+        <% if quote.requestable.is_a?(Lr) %>
+        <td><%= link_to quote.requestable.class.name+ "#" + quote.requestable&.number, consignment_path(quote.requestable) %></td>
+        <% elsif quote.requestable.is_a?(Manifest) %>
+        <td><%= link_to quote.requestable.class.name+ "#" + quote.requestable&.number, manifest_path(quote.requestable) %></td>
+        <% elsif quote.requestable.is_a?(Quote) %>
+        <td><%= link_to "Request"+ "#" + quote.requestable&.reference_number, quote.requestable %></td>
+        <% else %>
+        <td><%= link_to  quote.requestable&.reference_number, quote.requestable %></td>
+        <% end %>
+        <% if quote.requestable.is_a?(Lr) %>
+        <td><%= quote&.requestable&.consignment_type %></td>
+        <% elsif quote.requestable.is_a?(Manifest) %>
+        <td><%= quote.requestable&.procurement_type.try(:humanize) %></td>
+        <% elsif quote.requestable.is_a?(VehicleOrder) %>
+        <td><%= quote.requestable&.type.try(:humanize) %></td>
+        <% else %>
+        <td>
+        <% if quote.requestable.respond_to?(:pickup_request_type)%>
+        <%= quote.requestable&.pickup_request_type %>(<%= quote.requestable&.system_request_type %>)
+        <% end %>
+        </td>
+        <% end %>
+        <td> <%= link_to rfq_status(quote), quote_responses_path(quote.id) %> </td>
+        <td> <%= common_action_links_for_quote(quote) %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+<%= will_paginate @quotes %>

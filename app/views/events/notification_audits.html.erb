@@ -1,0 +1,20 @@
+<div class="primary">
+  <h3>Notification audits for <%= @event&.event_type&.humanize %></h3>
+  <% @event.notification_audit_header_details.each do |k, v| %>
+  <b><%= k.to_s.titleize %> :</b>&nbsp; <span><%= v.to_s %></span><br/>
+  <% end  %>
+</div>
+<div class="secondary">
+  <span style="float:right;"><%= go_back_link %></span>
+</div>
+<div class="clear"></div>
+<table class="data">
+  <tr><th>Sent to</th><th>Channel</th><th>Processed</th></tr>
+  <% @notification_audits.each do |notification_audit| -%>
+    <tr>
+      <td><%= notification_audit.sent_to %></td>
+      <td><%= notification_audit.channel_type %></td>
+      <td><%= bool_to_img(notification_audit.is_processed) %></td>
+    </tr>
+  <% end -%>
+</table>

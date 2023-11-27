@@ -1,0 +1,19 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  manifest_lr_id: 1
+  loaded_at: 2015-09-15 09:44:59
+  loaded_by: 1
+  loading_facility_id: 1
+  unloaded_at: 2015-09-15 09:44:59
+  unloaded_by: 1
+  unloading_facility_id: 1
+
+two:
+  manifest_lr_id: 1
+  loaded_at: 2015-09-15 09:44:59
+  loaded_by: 1
+  loading_facility_id: 1
+  unloaded_at: 2015-09-15 09:44:59
+  unloaded_by: 1
+  unloading_facility_id: 1

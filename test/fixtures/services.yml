@@ -1,0 +1,18 @@
+# == Schema Information
+# Schema version: 20091124153028
+#
+# Table name: services
+#
+#  id               :integer(4)      not null, primary key
+#  name             :string(255)
+#  is_partial_load  :boolean(1)
+#  min_weight       :float
+#  max_weight       :float
+#  is_hub_and_spoke :boolean(1)
+#  created_at       :datetime
+#  updated_at       :datetime
+#
+
+ltl_service:
+  name: 'LTL service'
+  is_partial_load: true

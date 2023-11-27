@@ -1,0 +1,120 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<% _url = request.referrer.present? ? request.referrer+"&state=#{@reconcile_detail.try(:state)}" : reconcile_details_path(reconcile_id: @reconcile_detail&.reconcile_id, :state => @reconcile_detail&.state)%>
+<h2>Reconciliation Charge <%= link_to image_tag('back.png', :alt => 'Reconcile List', :title => 'Reconcile List', :class => 'tipsy_tag'), _url  %></h2>
+<table class="invisible_table">
+  <tr>
+    <td><strong>File Name</strong></td>
+    <td><%= @reconcile.file_name %></td>
+    <td width="50px"></td>
+    <td><strong>Status</strong></td>
+    <td><%= @reconcile_detail&.state.try(:titleize) %></td>
+    <td width="50px"></td>
+    <% if @reconcile.invoice_type == VENDOR %>
+      <td><strong>Vendor Name  </strong></td>
+      <td><%= @reconcile.vendor_name %></td>
+    <% elsif @reconcile.invoice_type == CUSTOMER %>
+      <td><strong>Customer Name  </strong></td>
+      <td><%= @reconcile.customer_name %></td>
+    <% end %>
+    <td width="50px"></td>
+    <td><b>Service</b></td>
+    <td><%= @reconcilable.respond_to?(:provided_service_option) ? @reconcilable.provided_service_option&.name : @reconcilable.try(:service).try(:name) %></td>
+    <td width="50px"></td>
+  </tr>
+  <tr>
+    <td><b><%= if @reconcilable.type.try(:titleize) == "Challan"
+                  "VHC"
+                elsif @reconcilable.is_a?(SuppServiceOrderBill)
+                  "Service Order"
+                else
+                  @reconcilable.type.try(:titleize)
+                end %> Number</b></td>
+    <td><%= transport_order_number_with_link(@reconcilable) %></td>
+    <td width="50px"></td>
+    <td><b>Summary</b></td>
+    <td><%= @reconcile_detail.try(:reconcilable).try(:reconcilable_summary) %></td>
+    <% if @reconcile_detail&.is_resolved? || @reconcile_detail&.state == ReconcileDetail::IN_PROGRESS %>
+    <td width="50px"></td> 
+    <td><b>Reason Code</b></td>
+    <td><%= @reconcile_detail.try(:reconcile_reason_code) %></td> 
+    <td width="50px"></td> 
+    <td><b>Notes</b></td>
+    <td><%= @reconcile_detail.try(:notes) %></td>
+    <% end %>
+  </tr>
+  <% if @reconcilable.is_a?(SuppServiceOrderBill) %>
+    <tr>
+      <td><b>Location</b></td>
+      <td><%= @reconcilable.supplementary_service_order.executed_facility&.name %></td>
+      <td width="50px"></td>
+      <td><b>Reference</b></td>
+      <td><%= @reconcile.invoice_type == VENDOR ? @reconcilable.supplementary_service_order.vendor_reference : @reconcilable.supplementary_service_order.customer_reference %> </td>
+    </tr>
+  <% end %>
+  <tr>
+    <td><b>Contract :</b></td>
+    <td><%= @reconcile_detail&.reconcilable_contract_and_lane_name %></td>
+    <% if @reconcile_detail&.state == ReconcileDetail::IN_PROGRESS %>
+    <td width="50px"></td>
+    <td><b>Assigned User</b></td>
+    <td><%= @reconcile_detail.try(:user_assigned) %></td>
+    <td width="50px"></td>
+    <td><b>In Progress From</b></td>
+    <td><%= @reconcile_detail.try(:start_time).try(:strftime,'%d %b %Y, %I %M %p') %></td>
+    <% end %>
+  </tr>
+  <% if @reconcilable.is_secondary? && @reconcilable.requestable.is_a?(Manifest) %>
+    <tr>
+      <td class="slr_trip_ref_no" style="display: none;"><b>Trip Ext Ref# </b></td>
+      <td class="slr_trip_ref_no" style="display: none;"> <%= @reconcilable.requestable.reference_number %></td>
+      <td></td>
+      <td class="slr_manifest_type" style="display: none;"><b>Trip Type: </b></td>
+      <td class="slr_manifest_type" style="display: none;"> <%= @reconcilable.requestable.procurement_type %></td>
+    </tr>
+  <% end %>
+</table>
+<div class="clear"></div>
+<% if @reconcilable.is_a?(SuppServiceOrderBill) %>
+  <%= render "operational_data_so"  %>
+<% else %>
+  <%= render "operational_data" %>
+<% end %>
+<div class="clear"></div>
+<%=render "commercial_data" %>
+<br/>
+<div class="" style="width: 85%">
+<% if @reconcile_detail&.additional_ref_with_config.present? %>
+  <%= render '/additional_refs/additional_ref', entity: @reconcile_detail %>
+  <br/>
+<% end %>
+</div>
+<% if can_edit_reconcilable?(@reconcile_detail) %>
+<div class="primary">
+  <%= form_for @reconcile_detail, :url => reconcile_detail_path(@reconcile_detail), style: "border:none" do |f| %>
+    <table class="invisible_table data">
+      <tr>
+        <td style="float:left;"><b>Reason Code<span class="crimson tipsy_tag" title="Required">*</span></b></td>
+        <% @list = CategoryCode.list_with_name(CategoryCode::RECONCILE_REASON_CODE, true, current_company.id)%>
+        <td><%= f.select :reconcile_reason_code, @list,{}, {required: "required"} %>
+        </td>
+      </tr>
+      <tr>
+        <td style="float:left;"><b>Notes<span class="crimson tipsy_tag" title="Required">*</span></b></td>
+        <td><%= f.text_field :notes, required: true %></td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><span class="button"><button type="submit">Resolve</button></span></td>
+        <td>
+        <% unless @reconcile_detail.try(:state) == "in_progress" %>
+            <span class="button"><button  class="mark_as_inprogress" type="submit" value="Mark" name="commit" >Resolve Later</button></span>
+        <% end %>
+       </td>
+      </tr>
+
+    </table>
+  <% end %>
+</div>
+<% end %>

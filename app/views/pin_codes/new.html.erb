@@ -1,0 +1,14 @@
+<h3> Create new pin_code </h3>
+<%= form_for @pin_code, :url => pin_codes_path do |f| %>
+<%= f.error_messages %>
+<p>
+  <%= f.label :code %>
+  <%= f.text_field :code %>
+</p>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:span, 'PinCode Home'), home_pin_codes_path, :class => 'button' %>
+  <%= link_to content_tag(:span, 'View All'), pin_codes_path, :class => 'button' %>
+</p>

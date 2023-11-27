@@ -1,0 +1,148 @@
+<h1>Freight Invoice Report</h1>
+<%= form_tag freight_invoice_report_path, :class => 'small_border_form', :style => 'margin-bottom: 5px;' do %>
+<%= error_messages_for 'freight_invoice_report_form'  %>
+
+  <table class="invisible_table">
+    <tr>
+      <td>Type</td>
+      <td>
+        <%= radio_button 'freight_invoice_report_form', 'report_type', FreightInvoiceReportForm::SELL_SIDE, :checked => (@form.try(:report_type) == FreightInvoiceReportForm::SELL_SIDE) %> Sell Side
+        <%= radio_button 'freight_invoice_report_form', 'report_type', FreightInvoiceReportForm::BUY_SIDE, :checked => (@form.try(:report_type) == FreightInvoiceReportForm::BUY_SIDE)%> Buy Side
+      </td>
+    </tr>
+
+    <tr id="customer">
+       <td>Shipper</td>
+       <td>
+         <%= collection_select('freight_invoice_report_form', 'shipper_id', current_company.primary_customer_list, :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:style => "width:320px", :class => "chosen"}) %>
+      </td>
+    </tr>
+
+    <tr id="vendor">
+      <td>Vendor</td>
+      <td>
+        <%= select 'freight_invoice_report_form', 'service_provider_id', options_from_collection_for_select(current_company.self_and_vendor_list, :last, :first, @form.try(:service_provider_id)), {include_blank: true}, :style => "width:320px" %>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="width:100%">Date Type</td>
+      <td>
+        <%= collection_select('freight_invoice_report_form', :date_type, FreightInvoiceReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => (@form.try(:date_type) || FreightInvoiceReportForm::INVOICE_DATE), include_blank: false}, {:id => 'date_type'}) %>
+      </td>
+    </tr>
+    <tr>
+      <td style="width:110px">Date</td>
+       <td>
+         <%= collection_select('freight_invoice_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>
+         <%= text_field 'freight_invoice_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:83px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'freight_invoice_report_form', 'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+       </td>
+    </tr>
+
+    <tr id='pcs'>
+      <td>Physical Copy Submitted</td>
+      <td>
+        <%= radio_button 'freight_invoice_report_form', 'pcs', FreightInvoiceReportForm::WITH_PCS, :checked => (@form.try(:pcs) == FreightInvoiceReportForm::WITH_PCS), class: "pcs_data" %> Yes
+        <%= radio_button 'freight_invoice_report_form', 'pcs', FreightInvoiceReportForm::WITHOUT_PCS, :checked => (@form.try(:pcs) == FreightInvoiceReportForm::WITHOUT_PCS), class: "pcs_data" %> No
+        <%= radio_button 'freight_invoice_report_form', 'pcs', FreightInvoiceReportForm::NONE, :checked => (@form.try(:pcs) == FreightInvoiceReportForm::NONE), class: "pcs_data" %> ALL
+      </td>
+    </tr>
+
+    <tr>
+      <td>Invoice Number</td>
+      <td>
+        <%= text_field 'freight_invoice_report_form', 'invoice_number', :value => @form.try(:invoice_number), :style => "width:80px" %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Invoice Group</td>
+      <td>
+        <%= select 'freight_invoice_report_form', 'invoice_group', options_from_collection_for_select(Invoice.all.map(&:invoice_group).uniq.select{ |ig| ig != ''}, :to_s, :to_s, @form.try(:invoice_group)), {include_blank: true, :style => "width:320px"} %>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Invoice Status</td>
+      <td>
+        <%= check_box 'freight_invoice_report_form', 'invoice_prepared', {:checked => (@form.try(:invoice_prepared) == 'true')}, true, false %> Prepared
+        <%= check_box 'freight_invoice_report_form', 'invoice_in_progress', {:checked => (@form.try(:invoice_in_progress) == 'true')}, true, false %> In Progress
+        <%= check_box 'freight_invoice_report_form', 'invoice_submitted', {:checked => (@form.try(:invoice_submitted) == 'true'), id: "delivered"}, true, false %> Submitted
+        <%= check_box 'freight_invoice_report_form', 'invoice_closed', {:checked => (@form.try(:invoice_closed) == 'true'), id: "delivered"}, true, false %> Closed
+      </td>
+    </tr>
+
+    <tr>
+      <td>Displayed By</td>
+      <td>
+        <%= radio_button 'freight_invoice_report_form', 'summary_by', FreightInvoiceReportForm::SUMMARY, :checked => (@form.try(:summary_by) == FreightInvoiceReportForm::SUMMARY) %> Summary
+        <%= radio_button 'freight_invoice_report_form', 'summary_by', FreightInvoiceReportForm::DETAILS, :checked => (@form.try(:summary_by) == FreightInvoiceReportForm::DETAILS)%> Details
+        <%= radio_button 'freight_invoice_report_form', 'summary_by', FreightInvoiceReportForm::DETAILS_INCLUDE_LRS, :checked => (@form.try(:summary_by) == FreightInvoiceReportForm::DETAILS_INCLUDE_LRS)%> Details Including Consignments
+      </td>
+    </tr>
+  </table>
+  <div class="clear"></div>
+
+  <hr/>
+
+  <table class="invisible_table">
+    <%= render "report_format", form_name: 'freight_invoice_report_form', curr_form: @form %>
+  </table>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('freight_invoice_report_form', @form, FreightInvoiceReport::DETAIL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'freight_invoice_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+  
+
+  $(".datetime").datetimeselect();
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $('form').submit(function() {
+    $("#freight_invoice_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  var show_hide_customer_vendor = function() {
+    if ($("input[type=radio]:checked").val() == "sell_side"){
+      $('#freight_invoice_report_form_service_provider_id').prop('disabled', true);
+      $('#freight_invoice_report_form_shipper_id').prop('disabled', false);
+      $("#vendor").hide();
+      $("#customer").show();}
+    else if ($("input[type=radio]:checked").val() == "buy_side"){
+      $('#freight_invoice_report_form_shipper_id').prop('disabled', true);
+      $('#freight_invoice_report_form_service_provider_id').prop('disabled', false);
+      $("#customer").hide();
+      $("#vendor").show();}
+  }
+
+  var show_none = function(){
+    if($("#date_type option[value='invoice_date']").prop('selected')){
+      $("#freight_invoice_report_form_pcs_none").prop('disabled', false);
+      $("#freight_invoice_report_form_pcs_without_pcs").prop('disabled', false);
+
+    }else{
+      $("#freight_invoice_report_form_pcs_with_pcs").prop('checked', true);
+      $("#freight_invoice_report_form_pcs_without_pcs").prop('disabled', true);
+      $("#freight_invoice_report_form_pcs_none").prop('disabled', true);
+    }
+  }
+
+  $("input[type=radio]").change(show_hide_customer_vendor);
+  show_hide_customer_vendor();
+  $("#date_type").change(show_none);
+  show_none();
+
+
+<% end %>

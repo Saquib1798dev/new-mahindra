@@ -1,0 +1,45 @@
+<% render_tabnav :bookings, :generate_css => false do
+    add_tab do |t|
+      t.named 'Vendor Wallets'
+      t.titled 'Manage Vendors Wallets'
+      if current_page?(action: :index) || current_page?(action: :new)
+        t.links_to ledgers_path(entity_type: Ledger::ENTITY_TYPE_VENDOR)
+      else 
+        t.links_to dashboard_ledgers_path(entity_type: Ledger::ENTITY_TYPE_VENDOR)
+      end
+      t.highlights_on Proc.new {@entity_type == Ledger::ENTITY_TYPE_VENDOR}
+    end 
+
+    add_tab do |t|
+      t.named 'Driver Wallets'
+      t.titled 'Manage Driver Wallets'
+      if current_page?(action: :index) || current_page?(action: :new)
+        t.links_to ledgers_path(entity_type: Ledger::ENTITY_TYPE_DRIVER)
+      else 
+        t.links_to dashboard_ledgers_path(entity_type: Ledger::ENTITY_TYPE_DRIVER)
+      end
+      t.highlights_on Proc.new {@entity_type == Ledger::ENTITY_TYPE_DRIVER}
+    end 
+
+    add_tab do |t|
+      t.named 'Customer Wallets'
+      t.titled 'Manage Customer Wallets'
+      if current_page?(action: :index) || current_page?(action: :new)
+        t.links_to ledgers_path(entity_type: Ledger::ENTITY_TYPE_CUSTOMER)
+      else 
+        t.links_to dashboard_ledgers_path(entity_type: Ledger::ENTITY_TYPE_CUSTOMER)
+      end
+      t.highlights_on Proc.new {@entity_type == Ledger::ENTITY_TYPE_CUSTOMER}
+    end 
+
+    add_tab do |t|
+      t.named 'My Wallets'
+      t.titled 'Manage Wallets'
+      if current_page?(action: :index) || current_page?(action: :new)
+        t.links_to ledgers_path(entity_type: Ledger::ENTITY_TYPE_FACILITY)
+      else
+        t.links_to dashboard_ledgers_path(entity_type: Ledger::ENTITY_TYPE_FACILITY)
+      end
+      t.highlights_on Proc.new {@entity_type == Ledger::ENTITY_TYPE_FACILITY}
+    end
+    end %>

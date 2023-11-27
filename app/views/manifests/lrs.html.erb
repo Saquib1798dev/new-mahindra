@@ -1,0 +1,79 @@
+<div class="primary">
+  <h3>Trip <%= @manifest.number %>
+  <% if @manifest.is_delivery_to_customer == true -%>
+    <%= image_tag('home.png', :alt => 'delivery to customer', :title => 'delivery to customer location', :class => 'tipsy_tag') %> </h3>
+  <% end -%>
+</div>
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% if has_privilege?(:can_create_consignments_on_manifest) && @manifest.allow_lr_creation? && can_add_lrs_to_dispatched_trip_from_origin(@manifest) -%>
+      <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_from_manifest_consignments_path(:manifest_id => @manifest.id)) %>
+    <% end -%>
+    <% if @manifest.ftl? -%>
+      <%= facebox_link_to image_tag('truck.png', :alt => 'Assign Vehicle', :title => 'Assign Vehicle and Truck Type', :class => 'tipsy_tag') , :url => edit_manifest_path(@manifest), :method => :get %>
+    <% end -%>
+    <%#= link_to image_tag('globe.png', :alt => 'show in map', :title => 'Show consignments in map', :class => 'tipsy_tag'), map_manifest_path(@manifest), :method => :get %> 
+    <% if has_privilege?(:show_route_map) && @manifest.ftl? && @manifest.dispatched?-%>
+      <a href="<%= route_map_manifest_path(:manifest_id => @manifest.id) %>"><i class='fa fa-map-marker-alt fa-2x' style = "position:relative; top:6px;""></i></a>
+    <% end %>
+    <%= link_to image_tag('plan.png', :alt => 'Route Plan', :title => 'Plan the stops', :class => 'tipsy_tag') , route_plan_manifest_path(@manifest, create_stops: true) %>
+    <% if @manifest.ftl? || @manifest.ptl? %>
+      <span id="manifest_procure_link"><%= manifest_procurement_link(@manifest) %></span>
+    <% end -%>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), manifest_path(@manifest) %>
+  </span>
+ </div>
+ <div class="clear"></div>
+ <hr />
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+<hr> <br />
+
+<%= render :partial => 'lrs_list_form', :locals => {:lrs => @lrs} %>
+<div class="clear"></div>
+
+<%= render :partial => 'added_lrs', locals: { added_lrs: @added_lrs, show_procure: !@manifest.ftl? }%>
+
+<hr /> <br />
+
+<% content_for (:jq) do %>
+selector_function = function() {
+ $(document).on('click', "#select_all", function() {
+   if ($(this).is(':checked')) {
+     $(".lr_select").prop("checked", true);
+   }
+   else {
+     $(".lr_select").prop('checked', false);
+   }
+   update_manifest_summary_multiple($('.lr_select:checked'));
+ });
+};
+
+remove_lr_selector_function = function() {
+  $(document).on("click", "#remove_lr_select_all", function() {
+    if ($(this).is(':checked')) {
+      $(".remove_lr_select").prop("checked", true);
+    }
+    else {
+      $(".remove_lr_select").prop('checked', false);
+    }
+    update_remove_lr_manifest_summary_multiple($('.remove_lr_select:checked'));
+  });
+};
+
+sorter_function = function() {
+  $(".tablesorter").tablesorter({
+    headers: {0: {sorter: false}, 14: {sorter: false}} //no sorting on first column -- checkbox
+  });
+};
+
+   selector_function();
+   remove_lr_selector_function();
+   sorter_function();
+     $(".hide_link").click(function(e){
+      $(this).hide();
+      $(this).siblings(".loading_img").show();
+  });
+<% end %>
+

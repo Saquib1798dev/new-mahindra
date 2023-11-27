@@ -1,0 +1,46 @@
+
+<h3> <%= @service.name %><%= link_to(image_tag('back.png', :title => 'Go back', :class => 'tipsy'), current_user.is_tt? ? admin_services_path() : fetch_provided_services_service_provider_path(current_user.company.id) ) %></h3>
+
+<div style="float:left; width:80%">
+    <h3>Subscribed Charge Types</h3>
+    <div class="row">
+        <div style="width: 100%;margin-left: 30px;">            
+            <% if @subscribed_charges.present? %>
+                <ul>
+                    <% @subscribed_charges.each do |sc| %>                    
+                        <li class="checkbox-grid <%= RatingRule.charge_types[sc.charge_type].try(:[], :penalty) ? "crimson" : ""  %>">
+                          <% if RatingRule.charge_types.keys.include?(sc.charge_type) %>
+                            <%= RatingRule.charge_types[sc.charge_type].try(:[], :description).to_s %> 
+                          <% else %>
+                            <del> <%= sc.charge_type.humanize %> </del>
+                          <% end %>
+                            <%= link_to image_tag("cross.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), subscribed_charge_path(sc.id,:service => params[:service] , :service_type => params[:service_type]), :confirm => 'Are you sure?', :method => :delete %> 
+                        </li>
+                    <% end %>
+                </ul>
+            <% else %>
+                <p> No charge type has been Subscribed To </p>
+            <% end %>            
+        </div>    
+    </div>
+    <% if @unsubscribed_charges.present? %>
+        <h3>Available Charge Types</h3>
+        <div class="row">
+            <div style="width: 100%;margin-left: 30px;">                
+                <ul>
+                    <%= form_for  :subscribed_charges,:html => {:class => "form-without-back"} , :url => { :action => "create" } do |form| %>
+                        <input type="hidden" value="<%= @service.id %>" name="service">
+                        <input type="hidden" value="<%= params[:service_type] %>" name="service_type">
+                        <% @unsubscribed_charges.each_with_index do |sc,index| %>
+                            <li class="checkbox-grid">
+                                <input type="checkbox" name="charges[]" value="<%= sc[0] %>" id="<%= sc[0] %>" />                
+                                <label class="<%= sc[1][:penalty] ? "crimson" : ""  %>" for="<%= sc[0] %>"><%= sc[1][:description] %></label>
+                            </li>
+                        <% end %>
+                        <span class="button"><button type="submit">Subscribe</button></span>
+                    <% end  %>
+                </ul>         
+            </div>
+        </div>
+    <% end %>
+</div>

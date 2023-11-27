@@ -1,0 +1,58 @@
+<div class="primary">
+  <h2>Fuel Charges</h2>
+  <%= facebox_link_to content_tag(:span, 'Capture Fuel Charge'), :url => new_fuel_charge_path, :method => :get, :html => {:class => 'button'} %>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag search_fuel_charges_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'FuelCharge', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to fuel charges listing', :class => 'tipsy_tag'), fuel_charges_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="table-responsive"><table class="data zebra">
+  <thead>
+    <th>Service Provider</th>
+    <th>Type</th>
+    <th>Fuel Location</th>
+    <th>Location Ref1</th>
+    <th>Location Ref2</th>
+    <th>Base Fuel Price</th>
+    <th>Effective Date</th>
+    <th>Recorded By</th>
+    <th>Recorded At</th>
+    <th>&nbsp;</th>
+  </thead>
+
+  <tbody>
+    <% @fuel_charges.each do |fc| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td><%= fc.service_provider.try(:name) %></td>
+        <td><%= fc.fuel_type %></td>
+        <td title='<%= fc.get_fuel_location_names%>'><%= fc.fuel_location_name %></td>
+        <td><%= fc.location_ref1 %></td>
+        <td><%= fc.location_ref2 %></td>
+        <td><%= fc.base_fuel_price.to_f %></td>
+        <td><%= formatted_date2(fc.recorded_date, false) %></td>
+        <td><%= fc.creator.try(:name) %></td>
+        <td><%= formatted_date2(fc.created_at, true)%></td>
+        <td>
+          <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), fuel_charge_path(fc), method: :delete, confirm: "Remove this fuel charge?" %>
+          <%#= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_fuel_charge_path(fc), :method => :get %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table></div>
+
+<% unless @search_result %>
+  <%= will_paginate @fuel_charges %>
+<% end %>

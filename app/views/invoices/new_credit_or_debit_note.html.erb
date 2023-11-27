@@ -1,0 +1,270 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<% if params[:type] == VENDOR -%>
+  <h3>Create Vendor Debit Note<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+<% elsif params[:type] == CUSTOMER %>
+  <h3>Create Customer Credit Note <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+<% end %>
+<%= form_for @invoice, :url => create_credit_debit_note_invoice_invoices_path(type: params[:type]), :html => {:class => "small_border_form "} do |f| -%>
+  <table class="invisible_table data" style="width: 400px;">
+   <% if params[:type] == VENDOR -%>
+    <tr>
+      <td style="width: 10px; height: 60px;"><%= f.label :vendor_id, "Vendor:" %><span class="crimson tipsy_tag" title="Required">*</span></td>
+        <td>
+          <%= autocomplete_field_tag :vendor_name,'',  
+                                   '/auto_completes/vendor_name',
+                                   update_elements: { id:'#vendor_id' },
+                                   onblur: "update_bill_from()",  size: 28, required: true
+                                     %>
+          <%= f.hidden_field :customer_id, :value => @current_company.id %> 
+          <%= f.hidden_field :shipper_id, :value =>  @current_company.id%>
+        </td>
+          <%= f.hidden_field :vendor_id, :id => 'vendor_id' %>
+          <%= f.hidden_field :invoice_type, :value => Invoice::INVOICE_TYPE_NEGATIVE_NOTE %>
+    </tr>
+  <% elsif params[:type] ==  CUSTOMER -%>
+    <tr>
+      <td style="width: 10px; height: 60px;"><%= f.label :customer_id, "Customer:" %><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td>
+        <%= autocomplete_field_tag :customer_name,'',
+                               '/auto_completes/customer_name',
+                                update_elements: { id: '#customer_id' },
+                                onblur: "update_bill_to_for_customer()",  size: 28, required: true %>
+        <%= f.hidden_field :customer_id, :id => 'customer_id'%>
+        <%= f.hidden_field :shipper_id, :id => 'customer_id' %>
+        <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+        <%= f.hidden_field :invoice_type, :value => Invoice::INVOICE_TYPE_NEGATIVE_NOTE %>
+      </td>
+    </tr>
+  <% else -%>
+        <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+  <% end -%>
+
+    <tr>
+      <td style="width:150px; height: 60px;"> <strong>Service:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <% services = (current_company.provided_supplementary_service_options.select{|psso| psso.provided_service.is_credit_debit_service?(params[:type])}.reject(&:is_disabled).map{|f| [f.name , f.id]})%>
+      <td><% if services.count > 1%> 
+          <%= f.select :provided_service_option_id, options_from_collection_for_select(services, :last, :first), {include_blank: true },  {class: "chosen", style: 'width:250px;', onchange: "update_reasoncodes();"}%>
+          <% else %>
+          <%= f.select :provided_service_option_id, options_from_collection_for_select(services, :last, :first), { },  {class: "chosen", style: 'width:250px;'}%>
+          <% end %>
+        </td>
+    </tr>
+
+    <tr>
+      <td style="width: 150px; height:60px;"><strong>Bill From Facility:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= f.select :vendor_facility_id, {}, {}, {class: "chosen", style: 'width:250px;'} %></td>
+    </tr>
+    <% reason_code_type = params[:type] == CUSTOMER ? "Customer CreditNote" : "Vendor DebitNote" %>
+    <tr>
+      <td style="width: 150px;"><strong>Reason Code:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= f.select :credit_or_debit_reason_code, {} ,{}, {class: "chosen", style: 'width:250px;'} %></td>
+
+    </tr>
+  </table>
+
+<div class="float-right"  >
+  <table class="invisible_table" >
+    <% if params[:type] == CUSTOMER -%>
+      <tr>
+        <td style="width:120px; height:60px;"><strong>Customer Ref#:</strong></td>
+        <td><%= f.text_field :customer_ref_number, size: 28%></td>
+      </tr>
+    <% end %>
+    <% if params[:type] == VENDOR %>
+    <tr>
+      <td style="width:150px; height: 60px;"> <strong>Invoice#:</strong> </td>
+      <td><%= f.text_field :number, size: 30 %></td>
+    </tr>
+    <% end %>
+
+
+    <% if params[:type] == VENDOR %>
+      <tr>
+        <% if !can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>
+          <td style="height: 60px;"><strong>Invoice Date:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 28  %></td>
+        <% else %>
+          <td style="height: 60px;">&nbsp;</td>
+          <td></td>
+        <% end -%>
+      </tr>
+    <% end -%>
+
+    <% if params[:type] == CUSTOMER %>
+      <tr>
+        <% if !can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>
+          <td style="height: 60px;"><strong>Invoice Date:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 28 , required: true%></td>
+        <% else %>
+          <td style="height: 60px;">&nbsp;</td>
+          <td></td>
+        <% end -%>
+      </tr>
+     <% end -%>
+
+      <tr>
+        <td style="height:60px;"><strong>Bill To Facility:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+        <td><%= f.select :customer_facility_id, {} ,{}, {class: "chosen", style: 'width:250px;'} %></td>
+      </tr>
+       <tr>
+        <td style="height:60px;"><strong>Additional Notes:</strong></td>
+        <td><%= f.text_area :additional_notes_1, :rows => 2, :cols => 30 %></td>
+      </tr>
+
+      <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+  </table>
+</div>
+
+<% end -%>
+<div class="clear"></div>
+
+<style type="text/css">
+.small_border_form{
+/*background-color:#FFFFCC; */ /* twitter yellow */
+/*background-color:#FBF7ED; */ /* zendesk pink */
+border-style:solid none;
+float:left;
+margin-bottom:36px;
+padding:5px 12px;
+/* border:7px solid #E2E2E2; */ /* original border in master.css */
+border:2px solid #BBBBBB; /* Our border color */
+width: 1000px;
+}
+</style>
+
+<script type="text/javascript">
+
+ update_bill_from = function(){
+  $('.redbox_spinner').show();
+  var _options = '';
+  $.ajax('/auto_completes/company_facilities_with_gst',
+   {data: {service_provider_id: $("#vendor_id").val()},
+    complete: function(result){
+      console.log(result);
+      option_d = result.responseJSON;
+
+      for (var i = 0; i < option_d.length; i++) {
+      name = option_d[i][0]['name'];
+      id = option_d[i][0]['id'];    
+      _options += '<option value="' + id + '">' + name + '</option>';
+    }
+
+    $("#invoice_vendor_facility_id").html(_options);
+    $("#invoice_vendor_facility_id").trigger("chosen:updated");
+    update_bill_to();
+    $('.redbox_spinner').hide();
+    }});      
+};
+
+update_bill_to = function(){
+  $('.redbox_spinner').show();
+  var _options = '';
+  var customer_id = "<%= @current_company.id %>";
+  $.ajax('/auto_completes/company_facilities_with_gst',
+   {data: {shipper_id: customer_id },
+    complete: function(result){
+      console.log(result);
+      option_d = result.responseJSON;
+
+      for (var i = 0; i < option_d.length; i++) {
+      name = option_d[i][0]['name'];
+      id = option_d[i][0]['id'];
+      _options += '<option value="' + id + '">' + name + '</option>';
+    }
+
+    $("#invoice_customer_facility_id").html(_options);
+    $("#invoice_customer_facility_id").trigger("chosen:updated");
+    $('.redbox_spinner').hide();
+    }});
+  };
+
+  var update_reasoncodes = function(){
+    $('#redbox_spinner').show();
+    
+    var _options = '';
+    var pso_id = $("#invoice_provided_service_option_id").val();
+    var reason_code_type = "<%= params[:type] == CUSTOMER ? "Customer CreditNote" : "Vendor DebitNote" %>";
+    
+    $.ajax('<%= update_reasoncodes_invoices_path%>',
+           {
+            data: {pso_id: pso_id, reason_code_type: reason_code_type},
+            complete: function(result){
+               option_d = result.responseJSON;
+                for (var i = 0; i < option_d.length; i++) {
+                name = option_d[i][0]['name'];
+                id = option_d[i][0]['id'];
+                _options += '<option value="' + id + '">' + name + '</option>';
+              }
+              $("#invoice_credit_or_debit_reason_code").html(_options);
+              $("#invoice_credit_or_debit_reason_code").prepend("<option value='' selected='selected'>Select </option>");
+              $("#invoice_credit_or_debit_reason_code").trigger("chosen:updated");
+              $('#redbox_spinner').hide();
+            }});
+  }
+  $(document).ready(update_reasoncodes());
+
+update_bill_from_for_customer = function(){
+  $('.redbox_spinner').show();
+  var _options = '';
+  var vendor_id = "<%= @current_company.id %>";
+  var user_primary_facility_id = "<%= @current_user.primary_facility.id%>"
+
+  $.ajax('/auto_completes/company_facilities_with_gst',
+   {data: {service_provider_id: vendor_id },
+    complete: function(result){
+      console.log(result);
+      option_d = result.responseJSON;
+
+      for (var i = 0; i < option_d.length; i++) {
+      name = option_d[i][0]['name'];
+      id = option_d[i][0]['id'];
+      if(id == user_primary_facility_id){
+        _options += ('<option value=' + '"' + id + '"' + 'selected= "selected"'  + '>' + name + '</option>')
+      }else{
+      _options += '<option value="' + id + '">' + name + '</option>';
+    }
+    }
+
+    $("#invoice_vendor_facility_id").html(_options);
+    $("#invoice_vendor_facility_id").trigger("chosen:updated");
+    $('.redbox_spinner').hide();
+    }});
+  };
+
+  update_bill_to_for_customer = function(){
+  var _options = '';
+  $.ajax('/auto_completes/company_facilities_with_gst',
+   {data: {shipper_id: $("#customer_id").val()},
+    complete: function(result){
+      console.log(result);
+      option_d = result.responseJSON;
+      for (var i = 0; i < option_d.length; i++) {
+      name = option_d[i][0]['name'];
+      id = option_d[i][0]['id'];
+      _options += '<option value="' + id + '">' + name + '</option>';
+    }
+
+    $("#invoice_customer_facility_id").html(_options);
+    $("#invoice_customer_facility_id").trigger("chosen:updated");
+    update_bill_from_for_customer();
+    $('.redbox_spinner').hide();
+    }});       
+};
+
+<% if @invoice.errors.present? %>
+  update_bill_to_for_customer();
+  update_bill_from_for_customer();
+  update_bill_from();
+<% end %>
+
+ $('#new_invoice').submit(function() {
+  if ($("#invoice_customer_facility_id").val() == ""  || $("#invoice_vendor_facility_id").val() == "" || $("#provided_service_option_id").val() == ""){
+    alertify("Please select Bill from and Bill To facility")
+  }
+  });
+</script>

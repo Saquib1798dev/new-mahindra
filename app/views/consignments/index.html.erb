@@ -1,0 +1,63 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+
+<% if current_user.is_management? || current_user.has_privilege?(:search_consignments) %>
+  <div class="secondary float_right" style="width: 325px">
+    <div style="float:right;">
+      <%= form_tag url_for(:action => 'search', :tab => CONSIGNMENTS, :method => :get), :id => "search" do -%>
+        <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+        <%=  hidden_field_tag :referer, "consignments#index" %>
+        <%= submit_tag 'search', :id => "search_submit"%>
+      <% end %>
+       <% if @search_result -%>
+        <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Lr', :display_query => @display_query, :referer => @referer), :method => :get %>
+        <div style="float:right;">
+          <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to consignments', :class => 'tipsy_tag back_link'), consignments_path%>
+        </div>
+      <% end -%>
+      <span id="consignment_saved_search">
+        <a <%=highlight_nav_link("api") %> href="https://docs.google.com/document/d/e/2PACX-1vQdZSbq5ZnwbwmPqekcXx9QP8H3ruiDLDt3DRjt8ud7MEcELy_d0HeRgl21qvcczQB6CxfwVKNUZCqA/pub" target="_blank"><abbr title="Consignment Saved Search"><%= image_tag("help.png", :alt => "Consignment Saved Search", :title => "Consignment Saved Search", :class => "tipsy_tag") %></abbr></a>
+      </span>
+    </div>
+  </div>
+<% elsif @search_result %>
+  <div style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to consignments', :class => 'tipsy_tag back_link'), consignments_path%>
+  </div>
+<% end %>
+<div>
+  <h2>Consignments</h2>
+  <% if service_provider? %>
+    <div style="float:left;">
+      <% if permitted_to? :book_turbo_consignment, :consignments -%>
+        <%= link_to content_tag(:span, 'Create Consignment'), new_consignment_path(form_type: "turbo"), :class => 'button consignment_button' %>
+      <% end %>
+      <% if permitted_to? :record_turbo_consignment, :consignments -%>
+        <%= link_to content_tag(:span, 'Create Consignment (manual)'), new_consignment_path(form_type: "record_turbo"), :class => 'button consignment_button' %>
+      <% end %>
+      <% if permitted_to? :record_internal_consignment, :consignments -%>
+        <%= link_to content_tag(:span, 'Record Internal Consignment'), new_consignment_path(form_type: "record_internal"), :class => 'button consignment_button' %>
+      <% end %>
+      <% if permitted_to? :book_turbo_outsourced_consignment, :consignments -%>
+        <%= link_to content_tag(:span, 'Create Outsourced'), new_consignment_path(form_type: "turbo_outsourced"), :class => 'button consignment_button' %>
+      <% end %>
+      <%# if permitted_to? :book_turbo_outsourced_manual_consignment, :consignments -%>
+      <% if permitted_to? :book_turbo_outsourced_manual_consignment, :consignments -%>
+        <%= link_to content_tag(:span, 'Create Outsourced (manual)'), new_consignment_path(form_type: "turbo_outsourced_manual"), :class => 'button consignment_button' %>
+      <% end %>
+      <%# if permitted_to? :create_consignment, :consignments %>
+        <%#= link_to content_tag(:span, 'Consignment Entry Form'), new_consignment_path, :class => 'button consignment_button' %>
+      <%# end -%>
+      <%# if permitted_to? :book_consignment, :consignments -%>
+        <%#= link_to content_tag(:span, 'Booking Entry Form'), new_consignment_path(:type => :booking), :class => 'button consignment_button' %>
+      <%# end -%>
+    </div>
+  <% end %>
+</div>
+<div class="clear"></div>
+
+<br />
+<%= render 'consignments' %>

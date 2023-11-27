@@ -1,0 +1,21 @@
+<table class="data zebra">
+  <tr>
+    <th>Group</th>
+    <th># Seats</th>
+    <th>Seat numbers</th>
+    <th>Actions</th>
+  </tr>
+  <% groups.each do |group| %>
+    <tr>
+      <td><%= group.name %></td>
+      <% seats_list = group.seat_assignments.in_shift(shift).map(&:seat).compact %>
+      <td><%= seats_list.count %></td>
+      <td><%= seats_list.map(&:number).join(', ') %></td>
+      <td>
+        <%= link_to assignment_form_ct_settings_seats_path(group_id: group.id, shift_id: shift.id) do -%>
+          <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+</table>

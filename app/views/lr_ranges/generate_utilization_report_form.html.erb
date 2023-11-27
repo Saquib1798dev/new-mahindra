@@ -1,0 +1,103 @@
+<%= form_for @company, :url => generate_utilization_report_for_lr_range_path(company_id: params[:company_id],facility_id: params[:facility_id],id: params[:id]), :method => :post, :id => "lr_utilisation_report_form",:html => {:class => 'threeCol'} do |f| -%>
+  <% f.error_messages %>
+<br>
+<p id="valid_lr_range" style="display: none;color: red;"> Number is not between the LR range (OR) Number should not be greater than Million</p>
+<tr>
+  <td>
+    <input type="radio" name="lr_range[range]" id="lr_range_1" value="Range1" onclick="range_1_click()"> Range1
+  </td>
+  <% if @lr_range.range_2_start.present? && @lr_range.range_2_end.present? %>
+  <td>
+   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <input type="radio" name="lr_range[range]" id="lr_range_2" value="Range2" onclick="range_2_click()"> Range2
+  </td>
+  <%end%>
+  <br /> <br />
+</tr>
+
+
+<% if @lr_range.range_1_start.present? && @lr_range.range_1_end.present? %>
+<div id="range1_div">
+<tr>
+  <td style='padding-top:20px;'> Prefix :&nbsp;&nbsp; </td><td style='padding-top:20px;'><%=@lr_range.range_prefix_1%></td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <td style='padding-top:20px;'> Suffix :&nbsp;&nbsp; </td><td style='padding-top:20px;'><%=@lr_range.range_suffix_1%></td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <td style='padding-top:20px;'>Range : &nbsp;&nbsp;</td style='padding-top:20px;'><td><%=@lr_range.range_1_start%> to <%=@lr_range.range_1_end%></td>
+</tr>
+<br />
+<br />
+</div>
+<% end %>
+<% if @lr_range.range_2_start.present? && @lr_range.range_2_end.present? %>
+<div id="range2_div" style="display: none">
+<tr>
+  <td style='padding-top:20px;'> Prefix :&nbsp;&nbsp; </td><td style='padding-top:20px;'><%=@lr_range.range_prefix_2%></td> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <td style='padding-top:20px;'> Suffix :&nbsp;&nbsp; </td><td style='padding-top:20px;'><%=@lr_range.range_suffix_2%></td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <td style='padding-top:20px;'> Range :&nbsp;&nbsp; </td><td style='padding-top:20px;'><%=@lr_range.range_2_start%> to <%=@lr_range.range_2_end%></td>
+</tr>
+<br />
+<br />
+</div>
+<% end %>
+<p> Please enter the From and To number without prefix and suffix</p>
+<tr class="emails_row">
+  <td style='padding-top:20px;'>From</td>
+  <td style='padding-top:20px;'>
+    <%= text_field '', 'lr_range[range_start]', :value => "", :id => "range_start", required: true %>
+  </td>
+  <td style='padding-top:20px;'>To</td>
+  <td style='padding-top:20px;'>
+    <%= text_field '', 'lr_range[range_end]', :value => "", :id => "range_end", required: true %>
+  </td>
+</tr>
+<br />
+<br />
+
+<tr class="emails_row">
+  <td style='padding-top:20px;'>Email</td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <td style='padding-top:20px;'>
+    <%= text_field '', 'lr_range[emails]', :value => current_user.email, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS , :id => "multiemailcheck", required: true %>  <br />
+          <p style="margin-left: 20%;">commas separate each email</p>
+  </td>
+</tr> 
+<%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+<span class="button"><button type="submit" value="Update", id= "test123">Send Report</button></span>
+<% end %>
+<script>
+  var company_id = <%=params[:company_id].presence || current_company_id.to_s%>;
+  var form_id = "#edit_service_provider_"+company_id;
+  $(form_id).submit(function () {
+    var authenticity_token = $('#authenticity_token').val();
+    var range_start = $("#range_start").val();
+    var range_end = $("#range_end").val();
+    var checked_range_2 = $("#lr_range_2").prop("checked");
+    var myajax = $.ajax({
+                 type: "POST",
+                 url: "<%= number_exist_in_the_range_lr_ranges_path %>",
+                 dataType: "json",
+                 data: JSON.stringify({ authenticity_token: authenticity_token,id: <%= @lr_range.id %>,range_start: range_start ,range_end: range_end, checked_range_2: checked_range_2 }),
+                 contentType: "application/json; charset=utf-8",
+                 async: false, //add this
+                });
+    var return_value = JSON.parse(myajax['responseText'])["range"]
+    if(return_value == false)
+    {
+      $('#valid_lr_range').hide().delay(0).fadeIn(1);
+      $('#valid_lr_range').hide().delay(10).fadeOut(3000);
+      return return_value;
+    }
+    else
+    {
+      return return_value;
+    }
+  });
+  function range_1_click(){
+    $("#range1_div").show();
+    $("#range2_div").hide();
+  }
+  function range_2_click(){
+    $("#range1_div").hide();
+    $("#range2_div").show();
+  }
+</script>
+
+
+

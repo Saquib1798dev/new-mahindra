@@ -1,0 +1,12 @@
+  <%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do
+   if service_provider?
+  add_tab do |t|
+    t.named 'Regions'
+    t.titled 'Manage Regions'
+    t.links_to service_provider_regions_path(current_company, :from_contract => true )
+    t.highlights_on :controller => 'regions'
+  end if !current_user.is_management? && has_privilege?(:can_manage_lane)
+  end
+end %>

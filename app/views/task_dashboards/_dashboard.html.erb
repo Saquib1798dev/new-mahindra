@@ -1,0 +1,65 @@
+<div id="task_notice" class="notice flash" style="display: none;"></div>
+<div class="primary">
+  <div class="bookings_tabnav">
+    <ul>
+      <li><%= link_to("Summary", {:action =>'tasks_summary', :controller => 'task_dashboards'},
+                           {:id => 'manage_tasks_link'}
+                     )%>
+      </li>
+      <% if current_user.has_privilege?(:view_group_task) %>
+        <li> <%= link_to("Open", {:action =>'inbox', :controller => 'task_dashboards'},
+                              {:id => 'inbox_link', :remote => true}
+                        )%>
+        </li>
+      <% end %>
+      <li> <%= link_to("Assigned", {:action =>'assigned_tasks', :controller => 'task_dashboards'},
+                            {:id => 'assigned_tasks_link', :remote => true}
+                      )%>
+      </li>
+      <li><%= link_to("Sent", {:action =>'outbox', :controller => 'task_dashboards'},
+                           {:id => 'outbox_link', :remote => true}
+                     )%>
+      </li>
+      <li><%= image_tag('spinner.gif', :id => 'message_spinner', :style => 'display:none;') %></li>
+    </ul>
+  </div>
+</div>
+<div class="secondary float_right" id="search_form_tasks">
+  <%= render '/task_dashboards/inbox_search_form' %>
+</div>
+<div class="clear"></div>
+
+<div id="message_tasks">
+  <% if current_user.has_privilege?(:view_group_task) %>
+    <%= render '/task_dashboards/inbox', :received_tasks => @tasks %>
+  <% else %>
+    <%= render '/task_dashboards/assigned_tasks', :received_tasks => @tasks %>
+  <% end %>
+</div>
+
+<% content_for(:jq) do %>
+
+  <% if current_user.has_privilege?(:view_group_task) %>
+    $('#inbox_link').addClass('active');
+  <% else %>
+    $('#assigned_tasks_link').addClass('active');
+  <% end %>
+
+  add_ajax_spinner('#inbox_link, #assigned_tasks_link, #outbox_link', false, '#message_spinner');
+
+  $('#assigned_tasks_link').on('ajax:complete', function () {
+    switch_class('#assigned_tasks_link', '#inbox_link', 'active');
+    switch_class('#assigned_tasks_link', '#outbox_link', 'active');
+  });
+
+  $('#inbox_link').on('ajax:complete', function () {
+    switch_class('#inbox_link', '#assigned_tasks_link', 'active');
+    switch_class('#inbox_link', '#outbox_link', 'active');
+  });
+
+  $('#outbox_link').on('ajax:complete', function () {
+    switch_class('#outbox_link', '#assigned_tasks_link', 'active');
+    switch_class('#outbox_link', '#inbox_link', 'active');
+  });
+
+<% end %>

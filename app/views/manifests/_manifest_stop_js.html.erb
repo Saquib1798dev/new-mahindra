@@ -1,0 +1,22 @@
+//var click_count = 5;
+
+$(document).ready(function(){
+  var tbl           = $('#manifest_stop_table');
+  var row_html      = $('#manifest_stop_tr_base_0').html();
+
+  $('#add_trip_stop_link').click(function(){
+
+//update_seq_num    = click_count + <%= @last_stop_seq %>
+
+    var row_count     = $('#manifest_stop_table tr').length - 3 
+    var modified_html = row_html.replace(/base/g, row_count).replace(/NEW_RECORD_0/g, row_count);
+    var new_tr        = "<tr id='manifest_stop_tr_base'></tr>".replace(/base/g, row_count);
+    var modified_tr   = $(new_tr).html(modified_html);
+    //modified_tr.children('td:nth-child(1)').children().val(update_seq_num);
+    $(this).closest('tr').before(modified_tr.clone());
+    $("#"+"stop_name_numeric_0".replace(/numeric/g, row_count)).chosen();
+
+//click_count++;
+  });
+
+});

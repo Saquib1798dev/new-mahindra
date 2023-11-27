@@ -1,0 +1,37 @@
+
+<div>
+  <h3>
+    Consignment <%= link_to @lr.number, consignment_path(@lr) %> Packages
+  </h3>
+</div>
+<p>
+  <%= link_to content_tag(:span,params[:passing_type].try(:titleize).presence || ManifestLr::STATUS_FORCE_LOAD),load_packages_manifest_path(@manifest,:lr=>@lr,:type=> params[:passing_type].presence || 'load'),{class: 'button',id: 'load_link',onclick: '$("#load_link").hide();$("#img-loader").show();'}  %>
+  <%= image_tag('ajax-loader.gif',style:'display: none;',id:'img-loader') %> 
+</p>
+<div class="scroll-pop" style="height: 300px;overflow-y: scroll;">
+<table class="data tablesorter zebra">
+  <thead>
+    <th width="40">Packages</th>
+    <th width="30">Loaded?</th>
+  </thead>
+  <% i=0 %>
+  <% manifest_packages = @manifest_lr.manifest_packages %>
+  <% @lr.package_labels.each do |label, item_id, reference| %>
+    <% manifest_package = manifest_packages.detect{|mp| mp.label == label} %>
+    <tr>
+      <td>
+        <b><%= label %></b>
+      </td>
+      <td>
+        <% if package_loading_status(manifest_package).present? %>
+        <h5>Y</h5>
+        <% i+=1 %>
+        <% else %>
+        <h5>N</h5>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+</div>
+

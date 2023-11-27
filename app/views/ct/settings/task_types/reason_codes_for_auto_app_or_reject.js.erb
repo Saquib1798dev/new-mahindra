@@ -1,0 +1,3 @@
+<% if params["reason_for_reject"] == "true" %>
+$("#task_type_auto_close_reason_code_id").html('<%= escape_javascript(options_for_select(Ct::TaskType.get_reason_codes(params[:reason_code_type], current_user), params[:selected_rc_id])) %>').trigger("chosen:updated");
+<% end %>

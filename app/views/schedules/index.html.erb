@@ -1,0 +1,33 @@
+<%= tabnav :customer_facility unless @is_self %>
+<p class="bigger_font">Delivery Schedules for <strong><%= @facility.full_name %></strong></p>
+<% if @schedules.empty? %>
+  <p class="bigger_font"> No schedule found, <%= facebox_link_to "add one", :url => new_schedule_path(:facility_id => @facility.id), :method => :get, :html => {:class => "highlight"} %></p>
+<% else %>
+  <div class="box">
+    <table class="data zebra invisible_table">
+      <tr><th>Destination Branch</th><th>Days of Week</th><th>Start Time</th><th>End Time</th><th>Number of Deliveries per Month</th><th>Edit</th><th>Delete</th></tr>
+      <% for schedule in @schedules %>
+        <tr class="<%= cycle('oddq', 'evenq')%>">
+          <td><%= my_h schedule.destination_facility.try(:full_name) %></td>
+          <td><%= my_h schedule.readable_days_of_week %></td>
+          <td><%= my_h schedule.start_time %></td>
+          <td><%= my_h schedule.end_time %></td>
+          <td><%= my_h schedule.number_of_deliveries %></td>
+          <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag' ), :url => edit_schedule_path(:facility_id => @facility.id, :id => schedule.id), :method => :get %></td>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this schedule', :class => 'tipsy_tag' ), schedule_path(:facility_id => @facility.id, :id => schedule.id), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    </table>
+    <%= will_paginate @schedules %>
+    <p><%= facebox_link_to content_tag(:span, 'Add a new schedule'), :url => new_schedule_path(:facility_id => @facility.id), :method => :get, :html => {:class => "button"} %></p>
+  </div>
+<% end %>
+<% content_for(:jq) do -%>
+  set_facility_attributes = function(ele, value){
+    if(is_valid_value(value))
+    {
+      var facility_id = extract_name(value, 'element_id');
+      $('#trip_schedule_destination_facility_id').val(facility_id);
+    }
+  };
+<% end -%>

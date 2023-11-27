@@ -1,0 +1,791 @@
+<h3>Advanced Customer Search</h3>
+<%= remote_form_with_spinner_tag execute_advanced_search_partners_url, {:id => 'lrs_list_form', :class => 'small_border_form threeCol'} do-%>
+
+  <table class="invisible_table data zebra small_border_form threeCol">
+  <tr><td><br></td><td><br></td></tr>
+  <tr>
+    <td><b>Company Name: </b></td><td><%=  text_field_tag :name %></td>
+    <td><b>Company Code: </b></td><td><%=  text_field_tag :code %></td>
+  </tr>
+  <tr><td><br></td><td><br></td></tr>
+  <tr>
+    <td><b>GST#: </b></td><td><%=  text_field_tag :gst_number %></td>
+    <td><b>PAN#: </b></td><td><%=  text_field_tag :pan_number %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td><span class="button"><%= submit_tag :Search%></span>
+      <span class="button" id="create"><button type="button">New Customer</button></span></td>
+  </tr>
+    </table>
+<% end %>
+
+
+<div class="card-body" id="company_details" style="display:none;">
+<h5>Search Results</h5>
+
+<table class="visible_table" style="width:100%;" id="company_values">
+<thead>
+  <tr>
+    <th>Company Name</th>
+    <th>Code</th>
+    <th>Facility Name</th>
+    <th>Facility Code</th>
+    <th>Legal Name</th>
+    <th>City</th>
+    <th>State</th>
+    <th>Gst#</th>
+    <th>Pan#</th>
+    <% if params[:type_of_company] == "Consignor" || params[:type_of_company] == "Consignee"%>
+    <th>Primary Customer of Shipper</th>
+    <% end %>
+    <th>Actions</th>
+  </thead>
+  <tbody>
+ </table>
+</div>
+
+<div id="no_search_results" style="display:none">
+  <h5>Search Results</h5>
+No Data Found
+</div>
+
+
+<div id="create_form" style="display:none">
+<h5>Create Customer</h5>
+
+
+<%= remote_form_with_spinner_for @partner, :url => create_new_company_partners_path(:partner => @partner_type, :field => params[:field], :form_class => params[:form_class]), :html => {:class => 'small_border_form full_width', :id => "advance_search_company_form"} do |f| -%>
+
+<%= hidden_field_tag 'is_pickup_request', true %>
+  <%= render 'create_company_form', :f => f %>
+  <div class="clear"></div>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end -%>
+
+</div>
+
+
+<div id="create_branch_form" style="display:none">
+<%if @partner.id.present?%>
+<h5 id="toptitle1">Add a new Branch for <%=@partner&.name%></h5>
+
+<% else %>
+<h5 id="toptitle">Add a new Branch</h5>
+<% end %>
+
+
+<%= remote_form_with_spinner_for @facility, :url => create_new_branch_partners_path(:partner => @partner_type, :field => params[:field], :form_class => params[:form_class]), :html => {:class => 'small_border_form full_width', :id => "test1"} do |f| -%>
+ <%= hidden_field_tag "type_of_company", params[:type_of_company]%>
+ <%= hidden_field_tag "consignment_type", @consignment_type%>
+  <%= render 'create_branch_form', :f => f %>
+  <div class="clear"></div>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end -%>
+
+</div>
+
+<script type="text/javascript">
+
+$("#shipper_vendor_relationships_attributes_0_primary_company_id_for_secondary_customer").change(function(){
+  var is_primary_customer = false;
+  if ("<%= current_company.id %>" == $(this).val()){
+    is_primary_customer = true;
+  }
+  $("#shipper_vendor_relationships_attributes_0_is_primary_customer").val(is_primary_customer);
+});
+
+$(document).ready(
+    function() {
+        <% if @partner.errors.present? %>
+            $("#create_form").show();
+        <% elsif @facility.errors.present? && @partner.present? %>
+            $("#create_branch_form").show();
+            $("input[id=facility_parent_company]").val('<%= @partner.id%>');
+        <% else %>
+ 
+        $("#create").click(function() {
+            $("#create_form").toggle();
+            $("#company_details").hide();
+        });
+        <% end %>
+    });
+
+  $('#lrs_list_form').submit(function() {
+    var name = $("#name").val();
+    var code = $("#code").val();
+    var gst_number = $("#gst_number").val();
+    var pan_number = $("#pan_number").val();
+    var type_of_company = '<%= params[:type_of_company]%>'
+    var consignment_type = $("#toe_consignment_type").val();
+    var shipper_id = $("#lr_shipper_id").val();
+    
+    if((name == "") && (code == "") && (gst_number == "") && (pan_number == "")){
+      alertify.alert("Please enter some values to search");
+      return false;
+    }else{
+      $.ajax({url : "<%= execute_advanced_search_partners_url %>",
+      type : "get",
+      data : { name: name, code: code , gst_number: gst_number , pan_number: pan_number, type_of_company: type_of_company, consignment_type: consignment_type, shipper_id: shipper_id },
+      success: function(data) { 
+        set_company_data(data["partners"])
+        } 
+      });
+    }
+  });
+
+  $("#advance_search_company_form").submit(function() {
+    shipper_company_id = $("#lr_shipper_id").val();
+    $("#shipper_vendor_relationships_attributes_0_primary_company_id_for_secondary_customer").val(shipper_company_id)      
+  });
+
+  
+  function set_company_data(data){
+    $("#company_details").attr("style", "display:block");
+    $("#company_details tbody").empty();
+    $("#no_search_results").hide();
+    
+    $("#name").val('');
+    $("#code").val('');
+    $("#gst_number").val('');
+    $("#pan_number").val('');
+
+    $.each(data, function (key, data) {
+      
+        $row = $('<tr/>');
+        $col = $('<td/>').append(data["name"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["code"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["facility_name"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["facility_code"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["legal_entity_name"]);
+        $row.append($col);      
+
+        $col = $('<td/>').append(data["city"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["state"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["gst_no"]);
+        $row.append($col);
+
+        $col = $('<td/>').append(data["pan_no"]);
+        $row.append($col);
+        var type_of_company = '<%= params[:type_of_company]%>';
+
+        if((type_of_company == "Consignor") || (type_of_company == "Consignee")){
+        $col = $('<td/>').append(data["is_primary_customer"]);
+        $row.append($col);}
+     
+       if (data["facility_name"] != null){
+          if((type_of_company == "Consignor") || (type_of_company == "Consignee")){
+            var image = '<img src="/assets/tick.png",  title= "Use this as Customer", style="margin: auto;", id="'+data["company_id"]+'", data-ref="'+data["facility_id"]+'" onclick="use_company(this.id)">'
+            var image1 = '<img src="/assets/plus.png",  title= "Create New Branch", style="margin: auto;", id="'+data["company_id"]+'" onclick="create_new_branch(this.id)">' 
+          }
+          else{
+            var image = '<img src="/assets/tick.png",  title= "Use this as Customer", style="margin: auto;", id="'+data["company_id"]+'", data-ref="'+data["facility_id"]+'" onclick="use_company(this.id)">' 
+            var image1 = '<img src="/assets/plus.png",  title= "Create New Branch", style="margin: auto;", id="'+data["company_id"]+'" onclick="create_new_branch(this.id)">'
+            }
+       }else{
+          var image = '<img src="/assets/plus.png",  title= "Create New Branch", style="margin: auto;", id="'+data["company_id"]+'" onclick="create_new_branch(this.id)">'  
+
+       }
+        $col = $('<td/>').append(image).append(" ").append(image1);
+        $row.append($col);      
+
+        $("#create_form").hide();
+        $("#company_values").append($row);
+
+      })
+    if(data.length == 0){
+      $("#company_details").attr("style", "display:none");
+      $("#company_details tbody").empty();
+      $("#no_search_results").show();
+    }
+
+  }
+
+function use_company(img) {
+  var company_id = img;
+  var facility_id = $("#"+img).attr("data-ref");
+
+  var type_of_company = '<%= params[:type_of_company] %>';
+  var consignment_type = $('#toe_consignment_type').find(":selected").attr("data-ref");
+
+  if((type_of_company == "Consignor") || (type_of_company == "Consignee")){
+    $.ajax({url : "<%= get_facility_details_partners_url %>",
+    type : "get",
+    data : { facility_id: facility_id },
+    success: function(data, id) {     
+      $.each(data,function(key,value){
+        var name = value["label"];
+        var id = value['id'];
+        
+        if(type_of_company == "Consignor"){
+          $('#consignor_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+
+          $("#consignor_facility_selector").val(id);
+          $("#consignor_facility_selector").trigger('chosen:updated'); 
+          fetch_and_set_consignor_data();
+          refresh_consignee_facilities_list();
+ 
+        }else{
+          $('#consignee_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+
+          $("#consignee_facility_selector").val(id);
+          $("#consignee_facility_selector").trigger('chosen:updated'); 
+          fetch_and_set_consignee_data();
+          // refresh_consignor_facilities_list();
+        
+        }
+        $.facebox.close();
+      });
+
+      }
+    });
+  }else{
+  $.ajax({url : "<%= get_company_details_partners_url %>",
+    type : "get",
+    data : { company_id: company_id },
+    success: function(data) { 
+        var name = data["company_name"];
+        var id = data["company_id"];
+        var legal_name = data["legal_entity_name"];
+        var legal_type = data["legal_entity_type"];
+
+        $("#lr_shipper_id").append($('<option>', {value: id, text: name, "data-eway_req": "false" }));
+        $("#lr_shipper_id").val(id);
+        $("#lr_shipper_id").trigger('chosen:updated');
+       
+
+        get_facility(facility_id, consignment_type);
+        
+        var permission = "<%= has_privilege?(:can_create_new_consignor_consignee) %>";
+        if ($('#lr_shipper_id').length > 0 && $('#lr_shipper_id').val() != '' && permission == "true" )
+        {
+          $("#consignor").show();
+          $("#consignee").show();
+        }else{
+          $("#consignor").hide();
+          $("#consignee").hide();
+        }
+      
+        if((legal_name != null) || (legal_type != null)){
+          $("#legal_info").show();
+          $("#entity_name").val(legal_name);
+          $("#entity_type").val(legal_type);
+         }
+
+        $.facebox.close();
+      } 
+    });
+  }
+}
+
+function get_facility(facility_id, consignment_type){
+  $.ajax({url : "<%= get_facility_details_partners_url %>",
+    type : "get",
+    data : { facility_id: facility_id },
+    success: function(data, id) {     
+      $.each(data,function(key,value){
+        var name = value["label"];
+        var id = value['id'];
+
+        if (consignment_type == "OUTBOUND"){
+          $('#consignor_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+
+          $("#consignor_facility_selector").val(id);
+          $("#consignor_facility_selector").trigger('chosen:updated'); 
+          fetch_and_set_consignor_data();
+          refresh_consignee_facilities_list();
+
+        }else{
+          $('#consignee_facility_selector').append('<option value="'+value["id"]+'" data-label="'+value["label"]+'" data-value="'+value["value"]+'" data-id="'+value["id"]+'" data-name="'+value["name"]+'" data-company_id="'+value["company_id"]+'" data-address_line1="'+value["address_line1"]+'" data-address_line2="'+value["address_line2"]+'" data-address_line3="'+value["address_line3"]+'" data-city="'+value["city"]+'" data-state="'+value["state"]+'" data-city_and_state="'+value["city_and_state"]+'" data-pin="'+value["pin"]+'" data-user_name="'+value["user_name"]+'" data-user_phone="'+value["user_phone"]+'" data-user_country_code="'+value["user_country_code"]+'" data-user_normalized_phone="'+value["user_normalized_phone"]+'" data-user_email="'+value["user_email"]+'" data-user_id="'+value["user_id"]+'" data-is_primary_customer="'+value["is_primary_customer"]+'" data-is_ship_from="'+value["is_ship_from"]+'" data-is_ship_to="'+value["is_ship_to"]+'">'+ name +'</option>');
+          $("#consignee_facility_selector").val(id);
+          $("#consignee_facility_selector").trigger('chosen:updated');
+          fetch_and_set_consignee_data();
+          refresh_consignor_facilities_list();
+        }
+        
+      });
+
+      }
+    });
+}
+
+
+function set_consignor_address(value){
+    $('#lr_consignor_company_name').val(value[1][1]);
+    $('#lr_consignor_company_selected_name').val(value[0][1]);
+    $('#lr_consignor_address_id').val(value[2][1]);
+    $('#lr_consignor_address_name').val(value[3][1]);
+    $('#lr_consignor_company_id').val(value[4][1]);
+    $('#lr_consignor_line1').val(value[5][1]);
+    $('#lr_consignor_line2').val(value[6][1]);
+    $('#lr_consignor_line3').val(value[7][1]);
+    $('#lr_consignor_city').val(value[8][1]);
+    $('#lr_consignor_state').val(value[9][1]);
+    $('#lr_consignor_pin').val(value[11][1]);
+    $('#lr_consignor_name').val(value[12][1]);
+    $('#lr_consignor_email').val([16][1]);
+    $('#lr_consigonor_country_code').val(value[14][1]);
+    $('#lr_consignor_phone').val(value[13][1]);
+
+    set_consignor_address_text();
+}
+
+function set_consignee_address(value){
+    $('#lr_consignee_company_name').val(value[1][1]);
+    $('#lr_consignee_company_selected_name').val(value[0][1]);
+    $('#lr_consignee_address_id').val(value[2][1]);
+    $('#lr_consignee_address_name').val(value[3][1]);
+    $('#lr_consignee_company_id').val(value[4][1]);
+    $('#lr_consignee_line1').val(value[5][1]);
+    $('#lr_consignee_line2').val(value[6][1]);
+    $('#lr_consignee_line3').val(value[7][1]);
+    $('#lr_consignee_city').val(value[8][1]);
+    $('#lr_consignee_state').val(value[9][1]);
+    $('#lr_consignee_pin').val(value[11][1]);
+    $('#lr_consignee_name').val(value[12][1]);
+    $('#lr_consignee_email').val([16][1]);
+    $('#lr_consigonee_country_code').val(value[14][1]);
+    $('#lr_consignee_phone').val(value[13][1]);
+
+    set_consignee_address_text();
+}
+
+
+function create_new_branch(clicked_id) {
+    $("#create_branch_form").show();
+    $("input[id=facility_parent_company]").val(clicked_id);
+
+    $.ajax({url : "<%= get_company_details_partners_url %>",
+    type : "get",
+    data : { company_id: clicked_id },
+    success: function(data) { 
+        var name = data["company_name"];
+        $('#toptitle').text("Add a New Branch for " + name);
+      }
+      });
+}
+
+  function refresh_consignee_facilities_based_on_shipper(){
+    if($("#lr_shipper_id").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       shipper_company_id: $("#lr_shipper_id").val(),
+                       form_type: 'turbo',
+                       oc       : 'true',
+   consider_ship_to_facilities: true
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+
+  function fetch_and_set_consignor_data(){
+    if(!$("#consignor_facility_selector").val()){
+      return;
+    }
+    if($("#consignor_facility_selector").find(":selected").data("id")){
+      set_consignor_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path %>',
+             { data: { facility_id: $("#consignor_facility_selector").val(), selector: '#consignor_facility_selector' },
+               dataType: 'script',
+               success: set_consignor_data_based_on_selector()});
+    }
+  }
+
+  function set_consignor_data_based_on_selector(){
+    $('#lr_consignor_company_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_company_selected_name').val($("#consignor_facility_selector").find(":selected").data("value"));
+    $('#lr_consignor_address_id').val($("#consignor_facility_selector").find(":selected").data("id"));
+    $('#lr_consignor_address_name').val($("#consignor_facility_selector").find(":selected").data("name"));
+    $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignor_line1').val($("#consignor_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignor_line2').val($("#consignor_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignor_line3').val($("#consignor_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignor_city').val($("#consignor_facility_selector").find(":selected").data("city"));
+    $('#lr_consignor_state').val($("#consignor_facility_selector").find(":selected").data("state"));
+    $('#lr_consignor_pin').val($("#consignor_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignor_name').val($("#consignor_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignor_email').val($("#consignor_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consigonor_country_code').val($("#consignor_facility_selector").find(":selected").data("user_country_code"));
+    $('#lr_consignor_phone').val($("#consignor_facility_selector").find(":selected").data("user_phone"));
+
+    set_consignor_address_text();
+
+    // set payment mode
+    // if($("#consignor_facility_selector").find(":selected").data("is_primary_customer")){
+    //  $('#consignment_entry_payment_mode').find("input[value=to_bill-_consignor]").prop('checked', true)
+    // }
+
+    refresh_permits_list();
+    refresh_vehicles_list();
+  }
+
+  function fetch_and_set_consignee_data(){
+    if(!$("#consignee_facility_selector").val()){
+      return;
+    }
+
+    if($("#consignee_facility_selector").find(":selected").data("id")){
+      set_consignee_data_based_on_selector();
+    } else {
+      $.ajax('<%= fetch_facility_data_consignments_path %>',
+             { data: { facility_id: $("#consignee_facility_selector").val(), selector: '#consignee_facility_selector' },
+               dataType: 'script',
+               success: set_consignee_data_based_on_selector});
+    }
+  }
+
+  function set_consignee_data_based_on_selector(){
+    $('#lr_consignee_company_name').val($("#consignee_facility_selector").find(":selected").data("value"));
+    $('#lr_consignee_company_selected_name').val($("#consignee_facility_selector").find(":selected").data("value"));
+    $('#lr_consignee_address_id').val($("#consignee_facility_selector").find(":selected").data("id"));
+    $('#lr_consignee_address_name').val($("#consignee_facility_selector").find(":selected").data("name"));
+    $('#lr_consignee_company_id').val($("#consignee_facility_selector").find(":selected").data("company_id"));
+    $('#lr_consignee_line1').val($("#consignee_facility_selector").find(":selected").data("address_line1"));
+    $('#lr_consignee_line2').val($("#consignee_facility_selector").find(":selected").data("address_line2"));
+    $('#lr_consignee_line3').val($("#consignee_facility_selector").find(":selected").data("address_line3"));
+    $('#lr_consignee_city').val($("#consignee_facility_selector").find(":selected").data("city"));
+    $('#lr_consignee_state').val($("#consignee_facility_selector").find(":selected").data("state"));
+    $('#lr_consignee_pin').val($("#consignee_facility_selector").find(":selected").data("pin"));
+    $('#lr_consignee_name').val($("#consignee_facility_selector").find(":selected").data("user_name"));
+    $('#lr_consignee_email').val($("#consignee_facility_selector").find(":selected").data("user_email"));
+    $('#lr_consignee_country_code').val($("#consignee_facility_selector").find(":selected").data("user_country_code"));
+    $('#lr_consignee_phone').val($("#consignee_facility_selector").find(":selected").data("user_phone"));
+
+    set_consignee_address_text();
+    // set payment mode
+    // if($("#consignee_facility_selector").find(":selected").data("is_primary_customer")){
+    //  $('#consignment_entry_payment_mode').find("input[value=to_bill-_consignee]").prop('checked', true)
+    // }
+
+    refresh_permits_list();
+    refresh_vehicles_list();
+    $('#txtDate').val("");
+    $("#delivery_appointment_slot").empty();
+    $("#delivery_appointment_slot").trigger("chosen:updated");
+    refresh_appointment_slots_list();
+  }
+
+  function set_consignor_address_text(){
+    var address_text = [$('#lr_consignor_address_name').val(), $("#lr_consignor_line1").val(), $("#lr_consignor_line2").val(), $("#lr_consignor_city").val(), $("#lr_consignor_state").val(), $("#lr_consignor_pin").val()].filter(Boolean).join(', ')
+    $('#consignor_address_text').text(address_text);
+  }
+
+  function set_consignee_address_text(){
+    var address_text = [$('#lr_consignee_address_name').val(), $("#lr_consignee_line1").val(), $("#lr_consignee_line2").val(), $("#lr_consignee_city").val(), $("#lr_consignee_state").val(), $("#lr_consignee_pin").val()].filter(Boolean).join(', ')
+    $('#consignee_address_text').text(address_text);
+  }
+
+  function refresh_permits_list(){
+    if($("#lr_consignor_state").val() && $("#lr_consignee_state").val()){
+      $.ajax('<%= refresh_permits_list_consignments_path %>', {data: {out: $("#lr_consignor_state").val(), in: $("#lr_consignee_state").val()}, dataType: 'script'})
+    }
+  }
+
+  function refresh_appointment_slots_list(){
+    if($("#lr_consignee_company_id").val() && $("#lr_shipper_id").val() && $("#lr_provided_service_option_id").val() && $("#lr_service_provider_id").val())
+    {
+    var consignee =  $('#lr_consignee_company_id').val();
+    var shipper = $("#lr_shipper_id").val();
+    var service_option_id = $("#lr_provided_service_option_id").val();
+    var service_provider = $("#lr_service_provider_id").val();
+    $.ajax({url : "<%= fetch_appointment_slots_consignments_path %>",
+        type : "get",
+       data : { shipper_id: shipper , consignee_id: consignee ,service_option_id: service_option_id, service_provider_id: service_provider},
+        success: function(data) {
+          $('.txtDate').datepicker("destroy");
+          $('.txtDate').val(null);
+          $('#delivery_appointment_slot').empty();  
+          $('#delivery_appointment_slot').trigger("chosen:updated");
+          $('#delv-app-slot').hide();
+          set_date_datepicker(data);
+        }
+    });
+    }
+  }
+
+  function set_date_datepicker(data){
+  var SelectedDates = {};
+   if(!$.isArray(data)) { return; }
+   $.each(data, function(key, value) {
+    var currentDate = $.datepicker.parseDate( "d-M-yy", value["date"] );
+    SelectedDates[new Date(currentDate)] =  String(new Date(currentDate));
+    $('#delv-app-slot').show();
+    });
+    $('.txtDate').datepicker({
+    showOn: "button",
+    buttonImage: "<%= asset_path 'datepicker.gif' %>",
+    buttonText: "Select Date",
+    changeMonth: true,
+    changeYear: true,
+    dateFormat: 'dd-M-yy',
+    beforeShowDay: function(date) {
+    var Highlight = SelectedDates[date];
+    if (Highlight) {
+        return [true, "Highlighted", Highlight];
+    }
+    else {
+        return [false, '', ''];
+    }
+    },
+    onSelect: function(dateText) {         
+    var consignee =  $('#lr_consignee_company_id').val();
+    var shipper = $("#lr_shipper_id").val();
+    var service_option_id = $("#lr_provided_service_option_id").val();
+    var service_provider = $("#lr_service_provider_id").val();
+    $.ajax({url : "<%= fetch_appointment_slots_consignments_path %>",
+        type : "get",
+       data : { shipper_id: shipper , consignee_id: consignee ,service_option_id: service_option_id, service_provider_id: service_provider},
+        success: function(data) {
+        set_appoinment_slots_list(data,dateText);
+        }
+      });
+    }})
+  }
+
+  function set_appoinment_slots_list(data,dateText){
+  
+    if(data === " ") {
+      $('#delv-app-slot').hide();
+    }else{
+      $('#delv-app-slot').show();
+      $('#delivery_appointment_slot').empty();  
+      $("#delivery_appointment_slot").prepend("<option value='' selected='selected'>Select Slot</option>");
+      $.each(data, function(key, value) {
+      if(value["date"]== dateText){
+          $('#delivery_appointment_slot').append($('<option>', {value: value["id"]+ ","+value["date"], text: value["name"] + " " + " (" + value["company"]+")"}));}
+      });
+      $('#delivery_appointment_slot').trigger("chosen:updated");
+    }
+  }
+
+  function refresh_consignee_facilities_list(selected_facility){
+    if($("#consignor_facility_selector").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignor_facility_id: $("#consignor_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignor_facilities_list(selected_facility){
+    if($("#consignee_facility_selector").find(":selected").length == 1){
+      $("#consignor_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignor_facilities_list_consignments_path%>',
+             {
+               data: {
+                       consignee_facility_id: $("#consignee_facility_selector").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+                       selected_facility: selected_facility
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignor_facilities_based_on_shipper(){
+    if($("#lr_shipper_id").find(":selected").length == 1){
+      $("#consignor_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignor_facilities_list_consignments_path%>',
+             {
+               data: {
+                       shipper_company_id: $("#lr_shipper_id").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+   consider_ship_from_facilities: true,
+   facility_id: facility_id
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_consignee_facilities_based_on_shipper(){
+    if($("#lr_shipper_id").find(":selected").length == 1){
+      $("#consignee_facility_selector").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= refresh_consignee_facilities_list_consignments_path%>',
+             {
+               data: {
+                       shipper_company_id: $("#lr_shipper_id").val(),
+                       form_type: '<%= params[:form_type] %>',
+                       oc       : '<%= params[:oc] %>',
+   consider_ship_to_facilities: true
+                     },
+               dataType: 'script'
+             });
+    }
+  }
+
+  function refresh_vehicles_list(){
+    var primary_service_provider_id = $('#lr_primary_service_provider_id').val();
+    var service_provider_id = $('#lr_service_provider_id').val();
+    var consignor_company_id = $('#lr_consignor_company_id').val();
+    var consignee_company_id = $('#lr_consignee_company_id').val();
+    var consignor_facility_id = $("#consignor_facility_selector").val();
+    var consignee_facility_id = $("#consignee_facility_selector").val();
+    var payment_mode = $("input[name='lr[payment_mode]']:checked").val();
+
+    if(primary_service_provider_id && service_provider_id && payment_mode && (consignor_company_id || consignee_company_id)){
+      $('#lr_truck_category_id').attr("data-placeholder", "...").trigger("chosen:updated")
+      $.ajax('<%= refresh_vehicles_list_consignments_path%>', {
+               data: {'primary_service_provider_id': primary_service_provider_id,
+                      'service_provider_id': service_provider_id,
+                      'consignor_company_id': consignor_company_id,
+                      'consignee_company_id': consignee_company_id,
+                      'consignor_facility_id': consignor_facility_id,
+                      'consignee_facility_id': consignee_facility_id,
+                      'truck_category_id': $('#lr_truck_category_id').val(),
+                      'payment_mode': payment_mode,
+                      'shipper_id': $('#lr_shipper_id')[0].value,},
+               dataType: 'script'
+            });
+    }
+  }
+
+  $("#lr_consignor_state, #lr_consignee_state").change(function(){
+    refresh_permits_list();
+  });
+
+  <% if params[:oc].blank? || (params[:oc] == 'true') %>
+    $("#consignor_facility_selector").change(function(){
+      fetch_and_set_consignor_data();
+      refresh_consignee_facilities_list();
+    });
+    $("#consignee_facility_selector").change(function(){
+      fetch_and_set_consignee_data();
+      refresh_appointment_slots_list();
+    });
+  <% end %>
+
+  <% if @selected_consignor_facility_id.present? %>
+    refresh_consignee_facilities_list('<%= @selected_consignee_facility_id.presence || '' %>');
+  <% end %>
+
+  <% if params[:oc] == 'false' %>
+    $("#consignee_facility_selector").change(function(){
+      fetch_and_set_consignee_data();
+      refresh_consignor_facilities_list();
+      refresh_appointment_slots_list();
+    });
+    $("#consignor_facility_selector").change(function(){
+      fetch_and_set_consignor_data();
+    });
+  <% end %>
+
+  <% if @selected_consignee_facility_id.present? %>
+    refresh_consignor_facilities_list('<%= @selected_consignor_facility_id.presence || '' %>');
+  <% end %>
+
+  $("#lr_consignor_company_name").change(function(){
+    var current_name = $('#lr_consignor_company_name').val();
+    var selected_name = $('#lr_consignor_company_selected_name').val();
+    var company_id = $('#lr_consignor_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignor_data();
+    }
+  });
+
+  pickup_from_consignor_branch = function(){
+    $('#pickup_branch_dropdown').hide();
+    option_length = $('select#lr_serving_facility_at_origin_id option').length;
+    if(option_length == 1){
+      $("select#lr_serving_facility_at_origin_id").prepend("<option value=''>Select</option>");
+      $("#lr_serving_facility_at_origin_id").trigger('chosen:updated');
+    }
+  }
+
+  drop_off_pickup_branch = function(){
+    $('#pickup_branch_dropdown').show();
+    option_length = $('select#lr_serving_facility_at_origin_id option').length;
+    if(option_length == 2){
+      $("select#lr_serving_facility_at_origin_id option[value='']").remove();
+      $("#lr_serving_facility_at_origin_id").trigger('chosen:updated');
+    }
+  }
+
+  function blankout_consignor_data(){
+    /* $('#lr_consignor_company_name').val(""); */
+    $('#lr_consignor_company_selected_name').val("");
+    $('#lr_consignor_address_id').val("");
+    $('#lr_consignor_address_name').val("");
+    $('#lr_consignor_company_id').val("");
+    $('#lr_consignor_line1').val("");
+    $('#lr_consignor_line2').val("");
+    $('#lr_consignor_line3').val("");
+    $('#lr_consignor_city').val("");
+    $('#lr_consignor_state').val("");
+    $('#lr_consignor_pin').val("");
+    $('#lr_consignor_name').val("");
+    $('#lr_consignor_email').val("");
+    $('#lr_consignor_phone').val("");
+
+    set_consignor_address_text();
+    $("#consignor_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  }
+
+  $("#lr_consignee_company_name").change(function(){
+    var current_name = $('#lr_consignee_company_name').val();
+    var selected_name = $('#lr_consignee_company_selected_name').val();
+    var company_id = $('#lr_consignee_company_id').val();
+    if (selected_name != current_name && Boolean(company_id)) {
+      blankout_consignee_data();
+    }
+  });
+
+  function blankout_consignee_data(){
+    /* $('#lr_consignee_company_name').val(""); */
+    $('#lr_consignee_company_selected_name').val("");
+    $('#lr_consignee_address_id').val("");
+    $('#lr_consignee_address_name').val("");
+    $('#lr_consignee_company_id').val("");
+    $('#lr_consignee_line1').val("");
+    $('#lr_consignee_line2').val("");
+    $('#lr_consignee_line3').val("");
+    $('#lr_consignee_city').val("");
+    $('#lr_consignee_state').val("");
+    $('#lr_consignee_pin').val("");
+    $('#lr_consignee_name').val("");
+    $('#lr_consignee_email').val("");
+    $('#lr_consignee_phone').val("");
+
+    set_consignee_address_text();
+    $("#consignee_facility_selector").prop("selectedIndex", "-1").trigger("chosen:updated");
+  }
+
+  fetch_and_set_consignor_data();
+  fetch_and_set_consignee_data();
+
+
+ 
+</script>
+
+
+
+
+
+

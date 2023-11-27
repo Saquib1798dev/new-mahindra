@@ -1,0 +1,30 @@
+<h3> Following Aliases exist in the system</h3>
+<p><%= facebox_link_to content_tag(:button, 'Add'), :url => new_alias_admin_cities_path, :method => :get %></p>
+<table id="list_template_masters"  class="data zebra datatable">
+  <thead><tr>
+    <th>Alias</th>
+    <th>City</th>
+    <th>State</th>
+    <th>Action</th>
+  </tr></thead>
+  <tbody>
+    <% for ali in @aliases %>
+      <tr>
+        <td><%= ali.alias %></td>
+        <td><%= ali.city %></td>
+        <td><%= ali.state %></td>
+        <td>
+        <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_alias_admin_city_path(ali.id), :method => :get %>
+        <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), delete_alias_admin_city_path(ali), :confirm => 'Are you sure?', :method => :delete %> </td>
+
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<style>
+.dataTables_wrapper .dataTables_paginate{float:left;}
+</style>
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>
+

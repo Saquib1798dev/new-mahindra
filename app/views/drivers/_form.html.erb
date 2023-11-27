@@ -1,0 +1,45 @@
+<tr>
+  <td><%= f.label :mobile_number %> <span class="crimson tipsy_tag" title="Required">*</span></td>
+  <td><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected =>  @driver.try(:country_code).presence || current_user.country_code_for(@driver.try(:mobile_number))) %>
+    <%= f.autocomplete_field :mobile_number, '/auto_completes/driver',
+                                update_elements: {name: '#driver_name',
+                                                  license: '#driver_license',
+                                                  pan_number: '#driver_pan_number',
+                                                  aadhar_number: '#driver_aadhar_number',
+                                                  country_code: '#driver_country_code',
+                                                  licence_expiring_at: '#driver_licence_expiring_at'},
+                                'min-length' => 8, size: 22, required: true ,:value =>TranstechHelper.parse_mobile_number(@driver.try(:mobile_number))%></td>
+  <td style="width:50px;">&nbsp;</td>
+  <td><%= f.label :name %> <span class="crimson tipsy_tag" title="Required">*</span></td>
+  <td><%= f.text_field :name, size: 22, required: true %></td>
+</tr>
+<tr>
+  <td><%= f.label :license, "License number" %></td>
+  <td><%= f.text_field :license, size: 22 %></td>
+  <td>&nbsp;</td>
+  <td><%= f.label :licence_expiring_at, "License expiring at" %></td>
+  <td><%= f.text_field :licence_expiring_at,:value => formatted_date2(f.object.licence_expiring_at), class: "date", size: 22 %></td>
+</tr>
+<tr class="driver_ajax_hide_class">
+  <%if @driver.new_record? %>
+    <td><%= f.label :pan_number %></td>
+    <td><%= f.text_field :pan_number, size: 22 %></td>
+    <td>&nbsp;</td>
+    <td><%= f.label :aadhar_number %></td>
+    <td><%= f.text_field :aadhar_number, size: 22 %></td>
+  <%else%>
+    <td><%= f.label :pan_number%></td>
+    <td><%= f.text_field :pan_number, :value => @driver.masked_pan_number,  size: 22 %></td>
+    <td>&nbsp;</td>
+    <td><%= f.label :aadhar_number %></td>
+    <td><%= f.text_field :aadhar_number, :value => @driver.masked_aadhar_number, size: 22 %></td>  
+    <%end%>
+</tr>
+<tr>
+  <td><%= f.label :date_of_birth, "Date of birth" %></td>
+  <td><%= f.date_select :date_of_birth, end_year: Date.current.year, start_year: Date.current.year - 100, order: [:day, :month, :year], :value => formatted_date2(f.object.date_of_birth), size: 22 %></td>
+</tr>
+
+<% content_for(:jq) do %>
+  $(".date").datetimeselect({time: false});
+<% end -%>

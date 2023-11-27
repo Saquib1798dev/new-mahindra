@@ -1,0 +1,38 @@
+<div class="primary">
+  <h2>Waypoint Mappings</h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= link_to content_tag(:span, 'Add Mapping'), add_city_pair_admin_waypoints_path(city_pair_id: @city_pair.id, origin_city_id: @city_pair.try(:origin_city_id), destination_city_id: @city_pair.try(:destination_city_id)), :class => 'button' %>
+    <%= link_to content_tag(:span, 'Waypoints'), admin_waypoints_path, :class => 'button' %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<div class="secondary">
+  <%= form_tag search_admin_waypoints_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%= submit_tag 'search', :id => "search_submit" %>
+  <% end %>
+</div>
+
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Name</th>
+    <th>Origin City</th>
+    <th>Destination City</th>
+    <th>Count</th>
+    <th>Actions</th>
+  </tr>
+  <% @city_pairs.each do |i| %>
+    <tr>
+      <td><%= link_to(i.name, "mapping/#{i.id}") %></td>
+      <td><%= "#{i.origin_coordinate.try(:city)}, #{i.origin_coordinate.try(:state)}" %></td>
+      <td><%= "#{i.destination_coordinate.try(:city)}, #{i.destination_coordinate.try(:state)}" %></td>
+      <td><%= i.waypoints.count %></td>
+      <td><%= link_to(image_tag('i/Icon-Delete.png', :alt => 'delete'), "mapping/#{i.id}", method: 'delete') %></td>
+    </tr>
+  <% end %>
+</table>
+
+<%= will_paginate @city_pairs %>

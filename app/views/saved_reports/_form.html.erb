@@ -1,0 +1,73 @@
+<%= f.error_messages %>
+<table class="invisible_table">
+  <tbody>
+    <tr>
+      <td><%= f.label :name %></td>
+      <td><%= f.text_field :name %></td>
+    </tr>
+  <tr>
+    <td style='padding-top:10px;'><strong>Share with others&nbsp;</strong></td>
+    <td style='padding-top:10px;'>
+      <%= f.check_box :is_public, {onclick: "if($(this).prop('checked')){ $('#privilege-group-selection').show().find('select.chosen').chosen(); $('#user-selection').show().find('select.chosen').chosen();} else { $('#privilege-group-selection').hide();$('#user-selection').hide() }"} %>
+    </td>
+  </tr>
+  <tr id="privilege-group-selection"  <% if !f.object.is_public -%>class="hidden-default"<% end -%>>
+    <td style='padding-top:10px;'><b>Privileges</b></td>
+    <td><%= f.collection_select :privilege_group_list, current_company.privilege_groups, :id, :name, {include_blank: "Select a privilege group"}, {multiple: true, class: "chosen"} %><br/></td>
+  </tr>
+  <tr  id="user-selection"  <% if !f.object.is_public -%>class="hidden-default"<% end -%>>
+    <td><b>Users</b></td>
+    <td><%= f.collection_select :subscribed_users_list, current_company.users.map{|u| [u.id, "#{u.name} (#{u.email})"]}, :first, :last, {include_blank: "Select users "}, {multiple: true, class: "chosen", style: "width: 100%;"} %></td>
+  </tr>
+  <% if current_user.has_privilege?(:can_schedule_report) %>
+    <tr>
+      <td style='padding-top:10px;'><strong>Execute Periodically&nbsp;&nbsp;</strong></td>
+      <td style='padding-top:10px;'>
+        <% periodicity_list = SavedReport.periodicity_for_report_execution(current_company_id) %>
+        <%= f.select :periodicity, periodicity_list,  {selected: periodicity_list.to_h[f.object.periodicity] }, {onchange: "if($(this).find('option:selected').text() != 'none'){ $('#users-selection').show().find('.chosen').chosen(); $('#recipient-email-selection').show().find('.chosen').chosen() } else { $('#users-selection').hide(); $('#recipient-email-selection').hide() }"} %>
+      </td>
+    </tr>
+    <tr id="users-selection" <% if f.object.periodicity == SavedReport::NONE -%>class="hidden-default"<% end -%>>
+      <td style='padding-top:10px;'><strong>Recipient Users</strong></td>
+      <td style='padding-top:10px;'>
+        <%= f.collection_select :send_to, current_company.users.map{|u| [u.id, "#{u.name} (#{u.email})"]}, :first, :last, {}, multiple: true, class: "chosen", style: "width: 100%;" %>
+      </td>
+    </tr>
+
+    <tr id="recipient-email-selection" <% if f.object.periodicity == SavedReport::NONE -%>class="hidden-default"<% end -%>>
+      <td style='padding-top:10px;'><strong>Additional Recipients</strong><br/><span>(Enter comma to separated email ids)</span></td>
+      <td style='padding-top:10px;'><%= f.text_area :additional_emails, :value => f.object.additional_emails.join(","), size: "30x5" %></td>
+    </tr>
+  <% end %>
+  
+  <tr>
+    <td><%= f.label :priority %></td>
+      <td><%= f.text_field :priority %></td>
+
+  </tr>
+
+
+  <tr>
+    <td style='padding-top:10px;'><strong>Report Format&nbsp;&nbsp;</strong></td>
+    <td style='padding-top:10px;'>
+      <%= radio_button '', 'report_format', HTML_FORMAT, { :id => 'html_format', :checked => f.object.html? } %> HTML
+      <%= radio_button '', 'report_format', CSV_FORMAT, { :id => 'csv_format', :checked => f.object.csv? } %> CSV
+    </td>
+  </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>
+        <%= f.hidden_field :report_template %>
+        <%= f.hidden_field :creator_company_id %>
+        <%= f.hidden_field :referer %>
+        <%= f.hidden_field :base_report_name %>
+        <span class="button"><button tabindex="90" class="text medium">Save</button></span>
+      </td>
+    </tr>
+
+  </tbody>
+</table>
+
+<script type="text/javascript">
+ $(document).ready(function(){ $('.chosen').chosen("destroy").chosen();$('.chosen-container').css({ 'width':'260px' }); });
+</script>

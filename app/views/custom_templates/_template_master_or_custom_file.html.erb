@@ -1,0 +1,5 @@
+<% if @template_masters_list.present?%>
+  <%= select :custom_template, :template_master_id, @template_masters_list, {:selected => @template_master_selected.id}, 
+          { :class => 'chosen', :style => 'width:300px;', :onchange => "change_template('template_master')" }  %>
+<% end %> 
+<%= text_field  :custom_template, :custom_file_name %> 

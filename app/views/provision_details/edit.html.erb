@@ -1,0 +1,36 @@
+<h3>Edit Provision Detail</h3>
+<%= form_for @provision_detail, :as => :provision_detail, :url => provision_detail_path(@provision_detail), :method => :put, :html => {:class => 'small_border_form twoCol'} do |f| -%>
+<table id="edit_provision_detail" class="invisible_table threeCol">
+  <tr>
+    <td><span id="provision_detail_ref1"><b>Ref1</b></span></td>
+    <td><%= f.text_field :ref1, value: @provision_detail.ref1, :size => 20 %></td>
+    <td><span id="provision_detail_ref2"><b>Ref2</b></span></td>
+    <td><%= f.text_field :ref2, value: @provision_detail.ref2, :size => 20 %></td>
+  </tr>
+  <tr>
+    <td><span id="provision_detail_ref3"><b>Ref3</b></span></td>
+    <td><%= f.text_field :ref3, value: @provision_detail.ref3, :size => 20 %></td>
+    <td><span id="provision_detail_ref4"><b>Ref4</b></span></td>
+    <td><%= f.text_field :ref4, value: @provision_detail.ref4, :size => 20 %></td>
+  </tr>
+  <tr>
+    <td><span id="provision_detail_ref5"><b>Ref5</b></span></td>
+    <td><%= f.text_field :ref5, value: @provision_detail.ref5, :size => 20 %></td>
+    <td><span id="provision_detail_ref6"><b>Ref6</b></span></td>
+    <td><%= f.text_field :ref6, value: @provision_detail.ref6, :size => 20 %></td>
+  </tr>
+  <tr>
+    <td><span id="provision_detail_ref7"><b>Ref7</b></span></td>
+    <td><%= f.text_field :ref7, value: @provision_detail.ref7, :size => 20 %></td>
+    <td><span id="provision_detail_ref8"><b>Ref8</b></span></td>
+    <td><%= f.text_field :ref8, value: @provision_detail.ref8, :size => 20 %></td>
+  </tr>
+  <tr>
+    <td><span id="provision_detail_ref9"><b>Ref9</b></span></td>
+    <td><%= f.text_field :ref9, value: @provision_detail.ref9, :size => 20 %></td>
+  </tr>
+</table>
+<div class="clear"></div>
+<span class="button" style="float:right"><button type="submit">Submit</button></span>
+<br /><br />
+<%end%>

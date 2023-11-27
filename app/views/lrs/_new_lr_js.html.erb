@@ -1,0 +1,144 @@
+<script type="text/javascript">
+  $("#added_lr_button").click( function() {
+    var length = $('.consignments').length;
+    copy_lr_line(length-1);
+    <% if !@quote.is_ftl? %>
+      $('.lr_truck_category_id').last().prop('disabled', true);
+    <% else %>
+      $('.lr_provided_service_option_id').last().val("<%= @consignments.first.try(:provided_service_option_id) %>");
+      $('.lr_truck_category_id').last().val("<%= @consignments.first.try(:truck_category_id) %>");
+    <% end %>
+    <% @lr_contents.each do |lc| %>
+      $('.<%= lc.product_id %>_units').last().val($('#<%= lc.product_id %>_rem_units').text());
+    <% end %>
+    if($('#lrs_rem_weight').text() > 0.0){
+      $('.consignment_weight').last().val($('#lrs_rem_weight').text());
+    }
+    set_product_wise_lrs_rem_units();
+    set_rem_weight();
+  });
+
+  var show_hide_tc = function(self){
+    if($("option:selected", self).data("is_partial_load")){
+      $(self).closest('td').next('td').find('select').val("");
+      $(self).closest('td').next('td').find('select').prop('disabled', true);
+      $(self).closest('td').next('td').find('select').prop('required', false);
+      $(self).closest('tr').find('#utilized_weight_in_kgs').text("");
+    } else {
+      $(self).closest('td').next('td').find('select').prop('disabled', false);
+      $(self).closest('td').next('td').find('select').prop('required', true);
+    }
+  }
+  $('#lrs_table').on("change", ".lr_provided_service_option_id", function(){
+    show_hide_tc(this);
+  });
+
+  get_percentage = function(numerator, denominator) {
+    if (typeof denominator !== "number" || denominator === 0) {return 0;}
+    else {return (numerator / denominator * 100);}
+  }
+
+  var set_utilization = function(self){
+    var truck_max_weight = parseFloat($(self).closest('tr').find(".lr_truck_category_id option:selected").data("max_weight_in_kgs")) || 0.0;
+    var lr_weight = parseFloat($(self).closest('tr').find('.consignment_weight').val()) || 0.0;
+    var lr_weight_measure = $(self).closest('tr').find(".consignment_weight_measure option:selected").val();
+    var percentage = 0;
+    if(truck_max_weight > 0.0 && lr_weight > 0.0 && (lr_weight_measure == "<%= Request::KGS %>" || lr_weight_measure == "<%= Request::TONNES %>")){
+      if(lr_weight_measure == "<%= Request::KGS %>"){
+        percentage = get_percentage(lr_weight, truck_max_weight)
+      } else if(lr_weight_measure == "<%= Request::TONNES %>"){
+        percentage = get_percentage(lr_weight, truck_max_weight / 1000)
+      }
+      $(self).closest('tr').find('#utilized_weight_in_kgs').text(percentage.toFixed(2) + " %");
+    }
+    else {$(self).closest('tr').find('#utilized_weight_in_kgs').text("");}
+  }
+  $('#lrs_table').on("change", ".lr_truck_category_id", function(){
+    set_utilization(this);
+  });
+
+  var set_rem_weight = function(){
+    var quote_rem_weight_in_kgs = <%= @quote.weight_in_kgs.to_f - (@quote.valid_lrs.select(&:id).present? ? @quote.valid_lrs.sum(&:weight_in_kgs).to_f : 0.0) %>;
+    var lrs_weight_in_kgs = 0;
+    $('.consignment_weight').each(function(){
+      var weight_measure = $(this).closest('td').find('select').val();
+      if(weight_measure == "<%= Request::KGS %>"){
+        lrs_weight_in_kgs += parseFloat(this.value) || 0;
+      } else if(weight_measure == "<%= Request::TONNES %>"){
+        lrs_weight_in_kgs += ((parseFloat(this.value) || 0) * 1000);
+      }
+    });
+    var rem_weight = (parseFloat(quote_rem_weight_in_kgs) || 0) - (parseFloat(lrs_weight_in_kgs) || 0);
+    $('#lrs_rem_weight').text(rem_weight.toFixed(2));
+  }
+
+  $('#lrs_table').on("keyup", ".consignment_weight", function(){
+    set_rem_weight();
+    set_utilization(this);
+  });
+
+  $('#lrs_table').on("change", ".consignment_weight_measure", function(){
+    set_rem_weight();
+    set_utilization(this);
+  });
+
+  var set_product_wise_weight = function(self){
+    var lr_product_weight = 0;
+    var products_weight = {};
+    <% @lr_contents.each do |lc| %>
+      var product_unit_weight = <%= lc.unit_weight_in_kgs.presence || 0.0 %>;
+      $(self).closest('table').find('.' + <%= lc.product_id %> + '_units').each(function(){
+        lr_product_weight += ((parseFloat(this.value) * parseFloat(product_unit_weight)) || 0);
+      });
+    <% end %>
+    if(lr_product_weight > 0){
+      $(self).closest('table').closest('tr').find('.consignment_weight').val(lr_product_weight.toFixed(2));
+      $(self).closest('table').closest('tr').find('.consignment_weight_measure').val('<%= Request::KGS %>');
+      set_rem_weight(self);
+      set_utilization(self.closest('table'));
+    }
+  }
+
+  var set_product_wise_lrs_rem_units = function(){
+    var total_lrs_units = 0;
+    var products = {};
+    <% @lr_contents.each do |lc| %>
+      var product_id = <%= lc.product_id %>;
+      products[product_id + '_rem_units'] = <%= lc.units.to_i %>;
+      $('.' + product_id + '_units').each(function(){
+        products[product_id + '_rem_units'] -= parseFloat(this.value) || 0;
+      });
+    <% end %>
+    $.each( products, function( key, value ){
+      $('#'+ key).text(value);
+      total_lrs_units += parseFloat(value);
+    });
+    $('#lrs_units').text(total_lrs_units);
+  }
+
+  var calculate_units = function(self){
+    var total_lr_units = 0;
+    $(self).closest('table').find('.consignment_lr_content_units').each(function(){
+      total_lr_units += parseFloat(this.value) || 0;
+    });
+    if(isNaN(total_lr_units) || total_lr_units == 0){
+      $(self).closest('table').find('.consignment_lr_content_units').first().prop('required',true);
+      $(self).closest('table').find('.consignment_lr_content_units').first().prop('min',1);
+    } else {
+      $(self).closest('table').find('.consignment_lr_content_units').first().prop('required',false);
+      $(self).closest('table').find('.consignment_lr_content_units').first().prop('min',0);
+    }
+    set_product_wise_lrs_rem_units();
+    set_product_wise_weight(self);
+  }
+
+  $('#lrs_table').on("keyup", ".consignment_lr_content_units", function(){
+    calculate_units(this);
+  });
+
+  copy_lr_line =  function(to_element) {
+    var new_id = new Date().getTime();  
+    var html_content = $('.consignments')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.consignments')[to_element].innerHTML = html_content;
+  }
+</script>

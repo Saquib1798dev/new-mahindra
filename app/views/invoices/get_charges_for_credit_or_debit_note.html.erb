@@ -1,0 +1,59 @@
+<% if @sso.present? %>
+<h3>Update Charges for <%= "#{@sso.number}" %> (<%= transport_order_reference_with_link(@sso) %>)</h3>
+<table class="invisible_table">
+  <tr>
+  <td><strong>Service Provider:</strong> <%= "#{@invoice.vendor_name}: #{@invoice.vendor_facility_name}" %></td>    
+  <td><strong>Shipper:</strong> <%= "#{@invoice.shipper_name}: #{@invoice.customer_facility_name}" %></td>
+  </tr>
+  <tr>
+  <td><strong>Customer:</strong> <%= "#{@invoice.customer_name}" %></td>
+  <td><strong>Service:</strong> <%= "#{@invoice.provided_service_option&.service&.name}" %></td>
+  </tr>
+  <tr>
+  <td><strong>Requested For:</strong> 
+    <% to = @sso.supplementary_service_order.provided_for%>
+      <% if to.is_a?(Lr) || to.is_a?(TripOrder)-%>
+        <% if has_privilege?(:view_consignments) %>
+        <%= transport_order_reference_with_link(to) %>
+        <% else -%>
+        <%= to.transport_order_reference %>
+        <% end -%>
+      <% elsif to.is_a?(Manifest) %>
+        <%= transport_order_reference_with_link(to.trip_order)%>
+       <% end %>
+  </td>
+  <td><strong>Reason:</strong> <%= "#{@invoice.reason_for_credit_debit_notes}" %></td>
+  </tr>
+</table>
+<br>
+<hr />
+<br>
+
+
+<%= form_for @sso, :url => update_charges_sso_credit_or_debit_note_invoice_path(id: @invoice.id), :method => 'get', :html => {:id => 'force_lr_form', :class => 'small_border_form'} do |f|%>
+<%= hidden_field_tag :sso_id, @sso.id  %>
+<%= hidden_field_tag :invoice_type,  @invoice.invoice_type %>
+<%= hidden_field_tag :type,@invoice_type  %>
+
+<% currency_code = currency_code(current_user) %>
+<table class="invisible_table data zebra box">
+  <tr>
+    <th>Charge Type</th>
+    <th>Amount ( <%= currency_code %> )</th>
+  </tr>
+  <% @sso.get_charge_line_items.each do |charge_line_item| -%>
+      <% if @charges.include? charge_line_item.description%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td>
+          <%= display_charge_description(charge_line_item.description) %>
+        </td>
+        <td><%= text_field_tag "#{charge_line_item.description}"+"_unit_charge", "", size: 20, value: charge_line_item.unit_charge.to_f.abs.presence%></td>
+      </tr>
+      <% end %>
+  <% end -%>
+</table>
+<span class="button"><%= f.submit "Update Charge",id: 'force_add_button'%></span>
+<% end %>
+<% else %>
+
+<% end %>

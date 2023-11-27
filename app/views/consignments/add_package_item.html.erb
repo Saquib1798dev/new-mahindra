@@ -1,0 +1,36 @@
+<h3>Add Package Labels for <%= link_to @consignment.number, consignment_path(@consignment) %></h3>
+<div class="clear"></div>
+<%= form_for @consignment, :url => create_package_item_consignment_path(@consignment) do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table" id="add_package_items_table">
+    <%= f.fields_for :package_items, @package_item do |pi_form| -%>
+      <tr>
+        <td><b>Product</b></td>
+        <td><%= pi_form.select :product_id,  @consignment.display_lr_contents.map{|lc| lc.reload; (lc.no_of_packages - lc.package_items.size).times.map{|i|lc}}.flatten.map{|lc| [lc.product_name, lc.product_id, {"data-lr_content_id" => lc.id, "data-lr_id" => lc.lr_id, "data-shipper_id" => lc.lr.shipper_id, "data-service_provider_id" => lc.lr.service_provider_id}]}.uniq, {}, class: 'chosen', style: 'width:175px' %></td>
+        <%= pi_form.hidden_field :lr_content_id %>
+        <%= pi_form.hidden_field :lr_id %>
+        <%= pi_form.hidden_field :service_provider_id %>
+        <%= pi_form.hidden_field :shipper_id %>
+        <%= pi_form.hidden_field :provider_id, value: current_company.id %>
+      </tr>
+      <tr>
+        <td><b>Label</b></td>
+        <td><%= pi_form.text_field :label, size: 15%></td>
+      </tr>
+    <% end %>
+  </table><br/>
+  <span class="button"><button type="submit">Add</button></span>
+<% end %>
+
+<script type="text/javascript">
+
+  var update_hidden_fields = function() {
+    $("#lr_package_items_lr_content_id").val($("#lr_package_items_product_id option:selected").data("lr_content_id"));
+    $("#lr_package_items_lr_id").val($("#lr_package_items_product_id option:selected").data("lr_id"));
+    $("#lr_package_items_service_provider_id").val($("#lr_package_items_product_id option:selected").data("service_provider_id"));
+    $("#lr_package_items_shipper_id").val($("#lr_package_items_product_id option:selected").data("shipper_id"));
+  }
+
+  $("#lr_package_items_product_id").change(update_hidden_fields);
+  $(document).bind('afterReveal.facebox', update_hidden_fields);
+</script>

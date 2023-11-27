@@ -1,0 +1,201 @@
+<%= tabnav :bookings %>
+<%= tabnav :pickup_request %>
+
+
+<div class="primary">
+  <% if permitted_to? :create, :pickup_requests -%>
+    <%= link_to content_tag(:span, 'Create Pickup Request'), new_pickup_request_path, :class => 'button' %>
+  <% end -%>
+  <% if has_privilege?(:create_multiple_requests) && (service_provider? ? current_company.has_ftl_service? : true) %>
+    <%= link_to content_tag(:span, 'Create Request(s)'), new_vehicle_request_path, :class => 'button' %>
+  <% end -%>
+  <% if permitted_to? :create, :pickup_requests %>
+    <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Upload File', :id => 'pickup_request_upload', :size => "16x16", :class => 'tipsy_tag'), new_file_upload_path(upload_type: FileUpload::CREATE_PICKUP_REQUEST) %></h2>
+  <% end %>
+</div>
+
+<div id="chart_div" style="width: 100%; overflow:auto; "></div>
+<div class="primary">
+<% if @system_request_type == "CONSIGNMENT"%>
+  <h2>Requested by Consignment</h2>
+<%else%>
+  <h2>Requested by Vehicle</h2>
+<% end%>
+</div>
+<div class="table-responsive">
+<table class="table">
+	<tr>
+		<th>Date</th>
+		<th>Pending BA Assignment</th>
+		<th>Pending Vehicle Assignment</th>
+		<th>Pending Vehicle Arrival</th>
+		<th>Pending Dispatch</th>
+	</tr>
+	<tr>
+		<td>Past 5 days</td>
+		<td><%= link_to @pending_ba_past, bookings_quotes_path(date_criteria: "past",type: "pending_ba",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_place_past, bookings_quotes_path(date_criteria: "past",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_arrival_past, challans_quotes_path(date_criteria: "past",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_dispatch_past, challans_quotes_path(date_criteria: "past",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %></td>
+	</tr>
+	<tr>
+		<td>Today</td>
+		<td><%= link_to @pending_ba_today, bookings_quotes_path(date_criteria: "today",type: "pending_ba",page: 1) %></td>
+		<td><%= link_to @pending_vehicle_place_today, bookings_quotes_path(date_criteria: "today",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_arrival_today, challans_quotes_path(date_criteria: "today",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_dispatch_today, challans_quotes_path(date_criteria: "today",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %></td>
+	</tr>
+	<tr>
+		<td>Tomorrow</td>
+		<td><%= link_to @pending_ba_tomorrow, bookings_quotes_path(date_criteria: "tomorrow",type: "pending_ba",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_place_tomorrow, bookings_quotes_path(date_criteria: "tomorrow",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_arrival_tomorrow, challans_quotes_path(date_criteria: "tomorrow",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_dispatch_tomorrow, challans_quotes_path(date_criteria: "tomorrow",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %></td>
+	</tr>
+	<tr>
+		<td>Future</td>
+		<td><%= link_to @pending_ba_future, bookings_quotes_path(date_criteria: "future",type: "pending_ba",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_place_future, bookings_quotes_path(date_criteria: "future",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_vehicle_arrival_future, challans_quotes_path(date_criteria: "future",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %></td>
+		<td><%= link_to @pending_dispatch_future, challans_quotes_path(date_criteria: "future",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %></td>
+	</tr>
+</table>
+</div>
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript">
+$(document).ready(function(){
+<% chart_data = [['',{label: 'Pending BA Assignment', type: 'number'}, {label: 'Pending Vehicle Assignment', type: 'number'},{label: 'Pending Vehicle Arrival', type: 'number'},{label: 'Pending Dispatch', type: 'number'},
+        { role: 'annotation' } ],
+        ['Past 5 days',@pending_ba_past,@pending_vehicle_place_past,@pending_vehicle_arrival_past,@pending_dispatch_past,''],
+        ['Today',@pending_ba_today,@pending_vehicle_place_today,@pending_vehicle_arrival_today,@pending_dispatch_today,''],
+        ['Tomorrow',@pending_ba_tomorrow,@pending_vehicle_place_tomorrow,@pending_vehicle_arrival_tomorrow,@pending_dispatch_tomorrow,''],
+        ['Future',@pending_ba_future,@pending_vehicle_place_future,@pending_vehicle_arrival_future,@pending_dispatch_future,'']] %>
+google.charts.load('current', {packages: ['corechart', 'bar']});
+//google.charts.setOnLoadCallback(drawMultSeries);
+
+//function drawMultSeries() {
+//	  var array = <%= chart_data.to_json.html_safe %>;
+//      var data = google.visualization.arrayToDataTable(array);
+//
+//      var options = {
+//        width: 1000,
+//        height: 400,
+//        legend: { textStyle : {
+//            fontSize: 12 // or the number you want
+//        }, position: 'bottom', maxLines: 3 },
+//        bar: { groupWidth: '50%' },
+//        isStacked: true,
+//        colors: ['#70ad47','#5b9bd5', '#ffc000', '#43672a'],
+//      };
+//
+//      var chart = new google.visualization.ColumnChart(
+//        document.getElementById('chart_div'));
+//
+//      chart.draw(data, options);
+//    
+//    google.visualization.events.addListener(chart, 'click', function (e) {
+//    // match the id of the axis label
+//    var past_penba_match = e.targetID.match(/bar#0#0/);
+//    var past_vehp_match = e.targetID.match(/bar#1#0/);
+//    var past_veha_match = e.targetID.match(/bar#2#0/);
+//    var past_disp_match = e.targetID.match(/bar#3#0/);
+//
+//    var today_penba_match = e.targetID.match(/bar#0#1/);
+//    var today_vehp_match = e.targetID.match(/bar#1#1/);
+//    var today_veha_match = e.targetID.match(/bar#2#1/);
+//    var today_disp_match = e.targetID.match(/bar#3#1/);
+//
+//    var tom_penba_match = e.targetID.match(/bar#0#2/);
+//    var tom_vehp_match = e.targetID.match(/bar#1#2/);
+//    var tom_veha_match = e.targetID.match(/bar#2#2/);
+//    var tom_disp_match = e.targetID.match(/bar#3#2/);
+//
+//    var future_penba_match = e.targetID.match(/bar#0#3/);
+//    var future_vehp_match = e.targetID.match(/bar#1#3/);
+//    var future_veha_match = e.targetID.match(/bar#2#3/);
+//    var future_disp_match = e.targetID.match(/bar#3#3/);
+//
+//    if (past_penba_match && past_penba_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "past",type: "pending_ba",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (past_vehp_match && past_vehp_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "past",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (past_veha_match && past_veha_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "past",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (past_disp_match && past_disp_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "past",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//
+//    if (today_penba_match && today_penba_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "today",type: "pending_ba",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (today_vehp_match && today_vehp_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "today",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (today_veha_match && today_veha_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "today",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (today_disp_match && today_disp_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "today",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//
+//    if (tom_penba_match && tom_penba_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "tomorrow",type: "pending_ba",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (tom_vehp_match && tom_vehp_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "tomorrow",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (tom_veha_match && tom_veha_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "tomorrow",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (tom_disp_match && tom_disp_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "tomorrow",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//
+//    if (future_penba_match && future_penba_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "future",type: "pending_ba",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (future_vehp_match && future_vehp_match.length) {
+//    	var url = '<%= bookings_quotes_path(date_criteria: "future",type: "pending_vehicle_place",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (future_veha_match && future_veha_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "future",type: "pending_vehicle_arrived",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    if (future_disp_match && future_disp_match.length) {
+//    	var url = '<%= challans_quotes_path(date_criteria: "future",type: "pending_dispatch",system_request_type: @system_request_type,page: 1) %>';
+//        window.location = url;
+//    }
+//    // debugger;
+//    // if (match && match.length) {
+//    //     var row = parseInt(match[1]);
+//    //     // use row to fetch any data you need from the DataTable to construct your hyperlink, eg:
+//    //     var label = data.getValue(row, 0);
+//    //     // then construct your URL and use it however you want, eg:
+//    //     var url = 'http://www.google.com/search?q=' + label;
+//    //     window.location = url;
+//    // }
+//});
+//
+// }
+//
+ });
+
+
+</script>

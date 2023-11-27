@@ -1,0 +1,27 @@
+<h4>Detailed information about the account</h4>
+<div>
+  <%= form_for @user, :as => :user,
+              :url => @user.employed_by.instance_of?(ServiceProvider) ?
+                        admin_service_provider_user_path(@user.employed_by, @user) : 
+                        admin_shipper_user_path(@user.employed_by, @user), :html => { :method => :put } do |f| %>
+    <p> <%= f.error_messages %> </p>
+    <p>Login:<br /><strong><%= f.text_field :login, :class => 'text' %></strong></p>
+    <p>Name:<br /><%= f.text_field :name, :class => 'text' %></p>
+    <p>Email:<br /><%= f.text_field :email, :class => 'text' %></p>
+    <p>Mobile:<br /><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => f.object.default_country_code(current_user)) %>
+      <%= f.text_field :mobile_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(f.object.try(:mobile_number)) %></p>
+    <p class="user_reference_1_text">Reference:<br /><%= f.text_field :reference_1, :class => 'text' %></p>
+    <p class="user_vertical_text">Vertical:<br /><%= f.text_field :vertical, :class => 'text' %></p>
+    <p>Privileges:<br /><%= f.select :privilege_group_id, @user.employed_by.privilege_groups_list %></p>
+    <p>Designation (10 chars):<br /><%= f.text_field :designation, :class => 'text', :size => 8 %></p>
+    <p>Management:<br /><%= f.check_box :is_management %></p>
+    <div>
+      <button class="text medium">Update</button>
+      <%= link_to content_tag(:button, 'Cancel'),
+                  (@user.employed_by.instance_of?(ServiceProvider) ? 
+                    admin_service_provider_path(@user.employed_by) : 
+                    admin_shipper_path(@user.employed_by)) %>
+    </div>
+
+  <% end %>
+</div>

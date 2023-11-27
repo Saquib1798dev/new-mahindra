@@ -1,0 +1,31 @@
+<h3>Schedules</h3>
+<span style="float:right;">
+  <%= facebox_link_to(image_tag('add.png', alt: 'Add new schedule', title: 'Add New Schedule', class: 'tipsy_tag'), url: schedule_service_provider_lanes2_path(@service_provider, @lane), method: :get) %>
+</span>
+
+<div>
+  <table class="data zebra tablesorter">
+    <thead>
+      <tr>
+        <th><strong>Schedule Code</strong></th>
+        <th><strong>Origin Departure</strong></th>
+        <th><strong>Destination Arrival</strong></th>
+        <th><strong>Action</strong></th>
+      </tr>
+    </thead>
+    <tbody>
+      <%if @lane.stop_schedules.blank? %>
+        <td colspan=4; align='center'>No Schedules available for this Lane</td>
+      <% else%>
+        <% @lane.stop_schedules.group_by(&:schedule_code).each do |k,v|%>
+          <tr class="<%= cycle('odd', 'even')%>">
+            <td><%= facebox_link_to(my_h(k), url: edit_schedule_service_provider_lanes2_path(@service_provider, @lane, schedule_code: k), :method => :get) %></td>
+            <td><%= v.detect{|ss| ss.stop_type == "origin"}.departure_time %></td>
+            <td><%= v.detect{|ss| ss.stop_type == "destination"}.arrival_time%></td>
+            <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this stop', :class => 'tipsy_tag'), delete_schedule_service_provider_lanes2_path(@service_provider, @lane, schedule_code: k), {:confirm => "Are you sure?" } %></td>
+          </tr>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</div>

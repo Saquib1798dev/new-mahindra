@@ -1,0 +1,116 @@
+<%
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+
+  add_tab do |t|
+    t.named 'Customer Invoices'
+    t.titled "Manage Customer Invoices"
+    if has_privilege?(:view_customer_invoices) || has_privilege?(:can_edit_customer_invoice)
+      t.links_to invoices_path(:type => CUSTOMER)
+    elsif has_privilege?(:view_customer_payment_dashboard)
+      t.links_to dashboard_payments_path(tab: "receipts")
+    elsif has_privilege?(:view_customer_reconcile)
+      t.links_to reconciliations_path(:type => CUSTOMER)
+    elsif has_privilege?(:view_customer_fuel_revision)
+      t.links_to revision_contracts_fuel_charges_path(:type => CUSTOMER)
+    end
+    t.highlights_on Proc.new { @invoice_type == CUSTOMER }
+  end if has_privilege?(:view_customer_invoices) || has_privilege?(:view_customer_payment_dashboard) || has_privilege?(:view_customer_reconcile) || has_privilege?(:view_customer_fuel_revision) || has_privilege?(:can_edit_customer_invoice)
+
+  add_tab do |t|
+    t.named 'Vendor Invoices'
+    t.titled "Manage Vendor Invoices"
+    if has_privilege?(:view_vendor_invoices) || has_privilege?(:can_edit_vendor_invoice)
+      t.links_to invoices_path(:type => VENDOR)
+    elsif has_privilege?(:view_vendor_payment_dashboard)
+      t.links_to dashboard_payments_path(tab: "payments")
+    elsif has_privilege?(:view_vendor_reconcile)
+      t.links_to reconciliations_path(:type => VENDOR)
+    elsif has_privilege?(:view_vendor_fuel_revision)
+      t.links_to revision_contracts_fuel_charges_path(:type => VENDOR)
+    end
+    t.highlights_on Proc.new { @invoice_type == VENDOR }
+  end if has_privilege?(:view_vendor_invoices) || has_privilege?(:view_vendor_payment_dashboard) || has_privilege?(:view_vendor_reconcile) || has_privilege?(:view_vendor_fuel_revision) || has_privilege?(:can_edit_vendor_invoice)
+
+  add_tab do |t|
+    t.named 'Internal Invoices'
+    t.titled "Manage Internal Invoices"
+    if has_privilege?(:view_internal_invoices)
+      t.links_to invoices_path(:type => INTERNAL)
+    elsif has_privilege?(:view_customer_payment_dashboard)
+      t.links_to dashboard_payments_path(tab: "receipts")
+    end
+    t.highlights_on Proc.new { @invoice_type == INTERNAL }
+  end if has_privilege?(:view_internal_invoices)
+
+  add_tab do |t| 
+    t.named 'Wallets'
+    t.titled "Wallets Dashboard"
+    t.links_to dashboard_ledgers_path
+    t.highlights_on controller: 'wallets'
+    t.highlights_on controller: 'ledgers'
+  end if  has_privilege?(:view_ledger_passbook) || has_privilege?(:recharge_ledger)
+
+  add_tab do |t|
+    t.named 'Provisions'
+    t.titled 'Provisions'
+    t.links_to provision_periods_path
+    t.highlights_on controller: 'provision_periods'
+  end if has_privilege?(:view_provision_dashboard)
+end
+%>
+<% unless ['provision_periods', 'wallets', 'ledgers'].include?(controller.controller_name) %>
+  <% unless params[:action] == "verify_attachment" %>
+    <%= render_tabnav :bookings, :generate_css => false do 
+      add_tab do |t|
+        t.named 'Invoices'
+        t.titled "#{@invoice_type.try(:titleize)} Invoices"
+        t.links_to invoices_path(:type => @invoice_type)
+        t.highlights_on :controller => 'invoices', :action=> 'index'
+        t.highlights_on Proc.new { (@type == Invoice::INVOICE_TYPE_STANDARD || @type == nil )}
+      end if (@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices) || has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices) || has_privilege?(:can_edit_vendor_invoice))
+
+      add_tab do |t|
+        t.named "#{@invoice_type == CUSTOMER ? 'Receipts' : 'Payments'}"
+        t.titled "Manage #{@invoice_type == CUSTOMER ? 'Receipts' : 'Payments'}"
+        t.links_to dashboard_payments_path(tab: "#{@invoice_type == CUSTOMER ? 'receipts' : 'payments'}")
+        t.highlights_on :controller => 'payments'
+      end if (@invoice_type == CUSTOMER && has_privilege?(:view_customer_payment_dashboard) ) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_payment_dashboard))
+
+      add_tab do |t|
+        t.named 'Reconcile'
+        t.titled "#{@invoice_type.try(:titleize)} Reconcile #{@invoice_type == VENDOR ? 'Payments' : 'Invoices'}"
+        t.links_to reconciliations_path(:type => @invoice_type)
+        t.highlights_on :controller => 'reconciliations'
+        t.highlights_on :controller => 'reconcile_details'
+      end if (@invoice_type == CUSTOMER && has_privilege?(:view_customer_reconcile)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_reconcile))
+    
+      add_tab do |t|
+        t.named 'Fuel Revision'
+        t.titled "#{@invoice_type.try(:titleize)} Fuel Revision"
+        t.links_to revision_contracts_fuel_charges_path(:type => @invoice_type)
+        t.highlights_on :controller => 'fuel_charges'
+      end if (@invoice_type == CUSTOMER && has_privilege?(:view_customer_fuel_revision)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_fuel_revision))
+
+      add_tab do |t|
+        t.named 'Credit Notes'
+        t.titled "#{@invoice_type.try(:titleize)} Credit Notes"
+        t.links_to credit_or_debit_notes_invoices_path(:type => @invoice_type, :invoice_type => Invoice::INVOICE_TYPE_NEGATIVE_NOTE)
+        t.highlights_on :controller => 'invoices', :action => 'credit_or_debit_notes'
+        t.highlights_on :controller => 'invoices', :action => 'new_credit_or_debit_note'
+        t.highlights_on Proc.new { @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE }
+      end if (@invoice_type == CUSTOMER && has_privilege?(:can_view_credit_notes))
+
+      add_tab do |t|
+        t.named 'Debit Notes'
+        t.titled "#{@invoice_type.try(:titleize)} Debit Notes"
+        t.links_to credit_or_debit_notes_invoices_path(:type => @invoice_type, :invoice_type => Invoice::INVOICE_TYPE_NEGATIVE_NOTE)
+        t.highlights_on :controller => 'invoices', :action => 'credit_or_debit_notes'
+        t.highlights_on :controller => 'invoices', :action => 'new_credit_or_debit_note'
+        t.highlights_on Proc.new { @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE }
+      end if (@invoice_type == VENDOR && has_privilege?(:can_view_debit_notes))
+
+
+    end%>
+  <%end%>
+<%end%>

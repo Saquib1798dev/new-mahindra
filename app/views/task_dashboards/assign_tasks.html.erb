@@ -1,0 +1,14 @@
+<h1><%= display_assign_task_name(@task) %><h1>
+
+<%= remote_or_normal_form_for @task, :use_remote_form => false, :url => assign_task_status_path(@task, type: params[:type]), :html => {:class => 'small_border_form twoCol'} do |f| -%>
+  <ol class="clearfix">
+    <li>
+    <li>
+      <%= f.label :operator_id, "Assigned to" %>
+      <%= f.select :operator_id, @users.map { |op| ["#{op[:user].name}, #{hours_and_mins(op[:pending])} pending", op[:user].id]},
+	     class: 'chosen' %>
+    </li>
+  </ol>
+
+  <span class="button"><button tabindex="90" class="text medium">Assign</button></span>
+<% end %>

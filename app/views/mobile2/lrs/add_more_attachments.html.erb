@@ -1,0 +1,85 @@
+<% content_for :title do %>Attach POD<% end %>
+<% content_for :description do %>Attach POD<% end %>
+<% _lr = Lr.find_by_id(params[:id]) %>
+
+<div id='processing_block'>
+  <h3><center>Processing... <a href="#" onClick="window.location.reload(true);"><%= image_tag 'spinner.gif' %></a></center></h3>
+</div>
+
+<div id='attach_more_m2' style='display:none' >
+  <table style='width:100%'>
+    <h4><%= "Lr# - #{_lr.try(:number) if _lr.present? }" %></h4>
+    <strong>Service Provider: </strong><p style='font-size: 12px'><%= display_service_provider_name(@attachable)%></p>
+    <!--strong>Total Documents attached: </strong><%#= _lr.attachments.count %> 
+    <br/><br/-->
+    <%= form_tag add_more_attachments_mobile2_lr_path, :method => :put, :id => 'attach_pod_form' do %>
+      Document Type:<br/>
+      <%= select_tag :document_type, options_for_select(document_type_list(@attachable, current_company.try(:id))), class: "selectpicker",'data-width' => "100%" %><br/><br/>
+      <tr style='width:100%'><td style='width:50%'>
+        <label class='btn  button-color mb-0' id='add_more_btn' style='width:100%'>Add More</label></td>
+    <%end%>
+
+    <%= form_tag attach_pod_mobile2_lrs_path, :method => :put, :id => 'new_scan_form' do  %>
+      <td style='width:50%'><%= link_to '<button type="button" class="btn   button-color" style="width:100%"> New POD</button>'.html_safe, attach_pod_redirect_mobile2_loading_supervisors_path%></td></tr>
+    <%end%>
+  </table>
+</div>
+
+<div id='two_btn_block' style='display:none'>
+  <table style="width:100%">
+    <tr style="width:100%">
+      <td style="width:50%"><label for="podUpload" class='btn  button-color' id='add_more_cam' style="width:100%">Capture</label></td>
+      <%= file_field_tag "document" , {:accept=>"image/*" ,:capture=>"camera", :id => 'podUpload', :style => 'display:none'} %>
+      <% if permitted_to?(:upload_from_gallery, :mobile2_lrs) %>
+        <td style="width:50%"><label for="openGallery" class='btn  button-color' id='add_more_upload' style="width:100%">Upload</label></td>
+        <%= file_field_tag "document" , {:accept=>"image/*", :id => "openGallery", :style => 'display:none'} %>
+      <% end %>
+      <tr><td colspan=2 ><label class='btn  button-color' id='back_btn' style="width:100%">Back</label></td></tr>
+    </tr>
+  </table>
+</div>
+
+<script>
+  <%= render 'mobile2/lrs/capture_through_camera.js' %>
+  <%= render 'mobile2/lrs/upload_from_gallery.js' %>
+
+  function hide_all_elements(){
+    $('#attach_more_m2').hide();
+    $('#processing_block').show();
+  }
+
+  function hide_all_for_add_more(){
+    $('#add_more_btn').hide();
+    $('#attach_more_m2').hide();
+    $('#two_btn_block').show();
+  }
+
+  function regain_form_for_add_more(){
+    $('#two_btn_block').hide();
+    $('#attach_more_m2').show();
+    $('#add_more_btn').show();
+  }
+
+  $('#add_more_cam').click(function(){
+    regain_form_for_add_more();
+  });
+
+  $('#add_more_upload').click(function(){
+    regain_form_for_add_more();
+  });
+
+  $('#add_more_btn').click(function(){
+    hide_all_for_add_more();
+  });
+
+  $('#back_btn').click(function(){
+    regain_form_for_add_more();
+  });
+
+  $(window).bind("load", function(){
+   $('#attach_more_m2').show();
+    $('#processing_block').hide();
+  });
+
+</script>
+

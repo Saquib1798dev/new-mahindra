@@ -1,0 +1,44 @@
+<table class="data zebra">
+  <tr>
+    <th class="grey1">Transporter</th>
+    <th class="grey1">Task type</th>
+    <th class="grey1">Tasks Not yet started</th>
+    <th class="grey1">Tasks In-progress</th>
+    <th class="grey1">Tasks Completed</th>
+  </tr>
+  <% if @data_list.blank? %>
+    <tr><td colspan="5" style="text-align: center">No tasks</td><tr>
+  <% end %>
+  <% @data_list.each do |data| %>
+    <tr>
+      <td title="<%= data[:_tasks_details] %>" class="tipsy_tag">
+        <%= data[:transporter].try(:name) %>
+      </td>
+      <td>
+        <%= data[:task_type].try(:name) %>
+      </td>
+      <td>
+        <%= link_to data[:assigned_tasks], ct_tasks_path(group_id: @group.try(:id), shift_id: @operator_assignment.present? ? @shift.try(:id) : nil, operator_id: current_user.id, status: Ct::Task::ASSIGNED, transporter_id: data[:transporter].try(:id), task_type_id: data[:task_type].try(:id), start_time: @start_time, end_time: Time.current) %>
+        (<%= hours_and_mins(data[:assigned_hours]) %>)
+        <% if data[:assigned_tasks] > 0 %>
+          <%= link_to ct_tasks_path(group_id: @group.try(:id), shift_id: @operator_assignment.present? ? @shift.try(:id) : nil, operator_id: current_user.id, status: Ct::Task::ASSIGNED, transporter_id: data[:transporter].try(:id), task_type_id: data[:task_type].try(:id), start_time: @start_time, end_time: Time.current, format: 'xls'), class: 'force-dashboard-refresh' do %>
+            <%= image_tag 'download.png' %>
+          <% end %>
+        <% end %>
+      </td>
+      <td>
+        <%= link_to data[:in_progress_tasks], ct_tasks_path(group_id: @group.try(:id), shift_id: @operator_assignment.present? ? @shift.try(:id) : nil, operator_id: current_user.id, status: Ct::Task::IN_PROGRESS, transporter_id: data[:transporter].try(:id), task_type_id: data[:task_type].try(:id), start_time: @start_time, end_time: Time.current) %>
+        (<%= hours_and_mins(data[:in_progress_hours]) %>)
+        <% if data[:in_progress_tasks] > 0 %>
+          <%= link_to ct_tasks_path(group_id: @group.try(:id), shift_id: @operator_assignment.present? ? @shift.try(:id) : nil, operator_id: current_user.id, status: Ct::Task::IN_PROGRESS, transporter_id: data[:transporter].try(:id), task_type_id: data[:task_type].try(:id), start_time: @start_time, end_time: Time.current, format: 'xls') do %>
+            <%= image_tag 'download.png' %>
+          <% end %>
+        <% end %>
+      </td>
+      <td>
+        <%= link_to data[:completed_tasks], ct_tasks_path(group_id: @group.try(:id), shift_id: @operator_assignment.present? ? @shift.try(:id) : nil, operator_id: current_user.id, status: Ct::Task::CLOSED, transporter_id: data[:transporter].try(:id), task_type_id: data[:task_type].try(:id), start_time: @start_time, end_time: @end_time) %>
+        (<%= hours_and_mins(data[:completed_hours]) %>)
+      </td>
+    </tr>
+  <% end %>
+</table>

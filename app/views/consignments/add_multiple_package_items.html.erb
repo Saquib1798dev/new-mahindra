@@ -1,0 +1,138 @@
+<h3>Add Multiple Package Labels for <%= link_to @consignment.number, consignment_path(@consignment) %></h3>
+<div class="clear"></div>
+<%= form_for @consignment, :url => create_multiple_package_items_consignment_path(@consignment) do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table" id="add_multiple_package_items_table">
+    <tr class='lr_wise_package'>
+      <td><b>Package range <%= "(#{@consignment.display_package_items.size}/#{@consignment.number_of_package_labels})"%></b></td>
+      <td><%= text_field_tag 'lr[start]', '', placeholder: 'Start', size: 15 %></td>
+      <td><%= text_field_tag 'lr[end]', '', placeholder: 'End', size: 15 %></td>
+    </tr>
+    <tr class='product_wise_package'><td colspan="3"><hr/></td></tr>
+    <tr class='product_wise_package'><td colspan="3"><h2>Product wise Range :-</h2><br/></td></tr>
+    <% @consignment.display_lr_contents.map(&:reload).select{|lc| lc.no_of_packages > lc.package_items.size}.each do |lc| %>
+      <tr class='product_wise_package'>
+        <td><b><%= lc.product_name %> <%= "(#{lc.package_items.size}/#{lc.no_of_packages})"%></b></td>
+        <td><%= text_field_tag "lr[lr_content_#{lc.id}][start]", '', placeholder: 'Start', size: 15, class: 'lr_content' %></td>
+        <td><%= text_field_tag "lr[lr_content_#{lc.id}][end]", '', placeholder: 'End', size: 15, class: 'lr_content' %></td>
+      </tr>
+    <% end %>
+  </table><br/>
+  <span class="button"><button type="submit">Add</button></span>
+<% end %>
+
+<script type="text/javascript">
+  $('form').submit(function() {
+    var valid = false;
+    if($('#lr_start').val().length != 0){
+      var list = []; var start = 0; var end = -1;
+      if($('#lr_start').val().match(/\d+/) != undefined){
+        start = $('#lr_start').val().match(/\d+/)[0];
+      }
+      if($('#lr_end').val().match(/\d+/) != undefined){
+        end = $('#lr_end').val().match(/\d+/)[0];
+      }
+      for (var i = start; i <= end; i++) {
+          list.push(i);
+      }
+      if(list.length == 0 || list == undefined || ($('#lr_start').val().split(start)[0] != $('#lr_end').val().split(end)[0])){
+        alert("Invalid Range");
+        return false;
+      } else if(list.length < <%= @consignment.number_of_package_labels %>){
+        if(!confirm("All the Package Label not Generated. Do you want to proceed?")){
+          return false;
+        }
+        valid = true;
+      }else if(list.length > <%= @consignment.number_of_package_labels %>){
+        alert("Package Label should not be more than "+ <%= @consignment.number_of_package_labels.to_s %>);
+        return false;
+      }else{
+        valid = true;
+      }
+    } else {
+      <% @consignment.display_lr_contents.map(&:reload).select{|lc| lc.no_of_packages > lc.package_items.size}.each do |lc| %>
+        var list = []; var start = 0; var end = -1;
+        if($("#lr_lr_content_<%= lc.id.to_s %>_start").val().match(/\d+/) != undefined){
+          start = $("#lr_lr_content_<%= lc.id.to_s %>_start").val().match(/\d+/)[0];
+        }
+        if($("#lr_lr_content_<%= lc.id.to_s %>_end").val().match(/\d+/) != undefined){
+          end = $("#lr_lr_content_<%= lc.id.to_s %>_end").val().match(/\d+/)[0];
+        }
+        for (var i = start; i <= end; i++) {
+            list.push(i);
+        }
+        if($("#lr_lr_content_<%= lc.id.to_s %>_start").val().split(start)[0] != $("#lr_lr_content_<%= lc.id.to_s %>_end").val().split(end)[0]){
+            alert("Invalid Range");
+            return false;
+        } else if(list.length == 0){
+          $("#lr_lr_content_<%= lc.id.to_s %>_start").val("");
+          $("#lr_lr_content_<%= lc.id.to_s %>_end").val("");
+        } else if(list.length < <%= lc.no_of_packages %>){
+          if(!confirm("All the Package Label not Generated for <%= lc.product_name.to_s %>. Do you want to proceed?")){
+            return false;
+          }
+          valid = true;
+        }else if(list.length > <%=lc.no_of_packages %>){
+          alert("Package Label should not be more than <%= lc.no_of_packages.to_s %> for <%= lc.product_name.to_s %>");
+          return false;
+        }else{
+          valid = true;
+        }
+      <% end %>
+    }
+    if(!valid){
+      alert("Unable to Create Package Labels");
+      return false;
+    }
+  });
+
+  var hide_lr_content_fields = function() {
+    if($(this).val().length > 0){
+      $(this).prop('required',true);
+      $(this).parent('td').next('td').find('.lr_content').prop('required',true);      
+    }
+
+    var empty = true;
+    $('.lr_content').each(function(){
+       if($(this).val()!=""){
+          empty =false;
+          return false;
+        }
+     });
+
+    if(!empty){
+      $('.product_wise_package').show();
+      $('.lr_wise_package').hide();
+      $("#lr_start").val("");
+      $("#lr_end").val("");
+      $('#lr_start').prop('required',false);
+      $("#lr_end").prop('required',false);
+    }else{
+      $('.product_wise_package').show();
+      $('.lr_wise_package').show();
+      $('#lr_start').prop('required',false);
+      $("#lr_end").prop('required',false);
+      $(".lr_content").prop('required',false);
+    }
+  }
+  $(".lr_content").keyup(hide_lr_content_fields);
+
+  var hide_lr_fields = function() {
+    if($('#lr_start').val().length > 0 || $('#lr_end').val().length > 0){
+      $('.product_wise_package').hide();
+      $('.lr_wise_package').show();
+      $(".lr_content").val("");
+      $(this).prop('required',true);
+      $("#lr_end").prop('required',true);
+      $(".lr_content").prop('required',false);
+    }else{
+      $('.product_wise_package').show();
+      $('.lr_wise_package').show();
+      $(this).prop('required',false);
+      $("#lr_end").prop('required',false);
+      $(".lr_content").prop('required',false);
+    }
+  }
+  $("#lr_start").keyup(hide_lr_fields);
+  $("#lr_end").keyup(hide_lr_fields);
+</script>

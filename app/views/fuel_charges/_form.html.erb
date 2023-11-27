@@ -1,0 +1,54 @@
+<tr>
+  <td><strong>Rate</strong></td>
+  <td><%= image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Edit Charges', :class => 'tipsy_tag') %>&nbsp;<%= f.text_field :base_fuel_price, :value => @fuel_charge.base_fuel_price, :size => '5' %><%= '(per ltr)' %> </td>
+</tr>
+<tr>
+  <td><strong>Effective Date</strong></td>
+  <td><%= f.text_field :recorded_date, :value => formatted_date2(@fuel_charge.recorded_date.present? ? @fuel_charge.recorded_date : Date.today, with_time=false), :class => "date" %></td>
+</tr>
+<tr>
+  <td><strong>Service Provider</strong></td>
+  <td><%= f.select :service_provider_id, current_company.vendors.select{|v| v.is_a?(ServiceProvider) && v.is_fuel_company?}.map{|f| [f.name, f.id]}, {}, {:style => "width:100%"} %>
+  </td>
+</tr>
+<tr>
+  <td><strong>Fuel Type</strong></td>
+  <td><%= f.select :fuel_type, FuelCharge::FUEL_TYPES, {}, {:style => "width:100%"} %>
+  </td>
+</tr>
+<tr>
+  <td><strong>Fuel location</strong></td>
+  <td><%= f.select :fuel_location_id, FuelLocation.list_for_fuel_locations(current_company_id), {}, {:style => "width:90%"} %>
+    <%= f.hidden_field :fuel_location_type %>
+  </td>
+</tr>
+<tr>
+  <td><strong>Location Ref1</strong></td>
+  <td><%= f.text_field :location_ref1 %>
+  </td>
+</tr>
+<tr>
+  <td><strong>Location Ref2</strong></td>
+  <td><%= f.text_field :location_ref2 %>
+  </td>
+</tr>
+<tr>
+  <td><strong>Location Ref3</strong></td>
+  <td><%= f.text_field :location_ref3 %>
+  </td>
+</tr>
+
+<% content_for(:jq) do %>
+  $(".date").datetimeselect({time: false});
+<% end %>
+
+<script type="text/javascript">
+  $("#new_fuel_charge").submit(function(event){
+    var type = $('select#fuel_charge_fuel_location_id').find(':selected').data('type');
+    if (type == undefined){
+      $("#fuel_charge_fuel_location_type").val('<%= FuelLocation::FUEL_LOCATION_SINGLE%>');
+    }else{
+      $("#fuel_charge_fuel_location_type").val(type);
+    }
+  });
+</script>

@@ -1,0 +1,8 @@
+  <td id = "template_sub_type_label"><strong>Template Sub Type</strong></td>
+  <% if @template_type_selected == "api" %> 
+  <td id="template_sub_types_text_field" >  <%= text_field :template_master, :template_name %> </td>
+  <% else %>
+  <td id="template_sub_types_select_field" > <%= select :template_master, :template_name, @template_names, 
+                                 {}, 
+                                 {:class => 'chosen' , :style => 'width:300px'} %></td>
+  <% end %>

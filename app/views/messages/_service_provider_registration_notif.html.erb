@@ -1,0 +1,9 @@
+<p>
+A new service provider registered at 
+<%= service_provider.created_at.to_s(:explicit_datetime) %>.
+</p>
+
+<p>
+  Click here for account details and approval: 
+  <%= link_to service_provider.name, admin_service_provider_path(service_provider) %>
+</p>

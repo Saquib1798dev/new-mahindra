@@ -1,0 +1,60 @@
+<div class="card">
+  <div class="card-header">
+    <b style="padding-left:5px;font-size:13px">Additional Details</b><a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-responserequest-additional" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-additional"><i class="fa fa-chevron-down "></i></a>
+  </div>
+  <div id="collapse-responserequest-additional" class="collapse" aria-labelledby="heading-additional">
+    <div class="card-body">
+    	<div class="pull-right">
+    		<% if @quote.requester_id == current_company.id && !@quote.is_closed_or_canceled? -%>
+		      <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Additional Information', :title => 'edit additional information', :class => 'tipsy_tag'), :url => correct_edit_request_path(@quote), :method => :get %>
+		    <% end -%>
+		  </div>
+      <table class="invisible_table" style="width:100%;"><tbody>
+        <tr>
+          <td><b>Additional Contact</b></td>
+          <td><%= @quote.additional_contact_name%></td>
+        </tr>
+        <tr>
+          <td><b>Additional Phone</b></td>
+          <td><%= @quote.additional_mobile%></td>
+        </tr>
+        <tr>
+          <td><b>Additional Email</b></td>
+          <td><%= @quote.additional_email%></td>
+        </tr>
+        <tr>
+          <td><b>Instructions</b></td>
+          <td><%= @quote.instructions%></td>
+        </tr>
+
+        <% if @response.status.present? -%>
+          <tr>
+            <td><b>Status</b></td>
+            <td><%= @response.status  %></td>
+          </tr>
+        <% end -%>
+
+        <% if @response.additional_notes.present? -%>
+          <tr>
+            <td><b>Response Additional Notes</b></td>
+            <td><%= @response.additional_notes %></td>
+          </tr>
+        <% end -%>
+
+        <% if @response.reason_for_reject.present? -%>
+          <tr>
+            <td><b>Reason for Reject</b></td>
+            <td><%= @response.reason_for_reject %></td>
+          </tr>
+        <% end -%>
+      
+        <% if @response.reason_for_reject_additional_text.present? -%>
+          <tr>
+            <td><b>Reject Additional Text</b></td>
+            <td><%= @response.reason_for_reject_additional_text  %></td>
+          </tr>
+        <% end -%>
+      </tbody></table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,115 @@
+<div class="success" style="display:none;"></div>
+<h2>Create Vehicle Request</h2>
+
+<%= form_for @vehicle_request, :url => vehicle_requests_path, :html => {:class => 'threeCol sp_form', :style => "width: 100%" } do |form| -%>
+  <%= form.error_messages :header_message => "Please correct the following errors before we can proceed :"   %>
+  <div class="clearfix">
+      <%= form.hidden_field :is_mediator, :value => @mediator %>
+      <% unless @mediator -%>
+        <%= form.label :consignor%>
+          <%= form.autocomplete_field :consignor_company_name,
+                                       '/auto_completes/consignment_company_name?type=ship_from',
+                                       update_elements: { id: '#vehicle_request_origin_facility_id',
+                                                          company_id: '#vehicle_request_consignor_company_id',
+                                                          label:  '#vehicle_request_consignor_company_name',
+                                                          user_id: '#vehicle_request_consignor_user_id'},
+                                       class: "prompt suggest consignor_company_name",
+                                       style: 'width:400px',
+                                       title: "Branch", 
+                                       id: 'vehicle_request_consignor_company_name' %>
+        <%= form.hidden_field :consignor_company_id %>
+        <%= form.hidden_field :origin_facility_id %>
+        <%= form.hidden_field :consignor_user_id %>
+      <% else %>
+        <%= form.label :requested_by %>
+        <%= form.autocomplete_field :requester_company_name,  
+                                    '/auto_completes/mediated_customer_name',
+                                    update_elements: { id: '#vehicle_request_requester_company_id' },
+                                    class: "prompt suggest requester_company_name",
+                                    style: "width:400px",
+                                    title: "Requested By",
+                                    id: 'vehicle_request_requester_company_name' %>
+        <%= form.hidden_field :requester_company_id %>
+        <br/>
+        <br/>
+        <%= form.label :orgin_city %>
+        <%= form.autocomplete_field :origin_input,
+                                    '/auto_completes/origin_input',
+                                    update_elements: { id: '#vehicle_request_origin_city_id',
+                                                       state: '#vehicle_request_origin_state'},
+                                    class: "populate origin prompt",
+                                    style: "width:138px",
+                                    title: "City, State" %>
+        <%= form.hidden_field :origin_city_id %>
+        <%= form.autocomplete_field :pickup_area,  
+                                    '/auto_completes/pin',
+                                    fields: { state: '#vehicle_request_origin_state' },
+                                    update_elements: { state: '#vehicle_request_origin_state',
+                                                       area: '#vehicle_request_pickup_area',
+                                                       value: '#vehicle_request_origin_pin',
+                                                       name: '#vehicle_request_origin_address_line3' },
+                                    title: 'Enter pincode or area', 
+                                    class: 'pickup_area prompt' %>
+        <%= form.hidden_field :origin_address_line3 %>
+        <%= form.hidden_field :origin_pin %>
+        <%= form.hidden_field :origin_state %>
+      <% end -%>
+      <br/>
+      <br/>
+      <%= form.label :ready_for_pickup_on %>
+      <%= form.text_field :ready_for_pickup_at, :value => formatted_date2(Time.current, true), :class => 'datetime' %>
+  </div>
+  <br/>
+  <div class="clearfix">
+    <table id="requests_table" cellspacing="0">
+      <tr>
+        <th>Destination City</th>
+        <th>Delivery Area</th>
+        <th>Vehicle Category</th>
+        <th># Vehicles</th>
+        <th>Content Description</th>
+        <th>Unit Type</th>
+        <th>Notes</th>
+      </tr>
+      <% (1..VehicleRequest::MAX_NUMBER_OF_LINES).each do |line_no| %>
+        <tr>
+          <td>
+            <%= form.autocomplete_field "destination_input_#{line_no}".to_sym,
+                                    '/auto_completes/destination_input',
+                                    update_elements: { id: "#vehicle_request_destination_city_id_#{line_no}",
+                                                       state: "#vehicle_request_destination_state_#{line_no}" },
+                                    class: "populate destination prompt",
+                                    style: "width:100px",
+                                    title: "City, State" %>
+            <%= form.hidden_field "destination_city_id_#{line_no}".to_sym %>
+          </td>
+          <td>
+            <%= form.autocomplete_field "delivery_area_#{line_no}".to_sym,
+                                        '/auto_completes/pin',
+                                        fields: { state: "#vehicle_request_destination_state_#{line_no}" },
+                                        update_elements: { state: "#vehicle_request_destination_state_#{line_no}",
+                                                           area: "#vehicle_request_delivery_area_#{line_no}",
+                                                           value: "#vehicle_request_destination_pin_#{line_no}",
+                                                           name: "#vehicle_request_destination_address_line3_#{line_no}" },
+                                        title: 'Enter pincode or area', 
+                                        style: "width:116px",
+                                        class: 'delivery_area prompt' %>
+            <%= form.hidden_field "destination_address_line3_#{line_no}".to_sym %>
+            <%= form.hidden_field "destination_pin_#{line_no}".to_sym %>
+            <%= form.hidden_field "destination_state_#{line_no}".to_sym %>
+          </td>
+          <td><%= form.select "truck_category_id_#{line_no}".to_sym, current_company.truck_category_list, { }, class: "chosen" %></td>
+          <td><%=form.text_field "number_of_trucks_required_#{line_no}".to_sym, :class => 'number populate', :id => "number_of_trucks_required_#{line_no}", :style => "width:50px", :title => '#Vehicles'%></td>
+          <td><%=form.text_area "consignment_content_description_#{line_no}".to_sym, :rows=>2, :cols=>14, :id => "consignment_content_description_#{line_no}", :title => 'Commodity'%></td>
+          <td><%=form.select "consignment_content_unit_type_#{line_no}".to_sym, ConsignmentContent.road_unit_types(current_company), {}, {:id => "consignment_content_unit_type_#{line_no}"}%></td>
+          <td><%=form.text_area "additional_notes_#{line_no}".to_sym, :rows=>2, :cols=>14, :id => "additional_notes_#{line_no}", :title => '#Notes'%></td>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Create</button></span>
+<% end %>
+<% content_for(:jq) do -%>
+ $(".datetime").datetimeselect({time: true});
+<% end -%>

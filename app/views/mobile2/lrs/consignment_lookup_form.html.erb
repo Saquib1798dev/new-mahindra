@@ -1,0 +1,111 @@
+<% content_for :title do %>Search Consignment<% end %>
+<% content_for :description do %>Search Consignments<% end %>
+<%= form_for '', :url => consignment_lookup_mobile2_lrs_path, :method => :get, :html => {:class => ''} do |f| %>
+  <div class="row">
+    <div class="col-4">
+      <div class="form-group">
+        <label for="lr">Consignment#</label>
+        <%= f.text_field 'lr[number]', id: "package-or-lr", class: 'form-control textbox_alias',:required => true %>
+      </div> 
+    </div>
+    <div class="col-4">
+      <div class="form-group" style="margin-top: 32px;">
+        <label for="lr"></label>
+        <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+        </a>
+      </div> 
+    </div>            
+  </div>
+
+  <div class="row">
+    <div class="col-4">
+        <input type="submit" value="Go" class="btn  button-color" style="width: 41%; margin-top: 27px;" />
+    </div>
+  </div>
+<% end %>
+
+<% if @searched_data.try(:count).to_i > 1 %>
+  <div style="padding-top: 10px">
+    <table>
+      <tr>
+        <td><strong>LR</strong></td>
+        <td style="padding-left: 14px;"><strong>Shipper</strong></td>
+        <td style="padding-left: 5px;"><strong>LR Date</strong></td>
+      </tr>
+        <% @searched_data.each_with_index do |lr,i| %>
+          <tr>
+            <td><%= link_to "#{lr.number}" ,{controller: "/mobile2/lrs",action: "consignment_record", class: lr.type, id: lr.id } %></td>
+            <td style="padding-left: 14px;"><%= lr.shipper_name %></td>
+            <td style="padding-left: 5px;"><%= formatted_date(lr.lr_date, true) %></td>
+          </tr>
+        <% end %>
+    </table>
+  </div>
+<% end %>
+<script type="text/javascript">
+  function getScan(){
+        var href = window.location.href;
+        var ptr = href.lastIndexOf("#");
+        if(ptr>0){
+            href = href.substr(0,ptr);
+        }
+        window.addEventListener("storage", onbarcode, false);
+        setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+        localStorage.removeItem("barcode");
+        //window.open  (href + "#zx" + new Date().toString());
+
+        if(navigator.userAgent.match(/Firefox/i)){
+            //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+            window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }else{
+            //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+            window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }
+    }
+    var changingHash = false;
+    function onbarcode(event){
+        switch(event.type){
+            case "hashchange":{
+                if(changingHash == true){
+                    return;
+                }
+                var hash = window.location.hash;
+                if(hash.substr(0,3) == "#zx"){
+                    hash = window.location.hash.substr(3);
+                    changingHash = true;
+                    window.location.hash = event.oldURL.split("\#")[1] || ""
+                    changingHash = false;
+                    processBarcode(hash);
+                }
+
+                break;
+            }
+            case "storage":{
+                window.focus();
+                if(event.key == "barcode"){
+                    window.removeEventListener("storage", onbarcode, false);
+                    processBarcode(event.newValue);
+                }
+                break;
+            }
+            default:{
+                console.log(event)
+                break;
+            }
+        }
+    }
+    window.addEventListener("hashchange", onbarcode, false);
+   if(window.location.hash.substr(1,2) == "zx"){
+      var bc = window.location.hash.substr(3);
+      localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+      window.close();
+      self.close();
+      window.location.href = "about:blank";//In case self.close isn't allowed
+    }
+    function processBarcode(bc){
+        $("#package-or-lr").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-or-lr').focus();
+        $("form").submit();
+    }
+</script>

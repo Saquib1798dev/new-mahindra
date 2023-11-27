@@ -1,0 +1,169 @@
+<div class="primary">
+  <h3>DEPS <%= @deps_incident.id%> (<%= @deps_incident.try(:status)%>)</h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+          <% if @deps_incident.can_resolve_by_split? %>
+            <%= link_to image_tag('cut.png', :alt => 'Split DEPS', :title => 'Split DEPS', :class => 'tipsy_tag'), split_deps_form_deps_incidents_path(id: @deps_incident.id) %>
+          <% end %>
+          <% if @deps_incident.can_resolve_by_unload? %>
+          <%= link_to image_tag('unload.png', :alt => 'Unload DEPS', :title => 'Unload DEPS', :class => 'tipsy_tag'), unload_deps_form_deps_incidents_path(id: @deps_incident.id) %>
+          <% end %>
+          <% if @deps_incident.can_resolve_by_split_and_unload? %>
+          <%= link_to image_tag('split_and_unload.png', :alt => 'Split & Unload DEPS', :title => 'Split & Unload DEPS', :class => 'tipsy_tag'), split_deps_form_deps_incidents_path(id: @deps_incident.id) %>
+          <% end %>
+          <% if !@deps_incident.assigned_user.present? && !@deps_incident.closed?%>
+          <%= facebox_link_to image_tag('assign_user.png', :alt => 'Assign User', :title => 'Assign User', :class => 'tipsy_tag'), :url => assign_user_deps_incidents_path(id: @deps_incident.id), :method => :get %>
+          <% end %>
+          <% if @deps_incident.cof_requested?%>
+          <%= link_to image_tag('printer.png', :alt => 'Print COF', :title => 'Print COF', :class => 'tipsy') , print_cof_deps_incident_path(id: @deps_incident.id), 'data-popup' => true, :target => "_blank" %>
+          <% elsif @deps_incident.can_request_for_cof?(current_user) && !@deps_incident.closed? %>
+          <%= link_to image_tag('document.png', :alt => 'Request COF', :title => 'Request COF', :class => 'tipsy') , request_cof_deps_incidents_path(id: @deps_incident.id), :method => :put %>
+          <% end %>
+          
+          <% unless @deps_incident.units.present? %>
+          <%= link_to image_tag('package_labels.png', :alt => 'Print Package Labels', :title => 'Print Package Labels', :class => 'tipsy_tag'), print_labels_deps_incident_path(id: @deps_incident.id),  :target => "_blank"%>
+          <% end %>
+
+          <% if current_user.has_privilege?(:can_close_deps) && !@deps_incident.closed?%>
+          <%= facebox_link_to image_tag('create_lr.png', :alt => 'Close Deps Incidents', :title => 'Close Deps Incidents', :class => 'tipsy_tag'), :url => close_deps_form_deps_incidents_path(id: @deps_incident.id), :method => :get %>
+          <% end %>
+          <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => @deps_incident.class.name, :attachable_id => @deps_incident.id), :method => :get %>
+          <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<div>
+  <table class="invisible_table data" style="background: #F5F5F5;" ><tbody>
+  <tr class="odd">
+  <td><p class="bigger_font"><strong>Facility:</strong>  <%= @deps_incident.facility_name_and_code%> </p></td>
+  <td><p class="bigger_font"><strong>Incident Type: </strong>  <%= @deps_incident.incident_type %></p></td>
+  <td><p class="bigger_font"><strong>Status: </strong>  <%= @deps_incident.status %></p></td>
+  <td><p class="bigger_font"><strong>Recorded Date: </strong>  <%= formatted_date2(@deps_incident.created_at, true) %></p></td>
+  <td><p class="bigger_font"><strong>Recorded By: </strong>  <%= @deps_incident.try(&:creator).try(:name)%></p></td>
+  </tr>
+  <tr><td><p class="bigger_font"><strong>LR#: </strong>  
+  <% if @deps_incident.lr.present? %>
+    <%= link_to @deps_incident.lr_number, consignment_path(@deps_incident.lr)%>
+    <% if @deps_incident.lr.on_hold?.present?%>
+      <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+    <% end %>
+    <% lr_content_count = @deps_incident.lr.outsourced_from_lr.present? ? @deps_incident.lr.outsourced_from_lr.lr_contents.sum(&:units) : @deps_incident.lr.lr_contents.sum(&:units) %>
+    <% if @deps_incident.units.present? %>
+    (<%= @deps_incident.units.to_i%> / <%= lr_content_count%>)
+    <% else %>
+    (<%= @deps_incident.deps_incident_details.count%> / <%= lr_content_count%>)
+    <% end %>
+  <% end %>
+  </p></td><td>
+  <p class="bigger_font"><strong>Manifest#: </strong>  
+  <% if @deps_incident.manifest.present? %>
+    <%= link_to @deps_incident.manifest_number, manifest_path(@deps_incident.manifest.id) %>- (<%= @deps_incident.manifest.try(:status)%>)
+  <% end %>
+  </p></td>
+  <td>
+  <p class="bigger_font"><strong>Assigned User: </strong>
+  <%= @deps_incident.assigned_user_name%></p></td>
+  <td>
+  <% if @deps_incident.units.present? %>
+  <p class="bigger_font"><strong>Total Units: </strong>
+   <%= @deps_incident.units%></p>  <% else %>
+  <p class="bigger_font"><strong>Total DEPS Packages: </strong>
+   <%= @deps_incident.deps_incident_details.count%></p>
+  <% end %>  
+  </td>
+   <td>
+  </td>
+  </tr>
+  <tr>
+  <td><p class="bigger_font"><strong>Additional Notes: </strong>  <%= @deps_incident.try(&:additional_notes)%></p>
+  </td>
+  <td><p class="bigger_font"><strong>DEPS Reason: </strong>  <%= @deps_incident.try(&:reason_for_deps_closing)%></p>
+  </td>
+  <td><p class="bigger_font"><strong>Closing Notes: </strong>  <%= @deps_incident.try(&:closing_notes)%></p>
+  </td>
+  <td><p class="bigger_font"><strong>Closed At: </strong>  <%= formatted_date2(@deps_incident.closed_date, true) %></p>
+  </td>
+  </tr>
+</tr>
+</tbody>
+</table>
+</div>
+<% if @deps_incident.additional_ref_with_config.present? %>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@deps_incident) %>
+  <br />
+<% end %>
+<br>
+<%if !@deps_incident.units.present? %>
+<h5>Package Labels</h5>
+<table class="data" id="package_items_table">
+  <tr><th>Package Labels</th><th>Product Name</th><th>New Label Generated</th></tr>
+    <% @deps_incident.deps_incident_details.each do |_pi| %>
+      <tr>
+        <% product_name = @deps_incident.lr.display_package_items.detect{|a| a.label == _pi.package_label }.try(&:product_name) if @deps_incident.lr.present? %>
+        <td><%= _pi.package_label %></td>
+        <td><%= product_name%></td>
+        <td><%= _pi.is_new_label_generated== true ? "Yes" : "No"%></td>
+      </tr>
+    <% end %>
+</table>
+  <br />
+<% end %>
+
+<% if @deps_incident.attachments.present? %>
+<div class="card">
+  <div class="card-header"><strong> Attached Documents : </strong>
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-attachments" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-attachments"><i class="fa fa-chevron-down " id="show_attachments"></i></a>
+  </div>
+  <% attachments = @deps_incident.try(:attachments)%>
+  <div id="collapse-attachments" class="collapse" aria-labelledby="heading-attachments">
+    <div class="card-body attachments">
+      <% tableize attachments, :generate_css => 'false', :cols => 6 do |attachment| %>
+        <div id="attachment_<%=attachment.id%>">
+          <a href="<%= attachment.document.url%>"><%= image_tag(attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]") %></a><br/>
+          <%= attachment.document_type.try(:humanize) %>
+          <a href="<%= attachment.document.url%>" download><%= image_tag("down.png", :alt => "Download", :title => "Download this attachment", :class => "tipsy_tag", size: '14x14') %></a>  
+          <% if current_user.present? && (!defined?(attachable_id) || attachment.attachable_id == attachable_id) && current_user.can_user_manage_attachment?(attachment) -%>
+              <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete this attachment", :class => "tipsy_tag"), :url => attachment_path(attachment, attachable_params(attachment.attachable)), :method => :delete, :html => {:id => "remove_attachment_#{attachment.id}", :title => "Click here to delete this attachment"}, :confirm => 'Do you really want to delete this attachment?' %>
+          <% end -%>     
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div><br/>
+<% end %>
+<script type="text/javascript">
+  $('a[rel=popover]').popover({
+    html: true,
+    trigger: 'manual',
+    placement: 'top',
+    content: function(){
+      if($(this).data('img').includes('.pdf')){
+        return '<iframe src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }else{
+        return '<img src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }
+    }
+  }).on("mouseenter", function () {
+    var _this = this;
+    $(this).popover("show");
+    $(".popover").on("mouseleave", function () {
+        $(_this).popover('hide');
+    });
+  }).on("mouseleave", function () {
+    var _this = this;
+    setTimeout(function () {
+      if (!$(".popover:hover").length) {
+          $(_this).popover("hide");
+      }
+    }, 300);
+});
+</script>
+<style type="text/css">
+  .popover{
+    max-width: 100%; /* Max Width of the popover (depending on the container!) */
+  }
+</style>

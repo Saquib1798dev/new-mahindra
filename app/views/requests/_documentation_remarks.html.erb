@@ -1,0 +1,4 @@
+<% if quote.is_booked && quote.documentation_remarks.present? %>
+  <h3>Documentation Remarks</h3>
+  <p><%= simple_format quote.documentation_remarks %>
+<% end -%>

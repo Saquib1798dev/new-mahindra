@@ -1,0 +1,151 @@
+<%= tabnav :customer_facility unless @is_self || @partner_type == :vendor%>
+<%= tabnav :lr_ranges %>
+
+<h3>
+  <% if @facility.present? %>
+    <%= @facility.show_name(current_company.id) %>
+  <% elsif @company.present? %>
+    <%= @company.name %>
+  <% end %>
+  
+<% if @is_self -%>
+  <% if @facility.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), facility_path(@facility))%>
+  <% elsif @company.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), service_provider_path(@company))%>
+  <% elsif @company.present? %>
+  <% end %>
+<% end %>
+</h3>
+<% if @lr_ranges.empty? %>
+  <% if @facility.present? %>
+    <p class="bigger_font">No LR Ranges defined, <%= link_to "create one", new_lr_range_path(:facility_id => @facility.id), :class => "highlight" unless params["disabled"].to_s == "true"%>
+    </p>
+  <% elsif @company.present? && params["disabled"].to_s != "true"%>
+    <p class="bigger_font">No LR Ranges defined, <%= params[:customer_id].present? ? 
+        (link_to "create one", new_lr_range_path(company_id: params[:company_id], customer_id: params[:customer_id]), :class => "highlight") :
+        (link_to "create one", new_lr_range_path(company_id: params[:company_id]), :class => "highlight")%>
+    </p>
+  <% end %>
+  <div class="clearfix" style="padding-top:20px;"></div>
+
+  <% unless @facility.present? || params[:customer_id].present? %>
+    <%= form_tag lr_ranges_path, method: :get, class: 'no_border_form threeCol' do %>
+          <%= hidden_field_tag 'company_id', @company.try(:id) %>
+          <%= hidden_field_tag 'disabled', params[:disabled] %>
+        <div style="float: left;"><b>Customer:</b>
+        <% if current_user.is_management? %>
+          <%= collection_select('', :shipper_id, current_company.primary_customer_list(true, true), :last, :first, {:selected => params[:shipper_id]}, {class: 'chosen',:style => "width:200px", onchange: "this.form.submit()"}) %>
+        <% else %>
+          <%= select_tag "shipper_id", options_for_select(current_user.shipper_list, params[:shipper_id]),
+                        onchange: "this.form.submit()"  %>
+        <% end %>
+        </div>
+        <div style="float: right;">
+        <%= radio_button_tag 'auto_generate', "false", @auto_generate == "false", onchange: "this.form.submit()" %> Manual
+        <%= radio_button_tag 'auto_generate', "true", @auto_generate == "true", onchange: "this.form.submit()" %> Auto Generated
+        <%= radio_button_tag 'auto_generate', 'all', @auto_generate == 'all', onchange: "this.form.submit()" %> All
+        </div>
+    <% end %>
+  <% end %>
+
+<% else %>
+  <% if @facility.present? %>
+    <%= link_to content_tag(:span, 'New LR Range'), new_lr_range_path(:facility_id => @facility.id), :class => "button" %>
+  <% elsif @company.present? %>
+    <%= params[:customer_id].present? ? 
+        (link_to content_tag(:span, 'New LR Range'), new_lr_range_path(company_id: params[:company_id], customer_id: params[:customer_id]), :class => "button") : 
+        (link_to content_tag(:span, 'New LR Range'), new_lr_range_path(company_id: params[:company_id]), :class => "button") %>
+    <%= link_to content_tag(:span, 'New Internal LR Range'), new_lr_range_path(company_id: params[:company_id],recod_internal: true), :class => "button" %>
+  <% end %>
+  <div class="clearfix" style="padding-top:20px;"></div>
+  <% unless @facility.present? || params[:customer_id].present?  %>
+    <%= form_tag lr_ranges_path, method: :get, class: 'no_border_form threeCol' do %>
+        <%= hidden_field_tag 'company_id', @company.try(:id) %>
+        <%= hidden_field_tag 'disabled', params[:disabled] %>
+        <div style="float: left;">
+        <b>Customer:</b>
+        <% if current_user.is_management? %>
+          <%= collection_select('', :shipper_id, current_company.primary_customer_list(true, true), :last, :first, {:selected => params[:shipper_id]}, {class: 'chosen', :style => "width:200px", onchange: "this.form.submit()"}) %>
+        <% else %>
+          <%= select_tag "shipper_id", options_for_select(current_user.shipper_list, params[:shipper_id]),
+                        onchange: "this.form.submit()"  %>
+        <% end %>
+        </div>
+
+        <div style="float: right;">
+        <%= radio_button_tag 'auto_generate', "false", @auto_generate == "false", onchange: "this.form.submit()" %> Manual
+        <%= radio_button_tag 'auto_generate', "true", @auto_generate == "true", onchange: "this.form.submit()" %> Auto Generated
+        <%= radio_button_tag 'auto_generate', 'all', @auto_generate == 'all', onchange: "this.form.submit()" %> All
+        </div>
+    <% end %>
+  <% end %>
+<table class="data zebra tablesorter" style="width: 100%;" id="ranges">
+    <thead>
+  <tr>
+      <th style="width: 15%;">Service Provider</th>
+      <th style="width: 17%;">Facility/Customer</th>
+      <th style="width: 16%;">Provided Service</th>
+      <th style="width: 16%;">Range 1</th>
+      <th style="width: 9%;">Range 2</th>
+      <th style="width: 9%;">Check Digit Algo</th>
+      <th style="width: 6%;">Manual LR</th>
+      <th style="width: %;" id="prio">Priority</th>
+      <th style="width: 8%;">&nbsp;&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% for lr_range in @lr_ranges %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h(lr_range.company.name)%></td>
+        <% if lr_range.customer_id.present? %>
+          <td><%= Company.find_by_id(lr_range.customer_id).try(:name).presence || ""%></td>
+        <% else %>
+          <td><%= lr_range.facility.try(:show_name,current_company.id).presence || ""%></td>
+        <% end %>
+        <td><%= lr_range.lr_range_provided_service_name%></td>
+        <td><%= lr_range.range_1_start_number %> - <%= lr_range.range_1_end_number %>
+          <% if !lr_range.range_1_current.nil? %>
+            &nbsp;(<%= lr_range.range_1_current_number %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= lr_range.range_2_start_number %> - <%= lr_range.range_2_end_number %>
+          <% if !lr_range.range_2_current.nil? %>
+            &nbsp;(<%= lr_range.range_2_current_number %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= lr_range.check_digit_algo %></td>
+        <td><%= bool_to_img(!lr_range.auto_generate) %> </td>
+        <td><%= lr_range.priority %></td>
+        <% if @facility.present? %>
+          <td>
+            <%= facebox_link_to(image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: audits_lr_range_path(:id => lr_range.id, :company_id=>@company.id, :facility_id=>@facility.try(:id)), :method => :get )%>
+            <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => lr_range.id, :facility_id=>@facility.id}, :method => :get %>
+            <%= facebox_link_to image_tag("run_small.png", :alt => "LR Utilization Report", :title => "LR Utilization Report", :class => "tipsy_tag"), :url => generate_utilization_report_for_lr_range_form_path(facility_id: @facility.id,id: lr_range.id), :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), lr_range_path(:id => lr_range.id, :facility_id=>@facility.id), :method => :delete %>
+              <%= link_to image_tag(lr_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => lr_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_lr_range_path(:id => lr_range.id, :facility_id=>@facility.id) %>
+              </td>
+        <% elsif @company.present? %>
+          <td>
+            <%= facebox_link_to(image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: audits_lr_range_path(:id => lr_range.id, :company_id=>@company.id, :facility_id=>@facility.try(:id)), :method => :get )%>
+            <%= params[:customer_id].present? ?
+               (link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => lr_range.id, :company_id=>@company.id, customer_id: params[:customer_id]}, :method => :get) :
+               (link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => lr_range.id, :company_id=>@company.id}, :method => :get)%>
+               <%= facebox_link_to image_tag("run_small.png", :alt => "LR Utilization Report", :title => "LR Utilization Report", :class => "tipsy_tag"), :url => generate_utilization_report_for_lr_range_form_path(company_id: @company.id,id: lr_range.id), :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'),lr_range_path(:id => lr_range.id, :company_id=>@company.id), :method => :delete %>
+              <%= link_to image_tag(lr_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => lr_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_lr_range_path(:id => lr_range.id, :company_id=>@company.id)%>
+              </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+ </table>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

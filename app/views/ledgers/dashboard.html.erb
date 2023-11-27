@@ -1,0 +1,51 @@
+<%= tabnav :invoices %>
+<%= tabnav :ledger %>
+<div class="primary" >
+  <h3> <%= "#{@entity_type&.titleize} Wallets" %></h3>
+</div>
+<div id="ledgers" >
+ <table class="data zebra ">
+    <thead>
+    <tr>
+      <th>Wallet Name</th>
+      <% if @entity_type == Ledger::ENTITY_TYPE_VENDOR %>
+        <th>Vendor Name</th> <th>Facility Name</th>
+      <% elsif @entity_type == Ledger::ENTITY_TYPE_FACILITY%>
+      <th>Facility Name</th>
+      <% elsif @entity_type == Ledger::ENTITY_TYPE_DRIVER %>
+        <th>Driver</th>
+      <% else %>
+        <th>Customer Name</th>
+      <% end %>
+      <th>Wallet Type </th>
+      <th>Current Balance</th>
+      <th>Minimum Balance</th><th>Maximum Balance</th>
+      <th>Actions</th>
+
+    </tr>
+    </thead>
+    <% @ledgers.each do |row| %>
+      <% if row[:ledger]&.active %>
+        <tr class="<%=cycle('odd', 'even')%>" >
+      <% else %>
+        <tr class="<%=cycle('odd', 'even')%>"  style="color: #AAAAAA" >
+      <% end %>
+
+        <td><%= row[:ledger]&.ledger_name %>
+        <td><%= row[:owner_name].to_s %></td>
+        <% if [Ledger::ENTITY_TYPE_VENDOR].include?(@entity_type) %>
+          <td><%= row[:secondary_owner_name].to_s %></td>
+        <% end %>
+        <td><%= row[:ledger]&.ledger_type%></td>
+        <td><%= number_with_precision( row[:ledger]&.current_balance.to_f, precision: 2) %></td>
+        <td><%= number_with_precision( row[:ledger]&.min_balance.to_f, precision: 2) %></td>
+        <td><%= number_with_precision( row[:ledger]&.max_balance.to_f, precision: 2)  %></td>
+        <td>
+          <%= link_to image_tag('audits.png', alt: 'passbook', title: 'Passbook', class: 'tipsy_tag'), passbook_ledger_path(row[:ledger]&.id, entity_type: @entity_type) %>
+          <%= facebox_link_to(image_tag("vehicle_orders.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: audits_ledger_path(:id => row[:ledger]&.id),:method => :get )%>
+
+        </td>
+      </tr>
+    <% end %>
+  </table>
+</div>

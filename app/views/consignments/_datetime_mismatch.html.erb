@@ -1,0 +1,7 @@
+<div class="datetime_mismatch">
+<% if consignment.late_delivery? %>
+      <%= form.label  :reason_for_delay_code_id, 'Reason for delivery delay', :style => 'display:inline'  %>
+      <%= form.select :reason_for_delay_code_id,  Lr.allowed_delay_reason_list(@current_company.id) %>
+<% end %>
+</div>
+<div class="clear"></div>

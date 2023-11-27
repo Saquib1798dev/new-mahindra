@@ -1,0 +1,26 @@
+  <%= tabnav :corporate unless @vendor%>
+  <%= show_vendor_tabnav_if_required(@vendor) %>
+  <h3>Manage GPS Devices for <%= @service_provider.name %></h3>
+  <%= facebox_link_to content_tag(:span, 'Add'), :url => new_service_provider_gps_device_path(@service_provider), :html => {:class=>"button"}, :method => :get %>
+  <table class="zebra invisible_table" >
+  <tr>
+    <th style='width:100px'>Identifier</th>
+    <th> Phone Number </th>
+    <th> Service Provider </th>
+    <th> Sim Based? </th>
+    <th>&nbsp;</th>
+  </tr>
+  <tbody>
+    <% @gps_devices.each do |d| %>
+  <tr class="<%= cycle('odd', 'even') %>">
+    <td><%= facebox_link_to d.identifier,:url => edit_service_provider_gps_device_path(:id=> d.id,:service_provider_id => @service_provider.id,:identifier => d.identifier), :method => :get %></td>
+    <td><%= d.phone_number %></td>
+    <td><%= d.data_provider %></td>
+    <td><%= bool_to_img(d.sim_based?) %></td>
+    <td>
+    <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove Identifier', :class => 'tipsy_tag' ), service_provider_gps_device_path(:service_provider_id => @service_provider.id, :id => d.id,:identifier => d.identifier), :confirm => 'Are you sure?', :method => :delete %>
+    </td>
+  </tr>
+  <% end %>
+  </tbody>
+  </table>

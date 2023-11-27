@@ -1,0 +1,304 @@
+<style type="text/css">
+#facebox{
+    left: 100px !important;
+  }
+  form.threeCol {
+    width: 1100px;
+}
+</style>
+<% if params["can_edit"] == 'false' %>
+  <h3>Invoice Details</h3>
+<% else %>
+  <% if can_user_edit_invoice_number? %>
+    <h3>Assign Invoice Number</h3>
+  <%elsif can_user_edit_ref_after_delivery? %>
+    <h3>Edit Reference Number</h3>
+  <% end %>
+<% end %>
+
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+  <%= form_for @consignment, :url => update_invoice_path(:id => @consignment.id, from_confirm_lr: params["from_confirm_lr"]), :html => {:class => 'small_border_form threeCol'} do |f| %>
+    <%= f.error_messages %>
+    <% unless record_present_in_consignment_invoice_table?(@consignment)
+        @ci = @consignment.consignment_invoice.build
+        @ci.invoice_date = formatted_date2(Time.current, false)
+        type = Lr::DELIVERY_ORDER_NEW_NUMBER_TEXT
+      else 
+        @ci = @consignment.consignment_invoice
+        type = Lr::DELIVERY_ORDER_DUMMY_NUMBER_TEXT
+      end 
+    %>
+    <% if params['can_edit'] != 'false' && (can_user_edit_invoice_number? || can_user_edit_ref_after_delivery?) %>
+      <table class="invisible_table">
+  <tr>
+    <td><%= f.label :ref1, "Ref 1" %></td>
+    <td><%= f.text_field :ref1, :size => '15' %></td>
+    <td><%= f.label :ref2, "Ref 2" %></td>
+    <td><%= f.text_field :ref2, :size => '15' %></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+<% if can_user_edit_invoice_number? %>
+  <table id="invoice_edit_table" class="data zebra invisible_table">
+    <tr>
+      <%
+        delivery_order_number = @consignment.consignment_invoice.map(&:delivery_order_number).compact.uniq
+        unless delivery_order_number.present?
+       %>
+        <td colspan="15" style="text-align:right"><a href="#" class="add_new_button">+ add invoice</a></td>
+      <% end %>
+    </tr>
+    <tr class="odd">
+      <td><strong>Delivery Order #</strong></td>
+      <td><strong>Invoice #</strong></td>
+      <td><strong>Invoice Date</strong></td>
+      <td><strong>Invoice Value</strong></td>
+      <td class="lr_invoice_cod_hidden_fields"><strong>COD Amount</strong></td>
+      <td class="lr_invoice_pickable_hidden_fields"><strong>Pickable Units</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Weight</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Weight Measure</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Billable Weight</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Consolidate Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Expiry Date</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Status</strong></td>
+      <td>&nbsp;</td>
+    </tr>
+    <% n = 0 %>
+    <% do_number = '' %>
+    <% lc_do_nos = @consignment.lr_contents.map(&:delivery_order_number).compact.uniq %>
+    <% @consignment.consignment_invoice.sort_by{|ci| ci.delivery_order_number.to_s }.each do |i| -%>
+    <% delivery_order = i.delivery_order_number.present? ? i.delivery_order_number : "#{type}_#{i.id}" %>
+     <tr id=<%="#{delivery_order}"%> class="<%= cycle('even', '')%>">
+       <td><%= i.delivery_order_number %></td>
+       <td><%= f.text_field "#{delivery_order}[#{n}][invoice_number]", :value => i.invoice_number, :size => 12 %></td>
+       <td><%= f.text_field "#{delivery_order}[#{n}][invoice_date]", :value => formatted_date2(i.invoice_date, false), class: 'db_date', :size => 9 %></td>
+
+       <td><%= f.text_field "#{delivery_order}[#{n}][invoice_value]", :value => (number_with_precision(i.invoice_value, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td><%= f.text_field "#{delivery_order}[#{n}][cod_amount]", :value => (number_with_precision(i.cod_amount, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_pickable_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][pickable_units]", :value => (number_with_precision(i.pickable_units, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][weight]", :value => (number_with_precision(i.weight, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.select_tag "lr[#{delivery_order}[#{n}][weight_measure]]",options_for_select(Quote::ROAD_WEIGHT_MEASURES,i.weight_measure || 'Kgs') %></td>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][volumetric_weight]", :value => (number_with_precision(i.volumetric_weight, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][consolidate_eway_bill_number]", :value => i.consolidate_eway_bill_number, :size => 12, :style => "text-align: Right", readonly: true %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_number]", :value => i.eway_bill_number, :size => 12, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_expiry_date]", :value => formatted_date2(i.eway_bill_expiry_date, false), disabled: @consignment.send(:eway_process_required?), class: 'db_date', :size => 9 %>
+
+         <%= f.hidden_field "#{delivery_order}[#{n}][added_by]", :value => i.added_by %>
+       </td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_status_humanized %></td>
+       <%= f.hidden_field "#{delivery_order}[#{n}][eway_bill_status]", :value => i.eway_bill_status %>
+       <%= f.hidden_field "#{delivery_order}[#{n}][exempt_eway_bill_process]", :value => i.exempt_eway_bill_process %>
+       <% unless i.delivery_order_number.nil? %>
+         <td><a href="javascript:void(0);" class="add_button" title="Add Invoice Detail"><%= image_tag("plus_small.png") %></a></td>
+       <% end  %>
+       <% if (i.delivery_order_number.nil? && i.added_by == "manual") || (i.delivery_order_number.present? && do_number == i.delivery_order_number) || (!@consignment.dispatched? && lc_do_nos.detect{|do_no| do_no == i.delivery_order_number}.nil?) %>
+         <td><a href="javascript:void(0);" class="original_remove_button" title="Remove Invoice Detail" onClick="$(this).closest('tr').remove();"><%= image_tag("minus.png") %></a></td>
+       <% end %>
+     </tr>
+     <% do_number = i.delivery_order_number %>
+     <% n = n + 1 %>
+    <% end %>
+  </table>
+<% end %>
+
+    <% else %>
+      <table class="invisible_table"><tbody>
+  <table class="data zebra invisible_table">
+    <tr class="odd">
+      <td><strong>Delivery Order #</strong></td>
+      <td><strong>Invoice #</strong></td>
+      <td><strong>Invoice Date</strong></td>
+      <td><strong>Invoice Value</strong></td>
+      <td><strong>COD Amount</strong></td>
+      <td class="lr_invoice_pickable_hidden_fields"><strong>Pickable Units</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Consolidate Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Expiry Date</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Status</strong></td>
+    </tr>
+    <% n = 0 %>
+    <% @consignment.consignment_invoice.each do |i| -%>
+     <tr id=<%="#{i.delivery_order_number}"%> class="<%= cycle('even', '')%>">
+       <td><%= i.delivery_order_number %></td>
+       <td><%= i.invoice_number %></td>
+       <td><%= formatted_date2(i.invoice_date, false) %></td>
+       <td><%= i.invoice_value %></td>
+       <td><%= i.cod_amount %></td>
+       <td class="lr_invoice_pickable_hidden_fields"><%= i.pickable_units %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.consolidate_eway_bill_number %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_bill_number %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= formatted_date2(i.eway_bill_expiry_date, false) %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_status_humanized %></td>
+     </tr>
+     <% n = n + 1 %>
+    <% end %>
+  <br/>
+  </table>
+</table></tbody>
+
+    <% end %>
+    <div class="clear"></div>
+    <div>
+      <% if params['can_edit'] != 'false' && (can_user_edit_invoice_number? || can_user_edit_ref_after_delivery?)%>
+        <span class="button"><button type="submit">Submit</button></span>
+      <% end %>
+    <div>
+  <% end %>
+<div class="clear"></div>
+
+<% unless flash[:error].present? %>
+<script type="text/javascript">
+ var x = 1000;
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  $(document).ready(function(){
+
+  $('.add_button').click(function(){
+    var button_id = $(this).parents('tr').attr('id');
+    var row_html = '<td></td><td><input id="[lr]dummy_id[each_id][invoice_number]" name="[lr]dummy_id[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_date]" value="<%= formatted_date2(Time.current, false) %>" class="db_date" name="[lr]dummy_id[each_id][invoice_date]" type="text" size="9" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_value]" name="[lr]dummy_id[each_id][invoice_value]" type="text" size="6" value=""></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]dummy_id[each_id][cod_amount]" name="[lr]dummy_id[each_id][cod_amount]" type="text" size="6" value=""></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]dummy_id[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select  name="[lr]dummy_id[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][volumetric_weight]" size="6" type="text"></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][consolidate_eway_bill_number]" name="[lr]dummy_id[each_id][consolidate_eway_bill_number]" type="text" size="12" value="" readonly=true></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_number]" name="[lr]dummy_id[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_expiry_date]" name="[lr]dummy_id[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value=""></td><td class="lr_invoice_eway_hidden_fields">Not Required</td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/dummy_id/g, button_id).replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $(this).closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+
+    x++;
+  });
+
+});
+
+  $('.add_new_button').click(function(){
+    var button_id = $('#invoice_edit_table tr:last').attr('id');
+    var row_html = '<td></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_number]" name="[lr]delivery_order_new_number_text[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_date]" class="db_date" name="[lr]delivery_order_new_number_text[each_id][invoice_date]" type="text" size="9" value="<%= formatted_date2(Time.current, false) %>"></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_value]" name="[lr]delivery_order_new_number_text[each_id][invoice_value]" size="6" type="text"></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][cod_amount]" name="[lr]delivery_order_new_number_text[each_id][cod_amount]" size="6" type="text"></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]delivery_order_new_number_text[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][weight]" name="[lr]delivery_order_new_number_text[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select id="[lr]delivery_order_new_number_text[each_id][weight_measure]" name="[lr]delivery_order_new_number_text[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td><input id="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" name="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" type="text" size="6" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" type="text" size="12" value="" readonly=true></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value="" disabled="true" ><input type="hidden" id="[lr]delivery_order_new_number_text[each_id][added_by]" name="[lr]delivery_order_new_number_text[each_id][added_by]" value="manual"></td><td class="lr_invoice_eway_hidden_fields">Not Required</td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $('#invoice_edit_table tr:last').closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+    x++;
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+
+  $(document).on('click', '.original_remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+
+  $(document).on('click', '.add_button', function(){
+    var _eway_req = $( "input[id*='eway_bill_expiry_date']" ).prop('disabled')
+    $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+  });
+
+  $(document).on('click', '.add_new_button', function(){
+    var _eway_req = $( "input[id*='eway_bill_expiry_date']" ).prop('disabled')
+    $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+  });
+
+</script>
+<% else %>
+<% content_for(:jq) do -%>
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  var x = 1000;
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  $(document).ready(function(){
+
+  $('.add_button').click(function(){
+    var button_id = $(this).parents('tr').attr('id');
+    var row_html = '<td></td><td><input id="[lr]dummy_id[each_id][invoice_number]" name="[lr]dummy_id[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_date]" value="<%= formatted_date2(Time.current, false) %>" class="db_date" name="[lr]dummy_id[each_id][invoice_date]" type="text" size="9" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_value]" name="[lr]dummy_id[each_id][invoice_value]" type="text" size="6" value=""></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]dummy_id[each_id][cod_amount]" name="[lr]dummy_id[each_id][cod_amount]" type="text" size="6" value=""></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]dummy_id[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select  name="[lr]dummy_id[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][volumetric_weight]" size="6" type="text"></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][consolidate_eway_bill_number]" name="[lr]dummy_id[each_id][consolidate_eway_bill_number]" type="text" size="12" value="" readonly=true></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_number]" name="[lr]dummy_id[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_expiry_date]" name="[lr]dummy_id[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value=""></td><td class="lr_invoice_eway_hidden_fields">Not Required</td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/dummy_id/g, button_id).replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $(this).closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+
+    x++;
+  });
+
+});
+
+  $('.add_new_button').click(function(){
+    var button_id = $('#invoice_edit_table tr:last').attr('id');
+    var row_html = '<td></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_number]" name="[lr]delivery_order_new_number_text[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_date]" class="db_date" name="[lr]delivery_order_new_number_text[each_id][invoice_date]" type="text" size="9" value="<%= formatted_date2(Time.current, false) %>"></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_value]" name="[lr]delivery_order_new_number_text[each_id][invoice_value]" size="6" type="text"></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][cod_amount]" name="[lr]delivery_order_new_number_text[each_id][cod_amount]" size="6" type="text"></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]delivery_order_new_number_text[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][weight]" name="[lr]delivery_order_new_number_text[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select id="[lr]delivery_order_new_number_text[each_id][weight_measure]" name="[lr]delivery_order_new_number_text[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td><input id="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" name="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" type="text" size="6" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" type="text" size="12" value="" readonly=true></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value="" disabled="true" ><input type="hidden" id="[lr]delivery_order_new_number_text[each_id][added_by]" name="[lr]delivery_order_new_number_text[each_id][added_by]" value="manual"></td><td class="lr_invoice_eway_hidden_fields">Not Required</td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $('#invoice_edit_table tr:last').closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+    x++;
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+
+  $(document).on('click', '.original_remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+
+  $(document).on('click', '.add_button', function(){
+    var _eway_req = $( "input[id*='eway_bill_expiry_date']" ).prop('disabled')
+    $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+  });
+
+  $(document).on('click', '.add_new_button', function(){
+    var _eway_req = $( "input[id*='eway_bill_expiry_date']" ).prop('disabled')
+    $( "input[id*='eway_bill_expiry_date']" ).attr('disabled', _eway_req);
+  });
+
+<% end %>
+<% end %>

@@ -1,0 +1,34 @@
+<h3>Package Labels </h3>
+<p class="bigger_font"><strong>Facility:</strong>  <%= @deps_incident.facility_name_and_code%> </p>
+<p class="bigger_font"><strong>Incident Type: </strong>  <%= @deps_incident.incident_type %></p>
+<p class="bigger_font"><strong>LR#: </strong>  
+  <% if @deps_incident.lr.present? %>
+    <%= link_to @deps_incident.lr_number, consignment_path(@deps_incident.lr)%>
+    <% if @deps_incident.lr.on_hold?.present?%>
+      <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+    <% end %>
+    <% lr_content_count = @deps_incident.lr.outsourced_from_lr.present? ? @deps_incident.lr.outsourced_from_lr.lr_contents.sum(&:units) : @deps_incident.lr.lr_contents.sum(&:units) %>
+    <% if @deps_incident.units.present? %>
+    (<%= @deps_incident.units.to_i%> / <%= lr_content_count%>)
+    <% else %>
+    (<%= @deps_incident.deps_incident_details.count%> / <%= @deps_incident.lr.lr_contents.sum(&:units)%>)
+    <% end %>
+  <% end %>
+</p>
+<p class="bigger_font"><strong>Manifest# </strong>  
+  <% if @deps_incident.manifest.present? %>
+    <%= link_to @deps_incident.manifest_number, manifest_path(@deps_incident.manifest.id) %>- (<%= @deps_incident.manifest.try(:status)%>)
+  <% end %>
+</p>
+<%if !@deps_incident.units.present? %>
+<table class="data" id="package_items_table">
+  <tr><th>Package Labels</th><th>Product Name</th></tr>
+    <% @deps_incident.deps_incident_details.each do |_pi| %>
+      <tr>
+        <% product_name = @deps_incident.try(:lr).display_package_items.detect{|a| a.label == _pi.package_label }.try(&:product_name) if @deps_incident.lr.present?%>
+        <td><%= _pi.package_label %></td>
+        <td><%= product_name%></td>
+      </tr>
+    <% end %>
+</table>
+<% end %>

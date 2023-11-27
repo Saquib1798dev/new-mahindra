@@ -1,0 +1,63 @@
+<h1>Vehicle P&L Report</h1>
+<%= form_tag vehicle_pl_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'vehicle_pl_report'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('vehicle_pl_report_form', :date_range_type, DATE_RANGE_OPTIONS_FOR_SUMMARY, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'vehicle_pl_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'vehicle_pl_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+    <tr>
+      <td>Type</td>
+      <td>
+        <%= radio_button :vehicle_pl_report_form, :type, "attached_vehicle", :checked => (@form.try(:type) == VehiclePlReportForm::ATTACHED_VEHICLE) %> Attached vehicle
+        <%= radio_button :vehicle_pl_report_form, :type, "market_vehicle", :checked => (@form.try(:type) == VehiclePlReportForm::MARKET_VEHICLE) %> Market Vehicle
+        <%= radio_button :vehicle_pl_report_form, :type, "both", :checked => (@form.try(:type) == VehiclePlReportForm::BOTH) %> Both
+      </td>
+    </tr>
+    <tr>
+      <td>Vehicle #</td>
+      <td>
+      <%= hidden_field :vehicle_pl_report_form,"vehicle_id" %>
+      <%= autocomplete_field_tag "vehicle_pl_report_form[vehicle_number]",'',
+                             '/auto_completes/vehicles_list',
+                             update_elements: { id: "#vehicle_pl_report_form_vehicle_id" } %>
+      </td>
+    </tr>
+    <tr>
+      <td>Report Type</td>
+      <td>
+        <%= radio_button :vehicle_pl_report_form, :display_type, "summary", :checked => (@form.try(:display_type) == VehiclePlReportForm::SUMMARY) %> Summary
+        <%= radio_button :vehicle_pl_report_form, :display_type, "detail", :checked => (@form.try(:display_type) == VehiclePlReportForm::DETAIL) %> Detail
+      </td>
+    </tr>
+
+    <%= render :partial => "report_format", locals: { form_name: 'vehicle_pl_report_form', curr_form: @form, hide_report_delivery_email_row: true }  %>  </table>
+  <div class="clear"></div>
+  <hr/>
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('vehicle_pl_report_form', @form, VehiclePlReport::DETAILED_ATTRIBUTES)%>
+  <%= enable_sort('vehicle_pl_report_form', @form, VehiclePlReport::REPORT_ATTRIBUTES) %>
+  <%= render "totalable_columns", form_name: 'vehicle_pl_report_form', curr_form: @form, totalable_attrs: VehiclePlReport::REPORT_ATTRIBUTES %>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'vehicle_pl_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#vehicle_pl_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000);
+    if($('#send_report').prop('checked')){ if(confirm("Shall we send Report to '<%= current_user.email.to_s %>' ?")){}else{return false;}}
+  });
+<% end %>

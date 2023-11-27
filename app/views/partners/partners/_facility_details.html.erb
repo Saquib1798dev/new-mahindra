@@ -1,0 +1,48 @@
+<% show_cusotmer_of = (params[:type] == "secondary") %>
+<td>
+  <% company = partner.company %>
+  <% if company.is_fleet_owner? %>
+    <%= image_tag("fleet_owner.png", :alt => 'fleet owner',  :title  => 'fleet owner', :class => 'tipsy_tag') %>
+  <% end %>
+  <% if current_user.is_management? || check_customer_vendor_privilege(params[:partner], params[:type]) %>
+    <%= link_to my_h(company.name), edit_partner_path(company, :partner => @partner_type, :entity => params[:entity]) %>
+    <% if partner.state == "suspended" %> <span class='red_dot' title="Inactive"></span> <%end %>
+  <% elsif vendor? ? has_privilege?(:can_view_vendors) : has_privilege?(:can_view_customers) %>
+    <%= link_to my_h(company.name), partner_path(company, :partner => @partner_type, :entity => params[:entity]) %>
+  <% else %>
+    <%= company.name %>
+  <% end %> 
+</td>
+<td><%= my_h company.code %></td>
+<% if show_cusotmer_of %>
+<td><%= my_h @current_company.primary_customer_of(company)  %> </td>
+<% end %>
+<td>
+  <% if partner.is_primary -%>
+    <%= image_tag('corp.png', :alt => 'corp', :title => 'Corporate Branch', :class => 'tipsy_tag noprint') %> 
+  <% end -%>
+  <% if !current_company.can_edit_facility?(partner) %>
+  <%= partner&.name %><%= image_tag('exclamation.png', :alt => '', :title => "This branch is associated with #{partner.service_provider_name}", :class => '', size: '16x16') %>
+  <% elsif current_user.is_management? || ( vendor? && params[:entity].present? ) ? has_privilege?(:can_manage_vendor_facilities) : check_customer_vendor_privilege(params[:partner], params[:type], params[:entity])%>
+    <%= link_to my_h(partner.name), edit_partner_facility_path(company, partner, :partner => @partner_type) %>
+  <% else %>
+    <%= partner.name %>
+  <% end %>
+   / <%= my_h partner.code %>
+</td>
+<td>
+  <% if partner.service_provider_facility.present? %>
+  <% facility_name = current_company.can_edit_facility?(partner) ? partner.service_provider_facility.try(:name) : partner.service_provider_facility.try(:full_name) %>
+  <%= facility_name %>
+  <% end %>
+</td>
+<td><%= my_h partner.try(:city) %> </td>
+<td><%= my_h partner.try(:state) %> </td>
+<td><%= my_h partner.try(:phone_number) %> </td>
+<td><%= my_h partner.primary_user.try(:name) %> </td>
+<td><%= my_h partner.primary_user.try(:mobile_number) %> </td>
+<td>
+
+<% if current_user.is_management? || ( vendor? && params[:entity].present? ) ? has_privilege?(:can_manage_vendor_facilities) : check_customer_vendor_privilege(params[:partner], params[:type], params[:entity]) %>
+  <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this company', :class => 'tipsy_tag' ), partner_path(company, :partner => @partner_type, :type => @customer_type, :entity => params[:entity]), {:confirm => 'Are you sure?', :method => :delete} %>
+<%end%>

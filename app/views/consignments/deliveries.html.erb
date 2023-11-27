@@ -1,0 +1,30 @@
+<%= show_pod_dashboard_tabnav_if_required %>
+<div class="primary">
+  <div style="float:left;">
+    <h2>Deliveries</h2>
+  </div>
+</div>
+<% if current_user.is_management? || current_user.has_privilege?(:search_consignments) %>
+  <div class="secondary w410">
+    <div style="float:right;">
+      <%= form_tag url_for(:action => 'search', :tab => DELIVERIES, :method => :get), :id => "search" do -%>
+        <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+        <%=  hidden_field_tag :referer, "consignments#deliveries" %>
+        <%= submit_tag 'search', :id => "search_submit"%>
+      <% end %>
+      <% if @search_result -%>
+        <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Lr', :display_query => @display_query, :referer => @referer), :method => :get %>
+        <div style="float:right;">
+          <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to deliveries', :class => 'tipsy_tag back_link'), deliveries_consignments_path%>
+        </div>
+      <% end -%>
+    </div>
+  </div>
+<% elsif @search_result %>
+  <div style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to deliveries', :class => 'tipsy_tag back_link'), deliveries_consignments_path%>
+  </div>
+<% end %>
+<div class="clear"></div>
+
+<%= render 'consignments' %>

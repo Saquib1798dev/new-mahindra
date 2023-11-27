@@ -1,0 +1,105 @@
+<%= f.error_messages %>
+
+<table class="invisible_table data">
+  <% if @ledger.new_record? %>
+    <% if @entity_type == Ledger::ENTITY_TYPE_DRIVER %>
+      <tr>
+        <td><strong>Driver</strong></td>
+        <td><%= f.select :ledgerable_id, @drivers_list, {}, {class: 'chosen', style: 'width:260px'} %> </td>
+        <%= f.hidden_field :ledgerable_type, value: 'Driver' %>
+      </tr>
+    <% elsif @entity_type == Ledger::ENTITY_TYPE_VENDOR %>
+      <tr>
+        <td><strong>Vendor</strong></td>
+        <td><%= select_tag :vendor_id, options_for_select(@vendors_list), class: 'chosen', style: 'width:260px' %> </td>
+      </tr>
+      <tr>
+        <td> <strong> Facility </strong> </td>
+        <td><%= select_tag :facility_id, options_for_select(@facilities_list), class: 'chosen', style: 'width: 260px' %> </td>
+      </tr>
+      <script>
+        $(document).ready(function() {
+          
+          $('#vendor_id').on('change', function(e) {
+            var vendor_id_val = $(this).val();
+            var vendor_facility_json = <%= raw @vendors_facilities_json %> ;
+            var facilities = vendor_facility_json[vendor_id_val]['facilities'];
+            var htmloption = '';
+            $.each(facilities, function(key, value) {
+              htmloption += '<option value="' + value[1] + '">' +value[0] + '</option>';
+            });
+            $('#facility_id').html(htmloption);
+            $('#facility_id').trigger("chosen:updated");
+
+          });
+        });
+      </script>
+    <% elsif @entity_type == "Facility"%>
+      <tr>
+        <td> <strong> Facility </strong> </td>
+        <td><%= select_tag :facility_id, options_for_select(@facilities_list), class: 'chosen', style: 'width: 260px' %> </td>
+      </tr>
+    <% else %>
+      <tr>
+        <td> <strong> Customer </strong> </td>
+        <td><%= f.select :ledgerable_id, options_for_select(@customers_list), {},  class: 'chosen', style: 'width:260px' %> </td>
+        <%= f.hidden_field :ledgerable_type, value: 'Company' %>
+      </tr>
+    <% end %>
+  <% else %>
+    <% if @ledger.ledgerable_type == 'Driver' %>
+      <tr>
+        <td><strong> Driver </strong></td>
+        <td><%= "#{@ledger.ledgerable.name} (#{@ledger.ledgerable.mobile_number})"%></td>
+      </tr>
+    <% elsif @ledger.ledgerable_type == 'Company' %>
+      <tr> 
+        <% if current_company.vendor_ids.include?(@ledger.ledgerable_id) %>
+          <td><strong> Vendor </strong></td>
+        <% else %>
+          <td><strong> Customer </strong></td>
+        <% end %>
+        <td> <%= @ledger.ledgerable.name %></td>
+      </tr>
+    <% else %>
+      <tr>
+        <td><strong> Vendor </strong></td>
+        <td> <%= @ledger.ledgerable.company.name %> </td>
+      </tr>
+      <tr>
+        <td><strong> Facility </strong></td>
+        <td> <%= @ledger.ledgerable.name %> </td>
+      </tr>
+    <% end %>
+  <% end %>
+  <tr>
+    <td><strong> Wallet Name </strong></td>
+    <td><%= f.text_field :ledger_name %> </td>
+  </tr>
+  <tr>
+    <td><strong> Wallet Type </strong></td>
+    <td><%= f.select :ledger_type, options_for_select(Ledger.ledger_types_for(@entity_type), f.object.ledger_type.presence), {},  class: 'chosen', style: 'width:260px' %> </td>
+  </tr>
+  <tr>
+    <td><strong> Minimum Balance </strong> </td>
+    <td><%= f.text_field :min_balance,  value: (number_with_precision(f.object.min_balance, precision:2)) %></td>
+  </tr>
+  <tr>
+    <td><strong> Maximum Balance </strong> </td>
+    <td><%= f.text_field :max_balance, value: (number_with_precision(f.object.max_balance, precision:2)) %></td>
+  </tr>
+  <tr>
+    <td><strong> Active </strong></td>
+    <% if @ledger.new_record? %>
+      <td><%= f.check_box :active, {checked: 'checked'} %></td>
+    <% else %>
+       <td><%= f.check_box :active %></td>
+    <% end %>
+  </tr>
+</table>
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+
+
+
+

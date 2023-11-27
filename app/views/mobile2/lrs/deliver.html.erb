@@ -1,0 +1,735 @@
+<% content_for :title do %>Delivery Confirmation<% end %>
+<% content_for :description do %>Delivery Confirmation<% end %>
+<%= form_for @lr, :url => update_deliver_mobile2_lr_path(@lr, manifest_id: params[:manifest_id]), :method => :put, :html => {:id => 'update_delivery_form'} do |f| %>
+<% unit = @lr.try(:lr_contents).try(:last) %>
+<div class="inner_alert alert-warning" role="alert" style="display:none">
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <strong> Warning!</strong> Enter the valid number of delivered/damaged packages
+  <!-- <strong>Warning!</strong> Cannot deliver more than <%=@lr.number_of_packages%> OR 0 packages -->
+</div>
+
+
+  <div class="row">
+    <div class="col-4">
+      <p> Consignment#: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.number%> </strong>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> #Packages: </p>
+    </div>
+    <div class="col-2">
+      <strong style="font-size: 23px;" id="number_of_packages"> <%= @lr.try(:number_of_packages) %></strong>
+    </div>
+    <% if @lr.delivery_by_package_scan? %>
+      <div class="col-2" style="width:13%">
+        <%= link_to image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), scan_delivery_packages_mobile2_lr_path(@lr, manifest_id: params[:manifest_id]) %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </div>
+      <div class="col-1">
+        <% if @lr.try(:number_of_packages) == @lr.display_package_items.select(&:is_delivered?).size %>
+          <%= image_tag 'mobile2/check.png', class: "user-icon", id: "show-pkg" %></span>
+        <% end %>
+        <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-show-pkg" data-toggle="tooltip" data-placement="bottom" title="Please Scan Packages"></span>
+      </div> 
+    <% end %>
+    <div class="col-2" style="width:13%">
+      <label for="fileToUpload">
+        <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="margin: auto;", placeholder: "camera">
+        <span class="crimson tipsy_tag" title="Required">*</span>
+        <%#= file_field_tag :number , :accept=>"image/*" ,:capture=>"camera", class: "photo_upload" %>
+        <%= f.hidden_field :document_type, :value=> @attachment.try(:attachable_type) == 'Manifest' ? 'GENERAL' : Attachment::EPOD_DOCUMENT_TYPE %>
+        <%= f.file_field :document , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload', :style => 'display:none', :onchange=>"taken_pod()" %>        
+      </label>
+      <label>
+        <%= link_to image_tag("mobile2/paperclip.png", style: "width:25px;height:25px;"), get_pod_attached_lr_mobile2_lrs_path(lr_number: @lr.number) %>
+      </label>
+    </div>
+    <div class="col-1">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-pod"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/take POD"></span>
+    </div> 
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Consignor: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.consignor_company_name %> </strong>
+    </div>          
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Consignee: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.consignee_name %> <br> <%= @lr.consignee_company_name %> </strong>
+    </div>    
+  </div>
+<% if @lr.is_master_to_pay? %>
+  <div class="row">
+    <div class="col-4">
+      <p> To Pay Amount: </p>
+    </div>
+    <div class="col-8">
+      <span style="font-size: 20px;"><b>
+        <% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %>
+        <%= @lr.balance_to_pay_amount %>
+        <% if @lr&.balance_customer_amount_in_process  > 0 %>(In process:
+          <% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %>
+          <%= two_digit_precision(@lr&.balance_customer_amount_in_process) %>)
+        <% end %>
+      </b></span>
+      <% if (has_privilege?(:edit_lr_charges) || has_privilege?(:edit_charges_for_prepaid_or_to_pay)) && @lr.primary_lr_value_of(:edit_charge?) && @lr.balance_to_pay_amount.to_f > 0 %>
+        <%= link_to image_tag('payment.png', :alt => 'To Pay Payments', :title => 'Record To-Pay Payment', :class => 'tipsy_tag'), record_payment_mobile2_lr_path(@lr, chargeable_id: @lr.to_pay_payable,chargeable_type: @lr.to_pay_payable&.class&.base_class&.name, title: "To-Pay", amount: @lr.balance_to_pay_amount, payment_type: Payment::BALANCE_HIRE, return_url: deliver_mobile2_lr_path(@lr, manifest_id: params[:manifest_id])) %>
+      <% elsif (has_privilege?(:edit_lr_charges) || has_privilege?(:edit_charges_for_prepaid_or_to_pay)) && @lr.primary_lr_value_of(:edit_charge?) && @lr&.payments.present?%>
+        <%= link_to image_tag('payment.png', :alt => 'To Pay Payments', :title => 'Show Payment', :class => 'tipsy_tag'), show_payment_mobile2_lr_path(@lr, chargeable_id: @lr.to_pay_payable,chargeable_type: @lr.to_pay_payable&.class&.base_class&.name, payment_id: @lr&.to_pay_payable&.payments&.last&.id) %>
+      <% end %>
+    </div>    
+  </div>
+<% end %>
+<% if @lr.is_cod? %>
+  <div class="row">
+    <div class="col-4">
+      <p> COD Amount: </p>
+    </div>
+    <div class="col-8">
+      <span style="font-size: 20px;"><b><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= @lr.cod_amount %></b></span>
+      <%= image_tag('payment.png', :alt => 'COD Payments', :title => 'Record COD Payment', :class => 'tipsy_tag', :'data-toggle' => "modal", :'data-target' => "#cod_payment") %>
+    </div>    
+  </div>
+  <div class="modal fade" id="cod_payment" role="dialog">
+    <div class="modal-dialog">    
+      <!-- Modal content-->
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+          <h4 class="modal-title">COD Payment</h4>
+        </div>
+        <div class="modal-body">
+        <%= f.fields_for :cod_payment do |c| -%>
+          <table class="invisible_table">
+          <tbody>
+            <tr>
+              <td colspan="2"><span style="font-size: 16px;"><b><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= @lr.cod_amount %></b></span> is Received ? <%= c.check_box :is_payment_received, {}, 'true', 'false' %></td>
+            </tr>
+            <tr>
+              <td>Payment Mode : </td>
+              <td><%= c.select :payment_mode_type_category_code_id,  @payment_modes, {}, {class: 'selectpicker',:required => true} %></td>
+              <%= c.hidden_field :system_payment_mode, {class: "payments_system_payment_mode"}  %>
+              <%= c.hidden_field :payment_mode, {class: "payments_payment_mode_type"}  %>
+            </tr>
+            <tr class="payment_ref">
+              <td id="payment_ref1">Ref1 : </td>
+              <td><%= c.text_area :ref1, class: 'form-control textbox_alias', style: 'width:220px;'%></td>
+            </tr>
+            <tr class="payment_ref">
+              <td id="payment_ref2">Ref2 : </td>
+              <td><%= c.text_area :ref2, class: 'form-control textbox_alias', style: 'width:220px;'%></td>
+            </tr>
+          </tbody>
+          </table>
+          <div class="row">
+            <div class="col-12" style="margin:0.1% 0% 0% 0%;">
+              <div class="form-group">
+                <%= image_tag("mobile2/notepad.png", class: "user-icon") %>
+                <%= c.text_area :notes, class: 'form-control textbox_alias user-textbox', placeholder: 'Notes', style: "height: 50px;", value: '' %>
+              </div> 
+            </div>
+          </div>        
+        <% end -%>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn " data-dismiss="modal">Submit</button>
+        </div>
+      </div>      
+    </div>
+  </div>
+  <br/>
+<% end %>
+<div class="row mx-0">
+  <div class="col-6">
+    <div class="form-group row mb-0">
+      <div class="col-6">
+        <label for="sel1">#Delivered: </label><span class="crimson tipsy_tag" title="Required">*</span>
+      </div>
+      <div class="col-6">
+        <%= hidden_field_tag "scanned_labels", @labels %>
+        <% delivered = @lr.contents.map(&:units_delivered?).map(&:present?).any? ? @lr.contents.sum(&:units_delivered) : @lr.try(:number_of_packages)%>
+        <%= number_field_tag 'lr[units_delivered]',"", class: 'form-control textbox_alias', style: 'padding: 5px;', placeholder: 'Delivered', value: delivered, required: "required", id: 'units_delivered', readonly: @lr.delivery_by_package_scan? %>
+      </div>
+    </div> 
+  </div>
+  <div class="col-6">
+    <div class="form-group row mb-0">
+      <div class="col-6">
+        <label for="sel1">#Damaged:</label>
+      </div>
+      <div class="col-6">
+        <% damaged = @lr.contents.map(&:units_damaged?).map(&:present?).any? ? @lr.contents.sum(&:units_damaged) : 0%>
+        <%= number_field_tag 'lr[units_damaged]',"", class: 'form-control textbox_alias', style: 'padding: 5px;', placeholder: 'Damaged', value: damaged, required: "required", id: 'units_damaged', readonly: @lr.delivery_by_package_scan? %>
+      </div>
+    </div> 
+  </div>                                    
+</div>
+<br>
+<% if @lr.seal_number_required? %>
+  <br/>&nbsp;
+   <div class="row">
+    <div class="col-6">Seal# &nbsp;</div>
+    <div class="col-6"><%=h @lr.seal_number %></div>
+  </div>
+  <% if @lr.seal_number_count > 1 %>
+    <div class="row">
+      <div class="col-6">Seal2# &nbsp;</div>
+      <div class="col-6"><%=h @lr.seal_number2 %></div>
+    </div>
+  <% end %>
+  <div class="row">
+    <div class="col-6">Seal Intact? &nbsp;</div>
+    <div class="col-6"><input type="checkbox" name="lr[is_seal_intact]" id='seal_intact' value='true'/></div>
+  </div>
+  <div class="row">
+    <div class="col-6">Seal Mismatch? &nbsp;</div>
+    <div class="col-6"><input type="checkbox" name="lr[is_seal_mismatch]" id='lr_seal_number_mismatch' value='true'/></div>
+  </div>
+  <div class="row actual_seal_number" style='display:none;width:45%;vertical-align:text-top;'>
+    <div class="col-6">Actual Seal# &nbsp;</div>
+    <div class="col-6" ><input name="lr[actual_seal_number]" id='lr_actual_seal_number'/></div>
+  </div>
+<% end -%>
+<div class="row mx-0" style="display: none;">
+  <div class="col-6">
+    <div class="form-group row mb-0">
+      <div class="col-6">
+        <label for="sel1">#Shortage: </label><span class="crimson tipsy_tag"></span>
+      </div>
+      <div class="col-6">
+        <%= label_tag "0", unit.try(:units_short), id: "units_short", readonly: @lr.delivery_by_package_scan? %>
+      </div>
+    </div>
+  </div>
+</div>
+<% if @lr.temperature_controlled? %>
+  <div class="row mx-0">
+    <div class="col-6">
+      <div class="form-group row mb-0">
+        <div class="col-6">
+          <label for="sel1">#Temperature:</label>
+        </div>
+       </div> 
+    </div>
+  </div>
+  <div class="row mx-0">
+    <div class="col-6">
+      <div class="form-group row mb-0">
+        <div class="col-6">
+          <%= f.number_field :temperature,class: 'form-control textbox_alias', style: 'padding:5px' %> 
+        </div>
+        <div class="col-4"></div>
+        &deg;C
+      </div>
+    </div>
+  </div>
+  <br>
+<% end -%>
+<div class="row">
+  <div class="col-12" style="margin:0.1% 0% 0% 0%;">
+    <div class="form-group">
+      <img src="<%= asset_path 'mobile2/user.png' %>" class="user-icon"><span class="crimson tipsy_tag" title="Required">*</span>
+      <%= f.text_field :delivered_to_contact_name, class: "form-control textbox_alias user-textbox", placeholder: 'Received By', value: @lr.consignee_name, required: "required" %>
+    </div> 
+  </div>
+</div>
+<div class="row">
+  <div class="col-6" style="margin:0.1% 0% 0% 0%;">
+    <div class="form-group">
+      <img src="<%= asset_path 'mobile2/phone-call.png' %>" class="user-icon"><span class="crimson tipsy_tag" title="Required">*</span>
+      <%= select_tag 'lr[delivered_to_country_code]', options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(@lr.consignee_phone)),:class=>"form-control textbox_alias user-textbox"  %>
+    </div>
+  </div>
+    <div class="col-6" style="margin:0.1% 0% 0% 0%;">
+    <div class="form-group">
+
+      <%= text_field_tag 'lr[delivered_to_contact_phone_number]',"", class: 'form-control textbox_alias user-textbox', placeholder: 'Phone Number', value: TranstechHelper.parse_mobile_number(@lr.consignee_phone), required: "required"%>
+    </div> 
+  </div>
+</div>           
+<div class="row">
+  <%= "Delivery Reference Details" %>
+</div>
+<% if @lr.present? %>
+  <% ref1_type_list = @lr.reference_type1_list %>
+  <% ref1_selected_value = ref1_type_list.reject{|k,v| v==nil}.size == 1 ? ref1_type_list.last : nil %> 
+  <% ref2_type_list = @lr.reference_type2_list %>
+  <% ref2_selected_value = ref2_type_list.reject{|k,v| v==nil}.size == 1 ? ref2_type_list.last : nil %> 
+  <div class="row">
+    <div class="col-6"><%= f.select :delivery_ref1_type, options_for_select(ref1_type_list, ref1_selected_value) ,{},{class: 'form-control textbox_alias user-textbox'} %></div>
+    <div class="col-6"><%= f.text_area :delivery_ref1, class: 'form-control textbox_alias user-textbox', placeholder: 'Delivery Ref1 Value', value: '' %></div>
+  </div>
+  <div class="row">
+    <div class="col-6"><%= f.select :delivery_ref2_type, options_for_select(ref2_type_list, ref2_selected_value) ,{},{class: 'form-control textbox_alias user-textbox'} %></div>
+    <div class="col-6"><%= f.text_area :delivery_ref2, class: 'form-control textbox_alias user-textbox', placeholder: 'Delivery Ref2 Value', value: '' %></div>
+  </div>
+<% end %>
+<div id="update_delivery_form_delivered_at_time" style="display: none;">
+  <div class="row">
+        <%= "Time:" %>
+  </div>
+   <div class="row">
+      <div class="col-8">
+        <%= f.text_field :delivered_at, :value => formatted_date2(Time.current, true), class: 'datetime form-control textbox_alias', id: "delivered_at" %>
+      </div>
+    </div>
+</div>
+<div id="delivery_delay_reason">
+<% if @lr.late_delivery? %>
+  <div class="row">
+        <%= "Delivery Delay Reason:" %>
+  </div>
+  <div class="row">
+      <div class="col-6">
+        <%= f.select :reason_for_delay_code_id,  Lr.allowed_delay_reason_list(@current_company.id), {},{class: 'form-control textbox_alias user-textbox'}  %>
+        <%= f.hidden_field :skip_late_delivery_reason, :value=> true %>    
+      </div>
+      <div class="col-6">
+      <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-reason"></span>
+      <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-reason-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please Select the Delivery Delay Reason"></span>
+    </div> 
+  </div>    
+<% end %>
+</div>
+<div class="row">
+  <div class="col-12" style="margin:0.1% 0% 0% 0%;">
+    <div class="form-group">
+      <%= image_tag("mobile2/notepad.png", class: "user-icon") %>
+      <%= f.text_area :delivery_notes, class: 'form-control textbox_alias user-textbox', placeholder: 'Notes', style: "height: 50px;", value: '' %>
+    </div> 
+  </div>
+</div>
+
+<div class="row" id="hide-signature-pad">
+  <div>Signature :</div>
+    <div class="col-12" style="margin:0.1% 0% 0% 0%;">  
+      <div class="form-group">
+        <%= render "signature_pad", width: 400, height: 200 %>
+      </div>
+    </div>
+</div>
+<div class="row" style="margin-top: 10%;">
+  <div class="col-12">
+    <div class="form-group">
+      <%= f.submit 'FINISH', class: 'btn  button-color delivery_button', id: 'delivery_btn' %>
+    </div> 
+  </div>           
+</div>  
+<% end %>
+
+<% if @lr.is_cod? %>
+  <script type="text/javascript">
+    $('.payment_ref').hide();
+    $('#lr_cod_payment_attributes_payment_mode_type_category_code_id').change(function() {
+    set_fields_based_on_payment_mode();
+  });
+
+  function set_fields_based_on_payment_mode(){
+    var c_id = $('#lr_cod_payment_attributes_payment_mode_type_category_code_id').val();
+      $.ajax({url : "<%= get_payment_mode_info_charges_path %>",
+    type : "get",
+    data : { category_id: c_id },
+    success: function(data) {
+      set_fields(data)
+      }
+    });
+   }
+
+function set_fields(data){
+    $('.payments_system_payment_mode').val(data.system_payment_mode);
+    $('.payments_payment_mode_type').val(data.payment_mode);
+      if(data.system_payment_mode == "Cheque"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("Cheque# :");
+        $('#payment_ref2').text("Bank Name :");
+        $('.payment_ref').show();
+      }else if(data.system_payment_mode == "Fuel Card"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("Card#/Coupon# :");
+        $('#payment_ref2').text("Issued By :");
+        $('.payment_ref').show();
+      }else if(data.system_payment_mode == "Card"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("Card# :");
+        $('#payment_ref2').text("Issued By :");
+        $('.payment_ref').show();
+      }else if(data.system_payment_mode == "NEFT"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("Account# :");
+        $('#payment_ref2').text("Bank Name :");
+        $('.payment_ref').show();
+      }else if(data.system_payment_mode == "UPI"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("Transaction ID:");
+        $('#payment_ref2').text("UPI ID:");
+        $('.payment_ref').show();
+      }else if(data.system_payment_mode == "DD"){
+        $('#lr_cod_payment_attributes_ref1').val('');
+        $('#lr_cod_payment_attributes_ref2').val('');
+        $('#payment_ref1').text("DD# :");
+        $('#payment_ref2').text("Bank Name :");
+        $('.payment_ref').show();
+      }else{$('.payment_ref').hide();}
+}
+  </script>
+<% end %>
+<script>
+  $('body').on('focus',".datetime", function(){
+      $(this).datetimeselect({time: true});
+    });
+  $('#lr_seal_number_mismatch').click(function() {
+      if($(this).is(':checked')) {
+        $('.actual_seal_number').show();
+        $('.dummy_seal_number').hide();
+      }
+      else {
+        $('.actual_seal_number').hide();
+        $('.dummy_seal_number').show();
+      }
+    });
+  $(document).ready(function(){   
+
+    $("#fileToUpload").change(function(){
+        // Enable green tick icon one's attachment is done 
+        // pic_name = $('#new_attachment_document').val();
+        if($('#fileToUpload').length) 
+        {
+          $('#show-pod').css("display", "block");
+          $('#hide-asterisk').css("display", "none");
+        }
+        else
+        {
+          $('#hide-asterisk').css("display", "block");
+          // $('#hide-asterisk').css("border", "1px solid red");        
+          alertify.error('Please attach POD');
+          return false;
+        }
+        var options = {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0
+        };
+
+        function success(pos) {
+          var crd = pos.coords;
+          var f = document.getElementById('update_delivery_form');
+            var lat = document.createElement("input");
+            lat.type  = 'hidden';
+            lat.id    = 'delivery_lat';
+            lat.name =  'lr[delivery_lat]';
+            lat.value = crd.latitude;
+            f.appendChild(lat);
+            var lng = document.createElement("input");
+            lng.type  = 'hidden';
+            lng.id    = 'delivery_lng';
+            lng.name =  'lr[delivery_lng]';
+            lng.value = crd.longitude;
+            f.appendChild(lng); 
+        };
+
+        function error(err) {
+          console.warn(`ERROR(${err.code}): ${err.message}`);
+        };
+
+        navigator.geolocation.getCurrentPosition(success, error, options);
+    });
+
+    $("#delivery_btn").click(function(){
+      var $display = <%=@lr.seal_number_required?.present?.to_json %>;
+      if($display) {
+        if(!$('#seal_intact').is(':checked')) {
+          if(!$('#lr_seal_number_mismatch').is(':checked')) {
+            alertify.error('Please Select Seal Intact or Seal Mismatch');
+            return false;
+          }
+          else if($('#lr_actual_seal_number').val().length == 0) {
+            alertify.error('Please Enter Actual Seal Number');
+            return false;
+          }
+        }
+      } 
+      var dlr_count = parseInt($("#units_delivered").val())
+      if(!(Number.isInteger(dlr_count)) || dlr_count < 1){
+        $('.inner_alert').show()
+        return false;
+      }
+      createSigatureImage() 
+
+      // Enable green tick icon one's attachment is done 
+      // pic_name = $('#new_attachment_document').val();
+
+      <% if @lr.late_delivery? %>
+        if( ($('#lr_skip_late_delivery_reason').val() == "false") && ($('#lr_reason_for_delay_code_id').val() == ''))
+        {
+          $('#hide-reason-asterisk').css("display", "block");
+          alertify.error('Select the reason for delivery delay');
+          return false;
+        }
+      <% end %>
+
+      if($('#new_attachment_document').length) 
+      {
+        $('#show-pod').css("display", "block");
+        $('#hide-asterisk').css("display", "none");
+      }
+      else
+      {
+        $('#hide-asterisk').css("display", "block");
+        // $('#hide-asterisk').css("border", "1px solid red");
+        alertify.error('Please attach POD');
+        return false;
+      }
+      <% if @lr.delivery_by_package_scan? && (@lr.try(:number_of_packages) != @lr.display_package_items.select(&:is_delivered?).size)%>
+        $('#hide-show-pkg').css("display", "block");
+        alertify.confirm("Total Units:- <%= @lr.number_of_packages %> <br/> Delivered Units:- <%= @lr.display_package_items.select(&:is_delivered?).size %> <br/> Shortage Units:- <%= @lr.number_of_damaged_and_short_packages[Lr::SHORT].to_i %>", function (e) {
+          if (e) {
+            //after clicking OK
+          } else {
+            return false;
+          }
+        }).set('labels', {ok:'Delivery with Exception', cancel:'Cancel'});
+      <% end %>
+      <% if @lr.is_cod? %>
+        if(!$('#lr_cod_payment_attributes_is_payment_received').is(":checked")){
+          alertify.error("Please confirm COD Payment received");
+          return false;
+        }
+      <% end %>
+      <% if @lr.is_master_to_pay? && @lr.balance_to_pay_amount_to_be_completed.to_f > 0 &&
+        !@lr.to_pay_invoice&.credit_ledger.present? &&
+        !current_user&.can_deliver_to_pay_without_payment?(@lr) %>
+          alertify.error("Please confirm 'To Pay' Payment received");
+          return false;
+      <% end %>
+
+      <% if @lr.temperature_controlled?%>
+        if($('#lr_temperature').val() == ''){
+          alertify.error("Temperature should be entered");
+          return false;
+        }
+      <% end %>
+
+      if($('#lr_delivery_ref1_type option:selected').val() != '' ^ $('#lr_delivery_ref1').val() != ''){
+        alertify.error("Invalid Delivery Ref1 value");
+        return false;
+      }
+
+      if($('#lr_delivery_ref2_type option:selected').val() != '' ^ $('#lr_delivery_ref2').val() != ''){
+        alertify.error("Invalid Delivery Ref2 value");
+        return false;
+      }
+      // Phone number validation
+      // var ph_number = $('#lr_delivered_to_contact_phone_number').val();
+      // var regexp = /^((\+[1-9]{1,4}[ \-]*)|(\([0-9]{2,3}\)[ \-]*)|([0-9]{2,4})[ \-]*)*?[0-9]{3,4}?[ \-]*[0-9]{3,4}?$/;
+      // if(!regexp.test(ph_number) || ph_number.length > 14)
+      // {
+      //   $('#lr_delivered_to_contact_phone_number').css('border','1px solid red')
+      //   return false;
+      // }
+      // Number of packages validation
+      if (parseInt($('#number_of_packages').text()) < parseInt($('#units_delivered').val()) && ($('#units_delivered').val()) < parseInt($('#units_damaged').val())) 
+      {
+          $('.inner_alert').show()
+          return false;
+      }
+      else if(parseInt($('#number_of_packages').text()) < parseInt($('#units_delivered').val()))
+      {
+          $('.inner_alert').show()
+          return false;
+      }
+      else if(parseInt($('#units_delivered').val()) < parseInt($('#units_damaged').val()))
+      {
+          $('.inner_alert').show()
+          return false;
+      }
+      else if(parseInt($('#units_delivered').val()) == '0' || parseInt($('#units_delivered').val()) < 0 )
+      {
+          $('.inner_alert').show()
+          return false;
+      }    
+      else
+      {
+         return true;
+      }
+
+    });
+
+    var createSigatureImage = function(){       
+      if(signaturePad.toData().length >= 1 ){
+        var dataUrl = signaturePad.toDataURL('image/png');
+        var f = document.getElementById('update_delivery_form');
+        var sigantureImage = document.createElement("input");
+        sigantureImage.type  = 'hidden';
+        sigantureImage.id    = 'siganture';
+        sigantureImage.name =  'signature';
+        sigantureImage.value = [document.referrer, "siganture.png", 'image/png',  'siganture[document]', dataUrl];
+        f.appendChild(sigantureImage);        
+
+        var sigantureDT = document.createElement("input");
+        sigantureDT.type  = 'hidden';
+        sigantureDT.id    = 'sig_document_type';
+        sigantureDT.name =  'lr[sig_document_type]';
+        sigantureDT.value = 'SIGNATURE';
+        f.appendChild(sigantureDT);
+      }
+    }
+
+    // Image Compression
+    document.getElementById('fileToUpload').click();
+    //It work only in firefox
+    var fileinput = document.getElementById('fileToUpload');
+    var max_width = 1000;
+    var max_height = 1000;
+    var f = document.getElementById('update_delivery_form');
+
+    // this is where it starts. event triggered when user selects files
+    fileinput.onchange = function(){
+      if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+        alertify.error('The File APIs are not fully supported in this browser.');
+        return false;
+        }
+      readfiles(fileinput.files);
+    }
+
+    function readfiles(files) {  
+      var existinginputs = document.getElementsByName('images[]');
+      while (existinginputs.length > 0) {
+        f.removeChild(existinginputs[0]);
+      }
+      for (var i = 0; i < files.length; i++) {
+        processfile(files[i]); // process each file at once
+      }
+      fileinput.value = ""; //remove the original files from fileinput
+      // TODO remove the previous hidden inputs if user selects other files
+    }
+
+    function processfile(file) {
+      if( !( /image/i ).test( file.type ) ){
+        alertify.error( "File "+ file.name +" is not an image." );
+        return false;
+      }
+      // read the files
+      var reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = function (event) {
+        // blob stuff
+        var blob = new Blob([event.target.result]); // create blob...
+        window.URL = window.URL || window.webkitURL;
+        var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+        // helper Image object
+        var image = new Image();
+        image.src = blobURL;
+        image.onload = function() {
+          // have to wait till it's loaded
+          var resized = resizeMe(image, file.type); // send it to canvas
+          var newinput = document.createElement("input");
+          newinput.type  = 'hidden';
+          newinput.id    = 'new_attachment_document';
+          newinput.name = 'images[]';
+          newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+          f.appendChild(newinput);
+          if (newinput.value != '') {
+            /*document.getElementById("delivery_btn").click();
+            $('#delivery_btn').hide();*/
+          }
+        }
+      };
+    }
+
+    // === RESIZE ====
+    function resizeMe(img, file_type) {
+      var canvas = document.createElement('canvas');
+      var width = img.width;
+      var height = img.height;
+      // calculate the width and height, constraining the proportions
+      if (width > height) {
+        if (width > max_width) {
+          //height *= max_width / width;
+          height = Math.round(height *= max_width / width);
+          width = max_width;
+        }
+      }
+      else {
+        if (height > max_height) {
+          //width *= max_height / height;
+          width = Math.round(width *= max_height / height);
+          height = max_height;
+        }
+      }
+      // resize the canvas and draw the image data into it
+      canvas.width = width;
+      canvas.height = height;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+    }
+  });
+
+
+  // create Signature object
+  var signaturePad = new SignaturePad(document.getElementById('signature-pad'), {
+    backgroundColor: 'rgba(255, 255, 255, 0)',
+    penColor: 'rgb(0, 0, 0)'
+  });
+  
+  // Clear Signature object
+  $("#clear_txt").click(function(){
+    signaturePad.clear();
+  })
+
+  var hide_or_show_ref1_textbox = function(){
+    var x_val=$('#lr_delivery_ref1_type option:selected').val();
+    if (x_val!="") {
+      $('#lr_delivery_ref1').attr("readOnly", false);
+    } else {
+      $('#lr_delivery_ref1').attr("readOnly", true);
+      $('#lr_delivery_ref1').val("");
+    }
+  }
+
+  var hide_or_show_ref2_textbox = function(){
+    var x_val=$('#lr_delivery_ref2_type option:selected').val();
+    if (x_val!="") {
+      $('#lr_delivery_ref2').attr("readOnly", false);
+    } else {
+      $('#lr_delivery_ref2').attr("readOnly", true);
+      $('#lr_delivery_ref2').val("");
+    }
+  }
+
+  $('form').on("change", "#lr_delivery_ref1_type", function(){
+    hide_or_show_ref1_textbox();
+  });
+
+  $('form').on("change", "#lr_delivery_ref2_type", function(){
+    hide_or_show_ref2_textbox();
+  });
+
+  hide_or_show_ref2_textbox();
+  hide_or_show_ref1_textbox();
+
+  $("#units_delivered").blur(set_units_shortages);
+  function set_units_shortages(){
+    var t_id = $("#number_of_packages").text()
+    var d_id = $(units_delivered).val()
+    var show_val = t_id - d_id
+    $(units_short).text(show_val);
+  }
+</script>

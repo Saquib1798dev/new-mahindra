@@ -1,0 +1,26 @@
+Hello,
+
+<% request_number = @eventable.try(:quote).try(:reference_number) -%>
+New consignment# <%=@eventable.number %> has been created<%= " for request #{request_number}" if request_number -%>.
+
+Details of new consignment are as below.
+
+Service Provider      : <%= @eventable.service_provider.try(:name)%>
+Shipper               : <%= @eventable.shipper.try(:name)%>
+Origin                : <%= @eventable.origin %>
+Destination           : <%= @eventable.destination %>
+Service               : <%= @eventable.service_name %>
+Ready for pickup date : <%= @eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= "#{@eventable.weight} #{@eventable.weight_measure}" %>
+<% if @eventable.is_full_load -%>
+Type of Vehicle       : <%= "#{@eventable.truck_details}" %>
+<% end -%>
+
+Consignment Contents
+<%= render 'contents', :eventable => @eventable %>
+
+For more details on the consignment, please click on the link below:
+<%#= consignment_url(@eventable, :host => 'localhost:3000', :custom_url => 'http://localhost:3000') -%>
+<%= root_url(:host => @eventable.default_host) %>
+--
+Powered by www.shipx.in

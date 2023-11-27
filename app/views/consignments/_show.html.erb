@@ -1,0 +1,347 @@
+<% if @consignment.quote.present? && @consignment.quote.is_a?(Quote) -%>
+  <%= render '/consignments/pickup_request_summary', :request => @consignment.quote %>
+  <%= render '/responses/consolidation_summary', :quote => @consignment.quote %>
+<% end -%>
+
+<div class ="header">
+  <table class="invisible_table"><tbody>
+    <tr><td><strong>Current Status: </strong></td><td class="h2_size"><strong><%= @consignment.tracking_status %></strong></td></tr>
+    <tr><td><strong>Summary: </strong></td> <td><%= consignment_summary(@consignment) %></td></tr>
+      <tr>
+        <td><strong>Requested By: </strong></td>
+        <td><%= @consignment.shipper_name %>
+         <% if !@consignment.closed? && !@consignment.request_id? && can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) && @consignment.edit_charge? -%>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Shipper', :title => 'Edit Shipper', :class => 'tipsy_tag'), :url => edit_shipper_consignment_path(@consignment), :method => :get %>
+         <%elsif current_user.has_privilege?(:trouble_shooter_privilege) && @consignment.delivered? && @consignment.edit_charge? %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Shipper', :title => 'Edit Shipper', :class => 'tipsy_tag'), :url => edit_shipper_consignment_path(@consignment), :method => :get %>
+          <% end -%>
+        </td>
+      </tr>
+    <% if @consignment.shipper_id != @consignment.service_provider_id -%>
+      <tr>
+        <td><strong>Service Provider: </strong></td>
+        <td><%= display_service_provider_name(@consignment) %></td>
+        <% if !@consignment.closed? && @consignment.tracking_url.present? && (@consignment.delivered? || @consignment.dispatched?) %>
+          <td><span style="display: inline-block; vertical-align: middle; position: relative; right: 10px;">
+            <%= link_to(image_tag('number.png', alt: 'Track', size: '16x16'), @consignment.tracking_url, target: "_blank") %>
+          </span></td>
+        <% end %>
+      </tr>
+    <% end -%>
+
+    <% @permit_list = @consignment.display_permit_list(@consignment.consignor_state, @consignment.consignee_state) %>
+
+    <% if !@consignment.outsourced_lr? && @permit_list.present? %>
+      <tr id="display-permit-details">
+        <td><strong>Permit Details:</strong></td>
+        <td><%= @permit_list %></td>
+      </tr>
+    <% end %>
+  </tbody></table>
+</div>
+<div class ="primary">
+   <table class="invisible_table"><tbody>
+    <% if logged_in? -%>
+      <tr><td style="width:30%;">
+          <strong>Service Option: </strong></td> <td><%= @consignment.provided_service_option.name unless @consignment.provided_service_option.blank? %><%= display_star_if_special_services(@consignment) %>
+          <% if !@consignment.closed? && can_edit_consignment_deponds_dispatch?(@consignment) && current_user.has_privilege?(:can_edit_service_on_consignments) && !outsourced_lr_present?(@consignment) -%>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Reassign Service', :title => 'Reassign Service', :class => 'tipsy_tag'), :url => edit_service_consignment_path(@consignment), :method => :get %>
+          <% elsif !@consignment.closed? && can_edit_consignment?(@consignment) && current_user.has_privilege?(:can_edit_service_on_consignments) && current_user.has_privilege?(:edit_consignment_after_dispatch) && !outsourced_lr_present?(@consignment) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Reassign Service', :title => 'Reassign Service', :class => 'tipsy_tag'), :url => edit_service_consignment_path(@consignment), :method => :get %>
+          <% end -%>
+      </td></tr>
+      <tr class="gray">
+        <% if @consignment.check_consignment_invoice_data %>
+          <td><strong>Product Invoice :</strong></td>
+        <% else %>
+          <td><strong>Product Invoice * :</strong></td>
+        <% end %>
+        <td>
+          <%= @consignment.invoice_number %>
+          <% if @consignment.consignment_value.present? %>
+            (<%= currency_code(current_user) %> <%= @consignment.consignment_value %>)
+          <% end -%>
+          <% if can_user_edit_invoice_number? %>
+            <% unless record_present_in_consignment_invoice_table?(@consignment) %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit Product invoice / Reference Number', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+            <% else %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit Product invoice / Reference Number (CI)', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+            <% end %>
+          <% elsif can_user_edit_ref_after_delivery? %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit Reference Number', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+          <% end -%>
+        </td>
+      </tr>
+      <% if @consignment.ref1.present? %>
+        <tr class="gray">
+          <td><strong>Ref 1: </strong></td>
+          <td>
+            <%= @consignment.ref1 %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody></table>
+</div>
+<div class="secondary">
+  <table class="invisible_table"><tbody>
+    <% if logged_in? -%>
+        <% if @consignment.parent_lr.present? %>
+          <tr>
+            <td><strong>Parent Consignment #: </strong></td>
+            <td><%= link_to @consignment.parent_lr.number, consignment_path(@consignment.parent_lr)%></td>
+          </tr>
+        <% end %>
+        <tr>
+          <td><strong>Service Lane: </strong></td>
+          <td>
+            <% if @consignment.service_lane_name.present? -%>
+            <%= link_to @consignment.service_lane_name, url_for(:controller => "lanes2", :action => "show", :service_provider_id => @service_provider, :id => @consignment.service_lane.try(:id), lane_type: Lane::SERVICE) %>
+            <% end %>
+            <% if can_assign_service_lane?(@consignment) -%>
+              <%= link_to image_tag('refresh.png', :alt => 'Reassign Service Lane', :title => 'Reassign service lane', :class => 'tipsy_tag'),update_service_lane_consignment_path(@consignment),{:class=>'hide_link'}%>
+              <%= ajax_loader_image %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Delivery Appointment :</strong></td>
+          <td>
+            <%= @consignment.display_delivery_appointment_slot %>
+            <% if current_user.has_privilege?(:can_manage_delivery_appointment_slot) && @consignment.try(:master_lr).try(:can_book_appoint_for_delivery?) %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Slot', :title => 'Edit Slot', :class => 'tipsy_tag'), :url => edit_delivery_appointment_consignment_path(@consignment), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+      <% if @consignment.ref2.present? %>
+        <tr class="gray">
+          <td><strong>Ref 2: </strong></td>
+          <td>
+            <%= @consignment.ref2 %>
+          </td>
+        </tr>
+      <% end %>
+    <% end -%>
+  </tbody></table>
+</div>
+
+<div class="clear">
+</div>
+
+<%#CHILD LR DETAILS%>
+<% if @child_lrs.present? %>
+  <%= render 'child_lr_summary', :transport_orders => @child_lrs -%>
+<% end -%>
+
+<div class="primary">
+  <h3>Consignor</h3>
+  <hr />
+  <% if logged_in? %>
+    <table class="invisible_table">
+      <tbody>
+        <%= render_table_value(display_name_with_star_if_shipper(@consignment.consignor_company_name, @consignment, @consignment.consignor_company_id), "Consignor") %>
+        <%= render_table_value(@consignment.consignor_name, "Contact") %>
+        <%= render_table_value(@consignment.consignor_phone, "Phone") %>
+      </tbody>
+    </table>
+    <div style="display:none;" id="consignor_details">
+      <table class="invisible_table">
+        <tbody>
+        <%= render_table_value(@consignment.consignor_email, "Email") %>
+  <% else -%>
+    <div id="consignor_details">
+      <table class="invisible_table">
+  <% end -%>
+        <%= render_table_value(@consignment.consignor_address_line1, ["Address", safe_empty_string].safe_join_for_html(' ')) %>
+        <%= render_table_value(@consignment.consignor_address_line2) %>
+        <%= render_table_value(@consignment.consignor_address_line3) %>
+        <%= render_table_value(@consignment.consignor_pin) %>
+        <%= render_table_value(@consignment.consignor_city) %>
+        <%= render_table_value(@consignment.consignor_state) %>
+      </tbody>
+    </table>
+  </div>
+  <% if logged_in? -%>
+    <span class="mimic_link" id="consignor_show_link" style="float:right;">more..</span>
+    <span class="mimic_link" id="consignor_hide_link" style="float:right; display:none;">hide</span>
+  <% end -%>
+</div>
+
+
+<div class="secondary">
+  <h3>Consignee</h3>
+  <hr />
+  <% if logged_in? -%>
+    <table class="invisible_table">
+      <tbody>
+        <%= render_table_value(display_name_with_star_if_shipper(@consignment.consignee_company_name, @consignment, @consignment.consignee_company_id), "Consignee") %>
+        <%= render_table_value(@consignment.consignee_name, "Contact") %>
+        <%= render_table_value(@consignment.consignee_phone, "Phone") %>
+      </tbody>
+    </table>
+    <div style="display:none;" id="consignee_details">
+      <table class="invisible_table">
+        <tbody>
+          <%= render_table_value(@consignment.consignee_email, "Email") %>
+  <% else %>
+    <div id="consignee_details">
+      <table class="invisible_table">
+        <tbody>
+  <% end -%>
+        <%= render_table_value(@consignment.consignee_address_line1, ["Address", safe_empty_string].safe_join_for_html(' ')) %>
+        <%= render_table_value(@consignment.consignee_address_line2) %>
+        <%= render_table_value(@consignment.consignee_address_line3) %>
+        <%= render_table_value(@consignment.consignee_pin) %>
+        <%= render_table_value(@consignment.consignee_city) %>
+        <%= render_table_value(@consignment.consignee_state) %>
+      </tbody>
+    </table>
+  </div>
+  <% if logged_in? -%>
+    <span class="mimic_link" id="consignee_show_link" style="float:right;">more..</span>
+    <span class="mimic_link" id="consignee_hide_link" style="float:right; display:none;">hide</span>
+  <% end -%>
+</div>
+
+<div class="clear">
+</div>
+<div class="primary">
+  <% if permitted_to?(:revision_consignment, :revision) %>
+    <div>
+      <div style="float:left;"><h4>Consignment Contents</h4></div>
+        <div style="padding-left:50px;margin-top:7px;display:inline-block;"><%= consignment_show_revision_weight(@consignment) %></div>
+    </div>
+    <% else %>
+        <h4>Consignment Contents</h4>
+    <% end %>
+  <hr />
+  <p class="bigger_font"> Weight: <%= @consignment.weight %> <%= @consignment.weight_measure %> </p>
+  <% if @consignment.volumetric_weight.present? %>
+    <p class="bigger_font"> Volumetric Weight: <%= @consignment.volumetric_weight %> Kgs </p>
+  <% end -%>
+  <p class="bigger_font"> Billable Weight: <%= (@consignment.weight.to_f > @consignment.volumetric_weight.to_f) ? "#{@consignment.weight} #{@consignment.weight_measure}" : "#{@consignment.volumetric_weight} Kgs" %>
+   <p class="bigger_font"> Total units: <%="#{@consignment.total_units}"%></p>
+   <p class="lr_level_pickable_units">Pickable units: <%= @consignment.pickable_units %></p>
+    <table class="invisible_table"><tbody>
+      <% @consignment.display_lr_contents.each do |lr_content| -%>
+        <tr>
+          <td><%= consignment_content_summary(lr_content) %></td>
+          <td><%= "#{lr_content.length} x #{lr_content.width} x #{lr_content.height} #{lr_content.uom}" %></td>
+          <% if !@consignment.delivered_without_damage_and_shortage? -%>
+            <td title="damaged" class="mimic_link tipsy_tag"><%= lr_content.units_damaged %></td>
+            <td title="short" class="mimic_link tipsy_tag"><%= lr_content.units_short %></td>
+          <% end -%>
+        </tr>
+      <% end -%>
+    </tbody></table>
+</div>
+<div class="secondary">
+    <%if current_user.is_management? %>
+      <% if service_provider_view? && @consignment.can_edit_ready_for_pickup_at?
+         tag = content_tag(:td, facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Pickup Date', :title => 'Edit Pickup Date', :class => 'tipsy_tag'), :url => edit_pickup_consignment_path(@consignment), :method => :get)) 
+      end %>
+
+      <% if @consignment.can_edit_dispatch_date? && current_company.shipx_customer?
+         dispatch_tag = content_tag(:td, facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Dispatch Date', :title => 'Edit Dispatch Date', :class => 'tipsy_tag'), :url => edit_delivery_or_dispatch_date_consignment_path(@consignment, type: :dispatch), :method => :get))
+      end %>
+    <% end %>
+
+  <% if !@consignment.is_full_load %>
+    <h4>Pickup and Delivery Information</h4>
+    <hr />
+    <table class="invisible_table"><tbody>
+       <%= render_table_row(formatted_date(@consignment.lr_date, true), "Ready for pickup at", tag, "consignment_ready_for_pickup" ) %>
+       <%= render_table_value(formatted_date(@consignment.pickup_expected_at, true), "Expected pickup") %>
+       <% dispatch_date = @consignment.dispatch_time %>
+       <% if dispatch_date.present? %>
+         <%= render_table_row(formatted_date(dispatch_date, true), "Dispatch Date", dispatch_tag, "dispatch_date") %>
+       <% end%>
+       <%= render_table_value(formatted_date(@consignment.actual_original_eta, true), "ETA", false, "consignment_eta") %>
+       <% if @consignment.show_revised_eta? %>
+         <%= render_table_value(formatted_date(@consignment.actual_current_eta, true), "Revised ETA", false, "consignment_eta") %>
+       <% end -%>
+       <%= render_table_value(@consignment.notes, "Notes") %>
+    </tbody></table>
+  <% else %>
+    <h4>Pickup Information</h4>
+    <hr />
+    <table class="invisible_table"><tbody>
+    <%= render_table_row(formatted_date(@consignment.lr_date, true), "Ready for pickup at", tag, "consignment_ready_for_pickup" ) %>
+       <%= render_table_value(formatted_date(@consignment.pickup_expected_at, true), "Expected pickup") %>
+       <% dispatch_date = @consignment.dispatch_time %>
+       <% if dispatch_date.present? %>
+         <%= render_table_row(formatted_date(dispatch_date, true), "Dispatch Date", dispatch_tag, "dispatch_date") %>
+       <% end%>
+       <%= render_table_value(formatted_date(@consignment.actual_original_eta, true), "ETA", false, "consignment_eta") %>
+       <% if @consignment.show_revised_eta? %>
+         <%= render_table_value(formatted_date(@consignment.actual_current_eta, true), "Revised ETA", false, "consignment_eta") %>
+       <% end -%>
+       <%= render_table_value(@consignment.notes, "Notes") %>
+    <% if true || @consignment.pickup_complete? %>
+      <%= render_table_value(@consignment.pickup_vehicle_number, "Vehicle Number") %>
+      <%= render_table_value(@consignment.try(:driver1).try(:contact_info), "Driver Contact") %>
+      <%= render_table_value(@consignment.try(:loading_supervisor).try(:name), "Loading Supervisor") %>
+      <%= render_table_value(@consignment.try(:vehicle_arrived_at).try(:strftime, '%e %b %Y, %I %M %p'), "Vehicle Arrival") %>
+      <%= render_table_value(@consignment.try(:pickup_notes), "Pickup Notes") %>
+    <% else %>
+      <tr><td>Pickup Awaited</td><td>&nbsp;</td></tr>
+    <% end %>
+    </tbody></table>
+  <% end %>
+</div>
+
+<% content_for(:jq) do %>
+
+  $('#consignor_show_link').click(function() {
+    $('#consignor_details').show();
+    $('#consignor_show_link').hide();
+    $('#consignor_hide_link').show();
+  });
+
+  $(".hide_link").click(function(e){
+    e.preventDefault();
+    var id_val = $(this).attr('id');
+    if(id_val != 'procure_link' && (<%= @consignment.service_lane_name.present? %>)){
+      var check = confirm("Are you sure?");
+    }else{
+      var check = true;
+    }
+    if(check){
+      $(this).hide();
+      $(this).siblings(".loading_img").show();
+      window.location = this.href;
+    }else{
+      
+    }
+  });
+
+  $('#consignor_hide_link').click(function() {
+    $('#consignor_details').hide();
+    $('#consignor_hide_link').hide();
+    $('#consignor_show_link').show();
+  });
+
+  $('#consignee_show_link').click(function() {
+    $('#consignee_details').show();
+    $('#consignee_show_link').hide();
+    $('#consignee_hide_link').show();
+  });
+
+  $('#consignee_hide_link').click(function() {
+    $('#consignee_details').hide();
+    $('#consignee_hide_link').hide();
+    $('#consignee_show_link').show();
+  });
+
+  $('#child_lr_show_link').click(function() {
+    $('.child_lr_more').show();
+    $('#child_lr_show_link').hide();
+    $('#child_lr_hide_link').show();
+  });
+
+  $('#child_lr_hide_link').click(function() {
+    $('.child_lr_more').hide();
+    $('#child_lr_show_link').show();
+    $('#child_lr_hide_link').hide();
+  });
+<% end %>

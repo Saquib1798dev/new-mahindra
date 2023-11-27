@@ -1,0 +1,171 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary" style="width: 350px;">
+  <p class="bigger_font">
+    <strong>Consignment: <%= @consignment.number %></strong>
+    <% if current_user.is_management? && @consignment.can_change_lr_number?%>
+      <%= facebox_link_to image_tag('edit_small.png', title: "edit", alt: "edit"), :url => edit_lr_number_consignment_path(@consignment), :method => :get %>
+    <%end%>
+    <%= hold_status_icon(@consignment) %>
+  </p>
+</div>
+
+<div class="secondary float_right" style="width: 500px;">
+  <span style="float:right;">
+    <% if !@consignment.canceled? && !@consignment.closed? -%>
+      <% if @consignment.confirmed? %>
+        <% if !@consignment.delivered? %>
+          <%= consignment_show_close(@consignment) %>
+          <%= show_pick_or_pickup_action(@consignment) %>
+          <%= show_unpick_action(@consignment) %>
+          <%= show_eta_link(@consignment, params[:action]) %>
+          <%= show_delivery_actions(@consignment, params[:action]) %>
+          <%= consignment_show_request_rto(@consignment) %>
+          <%= consignment_show_split(@consignment) %>
+        <% end -%>
+  
+        <% if @consignment.outsourced? %>
+          <%= cancel_secondary_link(@consignment) %>
+        <% end %>
+        
+        <% unless @consignment.has_active_manifest? %>
+          <%= consignment_procurement_link(@consignment) %>
+        <% end %>
+        
+        <%= show_consignment_payments_link(@consignment) %>
+        <%= consignment_show_record_weight(@consignment) %>
+        <%= consignment_show_record_barcode(@consignment) %>
+      <% end -%>
+      <%if service_provider? && @consignment.can_be_dispatched? && check_for_dispatch(@consignment)%>
+        <%if @consignment.is_full_load? && has_privilege?(:can_dispatch_ftl_consignments)%>
+          <%= dispatch_events_link(@consignment) %>
+        <%elsif has_privilege?(:can_dispatch_part_load_consignments)%>
+          <%= dispatch_events_link(@consignment) %>
+        <%end%>
+      <%end%>
+      <% if permitted_to?(:create_task, :tasks) %>
+        <%= facebox_link_to image_tag('task-blue.png', :alt => 'Create Task', :title => 'Create Task', :class => 'tipsy_tag'), :url => create_execute_task_path(:trackable_type => base_model_name(@consignment), :trackable_id => @consignment.id), :method => :get %>
+      <% end -%>
+      <% if can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) -%>
+        <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this consignment', :class => 'tipsy_tag'), edit_consignment_path(@consignment) %>
+      <% end -%>
+      <% if permitted_to?(:edit_hold, :consignments) && !@consignment.delivered? %>
+        <%= hold_link(@consignment) %>
+      <% end %>
+    <% end -%>
+    <% if !@consignment.delivered? && (@consignment.parent_lr_id.blank? || @consignment.parent_lr.split?) %>
+      <%= show_rto(@consignment) %>
+    <% end %>
+    <% if !@consignment.canceled? %>
+      <%= record_events_link(@consignment) %>
+      <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Lr', :attachable_id => @consignment.id), :method => :get %>
+      <%= show_edit_delivered_consignment(@consignment)%>
+    <% end %>
+    <% if @consignment.delivered? || (!@consignment.canceled? && !@consignment.unclaimed? && !@consignment.lost?)   %>
+      <%= show_consignment_charges_link(@consignment) %>
+    <% end %>
+    <%= consignment_show_cancel(@consignment) %>
+    <% if @consignment.confirmed? && !@consignment.closed? %>
+      <%= print_product_invoice_link(@consignment) if !@consignment.outsourced? %>
+    <% end -%>
+    <%= generate_package_labels_directly(@consignment) %>
+    <%= print_lr_link(@consignment) %>
+    <%= email_lr_link(@consignment) %>
+    <% if @consignment.confirmed? && !@consignment.outsourced? && !@consignment.delivered? && !@consignment.closed? && has_privilege?(:can_record_location_for_consignments) %>
+      <%= record_location_link(@consignment) %>
+    <% end %>
+    <% if @consignment.unconfirmed? && can_edit_consignment_with_permmission?(@consignment) && permitted_to?(:can_split_draft_consignment) -%>
+      <%= link_to image_tag('confirm_v1.1.png', :alt => 'Confirm Draft Consignment', :title => 'Confirm this Draft Consignment', :class => 'tipsy_tag'), confirm_lr_form_new_consignment_path(@consignment) %>
+        <% if @consignment.consignment_invoice.present? %>
+          <%= link_to image_tag('cut.png', :alt => 'Split and Confirm Draft Consignment', :title => 'Split Draft Consignment', :class => 'tipsy_tag split_consignment_confirm_user_class'), draft_lr_details_consignment_path(@consignment) %>
+
+          <%= link_to image_tag('cut.png', :alt => 'Split Consignment', :title => 'Split Consignment', :class => 'tipsy_tag split_consignment_user_class',:style=>"display:none"), split_lrs_consignment_path(@consignment) %>
+        <% end %>
+    <% end -%>
+    <% if @consignment.confirmed? && can_edit_consignment_with_permmission?(@consignment) && has_privilege?(:can_remove_dos_consignment) && @consignment.delivery_order_numbers.split(',').size > 1 %>
+      <%= link_to image_tag('cut.png', :alt => 'Remove DOs', :title => 'Remove DOs', :class => 'tipsy_tag remove_dos_consignment_user_class'), remove_dos_consignment_path(@consignment) %>
+    <% end %>
+    <% if (@consignment.dispatched? || @consignment.delivered?) && @current_user.is_management?%>
+      <%= facebox_link_to image_tag('cross.png', :alt => "Cancel Consignment", :title => 'Cancel Consignment', :class => 'tipsy_tag'), :url => cancel_form_consignment_path(@consignment, :type => 'cancel_delivered_lr'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment list', :class => 'tipsy_tag'), consignment_back_path %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<%= render '/consignments/show' %>
+
+<div class="clear"></div>
+<div class="primary">
+  <% if permitted_to?(:view, :charges) -%>
+      <% if permitted_to?(:revision_consignment_charge, :revision) %>
+      <div>
+        <div style="float:left;"><h4>Charge Details</h4></div>
+        <div style="padding-left:50px;margin-top:7px;display:inline-block;"><%= consignment_show_revision_charge(@consignment,"Charge",2) %></div>
+      </div>
+      <% else %>
+        <h4>Charge Details</h4>
+      <% end %>
+    <hr />
+    <table class="invisible_table data"></tbody>
+       <%= render_table_value(@consignment.payment_mode.try(:humanize), "Payment mode:") %>
+       <%= render_table_value(link_to_invoice(@consignment, current_company.id), "Invoice#") %>
+       <%= render_table_value(show_chargeable_link(@consignment), "Chargeable #") %>
+      <% if show_chargeable_link(@consignment).blank? %>
+        <% @consignment.get_charge_line_items.each do | c| %>
+           <% if c.total_charge != 0 -%>
+             <tr><td id="<%=c.description%>_name"><%= display_charge_description(c.description) %></td><td id="<%=c.description%>_value"> <%= currency_code(current_user) %> <%= two_digit_precision(c.total_charge, false, true) %></td></tr>
+          <% end -%>
+        <% end -%>
+        <% #
+            # <%= render_table_value(@consignment.base_charge, "Base Charge", print_blank=true) % >
+            # <%= render_table_value(@consignment.gc_or_lr_charge, "LR Charge", true) % >
+            # <%= render_table_value(@consignment.service_charge, "Service Tax", true) % >
+          -%>
+          <tr><td id="total_charge_name"><strong>Total</strong> </td><td id="total_charge_value"><strong><%= currency_code(current_user) %> <%= two_digit_precision(@consignment.total_charge) %></strong></td></tr>
+      <% end %>
+      <% if @consignment.is_master_to_pay?%>
+        <tr>
+          <td><b>Balance To Pay Amount</b></td>
+          <td><%= currency_code(current_user) %> <%= facebox_link_to  two_digit_precision(@consignment.try(:balance_to_pay_amount)), :url => master_to_pay_info_consignment_path(@consignment), method: :get %>
+
+            <% if has_privilege?(:edit_lr_charges) && @consignment.try(:master_lr).edit_charge? && @consignment.primary_lr_value_of(:total_balance_payable).to_f > 0 %>
+              <%= facebox_link_to image_tag('payment.png', :alt => 'Payments', :title => 'Record Payment', :class => 'tipsy_tag', style: "height: 18px;"), :url => advance_paid_entry_form_charges_path({:chargeable_type => @consignment.class.base_class.name, :chargeable_id => @consignment.primary_lr_value_of(:id), :payment_type => Payment::BALANCE_HIRE, amount: @consignment.try(:balance_to_pay_amount)}), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+      <% end -%>
+      <% if @consignment.is_cod? %>
+        <tr>
+          <td><b>COD Amount</b></td>
+          <td><%= currency_code(current_user) %> <%= two_digit_precision(@consignment.cod_amount) %></td>
+        </tr>
+      <% end -%>
+    </tbody></table>
+  <% end -%>
+</div>
+
+<% if permitted_to?(:view, :charges) %>
+  <%= render '/consignments/payment_info', :consignment => @consignment %>
+<% end -%>
+
+<% if @consignment.delivered? %>
+  <% if @consignment.receipt?(current_user) %>
+    <%= render '/consignments/receipt_information' %>
+  <% else -%>
+    <%= render '/consignments/delivery_information' %>
+  <% end -%>
+<% end %>
+
+<div class="clear"></div>
+<% if service_provider_view? || (shipper_view? && permitted_to?(:manage, :shipper_procurements)) -%>
+   <%= render 'challan_summary', :transport_orders => @consignment.procurement_challans if @consignment.procurement_challans.present? -%>
+<% end -%>
+
+<div class="clear"></div>
+
+<%= render '/consignments/show_additional_details' %>

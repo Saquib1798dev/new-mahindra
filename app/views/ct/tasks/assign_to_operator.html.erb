@@ -1,0 +1,22 @@
+<h2>Assign to operator</h2>
+<%= form_tag save_assignments_ct_tasks_path, class: "twoCol" do %>
+  <%= hidden_field_tag "shift_id", params[:shift_id] %>
+  <%= hidden_field_tag "group_id", params[:group_id] %>
+
+  <% params[:tasks].each do |task_set| %>
+    <%= hidden_field_tag "tasks[]", task_set %>
+  <% end %>
+  <p>
+   <label>Tasks</label>:
+   <%= text_field_tag "count", @count, size: 4, disabled: !params[:tasks].count.eql?(1) %>
+  </p>
+  <%= select_tag "operator_id",
+     options_for_select(@operators_list.map { |op|
+       ["#{op[:operator].name} #{fraction_to_percentage(op[:load])} load, #{hours_and_mins(op[:pending])} pending", op[:operator].id]
+     }),
+     prompt: 'Select Operator',
+     class: 'chosen' %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Assign</button></span>
+<% end %>

@@ -1,0 +1,24 @@
+<table class="data zebra">
+  <tr>
+    <th class="grey1">Group</th>
+    <th class="grey1">Supervisor</th>
+    <th class="grey1">Account Manager</th>
+    <th class="grey1"># Open tasks</th>
+    <th class="grey1"># In-progress tasks</th>
+    <th class="grey1">Hours remaining</th>
+    <th class="grey1">% completed</th>
+  </tr>
+  <% data_list.each do |data| %>
+    <tr>
+      <td title="<%= data[:_tasks_details] %>" class="tipsy_tag">
+        <%= data[:group_name] %>
+      </td>
+      <td><%= data[:supervisor_name] %></td>
+      <td><%= data[:account_manager_name] %></td>
+      <td><%= data[:open_tasks] %></td>
+      <td><%= data[:in_progress_tasks] %></td>
+      <td><%= hours_and_mins(data[:open_tasks_mins]) %> (<%= mins_in_persons(data[:open_tasks_mins], data[:shift_duration]) %>)</td>
+      <td><%= fraction_to_percentage(data[:fraction_complete]) %></td>
+    </tr>
+  <% end %>
+</table>

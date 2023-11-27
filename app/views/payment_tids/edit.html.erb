@@ -1,0 +1,28 @@
+<h3> Update Payment TID </h3>
+<%= form_for @payment_tid, :url => payment_tid_path(@payment_tid.id),method: :put do |f| %>
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %><br />
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :impl_class %><br />
+  <%= @payment_tid.impl_class %>
+</p>
+<p>
+  <%= f.label :payment_account %><br />
+  <%= f.select :payment_account_id, current_company.self_and_facilities_payment_accounts_list(only_active=true) %>
+</p>
+<% if @config.present? %>
+<p>
+  <%= f.label :config %><br />
+  <% @config.each do |k,v| %>
+    <%= text_field_tag "config name", k.to_s.titleize, class: "attribute_name", disabled: true%>&nbsp;&nbsp;&nbsp;<%= text_field_tag "config[config_attrs][][config_value]", v , class: "attribute_value" %>
+    <%= hidden_field_tag "config[config_attrs][][config_name]", k %>
+    <br />
+  <% end %>  
+</p>
+<% end %>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+<% end %>

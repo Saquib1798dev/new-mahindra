@@ -1,0 +1,104 @@
+#create_quote:
+#  id: 1
+#  name: create_quote
+#  description: "Can create quote"
+
+#view_bookings:
+#  id: 2
+#  name: view_bookings
+#  description: "Can view bookings"
+
+create_pickup_request:
+  id: 3
+  name: create_pickup_request
+  description: "Can create pickup request"
+
+reassign_transporter:
+  id: 4
+  name: reassign_transporter
+  description: "Can reassign transporter"
+
+#cancel_pickup_request:
+#  id: 5
+#  name: cancel_pickup_request
+#  description: "Can cancel pickup request"
+
+#create_customers:
+#  id: 6
+#  name: create_customers
+#  description: "Can create customers"
+
+#create_branches:
+#  id: 7
+#  name: create_branches
+#  description: "Can create branches"
+
+#create_users:
+#  id: 8
+#  name: create_users
+#  description: "Can create users"
+
+#create_vendors:
+#  id: 9
+#  name: create_vendors
+#  description: "Can create vendors"
+
+#record_pickup:
+#  id: 10
+#  name: record_pickup
+#  description: "Can record pickup"
+
+#record_delivery:
+#  id: 11
+#  name: record_delivery
+#  description: "Can record delivery"
+
+#record_events:
+#  id: 12
+#  name: record_events
+#  description: "Can record events"
+
+#modify_settings:
+#  id: 13
+#  name: modify_settings
+#  description: "Can modify settings"
+
+#create_and_view_reports:
+#  id: 14
+#  name: create_and_view_reports
+#  description: "Can create and view reports"
+
+#view_consignments:
+#  id: 15
+#  name: view_consignments
+#  description: "Can view consignments"
+
+#record_intransit_updates:
+#  id: 16
+#  name: record_intransit_updates
+#  description: "Can record intransit updates"
+
+#manage_manifest:
+#  id: 17
+#  name: manage_manifest
+#  description: "Can manage manifest"
+
+#manage_procurement:
+#  id: 18
+#  name: manage_procurement
+#  description: "Can manage procurement"
+
+#print_consignment:
+#  id: 19
+#  name: print_consignment
+#  description: "Can print consignment"
+
+#accept_pickup_request:
+#  id: 20
+#  name: accept_pickup_request
+#  description: "Can accept pickup request"
+
+create_consignment:
+  id: 21
+  name: create_consignment
+  description: "Can create consignment"

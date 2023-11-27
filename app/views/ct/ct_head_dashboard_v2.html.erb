@@ -1,0 +1,11 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<%= react_component('CtDashboard', shift_id: @shift.try(:id), 
+      date: Date.today(),
+      start_time: @start_time,
+      end_time: @end_time,
+      shifts: @shifts.map{ |s| {label: s.try(:name), value: s.id} },
+      data_list: @data_list,
+      user: "ct_head"
+      ) %>

@@ -1,0 +1,25 @@
+<tr class="transport_order">
+    <td colspan="3"> 
+        <%
+         charge_types= @chargeable.additional_charge_types.map { |ct| [ChargeHelperMethods.display_description(ct), ct] }
+        %>
+        <%= charge_line.select :description, options_for_select(charge_types, :selected => charge_line.object.description), {}, :onchange => "valid_uom_list(this)" %>
+        &nbsp;&nbsp;<%= image_tag('spinner.gif', :id => 'redbox_spinner_own', :style => 'display:none;', :alt => 'Spinner') %>
+    </td>
+    <td>
+       <%= charge_line.text_field :units, size: 6,  :onchange => "row_total_calculater(this)" %>
+    </td>
+    <td>
+       <%= charge_line.text_field :unit_charge, size: 6, :onchange => "row_total_calculater(this)"%>
+    </td>
+    <%
+    valid_uom_list = RatingRule.valid_rating_uoms_for(@chargeable.additional_charge_types.first).map { |u| [u.singularize, u] }
+    %>
+    <td>/<%= charge_line.select :unit_measure, options_for_select(valid_uom_list, :selected => charge_line.object.unit_measure),{}, :onchange => "row_total_calculater(this)" %></td>
+     <td>
+        <%= charge_line.text_field :total_charge, size: 5, readonly: true, :class => "row_total" %>
+    </td>
+    <td>
+         <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',:title => 'Remove this item'), "row_remove()" %>
+    </td>
+</tr>

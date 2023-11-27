@@ -1,0 +1,19 @@
+Hello,
+
+ETA for consignment# <%=eventable.number %> has been modified.
+
+Details of the consignment are as below.
+
+Service Provider      : <%= eventable.service_provider.try(:name)%>
+Shipper               : <%= eventable.shipper.try(:name)%>
+Origin                : <%= eventable.origin %>
+Destination           : <%= eventable.destination %>
+Service               : <%= eventable.service_name %>
+Ready for pickup date : <%= eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= "#{eventable.weight} #{eventable.weight_measure}" %>
+<% if eventable.is_full_load -%>
+Type of Vehicle       : <%= "#{eventable.truck_details}" %>
+<% end -%>
+
+<%= event.description %>
+

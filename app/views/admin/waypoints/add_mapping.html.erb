@@ -1,0 +1,34 @@
+<div class="primary">
+  <h2> <%= @city_pair.name %> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to mappings', :class => 'tipsy_tag'), "mapping/#{@city_pair.id}"%>
+  </h2>
+</div>
+<div class="clear"></div>
+<%= form_for @city_pair, :url => create_mapping_admin_waypoints_path(city_pair_id: @city_pair.id) do |f| %>
+  <%= f.fields_for :waypoint_mapping, @city_pair.waypoint_mappings.build do |wpm| -%>
+    <table class="invisible_table data">
+      <tr>
+        <td><%= wpm.label :waypoint %></td>
+        <td>
+          <%= wpm.autocomplete_field :waypoint_name,  
+                                   '/auto_completes/waypoint',
+                                   update_elements: { id: '#waypoint_id',
+                                                      label: '#waypoint_name'},
+                                   title: "waypoint",
+                                   id: 'waypoint_name' %>
+          <%= wpm.hidden_field :waypoint_id, id: 'waypoint_id' %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= wpm.label :time_from_origin %></td>
+        <td>
+          <%= wpm.text_field :hours_from_origin, value: wpm.object.display_hours_from_origin, size: 1 %>
+          <strong>:</strong>
+          <%= wpm.text_field :minutes_from_origin, value: wpm.object.display_minutes_from_origin, size: 1 %>
+        <td>
+      </tr>
+    </table>
+    <div class="clear">
+      <span class="button"><button type="submit">Submit</button></span>
+    </div>
+  <% end -%>
+<% end %>

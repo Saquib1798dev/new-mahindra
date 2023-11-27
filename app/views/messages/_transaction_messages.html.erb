@@ -1,0 +1,51 @@
+<% if messages.present? -%>
+<br />
+<h3>Messages</h3>
+<div class="table-responsive"><table class="data zebra invisible_table">
+  <tr>
+    <th>From</th>
+    <th>To</th>
+    <th>Type</th>
+    <th>Subject</th>
+    <th>Created At </th>
+    <th width="11%">&nbsp;</th>
+  </tr>
+  <% messages.each do |message_detail| %>
+    <tr class="<%=cycle('', 'odd')%>">
+      <td>
+        <% if message_detail.sender %>
+        <%= h message_detail.sender.name %>
+      <% else %>
+          Unknown
+        <% end %>
+      </td>
+      <td><%= message_detail.recipient_names(current_company.id) %></td>
+      <td>
+        <%= message_detail.message_type.try(:humanize) %>
+      </td>
+      <td>
+        <%= # link_to h(message_detail.subject), show2_message_path(message_detail.id, :messageable_type => messageable_type, :messageable_id => messageable_id) 
+        %>
+        <%= link_to(h(message_detail.subject), { :action =>'remote_show', :controller => 'messages', :id => message_detail.id, :messageable_type => messageable_type, :messageable_id => message_detail.messageable_id},
+                            :remote => true,
+                            :class => 'message_detail') %>
+      </td>
+      <td> <%= formatted_date2(message_detail.created_at, true) %></td>
+      <td>
+        <span style="display:block;">
+          <%= task_status(message_detail)%>
+          <%#= show_task_icon(message_detail.is_task) %>
+        </span>
+      </td>
+    </tr>
+  <% end -%>
+</table></div>
+<% end -%>
+
+<%= image_tag('spinner.gif', :id => 'message_spinner', :style => 'display:none; margin-left:50%') %>
+<br />
+<div id="message_detail" style="display:none;"></div>
+<div class="clear"></div>
+<% content_for(:jq) do %>
+  add_ajax_spinner('.message_detail', false, '#message_spinner');
+<% end %>

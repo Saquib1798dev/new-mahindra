@@ -1,0 +1,90 @@
+<div class="clearfix"> </div>
+<fieldset class="Left" style="width: 570px;">
+  <table class="data tablesorter zebra">
+    <thead>
+     <tr>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+        <th>Number</th>
+        <th style="width:150px;">Consignor</th>
+        <th>Consignee</th>
+        <!-- <th>Current Location</th> -->
+        <th>Service Option</th>
+        <th>Weight</th>
+        <th style="display: none;" class="transport_order_dos_column">DO Nos</th>
+        <th>Items</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% lrs.each do |lr| %>
+        <tr class="<%=cycle 'odd','even'%>">
+          <td class='noprint'>
+            <% if current_user.can_add_lr_to_manifest?(@manifest, lr) %>
+              <input type="checkbox" name="lrs[<%=lr.id%>]" class="lr_select"/> 
+            <% end %>
+          </td>
+          <td><%= link_to lr.number, consignment_path(lr) %></td>
+          <td>
+            <%= my_h lr.consignor_company_name %> /
+            <%= my_h lr.consignor_address.try(:name) %>
+          </td>
+          <td>
+            <%= my_h lr.consignee_company_name %> /
+            <%= my_h lr.consignee_address.try(:name) %>
+          </td>
+          <!-- <td><%#= lr.current_location %></td> -->
+          <td><%= my_h lr.provided_service_option.try(:name) %></td>
+          <td><%= my_h lr.weight %> <%= h lr.weight_measure %></td>
+          <td style="display: none;" class="transport_order_dos_column"><%= my_h lr.delivery_order_numbers %> </td>
+          <td><%= my_h lr.number_of_pieces %> </td>
+          <td class="lrs_table_weight_kgs" style="display: none;"><%= my_h lr.weight_in_kgs.to_f.round(3) %></td>
+          <td class="lrs_table_volume_cft" style="display: none;"><%= my_h lr.volume_in_cft.to_f.round(3) %></td>
+          <td class="lrs_table_items" style="display: none;"><%= my_h lr.number_of_pieces %></td>
+         </tr>
+      <% end %>
+    </tbody> 
+  </table>
+</fieldset>
+<fieldset class="Right" style="width: 450px; float:right;">
+  <table class="data tablesorter zebra">
+    <thead>
+     <tr>
+        <th>Vehicle Type</th>
+        <th style="width:100px;"># Available Vehicles</th>
+        <th style="width:100px;"># Vehicles Assigned</th>
+      </tr>
+    </thead>
+    <tbody id="lane_attached_vehicles">      
+      <tr id="spinner_for_lane_attached_vehicles"><td colspan="3"><center><%= image_tag 'spinner.gif', id: 'spinner' %></center></td></tr>
+    </tbody> 
+  </table>
+  <table class="data tablesorter zebra available_table_in_lanes hidden">
+    <thead>
+    <tr><td><b>Vehicle Type :-</b></td><td colspan="3" id="vehicle_type"></td></tr>
+     <tr>
+        <th>Vehicle #</th>
+        <th id="available_vehicles_fields">Location</th>
+        <th id="assigned_vehicles_fields">Assigned Trips</th>
+        <th>&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody id="lane_procurement_list">
+    </tbody> 
+  </table>  
+</fieldset>
+<div class="clearfix"> </div>
+
+<% content_for(:jq) do -%>
+
+  $('form').submit(function() {
+    if($('.lr_select:checked').length < 1 && '<%= @lane.try(:is_pickup_lane?) || @lane.try(:is_line_haul_lane?) %>' == 'false'){
+      $('#content').prepend("<div class='error'>Please Select Consignments</div>");
+      $('.error').delay(1500).fadeOut();
+      return false;
+    }
+  });
+
+  var show_vehicle_list = function() {
+    $.ajax('<%= attached_vehicles_count_list_lane_path(@lane) %>', {dataType: 'script'});
+  };
+  show_vehicle_list();
+<% end -%>

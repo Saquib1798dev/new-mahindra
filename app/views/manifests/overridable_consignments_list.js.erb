@@ -1,0 +1,14 @@
+$("#consignments_list").html("<%= escape_javascript(render 'overridable_consignments_list', manifest: @manifest, overridable_mlrs: @overridable_mlrs ) %>");
+
+$("#select_all_ok").click(function(){
+    if($(this).is(':checked')) {
+    	$(".ok:visible").prop('checked', true);
+   }
+    else {
+     	$(".ok:visible").prop('checked', false);
+    }
+  });
+
+$(".ok").click(function(){
+    $("#select_all_ok").prop('checked', false); 
+});

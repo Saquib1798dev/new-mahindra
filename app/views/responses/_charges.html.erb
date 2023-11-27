@@ -1,0 +1,31 @@
+<div class="card">
+  <div class="card-header" >
+    <div style="height: 27px;">
+    <b style="padding-left:5px;font-size:13px">  Total Charges : <%= @response.total.to_f %></b>
+<a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-total-charge" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-additional"><i class="fa fa-chevron-down "></i></a>
+</div>
+  </div>
+  <div id="collapse-total-charge" class="collapse" aria-labelledby="heading-total">
+    <div class="card-body">
+      <% if @response.total.present? -%>
+        <div class="clear"></div>
+        <hr />
+        <p>
+          <% if @response.is_full_load_response -%>
+            <strong>Full Load Response</strong>
+          <% else -%>
+            <strong>Partial Load Response</strong>
+          <% end -%>
+          <% if @response.transit_time.present? -%>
+            (Transit Time: <%= transit_time(@response)%>)
+          <% end -%>
+        </p>
+        <% if @response.total > 0 -%>
+          <table class="invisible_table data">
+            <%= render "/charges/show_charges", :chargeable => @response %>
+          </table>
+        <% end -%>
+      <% end -%>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,6 @@
+<h3> Create new Documentation</h3>
+<%= form_for @documentation, :url => admin_documentations_path do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), admin_documentations_path %></p>

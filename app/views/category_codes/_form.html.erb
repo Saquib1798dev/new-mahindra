@@ -1,0 +1,56 @@
+<%= f.error_messages %>
+</br>
+<table class="data invisible_table" >
+
+<% if @category_code.new_record? %>
+  <tr><td>
+    <%= f.label :category %>
+  </td>
+  <td>
+    <%= f.select :category, @category_code_types_list, {}, {:onchange => "change_category()", :class => "chosen"} %>
+  </td></tr>
+<% else %>
+  <tr> <td>
+    <%= f.label :category %>
+  </td>
+  <td>
+    <strong> <%= @category_code.category.titleize %> </strong>
+  </td>
+  </tr>
+<% end %>
+<tr><td>
+  <%= f.label :name %><span class="red tipsy_tag"  title="required field"> *</span>
+</td>
+<td>
+  <% if @category_code.new_record? || !@category_code.is_system? %>
+    <%= f.text_field :name %>
+  <% else %>
+    <strong> <%= @category_code.name %> </strong>
+  <% end %>
+</td></tr>
+<tbody id="references">
+<%= render 'references' %>
+</tbody>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<script type="text/javascript">
+
+  function change_category() {
+    data_val = "";
+    <% if @category_code.new_record? %>
+      data_val = "category=" + $('#category_code_category').val();
+    <% elsif %>
+      data_val = "category=" + "<%= @category_code.category.to_s %>";
+      data_val = data_val + "&id=" + "<%= @category_code.id %>";  
+    <% end %>
+    $.ajax({
+      data: data_val,
+      dataType:"script", 
+      url: "<%= update_references_category_codes_url %>"
+    });
+
+  }
+  change_category();
+</script>

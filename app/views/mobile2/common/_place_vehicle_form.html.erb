@@ -1,0 +1,82 @@
+ <%= hidden_field_tag :eventable_id ,@event.eventable_id %>
+  <%= hidden_field_tag :eventable_type ,@event.eventable_type %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :event_master_record_id %>
+  <% event_type = nil unless defined?(event_type) %>
+
+<div id="event_facility" <%= show_or_hide_event_facility_list(f.object) %>>
+  <div class="row">
+	<div class="col-4">
+  		<p><%= f.label :event_location_facility_id, "Event Facility" %></p>
+  	</div>
+  	<div class="col-8">
+      <strong><%= @document.consignor_address.try(:name) %>, <%= @document.consignor_city %></strong>
+  		<%= f.hidden_field :event_location_facility_id, :value=>@document.consignor_address_id %>
+  	</div>
+  </div>
+</div>
+<div class="row">
+    <div class="col-4">
+      <p><%= f.label :event_location_facility_id, "Vehicle" %></p>
+    </div>
+    <div class="col-8">
+      <strong>
+      <% if @document.vehicle.present? %>      
+        <%= @document.vehicle.try(:registration_number) %> / <%= @document.truck_category.try(:name) %>
+      <% end %>
+      </strong>
+    </div>
+  </div>
+<div class="row">
+  <div class="col-4">
+    <p><%= f.label "Service Option" %></p>
+  </div>
+  <div class="col-8">
+    <strong>
+      <%= TransportOrder.service_option_name_for(@document.requestable_for_billing.presence || @document.requestable, current_company) %>
+    </strong>
+  </div>
+</div>
+<% if @event.eventable.is_a?(Manifest) && @event.eventable.present? && @event.eventable.seal_number_required? %>
+  	<div class="row">
+		<div class="col-4">
+    		<p><%= f.label :seal_number, "Seal Number" %></p>
+    	</div>
+    	<div class="col-8">
+    		<%= f.text_field :seal_number, class: 'form-control textbox_alias', style: 'margin-top: 2%;' %>
+    	</div>
+    </div>
+<% end -%>
+
+<% if Event.temperature_controlled?(f.object.eventable) %>
+	<div id="event_temperature" class="row">
+		<div class="col-4">
+    		<p><%= f.label :temperature, "Temperature" %></p>
+    	</div>
+    	<div class="col-8">
+    		<%= f.text_field :temperature, class: 'form-control textbox_alias', size: 1, style: 'margin-top: 2%;' %> &deg;
+    	</div>
+    </div>
+<% end -%>
+
+	<div class="row">
+		<div class="col-4">
+  			<p><%= f.label :occurred_at, "Date of Occurrence" %></p>
+  	</div>
+		<div class="col-8">
+			<%= f.text_field :occurred_at, :value => formatted_date2(Time.current, true), class: 'form-control textbox_alias date_with_time datetime', style: 'margin-top: 2%;' %>
+		</div>
+  </div>
+  <div class="row">
+    <div class="col-4">
+        <p><%= f.label :description, "Notes" %></p>
+    </div>
+    <div class="col-8">
+        <%= f.text_area :description, :rows => "3", :class => 'form-control notes', style: 'margin-top: 2%;' %>
+    </div>
+  </div>
+<div class="row">
+	<div class="col-12">
+		<%= f.submit 'Place Vehicle', class: 'btn  button-color delivery_button', id: 'create_lr_link'%>
+	</div>					
+</div>

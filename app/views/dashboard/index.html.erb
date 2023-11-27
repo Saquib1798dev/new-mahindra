@@ -1,0 +1,14 @@
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= facebox_link_to image_tag('message.png', :alt => 'Send Message', :title => 'Send Message', :class => 'tipsy_tag'), :url => new_message_path(:messageable_type => 'user', :messageable_id => current_user.id), :method => :get%>
+    <%= link_to image_tag('weighing_scale.png', :alt => 'Record Weight', :title => 'Record Weight', :class => 'tipsy_tag'), new_weight_path %>
+    <% if permitted_to?(:create_task, :tasks) %>
+    <%= facebox_link_to image_tag('task-blue.png', :alt => 'Create Task', :title => 'Create Task', :class => 'tipsy_tag'), :url => create_execute_task_path(:trackable_type => 'user', :trackable_id => current_user.id), :method => :get %>
+    <% end -%>
+    <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Upload File', :class => 'tipsy_tag'), new_file_upload_path %>
+    <%= generate_package_labels_icon %>
+    <%#= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Upload File', :class => 'tipsy_tag'), new_file_upload_path %>
+  </span>
+</div>
+<div class="clear"></div>
+ <%= render 'dashboard' %>

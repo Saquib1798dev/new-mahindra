@@ -1,0 +1,35 @@
+<% content_for(:jq) do -%>
+
+  var update_group_and_shift_id = function() {
+  if($("#shift_group").val()){
+    var sg_id = $("#shift_group").val().split("_")
+    $('#group_id').val(sg_id[1]);
+    $('#shift_id').val(sg_id[0]);
+    }
+  }
+
+  $("#shift_group").change(update_group_and_shift_id);
+  update_group_and_shift_id();
+
+  $("#ct-dashboard-filter-form").on('ajax:beforeSend', function(){
+    $("#refresh-icon").hide();
+    $("#spinner").show();
+  }).on('ajax:complete', function(){
+    $("#spinner").hide();
+    $("#refresh-icon").show();
+    $('.tipsy_tag').tipsy({gravity: 'e'});
+    $(".force-dashboard-refresh").click(function(){
+      setTimeout(function(){ $("#ct-dashboard-filter-form").submit(); },
+                 4000);
+    });
+  });
+
+  $("#ct-dashboard-filter-form select, #ct-dashboard-filter-form input[type=radio]").change(function(){ $("#ct-dashboard-filter-form").submit(); });
+  $("#refresh-button").click(function(){ $("#ct-dashboard-filter-form").submit(); return false; });
+
+  function refresh_periodically(){
+    $("#ct-dashboard-filter-form").submit();
+    setTimeout(refresh_periodically, 300000);
+  }
+  refresh_periodically();
+<% end -%>

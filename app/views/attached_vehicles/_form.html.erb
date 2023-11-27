@@ -1,0 +1,189 @@
+<table class="invisible_table">
+  <tr>
+    <td><%= radio_button_tag :category_type, :vehicle, (params[:category_type].blank? && f.object.new_record?) ? true : (params[:category_type] == 'vehicle' || f.object.vehicle_id.present?) %> <b>By Vehicle</b></td>
+    <td><%= radio_button_tag :category_type, :name, (params[:category_type] == 'name' || f.object.name.present?) %><b> Dynamic</b></td>
+  </tr>
+</table>
+<hr/>
+<div class="d-flex">
+<table class="invisible_table">
+  <tr id="by_vehicle">
+    <td>
+      <%= f.label :vehicle_number %>
+      <%= hidden_field_tag "type", @type %>
+    </td>
+    <td>
+      <%= f.hidden_field :vehicle_id %>
+      <%= f.autocomplete_field :vehicle_number,
+                               '/auto_completes/vehicle',
+                               update_elements: { 
+                                service_provider_id: "#attached_vehicle_service_provider_id",
+                                  truck_category_id: "#attached_vehicle_truck_category_id",
+                                                 id: "#attached_vehicle_vehicle_id" }, size: 21 , 
+                                                 disabled: @attached_vehicle.try(:attached_vehicle_orders).present?%>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+    </td>
+  </tr>
+  <tr id="by_name">
+    <td><b>Name</b></td>
+    <td><%= f.text_field :name, size: 21, disabled: @attached_vehicle.try(:attached_vehicle_orders).present? %><span class="crimson tipsy_tag" title="Required">*</span></td>
+    <td>&nbsp;</td>
+    <td><b>Truck Category</b></td>
+    <td><%= f.select :truck_category_id, current_company.truck_category_list, {}, {class: 'chosen', style: 'width:240px',
+                    disabled: @attached_vehicle.try(:attached_vehicle_orders).present?} %>
+    <span class="crimson tipsy_tag" title="Required">*</span></td>
+  </tr>
+
+  <tr>
+    <td><%= f.label :service_provider, "Leased from" %></td>
+    <td>
+      <%= f.select :service_provider_id, current_company.service_provider_list, {}, {class: 'chosen', style: 'width:240px', disabled: @attached_vehicle.try(:attached_vehicle_orders).present?} %>
+      <span class="crimson tipsy_tag" title="Required">*</span>
+      <%= f.hidden_field :service_receiver_id, value: current_company.id %>
+    </td>
+    <td>&nbsp;</td>
+    <td><%= f.label :contract_id, "Contract" %></td>
+    <td>
+      <%= f.collection_select :contract_id, current_company.attached_vehicle_contracts_for(@attached_vehicle.try(:service_provider_id), 'vendor'), :id, :name, {include_blank: true}, {class: 'chosen', style: 'width:240px', disabled: @attached_vehicle.try(:attached_vehicle_orders).present? } %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= f.label :starts_at %></td>
+    <td><%= f.text_field :starts_at, value: formatted_date2(@attached_vehicle.starts_at, false), class: "date", size: 10, required: true %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+    </td>
+    <td></td>
+    <td><%= f.label :ends_at %></td>
+    <td><%= f.text_field :ends_at, value: formatted_date2(@attached_vehicle.ends_at, false), class: "date", size: 10, required: true %>
+      <span class="crimson tipsy_tag" title="Required">*</span>
+    </td>
+  </tr>
+
+  <% if @type == 'leased' %>
+    <tr>
+      <td><%= f.label :driver_number %></td>
+      <td>
+      <%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(@attached_vehicle.try(:driver).try(:mobile_number))), {}, :id => "country_code"  %>
+      <%= f.autocomplete_field :driver_number, "/auto_completes/driver?requestable_type=#{@attached_vehicle.class.name}&requestable_id=#{@attached_vehicle.id}", update_elements: {id: '#driver_id',country_code: 
+        '#country_code'},
+          id: 'driver_number', value: TranstechHelper.parse_mobile_number(@attached_vehicle.try(:driver).try(:mobile_number)), size: 18 %>
+      <%= f.hidden_field :driver_id, {value: @attached_vehicle.try(:driver_id), id: 'driver_id'} %>
+      <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}',dataType: 'script', data: {mobile_number: $('#driver_number').val(), country_code: $('#country_code').val()},type: 'POST'})})" %>
+      </td>
+      <td></td>
+      <td><%= f.label :facility_id, "Facility" %></td>
+      <td><%= f.collection_select :facility_id, current_user.facilities, :id, :print_name, {include_blank: true}, {class: "chosen",style: 'width:240px', disabled: @attached_vehicle.try(:attached_vehicle_orders).present?} %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+    <tr class="<%= @attached_vehicle.try(:driver).present? ? '' : 'hidden-default'%>"><td></td><td id="driver_detail"><%= @attached_vehicle.try(:driver).try(:name_and_license) %></td></tr>
+  <% end %>
+
+  <tr>
+    <td><%=f.label :target_distance, "Target distance" %></td>
+    <td><%=f.text_field :target_distance, :size => 7 %><strong> Km/</strong>
+        <%=f.select(:target_distance_uom, AttachedVehicle::TARGET_UOM_TYPES,{}) %></td>
+    <td></td>
+    <td><%=f.label :trip_type, "Trip Type" %></td>
+    <td><%= f.select :trip_type, options_for_select(current_company.get_trip_types.selectify, @attached_vehicle.try(:trip_type)), {}, {class: 'chosen'} %></td>
+  </tr>
+
+  <tr>
+      <td><strong>Operation Type</strong></td>
+      <td>
+        Pickup Vehicle <%= f.check_box :is_pickup_vehicle, {}, 'true', 'false' %>&nbsp;&nbsp;
+        Delivery Vehicle <%= f.check_box :is_delivery_vehicle, {}, 'true', 'false' %>&nbsp;&nbsp;
+        Feeder Vehicle <%= f.check_box :is_feeder_vehicle, {}, 'true', 'false' %>&nbsp;&nbsp;
+        Line Haul Vehicle <%= f.check_box :is_line_haul_vehicle, {}, 'true', 'false' %>
+      </td>
+    </tr>
+</table>
+</div>
+<hr/>
+<h2>Provided Vehicles</h2>
+<div class="d-flex ">
+<table class="invisible_table"  id="provided_vehicles">
+  <thead>
+    <tr><th>Provided to</th><th>Contract</th><th>Starts at</th><th>Ends at</th><th></th></tr>
+  </thead>
+  <%= f.fields_for :provided_vehicles, f.object.provided_vehicles.presence || f.object.provided_vehicles.build do |pv_form| -%>
+    <%= render :partial => 'provided_vehicles', :locals => { :pv_form => pv_form } %>
+  <% end -%>
+</table>
+</div>
+<p id="new_pv_link"><%= add_pv_link(f) %></p>
+
+<% content_for(:jq) do %>
+
+  var fetch_av_contracts = function(){
+    $.ajax('<%= fetch_contracts_attached_vehicles_path(type: "leased") %>',
+           {data: {company_id: $("#attached_vehicle_service_provider_id").val()}});
+  }
+  $("#attached_vehicle_service_provider_id").change(fetch_av_contracts);
+  $("#attached_vehicle_vehicle_number").on('railsAutocomplete.select', fetch_av_contracts);
+
+  var fetch_pv_contracts = function(){
+    $.ajax('<%= fetch_contracts_attached_vehicles_path(type: "provided") %>',
+           {data: {company_id: $(this).val(), _pos: $(this).attr('id').split("_")[5]}});
+  }
+  $(".pv_service_receiver_id").on('change', fetch_pv_contracts);
+
+  $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+
+  var show_or_hide_name = function(){
+    if($("input[name='category_type']:checked").val() == 'name'){
+      $('#by_name').show();
+      $('#by_vehicle').hide();
+      $('#attached_vehicle_vehicle_number').val('');
+      $('#attached_vehicle_vehicle_id').val('');
+    }else{
+      $('#by_name').hide();
+      $('#by_vehicle').show();
+      $('#attached_vehicle_name').val('');
+    }
+  }
+  show_or_hide_name();
+  $("input[name='category_type']").change(show_or_hide_name);
+
+  var set_default_provided_vehicle_attrs = function(){
+    $('.pv_vehicle_id').val($("#attached_vehicle_vehicle_id").val());
+    $('.pv_name').val($("#attached_vehicle_name").val());
+    $('.pv_truck_category_id').val($("#attached_vehicle_truck_category_id").val());
+    $('.pv_driver_id').val($("#driver_id").val());
+    $('.pv_facility_id').val($("#attached_vehicle_facility_id").val());
+    $('.pv_target_distance').val($("#attached_vehicle_target_distance").val());
+    $('.pv_target_distance_uom').val($("#attached_vehicle_target_distance_uom").val());
+    $('.pv_trip_type').val($("#attached_vehicle_trip_type").val());
+  }
+  $("#attached_vehicle_vehicle_number").on('railsAutocomplete.select', set_default_provided_vehicle_attrs);
+  $("#driver_number").on("autocompleteselect", set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_vehicle_id").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_name").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_truck_category_id").change(set_default_provided_vehicle_attrs);
+  $("#driver_id").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_facility_id").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_target_distance").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_target_distance_uom").change(set_default_provided_vehicle_attrs);
+  $("#attached_vehicle_trip_type").change(set_default_provided_vehicle_attrs);
+  set_default_provided_vehicle_attrs();
+
+  var new_row_action = function(){
+    set_default_provided_vehicle_attrs();
+    var new_id = new Date().getTime();
+    var to_element = ($('.provided_vehicles').length - 1)
+    var html_content = $('.provided_vehicles')[to_element].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.provided_vehicles')[to_element].innerHTML = html_content;
+    $('.chosen').chosen();
+    $(".date").datetimeselect({time: false});
+    $(".pv_service_receiver_id").on('change', fetch_pv_contracts);
+  }
+
+  $('#add_pv_button').on('click', new_row_action);
+
+<% end -%>
+

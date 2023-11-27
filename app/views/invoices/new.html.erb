@@ -1,0 +1,209 @@
+<% if params[:type] == VENDOR -%>
+<h1>Create Vendor Invoice<%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), invoices_path(:type => params[:type]) %></h1>
+<% elsif params[:type] == CUSTOMER %>
+<h1>Create Customer Invoice <%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), invoices_path(:type => params[:type]) %></h1>
+<% end %>
+<%= form_for @invoice, :url => create_invoice_invoices_path(type: params[:type]), :html => {:class => "small_border_form "} do |f| -%>
+ <table class="invisible_table data" style="width: 400px;">
+     <% if params[:type] == VENDOR -%>
+      <tr>
+        <td style="width: 10px;"><%= f.label :vendor_id, "Vendor:" %></td>
+          <td>
+            <%= f.autocomplete_field :vendor_name,  
+                                     '/auto_completes/vendor_contract_list',
+                                     update_elements: { id: '#contract_id',vendor_id:'#vendor_id' },
+                                     onblur: "update_bill_from()"
+                                       %>
+              <%= f.hidden_field :customer_id, :value => @current_company.id %> 
+          </td>
+        <%= f.hidden_field :contract_id, :id => 'contract_id' %>
+        <%= f.hidden_field :vendor_id, :id => 'vendor_id' %>
+      </tr>
+    <% elsif params[:type] ==  CUSTOMER -%>
+      <tr>
+        <td style="width: 10px; height: 75px;"><%= f.label :customer_id, "Customer:" %></td>
+          <td>
+            <%= f.autocomplete_field :customer_name,  
+                                     '/auto_completes/customer_contract_list',
+                                     update_elements: { id: '#contract_id', customer_id:'#customer_id' },
+                                     onblur: "update_bill_to_for_customer()"
+                                      %>
+              <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+          </td>
+        <%= f.hidden_field :contract_id, :id => 'contract_id' %>
+        <%= f.hidden_field :customer_id, :id => 'customer_id' %>
+      </tr>
+    <% else -%>
+      <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+    <% end -%>
+    <%= f.hidden_field :creator_company_id, :value => @current_company.id %>
+    <% if params[:type] == VENDOR %>
+    <tr>
+      <td style="width:150px; height: 60px;"> <strong>Invoice#:</strong> </td>
+        <td><%= f.text_field :number, size: 30 %></td>
+    </tr>
+    <% end %>
+    <tr>
+        <td style="width: 150px;"><strong>Bill From Facility:</strong></td>
+        <td><%= f.select :vendor_facility_id, {}, {}, {class: "chosen", style: 'width:250px;'} %></td>
+     </tr>
+    </table>
+
+<div class="float-right"  >
+    <table class="invisible_table" >
+      <% if params[:type] == CUSTOMER -%>
+      <tr>
+        <td style="width:120px;"><strong>Customer Ref#:</strong></td>
+        <td><%= f.text_field :customer_ref_number, size: 30%></td>
+      </tr>
+      <% end %>
+      <% if params[:type] == VENDOR %>
+       <tr>
+        <td style="width:120px; height: 35px;"></td>
+      </tr>
+      <% end %>
+      <% if params[:type] == VENDOR %>
+      <tr>
+        <% if !can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>
+          <td style="height: 60px;"><strong>Invoice Date:</strong></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 14  %></td>
+        <% else %>
+          <td style="height: 60px;">&nbsp;</td>
+          <td></td>
+        <% end -%>
+      </tr>
+      <% end -%>
+      <% if params[:type] == CUSTOMER %>
+      <tr>
+        <% if !can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>
+          <td style="height: 42px;"><strong>Invoice Date:</strong></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 14  %></td>
+        <% else %>
+          <td style="height: 42px;">&nbsp;</td>
+          <td></td>
+        <% end -%>
+      </tr>
+       <% end -%>
+      <tr>
+        <td style="height:60px;"><strong>Bill To Facility:</strong></td>
+        <td><%= f.select :customer_facility_id, {} ,{}, {class: "chosen", style: 'width:250px;'} %></td>
+      </tr>
+      <tr>
+      <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+    </table>
+  </div>
+
+<% end -%>
+<div class="clear"></div>
+
+<style type="text/css">
+	.small_border_form{
+  /*background-color:#FFFFCC; */ /* twitter yellow */
+  /*background-color:#FBF7ED; */ /* zendesk pink */
+  border-style:solid none;
+  float:left;
+  margin-bottom:36px;
+  padding:5px 12px;
+  /* border:7px solid #E2E2E2; */ /* original border in master.css */
+  border:2px solid #BBBBBB; /* Our border color */
+  width: 1000px;
+}
+</style>
+
+<script type="text/javascript">
+
+   update_bill_from = function(){
+    $('.redbox_spinner').show();
+    var _options = '';
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {service_provider_id: $("#vendor_id").val()},
+      complete: function(result){
+        console.log(result);
+        option_d = result.responseJSON;
+
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+
+      $("#invoice_vendor_facility_id").html(_options);
+      $("#invoice_vendor_facility_id").trigger("chosen:updated");
+      update_bill_to();
+      $('.redbox_spinner').hide();
+      }});      
+  };
+
+ update_bill_to = function(){
+    $('.redbox_spinner').show();
+    var _options = '';
+    var customer_id = "<%= @current_company.id %>";
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {shipper_id: customer_id },
+      complete: function(result){
+        console.log(result);
+        option_d = result.responseJSON;
+
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+
+      $("#invoice_customer_facility_id").html(_options);
+      $("#invoice_customer_facility_id").trigger("chosen:updated");
+      $('.redbox_spinner').hide();
+      }});
+    };
+
+ update_bill_from_for_customer = function(){
+    $('.redbox_spinner').show();
+    var _options = '';
+    var vendor_id = "<%= @current_company.id %>";
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {service_provider_id: vendor_id },
+      complete: function(result){
+        console.log(result);
+        option_d = result.responseJSON;
+
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+
+      $("#invoice_vendor_facility_id").html(_options);
+      $("#invoice_vendor_facility_id").trigger("chosen:updated");
+      $('.redbox_spinner').hide();
+      }});
+    };
+
+    update_bill_to_for_customer = function(){
+    var _options = '';
+    $.ajax('/auto_completes/company_facilities_with_gst',
+     {data: {shipper_id: $("#customer_id").val()},
+      complete: function(result){
+        console.log(result);
+        option_d = result.responseJSON;
+        for (var i = 0; i < option_d.length; i++) {
+        name = option_d[i][0]['name'];
+        id = option_d[i][0]['id'];
+        _options += '<option value="' + id + '">' + name + '</option>';
+      }
+
+      $("#invoice_customer_facility_id").html(_options);
+      $("#invoice_customer_facility_id").trigger("chosen:updated");
+      update_bill_from_for_customer();
+      $('.redbox_spinner').hide();
+      }});       
+  };
+
+  <% if  @invoice.errors.present? %>
+    update_bill_to_for_customer();
+    update_bill_from_for_customer();
+    update_bill_from();
+  <% end %>
+</script>

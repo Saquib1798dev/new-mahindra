@@ -1,0 +1,31 @@
+<div>
+<h3>Subscribed Vehicle Types</h3>
+<div class="primary" style="margin-top:20px;">
+	<div>
+		<b>Vehicle Type : </b><%= select "subscribed", "vehicle_type_id", @unsubscribed_vehicle_types.map{|type| [type.name, type.id]}, {}, class: "chosen-trucks" %>
+	</div>
+	 <span class="button"><button type="submit" id="subscribed_vehicle_type_btn">Submit</button></span>
+</div>
+</div>
+<script type="text/javascript">
+	$('#subscribed_vehicle_type_id').chosen({width: '200px'});
+	$("#subscribed_vehicle_type_btn").click(function(e){
+		e.preventDefault();
+		$.ajax({
+		  method: "POST",
+		  url: "/partners/partners/update_subscribed_truck_categories",
+		  data: {"service[truck_category_id]":$("#subscribed_vehicle_type_id").val()}
+		})
+		.done(function( msg ) {
+			$("#facebox").hide();
+			if (msg.status == true){
+				$('#quote_truck_category_id').append(
+			        $('<option>')
+			                .html(msg.name)
+			                .attr('value', msg.id)
+			    );
+			    $('#quote_truck_category_id').trigger("chosen:updated");
+			}
+	    })
+	});
+</script>

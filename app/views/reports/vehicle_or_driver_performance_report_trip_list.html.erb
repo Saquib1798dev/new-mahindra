@@ -1,0 +1,102 @@
+<div class="primary", style="width:50%;">
+  <h2> <%= @report_title %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <%= link_to(image_tag('message.png', :alt => 'Send Mail', :title => 'Send Mail', :class => 'tipsy_tag'), @reports, remote: true, :id => 'send_report') %>
+    <% if permitted_to?(:vehicle_or_driver_performance_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(@report.list_of_attributes), :referer => 'reports#vehicle_or_driver_performance_report_trip_list', :base_report_name => 'Vehicle Or Driver Performance Report'), :method => :get %>
+    <% end %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+<p>
+  <strong>Print Date: </strong><%= get_datetime(Time.current) %>
+</p>
+<p><strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+  <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %>
+</p>
+
+<% if @report.vehicle_number.present? -%>
+  <p><strong>Vehicle Number: </strong> <%= @report.vehicle_number %></p>
+<% end -%>
+
+<% if @report.driver_id.present? -%>
+  <p><strong>Driver Name: </strong> <%= Driver.find_by_id(@report.driver_id).try(:contact_info)  %></p>
+<% end -%>
+
+<% if @report.service_provider_id.present? -%>
+  <p><strong>Service Provider: </strong> <%= Company.find(@report.service_provider_id).try(:name) %></p>
+<% end -%>
+
+<p><strong>Summary By</strong> <%= @report.basic_summary_by.titleize %>
+
+</div>
+
+<div class="secondary">
+
+<% if @report.only_attached_vehicle == 'true' -%>
+  <p><b>Only Attached Vehicle: </b> Yes</p>
+<% end -%>
+
+<% if @report.origin_facility_id.present? -%>
+  <p><b>Origin Facility: </b><%= Facility.find(@report.origin_facility_id).try(:name) %></p>
+<% end -%>
+
+<% if @report.origin_city.present? -%>
+  <p><b>Origin City: </b><%= @report.origin_city %></p>
+<% end -%>
+
+<% if @report.origin_state.present? -%>
+  <p><b>Origin State: </b><%= @report.origin_state %></p>
+<% end -%>
+
+<% if @report.destination_facility_id.present? -%>
+  <p><b>Destination Facility: </b><%= Facility.find(@report.destination_facility_id).try(:name) %></p>
+<% end -%>
+
+<% if @report.destination_city.present? -%>
+  <p><b>Destination City: </b><%= @report.destination_city %></p>
+<% end -%>
+
+<% if @report.destination_state.present? -%>
+  <p><b>Destination State: </b><%= @report.destination_state %></p>
+<% end -%>
+</div>
+
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+          <% if k == VehicleOrDriverPerformanceReportTripList::MANIFEST_NO && index != 0 %>
+            <%= link_to (e.send k), :controller => 'manifests', :action => 'show', :id => Manifest.where(number: (e.send k)).last.try(:id) %>
+          <% else %>
+            <%= e.send k %>
+          <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+<% content_for(:jq) do %>
+  $("#fim_report_lr_list_table").tablesorter();
+  var email_id = '<%= current_user.email.to_s %>';
+  var attributes = JSON.stringify({attributes: <%= encoded_template(@report.list_of_attributes).to_s.html_safe %>});
+  $("#send_report").one('click', (function(e){
+    alert("We will send mail to " + email_id + " within 5 minutes");
+    $(this).hide();
+    $.ajax({type: "GET",
+           url: '/send_report',
+           data: {report_name: 'vehicle_or_driver_performance_report_trip_list', attributes: attributes},
+           dataType: "json"});
+    return false;
+    e.preventDefault();
+    }));
+<% end %>

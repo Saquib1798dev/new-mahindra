@@ -1,0 +1,45 @@
+<% render_tabnav :bookings, :generate_css => false do
+  if service_provider?
+    add_tab do |t|
+      t.named 'Contract Lanes'
+      t.titled 'Manage Contract Lanes'
+      t.links_to service_provider_lanes2_index_path(current_company, :lane_type => 'Contract')
+      t.highlights_on :controller => 'lanes2', :lane_type => 'Contract'
+    end if current_user.is_management? || has_privilege?(:view_customer_contract) || has_privilege?(:view_vendor_contract)
+
+    add_tab do |t|
+      t.named 'Internal Orders'
+      t.titled 'Internal Orders'
+      t.links_to internal_orders_path
+      t.highlights_on controller: :internal_orders
+    end if current_user.is_management? || has_privilege?(:view_customer_contract) || has_privilege?(:edit_customer_contract)
+
+    add_tab do |t|
+      t.named 'General Contracts'
+      t.titled 'Manage Contracts'
+      t.links_to contracts_path(:type => GENERAL_CONTRACT)
+      t.highlights_on Proc.new { @contract_type == GENERAL_CONTRACT }
+    end if current_user.is_management? || has_privilege?(:view_customer_contract) || has_privilege?(:edit_customer_contract)
+  
+    add_tab do |t|
+      t.named 'Customer Contracts'
+      t.titled 'Manage Customer Contracts'
+      t.links_to contracts_path(:type => CUSTOMER)
+      t.highlights_on Proc.new { @contract_type == CUSTOMER }
+    end if current_user.is_management? || has_privilege?(:view_customer_contract) || has_privilege?(:edit_customer_contract)
+  
+    add_tab do |t|
+      t.named 'Vendor Contracts'
+      t.titled 'Manage Vendor Contracts'
+      t.links_to contracts_path(:type => VENDOR)
+      t.highlights_on Proc.new { @contract_type == VENDOR }
+    end if current_user.is_management? || has_privilege?(:view_vendor_contract) || has_privilege?(:edit_vendor_contract)
+    
+    add_tab do |t|
+      t.named 'Manage Contracts'
+      t.titled 'Manage Contracts'
+      t.links_to manage_contracts_contracts_path
+      t.highlights_on Proc.new { params[:controller] == 'contracts' && params[:action] == 'manage_contracts' }
+    end if has_privilege?(:view_manage_contract)
+  end
+end %>

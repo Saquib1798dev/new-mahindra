@@ -1,0 +1,47 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<div class="primary">
+  <%if current_company.shipx_customer? %>
+      <p> <%= facebox_link_to content_tag(:span, 'Add Company Group'), {:url => new_company_group_path(holder_id: @current_company.id), :method => :get}, :class => "button" %></p>
+  <%end%>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= form_tag search_company_groups_path(:method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<table class="invisible_table data zebra">
+  <thead>
+  <tr><th>Group Name</th><th>Description</th><th>Companies</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @company_groups.each do |company_group| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h company_group.name %> </td>
+        <td><%= my_h company_group.description %> </td>
+        <td>
+          <% if @type == "customer"%>
+            <%= my_h company_group.primary_companies.flatten.map(&:name).join(',') %>
+          <% else %>
+            <%= my_h company_group.companies.flatten.map(&:name).join(',') %>
+          <% end %>
+        </td>
+        <td>
+          <%= facebox_link_to(image_tag('edit_small.png', alt: 'edit', title: 'Edit', class: 'tipsy_tag'), url: edit_company_group_path(company_group, holder_id: current_company.id), method: :get) %>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this company group', :class => 'tipsy_tag' ), company_group_path(company_group.id, holder_id: company_group.holder_id), {:confirm => 'Are you sure?', :method => :delete} %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<%= will_paginate @company_groups %>
+
+<div class="primary">
+  <%if current_company.shipx_customer? %>
+      <p> <%= facebox_link_to content_tag(:span, 'Add Company Group'), {:url => new_company_group_path(holder_id: @current_company.id), :method => :get}, :class => "button" %></p>
+  <%end%>
+</div>

@@ -1,0 +1,31 @@
+<% if has_privilege?(:manage_reusable_packages) %>
+  <% if params[:shipper_id].present? %>
+    <%= tabnav :customer %>
+  <% else %>
+    <%= show_corporate_tabnav_if_required(true) %>
+  <% end %>
+  <p> <%= link_to content_tag(:span, 'New Reusable Container'), new_reusable_package_path(shipper_id: params[:shipper_id]), :class => "button" %></p>
+    <table class="data zebra datatable">
+      <thead>
+      <tr>
+        <th>Container</th><th>Company</th><th>Actions</th>
+      </tr>
+      </thead>
+      <% @reusable_labels.each do |reusable_package| %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%=link_to reusable_package.label, reusable_package_path(id: reusable_package.id, shipper_id: params[:shipper_id]), method: :get %></td>
+          <td><%= reusable_package.company.name %></td>
+          <td>
+          <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_reusable_package_path(id: reusable_package.id, shipper_id: params[:shipper_id])%>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), reusable_package_path(id: reusable_package.id, shipper_id: params[:shipper_id]), :confirm => 'Are you sure?', :method=> :delete %>
+         </td>
+        </tr>
+      <% end %>
+    </table>
+
+  <p> <%= link_to content_tag(:span, 'New Reusable Container'), new_reusable_package_path(shipper_id: params[:shipper_id]), :class => "button" %></p>
+  </div>  
+  <% content_for(:jq) do -%>
+   $('.datatable').DataTable( {"dom":'lfrtp'} );
+  <% end -%>
+<% end %>

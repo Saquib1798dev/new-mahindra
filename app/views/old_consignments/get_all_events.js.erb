@@ -1,0 +1,3 @@
+$("#consignment_event").hide();
+$("#all_events").html("<%= escape_javascript(render(:partial => "common_partials/events",:locals=>{:events => @events}))%>");
+$("#event_more_link").hide();

@@ -1,0 +1,70 @@
+<h2>Select service provider</h2>
+
+<div class="primary" style="width: 410px;">
+  <%= form_for @consignment, :url => update_secondary_service_provider_consignment_path(@consignment) do |f| %>
+    <%= hidden_field_tag "form_type", params[:form_type] %>
+    <table class="invisible_table">
+      <tr><td><strong>Consignment #: </strong></td> <td><%= @consignment.number %></td></tr>
+      <tr><td colspan="2"><%= consignment_summary(@consignment) %></td></tr>
+      <% if @consignment.invoice_number.present? %>
+        <tr><td><strong>Product Invoice #: </strong></td> <td><%= @consignment.invoice_number %></td></tr>
+      <% end %>
+      <% if @consignment.ref1.present? %>
+        <tr><td><strong>Ref #1: </strong></td> <td><%= @consignment.ref1 %></td></tr>
+      <% end %>
+      <% if @consignment.ref2.present? %>
+        <tr><td><strong>Ref #2: </strong></td> <td><%= @consignment.ref2 %></td></tr>
+      <% end %>
+      <tr><td><strong>Billable Weight: </strong></td>
+        <% if @consignment.volumetric_weight_input.present? %>
+          <td><%= @consignment.volumetric_weight_input %>&nbsp;&nbsp;<%= @consignment.volumetric_weight_input_measure %></td>
+        <% elsif @consignment.weight.present? %>
+          <td><%= @consignment.weight %>&nbsp;&nbsp;<%= @consignment.weight_measure %></td>
+        <% end %>
+      </tr>
+      <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+      <tr>
+        <td><strong>Service Provider</strong></td>
+        <td>
+          <%= f.select :secondary_service_provider_id, current_company.valid_vendor_list_for(@procurement_request).select{|sp| sp[1]},
+                       {}, class: "chosen", style: "width: 240px;" %>
+        </td>
+      </tr>
+      <tr id="tracking-number">
+        <td><strong>Tracking #</strong></td>
+        <td><%= f.text_field :secondary_lr_number %></td>
+        <%= f.hidden_field :should_generate_lr_number %>
+      </tr>
+    </table>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Save</button></span>
+  <% end %>
+
+  <hr />
+  <%= link_to "&laquo; Back".html_safe, @cancel_link %>
+</div>
+
+<% content_for(:jq) do -%>
+  var show_or_hide_tracking_number = function(){
+    var manual = <%= params[:form_type] == 'turbo_outsourced_manual' %> === true;
+    if(!manual && $("#lr_secondary_service_provider_id :selected").data("autogen-lr-number")){
+      $("#tracking-number").hide();
+      $('#lr_should_generate_lr_number').val('true')
+    } else {
+      $("#tracking-number").show();
+      $('#lr_should_generate_lr_number').val('false')
+    }
+  };
+  $("#lr_secondary_service_provider_id").change(show_or_hide_tracking_number);
+  show_or_hide_tracking_number();
+
+  $("form.edit_lr").submit(function(){
+    if($("#tracking-number").is(":visible") && !$("#tracking-number input").val()){
+      alert("Please add the tracking number");
+      $("#tracking-number input").focus();
+      return false;
+    }
+    return true;
+  })
+<% end -%>

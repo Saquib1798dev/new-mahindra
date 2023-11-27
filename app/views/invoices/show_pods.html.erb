@@ -1,0 +1,132 @@
+<% total_delivered = @invoice.pod_transport_orders.select{|to| to.delivered? && to.pod.present?}.flatten %>
+<% if @pods.present? %>
+<% total_pod_to_be_received = @pods.select{|pod| pod.status == (Pod::INITIAL)}.count %>
+<% pod_received = @pods.select{|pod| pod.status == ((Pod::RECEIVED))}.count %>
+<% pod_dispatched = @pods.select{|pod| pod.status == ((Pod::IN_TRANSIT))}.count %>
+<% pod_received_by_commercial = @pods.select{|pod| pod.status == ((Pod::RECEIVED_BY_COMMERCIAL))}.count %>
+<% pod_closed = @pods.select{|pod| pod.status == ((Pod::CLOSED))}.count %>
+<% end %>
+
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div class="primary">
+  <h2>PODs </h2>
+
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', alt: 'back', title: 'Go back to Invoice', class: 'tipsy_tag'), invoice_path(@invoice.try(:id) , type: @invoice_type) %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<table class="invisible_table secondary">
+  <tr><td><strong>Invoice#</strong></td><td><b> :  <%= link_to @invoice.try(:id), invoice_path(@invoice.try(:id), type: @invoice_type)%></b></td></tr>
+<br>
+<tr><td><strong>Total Delivered</strong></td><td><b> :  <%= total_delivered.count.presence || 0 %></b></td><td><strong>Received at Branch</strong></td><td><b> :  <%= pod_received.presence || 0 %></b></td><td><strong>Received by Commercial</strong></td><td><b> :  <%= pod_received_by_commercial.presence || 0 %></b></td></tr>
+  <tr><td><strong>POD to be received</strong></td><td><b> :  <%= total_pod_to_be_received.presence || 0 %></b></td><td><strong>Dispatched</strong></td><td><b> :  <%= pod_dispatched.presence || 0 %></b></td><td><strong>Closed</strong></td><td><b> :  <%= pod_closed.presence || 0 %></b></br></br></td></tr>
+  
+</table>
+<%= form_tag close_pod_pods_path(:invoice_type => @invoice_type, :invoice => @invoice), :class => "threeCol" do -%>
+<table class="data zebra tablesorter datatable">
+  <thead>
+   <tr>
+    <th>&nbsp;&nbsp;<%= check_box :checked, :all, {}, true, false %></th>
+    <th>Lr#</th>
+    <th style="text-align: center">Requested By </th>
+    <th style="text-align: center">POD Branch</th>
+    <th style="text-align: center">Current Branch</th>
+    <th style="text-align: center">Received Date </th>
+    <th style="text-align: center">Dispatched Date </th>
+    <th style="text-align: center">Received By Commercial Date </th>
+
+    <th style="text-align: center">Clean POD </th>
+    <th style="text-align: center">Status</th>
+  </tr>
+  </thead>
+  <tbody>  
+    <%  unless @pods.empty? %>
+        <% @pods.each do |pod| -%>
+    <tr>
+      <td align="center">
+        <% if !pod.closed?%>
+                <%= check_box_tag "pod_check[]", "#{pod.id}", false, {:class => "pod-check-box"}%>
+        <% end %>
+      </td>
+        <td style="text-align: left">
+       <% if current_company == pod.lr.service_provider%>
+            <%= link_to pod.lr.number, consignment_path(pod.lr)%></td>
+        <% else %>
+        <%= pod.lr.number%>
+        <% end %>
+         <td style="text-align: center"><%= pod.lr.shipper_name%></td>
+        <td style="text-align: center"><%= pod.branch_facility_name(pod.pod_branch_id)%></td>
+        <td style="text-align: center"><%= pod.branch_facility_name(pod.current_branch_id)%></td>
+        <td style="text-align: center" data-sort="<%= pod.received_at_branch_date&.to_time&.to_i %>"><%= formatted_date2(pod.received_at_branch_date, false)%></td><td style="text-align: center" data-sort="<%= pod.dispatched_date&.to_time&.to_i %>"><%= formatted_date2(pod.dispatched_date, false)%></td><td style="text-align: center" data-sort="<%= pod.received_by_commercial_date&.to_time&.to_i %>"><%= formatted_date2(pod.received_by_commercial_date, false)%></td>
+       <td style="text-align: center" > 
+        <% if !pod.clean_pod.nil?%>
+          <% if pod.clean_pod?  %>
+            <% if pod.pod_notes.present? %>
+              <%= image_tag('tick.png', :alt => 'COD Payments', :title => pod.pod_notes.presence, :class => 'tipsy_tag', :'data-toggle' => "modal", :'data-target' => "") %>
+            <% else %>
+              <%= image_tag('tick.png')%>
+            <% end %>
+          <% else %>
+          <% if pod.pod_notes.present? %>
+              <%= image_tag('cross.png', :alt => 'COD Payments', :title => pod.pod_notes.presence, :class => 'tipsy_tag', :'data-toggle' => "modal", :'data-target' => "") %>
+            <% else %>
+              <%= image_tag('cross.png')%>
+            <% end %>
+          
+          <% end %>
+        <% end%>
+          </td>
+         <td style="text-align: center"><%= pod.fetch_description_pod(pod.status)%></td>
+       </tr>
+    <% end %>
+
+  <% else -%>
+    <tr class="odd"><td colspan='11' style="text-align: center">No Pods</td></tr>
+  <% end -%>
+</tbody>
+
+</table>
+<% unless @pods.blank? %>
+  <%= will_paginate(@pods) %>
+<% end %>
+
+<span class="button"><button type="submit" id="pod_button_id" align="center">Close PODs</button></span>
+<% end %>
+
+<script type="text/javascript">
+$("#checked_all").click(function(){
+  $(".pod-check-box").prop("checked",$(this).prop("checked"));
+  if ($(this).prop("checked")){
+    $(".pod-check-box").parent().parent().find("input[type='text']").removeAttr("disabled");
+  } else {
+    $(".pod-check-box").parent().parent().find("input[type='text']").attr("disabled","disabled");
+  }
+});
+
+$("#pod_button_id").click(function(e){
+  if ($(".pod-check-box:checked").length == 0){
+    if (!confirm("Please select aleast one checkbox for closing the POD")){
+      $("#facebox").hide();
+    }
+    return false;
+  }
+});
+</script>
+
+<style type="text/css">
+
+<% content_for(:jq) do %>
+  $(".tablesorter").tablesorter({
+    headers: {0: {sorter: false}}
+  });
+<%  end %>
+</style>

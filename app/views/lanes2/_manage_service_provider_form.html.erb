@@ -1,0 +1,17 @@
+<div id="manage_service_provider"></div>
+    <div class="box">
+    <strong>Service Providers</strong>
+      <% if params[:lane_type] == 'Operation' ||  params[:lane_type] == 'Service' || current_user.is_management? -%>
+      <p style="float:right;">
+          <%= link_to image_tag('edit_small.png', :alt => 'manage service providers ', :title => 'Manage Service Providers ', :class => 'tipsy_tag') , lane_service_providers_service_provider_lanes2_path(:id => @lane.id, :service_provider_id => @service_provider.id, lane_type: params[:lane_type], from_customer: params[:from_customer]), {:method => :get} %>
+      </p>
+      <% end -%>
+      <table class="invisible_table data">
+      <tr><th>Name</th><th>priority</th></tr>     
+        <% @lane_service_providers.try(:each) do |lsp| -%>
+          <td> <%= lsp.service_provider.try(:name) %> </td>
+          <td><%= lsp.priority  %></td>
+          </tr>
+        <% end -%>
+      </table>
+    </div>

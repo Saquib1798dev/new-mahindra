@@ -1,0 +1,186 @@
+<h3>Add Customer to Branch <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go Back To Subscribed Companies', :class => 'tipsy_tag'), subscribed_customers_partners_path %></h3>
+<%= form_for :add_customer_to_branch, :url => add_customer_to_branch_partners_path(:partner => @partner_type, :field => params[:field], :form_class => params[:form_class]), :html => {:class => 'small_border_form full_width'} do |f| -%>
+
+    <%= f.error_messages %>
+
+  <% if customer? -%>
+    <%= f.hidden_field :frequency_of_shipping, {:value => Shipper::FREQUENCY_OF_SHIPPING.last} %>
+  <% end %>
+
+  <table class="invisible_table data table-with-border">
+    <tr>
+      <td><%= f.label :company_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+      <td>
+        <% type_variable = @partner_type == 'vendor' ? 'service_provider' : 'shipper' %>
+        <%= f.autocomplete_field :name,  
+                                    "/auto_completes/customers",
+                                    update_elements: { id: '#company_id',
+                                                       name: "##{type_variable}_name",
+                                                       code: "##{type_variable}_code",
+                                                       cst_number: "##{type_variable}_cst_number" },
+                                    class: "company_name",
+                                    value: "#{@partner&.name}",
+                                    tabindex: 10 %>
+        <%= f.hidden_field :id, :value => @partner&.id, :id => 'company_id' %>
+        <%= # f.hidden_field :company_already_exist, :id => 'company_already_exist'
+        %>
+      </td>
+    </tr>
+    <% if params[:type] == 'secondary'%>
+      <tr>
+        <%= f.fields_for relationship_name, setup_company_relationship(@partner) do |cr|  %>
+            <%= cr.hidden_field :is_primary_customer, :value => false %>
+            <%= cr.hidden_field :vendor_id -%>
+                      <% primary_customer_style = "style='display:show'" %>
+                      <td>
+                        <span id="primary_customer_for_label" <%=primary_customer_style%>>
+                          <%= cr.label :primary_company_id_for_secondary_customer, "Primary Customer of" %>
+                        </span>
+                      </td>
+                      <td>
+                        <span id="primary_customer_for" <%=primary_customer_style%>>
+                          <%= cr.select :primary_company_id_for_secondary_customer, @current_company.primary_customer_list((@include_self.present? ? @include_self : false)), {selected: params[:primary_customer_id].presence}, {style: 'width:210px',class: 'chosen'}  %>
+                        </span>
+                      </td>
+                      <td></td>
+                      <td></td>
+        <% end %>
+      </tr>
+    <% end %>
+
+
+  </table> 
+
+  <table class="invisible_table data table-with-border table-without-bottom-margin">
+    <%= f.fields_for :facilities, @facility do |facility| %>
+      <tr>
+          <% if @facility.new_record? %>
+            <%= facility.hidden_field :created_through, value: THROUGH_UI %>
+          <% else %>
+            <%= facility.hidden_field :updated_through, value: THROUGH_UI %>
+          <% end %>
+          <td>  <% unless params[:field].present? %> <%= facility.hidden_field :name, {:value => "Corporate Office"}%> <%end  %></td>
+          <td>
+            <%= facility.hidden_field :is_primary, {:value=>true} %>
+            <%= # facility.hidden_field :should_not_add_primary_user_to_facility_users, {:value => true} 
+            %>
+          </td>
+          <td></td>
+          <td></td>
+      </tr>
+      <tr>
+        <td><%= facility.label :branch_name %></td>
+        <td><%= facility.text_field :name, :class => 'text' ,:tabindex=>10 %></td>
+        <td><%= facility.label :code %></td>
+        <td><%= facility.text_field :code, :class => 'text' ,:tabindex=>10 %></td>
+     </tr>
+      <tr>
+        <td><%= facility.label :address_line1 %></td>
+        <td><%= facility.text_field :address_line1, :class => 'text' ,:tabindex => 10 %></td>
+        <td><%= facility.label :city %> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td>
+          <%= facility.autocomplete_field :city,  
+                                        '/auto_completes/city',
+                                        update_elements: { state: '#company_state' },
+                                        class: 'text',
+                                        tabindex: 40 %>
+          <%= facility.hidden_field :is_ship_to_address, :value => true %>
+          <%= facility.hidden_field :is_ship_from_address, :value => true %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= facility.label :address_line2 %></td>
+        <td><%= facility.text_field :address_line2, :class => 'text' ,:tabindex => 20%></td>
+        <td><%= facility.label :state %> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td><%= facility.select :state, State.selection_list(current_company.country_codes), {}, {:tabindex => 50, :id => 'company_state'} %></td>
+        
+      </tr>
+      <tr>
+        <td><%= facility.label :address_line3 %></td>
+        <td><%= facility.text_field :address_line3, :class => 'text' ,:tabindex => 30 %></td>
+        <td><%= facility.label :pin %> <span class="red tipsy_tag" title="required field">*</span></td>
+        <td>
+          <%= facility.autocomplete_field :pin,  
+                                '/auto_completes/pin',
+                                fields: { state: '#company_state' },
+                                class: 'text',
+                                tabindex: 60 %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= facility.label :phone_number %></td>
+        <td><%= facility.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user))%>
+        <%= facility.text_field :phone_number, :class => 'text' ,:tabindex=>80,:value=>TranstechHelper.parse_mobile_number(facility.object.try(:phone_number))%></td>
+        <td></td>
+        <td></td>
+      </tr>   
+  </table>
+
+  <table class="invisible_table data table-with-border table-without-bottom-margin">
+    
+      <%= facility.fields_for :facility_users, @facility_user do |fu| %>
+        <%= fu.fields_for :user, @facility_primary_user do |u| %>
+          <tr>
+            <td><%= u.label :primary_contact_name %> <span class="red tipsy_tag" title="required field">*</span></td>
+            <td><%= u.text_field :name, :class => 'text' ,:tabindex => 70 %></td>
+            <td></td>
+            <td></td>            
+          </tr>
+          <tr>            
+            <td><%= u.label :mobile_number %> <span class="red tipsy_tag" title="Either email or mobile number is required" >+</span></td>
+            <td><%= u.select :country_code, options_for_select(State.country_with_prefix, :selected =>  u.object.default_country_code(current_user))%>
+            <%= u.text_field :mobile_number ,:tabindex=>80, :value => TranstechHelper.parse_mobile_number(u.object.try(:mobile_number)) %></td>
+            <td><%= u.label :email %> <span class="red tipsy_tag" title="either email or mobile number is required" >+</span></td>
+            <td><%= u.text_field :email, :class => 'text' ,:tabindex => 70 %></td>
+          </tr>
+        <% end %>
+      <% end %>
+  </table>
+  <% if !params[:field].present? %>
+      <table class="invisible_table data table-with-border">
+          <tr>
+              <td><b>PAN#</b></td>
+              <td><%= facility.text_field :tin, :class => 'text' ,:tabindex=>10 %></td>
+              <td><b>GST#</b></td>
+              <td><%= facility.text_field :gst_no, :class => 'text' ,:tabindex=>10 %></td>
+          </tr>
+          <tr>
+          <td><%= facility.label :inventory_facility_id, "Service Provider Facility" %></td>
+          <td><%= facility.select :inventory_facility_id, current_user.facility_list_to_add_customer, {:selected => @facility.inventory_facility_show_id.presence || current_user.primary_facility&.id.presence }, {class:"chosen"}%></td>
+          <td></td>
+          <td></td>
+      </table>
+      
+      <% if vendor? %>
+        <%= f.fields_for relationship_name, setup_company_relationship(@partner) do |cr|  %>
+          <%= cr.hidden_field :customer_id -%>
+          <%= cr.hidden_field :is_primary_customer, :value => true -%>
+        <% end%>
+      <%end %>
+      
+    <% end %>  
+  <% end %>
+<br/>
+<div class="clear"></div>
+
+<span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end -%>
+
+<script type="text/javascript">
+$("#shipper_vendor_relationships_attributes_0_primary_company_id_for_secondary_customer").change(function(){
+	var is_primary_customer = false;
+	if ("<%= current_company.id %>" == $(this).val()){
+		is_primary_customer = true;
+	}
+	$("#shipper_vendor_relationships_attributes_0_is_primary_customer").val(is_primary_customer);
+});
+
+</script>
+
+<script type="text/javascript">
+  $("#shipper_company_group_id").css("width","350px");
+  $("#shipper_company_group_id").addClass("chosen");
+  $("#service_provider_company_group_id").css("width","350px");
+  $("#service_provider_company_group_id").addClass("chosen");
+</script>
+

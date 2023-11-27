@@ -1,0 +1,34 @@
+<%= tabnav :corporate %>
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<h3>Regions</h3>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag "",method: :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+
+<%= facebox_link_to content_tag(:span, 'Add Region'), :url => new_service_provider_region_path(service_provider_id: @service_provider.id), :method => :get, :html => {:class => "button"} %>
+
+  <table class="data zebra tablesorter">
+    <thead>
+    <tr>
+      <th>Name</th><th>Type</th><th>State</th><th>Action</th>
+    </tr>
+    </thead>
+    <% @regions.each do |region| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= link_to my_h(region.name), {:action => 'show', :id => region.id, :service_provider_id => @service_provider, :view => 'region'}, :method => :get %></td>
+        <td><%= my_h region.region_type.capitalize %></td>
+        <td><%= region.state %></td>
+        <td>
+        <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit this Region', :class => 'tipsy_tag'), :url => edit_service_provider_region_path(service_provider_id: @service_provider.id,id: region.id), :method => :get %>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this Region', :class => 'tipsy_tag'), service_provider_region_path(service_provider_id: @service_provider.id,id: region.id), :confirm => 'This will also delete all the associated details. Are you sure?', :method => :delete %></td>      
+      </tr>
+    <% end %>
+ </table>
+ <%unless @regions.blank?%>
+  <%= will_paginate @regions %>
+ <% end -%>

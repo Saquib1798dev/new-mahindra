@@ -1,0 +1,79 @@
+<div class="success" style="display:none;"></div>
+<h2>Move Inventory</h2>
+
+<%= form_for @inv_upd_que, :url => move_update_inventory_path(@inventory), :html => {:class => 'twoCol sp_form1'} do |move_form| -%>
+  <%= move_form.error_messages :header_message => "Please correct the following errors before we can proceed :"   %>
+  <table class="invisible_table data">
+    <tr>
+      <td><strong>Owner</strong></td>
+      <td><%= @inventory.owner_name %></td>
+    </tr>
+    <tr>
+      <td><strong>Product<strong></td>
+      <td><%= "#{@inventory.manufacturer_name} - #{@inventory.product_name}" %></td>
+    </tr>
+    <tr>
+      <td><strong>Facility</strong></td>
+      <td><%= @inventory.facility_name %></td>
+    </tr>
+    <tr>
+      <td><strong>Source Location</strong></td>
+      <td><%= @inventory.location %></td>
+    </tr>
+    <tr>
+      <td class="inv_ref_label"><strong>Source Reference</strong></td>
+      <td><%= @inventory.inventory_reference %></td>
+    </tr>
+    <tr class="fifo">
+      <td><strong>Source Fifo#</strong></td>
+      <td><%= @inventory.fifo_no %></td>
+    </tr>
+    <tr>
+      <td><strong>Source Quantity</strong></td>
+      <td><%= @inventory.quantity %>&nbsp;<%= @inventory.product_unit_type %></td>
+    </tr>
+    <tr><td colspan="2"><hr/></td></tr>
+    <tr>
+      <td><strong>Target Location</strong></td>
+      <td><%= move_form.select :to_location, move_form.object.locations_list %></td>
+    </tr>
+    <tr>
+      <td class="inv_ref_label"><strong>Target Reference</strong></td>
+      <td><%= move_form.text_field :to_inventory_reference, :value => move_form.object.inventory_reference %></td>
+    </tr>
+    <tr>
+      <td><strong>Move Quantity</strong></td>
+      <td>
+        <%= move_form.text_field  :tran_quantity, :class => 'number prompt', :size => 10, :title => 'Move Quantity' %>
+        &nbsp;<%= @inventory.product_unit_type %>
+      <td>
+    </tr>
+    <tr><td colspan="2"><hr/></td></tr>
+    <tr>
+      <td><%= move_form.label :reason_code %></td>
+      <td><%= move_form.select('reason_code', stringify_list(CategoryCode.list_for(ADJUSTMENT_REASON_CODE, true, @current_company.id)))%></td>
+    </tr>
+    <tr>
+      <td><%= move_form.label :notes %></td>
+      <td><%= move_form.text_field :adjustment_notes, :id => 'Notes' , :class => 'w250 prompt', :title => 'Notes'%></td>
+    </tr>
+  </table>
+  <%= move_form.hidden_field :manufacturer_id %>
+  <%= move_form.hidden_field :owner_id %>
+  <%= move_form.hidden_field :facility_id %>
+  <%= move_form.hidden_field :product_id %>
+  <%= move_form.hidden_field :location %>
+  <%= move_form.hidden_field :fifo_no %>
+  <%= move_form.hidden_field :inventory_reference %>
+  <%= move_form.hidden_field :submitted_from_form, :value=>'true'%>
+  <%= move_form.hidden_field :quantity_before %>
+  <%= move_form.hidden_field :operation, :value => Inventory::INVENTORY_MOVE %>
+  <%= move_form.hidden_field :operator, :value => InventoryUpdateQueue::MOVE %>
+
+ <div class="clear"></div>
+ <span class="button"><button type="submit">Move</button></span>
+
+<% end -%>
+<% content_for(:jq) do %>
+
+<% end %>

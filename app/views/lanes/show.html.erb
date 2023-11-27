@@ -1,0 +1,213 @@
+<% if params[:view] == 'lane' -%>
+  <%= tabnav :corporate unless @vendor%>
+  <%= show_vendor_tabnav_if_required(@vendor) %>
+  <%= show_title(@service_provider, 'Showing Lane: '+ @lane.name, @vendor) %>
+<% else -%>
+  <h3><%= 'Showing Lane: '+ @lane.name %><%= go_back_link %></h3>
+<% end -%>
+
+<div class="secondary">
+  <% # if !@lane.customer_lane? && @lane.service_provider_id == @current_company.id 
+  -%>
+  <% if (@lane.creator_company_id == @service_provider.id || @lane.service_provider_id == @service_provider.id) && params[:view] == 'lane' -%>
+    <span style="float:right;">
+       <%= facebox_link_to(image_tag("audits.png", :alt => "Audits", :title => "View audits", :class => 'tipsy_tag'), url: audits_service_provider_lane_path(:id => @lane.id, 
+         :service_provider_id => @service_provider.id),:method => :get )%>
+       <%= facebox_link_to(image_tag('plan.png', alt: 'Planner', title: 'Additional attributes', class: 'tipsy_tag'), url: create_cluster_plans_service_provider_lane_path(@service_provider, @lane), method: :get) %>
+       <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this lane', :class => 'tipsy_tag') , edit_service_provider_lane_path(:id => @lane.id, 
+         :service_provider_id => @service_provider.id), {:method => :get} %>
+       <% if @lane.is_operation_lane? %>
+         <%= image_tag('round-clock.png', alt: 'schedule', title: 'Schedule', class: 'tipsy_tag', id: 'lane_schedule_icon')%>
+       <% end %>
+      <%= link_to image_tag("cross.png", :alt => "Cancel", :title => "Delete this lane", :class => "tipsy_tag") , {:action => :destroy, :id => @lane.id, 
+         :service_provider_id => @service_provider.id},
+        :confirm => 'Are you sure?', :method => :delete %>
+        <%= link_to image_tag("back.png", :alt => "View all lanes", :title => "View all lanes", :class => "tipsy_tag"), url_for(:controller => "lanes", :action => "index", :service_provider_id => @service_provider) %>
+    </span>
+   <% end -%>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+  <div class="box">
+    <table class="invisible_table">
+      <tr>
+        <td><strong>Origin</strong></td>
+        <td><%=my_h @lane.get_origin_display(current_company_id) %></td>
+        <% if @lane.is_operation_lane? %>
+          <%= print_stop_schedule_column(@lane.stop_schedules.find_by_stop_type(StopSchedule::ORIGIN)) %>
+        <% end %>
+      </tr>
+
+      <% if @lane.origin_region_radius.present? -%>
+        <tr>
+          <td><strong>Origin Radius</strong></td>
+          <td><%=my_h @lane.origin_region_radius %> Kms</td>
+        </tr>
+      <% end -%>
+
+      <% if @lane.is_operation_lane? %>
+        <% @lane.stop_sequences.order(:position).each do |stop| %>
+          <tr>
+            <td>Stop</td>
+            <td><%= stop.facility&.name %></td>
+            <%= print_stop_schedule_column(@lane.stop_schedules.find_by_stop_type_and_stop_id(StopSchedule::STOP, stop.id)) %>
+          </tr>
+        <% end %>
+      <% end %>
+
+      <tr>
+        <td><strong>Destination</strong></td>
+        <td><%=my_h @lane.get_destination_display(current_company_id) %></td>
+        <% if @lane.is_operation_lane? %>
+          <%= print_stop_schedule_column(@lane.stop_schedules.find_by_stop_type(StopSchedule::DESTINATION)) %>
+        <% end %>
+      </tr>
+     <!--  <% if @lane.extended_destination_region? -%>
+        <tr>
+          <td><strong>Any Location in</strong></td>
+          <td><%= my_h @lane.destination_extended_region_description %><td> 
+        </tr>
+      <% end -%> -->
+      <% if @lane.destination_region_radius.present? -%>
+        <tr>
+          <td><strong>Destination Radius</strong></td>
+          <td><%=my_h @lane.destination_region_radius %> Kms</td>
+        </tr>
+      <% end -%>
+      <tr>
+        <td><strong>Approx Distance</strong></td>
+        <td><span id="distance"><%= my_h @lane.map_distance %></span> Kms </td>
+      </tr>
+      <tr>
+        <td><strong>Enroute Locations</strong></td>
+        <td><%= @lane.enroute_location_type.try(:humanize) %> </td>
+      </tr>
+      <tr>
+        <td><strong>Consider Permit Hold?</strong></td>
+        <td><%= @lane.consider_permit_hold_readable %> </td>
+      </tr>
+      <% if @lane.is_round_trip? -%>
+      <tr> <td><strong>Round Trip?</strong></td><td>Yes</td></tr>
+      <% end -%>
+      <tr>
+        <td><strong>Draft Lr ?</strong></td>
+        <td><%= @lane.consider_draft_lr_readable %> </td>
+      </tr>
+      <tr>
+        <td><strong>Service Lane Sort Order</strong></td>
+        <td><%= @lane.lane_priority %> </td>
+      </tr>
+
+      <tr>
+        <td><strong>Subscribed Services</strong></td>
+        <td>
+          <dl>
+            <% if @lane.lane_services.size > 0 -%>
+              <% @lane.lane_services.each do |ls| -%>
+                <% if ls.name.present? %>
+                  <dd><%= ls.name %>
+                  <% if ls.transit_days.present? && ls.transit_days > 0 %>
+                    ( <%= ls.transit_days %> days transit )
+                  <% elsif ls.transit_hours.present? %>
+                    ( <%= ls.transit_hours %> hours transit )
+                  <% end -%>
+                <% end %>
+                </dd>
+              <% end -%>
+            <% else -%>
+              --
+            <% end -%>
+          </dl>
+        </td>
+
+      </tr>
+      <% if @lane.show_lane_type? %>
+        <tr>
+          <td><strong>Lane Type</strong></td>
+          <td><%= @lane.display_lane_type %> </td>
+        </tr>
+        <% if @lane.trip_level_billing? %>
+          <tr><td><strong>Bill at Trip Level</strong></td><td>Yes</td></tr>
+        <% end %>
+        <% if @lane.trip_settlement_required? %>
+          <tr><td><strong>Trip Settlement Required</strong></td><td>Yes</td></tr>
+        <% end %>
+      <% end %>
+      <% if @lane.show_operation_type? %>
+        <tr>
+          <td><strong>Operation Type</strong></td>
+          <td><%= @lane.display_operation_type %> </td>
+        </tr>
+      <% end %>
+      <% if @lane.is_outsourced_delivery_lane %>
+        <tr>
+          <td><strong>Outsourced Delivery</strong></td>
+          <td><%= "Yes" %> </td>
+        </tr>
+      <% end %>
+      <% if @lane.is_planner_lane %>
+        <tr>
+          <td><strong>Planner Lane</strong></td>
+          <td><%= "Yes" %> </td>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+  <div id="directions" style="display:none;"></div>
+  <% if @lane.enroute_location_type == Lane::SPECIFIC_ENROUTE_LOCATIONS && @lane.static_route.present? && @lane.stop_sequences.present? -%>
+    <div class="box">
+      <% if params[:view] == 'lane' -%>
+      <p style="float:right;">
+          <%= link_to image_tag("edit_small.png", :alt => "edit stops", :title => "Edit stop sequence", :class => "tipsy_tag"), stop_sequence_service_provider_lane_path(@service_provider, @lane) %>
+      </p>
+      <% end -%>
+      <table class="invisible_table data">
+      <tr><th>Stop#</th><th>Name</th><th>Pickup</th><th>Drop</th><th>Transit</th></tr>
+        <% @lane.static_route.sorted_stop_sequences.each do |ss| -%>
+          <tr>
+            <td><strong><%= ss.position %></strong> </td> 
+          <td> <%= ss.facility.try(:full_name) %> </td>
+          <td><%= bool_to_img(ss.is_pickup_point) %></td>
+          <td><%= bool_to_img(ss.is_drop_point) %></td>
+          <td><%= bool_to_img(ss.is_transit_point) %></td>
+          </tr>
+        <% end -%>
+      </table>
+    </div>
+  <% end -%>
+  <% if params[:view] == 'lane' -%>
+    <% if @lane.customer_contracts.present? -%>
+      <div class="box">
+        <strong>Customer Contracts</strong>
+        <%= render partial: 'contracts', locals: { contracts: @lane.customer_contracts, contract_type: CUSTOMER } %>
+      </div>
+    <% end -%>
+    <% if @lane.vendor_contracts.present? -%>
+      <div class="box">
+        <strong>Vendor Contracts</strong>
+        <%= render partial: 'contracts', locals: { contracts: @lane.vendor_contracts, contract_type: VENDOR } %>
+      </div>
+    <% end -%>
+  <% end -%>
+</div>
+<% if params[:view] == 'lane' -%>
+<div class="secondary" style="margin-left:20px;">
+  <%= # GMap.header % >
+  # <%= @map.to_html % >
+  # <%= @map.div(:width => 450, :height => 650) % >
+  %>
+    <div id="map_div" style="width: 450px; height: 650px"></div>
+    <%= render "map_directions_js", :pair => @lane %>
+</div>
+<% end %>
+<%= render 'lanes/stop_sequence_js' %>
+<%= render 'lanes/same_city_state_js' %>
+
+<% content_for(:jq) do -%>
+  $('#lane_schedule_icon').click(function(){
+    alert("Schedule option is disabled for lanes. It is available for lanes under Routes tab")
+  });
+
+<% end %>

@@ -1,0 +1,163 @@
+<%= tabnav set_tabnav_task_or_default_setting %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Task types
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), set_task_setting_action(ct_settings_path,settings_hold_type_subscriptions_path) %></span>
+</h2>
+<div class="">
+  <table class="data zebra inout">
+    <tr>
+      <th>Task type</th>
+      <th class="out">SAM</th>
+      <th class="out">Is bulk</th>
+      <th class="out">Auto Close?</th>
+      <th class="out">Auto Track?</th>
+      <th class="out">Auto Complete/Approve?</th>
+      <th class="out">Auto Reject?</th>
+      <th class="out">Task priority</th>
+      <th class="out">Completion/Approval Reason Code Type</th>
+      <th class="out">Rejection Reason Code Type</th>
+      <th class="out">Auto Completion/Approval Reason Code</th>
+      <th class="out">Auto Rejection Reason Code</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% if @task_types.size.zero? %>
+      <tr>
+        <td colspan="6" style="text-align: center;">
+          No task types defined
+        </td>
+      </tr>
+    <% end %>
+    <% @task_types.each do |task_type| %>
+      <tr>
+        <td><%= task_type.name %></td>
+        <td class="out"><%= task_type.sam %> mins</td>
+        <td class="out"><%= task_type.is_bulk ? "Yes" : "No" %></td>
+        <td class="out"><%= task_type.autoclose_allowed ? "Yes" : "No" %></td>
+        <td class="out"><%= task_type.auto_track_required? ? "Yes" : "No" %></td>
+        <td class="out"><%= task_type.auto_approve_or_complete_allowed? ? "Yes" : "No" %></td>
+        <td class="out"><%= task_type.auto_reject_allowed? ? "Yes" : "No" %></td>
+        <td class="out"><%= task_type.task_priority.try(:humanize) %></td>
+        <td class="out"><%= task_type.completion_reason_category_code_type.try(:titleize)%></td>
+        <td class="out"><%= task_type.rejection_reason_category_code_type.try(:titleize)%></td>
+        <td class="out"><%= task_type.auto_completion_or_approval_reason_code&.name %></td>
+        <td class="out"><%= task_type.auto_rejection_reason_code&.name %></td>
+        <td>
+          <%= link_to set_task_setting_action(edit_ct_settings_task_type_path(task_type)) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+          <% end %>
+          <%= link_to set_task_setting_action(ct_settings_task_type_path(task_type)), method: :delete, confirm: "Delete this task type?" do -%>
+            <%= image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy_tag") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to "+ Add a Task type", set_task_setting_action(new_ct_settings_task_type_path) %>
+  </p>
+</div>
+<div class="clear"></div>
+<br />
+
+<% unless params[:type] %>
+
+<h2>Task calendar</h2>
+
+<div class="">
+  <table class="data zebra inout">
+    <tr>
+      <th>Task type</th>
+      <th>Customer</th>
+      <th>Transporter</th>
+      <th class="out">Execute in shifts</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% @task_calendars.each do |task_calendar| %>
+      <tr>
+        <td><%= task_calendar.task_type.name %></td>
+        <td><%= task_calendar.customer.try(:name) %></td>
+        <td><%= task_calendar.transporter.try(:name) %></td>
+        <td class="out"><%= Ct::Shift.where(id: task_calendar.shifts).compact.map(&:name).join(', ') %></td>
+        <td>
+          <%= link_to edit_ct_settings_task_calendar_path(task_calendar) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+          <% end %>
+          <%= link_to ct_settings_task_calendar_path(task_calendar), method: :delete, confirm: 'Delete this task calendar?' do -%>
+            <%= image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy_tag") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to "+ Add a Task calendar", new_ct_settings_task_calendar_path %>
+  </p>
+</div>
+<div class="clear"></div>
+<br />
+
+<hr />
+
+<h2>Tracking method and frequency rules</h2>
+
+<div class="">
+  <table class="data zebra inout">
+    <tr>
+      <th>Object type</th>
+      <th>Rule priority</th>
+      <th>Service option</th>
+      <th>Customer</th>
+      <th>Transporter</th>
+      <th>Origin city</th>
+      <th>Destination city</th>
+      <th>Min transit days</th>
+      <th>GPS Tracked</th>
+      <th>Trip type</th>
+      <th class="out">Task type</th>
+      <th class="out">Frequency</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% @tracking_rules.each do |tracking_rule| %>
+      <tr>
+        <td><%= tracking_rule.object_type %></td>
+        <td><%= tracking_rule.rule_priority %></td>
+        <td><%= @service_option_list.find { |so| so.last == tracking_rule.service_option_id }.try(:first) %></td>
+        <td><%= tracking_rule.customer.try(:name) %></td>
+        <td><%= tracking_rule.transporter.try(:name) %></td>
+        <td><%= tracking_rule.origin_city.try(:print_name) %></td>
+        <td><%= tracking_rule.destination_city.try(:print_name) %></td>
+        <td><%= tracking_rule.min_transit_days %></td>
+        <td><%= tracking_rule.gps_tracked.humanize %></td>
+        <td>
+          <% if tracking_rule.object_type.eql?(Ct::TrackingRule::TRIP) %>
+            <%= tracking_rule.trip_type.try(:humanize) %>
+          <% else %>
+            &nbsp;
+          <% end %>
+        </td>
+        <% if tracking_rule.task_type_id.present? %>
+          <td class="out"><b><%= tracking_rule.task_type.try(:name) %></b></td>
+          <td class="out"><b><%= pluralize(tracking_rule.frequency_units, tracking_rule.frequency_uom.downcase) %></b></td>
+        <% else %>
+          <td colspan="2" class="out">No tracking needed</td>
+        <% end %>
+        <td>
+          <%= link_to edit_ct_settings_tracking_rule_path(tracking_rule) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+          <% end %>
+          <%= link_to ct_settings_tracking_rule_path(tracking_rule), method: :delete, confirm: "Delete this tracking rule?" do -%>
+            <%= image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy_tag") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to "+ Add a Tracking rule", new_ct_settings_tracking_rule_path %>
+  </p>
+</div>
+<div class="clear"></div>
+<% end -%>

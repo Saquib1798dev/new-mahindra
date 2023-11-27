@@ -1,0 +1,98 @@
+amar:
+  login: akalale
+  email: akalale@transtechindia.com
+  name: Amarnath Kalale
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 10.days.ago.to_s :db %>
+  facility: tt_blr
+  is_management: 1
+
+tt_staff:
+  login: ramesh
+  email: ramesh@transtechindia.com
+  name: Ramesh Gowda
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 5.days.ago.to_s :db %>
+  facility: tt_blr
+  is_management: 0
+
+fabian:
+  login: fabian
+  email: fabian@bfeh.com
+  name: Fabian George
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 5.days.ago.to_s :db %>
+  facility: fe_blr
+  is_management: 1
+
+flower_clerk:
+  login: fclerk1
+  email: fclerk1@bfeh.com
+  name: Flower Clerk
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 5.days.ago.to_s :db %>
+  facility: fe_blr
+  is_management: 0
+
+dhilon:
+  login: dhilon
+  email: dhilon@eshop.com
+  name: Sumeet Dhilon
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 5.days.ago.to_s :db %>
+  facility: eshop_blr
+  is_management: 1
+
+shipx:
+  login: shipx_admin
+  email: contact@transtechindia.com
+  name: ShipX Admin
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 10.days.ago.to_s :db %>
+  facility: tt_blr
+  is_management: 1
+
+eshop_user:
+  login: eshopper
+  email: eshop@example.com
+  name: Eshop User
+  salt: 7e3041ebc2fc05a40c60028e2c4901a81035d3cd
+  crypted_password: 00742970dc9e6319f8019fd54864d3ea740f04b1 # test
+  created_at: <%= 5.days.ago.to_s :db %>
+  facility: eshop_blr
+  is_management: 1
+
+
+# == Schema Information
+#
+# Table name: users
+#
+#  id                        :integer(4)      not null, primary key
+#  login                     :string(255)
+#  email                     :string(255)
+#  crypted_password          :string(40)
+#  salt                      :string(40)
+#  created_at                :datetime
+#  updated_at                :datetime
+#  remember_token            :string(255)
+#  remember_token_expires_at :datetime
+#  name                      :string(40)
+#  mobile_number             :string(20)
+#  facility_id               :integer(4)
+#  fax_number                :string(20)
+#  creator_id                :integer(4)
+#  updater_id                :integer(4)
+#  is_management             :boolean(1)
+#  designation               :string(25)
+#  filter                    :string(255)
+#  copy_email                :boolean(1)      default(FALSE)
+#  copy_sms                  :boolean(1)      default(FALSE)
+#  company_id                :integer(4)
+#
+

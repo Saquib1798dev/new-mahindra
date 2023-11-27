@@ -1,0 +1,22 @@
+<% content = {'lrs_count'  => "#{link_to @data[:number_of_consignments], lrs_lanes2_path(@lane.id)}".gsub("\"", "'"),
+             'lrs_weight' => "(#{@data[:number_of_weights]} Tonnes",
+             'lrs_volume' => "#{@data[:number_of_volumes]} CFT",
+             'lrs_charges' => "<span>&#8377;</span> #{@data[:total_charges]})",
+             'trip_count' => "#{link_to @data[:number_of_manifests], active_manifests_service_provider_lanes2_path(@lane.service_provider_id, @lane.id), :method => :get, :class => 'tipsy_tag', :title => 'View active trips for this lane'}".gsub("\"", "'")} %>
+<% content.each do |k,v| %>
+  var arr = <%= @data[:drop_points_lrs].compact.to_json.html_safe %>
+  var type = $.trim("<%= escape_javascript(k).html_safe %>")
+  var a = type == "lrs_weight" && <%= @lane.is_line_haul_lane? %> ? "<a href='#' onclick='showLaneLrsWeight("+JSON.stringify(arr)+")'>"+ $.trim("<%= escape_javascript(v).html_safe %>") +"</a>" : $.trim("<%= escape_javascript(v).html_safe %>")
+  $('.<%= k %>_<%= @lane.id %>').html(a);
+<% end %>
+if ($(".lrs_charges_"+<%= @lane.id %>).is(":visible") && $(".lrs_volume_"+<%= @lane.id %>).is(":visible")) {
+  $(".lrs_weight_"+<%= @lane.id %>).append(",");
+  $(".lrs_volume_"+<%= @lane.id %>).append(",");
+} else if ($(".lrs_volume_"+<%= @lane.id %>).is(":visible")) {
+  $(".lrs_weight_"+<%= @lane.id %>).append(",");
+  $(".lrs_volume_"+<%= @lane.id %>).append(")");
+} else if ($(".lrs_charges_"+<%= @lane.id %>).is(":visible")) {
+  $(".lrs_weight_"+<%= @lane.id %>).append(",");
+} else {
+  $(".lrs_weight_"+<%= @lane.id %>).append(")");
+}

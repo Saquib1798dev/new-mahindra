@@ -1,0 +1,203 @@
+<!-- LR Details -->
+<% content_for :title do %>LR Details<% end %>
+<% content_for :description do %>Details of LR<% end %>
+
+<div style: "float: right">
+  <% if current_user.has_privilege?(:print_package_label_from_mobile) %>
+  <% _url = @lr.package_label_print_formats.present? ? get_package_label_print_layout_mobile2_lr_path(@lr) : print_labels_consignment_path(@lr) %>
+    <%= link_to image_tag("package_labels.png", alt: "Print Labels", title: "Print Labels", id: "print_labels_icon", class: 'tipsy_tag', style: "float: right"), _url %>
+  <% end %>
+</div>
+
+<div class="row">
+	<div class="col-4">
+		<p>Trip#</p>
+	</div>
+	<div class="col-6">
+		<strong> <%= @manifest.try(:number) %> </strong>
+	</div>
+	<div class="col-2">
+    <% if has_privilege?(:can_create_consignments_on_manifest_lr) && @lr.confirmed? && @manifest.pickup? && !@manifest.closed? && !@manifest.try(:lane).try(:operate_from_pickup_location) %>
+            <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_additional_lr_mobile2_lr_path(@lr, :manifest_id => @manifest.try(:id))) %>
+		<% end %>
+	</div>	
+</div>
+<div class="row" >
+	<div class="col-4">
+		<p>Vehicle#</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @manifest.try(:vehicle_number) %></strong>
+	</div>	
+</div>
+<div class="row" >
+	<div class="col-4">
+		<p>Consignment Type:</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.try(:consignment_type) %></strong>
+	</div>	
+</div>
+<div class="row" >
+	<div class="col-4">
+		<p>Risk:</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr&.transport_order_extension&.risk_at.present? ? @lr.transport_order_extension.risk_at.camelize : "As Per Contract" %></strong>
+	</div>	
+</div>
+<hr />
+<div class="row" style="">
+	<div class="col-4">
+		<p>Consignor</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.consignor_company_name.present? ? @lr.consignor_company_name.try(:wrap, 12) : @lr.consignor_company.try(:name).try(:wrap, 12)%><br />
+		</strong>
+		<%= show_address(@lr, Lr::CONSIGNOR)%>
+	</div>	
+</div>
+<div class="row" >
+	<div class="col-4">
+		<p>Consignee</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.consignee_company_name.present? ? @lr.consignee_company_name.try(:wrap, 12) : @lr.consignee_company.try(:name).try(:wrap, 12)%><br />
+		</strong>
+		<%= show_address(@lr, Lr::CONSIGNEE)%>
+	</div>	
+</div>
+<hr />
+<% if @lr.ref1.present? %>
+<div class="row" >
+	<div class="col-4">
+		<p>Ref 1</p>
+	</div>
+	<div class="col-8">
+		<strong>
+			<%= @lr.ref1.to_s %>
+		</strong>
+	</div>
+</div>
+<br>
+<% end %>
+<div class="row" >
+	<div class="col-4">
+		<p>LR#</p>
+	</div>
+	<div class="col-4">
+		<strong>
+			<%= @lr.try(:number) %>
+		</strong>
+	</div>
+	<div class="col-1">
+		<%= link_to image_tag("mobile2/photo-camera.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'),mobile2_attachments_new_path(:attachable_type => 'Lr', :attachable_id => @lr.id, :action => params[:action]) %>
+	</div>
+	<div class="col-3">
+		<% if @manifest.present? && @manifest.first_step_common_errors(@lr).present? %>
+	        <%= image_tag('exclamation.png', :alt => 'Invalid', :title => @manifest.first_step_common_errors(@lr).safe_join_for_html(', '), class: 'exception_message') %> </td>
+	      <% end %>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-4">
+		<p>Invoice#</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.try(:invoice_number) %></strong>
+	</div>	
+</div>
+<div class="row" id="invoice_value_lr_details" style="display:none;">
+	<div class="col-4">
+		<p>Invoice Value</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.consignment_value.to_f %></strong>
+	</div>
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Status</p>
+	</div>
+	<div class="col-8">
+		<strong><%= @lr.try(:state) %></strong>
+	</div>	
+</div>
+<% if @eway_bill_details.present? %>
+	<div class="row">
+		<div class="col-4">
+			Eway Bill
+		</div>
+		<div class="col-4">
+			<div class="row">
+				<%= @eway_bill_details.first.try(:first) %>,<%= @eway_bill_details.first.try(:second) %>
+				<% if @eway_bill_details.to_s.size > 20 %>
+				 <p onclick="eway_bills()">.....</p>
+				<% end %>
+			</div>
+		</div>
+	</div>
+<% end %>
+<div class="row">
+	<div class="col-12">
+  <table class="table table-striped table-bordered">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>#Units</th>
+        <th class = "unit_type_display" style="display: none">Unit Type</th>
+        <th>L</th>
+        <th>B</th>
+        <th>H</th>
+        <th>UOM</th>
+      </tr>
+    </thead>
+    <tbody>
+	<% @lr.display_lr_contents.each do |product| %>
+      <tr>
+        <td><%= product.product_name %></td>
+        <td><%= product.units %></td>
+        <td class = "unit_type_display" style="display: none"><%= product.unit_type %></td>
+        <td><%= product.length %></td>
+        <td><%= product.width %></td>
+        <td><%= product.height %></td>
+        <td><%= product.uom %></td>
+      </tr>
+	<% end %>
+    </tbody>
+  </table>		
+</div>
+<div class="col-12">
+ 	<% if permitted_to?(:manage_trips_on_handheld, :mobile2_manifests) && permitted_to?(:generate_lr_print, :consignments) && @lr.confirmed? && !@lr.canceled?%>
+ 	<%= link_to 'Print', mobile_print_mobile2_lr_path(@lr), class: "btn  button-color", style: "float: left;" %>
+ 	<% end %>
+	<%= link_to 'Back', trip_details_mobile2_manifest_path(@manifest), class: 'btn  button-color', style: "float: right;" %>
+ </div>           
+
+<!-- LR Details -->
+<script type="text/javascript">
+	$(function(){
+    $('.exception_message').click(function(e) {
+        e.preventDefault();
+        var img_title = $(this,'img').attr('title');
+        alertify.alert(img_title);
+    });
+	});
+	function eway_bills(){
+	  var eway_bill_details =  JSON.parse("<%= @eway_bill_details %>".replace(/&quot;/g,'"'));
+	  var table_data = `<table><th style="padding-right: 15px;">Eway bill number</th><th style="padding-right: 15px;">Eway bill Date</th><th style="padding-right: 15px;">Eway bill status</th><tbody>`
+
+	  for(var i = 0; i < eway_bill_details.length; i++) {
+	    var eway_bill_number = eway_bill_details[i][0];
+	    var expiry_date =  eway_bill_details[i][1];
+	    var eway_bill_status = eway_bill_details[i][2];
+
+        var tbody = `<tr><td style="padding-right: 15px;">${eway_bill_number}</td><td style="padding-right: 15px;">${expiry_date}</td><td style="padding-right: 15px;">${eway_bill_status}</td></tr>`
+        table_data = table_data+tbody
+	  }
+	  table_data +`</tbody></table>`
+
+	  alertify.alert(table_data).set({title: "LR# "+"<%= @lr.try(:number) %>"})
+	};
+</script>

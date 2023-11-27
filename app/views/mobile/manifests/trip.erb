@@ -1,0 +1,22 @@
+<p><strong></strong></p>
+<%= form_for @manifest, :url => mobile_manage_trip_dispatch_form_path(:manifest_id=>@manifest.id), :method => :put, :html => {:class => 'small_border_form'} do |f| %>
+<%= f.error_messages  %>
+<table class="invisible_table">
+<tr><td><b>Trip#</b></td><td></td><td><%= @manifest.number %></td></tr>
+<tr><td><b>Vehicle#</b></td><td></td><td><%= @manifest.vehicle_number %></td></tr>
+<tr><td><b># of Lrs</b></td><td></td><td><%= @manifest.added_lrs.count %></td></tr>
+<tr><td><b>Lane</b></td><td></td><td><%= @manifest.try(:lane).try(:name) %></td></tr>
+</table><br/>
+<%= link_to content_tag(:span, content_tag(:button, 'Add Consignment', type: 'button', class: 'text medium'), class: 'button'), mobile_new_manifest_lr_path(:manifest_id => @manifest.id), :method => :put %>
+<% if @manifest.can_be_dispatched?(current_user.facility_ids) && !@manifest.invalid_lr_present? %>
+	<span class='button'><button class='text medium'>Dispatch</button></span>
+<% end %>
+<% @lrs = @manifest.added_lrs if @manifest.added_lrs.present? %>
+<% if @lrs.present? %>
+	<% if @manifest.added_lrs.count <= 1 %>
+		<%= link_to content_tag(:span, content_tag(:button, 'Delivery', type: 'button', class: 'text medium'), class: 'button'), mobile_manifest_lrs_record_delivery_path(lr_id: @lrs.first.id, manifest_id: @manifest.id), :method => :put %>
+	<% else %>
+		<%= link_to content_tag(:span, content_tag(:button, 'Delivery', type: 'button', class: 'text medium'), class: 'button'), mobile_manage_trip_delivery_lrs_path(manifest_id: @manifest.id), :method => :put %>
+	<% end %>
+<% end %>	
+<% end %>

@@ -1,0 +1,180 @@
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<% unless flash[:generated_password].blank? %>
+  <div class="success last">
+    <%= flash[:generated_password] %>
+  </div>
+<% end %>
+
+<div class="primary">
+  <h3>Details about this user</h3>
+  <hr />
+
+  <table class="invisible_table">
+    <tr> <td>Management:</td> <td><%= bool_to_img(@user.is_management?) %></td> </tr>
+    <tr> <td>Name: </td> <td><%= @user.name %></td></tr>
+    <tr> <td>Login ID: </td> <td><%= @user.login %></td></tr>
+    <tr> <td class="user_designation">Designation: </td> <td> <%= @user.designation %></td></tr>
+    <tr> <td>Email:</td> <td> <%= @user.email %> </td></tr>
+    <tr> <td>Mobile number: </td> <td> <%= @user.mobile_number %></td></tr>
+    <tr> <td>Landline number: </td> <td> <%= @user.landline_number %></td></tr>
+    <tr> <td class="user_reference_1_text">Reference: </td> <td> <%= @user.reference_1 %></td></tr>
+    <tr> <td class="user_vertical_text">Vertical: </td> <td> <%= @user.vertical %></td></tr>
+    <tr> <td>Privilege Group: </td> <td> <%= @user.privilege_group_name %></td></tr>
+    <tr> <td>Primary Facility: </td>
+      <td> 
+        <% if @company == current_company -%>
+          <%= link_to @user.facility.print_name, facility_path(@user.facility) %>
+        <% else -%>
+          <%= @user.facility.print_name  %>
+        <% end -%>
+      </td>
+    </tr>
+    <tr> <td>Notify by Email</td> <td><%= bool_to_img(@user.notify_by_email) %></td></tr>
+    <tr> <td>Notify by SMS</td> <td><%= bool_to_img(@user.notify_by_sms) %></td></tr>
+    <tr> <td>Api/App Enabled</td> <td><%= bool_to_img(@user.api_enabled?) %>
+      <% if @company == current_company || !@company.shipx_customer?-%>
+        &nbsp;
+        <% if @user.api_enabled? %>
+          <%= link_to content_tag(:span, 'Disable'), user_path(:id => @user.id, :company_id => @company.id, :enable_app => 'false'), :method => :put, :class => 'button', :style => 'margin-top: 0' %>
+        <% else %>
+          <%= link_to content_tag(:span, 'Enable'), user_path(:id => @user.id, :company_id => @company.id, :enable_app => 'true'), :method => :put, :class => 'button', :style => 'margin-top: 0' %>
+        <% end %>
+      <% end -%>
+    </td></tr>
+    <% if @user.is_disabled? %>
+      <tr> <td> Suspension Reason: </td><td><%= @user.disable_reason&.titleize %></td></tr>
+      <% if @user.disable_reason.present? &&  @user.disable_reason != User::DISABLE_LOCKED_DUE_TO_MULTIPLE_LOGIN_FAILURES %>
+        <tr> <td>Suspension By: </td> <td><%= @user.updater.try(:name)%></td></tr>
+      <% end %>
+      <tr> <td>Suspended at: </td> <td><%= formatted_date(@user.disabled_at, true)%></td></tr>
+    <% end %>
+  </table>
+
+<p>
+  <% if @company == current_company || current_company.vendor_ids.include?(@company.id) || current_company.customer_ids.include?(@company.id) -%>
+    <%= link_to content_tag(:span, 'Reset Password'), user_path(:id => @user.id, :company_id => @company.id, :password => 'reset'), :method => :put, :confirm => "Reset Password for this user?", :class => 'button' %>
+  <% end -%>
+  <%= facebox_link_to content_tag(:span, 'Edit'), {:url => edit_user_path(@user, :company_id => @company.id), :method => :get}, {:class => 'button'} %>
+  <%#= link_to content_tag(:span, 'Delete'), user_path(@user, :company_id => @company.id), :method => :delete, :confirm => "Delete this user?", :class => 'button' %>
+  <% if @user.is_disabled? %>
+    <%= link_to content_tag(:span, 'Enable User'), user_path(:id => @user.id, :company_id => @company.id, :action_on_user => 'enable'), :method => :put, :class => 'button' %>
+  <% else %>
+    <%= link_to content_tag(:span, 'Suspend User'), user_path(:id => @user.id, :company_id => @company.id, :action_on_user => 'disable'), :method => :put, :class => 'button' %>
+  <% end %>
+  <%= facebox_link_to content_tag(:span, 'Events'), {:url => event_details_users_path(:id => @user.id, :company_id => @company.id), :method => :get}, {:class => 'button'} %>
+  <%= link_to content_tag(:span, 'Audits'), audits_user_path(:id => @user.id, :company_id => @company.id), :class => 'button' %>
+
+</p>
+
+</div>
+
+<div class="secondary"><div style="width:100%;"><div style="float:left;">
+  <h3> Subscribed Branches/Facilities </h3></div><div style="float:right;margin-top:-3px;margin-right:15px;">
+  <%= facebox_link_to content_tag(:span, 'Manage'), :url => edit_subscriptions_user_path(@user, :company_id => @company.id), :method => :get, :html => {:class => 'button'}%></div></div>
+  <hr />
+  <table class='invisible_table data'>
+    <% @user.facilities.each do |facility| -%>
+      <tr class="<%=cycle('odd','even')%>">
+        <td>
+          <% if facility.is_primary -%> <% # inefficient => checks this condition over and over 
+                                         -%>
+            <%= image_tag('corp.png', :alt => 'corp', :title => 'Corporate Branch', :class => 'tipsy_tag noprint') %> 
+          <% end -%>
+          <% if @company == current_company -%>
+            <%= link_to facility.name, facility_path(facility) %>
+          <% else -%>
+            <%= facility.name %>
+          <% end -%>
+        </td>
+        <td><%= facility.city_name %></td>
+      </tr>
+    <% end -%>
+  </table>
+</div>
+
+<div class="secondary"><div style="width:100%;"><div style="float:left;">
+  <h3> Subscribed Task Types </h3></div><div style="float:right;margin-top:-3px;margin-right:15px;">
+  <%= facebox_link_to content_tag(:span, 'Manage'), :url => edit_tasks_subscriptions_user_path(@user, :company_id => @company.id), :method => :get, :html => {:class => 'button'}%></div></div>
+  <hr />
+  <table class='invisible_table data'>
+    <% @user&.task_assignments.each do |task_assignment| -%>
+      <% if task_assignment&.task_type&.active %>
+        <tr class="<%=cycle('odd','even')%>">
+          <td>
+            <%= task_assignment&.task_type&.name %>
+          </td>
+        </tr>
+      <% end -%>
+    <% end -%>
+  </table>
+</div>
+
+<div class="secondary"><div style="width:100%;"><div style="float:left;">
+  <h3> Subscribed Groups </h3></div><div style="float:right;margin-right:15px;margin-top:-3px;">
+  <%= facebox_link_to content_tag(:span, 'Manage'), :url => edit_groups_subscriptions_user_path(@user, :company_id => @company.id), :method => :get, :html => {:class => 'button'}%></div></div>
+  <hr />
+  <table class='invisible_table data'>
+    <% @user.group_assignments.each do |group_assignment| -%>
+      <% if group_assignment.group&.active %>
+        <tr class="<%=cycle('odd','even')%>">
+          <td>
+            <%= group_assignment.group.name %>
+          </td>
+        </tr>
+      <% end -%>
+    <% end -%>
+  </table>
+</div>
+<% if @user.user_link_supported? && current_user.has_privilege?(:can_link_users) %>
+<div class="secondary"><div style="width:100%;"><div style="float:left;">
+  <h3> Linked Users </h3></div><div style="float:right;margin-right:15px;margin-top:-3px;">
+  <%if @user.linked_users.count < @user.associated_companies.count %>
+    <%= facebox_link_to content_tag(:span, 'Create'), {:url => create_linked_user_user_path(@user, :company_id => @company.id), :method => :get}, {:class => 'button'} %>
+  <%end%>
+  <%= facebox_link_to content_tag(:span, 'Manage'), :url => edit_linked_users_user_path(@user, :company_id => @company.id), :method => :get, :html => {:class => 'button'}%></div></div>
+  <hr />
+  <table class='invisible_table data'>
+    <% @user.linked_users.each do |_user| -%>
+      <tr class="<%=cycle('odd','even')%>">
+        <td>
+          <%= _user.name %><%= _user.primary_user_id.blank? ? " (Primary User)" : "" %>
+        </td>
+        <td>
+          <%= _user.company.name %>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+</div>
+<% end %>
+<% if current_company.shipx_customer&.owned_tags.present? %>
+<div class="secondary">
+  <div style="width:100%;">
+    <div style="float:left;">
+      <h3> Subscribed Tags </h3>
+    </div>
+    <% if current_user.has_privilege?(:can_manage_user_tags_subscription) %>
+    <div style="float:right;margin-right:15px;margin-top:-3px;">
+      <%= facebox_link_to content_tag(:span, 'Manage'), :url => edit_tags_subscriptions_user_path(@user, :company_id => @company.id), :method => :get, :html => {:class => 'button'}%>
+    </div>
+    <% end %>
+  </div>
+  <hr />
+  <table class="invisible_table data">
+    <tr class="<%=cycle('odd','even')%>">
+      <td style="width:240px;"> Lane Classification Tags&nbsp;:&nbsp;</td>
+      <td><%= @user.lane_classification_tags.map(&:tag).join(', ')%></td>
+    </tr>
+  </table>
+  <table class="invisible_table data">
+    <tr class="<%=cycle('odd','even')%>">
+      <td style="width:240px;"> Customer/Vendor Tags&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;</td>
+      <td><%= @user.company_classification_tags.map(&:tag).join(', ')%></td>
+    </tr>
+  </table>
+</div>
+<% end %>
+
+<div class="clear"></div>
+
+<p> &laquo; <%= link_to 'Back to users', users_path(:company_id => @company.id) %> </p>

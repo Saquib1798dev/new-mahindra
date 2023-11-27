@@ -1,0 +1,114 @@
+<tr><%= f.error_messages %> </tr>
+<table class="invisible_table">
+  <tr>
+    <td>Name:<span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td><%= f.text_field :name, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td>Company:<span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td><%= f.select :company_id,
+         @company.associated_companies_list(current_user.employed_by, User.find_by_id(params[:id])),{}, {:class=>"chosen", :id=>"user_company_id", required: true}
+    %></td>
+  </tr>
+  <tr>
+    <td>Login:</td>
+    <td><%= f.text_field :login, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td class="user_designation">Designation:</td>
+    <td><%= f.text_field :designation, :class => 'text'%></td>
+  </tr>
+  <tr>
+    <td>Email:</td>
+    <td><%= f.text_field :email, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td>Mobile:</td>
+    <td><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => f.object.default_country_code(current_user)) %>
+      <%= f.text_field :mobile_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(f.object.try(:mobile_number)) %></td>
+  </tr>
+  <tr>
+    <td>Landline:</td>
+    <td><%= f.select :landline_country_code, options_for_select(State.country_with_prefix, :selected => f.object.default_country_code(current_user)) %>
+      <%= f.text_field :landline_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(f.object.try(:landline_number)) %></td>
+  </tr>
+  <tr>
+    <td class="user_reference_1_text">Reference:</td>
+    <td><%= f.text_field :reference_1, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td class="user_vertical_text">Vertical:</td>
+    <td><%= f.text_field :vertical, :class => 'text' %></td>
+  </tr>
+    <td>Privileges:<span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td><%= f.select :privilege_group_id,
+                            [],{}, {:class=>"chosen", :id=>'user_privilege_group_id', required: true} %></td>
+  </tr>
+  </tr>
+    <td>Facility:<span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td id = "ceed"><%= f.collection_select :facility_id,
+                          [],
+                            :id, :print_name, {}, {:class => 'chosen', :id=>'user_facility_id', required: true} %></td>
+  </tr>
+  <% if current_user.is_management? %>
+    <tr>
+      <td> Management:</td>
+      <td> <%= f.check_box :is_management %></td>
+    </tr>
+  <% end -%>
+</table>
+<div class="clear"></div>
+<br />
+<p> <%= f.check_box :notify_by_email %> Notify by Email</p>
+<p><%= f.check_box :notify_by_sms %> Notify by SMS</p>
+  <div>
+  
+    <span class="button"><%= f.submit "submit",id: 'create_linked_user'%></span>
+  </div>
+
+
+<script type="text/javascript">
+  $("#user_company_id").change(function () {
+    var val = $(this).val();
+      $.ajax({
+        url : "<%= fetch_privileges_and_facilities_user_path %>",
+        type : "get",
+        data : { company_id: val },
+        success: function(data) {
+        set_facility_list(data.fcs);
+        set_privilege_list(data.pgs);
+        }
+      });
+    });
+
+function set_facility_list(data){
+  $('#user_facility_id').empty();
+    $.each(data, function(key, value) {
+      var val = value.toString().split(",")
+      var facility = val[0] + ", " + val[1] + ", " + val[2]
+      $('#user_facility_id').append($('<option>', {value: val[3], text: facility}));
+    });
+    $('#user_facility_id').trigger("chosen:updated");
+  }
+
+function set_privilege_list(data){
+  $('#user_privilege_group_id').empty();
+    $.each(data, function(key, value) {
+      var val = value.toString().split(",")
+      $('#user_privilege_group_id').append($('<option>', {value: val[1], text: val[0]}));
+    });
+    $('#user_privilege_group_id').trigger("chosen:updated");
+  }
+
+  $(function() {
+    $("#user_company_id_chosen").width(200);
+  });
+
+  $(function() {
+    $("#user_privilege_group_id_chosen").width(300);
+  });
+
+  $(function() {
+    $("#user_facility_id_chosen").width(300);
+  });
+</script>

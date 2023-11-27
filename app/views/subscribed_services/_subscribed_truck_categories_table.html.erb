@@ -1,0 +1,12 @@
+<% if @truck_categories.empty? %>
+  <p class="bigger_font">No truck categories were found, <%= link_to "create", subscribed_truck_categories_shipper_path(@shipper) %></p>
+<% else %>
+  <p class="bigger_font"><strong>Truck Categories</strong></p>
+  <table class="zebra data">
+    <% for serviced_truck_category in @truck_categories %>
+      <tr class="<%= cycle('even', 'odd') %>"> 
+        <td><%= my_h serviced_truck_category.name %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

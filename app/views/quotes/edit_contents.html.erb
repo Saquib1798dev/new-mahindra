@@ -1,0 +1,100 @@
+<div class="primary">
+  <h2>Edit Consignment Contents</h2>
+</div>
+<div class="secondary">
+  <span style="float:right">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), (request.referer ||quotes_path) %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<p><strong>Reference:</strong> R<%= link_to @quote.id, @quote %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote)%>/<span id="distance"></span></p>
+
+<%= form_for @quote, :url => update_contents_quote_path(@quote), :html => {:class => "threeCol no_border_form"} do |quote_form| -%>
+  <div class="clearfix">
+    <%= quote_form.hidden_field :consignor_company_id, id: 'consignor_company_id' %>
+    <%= quote_form.hidden_field :consignee_company_id, id: 'consignee_company_id' %>
+    <table id="lr_contents_table" cellspacing="0" width="90%">
+    <tr>
+    <% if @quote.is_full_load %>
+        <th>Description</th>
+        <th></th>
+        <th></th>
+    <% else %>
+        <th>Description</th>
+        <th>Inventory Reference</th>
+        <th>Units</th>
+        <th>Dimensions</th>
+        <th></th>
+    <% end %>
+      </tr>
+
+      <%= quote_form.fields_for :consignment_contents, build_empty_consignment_content_if_required(@quote) do |consignment_form| -%>
+        <%= render :partial => '/requests/consignment_content', :locals => { :consignment_form => consignment_form, :quote_form => quote_form, :quote => quote_form.object } %>
+      <% end -%>
+      <%= quote_form.fields_for :consignment_contents, @consignment_contents do |consignment_form| -%>
+        <%= render :partial => 'edit_consignment_content', :locals => { :consignment_form => consignment_form , :quote => quote_form.object} if consignment_form.object.units.present?%>
+      <% end -%>
+    </table>
+    <p id="new_consignment_link">&nbsp;&nbsp;<%= add_road_consignment_content_link(quote_form) %></p>
+  </div>
+ <span class="button" style="margin-right: 100px;"><button type="submit">Update</button></span>
+
+<% end -%>
+
+
+<%= render :partial => '/requests/consignment_content_js' %>
+
+<script type="text/javascript">
+
+$("#new_consignment_link").click( function() {
+  if(!$("#product_id_0").val()){
+      alert("Add product from Auto suggestion");
+      $('.consignment').last().remove();
+      return
+    }
+  var new_id = new Date().getTime();
+
+  var length = $('.consignment').length;
+  var html_content = $('.consignment')[length-1].innerHTML.replace(/NEW_RECORD/g, new_id);
+  $('.consignment')[length-1].innerHTML = html_content;
+
+
+  $('#quote_consignment_contents_attributes_'+new_id+'_description').val($('#description_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_product_id').val($('#product_id_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_inventory_reference').val($('#inventory_reference_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_unit_weight').val($('#unit_weight_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_unit_weight_measure').val($('#unit_weight_measure_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_units').val($('#units_0').val());
+  var uom = $("#uom_overridden_0").val();
+  if (uom == "true"){
+    $('#quote_consignment_contents_attributes_'+new_id+'_unit_type').prop("disabled",false);
+    $('#quote_consignment_contents_attributes_'+new_id+'_unit_type').removeClass("unit_type_disable");
+    }
+    $('#quote_consignment_contents_attributes_'+new_id+'_uom_overridden').val($('#uom_overridden_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_unit_type').val($('#unit_type_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_length').val($('#length_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_width').val($('#width_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_height').val($('#height_0').val());
+  $('#quote_consignment_contents_attributes_'+new_id+'_dimensional_uom').val($('#dimensional_uom_0').val());
+
+  $('#description_'+new_id).text($('#description_0').val());
+
+  $('#description_0').val('');
+  $('#product_id_0').val('');
+  $('#inventory_reference_0').val('');
+  $('#unit_weight_0').val('');
+  $('#unit_weight_measure_0').val('');
+  $('#unit_type_0').val('');
+  $('#units_0').val('');
+  $('#length_0').val('');
+  $('#width_0').val('');
+  $('#height_0').val('');
+  $('#unit_type_0').prop('disabled','true');
+
+ }); /* end of main click function */
+
+
+</script>

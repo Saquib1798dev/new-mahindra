@@ -1,0 +1,18 @@
+<% if shipper? %>
+  <ul id="second_nav">
+    <li <%= highlight_nav_link("shipper") %> ><%= link_to content_tag(:span, 'Corporate'), shipper_path(current_user.employed_by.id) %></li>
+    <li <%= highlight_nav_link("facilities") %> ><%= link_to content_tag(:span, 'Branches'), facilities_path %></li>
+    <li <%= highlight_nav_link("users") %> ><%= link_to content_tag(:span, 'Users'), users_path %></li>
+    <li <%= highlight_nav_link("products") %> ><%= link_to content_tag(:span, 'Products'), shipper_products_path(current_user.employed_by.id) %></li>
+    <li <%= highlight_nav_link("services") %> ><%= link_to content_tag(:span, 'Trucks'), subscribed_truck_categories_shipper_path(current_user.employed_by.id) %></li>
+
+    <%
+    # <li <%= highlight_nav_link("address_book") % > ><%= link_to content_tag(:span, 'Companies'), {:action => 'index', :controller => 'facilities', :is_address_book => true} % ></li>
+    # <li <%= highlight_nav_link("service_providers") % > ><%= link_to content_tag(:span, 'Transporters'), transporters_path % ></li>
+    %>
+    <li <%= highlight_nav_link("customers") %> ><%= link_to content_tag(:span, 'Companies'), partners_path(:partner => CUSTOMER)%></li>
+    <li <%= highlight_nav_link("vendors") %> ><%= link_to content_tag(:span, 'Transporters'), partners_path(:partner => VENDOR) %></li>
+    <li <%= highlight_nav_link("notifications") %> ><%= link_to content_tag(:span, 'Notifications'), multi_edit_notification_subscriptions_path(:company_id => current_company.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE, :company_role_type => EventNotificationSubscription::SERVICE_USER) %></li>
+    <li <%= highlight_nav_link("settings") %> ><%= link_to content_tag(:span, 'Account'), profile_user_path(current_user)  %></li>
+  </ul>
+<% end %>

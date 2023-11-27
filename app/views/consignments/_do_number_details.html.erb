@@ -1,0 +1,32 @@
+<% if can_user_edit_do_number? %>
+<table id="invoice_edit_table" class="data zebra invisible_table">
+  <tr>
+    <%
+      delivery_order_number = @consignment.consignment_invoice.map(&:delivery_order_number).compact.uniq
+      unless delivery_order_number.present?
+     %>
+  <%end%>
+  </tr>
+  <tr class="odd">
+    <td><strong>Old Delivery Order #</strong></td>
+    <td><strong>New Delivery Order #</strong></td>
+    <td>&nbsp;</td>
+  </tr>
+  <% n = 0 %>
+  <%do_nums = []%>
+  <% do_number = '' %>
+  <% lc_do_nos = @consignment.lr_contents.map(&:delivery_order_number).compact.uniq %>
+  <% @consignment.consignment_invoice.sort_by{|ci| ci.delivery_order_number.to_s }.each do |i| -%>
+    <% delivery_order = i.delivery_order_number %>
+    <%if delivery_order.present? && !do_nums.include?(delivery_order)%>
+      <tr id=<%="#{delivery_order}"%> class="<%= cycle('even', '')%>">
+        <td><%= i.delivery_order_number %></td>
+        <td><%= f.text_field "#{delivery_order}[#{n}][delivery_order_number]", :value => i.delivery_order_number, :size => 12 %></td> 
+      </tr>   
+    <%end%>
+    <%do_nums.append(delivery_order)%>
+   <% do_number = i.delivery_order_number %>
+   <% n = n + 1 %>
+  <% end %>
+</table>
+<% end %>

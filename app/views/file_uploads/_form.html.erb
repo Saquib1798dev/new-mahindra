@@ -1,0 +1,92 @@
+<%= form.error_messages %>
+<table class="invisible_table">
+  <tr>
+    <td><%= form.label :transaction %></td>
+    <% if params.present? && params[:upload_type].present? && FileUpload::ACTION_MAP.keys.include?(params[:upload_type]) %>
+      <td> 
+        <%= form.label params[:upload_type] %>
+        <%= form.hidden_field :action, value: params[:upload_type] %>
+      </td>
+    <% else %>
+      <td> <%= form.select :action, get_transactions_for_user, {}, {class: 'chosen',onchange: "check_translation()", style: 'width:275px'}  %><%= image_tag('down.png', :alt => 'download_sample', :title => 'Download sample import', :id => 'download_icon')%></td>
+    <% end -%>
+  </tr>
+  <tr>
+    <td><%= form.label :import_translation %></td>
+    <td>
+        <%= form.select :import_translation_header_id, {}, {}, {class: 'chosen', style: 'width:275px'}  %>
+    </td>
+  </tr>
+  <% if current_company.is_a?(ServiceProvider) -%>
+  <tr><td><%= form.label :shipper %></td>
+    <td>
+      <% if has_privilege?(:search_consignment_across_facilities) %>
+        <% new_shipper = ["MLL_M&M", 461511] %>
+        <%= form.select :shipper_id, current_company.primary_customer_list(false, false, true).prepend(new_shipper), {:include_blank=>true}, class: 'chosen shipper-chosen', style: "width: 210px" %>
+      <% else %>
+        <% shipper_ls = current_user.shipper_list('external', true).size == 2 ?  [current_user.shipper_list('external', true).last] :  current_user.shipper_list('external', true) %>
+        <%= form.select :shipper_id, shipper_ls, {}, {class: 'chosen', style: 'width:275px'} %>
+      <% end %>
+    </td></tr>
+    <tr><td><%= form.label :service_provider %></td><td><%= form.select :service_provider_id, current_company.self_and_vendor_list, {}, {class: 'chosen', style: 'width:275px'}  %></td></tr>
+  <% else -%>
+    <%= form.hidden_field :shipper_id, :value => current_company.id %>    
+    <tr><td><%= form.label :service_provider %></td><td>
+     <% service_provider_ls = [] %>
+     <% comp = Company.find_by_name("MLL M&M INBOUND") %>
+     <% new_service_provider = [comp.name, comp.id]  %>
+     <%= form.select :service_provider_id, service_provider_ls.append(new_service_provider),{} , {class: 'chosen', style: 'width:275px'} %>
+	    </td></tr>
+  <% end -%>
+  <%= form.hidden_field :reference_id, :value =>  params[:reference_id] %>
+  <tr><td><%= form.label :document %></td><td> <%= form.file_field :document %></td></tr>
+  <tr><td><span class="button"><button type="submit">Upload</button></span></td><td>&nbsp;</td></tr>
+</table>
+
+<% content_for (:jq) do %>
+
+check_translation = function(){
+  $('#consignments_list').html("<img alt='Spinner' id='spinner' src='<%= asset_path 'spinner.gif' %>'>");
+    var opt='<option>Select</option>'; 
+    $.ajax({url: '<%= translation_templates_file_uploads_path %>', type: 'GET', data: {import_type: $("#file_upload_action").val()},
+        success: function(data) {
+          $.each(data,function(key,value){
+            opt +="<option value="+value.id+">"+value.name+"</option>";
+          });
+          if(data.length>0){
+            $("#file_upload_import_translation_header_id").html(opt);
+            $("#file_upload_import_translation_header_id").trigger('chosen:updated');
+          }else{
+            $("#file_upload_import_translation_header_id").html('');
+            $("#file_upload_import_translation_header_id").trigger('chosen:updated');
+          }
+        }
+      });
+    };
+show_or_hide_shipper = function() {
+  var shipper_actions = <%= FileUpload::SHIPPER_ENTRY_ACTIONS.to_json.html_safe %>; //Safe
+<% if current_company.is_a?(ServiceProvider) -%>
+  var sp_actions = <%= FileUpload::SP_ENTRY_ACTIONS.to_json.html_safe %>; //Safe
+<% else %>
+  var sp_actions = <%= FileUpload::SHIPPER_LOGIN_SP_ENTRY_ACTIONS.to_json.html_safe %>; //Safe
+<% end %>
+  var action = $('#file_upload_action').val();
+  var disable_shipper_fld = !shipper_actions.includes(action);
+  var disable_sp_fld = !sp_actions.includes(action);
+
+  $('select#file_upload_shipper_id').prop('disabled', disable_shipper_fld);
+  $("select#file_upload_shipper_id").trigger("chosen:updated");
+  $('#file_upload_service_provider_id').prop('disabled', disable_sp_fld)
+  $("#file_upload_service_provider_id").trigger("chosen:updated");
+
+};
+
+$('[id=file_upload_action]').change(show_or_hide_shipper);
+show_or_hide_shipper();
+check_translation();
+$('#download_icon').click(function(e) {
+    e.preventDefault();
+    var file_name = $('#file_upload_action').val();
+    window.location.href = 'download_import_sample?file='+file_name;
+});
+<% end %>

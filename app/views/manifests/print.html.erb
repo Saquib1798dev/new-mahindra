@@ -1,0 +1,52 @@
+<% first = true %>
+<% @delivery_service_branches.each do |branch|
+  added_lrs = @added_lrs_group[branch]
+  unloaded_lrs = @unloaded_lrs_group[branch] -%>
+  <% if !first %>
+    <div style="page-break-before:always;"></div>
+  <% end %>
+
+  <div class="primary">
+    <h3>Trip <%= @manifest.number %>
+      <img src="<%= @manifest.barcode_url %>" />
+    </h3>
+  </div>
+  <div class="clear"></div>
+    
+  <% if first %>
+    <%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+    <% first = false %>
+    <br/>
+  <% end %>
+
+  <h3><%= branch.show_print_name(current_company.id) %></h3>
+  <strong>Consignments: <%= added_lrs.try(:size).to_i + unloaded_lrs.try(:size).to_i %></strong><br/>
+  <strong>Weight: <%= @manifest.total_weight_in_tonnes(added_lrs) %> tonnes</strong><br/>
+  <strong>Items: <%= @manifest.total_items(added_lrs) %></strong><br/>
+
+  <% unless added_lrs.blank? %>
+    <br />
+    <h3>Added Consignments</h3>
+    <%= render 'lrs_table', :show_checkbox => false, :lrs => added_lrs %>
+  <% end %>
+    
+  <% unless unloaded_lrs.blank? %>
+    <br />
+    <p class="h2_size">Unloaded LRs</p>
+    <%= render 'lrs_table', :show_checkbox => false, :lrs => unloaded_lrs %>
+  <% end %>
+<% end -%>
+
+<% if @manifest.events.present? || @manifest.attachments.present? -%>
+  <div style="page-break-before:always;"></div>
+  <div class="primary">
+     <h3>Trip <%= @manifest.number %></h3>
+  </div>
+  <div class="clear"></div>
+  <%= render 'common_partials/events', {:events => @manifest.all_events(current_user) } %>
+  <%= render 'common_partials/attachments', {:attachments => @manifest.attachments } %>
+<% end -%>
+
+<% content_for(:jq) do -%>
+    print();
+<% end -%>

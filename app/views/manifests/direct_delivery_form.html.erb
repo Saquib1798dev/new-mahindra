@@ -1,0 +1,46 @@
+<h3>Trip <%= @manifest.number %> (Direct Delivery) <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), manifest_path(@manifest) %></h3>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+
+<div class="clear"></div>
+<% if @lr.present? %>
+	<%= form_for @manifest, :url => mark_as_direct_delivery_manifest_path(@manifest, lr_id: @lr&.id), :method => 'get', :html => {:id => 'force_lr_form', :class => 'no_border_form'} do |f|%>
+		<p class="bigger_font">
+			<table class="invisible_table">
+				<tr>
+	    		<td><strong>Consignment: </strong></td>
+	    		<td><b><%= link_to my_h(@lr.try(:number)), consignment_path(@lr) %><%= hold_status_icon(@lr) %></b></td>
+	    		<td><b>Actual Weight: </b></td>
+	    		<td><%= @lr.weight %> <%= @lr.weight_measure %></td>
+	    	</tr>
+	    	<tr>
+	    		<td><strong>Shipper: </strong></td>
+	    		<td><%= @lr.shipper_name %></b></td>
+	    	</tr>
+	    	<tr>
+	    		<td><strong>Consignee: </strong></td>
+	        <td><%= @lr.consignee_address.present? ? @lr.consignee_address&.full_name : [@lr.consignee_company_name, @lr.consignee_city, @lr.consignee_state, @lr.consignee_pin].join(', ') %></b></td>
+	    	</tr>
+	    	<tr>
+	    		<td><strong>Unloading Branch/Hub: </strong></td>
+	    		<td><%= @lr.delivery_branch&.full_name %></b></td>
+	    	</tr>
+	    </table>
+	    <table class="invisible_table">
+	    	<tr>
+	    		<td><b>Notes:</b></td>
+	    		<td colspan="5"> <%= f.text_field :notes, size: 30 %> </td>
+	    		<td></td>
+	    	</tr>
+	    	<tr>
+	    		<td></td>
+	    		<td></td>
+            <td colspan="5" style="text-align:left"><span class="button"><%= f.submit "Submit", @lr.present? ? {:autofocus => true, id: 'force_add_button'} : {} %></span></td>
+	    	</tr>
+            <%= f.hidden_field :is_direct_pickup_lr, value: @manifest.is_direct_pickup_lr?(@lr&.id) %>
+	    </table>
+	  </p>
+	  <%= hidden_field_tag :lr_id, @lr.id %>
+	<% end %>
+<% end %>

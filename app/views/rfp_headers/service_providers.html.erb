@@ -1,0 +1,23 @@
+<%= tabnav :proposal_requests %>
+
+<%= render "rfp_header_brief", rfp_header: @rfp_header %>
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Service Provider</th>
+    <th>Responses</th>
+  </tr>
+  <% @service_providers.each do |service_provider| -%>
+    <tr class="<%= cycle('odd', 'even') %>">
+      <td class="first">
+        <%= service_provider.name %>
+      </td>
+      <td>
+        <%= link_to display_responses_count(@rfp_header, service_provider: service_provider.id),
+              lanes_rfp_header_path(@rfp_header, service_provider_id: service_provider.id),
+              title: "Responses received / Requests sent",
+              class: 'tipsy_tag' %>
+      </td>
+    </tr>
+  <% end -%>
+</table>

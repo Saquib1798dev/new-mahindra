@@ -1,0 +1,28 @@
+Pickup Request: &nbsp;&nbsp;<b style="font-size:24px;"><%= @quote.number %><%= common_hold_status_icon(@quote)
+ %><%= " ( #{@quote.invoice_number} ) " if @quote.invoice_number.present? %><%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Reference Number', :title => 'Reference Number', :class => 'tipsy_tag'), :url => edit_reference_number_pickup_request_path(id: @quote.id), :method => :get  if @quote.can_edit_reference_number? %></b>
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% if !@quote.is_booked? && !@response.try(:refined) && @old_responses.present? -%>
+      <%= link_to image_tag("picklist.png", :alt => "See Previous Edits", :title => "See Previous Edits", :class => 'tipsy_tag'), correct_compare_request_responses_path(@quote, are_refined_responses: true, :response_ids => [@response.id, @old_responses.map(&:id)].flatten) %>
+    <% end -%>
+    <% if is?(COMPANY_REQUESTER, @quote) || is?(COMPANY_MEDIATOR, @quote) || (current_company.is_a?(Shipper) && @quote.requester_id == current_company_id) %>
+      <%= shipper_action_links_for_booked_quote(@quote) %>
+      <% if @quote.is_booked -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_bookings_requests_path(@quote,:date_criteria => @date_criteria,:system_request_type => @system_request_type,:type => @type) %>
+      <% else -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_request_responses_path(@quote) %>
+      <% end -%>
+    <% elsif is?(COMPANY_SERVICE_PROVIDER, @quote) || (current_company.is_a?(ServiceProvider) && @response.try(:service_provider_id) == current_company_id) %>
+      <%= service_provider_action_links_for_booked_quote(@quote) %>
+      <% if @quote.is_booked -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_bookings_requests_path(@quote,:date_criteria => @date_criteria,:system_request_type => @system_request_type,:type => @type) %>
+      <% elsif has_privilege?(:view_initiated_quotes) && @quote.initiated_by?(current_company_id) %>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_initiated_quotes_requests_path(@quote) %>
+      <% elsif has_privilege?(:view_received_quotes) && @quote.received_by?(current_company_id) -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_requests_path(@quote) %>
+      <% else %>
+        <%= go_back_link %>
+      <% end -%>
+    <% end -%>
+  </span>
+</div>

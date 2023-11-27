@@ -1,0 +1,55 @@
+<p>
+	<h4>Trip Details
+	<% if @check_list_header.present? && !@manifest.dispatched? %>
+		<%= link_to image_tag("check_list.png", :alt => "Check List", :title => "Check List", :class => "tipsy_tag"), mobile_trip_check_list_path(manifest_id: @manifest.id) %>
+	<% end %>
+	<%= link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), mobile_attachments_new_path(:attachable_type=>base_model_name(@manifest),:attachable_id=>@manifest.id, :direct_capture=>true) %>
+	<% facility_ids = current_user.facility_ids %>
+	<% if @manifest.can_be_dispatched?(facility_ids) && !@manifest.invalid_lr_present? %>
+		<%= link_to image_tag("right.png", :alt => "Dispatch", :title => "Dispatch Trip", :class => "tipsy_tag"), mobile_trip_dispatch_trip_path(manifest_id: @manifest.id) %>
+	<% end %>
+	<% if @manifest.can_be_closed?(facility_ids) %>
+		<%= link_to image_tag("unload.png", :alt => "Close", :title => "Close Trip", :class => "tipsy_tag"), mobile_trip_close_path(manifest_id: @manifest.id) %>
+	<% end %>
+	<%= link_to image_tag("back.png", :alt => "Trips", :title => "Trip List", :class => "tipsy_tag"), mobile_trips_path %></h4>
+</p>
+<table class="invisible_table">
+	<tr>
+		<td><b>Trip#</b></td>
+		<td></td>
+		<td><%= @manifest.number %><%if @manifest.reference_number.present? %> ( <%= @manifest.reference_number %> ) <% end %> : <%= @manifest.status.try(:titleize) %></td>
+	</tr>
+	<tr>
+		<td><b>Vehicle#</b></td>
+		<td></td>
+		<td><%= @manifest.vehicle_number %></td>
+	</tr>
+	<tr>
+		<td><b>Lane</b></td>
+		<td></td>
+		<td><%= @manifest.try(:lane).try(:name) %></td>
+	</tr>
+	<tr>
+		<td><b>Odometer</b></td>
+		<td></td>
+		<td><%= @manifest.try(:challan).try(:odometer_start) %></td>
+	</tr>
+	<tr>
+		<td><b>GPS Device ID</b></td>
+		<td></td>
+		<td><%= @manifest.try(:challan).try(:gps_device_display_name) %></td>
+	</tr>
+	<tr>
+		<td><b>Driver</b></td>
+		<td></td>
+		<td>
+			<%= "#{@manifest.challan.driver_name}, " if @manifest.challan.try(:driver_name).present? %>
+			<%= "#{@manifest.challan.driver_mobile_number}" if @manifest.challan.try(:driver_mobile_number).present? %>
+		</td>
+	</tr>
+	<tr>
+		<td><b>Created at</b></td>
+		<td></td>
+		<td><%=my_h formatted_date(@manifest.created_at, true) %></td>
+	</tr>
+</table><br/>

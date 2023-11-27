@@ -1,0 +1,82 @@
+<table class="invisible_table data" id="invoice_edit_table">
+<tr>
+  <td colspan="2" id= "name_label" > <strong>Name:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+  <td > <%= f.text_field  :condition_name %> </td>
+</tr>
+
+ <tr>
+    <td colspan="2"><strong> Condition Implementation:<span class="crimson tipsy_tag" title="Required">*</span></strong></td>
+   
+      <td><%= f.select :condition_implementation_id, CategoryCode.code_objects_for("ConditionImplementation", current_company.id).map{|a| [ a.name ,a.id, {"attributes" => a.reference_3} ] }, {:selected => @condition.condition_implementation_id, :include_blank => "Select", }, {class: "chosen" , style: "width: 235px;" } %> </td>
+  </tr>
+
+<tr id="condition_1">
+  <% if @condition.new_record? && @condition.condition_attrs.blank? %>
+  <td><strong>Attributes:<span class="crimson tipsy_tag" title="Required">*</span></strong></td>
+  <% end %>
+  <% if @condition.new_record? && @condition.condition_attrs.blank? %>
+  <td colspan="4">
+  <%= text_field_tag "condition[condition_attrs][][cond_name]", '', class: "attribute_name", :readonly => true %>&nbsp;&nbsp;&nbsp;<%= text_field_tag "condition[condition_attrs][][cond_value]" %><a href="#" class="add_new_button"></a></td>
+</tr>
+<% else %>
+ <% show_add_button = true %>
+  <% x= 1000 %>
+ <% @condition.condition_attrs.each do |k,v| %>
+ <% x= x+1 %>
+ <tr id='<%= "tr_#{x}" %>'>
+  <% if show_add_button %>
+  <td><strong>Attributes:<span class="crimson tipsy_tag" title="Required">*</span></strong></td>
+  <% else %>
+  <td></td>
+  <% end %>
+  <td colspan="4">
+  <%= text_field_tag "condition[condition_attrs][][cond_name]", k, class: "attribute_name", :readonly => true%>&nbsp;&nbsp;&nbsp;<%= text_field_tag "condition[condition_attrs][][cond_value]", v , class: "attribute_value" %>
+  <% if show_add_button %>
+  <a href="#" class="add_new_button"></a></td>
+   <% end %>
+  <% unless show_add_button %>
+  <a href="javascript:void(0);" id='<%= "#tr_#{x}" %>' class="remove_button" title="Remove field"><%#= image_tag("minus.png") %></a></td>
+  <% end %>
+  <% show_add_button = false %>
+ </tr>
+ <% end %>
+<% end %>
+
+
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<script type="text/javascript">
+  var x = 1;
+ 
+  $('.add_new_button').click(function(){
+    var button_id = $('#invoice_edit_table tr:last').attr('id');
+    var row_html = '<td></td><td colspan="4"><input id="condition[condition_attrs][][cond_name]" name="condition[condition_attrs][][cond_name]" type="text" size="20", class = "attribute_name", readonly = "readonly" >&nbsp;&nbsp;&nbsp;<input id="condition[condition_attrs][][cond_value]" name="condition[condition_attrs][][cond_value]" type="text" size="20" value="">&nbsp;<a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%#= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $('#invoice_edit_table tr:last').closest('tr').after(new_row.clone());
+
+    x++;
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+
+  $("#condition_condition_implementation_id").change(function(){
+    $('.remove_button').click();
+    $('.attribute_value').val("");
+    let attributes = $("#condition_condition_implementation_id option:selected").attr("attributes").split(",")
+    $.each(attributes, function(index, attr){
+      index == 0 ? '' : $('.add_new_button').click(); 
+      var inputs = $('.attribute_name');
+      $(inputs[index]).val(attr.trim())
+    });
+  });
+</script>

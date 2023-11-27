@@ -1,0 +1,57 @@
+  <div id="added_lrs">
+    <h3>Trip <%= @manifest.number %><%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag'), manifest_path(@manifest.id))%></h3>
+<%= form_for @manifest, :url => generate_last_mile_transport_order_manifest_path(id: @manifest.id), :method => :put, :html => {:class => ''} do |f| %>
+
+<table class="data tablesorter zebra">
+  <thead>
+   <tr>
+      <th>Number</th>
+       <th>Shipper</th>
+      <% if @manifest.lane.is_pickup_lane? %>
+        <th>Original Shipper</th>
+      <% end %>
+      <th>BA</th>
+      <th>Consignee</th>
+      <th>Secondary Lr Number</th>
+    </tr>
+  </thead>
+   <% @manifest.lrs.each do |request| %>
+   <%= f.fields_for "secondary_lr_details[]", request do |content_form| -%>
+  <tbody>
+      <tr class="<%=cycle 'odd','even'%>">
+
+        <td><%= content_form.object.number%></td>
+        <%= content_form.hidden_field :number %>
+
+        <td>
+          <%= content_form.object.shipper_name+"(#{content_form.object.shipper_code})"%>
+        </td>
+
+         <% if @manifest.lane.is_pickup_lane? %>
+           <td><%= content_form.object.original_shipper_name+"(#{content_form.object.original_shipper.try(:code)})"%></td>
+        <% end %>
+        <td><%= @manifest.challan.service_provider_name %></td>
+        <td>
+          <%= content_form.object.consignee_address.try(:city) %> /
+          <%= content_form.object.consignee_address.try(:state) %> /
+          <%= content_form.object.consignee_address.try(:pin) %>
+        </td>
+
+        <td>
+           <% if content_form.object.secondary_transport_order.present? %>
+           <%= request.secondary_transport_order.number %>
+           <% else %>
+            <%= content_form.text_field :secondary_lr_number %>
+           <% end %>
+        </td>
+       </tr>
+  </tbody>
+    <% end %>
+    <% end %>
+</table>
+<div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+  <% end -%>
+</div>

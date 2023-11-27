@@ -1,0 +1,17 @@
+<h4>Detailed information about the company</h4>
+<div>
+  <%= form_for :company, :url => admin_company_path(@company), :html => { :method => :put } do |f| %>
+    <p> <%= f.error_messages %> </p>
+    <p>
+      <%= f.label :name %><br />
+      <%= f.text_field :name, :class => 'text' %>
+    </p>
+    <div>
+      <button type="submit" class="button positive">
+        <img src="/stylesheets/blueprint/plugins/buttons/icons/tick.png" alt=""/> Enter
+      </button>
+      <%= link_to content_tag(:img, 'Cancel', :src => "/stylesheets/blueprint/plugins/buttons/icons/cross.png", :alt=>""),
+                  service_provider_or_shipper_index(@company), :class => 'button negative' %>
+    </div>
+  <% end %>
+</div>

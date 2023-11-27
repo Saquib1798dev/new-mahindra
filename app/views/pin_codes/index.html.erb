@@ -1,0 +1,33 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<hr>
+<div class="primary">
+  <h3> Following pin codes exist in the system</h3>
+  <p>
+    <%= link_to content_tag(:span, 'Create new pin code'), new_pin_code_path, :class => 'button' %>
+  </p>
+</div>
+<div class="secondary w410 float_right">
+  <div style="float:right;">
+    <%= render 'search_form' %>
+     <% if @search_result -%>
+      <%= go_back_or_to_default(pin_codes_path) %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+
+
+<%= will_paginate @pin_codes %>
+<% tableize @pin_codes, :generate_css => 'true', :cols => 5 do |pin_code| %>
+  <h3><%= link_to pin_code.code, pin_code_path(pin_code) %>
+    <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), edit_pin_code_path(pin_code) %>
+  </h3>
+  <h3><%= pin_code.name %></h3>
+  <p> <%= pin_code.city %> / <%= pin_code.taluk %> / <%= pin_code.district %> / <%= pin_code.state %> </p>
+<% end %>
+<br />
+<%= will_paginate @pin_codes %>
+<% if params[:action] == "search" -%>
+  <%= show_search_note_if_required(@pin_codes) %>
+<% end -%>
+<p><%= link_to content_tag(:span, 'Create new pin code'), new_pin_code_path, :class => 'button' %></p>

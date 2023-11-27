@@ -1,0 +1,32 @@
+<% currency_code = currency_code(current_user) %>
+<% chargeable.get_charge_line_items.each do | c| %>
+  <% if c.total_charge != 0 || (c.unit_measure != RatingRule::ABSOLUTE && c.unit_charge > 0) -%>
+   <tr>
+     <td class="<%=c.description%>_name"><%= display_charge_description(c.description) %></td>
+     <td> 
+       <% if c.total_charge != 0 -%>
+        <% if chargeable.try(:request).present? && chargeable.request.is_a?(ProposalRequest) %>
+          <span class="<%=c.description%>_value"> <%= currency_code %> <%= two_digit_precision(c.unit_charge, false, true) %></span>
+        <% else %>
+          <span class="<%=c.description%>_value"> <%= currency_code %> <%= two_digit_precision(c.total_charge, false, true) %></span>
+        <% end %>
+         <% if c.unit_measure != RatingRule::ABSOLUTE -%>
+          <% if chargeable.try(:request).present? && chargeable.request.is_a?(ProposalRequest) %>
+            (<%= c.unit_charge %> x 1 per <%= c.unit_measure.try(:singularize).try(:downcase) %>)
+          <% else %>
+           (<%= c.units %> x <%= c.unit_charge %> per <%= c.unit_measure.try(:singularize).try(:downcase) %>)
+          <% end %>
+         <% end -%>
+       <% elsif c.unit_measure != RatingRule::ABSOLUTE -%>
+         <%= currency_code %> <%= c.unit_charge %>/<%= c.unit_measure.try(:singularize).try(:downcase) %>
+       <% end -%>
+     </td>
+   </tr>
+ <% end -%>
+<% end -%>
+<% if chargeable.try(:request).present? && chargeable.request.is_a?(ProposalRequest) %>
+  <tr><td id="total_charge_name" style="width:45%"><strong>Total</strong> </td><td id="total_charge_value"><strong><%= currency_code %> <%= two_digit_precision(chargeable.get_charge_line_items.select{|c| c.total_charge != 0 || (c.unit_measure != RatingRule::ABSOLUTE && c.unit_charge > 0)}.map(&:unit_charge).map(&:to_f).sum, false, true) %></strong></td></tr>
+<% else %>
+  <tr><td id="total_charge_name" style="width:45%"><strong>Total</strong> </td><td id="total_charge_value"><strong><%= currency_code %> <%= two_digit_precision(chargeable.total_charge) %></strong></td></tr>
+  <tr><td id="advance_hire_name" style="width:45%"><strong>Advance Hire Amount</strong> </td><td id="advance_hire_value"><strong><%= currency_code %> <%= two_digit_precision(chargeable.advance_hire_amount) %>&nbsp(<%= chargeable.advance_hire_percentage.to_f%> %)</strong></td></tr>
+<% end %>

@@ -1,0 +1,150 @@
+<% if  has_privilege?(:display_response_price) %>
+  <% if response.displayable? %>
+    <td class="first"><%= check_box_tag "response_ids[]", response.id, false, :id => "response_#{response.id}"%>
+      <% if ShipxConfig::DEMO && response.contract_id.present? -%>
+        <%= image_tag("corp.png", :alt => 'iquote',  :title  => 'iquote', :class => 'tipsy_tag') %>
+      <% end -%>
+      Option <%= response.option_number %></td>
+  <% else %>
+    <td>&nbsp;</td>
+  <% end %>
+<% end %>
+<% if response.displayable? && response.overpriced_procurement?(current_company) -%>
+  <td><%= image_tag("warning.png", :alt => 'costly',  :title  => 'costly', :class => 'tipsy_tag') %></td>
+<% else %>
+  <td>&nbsp;</td>
+<% end %>
+
+ <% if show_names? %>
+   <td>
+     <span>
+       <%= fleet_owner_icon(response) %>
+       <%= response.service_provider.name %>
+     </span> <br />
+     <span><%= contact_details(response) %></span>
+   </td>
+ <% end -%>
+<% can_view_charges = has_privilege?(:display_response_price) || has_privilege?(:view_procurement_charges) || has_privilege?(:edit_procurement_charges) %>
+<% if response.displayable? -%>
+  <% if can_view_charges -%>
+    <td>
+    <% if quote.is_a?(ProposalRequest) -%>
+      <strong>Rate: </strong>
+      <strong><%= response.charge_line_items.map(&:unit_charge).sum.to_f.round(2) %></strong>
+    <% else -%>
+      <strong>Total: </strong>
+      <strong><%= display_total(response) %></strong>
+    <% end -%>
+    </td>
+    <td><%= transit_time(response) %></td>
+  <% end -%>
+  <td><%= response.provided_service_option.try(:name) %></td>
+<% elsif response.disabled? -%>
+  <% if can_view_charges -%>
+    <td><strong>Response rejected/canceled <%= show_reject_reason_code(response) %></strong></td>
+    <td>&nbsp;</td>
+  <% end %>
+  <td>&nbsp;</td>
+<% else -%>
+  <% if can_view_charges -%>
+    <td><strong>Response awaited</strong></td>
+    <td>&nbsp;</td>
+  <% end %>
+  <td>&nbsp;</td>
+<% end -%>
+
+<td>
+  <%= static_rating(response) %>
+  <br />
+  <br />
+  <%= performance_rating(response.mediator_id || quote.requester_id, response.service_provider_id) %>
+</td>
+<td>
+  <% if response.displayable? -%>
+    <% if can_view_charges -%>
+      <%= link_to image_tag("detail.png", :alt => "Detail", :title => "See Detail", :class => 'tipsy_tag'), correct_request_response_path(quote, response) %>
+    <% end -%>
+    <% if can_book?(quote, response) && has_privilege?(:display_response_price) -%>
+      <% if !under_review?(quote, response) %>
+        <%= link_to image_tag("reply.png", :alt => "Enter Response", :title => "Enter New Response", :class => 'tipsy_tag'), correct_new_request_response_path(quote, :service_provider_id => response.service_provider_id, :mediator_id => response.mediator_id) %>
+        <%= link_to image_tag("refine.png", :alt => "Refine", :title => "Refine response", :class => 'tipsy_tag'), correct_refine_request_responses_path(quote, :r_id => response.id) %>
+      <% end %>
+    <% end -%>
+    <% if ShipxConfig::DEMO -%>
+         <%= show_flight_schedule_if_kingfisher(response.service_provider_id) %>
+    <% end -%>
+  <% elsif response.disabled? -%>
+    &nbsp;
+  <% else -%>
+    <% # link_to image_tag("reply.png", :alt => "Enter Response", :title => "Enter Response", :class => 'tipsy_tag'), correct_edit_request_response_path(quote, response, :service_provider_id => response.service_provider_id, :mediator_id => response.mediator_id)
+    %>
+    <% if has_privilege?(:display_response_price) %>
+      <% if !under_review?(quote, response) %>
+        <%= link_to image_tag("reply.png", :alt => "Enter Response", :title => "Enter Response", :class => 'tipsy_tag'), correct_edit_request_response_path(quote, response) %>
+      <% end %>
+    <% end %>
+      <%= link_to image_tag('sms.png', :alt => 'SMS', :title => 'Send SMS to Service Provider', :class => 'tipsy_tag'), :action => 'sp_sms_form', :controller => correct_request_sym(quote).to_s.pluralize, :id => quote.id, :sp_response_id => response.id %>
+      <% if ShipxConfig::DEMO -%>
+         <%= show_flight_schedule_if_kingfisher(response.service_provider_id) %>
+      <% end -%>
+  <% end -%>
+</td>
+<% if response.is_booked -%>
+  <td><%= "#{book_literal(quote)}ed" -%></td>
+<% elsif response.status.eql?(Response::REJECTED) -%>
+  <td>Rejected</td>
+<% elsif response.status.eql?(Response::DECLINED) -%>
+  <td>Declined</td>
+<% elsif can_book?(quote, response) -%>
+  <% if !quote.proposal_request? -%>
+    <td class="response_book_last">
+      <%if current_company_is_a_shipper? && !quote.procurement_request?%>
+      <%= link_to content_tag(:span, 'Book'), direct_book_quote_response_path(quote, response), :class => 'button' %>
+      <% else %>
+      <% if quote.number_of_trucks_required > 1 && can_show_book?(quote) %>
+      <%= facebox_link_to content_tag(:span, 'Book'), :url => procurement_request_multiple_vendor_quote_responses_path(response: response.id),  :html => {:class => "button"},:method => :get%>
+      <% else %>
+        <% if quote.spot_authorization_required? && can_show_book?(quote) %>
+          <%= facebox_link_to content_tag(:span, 'Book'), :url => new_market_vehicle_auth_path(request_id: quote.id, response_id: response.id),  :html => {:class => "button"},:method => :get%>
+        <% else %>
+          <%= link_to content_tag(:span, 'Book'), new_procurement_challan_path(response), :class => 'button' if can_show_book?(quote) %>
+        <% end %>
+      <% end %>
+      <% end %>
+    </td>
+  <% else -%>
+    <td class="last">
+      <% if response.status.eql?(Response::UNDER_REVIEW) %>
+        <%= rfp_response_send_button(quote, response) %>
+      <% elsif response.status.eql?(Response::RESPONDED) %>
+        <%= rfp_response_accept_button(quote, response) %>
+        <%= rfp_response_reject_button(quote, response) %>
+      <% end %>
+    </td>
+  <% end -%>
+<% elsif  quote.is_a?(Quote) && quote.load_tendering_procurement_request? %>
+  <td><%= load_tendering_response_send_button(quote, response) if response.status.eql?(Response::UNDER_REVIEW) %></td>
+<% else -%>
+  <td>&nbsp;</td>
+<% end -%>
+
+<% if quote.is_a?(ProposalRequest) %>
+  <td>
+   <% unless [Response::RESPONDED, Response::DECLINED].include?(response.status) %>
+     <%= rfp_response_delete_button(quote, response) %>
+   <% end %>
+  </td>
+<% end %>
+<% if @responses.detect(&:initailzed_or_responded?) %>
+<script type="text/javascript">
+  $(".load_tender").click(function(){
+    return false;
+  });
+</script>
+
+<style type="text/css">
+.load_tender{
+    opacity:0.5;
+}
+</style>
+<% end %>

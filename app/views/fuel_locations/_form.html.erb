@@ -1,0 +1,37 @@
+<%= f.error_messages %>
+
+<table class="invisible_table data">
+    <tr>
+      <td> <strong>Name</strong></td>
+      <td > <%= f.text_field  :name %> </td>
+    </tr>
+    <tr>
+      <td> <strong>Description</strong></td>
+      <td > <%= f.text_area :description, cols: "30", rows: "5"  %> </td>
+    </tr>
+    <tr>
+      <td> <strong>Select Locations</strong></td>
+      <% @list = FuelLocation.list_with_name_id(current_company_id)%>
+      <td>
+        <table class="invisible_table">
+        <% @list.in_groups_of(3, false) do |group| %>   
+        <tr>
+          <% group.each do |c| %>
+            <td> 
+              <% if @fuel_location.fuel_location_details.map(&:location_id).include? c.id%>
+                  <%= check_box_tag "location_ids[#{c.id}]", c.name, true, :name => "location_ids[#{c.id}]" %> 
+              <% else %>
+                  <%= check_box_tag "location_ids[#{c.id}]", c.name, false, :name => "location_ids[#{c.id}]" %> 
+              <% end %>
+               <%= c.name %>        
+            </td>
+          <% end %>
+        </tr>
+        <% end %>
+      </table>
+    </td>
+  </tr>
+</table> 
+
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>

@@ -1,0 +1,52 @@
+<%#= tabnav :vehicles %>
+
+<div>
+  <h2>Replacement Vehicles for <%= @type.eql?('provided') ? 'Provided' : 'Attached' %> Vehicle<b><%= link_to @attached_vehicle.vehicle_number, attached_vehicle_path(@attached_vehicle), {style: 'font-size:28px'} %> </b> <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "Go Back to #{(@type).eql?('provided') ? 'Provided' : 'Attached'} Vehicle list", :class => 'tipsy_tag'), attached_vehicles_path(type: @type.presence || params[:type])) %></h2>
+    <%= facebox_link_to content_tag(:span, "Record Vehicle Replacement"), url: new_attached_vehicle_replacement_path(attached_vehicle_id: @attached_vehicle, type: @type), :method => :get, :html => {:class => "button"}-%>
+</div>
+<div class="clear"></div>
+<br />
+<div class="table-responsive">
+<table class="data zebra">
+  <thead>
+    <th>Replaced Vehicle #</th>
+    <th>Replaced Vehicle Category</th>
+    <th>Start date</th>
+    <th>End date</th>
+    <th>&nbsp;</th>
+  </thead>
+
+  <tbody>
+    <% if @attached_vehicle_replacements.blank? %>
+      <tr>
+        <td colspan="15" style="text-align: center">
+          No relevant replacement found
+        </td>
+      </tr>
+    <% else %>
+      <% @attached_vehicle_replacements.each do |avr| -%>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <% if permitted_to?(:show, :vehicles) %>
+              <%= link_to avr.vehicle_number, vehicle_path(avr.vehicle) %>
+            <% else %>
+              <%= avr.vehicle_number %>
+            <% end %>
+          </td>
+          <td><%= avr.vehicle.try(:truck_category_name) %>
+          <td><%= avr.start_date.try(:strftime, "%d %b %Y") %></td>
+          <td><%= avr.end_date.try(:strftime, "%d %b %Y") %></td>
+          <td width="10%">
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), url: edit_attached_vehicle_replacement_path(avr, attached_vehicle_id: @attached_vehicle, type: @type), :method => :get-%>
+            <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), attached_vehicle_replacement_path(avr, attached_vehicle_id: @attached_vehicle, type: @type), method: :delete, confirm: "Remove this attached vehicle replacement?" %>
+          </td>
+        </tr>
+      <% end -%>
+    <% end %>
+  </tbody>
+</table>
+</div>
+
+<% unless @search_result %>
+  <%= will_paginate @attached_vehicle_replacements %>
+<% end %>

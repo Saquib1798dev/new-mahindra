@@ -1,0 +1,145 @@
+--- 
+provided_services_009: 
+  service_provider_id: "169"
+  created_at: 2009-12-14 07:49:52
+  max_units: 
+  updated_at: 2009-12-14 07:49:52
+  min_units: 
+  service_id: "2"
+  id: "11"
+provided_services_010: 
+  service_provider_id: "401"
+  created_at: 2009-12-14 09:16:04
+  max_units: "3000"
+  updated_at: 2009-12-14 09:16:04
+  min_units: "50"
+  service_id: "1"
+  id: "12"
+provided_services_011: 
+  service_provider_id: "401"
+  created_at: 2009-12-14 09:16:40
+  max_units: "4000"
+  updated_at: 2009-12-23 07:13:08
+  min_units: "3000"
+  service_id: "3"
+  id: "13"
+provided_services_012: 
+  service_provider_id: "401"
+  created_at: 2009-12-14 09:16:57
+  max_units: 
+  updated_at: 2009-12-14 09:16:57
+  min_units: 
+  service_id: "2"
+  id: "14"
+provided_services_001: 
+  service_provider_id: "82"
+  created_at: 2009-12-03 06:43:14
+  max_units: "6000"
+  updated_at: 2009-12-03 06:43:14
+  min_units: "3000"
+  service_id: "3"
+  id: "2"
+provided_services_013: 
+  service_provider_id: "403"
+  created_at: 2009-12-16 04:51:31
+  max_units: 
+  updated_at: 2009-12-16 04:51:31
+  min_units: 
+  service_id: "2"
+  id: "15"
+provided_services_002: 
+  service_provider_id: "82"
+  created_at: 2009-12-03 06:43:36
+  max_units: 
+  updated_at: 2009-12-03 06:43:36
+  min_units: 
+  service_id: "2"
+  id: "3"
+provided_services_014: 
+  service_provider_id: "402"
+  created_at: 2009-12-18 11:09:07
+  max_units: 
+  updated_at: 2009-12-18 11:09:07
+  min_units: 
+  service_id: "2"
+  id: "16"
+provided_services_003: 
+  service_provider_id: "91"
+  created_at: 2009-12-03 10:03:47
+  max_units: "3000"
+  updated_at: 2009-12-03 10:03:47
+  min_units: "50"
+  service_id: "1"
+  id: "4"
+provided_services_015: 
+  service_provider_id: "33"
+  created_at: 2009-12-23 05:31:47
+  max_units: 
+  updated_at: 2009-12-23 05:31:47
+  min_units: 
+  service_id: "2"
+  id: "17"
+provided_services_004: 
+  service_provider_id: "91"
+  created_at: 2009-12-03 10:04:12
+  max_units: 
+  updated_at: 2009-12-03 10:04:12
+  min_units: 
+  service_id: "2"
+  id: "5"
+provided_services_016: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:43:33
+  max_units: 
+  updated_at: 2009-12-23 05:43:33
+  min_units: 
+  service_id: "2"
+  id: "18"
+provided_services_005: 
+  service_provider_id: "389"
+  created_at: 2009-12-03 10:50:21
+  max_units: 
+  updated_at: 2009-12-03 10:50:21
+  min_units: 
+  service_id: "2"
+  id: "6"
+provided_services_017: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:44:20
+  max_units: "6000"
+  updated_at: 2009-12-23 05:44:20
+  min_units: "3000"
+  service_id: "3"
+  id: "19"
+provided_services_006: 
+  service_provider_id: "93"
+  created_at: 2009-12-14 06:44:15
+  max_units: "5000"
+  updated_at: 2009-12-14 06:44:15
+  min_units: "500"
+  service_id: "3"
+  id: "8"
+provided_services_018: 
+  service_provider_id: "23"
+  created_at: 2009-12-23 05:58:17
+  max_units: 
+  updated_at: 2009-12-23 05:58:17
+  min_units: 
+  service_id: "2"
+  id: "20"
+provided_services_007: 
+  service_provider_id: "93"
+  created_at: 2009-12-14 06:44:34
+  max_units: 
+  updated_at: 2009-12-14 06:44:34
+  min_units: 
+  service_id: "2"
+  id: "9"
+provided_services_008: 
+  service_provider_id: "169"
+  created_at: 2009-12-14 07:49:29
+  max_units: "5000"
+  updated_at: 2009-12-14 07:49:29
+  min_units: "100"
+  service_id: "3"
+  id: "10"

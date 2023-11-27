@@ -1,0 +1,32 @@
+<%=render "list_header" %>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>Lr/Trip/VHC/SO</th>
+    <th class="rec_de_ref_no" style="display: none;">Ref#</th>
+    <th>Summary</th>
+    <th>Total Charge</th>
+    <th><%= "#{@reconcile.invoice_type.try(:titleize)} Total Charge"%></th>
+    <th>Difference</th>
+    <th>% Variance</th>
+    <% if params[:state] == "resolved"%>
+      <th> Reason Code </th>
+    <% end %>
+    <th>Action</th>
+  </tr>
+  <% for rec_de in @reconcile_details %>
+    <tr class="<%= cycle('odd', 'even')%>">
+      <td><%= rec_de.reconcilable_id.present? ? transport_order_reference_with_link(rec_de.reconcilable) : rec_de.reconcilable_number %></td>
+      <td class="rec_de_ref_no" style="display: none;"><%= rec_de.display_reference_number %></td>
+      <td><%= rec_de.try(:reconcilable).try(:summary) %></td>
+      <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= rec_de.state == ReconcileDetail::AUTO_RESOLVED ? rec_de.total_charge : rec_de.reconcilable_total_charge %></td>
+      <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= rec_de.total_charge %></td>
+      <td><%= rec_de.state == ReconcileDetail::AUTO_RESOLVED ? "0.0" : rec_de.charge_difference %></td>
+      <td><%= rec_de.state == ReconcileDetail::AUTO_RESOLVED ? "0.0" : rec_de.total_charge_difference_percentage %>%</td>
+      <% if rec_de.is_resolved? %>
+      <td><%= rec_de.try(:reconcile_reason_code) %></td> 
+      <% end %>
+      <td><%= link_to image_tag('reconcile.png', :alt => 'Reconcile', :title => 'Reconcile', :class => 'tipsy_tag'), reconcile_detail_path(rec_de) %></td>
+    </tr>
+  <% end %>
+</table>
+<%= will_paginate @reconcile_details %>

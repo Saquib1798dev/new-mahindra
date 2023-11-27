@@ -1,0 +1,31 @@
+<h1>POD Dashboard <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h1>
+<%= show_pod_dashboard_tabnav_if_required %>
+
+<div class="table-responsive">
+<table class="table">
+  <% unless @customers.blank? %>
+    <tr>
+      <th style="text-align: center">Customer</th>
+      <th style="text-align: center">To Be Received</th>
+      <th style="text-align: center"><%= "Delivered < #{@min} days" %></th>
+      <th style="text-align: center"><%= "Delivered < #{@max} days" %></th>
+      <th style="text-align: center"><%= "Delivered > #{@max} days" %></th>
+      <th style="text-align: center">Received At Branch</th>
+      <th style="text-align: center">Dispatched / Intransit</th>
+      <th style="text-align: center">Received By Commercial</th>
+    </tr>
+    <% @customers.each do |cus|%>
+      <tr>
+        <td style="text-align: left"><%= cus.name %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @total_to_be_received[cus.id], "Total to be received") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @less_than_min_days[cus.id], "Delivered < #{@min} days") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @less_than_max_days[cus.id], "Delivered < #{@max} days") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @greater_than_max_days[cus.id], "Delivered > #{@max} days") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @received[cus.id], "Received at branch") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @dispatched[cus.id], "Dispatched") %></td>
+        <td style="text-align: center"><%= count_with_link_for_commerical(cus, @reached[cus.id], "Received by commercials") %></td>
+      </tr>
+    <% end %>
+  <% end%>
+</table>
+</div>

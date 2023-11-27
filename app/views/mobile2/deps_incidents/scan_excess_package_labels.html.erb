@@ -1,0 +1,541 @@
+<div class="error mobile_error" style="color:red"></div>
+<% content_for :title do %>Record Excess DEPS
+<% end %>
+<% content_for :description do %>Record Excess DEPS
+<% end %>
+<audio id="beep"></audio>
+
+<%= form_tag record_excess_mobile2_deps_incidents_path, :id => "record_excess", :method => :put, class: 'twoCol scan_delivery' do |f|%>
+<div class="row" style="margin-top: 1%;" id="blk-2">
+  <div class="col-4">
+    <% if params[:toggler] == "2"%>
+    <label for="sel1"><strong>Record excess by Package Count</strong></label> 
+    <% else %>
+    <label for="sel1"><strong>Record excess by Scan</strong></label>    
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </div> 
+</div>
+<br>
+<div class="row">
+  <% if @manifest.present? %>
+    <div class="col-4">
+      <label for="sell"><strong>Trip#</strong></label>
+    </div>
+    <div class="col-4">
+      <%= hidden_field_tag "manifest_id", @manifest.try(:id)%>
+      <% if @manifest.present? %>
+        <%= @manifest.number%> (<%= @manifest.status%>)
+      <% end %>
+    </div>
+  <% elsif @lr.present? %>
+    <div class="col-4">
+      <label for="sell"><strong>LR#</strong></label>
+    </div>
+    <div class="col-4">
+      <%= hidden_field_tag "mlr_id", @lr.try(:id)%>
+      <% if @lr.present? %>
+        <%= @lr.number%> (<%= @lr.status%>)
+      <% end %>
+    </div>   
+  <% end %>
+</div>
+<% if params[:toggler] == "2"%>
+<div class="row" style="margin-top: 1%;" id="blk-2">
+  <div class="col-4">
+    <label for="sel1"><strong>No of Packages: </strong></label><span class="crimson tipsy_tag" title="Required">*</span>
+  </div> 
+  <div class="col-6"> 
+    <%= number_field_tag 'units',"", class: 'form-control textbox_alias', style: 'padding: 5px;', placeholder: 'No Of Packages', id: 'no_of_packages', min: "1", max: "100" , onKeyDown: "if(this.value.length==3 && event.keyCode>47 && event.keyCode < 58)return false" ,autocomplete: "off"%>
+  </div>     
+</div>
+<div class="row" style="margin-top: 1%;" id="blk-1">
+  <div class="col-4">
+    <label for="sell"><strong> Upload Photo </strong></label><span class="crimson tipsy_tag" title="Required">*</span>
+  </div>
+  <div class="col-6"> <label for="fileToUpload_no_bc_document"><img src="/assets/mobile2/photo-camera.png" class="OpenImgUpload",  style="margin: auto;" ,placeholder: "camera", id="no_bc_document" onclick="image(this)"><img src="/assets/mobile2/check.png" class="user-icon" style="display: none;" id="show-tick_no_bc_document"><input accept="image/*" capture="camera" id="fileToUpload_no_bc_document" name="document"   type="file" style="display:none"></label>'  
+  </div> 
+</div>
+<% end %>
+
+<div class="row" style="margin-top: 1%;">
+  <div class="col-4">
+    <label for="sel1"><strong>Additional Notes: </strong></label>
+  </div> 
+  <div class="col-6"> 
+    <%= text_area_tag 'additional_notes' ,'', class: 'form-control textarea_alias', style: 'height: 50px;'%>
+  </div>    
+</div>
+
+
+<% if params[:toggler] == "1"%>
+<div class="row" style="margin-top: 5%;" id="blk-1">
+  <div class="col-4">
+    <label for="sell"><strong> Package Labels:</strong> </label><span class="crimson tipsy_tag" title="Required">*</span>
+  </div>
+  <div class="col-6">
+    <%= text_field_tag :package_label, '', id: "package-entry-field", class: " form-control textbox_alias user-textbox", style: "width:75%;float: left", :autofocus => true %>
+  </div> 
+  <div class="col-2"> 
+    <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+  </div>    
+</div>
+<% end %>
+
+<div id="scanned_count_div" style="display: none">
+  <hr/>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+      <b>Scanned Packages# :</b> 
+    </div>
+    <div class="col-6" id="scanned_count">
+    </div>
+  </div>
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+      <b>Scanned Package Label:</b> 
+    </div>
+    <div class="col-" id="scanned_package_label">
+    </div>
+  </div>
+
+</div>
+
+<div id="un_known_packages" style="display: none">
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+      <b>Packages: </b>
+    </div>
+    <div class="col-6">
+      <b>Unknown package:</b> Package does not belong to any LR
+    </div>
+</div>
+<div class="row" style="margin-top: 1%;" id="blk-1">
+  <div class="col-4">
+    <label for="sell"><strong> Upload Photo </strong></label><span class="crimson tipsy_tag" title="Required">*</span>
+  </div>
+  <div class="col-6"> <label for="fileToUpload_unidentified"><img src="/assets/mobile2/photo-camera.png" class="OpenImgUpload",  style="margin: auto;" ,placeholder: "camera", id="unidentified" onclick="image(this)"><img src="/assets/mobile2/check.png" class="user-icon" style="display: none;" id="show-tick_unidentified"><input accept="image/*" capture="camera" id="fileToUpload_unidentified" name="document"   type="file" style="display:none"></label>'  
+  </div> 
+</div>
+</div>
+
+<div id="lr_details" style="display: none">
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+      <%= hidden_field_tag :lr_id %>
+      <b>LR# : </b>
+    </div>
+    <div class="col-6" id="lr_number">
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+     <b> LR Current Location : </b>
+    </div>
+    <div class="col-6" id= "current_location">
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+     <b> LR Total Packages# : </b>
+    </div>
+    <div class="col-6" id="total_packages">
+    </div>
+  </div>
+
+  <div class="row" style="margin-top: 1%;">
+    <div class="col-4">
+     <b> LR Current Trip# : </b>
+    </div>
+    <div class="col-6" id= "current_trip">
+    </div>
+  </div>
+  <div class="row" style="margin-top: 1%;" id="blk-2">
+  <div class="col-4">
+    <label for="sell"><strong> Upload Photo</strong> </label><span class="crimson tipsy_tag" title="Required">*</span>
+  </div>
+
+  <div class="col-6"> <label for="fileToUpload" class= "label_id"><img src="/assets/mobile2/photo-camera.png" class="OpenImgUpload",  style="margin: auto;" ,placeholder: "camera", id="lr_number1" onclick="image(this)"><img src="/assets/mobile2/check.png" class="user-icon" style="display: none;" id="show-tick_lr_number"><input accept="image/*" capture="camera" class="lr_number2" name="document"   type="file" style="display:none"></label>
+  </div> 
+</div>
+
+</div>
+<div class="row" style="margin-top: 5%;">
+  <div class="col-6">
+    <div class="form-group">
+     <%= submit_tag 'Submit', class: 'btn  button-color delivery_button', id: 'delivery_btn' %>
+   </div> 
+ </div>           
+</div>
+
+<% end %>
+
+<script>
+
+function image(img) {
+  var id = img.id;
+  var fileinput = document.getElementById('fileToUpload_' + id);
+  var max_width = 1000;
+  var max_height = 1000;
+
+// this is where it starts. event triggered when user selects files
+fileinput.onchange = function(){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alert('The File APIs are not fully supported in this browser.');
+    return false;
+    }
+  readfiles(fileinput.files);
+}
+
+function readfiles(files) {
+  // var existinginputs = document.getElementsByName('images[]');
+  // while (existinginputs.length > 0) {
+  //   form.removeChild(existinginputs[0]);
+  // }
+  for (var i = 0; i < files.length; i++) {
+    processfile(files[i], id, fileinput); // process each file at once
+  }
+
+  $(".user-icon").css("display", "block");
+  // $('#show-tick_'+ id).css("display", "block");
+}
+
+}
+
+function processfile(file, id, fileinput) {
+  if( !( /image/i ).test( file.type ) ){
+  }
+  // read the files
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+
+  reader.onload = function (event) {
+    // blob stuff
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+    // helper Image object
+    var image = new Image();
+    image.src = blobURL;
+    image.onload = function() {
+      // have to wait till it's loaded
+      var resized = resizeMe(image, file.type); // send it to canvas
+      var newinput = document.createElement("input");
+      newinput.type  = 'hidden';
+      newinput.id    = id;
+      newinput.name = 'images[]';
+      newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+      var form = document.getElementById('record_excess');
+
+      form.appendChild(newinput);
+    }
+  };
+}
+
+// === RESIZE ====
+
+function resizeMe(img, file_type) {
+  var canvas = document.createElement('canvas');
+  var max_width = 1000;
+  var max_height = 1000;
+
+  var width = img.width;
+  var height = img.height;
+
+  // calculate the width and height, constraining the proportions
+  if (width > height) {
+    if (width > max_width) {
+      //height *= max_width / width;
+      height = Math.round(height *= max_width / width);
+      width = max_width;
+    }
+  }
+  else {
+    if (height > max_height) {
+      //width *= max_height / height;
+      width = Math.round(width *= max_height / height);
+      height = max_height;
+    }
+  }
+
+  // resize the canvas and draw the image data into it
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+
+  return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+}
+
+</script>
+
+<script type="text/javascript">
+var packages = <%= @package_labels.to_json.html_safe%>
+var beeper = document.getElementById('beep');
+beeper.src = '/beep-05.wav'; // Set the real audio source
+
+if(window.location.hash.substr(1,2) == "zx"){
+  var bc = window.location.hash.substr(3);
+  localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+  window.close();
+  self.close();
+  window.location.href = "about:blank";//In case self.close isn't allowed
+}
+
+var changingHash = false;
+function onbarcode(event){
+  switch(event.type){
+    case "hashchange":{
+      if(changingHash == true){
+        return;
+      }
+      var hash = window.location.hash;
+      if(hash.substr(0,3) == "#zx"){
+        hash = window.location.hash.substr(3);
+        changingHash = true;
+        window.location.hash = event.oldURL.split("\#")[1] || ""
+        changingHash = false;
+        processBarcode(hash);
+      }
+      break;
+    }
+    case "storage":{
+      window.focus();
+      if(event.key == "barcode"){
+        window.removeEventListener("storage", onbarcode, false);
+        processBarcode(event.newValue);
+      }
+      break;
+    }
+    default:{
+      console.log(event)
+      break;
+    }
+  }
+}
+window.addEventListener("hashchange", onbarcode, false);
+
+function getScan(){
+  var href = window.location.href;
+  var ptr = href.lastIndexOf("#");
+  if(ptr>0){
+    href = href.substr(0,ptr);
+  }
+  window.addEventListener("storage", onbarcode, false);
+  setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+  localStorage.removeItem("barcode");
+//window.open  (href + "#zx" + new Date().toString());
+
+if(navigator.userAgent.match(/Firefox/i)){
+//Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+}else{
+//Used for Chrome. If Firefox uses this, it leaves the scan window open.
+window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+}
+}
+
+function processBarcode(bc){
+  $("#package-entry-field").val(bc);
+  var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+  $('#package-entry-field').focus();
+  $('#package-entry-field').trigger(e);
+//put your code in place of the line above.
+}
+
+$('#package-entry-field').bind('keydown', function(e) {
+  var keyCode = e.keyCode || e.which;
+if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+  clearMobileError();
+if ( this.value != '' ) { 
+  e.preventDefault();
+}
+if (($("#scanned_count").text().toString() != 0) && !$(".user-icon").is(':visible') ){
+    alertify.error("Please upload one Image for each Package!");
+    $('#package-entry-field').val('');
+    return false;
+  }
+  package_submit_and_handle_result();
+}
+});
+
+
+var package_submit_and_handle_result = function(){
+
+  var form = $("form.scan_delivery");
+  var a = form.serializeArray();
+  var data = {};
+  $(a).each(function(index, obj){
+    data[obj.name] = obj.value;
+  });
+  var b = data['package_label'];
+  var x = b.toString();
+  var values = [];
+  $("input[name='package_labels[]']").each(function() {
+      values.push($(this).val());
+  });
+  $("input[name='un_known_package_labels[]']").each(function() {
+      values.push($(this).val());
+  });
+  if($.inArray(x, packages) > -1){
+    setTimeout(function(){
+      alertify.alert("Package already part of this shipment" )
+    }, 1000);
+    $("#package-entry-field").val('').focus();
+    return false;
+  }
+  if ( $.inArray(x, values) > -1 ) {
+    setTimeout(function(){
+      alertify.alert("Already Scanned!" )
+    }, 1000);
+    $("#package-entry-field").val('').focus();
+    return false;
+  }else{
+    values = values.concat(x);
+      $.ajax({url : "<%= get_package_info_mobile2_deps_incidents_url %>",
+    type : "get",
+    data : { package_label: x },
+    success: function(data) { 
+      set_lr_data(data, values, x); 
+      set_hidden_lr(data, x);
+      } 
+    });
+  }
+
+  var allPkg = new PouchDB('allPkg');
+  var doc = {
+   "_id": x,
+   "package_label": x
+ }
+
+ allPkg.put(doc, function callback(err, result) {
+  if (!err) {
+    console.log('Successfully updated!!!');
+  } else {
+    console.log('Failed to update ' + err);
+  }
+});    
+ $("#package-entry-field").val('').focus();
+
+};
+
+$('form').submit(function() {
+  var deps_images = {};
+  $('input[name="images[]"]').each(function(k,v){
+        deps_images[this.id + "_" + k] = this.value;
+  });
+  var newinput = document.createElement("input");
+  newinput.type  = 'hidden';
+  newinput.id    = "all";
+  newinput.name = "deps_images";
+  newinput.value = JSON.stringify(deps_images);
+  var form = document.getElementById('record_excess');
+  form.appendChild(newinput);
+
+  allPkg.allDocs({include_docs: true}).then(function (result) {
+    var all_docs = JSON.stringify( result );
+    var test = JSON.parse(result)['package_label'];
+  }).catch(function (err) {
+    console.log(err);
+  });
+
+});
+
+$("#delivery_btn").click(function(event){
+  if (!$(".user-icon").is(':visible')){
+    alertify.error("Please upload one Image for each DEPS");
+    // package_submit_and_handle_result();
+    event.preventDefault();
+  }     
+});
+
+function set_lr_data(data, values, label){
+  $("#lr_details").hide();
+  if($("#manifest_id").val() != undefined && data["manifest_id"] == $("#manifest_id").val()){
+    setTimeout(function(){
+      alertify.alert("Package already part of this trip." )
+    }, 1000);
+    return false;
+  }else if($("#mlr_id").val() != undefined && data["lr_id"] == $("#mlr_id").val()){
+    setTimeout(function(){
+      alertify.alert("Package already part of this LR." )
+    }, 1000);
+    return false;
+  }
+  $("#scanned_count_div").attr("style", "display:block");
+  $("#un_known_packages").attr("style", "display:none");
+  $("#scanned_count").text(' ');
+  $("#scanned_package_label").text(' ');
+  $("#scanned_count").append(values.length);
+  $("#scanned_package_label").append(label);
+  $(".user-icon").attr("style", "display:none");
+  if(data == false){ 
+    $("#un_known_packages").attr("style", "display:block");
+  }else{
+    $.each(data, function(key, value) {
+      $("#lr_details").attr("style", "display:block");
+      if(key == "lr_id"){
+        $("#lr_id").val('');
+        $("#lr_id").val(value);
+      }
+      if(key == "lr_number"){
+        $("#lr_number").text(' ');
+        $("#lr_number").append(value);
+        $(".lr_number2").attr('id', 'fileToUpload_'+value); 
+        $(".OpenImgUpload").attr('id', value);
+        $(".user-icon").attr('id', 'show-tick_'+value);
+        $(".label_id").attr('for','fileToUpload_'+value);
+      }
+      if(key == "total_packages"){
+        $("#total_packages").text('');
+        $("#total_packages").append(value)
+      }
+      if(key == "current_location"){
+        $("#current_location").text('');
+        $("#current_location").append(value)
+      }
+      if(key == "manifest_number"){
+        $("#current_trip").text('');
+        $("#current_trip").append(value)
+      }
+    });
+  }
+
+  
+}
+
+function set_hidden_lr(data, pac_lab) {
+  if($("#manifest_id").val() != undefined && data["manifest_id"] == $("#manifest_id").val()){
+    return false;
+  }else if($("#mlr_id").val() != undefined &&  data["lr_id"] == $("#mlr_id").val()){
+    return false;
+  }
+  if ($("#package_labels").val() == '') {
+    $("#package_labels").val(pac_lab);
+  } 
+  else{
+    if(data["lr_id"] != null){
+    var field = $('<input id="package_labels" multiple="multiple" name="package_labels[]" type="hidden">');
+    field.val(pac_lab);
+    var form = $('#record_excess');
+    form.append(field);
+
+    }else{
+    var field = $('<input id="package_labels" multiple="multiple" name="un_known_package_labels[]" type="hidden">');
+    field.val(pac_lab);
+    var form = $('#record_excess');
+    form.append(field);
+ 
+    }
+  }
+  }
+
+$("input:radio").click(function(){        
+   $('#blk-1').toggle(); 
+   $('#blk-2').toggle(); 
+});
+
+</script>

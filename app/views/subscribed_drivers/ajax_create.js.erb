@@ -1,0 +1,18 @@
+$.facebox.close();
+var driver_id = "<%= @driver.try(:id) %>";
+var mobile_number = "<%= TranstechHelper.parse_mobile_number(@driver.try(:mobile_number)) %>";
+var country_code = "<%= TranstechHelper.get_country_code(@driver.try(:mobile_number)) %>"
+var name_and_license = "<%= @driver.try(:name_and_license) %>";
+<% if params[:field].present? && params[:field] == 'driver2' %>
+	$('#driver2_id').val(driver_id);
+	$('#driver2_number').val(mobile_number);
+	$('#driver2_country_code').val(country_code);
+	$("#driver2_detail").html(name_and_license);
+	$("#driver2_detail").closest('tr').show();
+<% else %>
+	$('#driver_id').val(driver_id);
+	$('#driver_number').val(mobile_number);
+	$('#country_code').val(country_code);
+	$("#driver_detail").html(name_and_license);
+	$("#driver_detail").closest('tr').show();
+<% end %>

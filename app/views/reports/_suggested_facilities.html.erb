@@ -1,0 +1,11 @@
+<ul>
+<% if @suggested_facilities.present? -%>
+  <% @suggested_facilities.each do |f| -%>
+    <li>
+      <div class="element_show"><%= h "#{f.company.try(:name)}, #{f.print_name}"  %></div>
+      <div class="element_id" style="display: none;"><%= f.id %></div>
+      <div class="element_company_id" style="display: none;"><%= f.company.try(:id) %></div>
+    </li>
+  <% end -%>
+<% end -%>
+</ul>

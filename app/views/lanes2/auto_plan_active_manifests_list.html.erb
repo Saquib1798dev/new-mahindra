@@ -1,0 +1,116 @@
+<h2>Lane: <%= @lane.name %></h2>
+<% lrs  = @lane.all_eligible_lrs(current_user, Time.current)%>
+<b>No of Consignments: <%= lrs.size%> </b>(<%= lrs.map { |lr| lr.weight_in_kgs.to_f}.sum.round(2)%> Kgs, <%= lrs.map { |lr| lr.volume_in_cft.to_f}.sum.round(2)%> CFT) considered for Planning
+<div class="clearfix"></div>
+</br>
+<%= form_for @lane, :url => auto_plan_trip_service_provider_lanes2_path(current_company, @lane.id), :html => { :class => "full_width" } do |f| %>
+  <span><b>Start Time:</b><%= text_field "manifest_date", "date_and_time", :value => formatted_date2(DateTime.current, true), :class => "datetime", :size=>'33' %></span>
+<% if @lane.active_slots.present? %>
+  <span id="app-slot"><b>Slot</b> <%= select "manifest", :appointment_slot_id, @lane.active_slots.map{|s| ["#{s[:date]} #{s[:name]} (#{s[:company]})", "#{s[:id]} #{s[:date]}"]},{include_blank: "Select Slot"}, {class: 'chosen', style: "width:200px"}%></span>
+<% end %>
+<% if @manifests.blank? || !@manifests.map{|m| !m.procurement_request_booked? && !m.dispatched?}.include?(true)-%>
+  <% if @max_limit.to_i > 0 %>
+    <h3>
+      <span style="float:left">Truck List to be considered for Planning</span>
+      <span style="float:right; font-size: 12px">Number of available Vehicles: <%= @max_limit.to_i%></span>
+    </h3>
+    <div><%= render :partial => 'truck_list' %></div>
+    <div class="clearfix"> </div>
+  <% end %>
+  <p>No active trip found for this lane</p>
+<% else -%>
+<div class="clearfix"> </div>
+<% if @max_limit.to_i > 0 %>
+  <h3><span style="float:left">Truck List to be considered for Planning</span><span style="float:right; font-size: 12px">Number of available Vehicles: <%= @max_limit.to_i%></span></h3>
+  <div><%= render :partial => 'truck_list' %></div>
+<div class="clearfix"> </div>
+<% end %>
+<h3>Additional Consignments from the Trips to be considered for Planning</h3>
+
+  <table class="data tablesorter zebra" width="100%">
+    <thead>
+     <tr>
+      <th class="{sorter: false} noprint">Replan<br>&nbsp;&nbsp;<input type="checkbox" id="select_all"/></th>
+
+      <th>Trip#</th>
+      <th>Service Option</th>
+      <th> No of LRs</th>
+      <th> Vehicle Type</th>
+      <th> Weight (Kgs) </th>
+      <th> Volume (CFT)</th>
+      <th> Chargeable Wt <br> Utilisation % </th>
+      <th> Date </th>
+     </tr>
+    </thead>
+    <tbody>
+      <% @manifests.each do |manifest| -%>
+      <% if !manifest.procurement_request_booked? && !manifest.dispatched?%>
+        <tr>
+          <td>&nbsp;&nbsp;&nbsp;<%= check_box_tag "trips[]", manifest.id %>
+          </td>
+          <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %></td>
+          <td>
+           <%=h manifest.provided_service_option.try(:name) %>
+          </td>
+          <td align="center"><%= manifest.lrs.count%></td>
+          <td align="center"><%=h manifest.truck_category.try(:name) %></td>
+          <td><% if manifest.added_lrs.size != 0 %>
+            <%=my_h manifest.added_lrs_total_weight_in_kgs.round(3) %> <br> (<%= manifest.lrs_weight_percentage%> %)
+          <% else %>
+            0
+          <% end -%></td>
+          <td><% if manifest.added_lrs.size != 0 %>
+            <%=my_h manifest.added_lrs_total_volume_in_cft.round(3) %><br> (<%= manifest.lrs_volume_percentage%> %)
+          <% else %>
+            0
+          <% end -%></td>
+          <td><% if manifest.added_lrs.size != 0 %>
+            <%=my_h manifest.added_lrs_chargable_weight_utilized_percentage%> %
+          <% else %>
+            0
+          <% end -%></td>
+          
+          <td><%=my_h formatted_date2(manifest.manifest_date) %></td>
+        </tr>
+      <% end %>
+      <% end -%>
+    </tbody>
+  </table>
+<% end -%>
+  <div class="clear">
+    <% if current_user.has_privilege?(:can_create_trip) %>
+      <span class="button"><button type="submit">Submit</button></span>
+    <% end %>
+  </div>
+
+<% end %>
+
+<div class="card">
+  <div class="card-header">Events:
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down" id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <%= render 'common_partials/events', {:events => @lane.events.last(10).sort_by{|e| e.recorded_at}.reverse!} %>
+    </div>
+  </div>
+</div><br/>
+
+<script type="text/javascript">
+$('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+$(".datetime").datetimeselect({time: true});
+$(document).ready(function(){
+$("#select_all").click(function(){
+    $("input[name='trips[]']:checkbox").not(this).prop('checked', this.checked);
+});
+$('#manifest_appointment_slot_id option').filter(function(){
+  return this.value.startsWith(<%= @lane.appointment_slot_id %>)
+}).first().prop('selected',true);
+$('#manifest_appointment_slot_id').trigger("chosen:updated");
+$('#consignment_event br:first'). remove();
+$('#consignment_event h4:first'). remove();
+});
+
+</script>

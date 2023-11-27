@@ -1,0 +1,135 @@
+<table class="data invisible_table"><tbody>
+  <tr>
+    <th class="unloadable_pickup_fields hidden-default">All&nbsp; <br /><input type="checkbox" class="select_all_notok"/></th>
+    <th>Trip#</th>
+    <th>LR#</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <th>Weight</th>
+    <th>Items</th>
+    <% if manifest.pickup? && manifest.is_out_for_pickup? %>
+      <th>Status</th>
+    <% else %>
+      <th>Scan Status</th>
+    <% end %>
+    <% delivery_attempted = manifest.manifest_lrs.select{|mlr| mlr.delivery_attempted == true && !mlr.unloaded?}%>
+    <% if delivery_attempted.present? %>
+    <th class="unloadable_unload_fields">OK &nbsp; <br /><input type="checkbox" id="select_all_ok" disabled="true"  /></th>
+    <th class="unloadable_unload_fields">Not OK<br /><input type="checkbox" class="select_all_notok" disabled="true" /></th>
+    <% else %>
+    <th class="unloadable_unload_fields">OK &nbsp; <br /><input type="checkbox" id="select_all_ok"  /></th>
+    <th class="unloadable_unload_fields">Not OK<br /><input type="checkbox" class="select_all_notok"  /></th>
+
+    <% end %>
+    <% if manifest.delivery? %>
+      <th class="unloadable_unload_fields" style="display: none">Un- Delivered<br /><input type="checkbox" id="select_all_un_delivered"  /></th>
+    <% end %>
+    <th class="unloadable_unload_fields">Unloaded</th>
+    <th class="unloadable_unload_fields">Damaged</th>
+    <th class="unloadable_unload_fields">Remarks</th>
+    <% if manifest.delivery? %>
+    <th class="unloadable_unload_fields">Delivery Attempt <br/>Reason Code</th>
+    <% end %>
+    <% if !manifest.lane_consider_draft_lr? %>
+    <th class="unloadable_pickup_at">Pickup At</th>
+    <% end %>
+    <th class="unloadable_pickup_fields hidden-default">Reason</th>
+    <th class="unloadable_pickup_fields hidden-default">Attempt At</th>
+    <% if manifest.lane_consider_draft_lr? %>
+      <th>Action</th>
+    <% end %>
+  </tr>
+  <% hidden_lrs_count = 0 %>
+  <% unloadable_mlrs.each do |mlr| %>
+    <% consignment = mlr.lr %>
+    <% next if consignment.blank? %>
+    <% is_pass_through = is_a_pass_through_consignment(mlr, current_user.facility) %>
+    <% hidden_lrs_count +=1 if is_pass_through %>
+    <tr class="<%= cycle('', 'odd') %> <%= 'hidden-default' if is_pass_through %>">
+      <td class="unloadable_pickup_fields"><%= check_box_tag "consignments[notok][#{consignment.id}][notok]", "1", false, class: "notok" %></td>
+      <td><%= my_h mlr.sub_manifest_number %></td>
+      <td><%= consignment.number %></td>
+      <td><%= my_h consignment.consignor_company_name.try(:wrap, 12) %></td>
+      <td><%= my_h consignment.consignee_company_name.try(:wrap, 12) %></td>
+      <td><%= my_h consignment.weight %> <%= my_h consignment.weight_measure %></td>
+      <td><%= consignment.number_of_pieces %> <%= content_tag(:span, consignment.number_of_packages, {hidden: true, class: 'number_of_packages'})%></td>
+      <% if manifest.pickup? && manifest.is_out_for_pickup? %>
+        <td><%= my_h consignment.readable_status %> </td>
+      <% else %>
+        <td><%= my_h manifest_lr_package_scan_status_with_link(manifest, mlr) %> </td>
+      <% end %>
+
+    <% if consignment.unconfirmed? %>
+      <td class="unloadable_unload_fields" colspan="5">&nbsp;</td>
+      <td class="unloadable_pickup_fields hidden-default"><%= select_tag "consignments[notok][#{consignment.id}][reason]", options_for_select(CategoryCode.list_for(REASON_FOR_PICKUP_ATTEMPT, false, @current_company.id)), class: "reason", disabled: true %></td>
+      <td class="unloadable_pickup_fields hidden-default"><%= text_field_tag "consignments[notok][#{consignment.id}][attempt_at]",'', :value => formatted_date2(Time.current, true), :class => 'attempt_at date_with_time datetime', size: 17, disabled: true %></td>
+      <% if manifest.delivery? %><td class="unloadable_unload_fields">&nbsp;</td><% end %>
+      <% if manifest.lane_consider_draft_lr? && can_edit_consignment_with_permmission?(consignment) %>
+        <td><%= link_to image_tag('confirm_v1.1.png', :alt => 'Confirm Draft Consignment', :title => 'Confirm this Draft Consignment', :class => 'tipsy_tag'), confirm_lr_form_new_consignment_path(consignment) %></td>
+      <% end -%>
+    <% else %>
+      <% if mlr.being_unloaded? && !mlr.package_unload_complete? %>
+        <td class="unloadable_unload_fields">&nbsp;</td>
+      <% else %>
+        <td class="unloadable_unload_fields"><%= check_box_tag "consignments[ok][]", consignment.id, mlr.delivery_attempted.presence, class: "ok" %></td>
+      <% end %>
+      <td class="unloadable_unload_fields"><%= check_box_tag "consignments[notok][#{consignment.id}][notok]", "1", false, class: "notok" %></td>
+      <% if manifest.delivery? && !consignment.internal? && consignment.consignee_address.try(:id) == current_user.try(&:facility).try(:id) %>
+ %>
+        <td class="unloadable_unload_fields" style="display: none;"><%= check_box_tag "consignments[un_delivered][#{consignment.id}][un_delivered]", "1",  mlr.delivery_attempted.presence, class: "un_delivered" %>
+        </td>
+      <% end %>
+      <td class="unloadable_unload_fields"><%= text_field_tag "consignments[notok][#{consignment.id}][units_unloaded]", '', class: "units_unloaded", size: 3, disabled: true %></td>
+      <td class="unloadable_unload_fields"><%= text_field_tag "consignments[notok][#{consignment.id}][units_damaged]", '', class: "units_damaged", size: 3, disabled: true %></td>
+      <td class="unloadable_unload_fields" ><%= text_field_tag "consignments[notok][#{consignment.id}][remarks]", '', class: "remarks input_remarks", disabled: true %></td>
+      <td class="unloadable_pickup_at">
+          <%= text_field_tag "consignments[loading_finished_at][#{consignment.id}]", "", :class => 'date_with_time datetime datepickupat', size: 18, disabled: true %></td>
+
+      <td class="unloadable_pickup_fields hidden-default"><%= select_tag "consignments[notok][#{consignment.id}][reason]", options_for_select(CategoryCode.list_for(REASON_FOR_PICKUP_ATTEMPT, false, @current_company.id)), class: "reason", disabled: true %></td>
+      <td class="unloadable_pickup_fields hidden-default"><%= text_field_tag "consignments[notok][#{consignment.id}][attempt_at]",'', :value => formatted_date2(Time.current, true), :class => 'attempt_at date_with_time datetime', size: 17, disabled: true %></td>
+      <% if manifest.delivery? %>
+      
+        <td class="unload_select unloadable_unload_fields" style = "display:block;">
+        <% unless consignment.internal? && consignment.consignee_address.try(:id) == current_user.try(&:facility).try(:id) %>
+        <% if mlr.delivery_attempt_reason_code_id.present? %>
+         <%= select_tag "consignments[un_delivered][#{consignment.id}][remarks]", options_for_select(delivery_exception_list(@current_company.id), :selected=>mlr.delivery_attempt_reason_code_id.presence ), class: "remarks select_remarks",:required => true%>
+        <% else %>
+          <%= select_tag "consignments[un_delivered][#{consignment.id}][remarks]", options_for_select(delivery_exception_list(@current_company.id)), class: "remarks select_remarks", :disabled => true, :required => true%>
+          <% end %>
+         <% end %>
+         <%# hidden_field_tag "consignments[un_delivered][#{consignment.id}][remarks]", mlr.delivery_attempt_reason_code_id %>
+      </td>
+
+      <tr class="unload_custom_text unloadable_unload_fields" style="display: none;">
+        <td colspan="12"></td>
+        <td colspan=""><%= text_field_tag "consignments[un_delivered][#{consignment.id}][custom_text]", '', class: "custom_text", disabled: true %></td>
+      </tr>
+      <% end %>
+    <% end %>
+    </tr>
+    <%= hidden_field_tag :pickup_at_time, formatted_date2(Time.current - 60, true) %>
+  <% end %>
+</tbody></table>
+<% if hidden_lrs_count > 0 %>
+  <%= link_to "show all", "#", id: "show-all" %>
+<% end %>
+
+<script type="text/javascript">
+  $(".datetime").datetimeselect({time: true});
+
+ var unloadable = $('#submits');
+  if(unloadable != null){
+        $(document.getElementById('submits')).click(function(){
+          var selected = false;
+          if ($('.un_delivered').val() > 0){
+          $.each($(".unloadable_unload_fields input[type= 'checkbox']:checked"), function(){
+            selected =true ;
+            return false;
+            });
+            if(selected == false){
+            alert("Please Select any Check-boxes");
+            return false;
+          }
+        }});}
+
+</script>

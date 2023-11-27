@@ -1,0 +1,39 @@
+<div class="primary">
+  <h3>Trip <%= link_to @manifest.number, manifest_path(@manifest.id) %></h3>
+  <h3>
+    Consignment <%= link_to @lr.number, consignment_path(@lr) %> is <%= @manifest_lr.status.titleize %>
+  </h3>
+</div>
+
+<div class="clear"></div>
+<h2>
+   Packages: <%= @lr.total_units %>
+</h2>
+<div class="secondary">
+  <p class="bigger_font">
+    <b>Loaded Through Mobile&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;</b><%= @manifest_lr.loaded_by_mobile ? 'Yes' : 'No' if @manifest_lr&.loaded_at.present?%>
+  </p>
+  <p class="bigger_font">
+    <b>Unloaded Through Mobile&nbsp;&nbsp;:&nbsp;&nbsp;</b><%= @manifest_lr.unloaded_by_mobile ? 'Yes' : 'No' if @manifest_lr&.unloaded_at.present?%>
+  </p>
+</div>
+<table class="data tablesorter zebra">
+  <thead>
+    <th width="40">Package</th>
+    <th width="30">Loading Status</th>
+    <th width="30">Unloading Status</th>
+  </thead>
+  <% @lr.package_labels.each do |label, item_id, reference| %>
+    <% manifest_lr, manifest_package = @manifest.fetch_manifest_lr_and_package_by_label(label) %>
+    <% item = LrContent.find(item_id) %>
+    <tr>
+      <td>
+        <b><%= label %></b>
+        <br />
+        <%= consignment_content_summary(item) %>
+      </td>
+      <td><%= package_loading_status(manifest_package) %></td>
+      <td><%= package_unloading_status(manifest_package) %></td>
+    </tr>
+  <% end %>
+</table>

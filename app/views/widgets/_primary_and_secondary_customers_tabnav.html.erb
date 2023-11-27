@@ -1,0 +1,47 @@
+<%
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+      
+    add_tab do |t|
+      t.named 'Primary'
+      t.titled "Primary Customers"
+      t.links_to partners_path(:partner => CUSTOMER, :type => PRIMARY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:type] == PRIMARY && params[:entity] != FACILITY }
+      #:controller => 'partners/partners', :action => 'index', :type => PRIMARY
+    end if current_user.is_management? || has_privilege?(:manage_primary_customers) || has_privilege?(:can_view_customers)
+
+    add_tab do |t|
+      t.named 'Primary Facilities'
+      t.titled "Primary Customers Facilities"
+      t.links_to partners_path(:partner => CUSTOMER, :type => PRIMARY, entity: FACILITY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:type] == PRIMARY && params[:entity] == FACILITY }
+    end if current_user.is_management? || has_privilege?(:manage_primary_customer_facilities) || has_privilege?(:can_view_customers)
+      
+    add_tab do |t|
+      t.named 'Secondary'
+      t.titled "Secondary Customers"
+      t.links_to partners_path(:partner => CUSTOMER, :type => SECONDARY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:type] == SECONDARY && params[:entity] != FACILITY }
+    end if current_user.is_management? || has_privilege?(:manage_secondary_customers) || has_privilege?(:can_view_customers)
+
+    add_tab do |t|
+      t.named 'Secondary Facilities'
+      t.titled "Secondary Facilities"
+      t.links_to partners_path(:partner => CUSTOMER, :type => SECONDARY, :entity => FACILITY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:type] == SECONDARY && params[:entity] == FACILITY }
+    end if current_user.is_management? || has_privilege?(:manage_secondary_customers) || has_privilege?(:can_view_customers)
+
+    add_tab do |t|
+      t.named 'Facility Dashboard'
+      t.titled "Facility Dashboard"
+      t.links_to dashboard_facilities_path
+    end if current_company.shipx_customer? && (has_privilege?(:can_access_facility_dashboard))
+
+    add_tab do |t|
+      t.named 'Subscribed Companies'
+      t.titled "Subscribed Companies"
+      t.links_to subscribed_customers_partners_path
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['search', 'subscribed_customers'].include?(params[:action]) && params[:entity] == SUBSCRIBED_CUSTOMERS }
+    end if current_company.shipx_customer? && has_privilege?(:can_add_customer_to_branch)
+  end
+%>

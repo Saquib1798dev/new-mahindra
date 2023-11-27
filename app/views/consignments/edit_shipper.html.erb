@@ -1,0 +1,138 @@
+<h3>Select Shipper</h3>
+<%= form_for @consignment, :url => update_shipper_consignment_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+  <table class="invisible_table data">
+    <tr> 
+      <td>Shipper :</td>
+      <% _shipper_list = @consignment.shipper_list_for_consumer_lr(current_user).presence ||  @consignment.shipper_select_list %>
+      <td><%=f.select :shipper_id, _shipper_list, {}, { disabled: @consignment.request_id?, style: "width: 200px;" , class: :chosen} %></td>
+    </tr>
+      <tr id= "hide_or_show_gst">
+        <td  colspan="7"><strong>Registered for GST?</strong>
+        <input type="radio" name="registered_for_gst" value="true" id="registered_for_gst"> Yes
+        <input type="radio" name="registered_for_gst" value="false" id="registered_for_gst_tax" checked> No</td>
+      </tr>
+       <tr  >
+         <td id="gst_field_id" colspan="7"><%= label_tag(:gst_number, "GST#") %>
+         <%= text_field_tag("toe[gst_number]",@consignment.transport_order_extension.try(:gst_number))%></td>
+        </tr>
+      </table>
+  <% unless @consignment.request_id? %>
+   <span class="button"><button type="submit">Submit</button></span>
+  <% end %>
+<% end -%>
+<div class="clear"></div>
+<script type="text/javascript">
+  $("#registered_for_gst").click(function(){
+     $("#gst_field_id").show();
+   });
+
+    $("#registered_for_gst_tax").click(function(){
+     $('#toe_gst_number').attr('value',null);
+     $("#gst_field_id").hide();
+   });
+   $("#gst_field_id").hide();
+
+
+  show_registered_for_gst_question = function(ele, value) {
+    shipper_company_for_a_service_provider();
+  };
+  
+   function shipper_company_for_a_service_provider(){
+      $.ajax('<%= generic_customer_list_consignments_path %>',
+             { 
+              data: { company_id: <%=current_company.id%>},
+               dataType: 'json',
+               success:function(data) {
+                set_shipper_and_service_data(data);
+                } 
+            });
+  }
+  function set_shipper_and_service_data(data) {
+    var default_gst = <%= @consignment.try(:shipper).try(:is_generic_customer?) && @consignment.transport_order_extension.try(:gst_number).present? %>;
+    var shipper_id_for_default_gst = <%= @consignment.try(:shipper_id) %>
+  if ($('#lr_shipper_id')[0].value == "")
+    {
+     $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+     var shipper_id_for_a_company = $('#lr_consignor_company_id').val();
+    }
+   else
+    {
+     var shipper_id_for_a_company = $('#lr_shipper_id')[0].value;
+    }
+     if($.inArray(shipper_id_for_a_company, data['data']) > -1){
+       $('#hide_or_show_gst').show();
+       $("#gst_field_id").hide();
+       $("#registered_for_gst").prop("checked", false);
+       $("#registered_for_gst_tax").prop("checked", true);
+     }
+     else {
+       $('#hide_or_show_gst').hide();
+       $("#gst_field_id").hide();
+     }
+     if(default_gst && shipper_id_for_default_gst == shipper_id_for_a_company)
+       {
+        $("#registered_for_gst").prop("checked", true);
+        $("#gst_field_id").show();
+       }
+}
+  $('#hide_or_show_gst').hide();
+  $("#gst_field_id").hide();
+  $(document).on('change', '#lr_shipper_id', show_registered_for_gst_question);
+
+  show_registered_for_gst_question_for_edit();
+
+  function show_registered_for_gst_question_for_edit(){
+      $.ajax('<%= generic_customer_list_consignments_path %>',
+             {
+              data: { company_id: <%=current_company.id%>},
+               dataType: 'json',
+               success:function(data) {
+                set_shipper_and_service_data_for_edit(data);
+                }
+            });
+  }
+  function set_shipper_and_service_data_for_edit(data) {
+  var default_gst = <%= @consignment.try(:shipper).try(:is_generic_customer?) && @consignment.transport_order_extension.try(:gst_number).present? %>;
+  var shipper_id_for_default_gst = <%= @consignment.try(:shipper_id) %>
+  if ($('#lr_shipper_id')[0].value == "")
+    {
+     $('#lr_consignor_company_id').val($("#consignor_facility_selector").find(":selected").data("company_id"));
+     var shipper_id_for_a_company = $('#lr_consignor_company_id').val();
+    }
+   else
+    {
+     var shipper_id_for_a_company = $('#lr_shipper_id')[0].value;
+    }
+     if($.inArray(shipper_id_for_a_company, data['data']) > -1) {
+        if(default_gst && shipper_id_for_default_gst == shipper_id_for_a_company)
+         {
+            $('#hide_or_show_gst').show();
+            $("#registered_for_gst").prop("checked", true);
+            $("#gst_field_id").show();
+         }
+         else
+         {
+          $('#hide_or_show_gst').show();
+          $("#gst_field_id").hide();
+         }
+
+     }
+     else {
+       $("#gst_field_id").hide();
+     }
+}
+
+$("form").submit(function(){
+var domestic_gst = /^(?:^0[1-9]|^[1-2][0-9]|^3[0-7])[A-Z]{5}\d{4}[0-9A-Z]{1}[1-9A-Z]{1}[1-9A-JSZ]{1}[0-9A-Z]{1}$/
+var international_gst = /^(?:^0[1-9]|^[1-2][0-9]|^3[0-7])\d{2}[A-Z]{3}\d{5}(?:NF|UN|ON)[0-9A-Z]{1}$/
+var gst_number = $("#toe_gst_number").val().toUpperCase();
+var valid_gst = (domestic_gst.test(gst_number) || international_gst.test(gst_number));
+if (gst_number != "" && !valid_gst)
+{
+  alert("Invalid GST Number")
+  return false
+  }
+
+});
+</script>

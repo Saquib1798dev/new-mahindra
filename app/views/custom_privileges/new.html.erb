@@ -1,0 +1,20 @@
+<%= show_users_tabnav_if_required(service_provider? && current_user.is_management?) %>
+<h3>Create Custom Privilege <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy'), custom_privileges_path %> </h3>
+<%= form_for @custom_privilege, :url => custom_privileges_path(company_id: @company.id), :method => :post, :html => {:class => "customPrivilegesForm twoCol"} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <tr>
+    <td id= "name_label"><strong> Name </strong></td>  
+    <td ><%= f.text_field :name %>
+    </tr>
+    <tr>
+    <td id= "description_label"><strong> Description </strong></td>
+    <td> <%= f.text_field :description %>
+    </tr>
+
+  </table>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end %>
+<div class="clear"> </div>
+

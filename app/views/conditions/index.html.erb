@@ -1,0 +1,28 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<div id="condition">
+
+<p> <%= link_to content_tag(:span, 'New Condition'), new_condition_path, :class => "button" %></p>
+  <table class="data zebra datatable">
+    <thead>
+    <tr>
+      <th>Condition Name</th><th>Condition Implemented By</th><th>Actions</th>
+    </tr>
+    </thead>
+    <% @condition.each do |condition| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+         <td><%= condition.condition_name %></td>
+        <td><%=  condition.condition_implementation&.name %></td>
+        <td>
+          <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_condition_path(condition.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), condition, :confirm => 'Are you sure?', :method=> :delete %>
+        <%= image_tag("red.png", :alt => 'expired', :title => "Invalid Class/Method", :class => 'tipsy_tag') unless condition.class_name_or_method_name_is_valid?%>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+
+<p> <%= link_to content_tag(:span, 'New Condition'), new_condition_path, :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

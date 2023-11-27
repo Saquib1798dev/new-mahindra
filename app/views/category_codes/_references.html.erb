@@ -1,0 +1,82 @@
+<% if (1..5).map{|n| @category_code_type.send("reference_#{n}_desc".to_sym)}.compact.present? %>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><th><strong>System References</strong></th><th>&nbsp;</th></tr>
+  <% (1..6).each do  |n| %>
+    <% if @category_code_type.send("reference_#{n}_desc".to_sym).present? %>
+      <tr>
+        <td>
+          <strong><%= @category_code_type.send("reference_#{n}_desc".to_sym) %>
+            <%if @category_code_type.send("reference_#{n}_desc".to_sym) == "PickUp Request Only"%>
+            <br><span class="red tipsy_tag" title="required field">(Only for SystemRequestType: Consignment)</span>
+            <% end %>
+          </strong>
+        </td>
+        <td>
+          <% if !@category_code.new_record? && @category_code.is_system? %>
+            <%= @category_code.send("reference_#{n}".to_sym) %>
+          <% elsif @category_code_type.send("reference_#{n}_type".to_sym) == CategoryCode::TYPE_CATEGORY %>
+            <%= select :category_code, "reference_#{n}".to_sym, CategoryCode.list_for(@category_code_type.send("reference_#{n}_desc".to_sym), true, current_company, false), {}, {:class => "chosen",style: "width: 281px;"} %>
+          <% elsif @category_code_type.send("reference_#{n}_type".to_sym) == CategoryCode::BOOLEAN_VALUES %>
+            <%= select :category_code, "reference_#{n}".to_sym, ["Yes", "No"], {}, {:class => "chosen",style: "width: 281px;"} %>
+          <% elsif @category_code_type.send("reference_#{n}_type".to_sym).present? && @category_code_type.send("reference_#{n}_type".to_sym).starts_with?(CategoryCode::CUSTOM_DROP_DOWN) %>
+            <%= select :category_code, "reference_#{n}".to_sym, custom_drop_down(@category_code_type.send("reference_#{n}_type".to_sym)), {}, {:class => "chosen",style: "width: 281px;"} %>
+          <% else %>
+            <%= text_field :category_code, "reference_#{n}".to_sym %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  <% end %>
+<% end %>
+<% show = "none" %>
+<% if @company_ref_with_config.present? %>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><th> Additional References</th><th>&nbsp; </th></tr>
+  <tr><td></td></tr>
+  <% company_ref_with_config_by_group  = @company_ref_with_config.group_by{|k,v| v["ui_group_name"]}.sort_by{|k,v| k.to_s}.to_h %>
+    <% company_ref_with_config_by_group.each do |group_name, company_ref_with_config_for_each_group| %>
+      <tr><th colspan = "2" style="background-color: 	#404040"> <%= group_name.to_s.titleize %> </th></tr>
+      <% company_ref_with_config_for_each_group.sort_by{ |k,v| k.to_s&.downcase }.each do |k, v| %>
+        <tr>
+          <td><strong><%= k.to_s.titleize %></strong></td>
+          <td>
+            <% if v[AdditionalRefConfig::FIELD_REF_TYPE] == AdditionalRefConfig::SUPPORTED_TYPE_SELECT %>
+              <%= select_tag "data[#{k}]", options_for_select(CategoryCode.list_with_name(v[AdditionalRefConfig::FEILD_SELECT_REF_CAT_CODE], true, current_company_id), v["value"]), class: 'chosen', style: "width: 220px" %>
+              <% show = "block" %>
+            <% elsif v[AdditionalRefConfig::FIELD_REF_TYPE] == AdditionalRefConfig::SUPPORTED_TYPE_TEXT %>
+              <%= text_field_tag "data[#{k}]", v["value"] %>
+              <% show = "block" %>
+            <% elsif v[AdditionalRefConfig::FIELD_REF_TYPE] == AdditionalRefConfig::SUPPORTED_TYPE_DATE%>
+              <%= text_field_tag "data[#{k}]", formatted_date2(v["value"]), class: "date", size: 14  %>
+              <% show = "block" %>
+            <% elsif v[AdditionalRefConfig::FIELD_REF_TYPE] == AdditionalRefConfig::SUPPORTED_TYPE_NUMERIC%>
+              <%= number_field_tag "data[#{k}]", v["value"], size: 14 , min: "1" , step: :any %>
+              <% show = "block" %>
+            <% elsif v[AdditionalRefConfig::FIELD_REF_TYPE] == AdditionalRefConfig::SUPPORTED_TYPE_TAGS%>
+              <% if (@category_code.shipx_customer&.owned_tags.present? || current_company.owned_tags.present?) && (@category_code.company_tags(current_company_id).present? || @category_code.user_has_manage_tag_privilege?(current_user)) %>
+                  <% if k == "pt_tags" %>
+                    <% tags = options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @category_code.company_tags(current_company_id).map(&:id)) %>
+                  <% else %>
+                    <% tags = options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.tag]}, @category_code.company_tags(current_company_id).map(&:tag)) %>
+                  <% end %>
+                <%else%>
+                  <% tags = []%>
+                <%end%>
+                  <%= select_tag "data[#{k}]", tags,  {class: 'chosen', multiple: true, style: "width: 350px", id: "tags"} %>
+            <% else  %>
+              <%= v["value"].to_s %>
+            <% end %>
+          </td>
+        </tr>
+    <% end %>
+  <%end%>
+<% end %>
+<script type="text/javascript">
+$(document).ready(function() {
+  $('.chosen').each(function() {
+    $(this).chosen();
+  });
+  $(".date").datetimeselect();
+  $(".date").attr('autocomplete', 'off');
+});
+</script>

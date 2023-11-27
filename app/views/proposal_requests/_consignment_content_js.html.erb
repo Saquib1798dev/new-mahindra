@@ -1,0 +1,46 @@
+<%content_for(:jq) do -%>
+  $("#new_consignment_link").click( function() {
+  var new_id = new Date().getTime();
+
+  var length = $('.consignment').length;
+  var html_content = $('.consignment')[length-1].innerHTML.replace(/NEW_RECORD/g, new_id);
+  $('.consignment')[length-1].innerHTML = html_content;
+
+
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_description').val($('#description_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_product_id').val($('#product_id_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_unit_weight').val($('#unit_weight_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_unit_weight_measure').val($('#unit_weight_measure_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_units').val($('#units_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_unit_type').val($('#unit_type_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_length').val($('#length_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_width').val($('#width_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_height').val($('#height_0')[0].value);
+  $('#proposal_request_consignment_contents_attributes_'+new_id+'_dimensional_uom').val($('#dimensional_uom_0')[0].value);
+
+  $('#description_'+new_id).text($('#description_0')[0].value);
+
+  $('#description_0').val('');
+  $('#product_id_0').val('');
+  $('#unit_weight_0').val('');
+  $('#unit_weight_measure_0').val('');
+  /*$('#units_0').val(''); */ /* Not required for proposal request */
+  $('#length_0').val('');
+  $('#width_0').val('');
+  $('#height_0').val('');
+
+ }); /* end of main click function */
+
+  $('#description_0').on('railsAutocomplete.select', function(event, data) {
+    if (!isVoid(data.item.id)) {
+      $('#length_0').removeClass('fadedPrompt');
+      $('#width_0').removeClass('fadedPrompt');
+      $('#height_0').removeClass('fadedPrompt');
+    } else {
+      $('#length_0').addClass('fadedPrompt');
+      $('#width_0').addClass('fadedPrompt');
+      $('#height_0').addClass('fadedPrompt');
+    }
+  });
+
+<% end -%>

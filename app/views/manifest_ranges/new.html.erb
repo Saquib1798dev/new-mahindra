@@ -1,0 +1,8 @@
+<h3>New Trip Range</h3>
+<%= form_for(@manifest_range, :url => path_to_manifest_ranges, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= f.hidden_field :company_id %>
+  <%= render :partial => 'form', :locals => {:f => f, :new => true} %>
+  <%= link_to link_to_manifest_range_cancel_button %>
+  <span class="button"><button type="submit">Create</button></span>
+<% end -%>
+<div class="clear"></div>

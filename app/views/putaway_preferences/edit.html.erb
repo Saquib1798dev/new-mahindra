@@ -1,0 +1,9 @@
+<%= form_for @putaway_preference, :url => putaway_preference_path(:facility_id => @putaway_preference.facility_id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @putaway_preference.facility.try(:full_name) %></strong></p>
+  <hr />
+  <p>&nbsp;</p>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end -%>
+<div class="clear"></div>

@@ -1,0 +1,30 @@
+<h3>Following companies are present in the system:</h3>
+
+<div class="prepend-16 span-4 last">
+  <%= link_to content_tag(:button, 'Add a new Company'), new_admin_company_path %>
+</div>
+
+<table class="data">
+  <tr>
+    <th>Name</th> <th>Type</th> <th></th>
+  </tr>
+  <% @companies.each_with_index do |company, i| %>
+    <tr <%= color_if_odd(i) %>>
+      <td><%= link_to company.name, admin_company_path(company) %></td> 
+      <td><%= company.type %></td> 
+      <td>
+        <%= link_to content_tag(:button, 'Edit'), 
+                    edit_admin_company_path(:id => company.id) %>
+        <%= link_to content_tag(:button, 'Delete'), 
+                    admin_company_path(:id => company.id),
+                    :method => :delete, :confirm => "Delete company #{company.name}?" %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+
+<%= will_paginate @companies %>
+
+<div class="prepend-16 span-4 last">
+  <%= link_to content_tag(:button, 'Add a new Company'), new_admin_company_path %>
+</div>

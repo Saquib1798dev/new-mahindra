@@ -1,0 +1,31 @@
+<% if current_company.shipx_customer&.owned_tags.present? && (entity.tags.present? || (entity.user_has_manage_tag_privilege?(current_user) && current_company.shipx_customer&.id == current_user.company_id) ) %>
+  <div class="card">
+    <div class="card-header">Tags</div>
+    <div class="card-body">
+      <div class="d-inline-flex flex-wrap p-2">
+        <% entity.tags_array(:tags, current_user).each do |tag| %>
+          <span class="tag" %><%=tag%>
+          <% if entity.user_has_manage_tag_privilege?(current_user) %> 
+            <%= form_tag(untag_tag_relationships_path, method: :put, class: "inline-form") do %> 
+              <%= hidden_field_tag "taggable_id", entity&.id %>
+              <%= hidden_field_tag "taggable_type", entity&.class&.base_class&.name %>
+              <%= hidden_field_tag "tag", tag %>
+              <button type="submit" class="tag_close_button" > <span>&times;</span> </button>
+            <% end %>
+          <% end %>
+          </span>
+        <% end %>
+      </div>
+      <% if entity.user_has_manage_tag_privilege?(current_user) && current_company.shipx_customer&.id == current_user.company_id %>
+        <div >
+          <%= form_tag(tag_tag_relationships_path, method: :put, style: "border: 0px; margin: 5px 10px 5px 10px;" ) do %>
+            <%= select_tag :tag, options_for_select(current_company.shipx_customer.owned_tags.map(&:tag)- entity.tags.map(&:tag)), class: 'chosen', style: "width: 220px" %>
+            <%= hidden_field_tag "taggable_id", entity&.id %>
+            <%= hidden_field_tag "taggable_type", entity&.class&.base_class&.name %>
+            <span class="button" style="margin: 0px 10px 0px 10px;" ><button type="submit">Add Tag</button></span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

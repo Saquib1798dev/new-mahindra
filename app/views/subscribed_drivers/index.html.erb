@@ -1,0 +1,56 @@
+<%= tabnav :vehicles %>
+<div class="primary"><h2>Subscribed Drivers</h2></div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag search_subscribed_drivers_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to driver listing', :class => 'tipsy_tag'), subscribed_drivers_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<%= facebox_link_to content_tag(:span, 'Add'), url: new_driver_path, method: :get, html: {:class => 'button'} %>
+
+
+<table class="data zebra">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Contact</th>
+      <th>Facility</th>
+      <th>License #</th>
+      <th>Login</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% @subscribed_drivers.each do |subscribed_driver| -%>
+      <% driver = subscribed_driver.try(:driver) %>
+      <% next if driver.blank? %>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <%= link_to driver.name, driver_path(driver) %>
+        </td>
+        <td>
+          <%= driver.mobile_number %>&nbsp;<a href="tel:<%= driver.mobile_number%>"><i class="fa fa-phone" aria-hidden="true"></i></a>
+        </td>
+        <td><%= subscribed_driver.try(:facility).try(:name) %></td>
+        <td><%= driver.license %></td>
+        <td><%= subscribed_driver.try(:user_detail) %></td>
+        <td>
+          <%= facebox_link_to image_tag('user.png', :alt => 'Subscribe', :title => 'Subscribe', :class => 'tipsy_tag'), url:edit_subscribed_driver_path(subscribed_driver), method: :get %>
+          <%= link_to image_tag('cross.png', :alt => 'Remove', :title => 'Remove', :class => 'tipsy_tag'), subscribed_driver_path(subscribed_driver), method: :delete, confirm: "Remove this driver record?" %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<% unless @search_result %>
+  <%= will_paginate @drivers %>
+<% end %>

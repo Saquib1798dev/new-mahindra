@@ -1,0 +1,7 @@
+<% if @response.is_full_load_response -%>
+  <h3>Fill Full Truck Response</h2>
+<% else -%>
+  <h2>Fill Partial Truck Response</h2> 
+<% end -%>
+<p class="bigger_font">Ref: <%= "#{@quote.try(:reference_number)}.#{@response.option_number}" %></p>
+

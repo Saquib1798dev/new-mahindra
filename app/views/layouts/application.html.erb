@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title><%= page_title %></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+  <link rel="address bar icon" type="image/ico" href="<%= fav_icon %>" />
+  <!-- Meta Tags -->
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta http-equiv="imagetoolbar" content="no" />
+  <meta name="description" content="Collaborative Transport Management Software (TMS) solutions for India. Freight Exchange, Visibility, Permormance Measurement, Load Tendering, Vehicle Assignment, Spot Procurement, Consolidation, Route Planning and Invoice Matching." />
+  <meta name="keywords" content="TMS, TMS India, shipX, shipx.in, Transportation, Transportation India, Transportation Management, Tranportation Management India, Freight Management, Freight Management India, Logistics Management, Logistics Management India, Logistics, Logistics India, Supply Chain, Transportation Procurement, Transportation Solutions, Transportation Management Software, Transportation Management Solutions India, Transportation Logistics, Freight Exchange" />
+
+  <meta name="copyright" content="shipX" />
+  <meta name="company" content="shipX" />
+  <meta name="revisit-after" content="2 days" />
+  <%= stylesheet_link_tag '/stylesheets/calendar_date_select/jquery.calendardateselect.css' %>
+  <%= stylesheet_link_tag 'application' %>
+  <%= load_default_theme_css -%>
+  <%= load_customer_specific_css(current_company,current_user, @logo_for_company) -%>
+  <%= csrf_meta_tag %>
+  <%= javascript_include_tag "application_polyfill" %>
+  <%= javascript_include_tag "application" %>  
+  <%=  yield :head %>
+</head>
+<body id="<%= @body_id %>">
+
+  <ul id="meta-tabs" class="noprint">
+    <li>
+      <% if !mobile? && !params[:th].present? %>
+      <%= facebox_link_to image_tag('i/Icon-Feedback.png', :alt => 'feedback', :title => 'Send us your feedback') , {:url => feedback_path(:c => params[:controller], :a => params[:action]), :method => :get}, {} %>
+      <% end %>
+    </li>
+  </ul>
+
+  <div id="wrapper" class="container-fluid ">
+    <div class="row mx-1">
+    <%= render :partial => "layouts/header" %>
+  </div>
+
+    <div class="message" id="feedback_message" style="display:none;"></div>
+
+    
+        <div class="row mx-1">
+            <div class="col-lg-12">
+               <div class="overlay"></div>
+               <div id="content" class="clearfix">
+                  <!-- flash messages -->
+                  <% if !flash[:error].blank? -%>
+                    <div class="error"><%= flash[:error] %></div>
+                  <% end -%>
+
+                  <% if !flash[:notice].blank? -%>
+                    <div class="notice flash"> <%= flash[:notice] %></div>
+                  <% end -%>
+
+                  <% if !flash[:success].blank? -%>
+                    <div class="success flash"> <%= flash[:success] %></div>
+                  <% end -%>
+
+                  <%= image_tag('spinner.gif', :id => 'redbox_spinner', :style => 'display:none;') %>
+
+                 <%= yield :layout %>
+                 <div id="popup"> </div>
+               </div><!-- #content -->
+              </div>
+          </div>
+    
+       
+    <div class="primary " id="powered_by" style="text-align:left">
+      <ul style="margin-left: 2em">
+        <% if current_user || @logo_for_company.present? %>
+          <li><%= link_to image_tag("i/powered_by.png", :alt => "Powered by shipX", :title => "shipX"), ShipxConfig::CURRENT_HOST_NAME %></li>
+        <% else %>
+          <li>&nbsp;</li>
+        <% end %>
+      </ul>
+    </div>
+    
+	  <ul id="footer" class="secondary" style="width:500px;">
+       <li>Version: <strong><%=Shipx::Application::VERSION%></strong> (<%=Shipx::Application::REVISION%>)</li>
+       <% if Rails.env.development? || Rails.env.testing? %>
+          <li>Branch: <strong><%= current_git_branch %></strong></li>
+       <% end %>
+	  </ul>
+  
+
+  </div>
+  <%= load_default_theme_js -%>
+  <%= load_customer_specific_js(current_company, current_user, @logo_for_company) -%>
+
+    <script type="text/javascript">
+      $(document).ready(function() {
+        startTracking();
+
+        var after_facebox = function after_facebox() {
+          $(".date").datetimeselect();
+          $(".datetime").datetimeselect({time: true});
+          $(".date, .datetime").attr('autocomplete', 'off');
+          $("select.chosen:visible").chosen({disable_search_threshold: 1, search_contains: true});
+          addClassForPhone();
+        }
+        //zebra stripe the tables
+        $(".zebra tr").mouseover(function() {$(this).addClass("zebra_over");}).mouseout(function() {$(this).removeClass("zebra_over");});
+        $(".zebra tr:nth-child(even)").addClass("zebra_alt");
+
+        //$(".prompt").example(function() {return $(this).attr('title');}, {className: 'fadedPrompt'}); -- removed jquery.example
+
+        $(".auto_complete").bgiframe();
+        $('.tipsy').tipsy();
+        $('.tipsy_tag').tipsy();
+        $('.tipsy_tag_html').tipsy({html: true});
+        $(".date").datetimeselect();
+        $(".date_with_time").datetimeselect({time: true});
+        $(".date,.datetime,.date_with_time").attr('autocomplete', 'off');
+
+        $("select.chosen").chosen({disable_search_threshold: 1, search_contains: true});
+        $("select.chosen-simple").chosen({disable_search: true});
+
+        form_submit = function(){
+           $.blockUI({ message: '<img src="/images/facebox/loading.gif" alt="Please wait" />',
+                       css: {
+                              width: '20%',
+                              border: '2px solid #356AA0',
+                              '-webkit-border-radius': '4px',
+                              '-moz-border-radius': '4px', 
+                              padding: '15px', 
+                              top: '10%'
+                              }
+                    });
+        };
+        $(document).on('submit', 'form', form_submit);
+        $(document).ajaxStop($.unblockUI);
+        $(document).bind('afterReveal.facebox', $.unblockUI);
+        $(document).bind('afterReveal.facebox', after_facebox);
+
+        $('.flash').delay(5000);
+        $('.flash').fadeOut(1000);
+      });
+
+    getAuthToken = function() { 
+      return encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>');
+    };
+
+
+    </script>
+
+    <script type="text/javascript">
+      $(document).ready(function() {
+        <%= yield :jq %>
+      });
+    </script>
+
+  </body>
+</html>

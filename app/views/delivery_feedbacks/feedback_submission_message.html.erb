@@ -1,0 +1,41 @@
+<div style="border:thin;" class="msg">
+<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag _back'), consignment_path(@lr) if  logged_in? %>
+<p style="text-align: center;"><%= link_to image_tag("submission_success.png", :alt => "", :title => "", :class => "tipsy_tag") %></p>
+<h1 style="text-align: center;">Thank You!</h1>
+<p style="text-align: center;"><b>Your submission has been received.</p></b>
+</div>
+<% if mobile? %>
+<style type="text/css">
+	.msg {
+    width: 100%;
+    padding: 10px 20px 20px 10px;
+    float: left;
+       background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid #E8E8E8 !important;
+
+}
+body#body-index #content {
+}
+</style>
+<% else %>
+<style type="text/css">
+	.msg {
+    width: 1060px;
+    padding: 10px 20px 20px 10px;
+    float: left;
+       background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid #E8E8E8 !important;
+
+}
+body#body-index #content {
+	width: 1100px;
+}
+</style>
+<% end %>
+<style type="text/css">
+    ._back{
+        float: right;
+    }
+</style>

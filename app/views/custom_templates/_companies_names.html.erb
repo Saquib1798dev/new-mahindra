@@ -1,0 +1,6 @@
+<% if @company_type == "self" %>
+<%= select :custom_template, :company_id, @companies_list, {}, {:class => 'chosen', :style => 'width:300px', :disabled=> true} %>
+<%= text_field :custom_template, :company_id, {:value => current_company.id, :style => 'display:none'} %>
+<% else %>
+<%= select :custom_template, :company_id, @companies_list, {}, {:class => 'chosen', :style => 'width:300px'} %>
+<% end %>

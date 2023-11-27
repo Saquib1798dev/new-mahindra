@@ -1,0 +1,135 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:shipment_and_delivery_detail_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:delivery_report_form]), :referer => 'reports#delivery_report_form', :base_report_name => 'Shipment and Delivery Detail Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <b>Print Date: </b><%= get_datetime(Time.current) %><br />
+    <% if @report.consignor_facility_name.present? -%>
+      <b>Consignor: </b><%= @report.consignor_facility_name %>
+      <br/>
+    <% end -%>
+
+    <% if @report.pickup_branch_is_user_location == 'yes' -%>
+      <b>Pickup branch: </b><%= current_user.facility.name %><br />
+    <% elsif @report.pickup_branch.present? -%>
+      <b>Pickup branch: </b><%= Facility.find(@report.pickup_branch).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.current_location_is_user_location == 'yes' -%>
+      <b>Current location: </b><%= current_user.facility.name %><br />
+    <% elsif @report.current_location.present? -%>
+      <b>Current location: </b><%= Facility.find(@report.current_location).try(:name) %><br />
+    <% end -%>
+
+    <%if !@report.date_type.blank?-%>
+      <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+      <b>to </b><%= get_date_for_criteria(@report.end_date) %>
+    <% if @report.date_type.present? then -%> ( <%= @report.date_type.titleize -%> ) <% end -%>
+    <% end -%>
+    <br />
+    <% if @report.pod_status != DeliveryReportForm::BOTH %>
+      <b>POD status :</b><%= @report.pod_status.try(:humanize) %><br/>
+    <% end -%>
+    <%states = []
+      states << Lr::CREATED if @report.created_consignments == 'true'
+      states << Lr::DISPATCHED if @report.dispatched_consignments == 'true'
+      states << Lr::DELIVERED if @report.delivered_consignments == 'true'
+      states << Lr::LOST_GOODS if @report.lost_consignments == 'true'
+      states << Lr::UNCLAIMED_GOODS if @report.unclaimed_consignments == 'true'
+      states << Lr::REQUEST_RTO if @report.request_rto == 'true'
+      states << Lr::RTO if @report.rto == 'true'
+      states << Lr::CANCELED if @report.canceled == 'true'
+      states << Lr::SPLIT if @report.split == 'true'
+
+      states_str = states.map { |state| "#{state}" }.join(', ')%>
+    <b>Consignment Status: </b><%= states_str.try(:titleize) %><br/>
+  <% if @report.invoice_status != DeliveryReportForm::BOTH %>
+    <b>Invoice status : </b><%= @report.invoice_status.try(:humanize) %><br/>
+  <% end -%>
+  <% if @report.payment_mode.present? -%>
+    <b>Original Payment Mode : </b><%= @report.payment_mode.try(:humanize) %><br/>
+  <% end -%>
+  </p>
+</div>
+<div class="secondary">
+  <p class="bigger_font">
+
+    <% if @report.shipper_ids.present? && !current_company.id.to_s.in?(@report.shipper_ids) -%>
+      <b>Shipper: </b><%= Company.where(id: @report.shipper_ids).map(&:name).join(", ") %><br/>
+    <% end -%>
+
+    <% if @report.consignee_facility_name.present? -%>
+      <b>Consignee:</b> <%= @report.consignee_facility_name %>
+      <br/>
+    <% end -%>
+
+    <% if @report.delivery_branch_is_user_location == 'yes' -%>
+      <b>Delivery branch: </b><%= current_user.facility.name %><br />
+    <% elsif @report.delivery_branch.present? -%>
+      <b>Delivery branch: </b><%= Facility.find(@report.delivery_branch).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.service_id.present? -%>
+      <b>Service: </b><%= Service.find_by_id(@report.service_id).try(:name) %>
+    <% end -%>
+
+    <% if @report.provided_service_option_id.present? -%>
+      &nbsp;&nbsp;&nbsp;<b>Service Option:</b> <%= ProvidedServiceOption.find_by_id(@report.provided_service_option_id).try(:name) %> <br/>
+    <% end -%>
+
+    <% if @report.ref1.present? -%>
+      <b>Reference 1: </b><%= @report.ref1 %>
+    <% end -%>
+
+    <% if @report.ref2.present? -%>
+      &nbsp;&nbsp;&nbsp;<b>Reference 2: </b><%= @report.ref2 %><br/>
+    <% end -%>
+
+    <% if @report.delivery_status.present? && @report.delivered_consignments == 'true' -%>
+     <b> Delivery Status: </b><%= @report.delivery_status.try(:humanize) %><br/>
+    <% end -%>
+
+    <% if @report.delayed_by_eta.present? -%>
+      <b>Delay : </b><%= @report.delayed_by_eta.titleize %>
+    <% end -%>
+
+    <% if @report.reason_for_delay_code_id.present? -%>
+      <b>Delay Reason: </b><%= CategoryCode.find_by_id(@report.reason_for_delay_code_id).try(:name) %><br/>
+    <% end -%>
+
+    <% if @report.cod_consignments == 'true' -%>
+      <b>COD Consignments only : </b>Yes<br/>
+      <% if @report.cod_payment_mode.present? -%>
+        <b>COD Payment Mode : </b><%= @report.cod_payment_mode.try(:humanize) %><br/>
+      <% end -%>
+    <% end -%>
+
+  </p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, DeliveryReport::CONSIGNMENT_NUMBER, "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+<% content_for(:jq) do -%>
+  <% if @report.totalable_columns.present? && @report.totalable_columns.size > 0 %>
+    $("table.data tr:last").css("font-weight", "bold");
+  <% end %>
+<% end -%>

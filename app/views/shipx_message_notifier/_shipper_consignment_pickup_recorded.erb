@@ -1,0 +1,11 @@
+Hello,
+
+Pick up information is recorded for consignment# <%=eventable.number%> created for request <%=eventable.try(:quote).try(:reference_number)%>.
+
+Details of pick up are as below.
+Service Provider      : <%= eventable.service_provider.try(:name)%>
+Origin                : <%= eventable.origin %>
+Destination           : <%= eventable.destination %>
+Service               : <%= eventable.service_name %>
+Vehicle#              : <%= eventable.pickup_vehicle_number%>
+Driver Name           : <%= eventable.try(:driver1).try(:contact_info)%>

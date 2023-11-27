@@ -1,0 +1,76 @@
+<h3>Record Pickup<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %></h3>
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => pickup_update_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form lr_form', id: 'update_pickup_form'} do |f| %>
+  <p class="bigger_font"><strong>Consignment: <%= @consignment.number %></strong></p>
+  <%= f.error_messages %>
+  <%#= render :partial => '/lrs/pickup_form', :locals => {:f => f, :lr => @consignment } %>
+
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :loading_supervisor_id, "Loading Supervisor" %></td>
+      <td><%= f.select :loading_supervisor_id, @consignment.supervisor_name_and_id_list, {selected: current_user.try(:id)}, {class: 'chosen', style: 'width:150px;'} %></td>
+      <td>&nbsp;</td>
+      <td><%= f.label :loading_finished_at, "Pickup Recorded at" %></td>
+      <td><%= f.text_field :loading_finished_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime", size: 17 %></td>
+    </tr>
+    </tr>
+  </table>
+  <br/><br/><br/><br/>
+  <p class="clear">
+    <%= f.label :pickup_notes %>
+    <%= f.text_area :pickup_notes, :rows => 3, :class => 'notes' %>
+  </p>
+  <%= f.hidden_field :current_user_id, :value => current_user.id %>
+  <%= f.hidden_field :pickup_reported_by, :value => current_user.name %>
+  <span class="button"><button type="submit">Record Pickup</button></span>
+  <span class="button"><button id="attempt">Pickup Attempt</button></span>
+  <br /> <br />
+<% end %>
+
+<div id="dialog" title="Pickup Attempt" class="hidden" style="width:550px;">
+  <%= form_for @consignment, :url => pickup_attempt_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form', id: 'update_pickup_attempt_form'} do |f| %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :loading_supervisor_id, "Attempt Reason" %></td>
+      <td><%= select_tag "lr[reason]", options_for_select(CategoryCode.list_for(REASON_FOR_PICKUP_ATTEMPT, false, @current_company.id)), {required: true, style: 'width:120px;'} %></td>
+    </tr>
+    <tr>
+      <td colspan="2"><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+  <%= f.hidden_field :current_user_id, :value => current_user.id %>
+  <%= f.hidden_field :pickup_reported_by, :value => current_user.name %>
+  <br /> <br />
+<% end %>
+</div>
+
+<%= render 'shipper_details' %>
+<link rel="stylesheet" href="/resources/demos/style.css">
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+  $('#attempt').click(function () {
+    var f1 = document.getElementById('update_pickup_attempt_form');
+    var note = document.createElement("input");
+    note.type  = 'hidden';
+    note.id    = 'description';
+    note.name =  'lr[description]';
+    note.value = $('#lr_pickup_notes').val();
+    f1.appendChild(note);
+    var ls_id = document.createElement("input");
+    ls_id.type  = 'hidden';
+    ls_id.id    = 'loading_supervisor_id';
+    ls_id.name =  'lr[loading_supervisor_id]';
+    ls_id.value = $('#lr_loading_supervisor_id').val();
+    f1.appendChild(ls_id);
+    var lf_at = document.createElement("input");
+    lf_at.type  = 'hidden';
+    lf_at.id    = 'loading_finished_at';
+    lf_at.name =  'lr[loading_finished_at]';
+    lf_at.value = $('#lr_loading_finished_at').val();
+    f1.appendChild(lf_at);
+    $("#dialog").dialog();
+        return false;
+  });
+<% end %>
+

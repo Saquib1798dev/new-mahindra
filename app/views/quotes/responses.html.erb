@@ -1,0 +1,38 @@
+<%= tabnav :quotes %>
+
+<br />
+
+<div class="table-responsive"><table class="zebra data tablesorter" id="responses_table">
+  <thead>
+    <th class="first">Ref</th>
+    <th>Service Provider</th>
+    <th>Pickup Date</th>
+    <th>Consignment</th>
+    <th>Response</th>
+  </thead>
+  <tbody>
+    <% @responses.each do |response| -%>
+      <tr>
+        <td><%= reference_number(response.request) %></td>
+        <td><%= response.service_provider.name %></td>
+        <td><%= formatted_date2(response.request.ready_for_pickup_at) %></td>
+        <td><%= shipment_summary(response.request) %></td>
+        <td>
+          <% if response.responded? -%>
+            <%= link_to "Total: #{display_total(response)}", quote_response_path(response.request_id, response.id) %>
+          <% else -%>
+            <%= link_to image_tag('reply.png', :alt => 'Enter Response', :title => 'Enter Response', :class => 'tipsy_tag'), edit_quote_response_path(response.request, response)%> 
+            <%= link_to image_tag('sms.png', :alt => 'SMS', :title => 'Send SMS to Service Provider', :class => 'tipsy_tag'), :action => 'sp_sms_form', :controller => 'quotes', :id => response.request_id, :sp_response_id => response.id %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<%= will_paginate @quotes %>
+
+<% content_for(:jq) do -%>
+  $("#responses_table").tablesorter();
+<% end -%>
+</div>

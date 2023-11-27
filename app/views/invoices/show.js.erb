@@ -1,0 +1,34 @@
+$("#invoice_spinner").show();
+$("#invoice_table").html("<%=escape_javascript(render(:partial => 'invoice_table'))%>");
+$(document).ready(function() {
+   $('.pagination > a').attr('data-remote', 'true');
+   $('.pagination > a').attr('onclick', 'ajax_spinner()');
+});
+
+<% if consignments_moveable?(@invoice) -%>
+    if($("#move_target option[value!='']").length == 0){
+      $("#move_command option[value=SELECTED_INVOICE]").attr("disabled", "disabled");
+    }
+    $("#move_target").hide();
+    $("#move_command").change(function(){
+      if($(this).val() == "SELECTED_INVOICE"){
+        $("#move_target").show();
+      } else {
+        $("#move_target").hide();
+      }
+    });
+    $("form#move_consignments").submit(function(){
+      if($("form#move_consignments input[type=checkbox]:checked").length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      }else if($("#move_command").val() ==""){
+        alert("Please select action");
+        $("#move_command").focus();
+        return false;
+      } else {
+        return true;
+      }
+    });
+
+    $('#invoice_spinner').hide();
+<% end %>

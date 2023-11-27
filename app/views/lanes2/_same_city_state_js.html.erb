@@ -1,0 +1,87 @@
+<% content_for(:jq) do -%>
+  disable_field = function(type, name) {
+    var field_name = '#lane_any_location_in_' + type + '_' + name;
+    $(field_name).attr('checked', false);
+    $(field_name).attr('disabled', true);
+  };
+
+  enable_field = function(type, name) {
+    var field_name = '#lane_any_location_in_' + type + '_' + name;
+    $(field_name).attr('disabled', false);
+  };
+
+  enable_or_disable_region_block = function(type){
+    if($('#lane_'+ type +'_coordinatable_str_region').is(':checked')){
+      disable_field(type, 'state');
+      disable_field(type, 'city');
+      $("#lane_has_"+type+"_attrs").attr('checked', false);
+      $("#lane_has_"+type+"_attrs").attr('disabled', true);
+    }else{
+      enable_field(type, 'state');
+      enable_field(type, 'city');
+      $("#lane_has_"+type+"_attrs").attr('disabled', false);
+    }
+  };
+
+
+  enable_or_disable_extended_region_flags = function(type) {
+    if ($('#lane_has_' + type +'_attrs').is(':checked')) {
+      disable_field(type, 'state');
+      disable_field(type, 'city');
+      $('#' + type +'_attr_list').show();
+    }
+    else if ($('#lane_any_location_in_' + type + '_city').is(':checked')) {
+      disable_field(type, 'state');
+      enable_field(type, 'city');
+      $('#' + type +'_attr_list').hide();
+    }
+    else {
+      enable_field(type, 'state');
+      enable_field(type, 'city');
+      $('#' + type +'_attr_list').hide();
+    }
+  };
+
+  enable_or_disable_origin_extended_region_flags = function() {
+    enable_or_disable_extended_region_flags('origin');
+    enable_or_disable_region_block('origin');
+  }
+
+  enable_or_disable_destination_extended_region_flags = function() {
+    enable_or_disable_extended_region_flags('destination');
+    enable_or_disable_region_block('destination');
+  }
+
+
+  $(document).on('click', '#lane_any_location_in_origin_city', enable_or_disable_origin_extended_region_flags);
+  $(document).on('click', '#lane_any_location_in_destination_city', enable_or_disable_destination_extended_region_flags);
+  $(document).on('click', '#lane_has_origin_attrs', enable_or_disable_origin_extended_region_flags);
+  $(document).on('click', '#lane_has_destination_attrs', enable_or_disable_destination_extended_region_flags);
+
+  new_addnl_attr_click_ops = function(location_type) {
+    var new_id = new Date().getTime();
+    class_name = '.addnl_attr_' + location_type
+    var length = $(class_name).length;
+    if (length > 0 ) {
+      var html_content = $(class_name)[length-1].innerHTML.replace(/NEW_RECORD_(destination|origin)/g, new_id);
+      $(class_name)[length-1].innerHTML = html_content;
+    }
+  };
+
+
+  enable_or_disable_origin_extended_region_flags();
+  enable_or_disable_destination_extended_region_flags();
+  $("#new_addnl_attr_link_origin").click(function() { new_addnl_attr_click_ops('origin') });
+  $("#new_addnl_attr_link_destination").click(function() { new_addnl_attr_click_ops('destination') });
+  
+  $(document).on('railsAutocomplete.select', "input[id*='pin_autocomplete']", function(event, data) {
+    var selected = data.item;
+    var label = $(this).parent().siblings('.pin_description').children('label');
+    if (!isVoid(selected.id)) {
+      label.text(selected.description);
+    } else {
+      label.text('');
+    }
+  });
+
+<% end %>

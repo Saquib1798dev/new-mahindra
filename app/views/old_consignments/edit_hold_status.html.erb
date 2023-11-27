@@ -1,0 +1,14 @@
+<h3>Hold Status <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => update_hold_status_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <%= render 'hold_status_form', :f => f %>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>

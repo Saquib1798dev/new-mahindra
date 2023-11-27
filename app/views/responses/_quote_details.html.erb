@@ -1,0 +1,49 @@
+<div class="grey_box">
+<table class="data zebra invisible_table">
+  <tr>
+    <td> <b>Reference#</b> </td> <td><%= @quote.try(:invoice_number) %><%#= in_place_editor_field :quote, :invoice_number, {}, :url => url_for(:controller => "/quotes", :action => "set_quote_invoice_number", :id => @quote.id), :saving_text => 'updating..' %> <%#= image_tag "help.png", :class => "tipsy_tag", :title => "click on invoice number to edit" %></td>
+  </tr>
+  <tr>
+    <td> <b>Origin</b> </td> <td><%= @quote.origin_input %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Destination</b> </td> <td><%= @quote.destination_input %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Consignment Weight</b> </td> <td><%= @quote.weight %> 
+      <%= @quote.weight_measure %> </td>
+  </tr>
+
+  <tr>
+    <td> <b>Consignment Detail</b> </td> <td class="number_of_packages"> <%= @quote.number_of_packages %> item(s) </td>
+  </tr>
+
+  <% @quote.consignment_contents.each do |consignment_content| -%>
+    <tr>
+      <td> &nbsp; </td> <td><%= consignment_content.description %> <%= consignment_content.inventory_reference.present? ? "(#{consignment_content.inventory_reference})" : "" %> <%= consignment_content.units %> <%#= in_place_editor_field consignment_content, :units, {}, :url => url_for(:controller => "/quotes", :action => "set_consignment_units", :id => @quote.id, :consignment_content_id => consignment_content.id), :saving_text => '--updating--' %> 
+        <%= " #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom} per #{consignment_content.unit_type.try(:singularize)}" %> </td>
+    </tr>
+  <% end -%>
+
+  <tr>
+    <td> <b> Consignment Value </b> </td> <td> <%= @quote.consignment_value %> </td>
+  </tr>
+
+  <% if @quote.is_ftl? -%>
+    <tr>
+      <td><b>Truck Requirement </b> <td> <%= @quote.truck_details %></td>
+     </tr>
+  <% end -%>
+
+  <%= render_table_value(@quote.instructions , content_tag(:strong, 'Instructions')) %>
+  <%= render_table_value(@quote.additional_notes , content_tag(:strong, 'Additional Notes')) %>
+  <% if shipper? || @quote.is_booked? %>
+      <%= render_table_value(@quote.additional_contact_name , content_tag(:strong, 'Additional Contact')) %>
+      <%= render_table_value(@quote.additional_email , content_tag(:strong, 'Additional Email')) %>
+      <%= render_table_value(@quote.additional_mobile , content_tag(:strong, 'Additional Mobile')) %>
+  <% end -%>
+
+</table>
+</div>

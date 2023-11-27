@@ -1,0 +1,115 @@
+<h3>Reassign Service</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<%= form_for @consignment, :url => service_update_consignment_path, :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <% only_special_service = @consignment.outsourced_to_shipx_customer? %>
+    <tr>
+      <td><strong>Current Service</strong></td>
+      <td>&nbsp;</td>
+      <td><%= @consignment.provided_service_option.name unless @consignment.provided_service_option.blank? %></td>
+    </tr>
+    <% if @consignment.edit_charge? && @consignment.secondary_edit_charge? %>
+      <% if current_user.has_privilege?(:can_edit_service_on_consignments) %>
+      <tr>
+        <td><%= f.label :provided_service_option_id, "Service Option" %></td>
+        <td>&nbsp;</td>
+	<% _is_outsourced = @consignment.provided_service_option.try(:provided_service).try(:outsourced?) %>
+
+        <% options_to_display = @consignment.service_provider.provided_service_options
+                                  .select{|pso| pso.service.is_full_load == @consignment.is_full_load? && 
+                                                pso.provided_service.outsourced == _is_outsourced}.map{|pso| [pso.name, pso.id]} %>
+        <% options_to_display = ((@consignment.procurement_request.present? && @consignment.procurement_request.is_booked?) ||
+                                @consignment.manifests.count > 0) ?
+                                                options_to_display :
+                                                @consignment.service_provider.provided_service_option_list(for_transportation=true, nil, "all", ProvidedService::SELL_SIDE) %>
+
+        <td><%= f.select :provided_service_option_id, options_to_display, {}, disabled: only_special_service, :id => 'lr_provided_service_option_id' %></td>
+      </tr>
+      <tr id="truck_category" style="display:none;">
+        <td><%= f.label  :truck_category_id, "Truck Category" %></td>
+        <td>&nbsp;</td>
+        <td><%= f.select :truck_category_id, @consignment.get_truck_category_list, {}, disabled: only_special_service %></td>
+      </tr>
+      <% else %>
+        <%= f.hidden_field :provided_service_option_id %>
+        <%= f.hidden_field :truck_category_id %>
+      <% end %>
+      <% if current_user.has_privilege?(:can_edit_special_service_on_consignments) %>
+      <tr>
+        <td><%= f.label :special_service_lines, "Special Service" %></td>
+        <td>&nbsp;</td>
+        <td id="lr_special_services"></td>
+      </tr>
+      <% else %>
+      <tr>
+        <td><strong>Special Services</strong></td>
+        <td>&nbsp;</td>
+        <td><%= display_star_if_special_services(@consignment) %> </td>
+      </tr>
+      <% end %>
+    <% end%>
+    <tr id="door_pickup_tr" style="display: none;">
+      <td><%= f.label :is_pickup_from_door, "Door Pickup " %></td>
+      <td>&nbsp;</td>
+      <td><%= f.radio_button :is_pickup_from_door, true, :checked => true, disabled: only_special_service %>Yes
+          <%= f.radio_button :is_pickup_from_door, false, disabled: only_special_service %>No
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :is_drop_to_door, "Door Delivery " %></td>
+      <td>&nbsp;</td>
+      <td><%= f.radio_button :is_drop_to_door, true, :checked => true, disabled: only_special_service %>Yes
+          <%= f.radio_button :is_drop_to_door, false, disabled: only_special_service %>No
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr style="border-bottom: 1px #CCC solid;"></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr>
+      <td><%= f.label :consignment_edit_reason_type, "Reason Code" %></td>
+      <td>&nbsp;</td>
+      <td><%= f.select :consignment_edit_reason_type, options_for_select(current_company.get_consignment_edit_reason_codes.selectify), {} %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :reason_notes, "Notes" %></td>
+      <td>&nbsp;</td>
+      <td><%= f.text_area :reason_notes, :rows => 1, :cols => 50, disabled: only_special_service %></td>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </table></tbody>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+<div class="clear"></div>
+
+<script type="text/javascript">
+  show_truck_category_dropdown_if_required = function(ele, value) {
+    var ftl_provided_service_option_ids = "<%= current_company.provided_service_options.select { |s| s.is_full_load_service? }.map { |s| s.id.to_s }.join("|") %>";
+    var ftl_provided_service_option_id_array = ftl_provided_service_option_ids.split("|");
+    var current_provided_service_id = $('#lr_provided_service_option_id')[0].value;
+    if($.inArray(current_provided_service_id, ftl_provided_service_option_id_array) > -1) {
+      $('#truck_category').show();
+      <% if @consignment.challan.present? || @consignment&.manifests&.last&.challan.present? %>
+        $('#lr_truck_category_id').prop("disabled", true);
+      <% end %>
+    }
+    else {
+      $('#truck_category').hide();
+    }
+    fetch_and_set_special_service_data();
+  };
+  fetch_and_set_special_service_data();
+  show_truck_category_dropdown_if_required();
+
+  $(document).on('change', '#lr_provided_service_option_id', show_truck_category_dropdown_if_required);
+  $(document).bind('afterReveal.facebox', show_truck_category_dropdown_if_required);
+
+  function fetch_and_set_special_service_data(){
+  $.ajax('<%= fetch_special_services_consignments_path %>',
+         { data: { provided_service_option_id: $("#lr_provided_service_option_id").val(), id: <%= @consignment.id %> },
+           dataType: 'script'});
+  }
+
+</script>

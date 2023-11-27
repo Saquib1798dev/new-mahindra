@@ -1,0 +1,345 @@
+quote_created:
+  id: 1
+  name: 'CREATED'
+  entity_type: 'Quote'
+  sequence_number: 10
+  is_selectable_from_ui: false
+  notification_master_record_id: 1 # request_created
+
+quote_booked:
+  id: 2
+  name: 'BOOKED'
+  entity_type: 'Quote'
+  sequence_number: 20
+  is_selectable_from_ui: false
+  notification_master_record_id: 2 # request_booked
+
+quote_canceled:
+  id: 3
+  name: 'CANCELED'
+  entity_type: 'Quote'
+  sequence_number: 30
+  is_selectable_from_ui: false
+  notification_master_record_id: 4 # request_canceled
+
+quote_general:
+  id: 4
+  name: 'GENERAL'
+  entity_type: 'Quote'
+  sequence_number: 40
+  is_selectable_from_ui: true
+
+quote_confirmed:
+  id: 5
+  name: 'CONFIRMED'
+  entity_type: 'Quote'
+  sequence_number: 50
+  is_selectable_from_ui: true
+  notification_master_record_id: 3 # request_confirmed
+
+lr_created:
+  id: 6
+  name: 'CREATED'
+  entity_type: 'Lr'
+  sequence_number: 10
+  is_selectable_from_ui: false
+  notification_master_record_id: 5 # consignment_created
+
+# lr_pickup_recorded:
+#   id: 7
+#   name: 'PICKUP_RECORDED'
+#   entity_type: 'Lr'
+#   sequence_number: 20
+#   is_selectable_from_ui: false
+#   notification_master_record_id: 6 # consignment_pickup_recorded
+
+lr_delivered:
+  id: 8
+  name: 'DELIVERED'
+  entity_type: 'Lr'
+  sequence_number: 30
+  is_selectable_from_ui: false
+  notification_master_record_id: 8 # consignment_delivered
+
+lr_general:
+  id: 9
+  name: 'GENERAL'
+  entity_type: 'Lr'
+  sequence_number: 40
+  is_selectable_from_ui: true
+
+lr_vehicle_arrived:
+  id: 10
+  name: 'VEHICLE_ARRIVED'
+  entity_type: 'Lr'
+  sequence_number: 50
+  is_selectable_from_ui: true
+
+lr_dispatched:
+  id: 11
+  name: 'DISPATCHED'
+  entity_type: 'Lr'
+  sequence_number: 60
+  is_selectable_from_ui: true
+  notification_master_record_id: 7 # consignment_dispatched
+
+lr_in_transit:
+  id: 12
+  name: 'IN_TRANSIT'
+  entity_type: 'Lr'
+  sequence_number: 70
+  is_selectable_from_ui: true
+
+lr_reached_destination:
+  id: 13
+  name: 'REACHED_DESTINATION'
+  entity_type: 'Lr'
+  sequence_number: 80
+  is_selectable_from_ui: true
+
+lr_empty_truck_rejection:
+  id: 14
+  name: 'EMPTY_TRUCK_REJECTION'
+  entity_type: 'Lr'
+  sequence_number: 90
+  is_selectable_from_ui: true
+
+lr_truck_no_show:
+  id: 15
+  name: 'TRUCK_NO_SHOW'
+  entity_type: 'Lr'
+  sequence_number: 100
+  is_selectable_from_ui: true
+
+lr_COMPLIANCE_CHECKING_STOP:
+  id: 16
+  name: 'COMPLIANCE_CHECKING_STOP'
+  entity_type: 'Lr'
+  sequence_number: 110
+  is_selectable_from_ui: true
+
+lr_pod_copy_received:
+  id: 17
+  name: 'POD_COPY_RECEIVED'
+  entity_type: 'Lr'
+  sequence_number: 120
+  is_selectable_from_ui: true
+
+lr_unloaded:
+  id: 18
+  name: 'UNLOADED'
+  entity_type: 'Lr'
+  sequence_number: 130
+  is_selectable_from_ui: true
+
+lr_delivery_feedback:
+  id: 19
+  name: 'DELIVERY_FEEDBACK'
+  entity_type: 'Lr'
+  sequence_number: 140
+  is_selectable_from_ui: true
+
+lr_eta_modified:
+  id: 40
+  name: 'ETA_MODIFIED'
+  entity_type: 'Lr'
+  sequence_number: 150
+  is_selectable_from_ui: false
+  notification_master_record_id: 9 # consignment_eta_modified
+
+manifest_general:
+  id: 20
+  name: 'GENERAL'
+  entity_type: 'Manifest'
+  sequence_number: 10
+  is_selectable_from_ui: true
+
+manifest_vehicle_arrived:
+  id: 21
+  name: 'VEHICLE_ARRIVED'
+  entity_type: 'Manifest'
+  sequence_number: 20
+  is_selectable_from_ui: true
+
+manifest_ready_for_pickup:
+  id: 22
+  name: 'READY_FOR_PICKUP'
+  entity_type: 'Manifest'
+  sequence_number: 30
+  is_selectable_from_ui: true
+
+manifest_dispatched:
+  id: 23
+  name: 'DISPATCHED'
+  entity_type: 'Manifest'
+  sequence_number: 40
+  is_selectable_from_ui: true
+
+manifest_in_transit:
+  id: 24
+  name: 'IN_TRANSIT'
+  entity_type: 'Manifest'
+  sequence_number: 50
+  is_selectable_from_ui: true
+
+manifest_empty_truck_rejection:
+  id: 25
+  name: 'EMPTY_TRUCK_REJECTION'
+  entity_type: 'Manifest'
+  sequence_number: 60
+  is_selectable_from_ui: true
+
+manifest_truck_no_show:
+  id: 26
+  name: 'TRUCK_NO_SHOW'
+  entity_type: 'Manifest'
+  sequence_number: 70
+  is_selectable_from_ui: true
+
+manifest_compliance_checking_stop:
+  id: 27
+  name: 'COMPLIANCE_CHECKING_STOP'
+  entity_type: 'Manifest'
+  sequence_number: 80
+  is_selectable_from_ui: true
+
+challan_general:
+  id: 28
+  name: 'GENERAL'
+  entity_type: 'Challan'
+  sequence_number: 15
+  is_selectable_from_ui: true
+
+challan_vehicle_arrived:
+  id: 29
+  name: 'VEHICLE_ARRIVED'
+  entity_type: 'Challan'
+  sequence_number: 20
+  is_selectable_from_ui: true
+
+challan_dispatched:
+  id: 30
+  name: 'DISPATCHED'
+  entity_type: 'Challan'
+  sequence_number: 30
+  is_selectable_from_ui: true
+
+challan_in_transit:
+  id: 31
+  name: 'IN_TRANSIT'
+  entity_type: 'Challan'
+  sequence_number: 40
+  is_selectable_from_ui: true
+
+challan_reached_destination:
+  id: 32
+  name: 'REACHED_DESTINATION'
+  entity_type: 'Challan'
+  sequence_number: 50
+  is_selectable_from_ui: true
+
+challan_compliance_checking_stop:
+  id: 33
+  name: 'COMPLIANCE_CHECKING_STOP'
+  entity_type: 'Challan'
+  sequence_number: 60
+  is_selectable_from_ui: true
+
+challan_created:
+  id: 34
+  name: 'CREATED'
+  entity_type: 'Challan'
+  sequence_number: 10
+
+proposal_request_created:
+  id: 35
+  name: 'CREATED'
+  entity_type: 'ProposalRequest'
+  sequence_number: 10
+  is_selectable_from_ui: false
+  notification_master_record_id: 1 # request_created
+
+proposal_request_booked:
+  id: 36
+  name: 'BOOKED'
+  entity_type: 'ProposalRequest'
+  sequence_number: 20
+  is_selectable_from_ui: false
+  notification_master_record_id: 2 # request_booked
+
+proposal_request_canceled:
+  id: 37
+  name: 'CANCELED'
+  entity_type: 'ProposalRequest'
+  sequence_number: 30
+  is_selectable_from_ui: false
+  notification_master_record_id: 4 # request_canceled
+
+proposal_request_general:
+  id: 38
+  name: 'GENERAL'
+  entity_type: 'ProposalRequest'
+  sequence_number: 40
+  is_selectable_from_ui: true
+
+proposal_request_confirmed:
+  id: 39
+  name: 'CONFIRMED'
+  entity_type: 'ProposalRequest'
+  sequence_number: 50
+  is_selectable_from_ui: true
+  notification_master_record_id: 3 # request_confirmed
+
+challan_temperature:
+  id: 33
+  name: 'COMPLIANCE_CHECKING_STOP'
+  entity_type: 'Challan'
+  sequence_number: 200
+  is_selectable_from_ui: true
+
+quote_closed:
+  id: 40
+  name: 'CLOSE'
+  entity_type: 'Quote'
+  sequence_number: 60
+  is_selectable_from_ui: false
+
+quote_vessel_arrived:
+  id: 41
+  name: 'VESSEL_ARRIVED'
+  entity_type: 'Quote'
+  sequence_number: 61
+  is_selectable_from_ui: true
+  notification_master_record_id:
+
+quote_stuffing_completed:
+  id: 42
+  name: 'STUFFING_COMPLETED'
+  entity_type: 'Quote'
+  sequence_number: 62
+  is_selectable_from_ui: true
+  notification_master_record_id:
+
+quote_final_bayan_received:
+  id: 43
+  name: 'FINAL_BAYAN_RECEIVED'
+  entity_type: 'Quote'
+  sequence_number: 63
+  is_selectable_from_ui: true
+  notification_master_record_id:
+
+quote_CRN_sent_to_vendor:
+  id: 44
+  name: 'CRN_SENT_TO_VENDOR'
+  entity_type: 'Quote'
+  sequence_number: 64
+  is_selectable_from_ui: true
+  notification_master_record_id:
+
+quote_cstoms_file_submitted:
+  id: 45
+  name: 'CUSTOMS_FILE_SUBMITTED'
+  entity_type: 'Quote'
+  sequence_number: 65
+  is_selectable_from_ui: true
+  notification_master_record_id:

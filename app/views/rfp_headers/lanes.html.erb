@@ -1,0 +1,43 @@
+<%= tabnav :proposal_requests %>
+
+<%= render "rfp_header_brief", rfp_header: @rfp_header %>
+
+<% if @service_provider.present? %>
+  <h5><%= @service_provider.name %></h5>
+<% end %>
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th>Consignment</th>
+    <th class='rfp_requests_contents'>Contents</th>
+    <th class='rfp_requests_weight'>Weight</th>
+    <th class='rfp_requests_weight_measure'>Weight Measure</th>
+    <th>Responses</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% @proposal_requests.each do |proposal_request| -%>
+    <tr class="<%= cycle('odd', 'even') %>" id="proposal_request_<%=proposal_request.id%>">
+      <td class="first">
+        <%= shipment_summary(proposal_request) %>
+      </td>
+      <td class="rfp_requests_contents">
+        <%= proposal_content_summary(proposal_request) %>
+      </td>
+      <td class="rfp_requests_weight">
+        <%= proposal_request.weight %>
+      </td>
+      <td class="rfp_requests_weight_measure">
+        <%= proposal_request.weight_measure %>
+      </td>
+      <td>
+        <%= link_to proposal_request_responses_path(proposal_request.id) do -%>
+          <%= display_responses_count(@rfp_header, lane: proposal_request.try(:id)) %>
+        <% end -%>
+      </td>
+      <td>
+        <%= delete_rfp_lane_link(proposal_request) %>
+        <%= send_requests_rfp_lane_link(proposal_request) %>
+      </td>
+    </tr>
+  <% end -%>
+</table>

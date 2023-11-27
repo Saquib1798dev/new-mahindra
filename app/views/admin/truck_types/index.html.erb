@@ -1,0 +1,29 @@
+<h3> Following vehicle types exist in the system</h3>
+
+<p><%= link_to content_tag(:button, 'Create new vehicle type'), new_admin_truck_type_path %></p>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>Name</th>
+    <th>Temp?</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% if @truck_types.empty? %>
+    <tr><td>No vehicle types</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+  <% else %>
+    <% for truck_type in @truck_types %>
+      <tr>
+        <td><%=h truck_type.name %></td>
+        <td><%= bool_to_img(truck_type.is_temperature_controlled?) %></td>
+        <td><%= link_to "Show", admin_truck_type_path(truck_type) %></td>
+        <td><%= link_to "Edit", edit_admin_truck_type_path(truck_type) %></td>
+        <td><%= link_to "Destroy", admin_truck_type_path(truck_type), :confirm => 'Are you sure?', :method => :delete %></td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>
+
+<%= will_paginate @truck_types %>
+<br />
+<p><%= link_to content_tag(:button, 'Create new vehicle type'), new_admin_truck_type_path %></p>

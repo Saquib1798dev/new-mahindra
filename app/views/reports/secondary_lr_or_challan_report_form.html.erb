@@ -1,0 +1,224 @@
+<h1> Secondary Lr / Challan Report </h1>
+<%= form_tag secondary_lr_or_challan_report_path, :class => 'small_border_form settings_form ', :style => 'margin-bottom: 5px;width:63%;' do %>
+  <%= error_messages_for 'secondary_lr_or_challan_report_form'  %>
+  <table class="invisible_table data">
+
+    <tr> 
+      <td>Vendor</td>
+      <td>
+        <%= select 'secondary_lr_or_challan_report_form', 'vendor_company_id', current_company.vendor_minus_self_list.sort, {}, {:class => 'chosen'} %>
+        <%= hidden_field 'secondary_lr_or_challan_report_form', 'current_company_id', :value => current_company.id %>
+      </td>
+    </tr>
+      <td>Customer</td>
+      <td>
+        <%= collection_select('secondary_lr_or_challan_report_form', 'shipper_id', current_user.subscribed_or_primary_customer_list.unshift(['Select Customer', nil]), :last, :first, {:selected => nil}, {:id => 'shipper_id', :style => "width:300px", :class => "chosen"})%>
+      </td>
+    </tr>
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('secondary_lr_or_challan_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'secondary_lr_or_challan_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'secondary_lr_or_challan_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+
+    <tr>
+      <td>Origin Facility</td>
+      <td>
+        <%= select 'secondary_lr_or_challan_report_form', 'origin', options_from_collection_for_select(current_user.subscribed_facility_list, :last, :first, @form.try(:origin)), {include_blank: true}, {class: "chosen",:style => "width:250px"}%>
+        <%= check_box_tag 'secondary_lr_or_challan_report_form[origin_is_user_location]', 'yes', @form.try(:origin_is_user_location) == 'yes', class: "my-location" %> Primary Facility
+      </td>
+    </tr>
+    <tr id="origin_by_city">
+    <td>Consignor City</td>
+    <td>
+      <%= autocomplete_field 'secondary_lr_or_challan_report_form', 'origin_city', '/auto_completes/city_with_state', value: @form.try(:origin_city), :style => "width:330px", class: "origin_in_city"%>
+    </td>
+     <tr id="origin_by_city">
+    <td>Consignee City</td>
+    <td>
+      <%= autocomplete_field 'secondary_lr_or_challan_report_form', 'destination_city', '/auto_completes/city_with_state', value: @form.try(:destination_city), :style => "width:330px", class: "origin_in_city"%>
+    </td>
+  </tr>
+    <tr>
+      <td>Service Option</td>
+      <td>
+        <%= select 'secondary_lr_or_challan_report_form', 'provided_service_option_id', options_from_collection_for_select(current_company.provided_service_options, :id, :name, @form.try(:provided_service_option_id)), {include_blank: true}%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Vehicle Type</td>
+      <td>
+        <%= select 'secondary_lr_or_challan_report_form', 'vehicle_type', options_from_collection_for_select(current_company.truck_category_list, :last, :first, @form.try(:vehicle_type)), {include_blank: true},{:class => 'chosen'}%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Vehicle #</td>
+      <td>
+        <%= text_field 'secondary_lr_or_challan_report_form', 'vehicle_no', :value => @form.try(:vehicle_no)%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Attached Vehicles</td>
+      <td>
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'attached_vehicles', SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_INCLUDE, :checked => (@form.try(:attached_vehicles) == SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_INCLUDE) %> Include
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'attached_vehicles', SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_EXCLUDE, :checked => (@form.try(:attached_vehicles) == SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_EXCLUDE)%> Exclude
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'attached_vehicles', SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_ONLY, :checked => (@form.try(:attached_vehicles) == SecondaryLrOrChallanReportForm::ATTACHED_VEHICLES_ONLY)%> Only
+      </td>
+    </tr>
+    <tr>
+      <td>Payment Recording</td>
+      <td>
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'payment_recording', SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_COMPLETED, :checked => (@form.try(:payment_recording) == SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_COMPLETED) %> Completed
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'payment_recording', SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_INCOMPLETE, :checked => (@form.try(:payment_recording) == SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_INCOMPLETE)%> Incomplete
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'payment_recording', SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_NONE, :checked => (@form.try(:payment_recording) == SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_NONE)%> None
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'payment_recording', SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_ALL, :checked => (@form.try(:payment_recording) == SecondaryLrOrChallanReportForm::PAYMENT_RECORDING_ALL)%> All
+      </td>
+    </tr>
+    <tr>
+      <td>Chargeable</td>
+      <td>
+      <%= radio_button('secondary_lr_or_challan_report_form', 'chargeable','yes') %>
+      Yes
+      <%= radio_button('secondary_lr_or_challan_report_form', 'chargeable', 'no') %>
+      No
+      <%= radio_button('secondary_lr_or_challan_report_form', 'chargeable', 'both', :checked => true) %>
+      Both
+      </td>
+    </tr>
+    <tr>
+    <tr>
+      <td>Status</td>
+      <td>
+        <%= check_box 'secondary_lr_or_challan_report_form', 'created', {:checked => (@form.try(:created) == 'true')}, true, false %> Created
+        <%= check_box 'secondary_lr_or_challan_report_form', 'dispatched', {:checked => (@form.try(:dispatched) == 'true')}, true, false %> Dispatched
+        <%= check_box 'secondary_lr_or_challan_report_form', 'delivered', {:checked => (@form.try(:delivered) == 'true')}, true, false %> Delivered
+      </td>
+    </tr>
+
+    <tr>
+      <td>Delayed Consignment</td>
+      <td>
+        <%= check_box_tag 'secondary_lr_or_challan_report_form[delayed_status]', true, @form.try(:delayed_status) == 'true', id: "delayed"%>
+      </td>
+    </tr>
+
+  </table>
+
+  <table class="invisible_table" id="delay">
+    <tr>
+      <td style="width: 30%;"></td>
+      <td>Delivery Delay Reason Code
+        <%= collection_select('secondary_lr_or_challan_report_form', 'reason_for_delay_code_id', Lr.allowed_delay_reason_list(@current_company.id), :last, :first, {:selected => @form.try(:reason_for_delay_code_id)}, {class: "delayed_by"}) %>
+      </td>
+    </tr>
+    <tr>
+      <td></td>
+      <td>
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'delayed_by_eta', SecondaryLrOrChallanReportForm::DELAYED_BY_ORIG_ETA, :checked => (@form.try(:delayed_by_eta) == SecondaryLrOrChallanReportForm::DELAYED_BY_ORIG_ETA), class: "delayed_by" %>&nbsp;&nbsp;Delayed by Original ETA &nbsp;&nbsp;&nbsp;&nbsp;
+        <%= radio_button 'secondary_lr_or_challan_report_form', 'delayed_by_eta', SecondaryLrOrChallanReportForm::DELAYED_BY_CURRENT_ETA, :checked => (@form.try(:delayed_by_eta) == SecondaryLrOrChallanReportForm::DELAYED_BY_CURRENT_ETA), class: "delayed_by" %>&nbsp;&nbsp;Delayed by Actual ETA
+      </td>
+    </tr>
+  </table>
+
+  <table class="invisible_table data">
+
+    <tr>
+      <td style="width:27%;">Trip #</td>
+      <td>
+        <%= text_field 'secondary_lr_or_challan_report_form', 'procured_for', :value => @form.try(:procured_for)%>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Lane / Route</td>
+      <td>
+        <%= autocomplete_field 'secondary_lr_or_challan_report_form', 'manifest_route', "/auto_completes/operation_lane_list",update_elements: { id: '#lane_id' }, :style => "width:380px;"%>
+      <%= hidden_field 'secondary_lr_or_challan_report_form', 'manifest_route', :id => 'lane_id' %>
+      </td>
+    </tr>
+
+    <tr>#
+      <td>Operation Type</td>
+      <td>
+        <%= check_box 'secondary_lr_or_challan_report_form', 'is_pickup_lane', {:checked => (@form.try(:is_pickup_lane) == 'true')}, true, false %> Pick Up
+        <%= check_box 'secondary_lr_or_challan_report_form', 'is_line_haul_lane', {:checked => (@form.try(:is_line_haul_lane) == 'true')}, true, false %> Line Haul
+        <%= check_box 'secondary_lr_or_challan_report_form', 'is_delivery_lane', {:checked => (@form.try(:is_delivery_lane) == 'true')}, true, false %> Delivery
+      </td>
+    </tr>
+    <%= render "report_format", form_name: 'secondary_lr_or_challan_report_form', curr_form: @form %>
+  </table>
+
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('secondary_lr_or_challan_report_form', @form, SecondaryLrOrChallanReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('secondary_lr_or_challan_report_form', @form, SecondaryLrOrChallanReport::ALL_ATTRIBUTES.sort)%>
+  <%= render "totalable_columns", form_name: 'secondary_lr_or_challan_report_form', curr_form: @form, totalable_attrs: SecondaryLrOrChallanReport::TOTALABLE_ATTRIBUTES %>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'secondary_lr_or_challan_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+  $('form').submit(function() {
+    $("#secondary_lr_or_challan_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+    if($('#send_report').prop('checked')){ if(confirm(("Shall we send Report to ").concat(($("input[id='multiemailcheck']").val()), " ?"))){}else{return false;}}
+  });
+
+  var disable_selector_if_my_location_is_checked = function(elem){
+    if(elem.prop('checked')){
+      elem.prev("select").val('').prop('disabled', true);
+    } else {
+      elem.prev("select").prop('disabled', false);
+    }
+  };
+
+  $(".my-location").click(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+  $(".my-location").each(function(){
+    disable_selector_if_my_location_is_checked($(this));
+  });
+
+
+  $('#delayed').change(function () {
+    if (!this.checked)
+        $('.delayed_by').prop('disabled', !this.checked);
+    else
+        $('.delayed_by').prop('disabled', !this.checked);
+    if (!this.checked)
+        $('#delay').hide();
+    else
+        $('#delay').show();
+  });
+  $('#delayed').change();
+
+  $("#send_report").click(function(){
+    $("#emails").css("display", "block");
+    $("#emails_label").css("display", "block");
+  });
+  $("#run_now").click(function(){
+    $("#emails").css("display", "none");
+    $("#emails_label").css("display", "none");
+  });
+
+  
+<% end %>
+
+
+

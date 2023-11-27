@@ -1,0 +1,9 @@
+<div id="root">
+  <% if @vendor %>
+  	<%= show_vendor_tabnav_if_required(@vendor) %>
+  <% elsif @customer %>
+  	<%= tabnav :customer %>
+  <% end %>
+  <%= react_component('SupplementaryServicesManage', company_id: current_company&.id, is_vendor: @vendor, is_customer: @customer, service_provider_id: @service_provider_id , display_name: @display_name, shipx_customer: @shipx_customer, previous_page: request.referer, partner_id: @partner&.id) %>
+</div>
+

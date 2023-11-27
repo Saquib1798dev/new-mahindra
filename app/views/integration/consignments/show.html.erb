@@ -1,0 +1,30 @@
+
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+
+<%= render '/consignments/show' %>
+
+<% if @consignment.delivered? %>
+  <div class="clear"></div>
+  <div class="clear"></div>
+  <div>
+    <h4>
+      Delivery Information
+      <% if @consignment.delivered_without_damage_and_shortage? -%>
+        <%= image_tag('ok.png', :alt => 'all delivered', :title => 'all items delivered without any damage or shortage', :class => 'tipsy_tag') %>
+      <% else -%>
+        <%= image_tag('exclamation.png', :alt => 'delivered with damage', :title => shortage_or_damaged_text(@consignment),
+                      :class => 'tipsy_tag') %>
+      <% end -%>
+    </h4>
+    <hr />
+    <table class="invisible_table"></tbody>
+        <%= render_table_value(@consignment.delivered_to_contact_name, "Delivered to") %>
+        <%= render_table_value(@consignment.delivered_at_location, "Location") %>
+        <%= render_table_value(@consignment.try(:delivered_at).try(:strftime, '%e %b %Y, %I %M %p'), "Time") %>
+        <%= render_table_value(@consignment.try(:delivery_notes), "Delivery Notes") %>
+    </tbody></table>
+   </div>
+<% end %>
+<div class="clear"></div>
+
+<%= render '/consignments/show_additional_details' %>

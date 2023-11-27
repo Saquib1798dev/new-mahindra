@@ -1,0 +1,128 @@
+<div class="col-sm-6" style="padding-left:0">
+  <div class="card">
+    <div class="card-header">
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Billable Weight : </b></td>
+          <td style="width:30%">
+            <%= (@consignment.weight.to_f > @consignment.volumetric_weight.to_f) ? "#{@consignment.weight} #{@consignment.weight_measure}" : "#{@consignment.volumetric_weight.to_f.round(2)} Kgs" %>
+            <% if permitted_to?(:revision_consignment, :revision) %>
+              &nbsp;&nbsp;&nbsp;<%= consignment_show_revision_weight(@consignment) %>
+            <% end %>
+          </td>
+          <td>&nbsp;</td>
+          <td><b>Total Units : </b></td>
+          <td style="width:12%"><%= @consignment.total_units  %>
+            <% if @consignment.edit_charge?  && can_edit_consignment_with_permmission?(@consignment, check_permission_for_before_dispatch=true) && (@consignment.outsourced_from_lr_id.blank? && @consignment.parent_lr_id.blank? && (!@consignment.rto? && !@consignment.request_rto?)) && @consignment.can_edit_units?  %>
+              <% if has_privilege?("can_edit_consignment_contents") %>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Contents', :title => 'Edit Contents', :class => 'tipsy_tag'), :url => edit_consignment_description_consignment_path(@consignment), :method => :get %>
+              <% end %>
+            <% end %>
+          </td>
+          <td><a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-weight" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-weight"><i class="fa fa-chevron-down "></i></a></td>
+        </tr>
+      </tbody></table>
+    </div>
+    <div id="collapse-weight" class="collapse" aria-labelledby="heading-weight">
+      <div class="card-body">
+        <table class="invisible_table"><tbody>
+          <tr>
+            <td><b>Weight:</b></td>
+            <td><%= @consignment.weight %> <%= @consignment.weight_measure %></td>
+            <% if @consignment.volumetric_weight.present? %>
+              <td>&nbsp;</td>
+              <td><b>Volumetric Weight:</b></td>
+              <td><%= @consignment.volumetric_weight.to_f.round(2) %> Kgs</td>
+            <% end -%>  
+            <% if @consignment.rating_freight_minimum_unit_measure.present? %>
+              <td><b>Minimum Weight:</b></td>
+              <td><%= @consignment.rating_freight_minimum_units %>  <%= @consignment.rating_freight_minimum_unit_measure %></td>
+            <% end %>
+              <td>&nbsp;</td>  
+              <td><b>Billed Weight : </b></td>
+              <td><%= "#{@consignment.billed_weight_in_kgs} Kgs" %></td>
+          </tr>
+          <% if @consignment.volume.to_f > 0 %>
+            <tr>
+              <td><b>Volume:</b></td>
+              <td><%= "#{@consignment.volume.to_f} #{@consignment.volume_measure}" %></td>
+               <td>&nbsp;</td>
+              <td><b>Weight Per CFT:</b></td>
+              <td><%= @consignment.display_weight_per_cft  %> Kgs</td>
+            </tr>
+          <% end %>
+          <% if @consignment.try(:package_items).pluck(:master_package_label).compact.present?%>
+          <tr>
+            <td><b>Master Package Labels:</b></td>
+            <td><%= @consignment.try(:package_items).pluck(:master_package_label).compact.uniq.count %></td>
+          </tr>
+          <% end %>
+        </tbody></table><hr/><br/>
+        <p class="lr_level_pickable_units">Pickable units: <%= @consignment.pickable_units %></p>
+        <table class="invisible_table" style="width:100%;">
+        <thead>
+          <th>Product Name</th>
+          <th>Reference</th>
+          <th>Units</th>
+          <th>Dimensions</th>
+          <% if @consignment.delivered? -%>
+            <th>Delivery Exception</th>
+          <% end %>
+          <% additional_ref_keys =  @consignment.contents_additional_reference_keys %>
+          <% (0..additional_ref_keys.size - 1).step(2).map do |a| %>
+            <th>
+              <%= additional_ref_keys[a].to_s.titleize %>:
+            </th>
+            <% if a < additional_ref_keys.size-1 %>
+            <th>
+            <%= additional_ref_keys[a+1].to_s.titleize %>:
+            </th>
+            <% end %>
+          <% end %>
+        </thead>
+        <tbody>
+          <% @consignment.display_lr_contents.each do |lr_content| -%>
+            <tr>
+              <td>
+                <%= lr_content.product_name %>
+                <% if lr_content.product.try(:product_category).present? %> 
+                  (<%= lr_content.product.product_category.try(:titleized_name) %>)
+                <% end %>
+              </td>
+              <td><%= inventory_reference_str(lr_content)%></td>
+              <td><%= "#{lr_content&.units} #{lr_content&.unit_type&.downcase}"%></td>
+              <td><%= "#{lr_content&.length} x #{lr_content&.width} x #{lr_content&.height} #{lr_content&.uom}"%></td>
+              <% additional_ref_keys = lr_content.additional_ref_with_config.keys.sort_by(&:downcase) %>
+              <% (0..additional_ref_keys.size - 1).step(2).map do |a| %>
+                <td>
+                  <%= additional_ref_display_value(lr_content.additional_ref_with_config[additional_ref_keys[a]]).presence || "" %>
+                </td>
+                <% if a < additional_ref_keys.size-1 %>
+                  <td>
+                    <%= additional_ref_display_value(lr_content.additional_ref_with_config[additional_ref_keys[a+1]]).presence || "" %>
+                  </td>
+                <% end %>
+              <% end %>
+              <% if  lr_content.can_user_manage_additional_ref?(current_user) %>
+                <td>
+                <%= facebox_link_to image_tag('edit_small.png', alt: "Edit Additional References", title: "Edit Additional References", class: "tipsy_tag px-3"), url: edit_ref_additional_refs_path(referenceable_type: lr_content.class.base_class.name, referenceable_id: lr_content.id), method: :get %>
+                </td>
+              <% end %>
+              <% if @consignment.delivered? -%>
+                <% if @consignment.delivered_without_damage_and_shortage? %>
+                  <td>&nbsp;</td>
+                <% else %>
+                  <td>
+                    <span title="damaged" class="mimic_link tipsy_tag"><%= lr_content.units_damaged %></span>&nbsp;&nbsp;&nbsp;
+                    <span title="short" class="mimic_link tipsy_tag"><%= lr_content.units_short %></span>
+                  </td>
+                <% end %>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+

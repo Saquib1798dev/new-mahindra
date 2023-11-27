@@ -1,0 +1,107 @@
+<%= form_for @rr, :url => update_rating_rule_contract_rating_rule_path(@contract, :type => @contract_type), :html => {:class => 'threeCol', :action => 'update'} do |f| -%>
+<h2>Revisions</h2>
+&nbsp;&nbsp;&nbsp;
+<table class="invisible_table data" width="1000px">
+  <% if @rr.lane.present? %>
+    <tr>
+      <td><strong><span class="h2_size">Lane :</span></strong></td>
+      <td><span class="h2_size">
+        <%= link_to @rr.lane.try(&:name), service_provider_lanes2_path(@contract.vendor_id, @rr.lane, lane_type: Lane::CONTRACT) %>
+      </span></td>
+    </tr>
+  <% end %>
+  <tr>
+    <td><strong><span class="h2_size">Vehicle Type :</span></strong></td>
+    <td><span class="h2_size">
+      <%= @rr.serviced_truck_category.try(:truck_category).try(:name).blank? ? ' - ' : @rr.serviced_truck_category.try(:truck_category).try(:name) %>
+    </span></td>
+  </tr>
+  <tr class="rating_rule_facility_category" style="display: none;">
+    <td><strong><span class="h2_size">Facility Category :</span></strong></td>
+    <td><span class="h2_size">
+      <%= @rr.facility_category.try(:name).blank? ? ' - ' : @rr.facility_category.try(:name) %>
+    </span></td>
+  </tr>
+  <tr class="rating_rule_product_category">
+    <td><strong><span class="h2_size">Product Category :</span></strong></td>
+    <td><span class="h2_size">
+      <%= @rr.product_category.try(:name).blank? ? ' - ' : @rr.product_category.try(:name) %>
+    </span></td>
+  </tr>
+  <tr class="rating_rule_rating_category" style="display: none;">
+    <td><strong><span class="h2_size">Rating Category :</span></strong></td>
+    <td><span class="h2_size">
+      <%= @rr.rating_category.blank? ? ' - ' : @rr.rating_category %>
+    </span></td>
+  </tr>
+  <tr>
+    <td><strong><span class="h2_size">Charge Type :</span></strong></td>
+    <td><span class="h2_size">
+      <%= @rr.charge_type.gsub('_', ' ').titleize if @rr.charge_type.present? %>
+    </span></td>
+  </tr>
+</table>
+
+&nbsp;
+<table class="data zebra invisible_table" width="1000px">
+<tr class="even"></tr>
+<tr class="odd">
+  <td><strong>Start Date</strong></td>
+  <td><strong>End Date</strong></td>
+  <td><strong><%= "#{@contract.is_defined_by_attached_vehicle? ? 'Kms Range' : 'Weight Range'}" %></strong></td>
+  <td><strong>Min</strong></td>
+  <% unless @contract.is_defined_by_attached_vehicle? %>
+    <td><strong>Fixed</strong></td>
+    <td><strong>Freight/unit</strong></td>
+  <% else %>
+    <%if !@rr.charge_type_freight? %>
+      <td><strong>Charge/Unit</strong></td>
+    <% end %>
+  <% end %>
+  <td><strong>Unit</strong></td>
+  <% if @contract.can_add_child_entities?(@current_company.id)-%>
+    <td>&nbsp;</td>
+  <% end -%>
+  <td>&nbsp;</td>
+</tr>
+<% if defined?(show_more) && show_more %>
+ <% @rating_rules = @rating_rules.last(10) %>
+<% end %>
+ <% if @rating_rules.blank? -%>
+    <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+ <% else -%>
+   <% @rating_rules.each do |r| -%>
+     <tr class="<%= cycle('even', '')%>">
+       <td><%= formatted_date2(r.start_date) %></td>
+       <td><%= formatted_date2(r.end_date) %></td>
+       <td><%= "#{r.lower_unit_limit.present? ? r.lower_unit_limit : '-'} >> #{r.higher_unit_limit.present? ? r.higher_unit_limit : '-'}" %></td>
+       <td><%= r.min_charges %></td>
+       <% unless @contract.is_defined_by_attached_vehicle? %>
+         <td><%= r.fixed_charges %></td>
+         <td><%= r.forward_transportation_charges_per_unit %></td>
+       <% else %>
+         <% if !@rr.charge_type_freight? %>
+           <td><%= r.fixed_charges_per_unit.to_f %></td>
+         <% end %>
+       <% end %>
+       <td><%= r.unit %></td>
+       <td>
+         <% confirm_msg = r.start_date < Date.today && Date.today < r.end_date ? 'All the related charge revisions will be deleted.' : '' %>
+         <% if current_user.is_management? && @contract.can_add_child_entities?(@current_company.id) -%>
+           <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this rate', :class => 'tipsy_tag' ), contract_rating_rule_path(@contract, r, :type => @contract_type), {:confirm => "#{confirm_msg} Are you sure?", :method => :delete} %>
+         <% end -%>
+         <%= facebox_link_to(image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit this rate', :class => 'tipsy_tag'), :url => edit_contract_rating_rule_path(@contract, r, :type => @contract_type), :method => :get) %>
+         </td>
+       </td>
+     </tr>
+   <% end -%>
+ <% end -%>
+</table>
+<% if defined?(show_more) && show_more %>
+  <div style="float: right;">
+  <%= link_to 'more',{:action=>'get_all_related_rules',:id=>@rr.id, :contract_id=> @contract.id, :type=> 
+    @contract_type, :controller=>"rating_rules"},{:id => 'event_more_link', :remote => true,:style=>'float:right;',:class=>'mimic_link'}%>
+   <%= image_tag('spinner.gif', :id => 'event_more_spinner', :style => 'display:none;') %>
+  </div>
+<% end %>
+<% end %>

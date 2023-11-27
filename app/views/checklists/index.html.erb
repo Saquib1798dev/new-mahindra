@@ -1,0 +1,21 @@
+<p class="bigger_font">Checklists for <strong><%= @facility.full_name %></strong><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), "facilities/#{@facility.id}" %></p>
+<% if @facility_checklists.empty? %>
+  <p class="bigger_font"> No Added Checklists found, <%= link_to content_tag(:span, 'Add Checklist'), new_checklist_path(:facility_id => @facility.id), :class => 'button' %></p>
+<% else %>
+  <div class="box">
+    <table class="data zebra invisible_table">
+      <tr><th>Checklist Type</th><th>Checklist Name</th><th>Remove</th></tr>
+      <% for fp in @facility_checklists %>
+        <tr class="<%= cycle('oddq', 'evenq')%>">
+             <td><%= fp.cl_type %></td>
+             <td><%= fp.check_list_header.name %></td>
+          <td>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove checklist', :class => 'tipsy_tag' ), checklist_path(:id => fp.id, :facility_id => @facility.id), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    </table>
+   
+<p><%= link_to content_tag(:span, 'Add Checklist'), new_checklist_path(:facility_id => @facility.id), :class => 'button' %>
+</p>
+  </div>
+<% end %>

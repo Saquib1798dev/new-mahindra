@@ -1,0 +1,18 @@
+Hello,
+
+This is a booking confirmatiom email for Request # R<%=@quote.id%> (<%= "#{@quote.origin_city} to #{@quote.destination_city}" %>).
+
+Consignor Company     : <%= @quote.consignor_company_name %>
+Consignee Company     : <%= @quote.consignee_company_name %>
+Ready for pickup date : <%= @quote.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= @quote.chargable_weight %> <%= @quote.weight_measure %>
+Total pieces          : <%= @quote.number_of_packages %>
+
+For details, please click the link below:
+<%= quote_response_url(@quote, @response) %>
+
+--
+www.shipx.in
+Email: operations@shipx.in
++91 9880058473
++91 80 40966027

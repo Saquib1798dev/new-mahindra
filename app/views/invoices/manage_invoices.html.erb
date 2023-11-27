@@ -1,0 +1,55 @@
+<div class="clear"></div>
+<% if params[:type] == 'customer' %>
+<%= react_component('ManageInvoices',
+  type: params[:type],
+  company_list: @customer_list,
+  from_date: Date.today - 30.days,
+  invoice_group: '',
+  to_date: Date.today(),
+  status: "in_progress",
+  list_count: 50,
+  items: current_user.email.present? ? [current_user.email] : [],
+  company_id: @customer_id,
+  email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
+  can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
+  can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
+  status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
+  						map{|c| {label: c.humanize, value: c}}
+  ) %>
+
+<% elsif params[:type] == 'internal' %>
+<%= react_component('ManageInvoices',
+  type: params[:type],
+  from_date: Date.today - 30.days,
+  invoice_group: '',
+  to_date: Date.today(),
+  status: "in_progress",
+  list_count: 50,
+  items: current_user.email.present? ? [current_user.email] : [],
+  company_id: @customer_id,
+  email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices)) || (params[:type] == INTERNAL && current_user.has_privilege?(:view_internal_invoices))),
+  can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices)) || (params[:type] == INTERNAL && current_user.has_privilege?(:view_internal_invoices))),
+  can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice) || (params[:type] == INTERNAL && current_user.has_privilege?(:can_edit_internal_invoice))),
+  status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
+              map{|c| {label: c.humanize, value: c}}
+  ) %>
+<% else %>
+
+<%= react_component('ManageInvoices',
+  type: params[:type],
+  company_list: @vendor_list,
+  from_date: Date.today - 30.days,
+  invoice_group: '',
+  to_date: Date.today(),
+  status: "in_progress",
+  list_count: 50,
+  items: current_user.email.present? ? [current_user.email] : [],
+  company_id: @vendors.try(:first).try(:id),
+  email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
+  can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
+  can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
+  status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
+  						map{|c| {label: c.humanize, value: c}}
+  ) %>
+
+  <% end %>

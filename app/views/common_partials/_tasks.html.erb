@@ -1,0 +1,14 @@
+<p id="all_tasks"></p>
+<div id="">
+<% unless tasks.empty? %>
+  <div class="table-responsive"><table class="data invisible_table zebra">
+    <tr><th>Task ID</th><th>Task Type</th><th class="">Facility</th><th class="">Requested at</th>
+    <th class="">Status</th><th>Execution status</th><th class="">Completed at</th><th>Actions</th>
+    </tr>
+    <% tasks.each do |task| %>
+      <%= render 'common_partials/single_task', { :task => task } %>
+    <% end %>
+  </table></div>
+<% else %>
+<% end %>
+</div>

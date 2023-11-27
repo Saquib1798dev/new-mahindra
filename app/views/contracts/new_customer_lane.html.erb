@@ -1,0 +1,84 @@
+<%= render 'summary', :contract => @contract, :contract_type => @contract_type %>
+<br />
+<h3> Create new customer lane</h3>
+
+
+<%= form_for @lane, :url => create_customer_lane_contract_path(@contract, :type => @contract_type), :html => {:class => "twoCol"} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+    <tr>
+      <td><strong>Name</strong></td>
+      <td><%= f.text_field :name %> </td>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Origin</strong></td>
+      <td><%= f.select :origin_coordinatable_str, @contract.hub_and_facility_list, {},{:style=>"width:100%"}%></td>
+    </tr>
+    <tr>
+      <td><strong>Origin Region Radius (in KMs)</strong></td>
+      <td><%= f.text_field :origin_region_radius %></td>
+    </tr>
+    <tr>
+      <td><strong>Consider Any Location in</strong></td>
+      <td>
+        <%= f.check_box :any_location_in_origin_city, {}, "true", "false" %> Same City 
+        <%= f.check_box :any_location_in_origin_state, {}, "true", "false" %> Same State 
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr>
+      <td><strong>Destination</strong></td>
+      <td><%= f.select :destination_coordinatable_str, @contract.hub_and_facility_list, {},{:style=>"width:100%"}%></td>
+    </tr>
+    <tr>
+      <td><strong>Destination Region Radius (in KMs)</strong></td>
+      <td><%= f.text_field :destination_region_radius %></td>
+    </tr>
+    <tr>
+      <td><strong>Consider Any Location in</strong></td>
+      <td>
+        <%= f.check_box :any_location_in_destination_city, {}, "true", "false" %> Same City 
+        <%= f.check_box :any_location_in_destination_state, {}, "true", "false" %> Same State 
+        <%= f.check_box :has_destination_attrs, {}, "true", "false" %> Pincodes
+      </td>
+    </tr>
+    <tr id="destination_attr_list", style="display:none;">
+      <td colspan="2">
+        <%# NEED TO FIX THIS %>
+        <%#= render 'lanes/show_addnl_attr_list', :f => f, :collection => @lane.destination_addnl_attrs, :location_type => 'destination' %>
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </table>
+
+  <%= f.hidden_field :creator_company_id, :value => @current_company.id %>
+  <%= f.hidden_field :is_contract_lane, :value => true %>
+
+  <div class="clear"></div>
+  <div class="hidden" id="en_route_and_subscription">
+    <p class="bigger_font"><%= f.check_box :should_consider_enroute_locations_old_flag, {:checked => false}, "true","false" %> <strong>Consider en route locations</strong></p>
+ 
+    <%= f.hidden_field :customer_contract_id, :value => @contract.id %>
+    <p class="bigger_font"><strong>Service Subscription</strong><p>
+    <table class="invisible_table">
+    <tr>
+      <td>&nbsp;</td><td><strong>Service</strong></td><td>&nbsp;</td><td><strong>Transit Days</strong></td>
+     </tr>
+      <%= f.fields_for :lane_services do |ls| %>
+        <tr>
+          <td>
+            <%= ls.check_box :is_subscribed, {:disabled => true, :checked => true}, "true", "false" %>
+            <%= ls.hidden_field :provided_service_option_id %>
+          </td>
+          <td><%= ls.object.name %></td>
+          <td>&nbsp;</td>
+          <td><%= ls.text_field :transit_days, :size => 6 %> days</td>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+

@@ -1,0 +1,31 @@
+<%= tabnav :proposal_requests %>
+<div class="primary">
+  <h2>Request Details</h3>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= common_action_links_for_request(@quote, generate_tag=true) %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request list', :class => 'tipsy_tag'), proposal_requests_path %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<p><strong>Reference:</strong> <%=@quote.reference_number %></p>
+<p><strong>Shipment:</strong> <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %>
+
+<%= render '/consignments/pickup_request_summary', :request => @quote %>
+
+<div class="grey_box">
+  <%= render '/responses/consignor_consignee_information' %>
+  <p class="bigger_font"><strong>Enroute Locations</strong>
+  <%= @quote.enroute_location_type.humanize %>
+  <hr />
+
+  <% if !@quote.is_booked? && (@quote.mediator_id == current_company.id || @quote.requester_id == current_company.id) -%> 
+    <p><a class="button" href="<%= correct_done_request_path(@quote)%>" ><span>Close RFP</span></a></p>
+  <% end -%>
+</div>
+
+<div class="clear"></div>
+<%= render '/messages/transaction_messages', :messageable_type => 'quote', :messageable_id => @quote.id, :messages => @messages %>
+<%= render 'common_partials/attachments', {:attachments => @quote.attachments } %>

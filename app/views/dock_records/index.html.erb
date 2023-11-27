@@ -1,0 +1,51 @@
+<%= tabnav :bookings %>
+<div class="primary">
+  <h3> Docks </h3>
+</div>
+<div class="secondary w410 float_right">
+  
+</div>
+<div class="clear"></div>
+
+<div class="table-responsive"><table class="invisible_table zebra data tablesorter" id="manifest_table">
+  <thead>
+    <tr>
+      <th>Dock #</th>
+      <th>Status</th>
+      <th>Vehicle#</th>
+      <th>Load/Trip</th>
+      <th class="noprint">Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <% facility_ids = current_user.facility_ids %>
+  <% if @dock_list.present? %>
+    <% for @dock in @dock_list %>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= @dock.name %></td>
+        <td><%= get_dock_status(@dock) %></td>
+        <td><%= get_vehicle_number_and_driver_details(@dock) %></td>
+        <td><%= get_trip_link(@dock) %> <%= get_trip_details(@dock) %></td>
+        <% if get_dock_status(@dock) == "Available" %>
+        <td><%= facebox_link_to content_tag(:span, 'Dock In'), :url => vehicle_list_for_dock_in_dock_records_path(id: @dock.id), :method => :get, :html => {:class => 'button'}  %></td>
+        <% else %>
+        <td><%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Cancel Dock Assignment', :class => 'tipsy_tag'), cancel_dock_assignment_dock_records_path(:id => @dock.try(:id)), method: :get, confirm: "Do you really want to cancel this dock assignment?" %></td>
+        <% end %>
+    </tr>
+    <% end %>
+  <% elsif @search_result -%>
+    <tr>
+      <td colspan=7>
+        No relevant docks found.
+      </td>
+    </tr>
+  <% else %>
+    <tr>
+      <td colspan=7>
+        No docks present, 
+       <!--  <%= facebox_link_to "create one", :url => new_manifest_path, :method => :get, :html => {:class => 'highlight'} %> -->
+      </td>
+    </tr>
+  <% end %>
+</tbody></table></div>

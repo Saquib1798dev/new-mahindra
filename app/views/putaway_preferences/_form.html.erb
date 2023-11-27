@@ -1,0 +1,16 @@
+<table class="invisible_table data">
+  <tbody>
+    <tr>
+      <td width="200"><strong>Priority :</strong></td>
+      <td><%= f.text_field :priority, size:5%></td>
+    </tr>
+    <tr>
+      <td><strong>Storage Category ID :</strong></td>
+      <td><%= f.select :storage_category_id, CategoryCode.list_for(STORAGE_CODE, true, @current_company.id)%></td>
+    </tr>
+    <tr>
+      <td><strong>Zone :</strong></td>
+      <td><%= f.select :zone, @facility.zone_list.unshift(["Select", nil])%></td>
+    </tr>
+  </tbody>
+</table>

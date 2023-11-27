@@ -1,0 +1,4 @@
+$("#events").html("<%= escape_javascript(render(:partial => "common_partials/events",:locals=>{:events => @events, :show_temp => @manifest.temperature_controlled?}))%>");
+$("#all_events").hide();
+$('#consignment_event').children('br:first').remove();
+$('#consignment_event').children('h4:first').remove();

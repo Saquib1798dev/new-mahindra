@@ -1,0 +1,65 @@
+---
+services_001:
+    id: 1
+    name: AIR
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1
+services_002:
+    id: 2
+    name: Road-FTL
+    is_partial_load: false
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1
+services_003:
+    id: 4
+    name: Partial Load
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1
+services_004:
+    id: 16
+    name: Parcels
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1
+services_005:
+    id: 18
+    name: Storage
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 2
+services_006:
+    id: 20
+    name: Warehousing
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 2
+services_007:
+    id: 22
+    name: RLWY
+    is_partial_load: true
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1
+services_008:
+    id: 24
+    name: OCEAN-CONTRAINER
+    is_partial_load: false
+    min_weight: 
+    max_weight: 
+    is_hub_and_spoke: false
+    service_category_id: 1

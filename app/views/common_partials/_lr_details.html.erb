@@ -1,0 +1,131 @@
+<div class="box1">
+  <div class="primary">
+    <p class="bigger_font">
+      <strong>LR number: </strong> <%= link_to lr.number, consignment_path(lr) %> <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach'), :url => attach_doc_quote_lr_path(@quote, lr), :method => :get %>
+    </p>
+    <table class="data zebra invisible_table">
+      <tr>
+        <th>Product</th>
+        <th>Units</th>
+        <th><img src="/images/delivered.png" alt="Units Delivered" /></th>
+        <th><img src="/images/damaged.png" alt="Units Damaged" /></th>
+        <th><img src="/images/short.png" alt="Units Short" /></th>
+      </tr>
+
+      <% for lr_content in lr.lr_contents %>
+        <tr class="<%= cycle('odd','even') %>">
+          <td>
+            <%= my_h lr_content.product_name %>
+          </td>
+          <td>
+            <%= my_h lr_content.units %>
+            <%= my_h lr_content.unit_type %>
+          </td>
+          <td> <%= my_h lr_content.units_delivered %> </td>
+          <td> <%= my_h lr_content.units_damaged %> </td>
+          <td> <%= my_h lr_content.units_short %> </td>
+        </tr>
+      <% end %>
+    </table>
+
+    <% if lr.notes.present? %>
+      <p class="bigger_font">
+        <strong>Creation Notes: </strong>
+        <%=my_h lr.notes %>
+      </p>
+    <% end %>
+
+  </div>
+
+  <div class="secondary">
+
+    <p class="bigger_font">
+      <strong>Pickup Information </strong> <br />
+    </p>
+    <% if lr.pickup_complete? %>
+      <hr />
+      <p> Pickup Recorded </p>
+
+      <p>
+        <strong>Vehicle Number: </strong>
+        <%=my_h lr.try(:pickup_vehicle_number) %>
+      </p>
+
+      <p>
+        <strong>Driver Name: </strong>
+        <%=my_h lr.try(:driver1).try(:name) %>
+      </p>
+
+      <p>
+        <strong>Loading Supervisor: </strong>
+        <%=my_h lr.try(:loading_supervisor).try(:name) %>
+      </p>
+
+      <p>
+        <strong>Vehicle Arrival: </strong>
+        <%= lr.try(:vehicle_arrived_at).try(:strftime, '%e %b %Y, %I %M %p') %>
+      </p>
+
+      <p>
+        <strong>Pickup complete: </strong>
+        <%= lr.try(:loading_finished_at).try(:strftime, '%e %b %Y, %I %M %p') %>
+      </p>
+
+      <p>
+        <strong>Pickup Notes: </strong>
+        <%=my_h lr.try(:pickup_notes) %>
+      </p>
+    <% else %>
+      <p>Pickup Awaited</p>
+    <% end %>
+
+    <br />
+    <p class="bigger_font">
+      <strong>Delivery Information </strong> <br />
+    </p>
+    <% if lr.delivered? %>
+      <hr />
+      <p> Delivery Recorded </p>
+
+      <p>
+        <strong>Vehicle Number: </strong> 
+        <%=my_h lr.try(:delivered_by_vehicle).try(:registration_number) %>
+      </p>
+
+      <% if false %>
+      <p>
+        <strong>Driver Name: </strong> 
+        <%=my_h lr.try(:delivered_by_driver).try(:name) %>
+      </p>
+      <% end %>
+
+      <p>
+        <strong>Delivered to: </strong>
+        <%=my_h lr.try(:delivered_to_contact_name) %>
+      </p>
+
+      <p>
+        <strong>Delivery Location: </strong> 
+        <%=my_h lr.try(:delivered_at_location) %>
+      </p>
+
+      <p>
+        <strong>Vehicle Arrival: </strong>
+        <%= lr.try(:vehicle_arrived_at_destination_at).try(:strftime, '%e %b %Y, %I %M %p') %>
+      </p>
+
+      <p>
+        <strong>Delivery complete: </strong>
+        <%= lr.try(:delivered_at).try(:strftime, '%e %b %Y, %I %M %p') %>
+      </p>
+
+      <p>
+        <strong>Delivery Notes: </strong>
+        <%=my_h lr.try(:delivery_notes) %>
+      </p>
+
+    <% else %>
+      <p>Delivery Awaited</p>
+    <% end %>
+  </div>
+</div>

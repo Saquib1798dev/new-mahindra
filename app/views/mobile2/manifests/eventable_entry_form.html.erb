@@ -1,0 +1,49 @@
+<% content_for :title do %>Record Event for Lr/Trip<% end %>
+<%= form_for '', :url => record_event_form_mobile2_manifests_path, :method => :get, :html => {:class => '', :id => 'trip_lr_id'} do |f| %>
+
+    <div class="row" style="margin-top: 1%;">
+        <% if  permitted_to?(:record_event_lr_on_mobile, :mobile2_manifests) && permitted_to?(:record_event_manifest_on_mobile, :mobile2_manifests) %>
+            <div class="col-4">
+                <label><input id="trip" type="radio" name="toggler" value="Trip" checked="checked" /> Trip</label>
+            </div> 
+            <div class="col-4">
+                <label><input id="lr" type="radio" name="toggler" value="Lr" /> Lr</label>
+            </div>
+        <% elsif permitted_to?(:record_event_lr_on_mobile, :mobile2_manifests) %>
+            <%= f.hidden_field :toggler, :value => "lr" %>
+        <% else %>
+            <%= f.hidden_field :toggler, :value => "trip" %>
+        <% end %>
+    </div>
+
+    <div class="row">
+        <div class="col-2">
+        <% if  permitted_to?(:record_event_lr_on_mobile, :mobile2_manifests) && permitted_to?(:record_event_manifest_on_mobile, :mobile2_manifests) %>
+            <label for="sell" class="label" >Trip#</label>
+        <% elsif permitted_to?(:record_event_lr_on_mobile, :mobile2_manifests) %>  
+            <label for="sell" class="label" >Lr#</label>
+        <% else %>
+            <label for="sell" class="label" >Trip#</label>
+        <% end %>
+        </div>
+        <div class="col-6">
+            <%= f.text_field 'number', class: 'form-control textbox_alias', id: 'number-entry', autofocus: true %>
+        </div>    
+    </div>
+    
+    <div class="row" style="margin-top: 1%;">
+        <div class="col-12">
+        <div class="form-group">
+            <input type="submit" value="Continue" class="btn  button-color" style="", id="button-submit" />
+        </div>
+        </div>
+    </div>
+<% end %>
+
+<script>
+    $(document).ready(function() {
+        $('.row input:radio').on('click',function(e){
+            $(".label").text($("input[name='toggler']:checked").val()+"#");
+        });
+    });
+ </script>

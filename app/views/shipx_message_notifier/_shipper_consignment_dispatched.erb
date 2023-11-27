@@ -1,0 +1,15 @@
+Hello,
+
+Consignment# <%=eventable.number %> has been dispatched. This consignment was created for request <%=eventable.try(:quote).try(:reference_number)%>.
+
+Details of dispatch are as below.
+
+Service Provider      : <%= eventable.service_provider.try(:name)%>
+Origin                : <%= eventable.origin %>
+Destination           : <%= eventable.destination %>
+Service               : <%= eventable.service_name %>
+Ready for pickup date : <%= eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= "#{eventable.weight} #{eventable.weight_measure}" %>
+<% if eventable.is_full_load -%>
+Type of Vehicle       : <%= "#{eventable.truck_category.try(:name)}" %>
+<% end -%>

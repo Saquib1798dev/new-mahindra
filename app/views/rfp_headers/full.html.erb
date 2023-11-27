@@ -1,0 +1,174 @@
+<h2>Add RFP Lanes</h2>
+
+<%= render "rfp_header_brief", rfp_header: @rfp_header %>
+
+<%= form_for(:rfp_header,
+             url: full_save_rfp_header_path(@rfp_header),
+             html: {class: 'full_width sp_form'}) do |rfp_header_form| -%>
+  <%= rfp_header_form.error_messages header_message: "Please correct the following errors:" %>
+
+  <fieldset class="radio Left padding-left40">
+    <%= rfp_header_form.radio_button :direction, ProposalRequestHeader::OUTBOUND %>
+    <%= rfp_header_form.label :direction, ProposalRequestHeader::OUTBOUND.humanize %>
+  </fieldset>
+  <fieldset class="Right370 radio">
+    <%= rfp_header_form.radio_button :direction, ProposalRequestHeader::INBOUND %>
+    <%= rfp_header_form.label :direction, ProposalRequestHeader::INBOUND.humanize %>
+  </fieldset>
+
+  <br />
+
+  <%= fields_for :proposal_request, @lanes.first do |lane_form| %>
+
+    <%= render "rfp_origin_form", form: lane_form %>
+    <%= render "rfp_destination_form", form: lane_form %>
+
+    <fieldset class="radio Left padding-left40">
+    <%= lane_form.check_box :is_roundtrip %>
+    <%= lane_form.label :is_roundtrip, "Round Trip" %>
+  </fieldset>
+    <%= render "ptl_or_ftl_form", form: lane_form %>
+    <%= render "consignment_contents_form", form: lane_form %>
+  <% end %>
+
+  <div class="destination-lanes clearfix padding-left40">
+    <h2>Lanes</h2>
+    <%= render "rfp_destination_lanes_form", rfp_header_form: rfp_header_form, lanes: @lanes %>
+  </div>
+  <div class="destination-lanes clear padding-left40">
+    <div id="new_lane_link">&nbsp;&nbsp;<%= add_lane_link(rfp_header_form, @rfp_header, "lane_destinations[]", "destination_lane_form") %></div>
+  </div>
+
+  <div class="origin-lanes clearfix padding-left40">
+    <h2>Lanes</h2>
+    <%= render "rfp_origin_lanes_form", rfp_header_form: rfp_header_form, lanes: @lanes %>
+  </div>
+  <div class="origin-lanes clear padding-left40">
+    <div id="new_lane_link">&nbsp;&nbsp;<%= add_lane_link(rfp_header_form, @rfp_header, "lane_origins[]", "origin_lane_form") %></div>
+  </div>
+
+  <span class="button"><button type="submit">Save</button></span>
+<% end %>
+
+<% content_for(:jq) do -%>
+
+  function set_rfp_address_visibility(){
+    if($("input[name='rfp_header[direction]']:checked").val() == '<%= ProposalRequestHeader::OUTBOUND %>'){
+      $("fieldset.origin-address").show();
+      $("fieldset.destination-address").hide();
+      $(".destination-lanes").show();
+      $(".origin-lanes").hide();
+    } else {
+      $("fieldset.origin-address").hide();
+      $("fieldset.destination-address").show();
+      $(".destination-lanes").hide();
+      $(".origin-lanes").show();
+    }
+  }
+
+  $("input[name='rfp_header[direction]']").change(function(){
+    set_rfp_address_visibility();
+  });
+  set_rfp_address_visibility();
+
+  if (<%= @lanes.first.is_ftl? %> ){
+    $('.ftl').show();
+  }
+  else {
+    $('.ftl').hide();
+  };
+
+  $(".datetime").datetimeselect();
+  $(".datetime_withtime").datetimeselect({time: true});
+
+  $('#proposal_request_consignor_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('pickup', data.item);
+  });
+
+  $('#proposal_request_consignee_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('delivery', data.item);
+  });
+
+  $('#proposal_request_origin_input').on('railsAutocomplete.select', function(event, data) {
+    selected = data.item;
+    if (!isVoid(selected.id)) { 
+      if (selected.type === 'FACILITY') {
+        $('#origin_facility_id').val(selected.id);
+        $('#proposal_request_pickup_area').removeClass('fadedPrompt');
+        $('#proposal_request_pickup_area').val(selected.pin);
+      } 
+      else if (selected.type === 'CITY') {
+        $('#o_city_id').val(selected.id);
+      }
+    } else {
+      $('.origin').val('');
+    } 
+  });
+
+  $('#proposal_request_destination_input').on('railsAutocomplete.select', function(event, data) {
+    selected = data.item;
+    if (!isVoid(selected.id)) { 
+      if (selected.type === 'FACILITY') {
+        $('#destination_facility_id').val(selected.id);
+        $('#proposal_request_delivery_area').removeClass('fadedPrompt');
+        $('#proposal_request_delivery_area').val(selected.pin);
+      } 
+      else if (selected.type === 'CITY') {
+        $('#o_city_id').val(selected.id);
+      }
+    } else {
+      $('.destination').val('');
+    } 
+  });
+
+  set_fading = function(type, selected) {
+    if (!isVoid(selected.id)) {
+      if (type === 'pickup') {
+        $('#proposal_request_pickup_area').removeClass('fadedPrompt');
+        $('#proposal_request_origin_input').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_consignor]').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_origin]').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_origin]').attr('readOnly', true);
+        $('#proposal_request_pickup_area').attr('readOnly', true);
+        $('#proposal_request_origin_input').attr('readOnly', true);
+      } else {
+        $('#proposal_request_delivery_area').removeClass('fadedPrompt');
+        $('#proposal_request_destination_input').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_consignee]').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_destination]').removeClass('fadedPrompt');
+        $('input[id^=proposal_request_attr_destination]').attr('readOnly', true);
+        $('#proposal_request_delivery_area').attr('readOnly', true);
+        $('#proposal_request_origin_input').attr('readOnly', true);
+      }
+    } 
+  }
+
+  set_company_details = function(type, selected) {
+    set_fading(type, selected);
+    if (!isVoid(selected.id)) {
+      if (type === 'pickup') {
+        $('#proposal_request_pickup_area').val(get_area(selected));
+        $('#proposal_request_origin_input').val(selected.city + ', ' + selected.state);
+      } else {
+        $('#proposal_request_delivery_area').val(get_area(selected));
+        $('#proposal_request_destination_input').val(selected.city + ', ' + selected.state);
+      }
+    }
+  };
+
+  get_area = function(selected) {
+    var area = '';
+    if (!isVoid(selected.id)) {
+      if (selected.address_line3) {
+        area += selected.address_line3;
+      }
+      if (selected.pin) {
+        area += ' [' + selected.pin + ']';
+      }
+    }
+    return area;
+  }
+
+  $('#description_0').autocomplete({afterUpdateElement:function(ele, value) { set_product_attributes(ele, value, '0')}, callback:function(element, value) { return 'consignment_content%5Bdescription%5D=' + $('#description_0')[0].value + '&' + 'consignor_company_id=' + $('#consignor_company_id').val() + '&' + 'consignee_company_id=' + $('#consignee_company_id').val()  }, paramName:'consignment_content[description]', select:'element_name', type:'GET', frequency:0.5, minChars:3, update:'description_0_auto_complete', url:'/proposal_requests/auto_complete_for_consignment_content_description'})
+
+<% end %>

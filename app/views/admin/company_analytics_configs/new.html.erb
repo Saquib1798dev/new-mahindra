@@ -1,0 +1,7 @@
+<h3>Create new Analytics Config <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to Company page', :class => 'tipsy') , admin_service_providers_path(@company_id.presence || @company_analytics_config.company_id) %>  </h3>
+
+<%= form_for @company_analytics_config, :url => admin_company_analytics_configs_path, :method => :post, :html => {:class => "templateMasterForm twoCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>
+

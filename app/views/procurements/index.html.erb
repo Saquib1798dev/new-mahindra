@@ -1,0 +1,34 @@
+<div class="primary">
+  <h3> <%= requestable_type(@requestable) %>:  <%= @requestable.number %> </h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% if @procurement_request.destroyable? -%>
+      <% if @procurement_request&.holds.present? %> 
+        <%= link_to image_tag('procure.png', :alt => 'Re-Procure', :title => "Request is on Hold", :class => 'tipsy_tag') %>
+      <% else %>
+         <%= link_to image_tag('procure.png', :alt => 'Re-Procure', :title => 'ReProcure', :class => 'tipsy_tag') , reprocure_procurements_path(requestable_params(@requestable))%>
+      <% end %>
+    <% end -%>
+    <% unless @requestable.closed? %>
+      <%= facebox_link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag') , :url => new_event_path(:eventable_type => requestable_type_for_events, :eventable_id => @requestable.id), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('printer.png', :alt => 'Print', :title => 'Print', :class => 'tipsy_tag') , '#'%>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), requestable_path %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<% if manifest? %>
+  <%= render 'manifests/summary', :manifest => @requestable %>
+  <div class="clear"></div>
+<% elsif lr? %>
+  <p class="bigger_font"><strong>Summary: </strong> <%= consignment_summary(@requestable) %></p>
+  <p class="bigger_font"><strong>Current Location: </strong> <%= @requestable.current_location %></p>
+<% end %>
+
+<h3> Procure </h3>
+<%= render '/responses/vehicles_in_responses', quote: @procurement_request, responses: @procurement_responses, requestable: @requestable %>
+<%= render '/responses/responses', :quote => @procurement_request, :responses => @procurement_responses, :requestable => @requestable %>

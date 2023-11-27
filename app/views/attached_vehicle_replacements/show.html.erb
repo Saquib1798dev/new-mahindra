@@ -1,0 +1,23 @@
+<h2><%= @type.eql?('provided') ? 'Provided' : 'Leased' %> Vehicle # <%= link_to @attached_vehicle.vehicle_number, vehicle_path(@attached_vehicle.vehicle) %></h2>
+
+<div class="float_right">
+  <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Change Status', :class => 'tipsy_tag'), edit_attached_vehicle_path(@attached_vehicle) %>
+  <%= attached_vehicle_charges_link(@attached_vehicle, @type.eql?('provided')) %>
+  <%= go_back_or_to_default(attached_vehicles_path(type: @type)) %>
+</div>
+<div class="clear"></div>
+
+<div class="grey_box">
+<table class="invisible_table" style="width:700px;">
+  <tbody>
+    <%= render_table_value(@attached_vehicle.service_provider.try(:name), content_tag(:strong, 'Service Provider')) %>
+    <%= render_table_value(@attached_vehicle.service_receiver.try(:name), content_tag(:strong, 'Service Receiver')) %>
+    <%= render_table_value(@attached_vehicle.contract.try(:name), content_tag(:strong, 'Contract')) %>
+    <%= render_table_value(@attached_vehicle.starts_at.try(:strftime, "%d %b %Y"), content_tag(:strong, 'Start Date')) %>
+    <%= render_table_value(@attached_vehicle.ends_at.try(:strftime, "%d %b %Y"), content_tag(:strong, 'End Date')) %>
+    <%= render_table_value(@attached_vehicle.facility.try(:name), content_tag(:strong, 'Attached to facility')) %>
+  </tbody>
+</table>
+</div>
+
+<%= render 'common_partials/events', {:events => @attached_vehicle.events } %>

@@ -1,0 +1,19 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  service_provider_id: 1
+  service_receiver_id: 1
+  vehicle_id: 1
+  contract_id: 1
+  starts_at: 2015-09-25 19:22:51
+  ends_at: 2015-09-25 19:22:51
+  facility_id: 1
+
+two:
+  service_provider_id: 1
+  service_receiver_id: 1
+  vehicle_id: 1
+  contract_id: 1
+  starts_at: 2015-09-25 19:22:51
+  ends_at: 2015-09-25 19:22:51
+  facility_id: 1

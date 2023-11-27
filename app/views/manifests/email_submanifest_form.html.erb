@@ -1,0 +1,18 @@
+<h2> Email LR's for the submanifest <%= @manifest.number %>-<%= @submanifest.number %> </h2>
+<p>
+    <strong>Trip #:</strong> <%= @manifest.number %><br/>
+    <strong>Shipper:</strong> <%= @manifest.shipper_name %><br/>
+    <strong>Lane:</strong> <%= @manifest.lane.name  %></br/>
+    <strong>No of LR's:</strong> <%= @submanifest.lrs.count  %></br/>
+    <strong>Entry facility:</strong> <%= @submanifest.entry_facility.try(:name)  %></br/>
+    <strong>Exit facility:</strong> <%= @submanifest.exit_facility.try(:name)  %></br/>
+
+</p>
+
+<%= form_for @submanifest, url: email_submanifest_lrs_manifest_path(@manifest, sub_manifest_id: @submanifest), html: {:class => 'small_border_form'} do |f| -%>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS %></li>
+  </ol>
+  <span class="button"><button tabindex="90" class="text medium">Email</button></span>
+<% end %>

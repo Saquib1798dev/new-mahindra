@@ -1,0 +1,50 @@
+$('img[alt=Remove]').click();
+if(!$('tr.request').is(':visible')){$('tr.request').show();}
+var value = $('#quote_is_full_load').val(); //retrieve array
+value = JSON.parse(value);
+<% service_products = @provided_service_option&.service_products.presence || [] %>
+if(!value){
+<% service_products.map(&:product).each do |_product| %>
+	$('#description_0').val("<%= _product.try(:display_name) %>");
+	$('#product_id_0').val("<%= _product.try(:id) %>");
+	$('#unit_type_0').val("<%= _product.try(:unit_type) %>");
+	$('#uom_overridden_0').val("<%= _product.try(:uom_can_be_overridden)%>");
+	$('#unit_weight_0').val("<%= _product.try(:unit_weight).try(:to_f) %>");
+	$('#unit_weight_measure_0').val("<%= _product.try(:unit_weight_measure) %>");
+	$('#length_0').val("<%= _product.try(:length) %>");
+	$('#width_0').val("<%= _product.try(:width) %>");
+	$('#height_0').val("<%= _product.try(:height) %>");
+	$('#dimensional_uom_0').val("<%= _product.try(:uom) %>");
+	$('#new_consignment_link').children().click();
+<% end %>
+<% if service_products.detect(&:product).present? %>
+	//$('tr.request').hide();
+<% end %>
+}else{
+if(!$('tr.request').is(':visible')){$('tr.request').show();}
+$(".unit_type").closest('td').show();
+	<% service_products.map(&:product).each do |_product| %>
+	$('#description_0').val("<%= _product.try(:display_name) %>");
+	$('#product_id_0').val("<%= _product.try(:id) %>");
+	$('#unit_type_0').val("<%= _product.try(:unit_type) %>");
+    $('#uom_overridden_0').val("<%= _product.try(:uom_can_be_overridden)%>");
+	$('#new_consignment_link').children().click();
+   <% end %>
+
+	$(".unit_weight").closest('td').hide();
+	$(".length").closest('td').hide();
+	$(".width").closest('td').hide();
+	$(".height").closest('td').hide();
+	$(".inventory_reference").closest('td').hide();
+	$(".unit_weight_measure").closest('td').hide();
+	$(".number").hide();
+	$('.skip_validation').each(function(){
+		$(this).val("true");
+	});
+
+
+<% if service_products.detect(&:product).present? %>
+	//$('tr.request').hide();
+
+<% end %>
+}

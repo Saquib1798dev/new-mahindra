@@ -1,0 +1,49 @@
+<h2>Reconciliation Details</h2>
+<table class="invisible_table">
+  <tr>
+    <td><strong>File Name</strong></td>
+    <td><%= @reconcile.file_name %></td>
+    <td style="width:50px;"></td>
+    <% if @reconcile.invoice_type == VENDOR %>
+      <td><strong>Vendor Name  </strong></td>
+      <td><%= @reconcile.vendor_name %></td>
+    <% elsif @reconcile.invoice_type == CUSTOMER %>
+      <td><strong>Customer Name  </strong></td>
+      <td><%= @reconcile.customer_name %></td>
+    <% end %>
+  </tr>
+  <tr>
+    <td><strong>Status</strong></td>
+    <td><%= @reconcile.status.humanize %></td>
+    <td></td>      
+    <td><strong>Recorded By</strong></td>
+    <td><%= @reconcile.creator.try(:name) %></td>
+  </tr>
+  <tr>
+    <td><strong># of Records in File</strong></td>
+    <td><%= @reconcile.file_row_size %></td>
+    <td></td>
+    <td><strong>Uploaded At</strong></td>
+    <td><%= TranstechHelper.notify_date(@reconcile.created_at) %></td>
+  </tr>
+  <tr>
+    <td><strong># of Lr/Trips/SO</strong></td>
+    <td><%= @reconcile.group_by_count['eligible_count'] %></td>
+  </tr>
+  <tr>
+    <td><b>Criteria</b></td>
+    <td colspan="4"><b><% if @reconcile.criteria? %><%= @reconcile.date_type.try(:titleize) %></b> Between <%= TranstechHelper.notify_date_without_time(@reconcile.start_date) %> <b>TO</b> <%= TranstechHelper.notify_date_without_time(@reconcile.end_date) %>
+  <% else %>NA<% end %></td>
+  </tr>
+  <% if @reconcile.notes.present? %>
+    <tr>
+      <td><b>Notes</b></td>
+      <td colspan="4"><%= @reconcile.notes %></td>
+    </tr>
+  <% end %>
+  <tr>
+    <td><strong>Error File </strong>
+    <td colspan="4"><%= (@reconcile.error_file.present? && @reconcile.file_upload.error_file_path.present?) ? (link_to @reconcile.file_upload.error_file_path.split('/').last.try(:titleize), @reconcile.file_upload.error_file_path) : "NA" %></td>
+  </tr>
+</table>
+<div class="clear"></div>

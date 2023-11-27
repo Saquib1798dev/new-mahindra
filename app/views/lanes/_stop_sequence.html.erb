@@ -1,0 +1,20 @@
+<tr class="stop_sequence">
+  <td>
+    <%= s.hidden_field :position %>
+    Stop <span id="position_NEW_RECORD"><%= s.object.position %></span>
+  </td>
+  <td>
+    <%= s.hidden_field :facility_id %>
+    <span id="facility_name_NEW_RECORD"><%= s.object.facility_name %></span>
+  </td>
+  <td>
+    <%= s.check_box :is_pickup_point, :id => 'is_pickup_point_NEW_RECORD' %>Pickup
+    <%= s.check_box :is_drop_point, :id => 'is_drop_point_NEW_RECORD' %>Drop
+    <%= s.check_box :is_transit_point, :id => 'is_transit_point_NEW_RECORD' %>Transit
+  </td>
+  <td>
+    <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+          :title => 'Remove this stop'), "$(this).parents('.stop_sequence').remove();" %>
+  </td>
+ 
+</tr>

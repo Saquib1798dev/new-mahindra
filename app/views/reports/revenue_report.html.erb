@@ -1,0 +1,46 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:revenue_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:revenue_report_form]), :referer => 'reports#revenue_report_form', :base_report_name => 'Revenue Report'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <strong>Print Date: </strong><%= get_datetime(Time.current) %><br />
+    <%if !@report.date_type.blank?-%>
+      <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+      <b>to </b><%= get_date_for_criteria(@report.end_date) %>
+    <% if @report.date_type.present? then -%> ( <%= @report.date_type.titleize -%> ) <% end -%><br/>
+    <% end -%>
+
+    <% if @report.shipper_id.present? %>
+      <b>Customer: </b><%= Company.find(@report.shipper_id).name %><br/>
+    <% end %>
+
+    <% if @report.exclude_submitted_invoice.present? %>
+      <b>Exclude Submitted Invoice: </b>Yes<br/>
+    <% end %>
+
+    <% if @report.summary_by.present? %>
+      <b>Summary By: </b><%= @report.summary_by.try(:titleize) %><br/>
+    <% end %>
+
+  </p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

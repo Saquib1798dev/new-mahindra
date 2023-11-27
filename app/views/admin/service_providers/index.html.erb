@@ -1,0 +1,27 @@
+<div class="primary">
+	<%= link_to content_tag(:button, 'Add a new Service Provider'),  new_sp_path %>
+	<h3>Following service providers are present in the system:</h3>
+</div>
+<div class="secondary">
+  <%= form_tag search_admin_service_providers_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%= submit_tag 'search', :id => "search_submit" %>
+  <% end %>
+</div>
+
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th><th>Status</th>
+  </tr>
+  <% @service_providers.each do |service_provider| %>
+    <tr class="<%= cycle('odd', 'even')%>">
+      <td><%= link_to service_provider.name, admin_service_provider_path(service_provider) %></td> 
+      <td><%= service_provider.state.humanize %></td>
+    </tr>
+  <% end %>
+</table>
+
+<%= will_paginate @service_providers %>
+
+<%= link_to content_tag(:button, 'Add a new Service Provider'),  new_sp_path %>

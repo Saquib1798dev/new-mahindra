@@ -1,0 +1,98 @@
+<% record_internal = false unless defined?(record_internal) %>
+<tr class="consignment odd" id="lr_content_0">
+<td>
+<%= content_form.autocomplete_field :product_name,  
+'/auto_completes/consignment_product_name',
+fields: { consignor_company_id: '#lr_consignor_company_id',
+        consignor_address_id: '#lr_consignor_address_id',
+        consignee_company_id: '#lr_consignee_company_id',
+        consignee_address_id: '#lr_consignee_address_id',
+        shipper_id: '#lr_shipper_id',
+        service_provider_id: '#lr_service_provider_id'},
+update_elements: { length: '#length_0',
+                 height: '#height_0',
+                 width: '#width_0',
+                 uom: '#uom_0',
+                 unit_type: '#unit_type_0',
+                 uom_overridden: '#uom_overridden_0',
+                 id: '#product_id_0',
+                 unit_weight: '#unit_weight_0',
+                 unit_weight_measure: '#unit_weight_measure_0' },
+class: 'populate consignment_form prompt',
+size: 18,
+title: 'Item Description',
+id: 'product_name_0' %>
+<%= content_form.hidden_field :product_id, :id => 'product_id_0', :class => 'consignment_form' %>
+<%= content_form.hidden_field :request_id, :id => 'request_id_0', :class => 'consignment_form' %>
+<%= content_form.hidden_field :unit_weight, :id => 'unit_weight_0', :class => 'consignment_form' %>
+<%= content_form.hidden_field :unit_weight_measure, :id => 'unit_weight_measure_0', :class => 'consignment_form' %>
+<span class="crimson tipsy_tag" title="Required">*</span>
+</td>
+<% unless record_internal %>
+<td class="hide_for_phone">
+<%= content_form.text_field :inventory_reference, :size => 9, :class => 'consignment_form prompt', :id => 'inventory_reference_0' %>
+</td>
+<% end %>
+<td>
+<%= content_form.text_field :units , :class => 'number populate w30 consignment_form check_required_inputs', :id => 'units_0', :title => '1' %>
+<span class="crimson tipsy_tag" title="Required">*</span>
+<% product_uom = Product.find_by_id(content_form.object.product_id).uom_can_be_overridden.presence || "false" if content_form.object.product_id.present? %>
+<% if product_uom == true%>
+<%= content_form.select("unit_type", ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0', :class => 'consignment_form'}) %>
+<%= hidden_field_tag "uom_overridden_0" ,product_uom%>
+<% else %>
+<%= content_form.select("unit_type", ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0', :class => 'consignment_form unit_type_disable'}) %>
+<%= hidden_field_tag "uom_overridden_0" ,{}%>
+<% end %>
+</td>
+<% unless record_internal %>
+<td class="hide_for_phone"><%= content_form.text_field :weight, :size => 4, :class => 'consignment_form', :id => 'weight_0' %></td>
+<td class="hide_for_phone billable_weight_field"><%= content_form.text_field :b_weight, :size => 4, :class => 'consignment_form', :id => 'b_weight_0' %></td>
+<% end %>
+<td class="hide_for_phone">
+<%= content_form.text_field :length, :class => 'length w30 populate consignment_form', :title => 'L', :id => 'length_0'  %>
+<%= content_form.text_field :width, :class => 'width populate w30 consignment_form', :title => 'W', :id => 'width_0'  %>
+<%= content_form.text_field :height, :class => 'height populate w30 consignment_form', :title => 'H', :id => 'height_0'  %>
+<%= content_form.select(:uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom consignment_form", :id => 'uom_0'  }) %>
+</td>
+<td>
+<% if false %>
+<% if content_form.object.new_record? -%>
+<%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+:title => 'Remove this item'), "$(this).parents('.consignment').remove();" %>
+<% else -%>
+<%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => content_form.object.try(:id)),
+:html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+<% end -%>
+<% else %>
+&nbsp;
+<% end %>
+</td>
+</tr>
+
+<script type="text/javascript">
+$('.unit_type_disable').prop("disabled",true);
+
+$("#lr_content_0").change(function(){
+  if($("#uom_overridden_0").val() == "true"){
+    $('#unit_type_0').prop("disabled",false);
+    $('#unit_type_0').removeClass("unit_type_disable");
+  }
+  else{
+    $('#unit_type_0').prop("disabled",true);
+    $('#unit_type_0').addClass("unit_type_disable");
+  }
+});
+
+$("form").submit(function(){
+$('.unit_type_disable').prop("disabled",false);
+
+$('.check_required_inputs').each(function (i, el) {
+var data = $(el).val();
+var len = data.length;
+if (len<1) {
+$('.unit_type_disable').prop("disabled",true);
+}
+});
+});
+</script>

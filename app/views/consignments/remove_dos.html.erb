@@ -1,0 +1,100 @@
+<div class="primary">
+  <h1>Consignment Detail</h1>
+</div>
+<div class="clear"></div>
+
+<table class="invisible_table data">
+  <tr><td><strong>Consignment #: </strong></td> <td><%= @consignment.number %></td></tr>
+    <tr><td><strong>Delivery Order # : <strong></td> <td><%= @consignment.consignment_invoice.map(&:delivery_order_number).uniq.join(',') %></td></tr>
+    <tr><td><strong>Consignor : <strong></td> <td><%= @consignment.get_consignor_detail %></td></tr>
+    <tr><td><strong>Consignee : <strong></td> <td><%= @consignment.get_consignee_detail %></td></tr>
+    <% if @consignment.ref1.present? %>
+      <tr><td><strong>Ref 1 / Ref 2: </strong></td> <td><%= @consignment.ref1.to_s + " / " + @consignment.ref2.to_s %></td></tr>
+    <% end %>
+    <tr><td><strong>Weight : </strong></td>
+      <td><%= " #{@consignment.weight} #{@consignment.weight_measure}" %>
+    </tr>
+    <tr><td><strong>Billable Weight : </strong></td>
+    <td><%= " #{(@consignment.weight > @consignment.volumetric_weight_input.to_f) ? @consignment.weight : @consignment.volumetric_weight_input} 
+              #{(@consignment.weight > @consignment.volumetric_weight_input.to_f) ? @consignment.weight_measure : @consignment.volumetric_weight_input_measure} " %>
+    </tr>
+    <tr><td><strong>No of Boxes : </strong></td>
+      <td><%= " #{@consignment.number_of_pieces}" %>
+    </tr>
+  <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<hr />
+
+<h3>Delivery Orders</h3>
+<%= form_tag confirm_remove_dos_consignment_path(@consignment), class: "nostyle", id: "move_delivery_orders" do %>
+  <%= hidden_field_tag "type", params[:type] %>
+  <table class="data zebra">
+    <tr>
+      <th></th>
+      <th style="width:80px;">DO #</th>
+      <th>Invoice #</th>
+      <th>Invoice Date</th>
+      <th>Units</th>
+      <th>Weight</th>
+      <th>Billable Weight</th>
+    </tr>
+    <% if @consignment.lr_contents.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
+    <% log_time_taken "Generate Transport Order Lines" do -%>
+      <% @consignment.lr_contents.group_by(&:delivery_order_number).each do |key, value| -%>
+      <% ci = ConsignmentInvoice.where(:delivery_order_number => key, :lr_id =>  value[0].lr_id)
+      %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= check_box_tag "delivery_order[]", value.map(&:id).join('|'), false, class: "check_box" %></td>
+          <td><%= key %></td>
+          <td><%= ci.map(&:invoice_number).compact.empty? ? nil : ci.map(&:invoice_number).join(', ') %></td>
+          <td><%= ci.map(&:invoice_date).compact.empty? ? nil : ci.map{|a| formatted_date2(a.invoice_date, false)}.join(', ') %></td>
+          <td><%= value.map(&:units).compact.sum.to_f %></td>
+          <% if ci.present?
+              ci_volumetric_weight = ci.map(&:volumetric_weight).compact.sum.to_f
+              ci_weight = ci.map(&:weight).compact.sum.to_f
+              billable_weight = ci_volumetric_weight
+              ci_weight_measure = ci.first.try(:weight_measure)
+            end
+            if ci_weight == 0 && ci_volumetric_weight == 0
+              cd = @consignment.lr_contents.select{|lc| lc.delivery_order_number == key }
+              ci_volumetric_weight = cd.map(&:volumetric_weight_input).compact.sum.to_f
+              ci_weight = cd.map(&:weight_input).compact.sum.to_f
+              billable_weight = ci_volumetric_weight
+              ci_weight_measure = cd.first.try(:weight_measure)
+            end
+          %>
+            <td><%= ci_weight %> <%= ci_weight_measure %></td>
+            <td><%= billable_weight %>
+            <%= ci_weight_measure %></td>
+        </tr>
+      <% end -%>
+    <% end -%>
+  </table>
+  <br />
+  <% if @consignment.consignment_invoice.map(&:delivery_order_number).uniq.count > 1 %>
+    <span class="button"><button type="submit">Remove DOs</button></span>
+  <% end %>
+  <br /> <br />
+  <% end %>
+
+<div class="clear"></div>
+
+  <% content_for(:jq) do %>
+    $("form#move_delivery_orders").submit(function(){
+      if($("form#move_delivery_orders input[type=checkbox]:checked").length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      } else {
+        return true;
+      }
+    });
+
+    $("#select_all_check_box").click(function(){
+    if($(this).is(':checked')) {
+      $(':checkbox').prop('checked', true);
+    }
+    else {
+      $(':checkbox').prop('checked', false);
+    }
+    });
+  <% end %>

@@ -1,0 +1,121 @@
+<%= f.error_messages %>
+<script>
+  function ref_type_changed() {
+    ref_type = $("#additional_ref_config_additional_attributes_ref_type").val();
+    if (ref_type == "Select")  {
+      $("#category_code_tr").show();
+    } else {
+      $("#category_code_tr").hide();
+    }
+  }
+  <% if @additional_ref_config.new_record? %>
+    function update_filters() {
+      var filter_json  = <%= raw AdditionalRefConfig.filters.to_json %>;
+      var entity = $('#additional_ref_config_entity').val();
+      var filters = filter_json[entity];
+      var htmloption = '<option value="" />';
+      if (filters && filters.length > 0) {
+        $('#filter_label_tr').show();
+        $('#filter_config_tr').show();
+        $.each(filters, function(index, val) {
+          htmloption += '<option value="' + val + '">' +val + '</option>';
+        });
+        $('#additional_ref_config_additional_attributes_filters__key').html(htmloption);
+        $('#additional_ref_config_additional_attributes_filters__key').trigger("chosen:updated");
+      } else {
+        $('#additional_ref_config_additional_attributes_filters__key').html(htmloption);
+        $('#filter_label_tr').hide();
+        $('#filter_config_tr').hide();
+      }
+    }
+  <% end %>
+
+</script>
+
+<table class="invisible_table data">
+  <% if @additional_ref_config.new_record? %>
+    <tr>
+    <td rowspan=2 id = "company_type_label" style="padding-top:5%" ><strong>Company</strong></td>
+    <td><%= radio_button nil, :company_type, 'self' , {:checked => "checked", :onclick=>"update_companies_names()" } %>  <%= current_company.name %>
+    <%= radio_button nil, :company_type, 'customers', {:onclick=>"update_companies_names()"} %> Customers
+    <%= radio_button nil, :company_type, 'vendors', {:onclick=>"update_companies_names()"}  %> Vendors
+    </td>
+    <tr>
+    <!-- <td id = "company_name_label"><strong>Company Name</strong></td> -->
+    <td id="companies_names"><%= render 'companies_names' %></td>
+    </tr>
+    <tr>
+    <td id="entity_label"><strong>Entity</strong></td>
+    <% add_ref_supported_entities = shipper? ? ["Quote"] : AdditionalRefConfig::SUPPORTED_ENTITIES %>
+    <td> <%= f.select :entity, add_ref_supported_entities, {}, {class: 'chosen'} %></td>
+    </tr>
+  <% else %>
+    <tr>
+    <td id = "company_label" ><strong>Company</strong></td>
+    <td> <%= @additional_ref_config.company.name %>
+    </td>
+    </tr>
+    <tr>
+    <td id = "entity_label"><strong>Entity </strong></td>
+    <td> <%= @additional_ref_config.entity %></td>
+    </tr>
+	     
+  <% end %>
+
+  <tr>
+  <td id= "name_label" > <strong>Reference Name</strong></td>
+  <td > <%= f.text_field  :name %> </td>
+  </tr>
+  <tr>
+  <td id="type_label"><strong>Reference Field Type</strong></td>
+  <td> <%= select_tag 'additional_ref_config[additional_attributes][ref_type]', options_for_select(AdditionalRefConfig::SUPPORTED_TYPE, @additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_REF_TYPE]), class: 'chosen', onchange: "ref_type_changed()" %>
+  </tr>
+  <tr id="category_code_tr" >
+  <td id="category_code_label"><strong>Category Code</strong></td>
+  <td> <%= select_tag 'additional_ref_config[additional_attributes][select_ref_category_code]', options_for_select(CategoryCodeType.all.map{|t| [t.category.humanize, t.category]}, @additional_ref_config.additional_attributes[AdditionalRefConfig::FEILD_SELECT_REF_CAT_CODE]), class: 'chosen' %>
+  </td>
+  </tr>
+  <tr id="ui_group_tr">
+  <td id="ui_group_label"><strong>Group</strong></td>
+  <td> <%= f.select :ui_group_category_code_id, CategoryCode.code_objects_for("AdditionalRefGroup", current_user.employed_by&.shipx_customer).map{|cat| [cat.name  , cat.id]}, {:include_blank => 'Please Select'}, {class: "chosen", style: "width: 150px;" } %></td>
+  </tr>
+  <tr><td><br></td></tr>
+  <% if @additional_ref_config.new_record? || AdditionalRefConfig.filter_for(@additional_ref_config.entity).present? %>
+    <tr id="filter_label_tr">
+    <td id="filter" colspan=2><strong>Filter</strong></td>
+    </tr>
+    <tr id="filter_config_tr">
+    <td colspan=2>
+      <%= select_tag 'additional_ref_config[additional_attributes][filters][][key]', options_for_select(AdditionalRefConfig.filter_for(@additional_ref_config.entity || AdditionalRefConfig::SUPPORTED_ENTITIES.first) || [], @additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_KEY)), class:'chosen', include_blank: true %>
+      <%= select_tag 'additional_ref_config[additional_attributes][filters][][oper]', options_for_select(AdditionalRefConcern::OPERATORS.keys.map{|k| [k.to_s.titleize, k]}, @additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_OPER)), class:'chosen' %>
+      <%= text_field_tag 'additional_ref_config[additional_attributes][filters][][value]', @additional_ref_config.additional_attributes[AdditionalRefConfig::FIELD_FILTERS]&.[](0)&.[](AdditionalRefConfig::FIELD_VALUE) || nil%>
+    </td>
+    </tr>
+  <% end %>
+
+</table> 
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+<script type="text/javascript">
+
+
+  function update_companies_names() {
+    $.ajax({
+      data:"company_type=" + $("input[name='[company_type]']:checked").val(),
+      dataType: "script",
+      url: "<%= update_companies_names_additional_ref_configs_url %>"
+    });
+  };
+
+  $(function() {
+    $( document ).ready(function() {
+      ref_type_changed();
+      <% if @additional_ref_config.new_record? %>
+        update_filters();
+        $('#additional_ref_config_entity').on('change', update_filters);
+      <% end %>
+    });
+  });
+
+</script>
+

@@ -1,0 +1,13 @@
+<h3>Add Facility for <%= @partner.name %> (<%= @partner.code %>)</h3>
+
+<%= form_for(@facility, :url => partner_facilities_path(:partner => @partner_type), :html => {:class => 'small_border_form threeCol'} ) do |facility| -%>
+  <%= facility.hidden_field :company_id , :value=> @partner.id %>
+  <%= facility.hidden_field :is_primary, :value => false %>
+  <%= facility.hidden_field :is_ship_to_address, :value => true %>
+  <%= facility.hidden_field :is_ship_from_address, :value =>true %>
+  <%= render :partial => 'header', :locals => {:facility => facility} %>
+  <%= render :partial => 'facility', :locals => {:facility => facility} %>
+  <br/>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+  <%= link_to content_tag(:span, 'Back to List'), partner_path(@partner, :partner => @partner_type) , :class=>"button"%>
+<% end -%>

@@ -1,0 +1,23 @@
+<div class="primary">
+<h3> Template Master Detail <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , custom_templates_path %> </h3>
+<table class="invisible_table data">
+
+  <tr>
+  <td><strong>Template Master Name</strong></td>
+  <td> <%= @custom_template.template_master.name %> </td>
+  </tr>
+  <tr>
+  <td><strong>Description</strong> </td>
+  <td> <%= @custom_template.template_master.description %> </td>
+  </tr>
+
+<% if !@custom_template.template_master.attachments.empty?  %>
+  <tr> <td colspan =2>
+ <h3>Sample Documents</h3>
+ <% @custom_template.template_master.attachments.each do |attachment| %>
+   <%= link_to image_tag(attachment.document.url(:thumb)), attachment.document.url, target: :_blank %>  
+ <% end %>
+  </td> </tr>
+<% end %>
+</table>
+</div>

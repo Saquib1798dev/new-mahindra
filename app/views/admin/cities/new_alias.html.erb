@@ -1,0 +1,32 @@
+<h3> Create new alias </h3>
+<%= form_for @alias, :url => add_alias_admin_cities_path do |f| %>
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %><br />
+  <%= f.text_field :alias %>
+</p>
+<p>
+  <%= f.label :city %><br />
+  <%= f.autocomplete_field :city,  
+	     '/auto_completes/city',
+	     update_elements: { state: '#city_alias_state' } %>
+</p>
+<p>
+  <%= f.label :state %><br />
+  <p id="state_text"><%= params[:city_alias]['state'] if params[:city_alias].present? %></p>
+  <%= f.hidden_field :state %>
+</p>
+<button class="text medium">Submit</button>
+<br /> <br />
+<% end %>
+
+
+<script type="text/javascript">
+	function check_state_text(){
+
+	}
+	$('#city_alias_city').bind('railsAutocomplete.select', function(event, data){
+  /* Do something here */
+  		  $("#state_text").text(data.item.state);
+	});
+</script>

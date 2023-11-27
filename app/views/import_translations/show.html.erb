@@ -1,0 +1,32 @@
+<%= tabnav :corporate %>
+<h3> Details for <%= @template.template_name %> (<%= @template.import_type %>)
+  <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back to Translations page', :class => 'tipsy') , import_translations_path) %></h3>
+<p><%= facebox_link_to content_tag(:span, 'Add'), :url => new_detail_import_translation_path(@template), :method => :get, :html => {:class => "button"} %></p>
+<table id="list_template_masters"  class="data zebra datatable">
+  <thead><tr>
+    <th>Field</th>
+    <th>Type</th>
+    <th>Column Name/Value</th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+    <% upload_class = FileUpload::ACTION_MAP[@template.import_type][:klass] %>
+    <% for detail in @template.import_translation_details %>
+      <tr>
+        <td><%= upload_class.column_titles.detect{ |ti| ti.include?(detail.field) }&.first.try(:titleize) %></td>
+        <td><%= ImportTranslationHeader::TYPE_VALUE[detail.field_type]  %></td>
+        <td><%= detail.field_value %></td>
+        <td>
+        <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_detail_import_translation_path(detail.id), :method => :get %>
+        <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), delete_detail_import_translation_path(detail.id), :confirm => 'Are you sure?', :method => :delete %> </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<style>
+.dataTables_wrapper .dataTables_paginate{float:left;}
+</style>
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>
+

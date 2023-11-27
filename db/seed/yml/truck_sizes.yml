@@ -1,0 +1,73 @@
+---
+truck_sizes_001:
+    id: 1
+    name: 1 Ton
+truck_sizes_002:
+    id: 2
+    name: 10 KG
+truck_sizes_003:
+    id: 3
+    name: 6 TON
+truck_sizes_004:
+    id: 4
+    name: 9 TON
+truck_sizes_005:
+    id: 5
+    name: 16 TON
+truck_sizes_006:
+    id: 6
+    name: 6 TON
+truck_sizes_007:
+    id: 7
+    name: 12 TON
+truck_sizes_008:
+    id: 8
+    name: 18 TON
+truck_sizes_009:
+    id: 9
+    name: 3 TON
+truck_sizes_010:
+    id: 10
+    name: 22 TON
+truck_sizes_011:
+    id: 11
+    name: 40 TON
+truck_sizes_012:
+    id: 12
+    name: 30KL
+truck_sizes_013:
+    id: 13
+    name: 4 TON
+truck_sizes_014:
+    id: 14
+    name: 14 FT
+truck_sizes_015:
+    id: 16
+    name: 24 FT
+truck_sizes_016:
+    id: 18
+    name: 32 FT
+truck_sizes_017:
+    id: 20
+    name: 40 FT
+truck_sizes_018:
+    id: 22
+    name: 2 TON
+truck_sizes_019:
+    id: 24
+    name: 7.5 TON
+truck_sizes_020:
+    id: 26
+    name: 8 TON
+truck_sizes_021:
+    id: 28
+    name: 21 TON
+truck_sizes_022:
+    id: 30
+    name: 30 FT
+truck_sizes_023:
+    id: 32
+    name: 5 TON
+truck_sizes_024:
+    id: 34
+    name: 20 FT

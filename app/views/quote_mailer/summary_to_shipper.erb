@@ -1,0 +1,30 @@
+<% if @user.present? -%>
+<%= "Dear #{@user.first_name}," %>
+<% else -%>
+Hello,
+<% end -%>
+
+Thank you for our inquiry (reference # <%= @quote.id %> <%= "#{@quote.origin_city} to #{@quote.destination_city} #{@quote.chargable_weight} #{@quote.weight_measure}" %>) submitted at our site, www.shipx.in. We are pleased to send you the following quote(s) from top quality transporters that are in our network:
+<% if currency_code(current_user) == "Rs." %><% cc_code = "INR"%><% else %><% cc_code = currency_code(current_user)%><% end %>
+<% @quote.quote_tt_responses.each do |response| -%>
+<% if response.responded? -%>
+  <% if @quote.is_road? && response.is_full_load? -%>
+  Option <%= response.option_number %> : <%= "#{cc_code} #{response.total}" %>
+  <% else -%>
+  Option <%= response.option_number %> : <%= "#{cc_code} #{response.total}" %> (base charge: <%= cc_code %> <%= number_with_precision(response.base_charge_per_kg, :precision => 2) %>) <% if !@quote.is_road? && response.quote_service_provider_response.carrier_name.present? -%>/ <%= response.quote_service_provider_response.carrier_name %><% end -%>
+  <% end -%>
+<% end -%>
+<% end -%>
+
+For details of what charges are included and what are not in the above quote(s), please click the link below:
+www.shipx.in<%= quote_responses_path(@quote) %>
+
+We hope that you find these quotes attractive and consider booking one of them with us. We will send you further updates if we receive any more quotes from other transporters in our network. In the meanwhile, if you have any questions or concerns please feel free to contact me via phone or email. My contact information is provided below.
+
+Regards,
+Amar Kalale
+Head of Operations & Co-founder
+www.shipx.in
+Email: operations@shipx.in
++91 9880058473
++91 80 40966027

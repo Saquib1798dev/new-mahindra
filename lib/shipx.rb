@@ -1,0 +1,16 @@
+#require 'shipx/shipx'
+require 'shipx/core_ext'
+require 'shipx/rails_ext'
+require 'shipx/delayed_job_sms_sender'
+require 'shipx/proxy'
+require 'shipx/rules'
+require 'shipx/shipx_exception'
+require 'shipx/xslt'
+# require 'shipx/google_directions'
+require File.expand_path("app/extensions/distance_adapters/google_directions")
+require File.expand_path("app/extensions/distance_adapters/tomtom_directions")
+require 'shipx/pdf_helper'
+require 'shipx/shipx_cache'
+#require 'shipx/charge_calculation'
+require 'shipx/simple_captcha_ext'
+require 'shipx/delayed_job_timezone_plugin'

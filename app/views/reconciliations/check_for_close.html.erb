@@ -1,0 +1,58 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+<h2><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+<%= form_for @reconcile, :url => close_reconciliation_path(@reconcile), style: "width:'100%'" do |f| %>
+<table class="data zebra invisible_table data">
+  <tr>
+    <td><b>&nbsp;&nbsp;&nbsp;Notes</b></td>
+    <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= f.text_field :notes, required: true %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><span class="button"><button type="submit">Close</button></span></td>
+  </tr>
+</table>
+<% end %>
+<table class="data zebra invisible_table data">
+  <tr>
+    <td><strong>File Name</strong></td>
+    <td><%= @reconcile.file_name %></td>
+    <td width="50px"></td>
+    <td><strong>Status</strong></td>
+    <td>Pending</td>
+    <td width="50px"></td>
+    <% if @reconcile.invoice_type == VENDOR %>
+      <td><strong>Vendor Name  </strong></td>
+      <td><%= @reconcile.vendor_name %></td>
+    <% elsif @reconcile.invoice_type == CUSTOMER %>
+      <td><strong>Customer Name  </strong></td>
+      <td><%= @reconcile.customer_name %></td>
+    <% end %>
+  </tr>
+</table>
+<table class="invisible_table" width="100%">
+  <tr>
+    <th>Lr/Trip/VHC</th>
+    <th>Summary</th>
+    <th>Total Charge</th>
+    <th><%= "#{@reconcile.invoice_type.try(:titleize)} Total Charge"%></th>
+    <th>Difference</th>
+    <th>% Variance</th>
+  </tr>
+  <% for rec_de in @reconcile_details %>
+    <tr class="<%= cycle('odd', 'even')%>">
+      <td><%= rec_de.reconcilable_id.present? ? transport_order_reference_with_link(rec_de.reconcilable) : rec_de.reconcilable_number %></td>
+      <td><%= rec_de.try(:reconcilable).try(:summary) %></td>
+      <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= rec_de.reconcilable_total_charge %></td>
+      <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= rec_de.total_charge %></td>
+      <td><%= rec_de.charge_difference %></td>
+      <td><%= rec_de.total_charge_difference_percentage %>%</td>
+    </tr>
+  <% end %>
+</table>
+<br/>
+<%= will_paginate @reconcile_details %>
+<style type="text/css">
+ form { margin-bottom: 1em; }
+</style>

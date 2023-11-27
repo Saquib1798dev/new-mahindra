@@ -1,0 +1,6 @@
+<h3>New Invoice Charge</h3>
+<div id="div_form">
+  <%= form_for @invoice_charge_line_item, :url => create_invoice_charge_invoice_path(@invoice, :type => @invoice_type), :html => {:class=> 'twoCol'} do |f| %>
+    <%= render 'form_invoice_charge', :f => f %>
+  <% end -%>
+</div>

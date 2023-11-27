@@ -1,0 +1,118 @@
+<div class="primary">
+  <h2>Review Responses</h2>
+</div>
+
+<div class="secondary">
+  <span style="float:right;">
+    <% if @quote.can_be_reprocured? -%>
+      <% if @quote&.holds.present? %>
+        <%= link_to image_tag('procure.png', :alt => 'Re-Procure', :title => "Request is on Hold", :class => 'tipsy_tag') %>
+      <% else -%>
+        <%= link_to image_tag('procure.png', :alt => 'Re-Procure', :title => 'Reselect service providers', :class => 'tipsy_tag'), reprocure_quote_path(@quote.id),
+        :confirm => 'This will select service providers again and might delete existing responses, are you sure to continue?' %>
+      <% end -%>
+    <% end -%>
+    <%= facebox_link_to(image_tag('message.png', :alt => 'Send Message', :title => 'Send message', :class => 'tipsy_tag'), :url => new_message_path(:messageable_type => base_model_name(@quote), :messageable_id => @quote.id), :method => :get) %>
+    <% if (has_privilege?(:view_initiated_quotes) || has_privilege?(:view_initiated_rfps)) && @quote.initiated_by?(current_company_id) -%>
+      <% if @quote.is_a?(Quote) -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request list', :class => 'tipsy_tag'), initiated_quotes_quotes_path %>
+      <% else -%>
+        <%= send_requests_rfp_lane_link(@quote) %>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request list', :class => 'tipsy_tag'), rfp_headers_path %>
+      <% end -%>
+    <% elsif (has_privilege?(:view_received_quotes) || has_privilege?(:view_received_rfps)) && @quote.received_by?(current_company_id) -%>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request list', :class => 'tipsy_tag'), correct_requests_path(@quote) %>
+    <% else -%>
+      <%= go_back_link %>
+    <% end -%>
+  </span>
+</div>
+<div class="clear"></div>
+<p>
+<strong>Request#:</strong>
+<% if @quote.is_a?(ProposalRequest) %>
+  <%= link_to @quote.proposal_request_header.reference, rfp_header_path(@quote.proposal_request_header) %>
+<% else %>
+  <%= @quote.reference_number %>&nbsp;&nbsp;
+<% end %>
+<% if @requestable.present? -%>
+  <% if manifest? %>
+    <strong>Trip:</strong> <%= link_to @requestable.number, manifest_path(@requestable) %>
+    <% @is_response_screen = true %>
+    <%= render '/manifests/summary', :manifest => @requestable %>
+    <div class="clear"></div>
+  <% elsif lr? %>
+    <strong>Consignment:</strong> <%= link_to @requestable.number, consignment_path(@requestable) %>
+  <% elsif quote? %>
+    <strong>Request:</strong> <%= link_to @requestable.reference_number, @requestable %>
+  <% end %>
+<% end -%>
+</p>
+
+<%= render '/responses/vehicles_in_responses', quote: @quote, responses: @responses, requestable: nil %>
+
+<p>
+  <strong>Shipment</strong>: 
+  <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %>
+  <%= image_tag('add.png', :alt => 'see quote details', :title => 'see quote details', :id => 'btn_show') %>
+  <%= image_tag('minus.png', :alt => 'hide quote details', :title => 'hide quote details', :id => 'btn_hide', :style => 'display:none;') %>
+</p>
+<% if @quote.service_option.present? -%>
+  <p><strong>Requested Service</strong>: <%= @quote.service_option.full_name %></p>
+<% end -%>
+<% if @quote.is_a?(ProposalRequest) %>
+  <p><strong>Target Price</strong>: <%= proposal_request_target_price(@quote) %></p>
+<% end %>
+<p><%= print_quote_response_summary %></p>
+<% if ShipxConfig::DEMO && @quote.is_a?(Quote) && has_privilege?(:display_response_price) -%>
+  <p id="average_rate_for_lane"><span class="highlight1"><strong>Average rate</strong> for this lane in last 3 months is <strong class="highlight"><%= currency_code(current_user) %> <%= show_average_rate(@quote) %></strong></span> </p>
+<% end -%>
+
+
+<div id="quote_details" style="display:none;">
+  <%=  render :partial => "quote_details" %>
+  <br />
+</div>
+
+<% if @quote.is_a?(Quote) %>
+  <p class="clearfix">
+    <span class="printer">
+      <img src="/images/i/Icon-Email.png" alt="Email This Request" /> <%= link_to 'Email', correct_by_email_request_path(@quote) %> 
+      <img src="/images/i/Icon-Print.png" alt="Print This Request" /> <a href="#">Print</a> 
+      <% if false %> <img src="/images/i/Icon-Save.png" alt="Save This Request" /> <a href=<%= correct_save_request_responses_path(@quote) %>>Save</a> <% end %>
+    </span>
+  </p>
+<% end %>
+
+<% if false -%>
+  <%= render :partial => "iquote_addon_form" %>
+<% end -%>
+
+<% valid_responses = @quote.exclude_shipx_customer_responses? ? @responses.reject{|r| r.service_provider.try(:shipx_customer?)} : @responses %>
+
+<%= render '/responses/responses', :quote => @quote, :responses => valid_responses, :requestable => nil %>
+
+<br />
+
+<%= render '/messages/transaction_messages', :messageable_type => base_model_name(@quote), :messageable_id => @quote.id, :messages => @messages %>
+<% if false -%>
+  <div>
+    <p><strong>Disclaimer</strong>: Unless otherwise stated, transit time is not guaranteed. Transit days start with first business day after pick up. Requests are based on information provided by you. You would be invoiced based on the actual weight and content of the shipment</p>
+  </div>
+<% end -%>
+
+
+<% content_for(:jq) do -%>
+  $(document).ready(function(){
+    $('.tablesorter').tablesorter();
+    $(".sorter-false").css('background-image', 'none');
+    $('#btn_show').click(function(){
+      $('#quote_details').show("slow");
+      $('#btn_hide').show();
+      $('#btn_show').hide(); });
+    $('#btn_hide').click(function(){
+      $('#quote_details').hide("slow");
+      $('#btn_hide').hide();
+      $('#btn_show').show(); });
+  });
+<% end -%>

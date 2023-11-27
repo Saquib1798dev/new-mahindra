@@ -1,0 +1,198 @@
+<h3>Record Delivery <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), consignment_path) %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> &raquo; <%= formatted_date2(@consignment.original_eta, with_time=true) %> </p>
+
+<p>
+   <%= @lr_contents.map(&:delivery_order_number).join(",") %>
+</p>
+<%= form_for setup_consignment_for_delivery(@consignment), :url => delivery_update_consignment_path(@consignment), :method => :put, :html => {:id => 'record_lr_delivery_form',:class => 'small_border_form lr_form'} do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong>Delivery Details</strong></p>
+  <hr />
+<div>
+  <table class="data">
+    <tr><th>Product</th><th>Inventory Ref</th><th title="Delivery Order Nos.">DO Nos.</th><th>Total Units</th><th>Delivered</th><th>Damaged</th><th>Dimensions</th></tr>
+
+    <% @lr_contents.each_with_index do |content, index| %>
+      <tr class="<%= cycle('odd','even') %>">
+        <td>
+          <%= my_h content.product_name %>
+        </td>
+        <td>
+          <%= my_h content.inventory_reference %>
+        </td>
+        <td>
+          <%= my_h content.delivery_order_number %>
+        </td>
+        <td>
+          <%= my_h content.units %>
+          <%= my_h content.unit_type %>
+          <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][units]", content.units %>
+        </td>
+        <td>
+          <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_delivered]", content.units_delivered.presence || content.units, :size => 3 %>
+        </td>
+        <td>
+          <%= text_field_tag "lr[lr_contents_attributes][#{index}][units_damaged]", content.units_damaged, :size => 3 %>
+        </td>
+        <td>
+          <%= my_h content.length %> X
+          <%= my_h content.width %> X
+          <%= my_h content.height %>
+          <%= my_h content.uom %>
+        </td>
+        <%= hidden_field_tag "lr[lr_contents_attributes][#{index}][id]", content.id %>
+      </tr>
+    <% end %>
+  </table>
+</div>
+<% if @consignment.is_master_to_pay? || @consignment.is_cod? %>
+  <table class="invisible_table">
+    <tr>
+      <% if @consignment.is_master_to_pay? %>
+        <td><b>To-Pay Amount</b></td>
+        <td><b><span style="font-size: 20px;"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= two_digit_precision(@consignment.try(:balance_to_pay_amount)) %></span></b></td>
+        <td>
+          <% if (has_privilege?(:edit_lr_charges)) || can_edit_charges_for_prepaid_or_to_pay(@consignment)) && @consignment.primary_lr_value_of(:edit_charge?) && @consignment.balance_to_pay_amount.to_f > 0 %>
+            <%= facebox_link_to image_tag('payment.png', :alt => 'To-Pay Payments', :title => 'Record Payment', :class => 'tipsy_tag'), :url => advance_paid_entry_form_charges_path(chargeable_params(@consignment.primary_lr_value_of(:itself)).merge({:amount => @consignment.try(:balance_to_pay_amount), :payment_type => Payment::BALANCE_HIRE, return_url: record_delivery_consignment_path(@consignment)})), :method => :get %>
+          <% end %>
+        </td>
+        <td>&nbsp;</td>
+      <% end %>
+      <% if @consignment.is_cod? %>
+        <td><b>COD Amount</b></td>
+        <td><b><span style="font-size: 20px;"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= two_digit_precision(@consignment.cod_amount) %></span></b></td>
+        <td>
+          <%= facebox_link_to image_tag('payment.png', :alt => 'COD Payments', :title => 'Record COD Payment', :class => 'tipsy_tag'), :url => cod_payment_form_consignment_path({id: @consignment.primary_lr_value_of(:id), return_url: record_delivery_consignment_path(@consignment)}), :method => :get %>
+        </td>
+      <% end %>
+    </tr>
+  </table>
+  <hr/>
+<% end %>
+  <div class="primary">
+    <p>
+      <%= f.label :delivered_to_contact_name, "Delivery to<span class='red tipsy_tag'  title='required field'> *</span>".html_safe %>
+      <%= f.text_field :delivered_to_contact_name %>
+    </p>
+    <% if @consignment.temperature_controlled? %>
+      <p>
+        <%= f.label :temperature, "Temperature" %>
+        <%= f.text_field :temperature, size: 1 %> &deg;C
+      </p>
+    <% end -%>
+
+    <% if @consignment.is_full_load -%>
+    <% disable_check = params[:lr].present? && params[:lr][:vehicle_arrived_at_destination_at].present? ? false : (@consignment.vehicle_arrived_at_destination_at.present? ? true : false)
+    %>
+      <% destination_at = formatted_date2(@consignment.vehicle_arrived_at_destination_at, with_time=true) %>
+      <p>
+        <%= f.label :vehicle_arrived_at_destination_at, "Reached Destination at" %>
+        <%= f.text_field :vehicle_arrived_at_destination_at, :value => destination_at, :disabled => disable_check, :class => "date_with_time" %>
+      </p>
+      <p>
+        <%= f.label :delivered_at, "Delivery Time" %>
+        <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time" %>
+      </p>
+    <% else -%>
+      <p>
+        <%= f.label :delivered_at, "Time" %>
+        <%= f.text_field :delivered_at, :value => formatted_date2(@consignment.delivered_at, with_time=true), :class => "date_with_time", :onchange => "datetime_mismatch" %>
+      </p>
+    <% end -%>
+    <% if @consignment.track_inventory_by_location_at_target? -%>
+      <p>
+        <%= f.label :location, "Location" %>
+        <%= f.select :receiving_dock_location, @consignment.target_inventory_facility.inventory_locations_list %>
+      </p>
+    <% end -%>
+  </div>
+
+  <div class="secondary">
+    <p>
+      <%= f.label :delivered_at_location, "Delivery Location" %>
+      <%= f.text_field :delivered_at_location, :value => default_delivery_location(@consignment) %>
+    </p>
+    
+    <p>
+      <%= f.label :delivery_notes %>
+      <%= f.text_area :delivery_notes, :rows => 3, :class => 'notes' %>
+    </p>
+  </div>
+
+  <% if false %>
+    <% if @consignment.seal_number.present? -%>
+      <div class="clear"></div>
+      <br />
+      <p>
+        <strong>Seal#</strong> <%= @consignment.seal_number %> &nbsp;&nbsp;&nbsp;
+        <strong>Seal Broken</strong><%= f.check_box(:seal_broken, {},"true","false") %>
+      </p>
+    <% end -%>
+  <% end -%>
+
+  <% if @barcoded_items.present? -%>
+    <div class="clear"></div>
+    <br />
+
+    <table class="data">
+      <tr><th>Barcode</th><th>Received</th></tr>
+          <%= f.fields_for :barcoded_items, @barcoded_items do |item_form| -%>
+            <tr>
+              <td><%= item_form.object.barcode %></td>
+              <td><%= item_form.check_box(:received, {},"true","false") %></td>
+            </tr>
+      <% end -%>
+    </table>
+  <% end -%>
+
+  <div class="primary">
+    <p>
+      <% if service_provider? && has_privilege?(:skip_dispatch_date_validation)-%>
+        <%= f.check_box(:skip_dispatch_date_validation, {}, true, false)%>
+        <%= f.label :skip_dispatch_date_validation, "Skip Dispatch Date Validation", :style => 'display:inline' %><br/>
+      <% end -%>
+      <% if service_provider? && !@consignment.internal?-%>
+        <%= f.check_box(:is_pod_copy_received, {},"true","false")%>
+        <%= f.label :is_pod_copy_received, "POD copy received", :style => 'display:inline' %>
+      <% end -%>
+      <%= f.hidden_field :current_user_id, :value => current_user.id %>
+    </p>
+  </div>
+  <div class="clear"></div>
+
+  <% if check_for_pending_charge_updates?(f.object) %>
+    <%# render 'check_for_pendinng_charge_updates', :consignment => f.object, :form => f %>
+    <%= f.hidden_field :pending_charge_updates, :value => false %>
+  <% end -%>
+
+  <p>
+    <%= render 'datetime_mismatch', consignment: f.object, form: f %>
+  </p>
+
+  <p>
+    <%= render 'common_partials/events', {:events => @consignment.last_five_events(current_user), :heading => "Recent Events" } %>
+  </p>
+  <br />
+  <span class="button"><button type="submit">Submit</button></span>
+  <br/>
+  <br /> <br />
+
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<% content_for(:jq) do %>
+  $(".date_with_time").datetimeselect({time: true});
+  <% if @consignment.is_cod? %>
+    var show_or_hide_payment_mode = function(){
+      if($('#lr_transport_order_extension_is_cod_payment_received').is(":checked")){
+        $('#lr_transport_order_extension_cod_payment_mode').prop('disabled', false);
+      }else{
+        $('#lr_transport_order_extension_cod_payment_mode').prop('disabled', true);
+      }
+    }
+    $('#lr_transport_order_extension_is_cod_payment_received').change(show_or_hide_payment_mode);
+    show_or_hide_payment_mode();
+  <% end %>
+<% end %>

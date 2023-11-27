@@ -1,0 +1,19 @@
+<html>
+<head><title>Report</title><head>
+<body>
+<p><b>CRITERIA : </b><br/>
+<% if @criterias.present? %>
+	<% criterias = @criterias.reject { |c| c.blank? } %>
+	<% criterias_hash = Hash[*criterias] %>
+	<% criterias_hash.each do |k,v| %>
+		&nbsp;&nbsp;<%= "#{k} #{v}" %> <br/>
+	<% end %>
+<% end %>
+<% if @url.present? %>
+	Please click on the link below to download the Report. (Link will Expire at: <%=@expire_time%>)<br/>
+		<a href="<%=@url%>"><i class="fas fa-file-archive"><%=@url%></i></a><br/>
+<% else %>
+	<p>report is attached.</p>
+<% end %>
+</body>
+</html>

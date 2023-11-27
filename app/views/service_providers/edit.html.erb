@@ -1,0 +1,9 @@
+<h3>Edit Company Information </h3>
+<hr /> <br />
+<%= form_for @service_provider, :html => {:class => "small_border_form threeCol", :multipart => true} do |f| %>
+  <%= render 'common_partials/corporate_address_edit', :f => f %>
+<% end %>
+
+<div class="clear"></div>
+<hr />
+<%= link_to content_tag(:span, prefix_with_ltlt('back to company page')), @service_provider %> 

@@ -1,0 +1,30 @@
+<%= tabnav :customer if @company.is_a?(Shipper)  %>
+<%= show_products_tabnav_if_required(true) if !@company.is_a?(Shipper) %>
+
+<h2>Manage Excursions for <%= @company.name %></h2>
+
+<div class="box">
+<table class="data zebra invisible_data">
+  <tr>
+    <th>Code</th>
+    <th>Description</th>
+    <th>Min temperature</th>
+    <th>Max temperature</th>
+    <th>Actions</th>
+  </tr>
+<% for allowable_excursion in @allowable_excursions %>
+  <tr>
+    <td><%= link_to allowable_excursion.code, "/shippers/#{@company.id}/allowable_excursions/#{allowable_excursion.id}" %></td>
+    <td><%= allowable_excursion.description %></td>
+    <td><%= allowable_excursion.min_temperature %></td>
+    <td><%= allowable_excursion.max_temperature %></td>
+    <td>
+      <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => "/shippers/#{@company.id}/allowable_excursions/#{allowable_excursion.id}/edit", :method => :get %>
+      <%= link_to image_tag('i/Icon-Delete.png', :alt => 'destroy', :title => 'Destroy', :class => 'tipsy_tag'), "/shippers/#{@company.id}/allowable_excursions/#{allowable_excursion.id}/", method: :delete, :confirm => 'Are you sure?' %>
+    </td>
+  </tr>
+<% end %>
+</table>
+
+<p><%= facebox_link_to content_tag(:span, 'Add Excursion'), :url => new_shipper_allowable_excursion_path, :method => :get, :html => {:class => "button"} %></p>
+</div>

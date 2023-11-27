@@ -1,0 +1,15 @@
+<h3>Edit PAN Number <%= go_back_link %></h3>
+
+<p class="bigger_font"><b>VHC: <%= @document.number %></b> </p>
+
+<%= form_for @document, :url => update_pan_number_procurement_challan_path(@response.id, @document.id), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <p>
+     <%= f.label :vendor_pan_number, "Vendor PAN Number:" %>
+     <%= f.fields_for :transport_order_extension do |extensions_form| -%>
+          <%= extensions_form.text_field :vendor_pan_number %>
+     <% end -%>         
+  </p>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>

@@ -1,0 +1,80 @@
+<p>
+  <%= f.error_messages %>
+</p>
+<div style="width:400px" class="primary">
+  <p>
+    <%= f.label :rule_priority %>
+    <%= f.text_field :rule_priority, size: 4 %>
+  </p>
+  <p>
+    <%= f.label :service_option_id %>
+    <%= f.select :service_option_id, current_user.employed_by.service_option_list.unshift(["Any", nil]), {}, class: "chosen-simple" %>
+  </p>
+  <p>
+    <%= f.label :customer_id %>
+    <%= f.select :customer_id, current_user.employed_by.primary_customers.map { |c| [c.name, c.id] }.unshift(["Any", nil]), {}, class: "chosen" %>
+  </p>
+
+  <p>
+    <%= f.label :transporter_id %>
+    <%= f.select :transporter_id, current_user.employed_by.vendors.map {|v| [v.name, v.id]}.unshift(["Any", nil]), {}, class: "chosen" %>
+  </p>
+
+  <p>
+    <%= f.label :origin_city_id %>
+    <%= f.select :origin_city_id, City.all.map { |c| ["#{c.name}, #{c.state}", c.id] }.unshift(["Any", nil]), {}, class: "chosen" %>
+  </p>
+
+  <p>
+    <%= f.label :destination_city_id %>
+    <%= f.select :destination_city_id, City.all.map { |c| ["#{c.name}, #{c.state}", c.id] }.unshift(["Any", nil]), {}, class: "chosen" %>
+  </p>
+</div>
+
+<div  style="width:400px" class="secondary">
+  <p>
+    <%= f.label :min_transit_days %>
+    <%= f.text_field :min_transit_days, size: 4 %>
+  </p>
+
+  <p>
+    <%= f.label :gps_tracked, "GPS Tracked" %>
+    <%= f.select :gps_tracked, Ct::TrackingRule::GPS_TRACKED_OPTIONS.map {|opt| [opt.humanize, opt]}, {}, class: "chosen-simple" %>
+  </p>
+
+  <p>
+    <%= f.label :object_type %>
+    <%= f.select :object_type, Ct::TrackingRule::OBJECT_TYPES, {}, class: "chosen-simple" %>
+  </p>
+
+  <p id="trip_type_selection">
+    <%= f.label :trip_type %>
+    <%= f.select :trip_type, Ct::TrackingRule::TRIP_TYPE_OPTIONS.map {|t| [t.humanize, t]}.unshift(["Any", nil]), {}, class: "chosen", style: "width: 200px;" %>
+  </p>
+
+  <p>
+    <%= f.label :task_type_id %>
+    <%= f.select :task_type_id,
+        options_for_select(Ct::TaskType.where(active: true, company_id: current_user.employed_by.id).map { |t| [t.name, t.id]} << ["No Tracking needed", ""], f.object.task_type_id || ""), {}, class: "chosen-simple" %>
+  </p>
+
+  <p>
+    <label>Track every</label>
+    <%= f.text_field :frequency_units, size: 4 %> <%= f.select :frequency_uom, Ct::TrackingRule::FREQUENCY_UOM_LIST, {}, class: "chosen-simple", style: 'width: 100px;' %>
+  </p>
+</div>
+
+<% content_for(:jq) do -%>
+  function display_trip_type_selection(){
+    if($("#tracking_rule_object_type").val() == "Trip"){
+      $("#trip_type_selection").show();
+    } else {
+      $("#trip_type_selection").hide();
+    }
+  }
+
+  $("#tracking_rule_object_type").change(function(){
+    display_trip_type_selection();
+  });
+  display_trip_type_selection();
+<% end -%>

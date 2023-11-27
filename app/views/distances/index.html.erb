@@ -1,0 +1,36 @@
+<% if @is_self || @current_company.secondary_customer?(@facility.company) || @current_company.hub_companies.include?(@facility.company) %>
+  <%= tabnav :facility_distance %>
+<% else %>
+  <%= tabnav :customer_facility %>
+<% end %>
+<p class="bigger_font">Distance of <strong><%= @facility.full_name %></strong></p>
+<% if @facility_pair.empty? %>
+  <p class="bigger_font"> No distance found, <%= facebox_link_to "add one", :url => new_distance_path(:facility_id => @facility.id), :method => :get, :html => {:class => "highlight"} %></p>
+<% else %>
+  <div class="box">
+    <table class="data zebra invisible_table">
+      <tr><th>Origin Branch</th><th>Destination Branch</th><th>Distance (Kms)</th><th>Lat/Lng Distance</th><th>Edit</th><th>Delete</th></tr>
+      <% for fp in @facility_pair %>
+        <tr class="<%= cycle('oddq', 'evenq')%>">
+          <td><%= my_h fp.primary_customer_origin_facility.try(:full_name) %></td>
+          <td><%= my_h fp.primary_customer_destination_facility.try(:full_name) %></td>
+          <td><%= my_h fp.map_distance.to_f.round(2) %></td>
+          <td><%= my_h fp.arc.length.to_f.round(2) %></td>
+          <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag' ), :url => edit_distance_path(:id => fp.id, :facility_id => @facility.id), :method => :get %></td>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this distance', :class => 'tipsy_tag' ), distance_path(:id => fp.id, :facility_id => @facility.id), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    </table>
+    <%= will_paginate @facility_pair %>
+    <p><%= facebox_link_to content_tag(:span, 'Add a new distance'), :url => new_distance_path(:facility_id => @facility.id), :method => :get, :html => {:class => "button"} %></p>
+  </div>
+<% end %>
+<% content_for(:jq) do -%>
+  <!-- set_facility_attributes = function(ele, value){
+    if(is_valid_value(value))
+    {
+      var facility_id = extract_name(value, 'element_id');
+      $('#trip_schedule_destination_facility_id').val(facility_id);
+    }
+  }; -->
+<% end -%>

@@ -1,0 +1,190 @@
+
+<div style="margin: auto; padding: 10px;">
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:consignment_monitoring_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:consignment_monitoring_report_form]), :referer => 'reports#consignment_monitoring_report_form', :base_report_name => 'Consignment Monitoring Report'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+<p class="bigger_font">
+  <% if @report.current_location.present? %>
+    <b>Current Location: </b><%= Facility.find(@report.current_location).name %><br/>
+  <% end %>
+
+  <% if @report.delivery_location.present? %>
+    <b>Delivery Branch: </b><%= Facility.find(@report.delivery_location).name %><br/>
+  <% end %>
+  
+  <% if @report.provided_service_option_id.present? %>
+    <b>Service Option: </b><%= ProvidedServiceOption.find(@report.provided_service_option_id).name %><br/>
+  <% end %>
+
+  <% if @report.hold_status.present? %>
+    <b>Hold Status: </b><%= @report.hold_status.try(:titleize) %><br/>
+  <% end %>
+</p>
+</div>
+<div class="secondary">
+<p class="bigger_font">
+  <% if @report.shipper_id.present? %>
+    <b>Customer: </b><%= Company.find(@report.shipper_id).name %><br/>
+  <% end %>
+
+  <% if @report.eta_date.present? %>
+    <b>ETA: </b><%= @report.eta_date %><br/>
+  <% end %>
+
+  <% if @report.summary_by_service.present? %>
+    <b>Summary By Service : </b><%= @report.summary_by_service == 'true' ? 'Yes' : 'No' %><br/>
+  <% end %>
+  <% if @report.summary_by_hold_type.present? %>
+    <b>Summary By Hold Type : </b><%= @report.summary_by_hold_type == 'true' ? 'Yes' : 'No' %><br/>
+  <% end %>
+</p>
+</div>
+
+<div class="clear"></div>
+  <table style="width:10%;">
+    <thead>
+      <tr>
+        <th rowspan="2">Facility</th>
+        <% if @report.summary_by_service == 'true'  %>
+          <th rowspan="2">Service</th>
+        <% elsif  @report.summary_by_hold_type == 'true' %>
+          <th rowspan="2">Hold Type</th>
+        <% end %>
+        <th colspan="2" style="text-align: center;">Active</th>
+        <th colspan="2" style="text-align: center;">1 Day </th>
+        <th colspan="2" style="text-align: center;">2 Days </th>
+        <th colspan="2" style="text-align: center;">3 Days</th>
+        <th colspan="2" style="text-align: center;">More than 3 Days </th>
+        <th colspan="2" style="text-align: center;">Total</th>
+      </tr>
+      <tr>
+        <th>In-Location</th><th>In-Transit</th>
+        <th>In-Location</th><th>In-Transit</th>
+        <th>In-Location</th><th>In-Transit</th>
+        <th>In-Location</th><th>In-Transit</th>
+        <th>In-Location</th><th>In-Transit</th>
+        <th>In-Location</th><th>In-Transit</th>
+      </tr>
+    </thead>
+    <tbody>
+    <% sums = [0,0,0,0,0,0,0,0,0,0,0,0] %>
+    <% @report.shipper_id = @report.shipper_id.present? ? @report.shipper_id.split() : "" %>
+    <% if @report.summary_by_service == 'true' || @report.provided_service_option_id.present? %>
+      <% @report.lists.each do |f, ps| %>
+        <% ps.each do |pso, counts| %>
+          <% if counts.compact.sum != 0 %>
+            <tr class="<%=cycle('odd', 'even')%>">
+              <td><%= my_h f.first %> </td>
+              <% if @report.summary_by_service == 'true' %><td><%= my_h pso.first %> </td><%end%>
+              <% counts.each_with_index do |count, index| %>
+                <% sums[index] += count %>
+                <% if index.even? %>
+                  <td style="border-left: 1px solid black;">
+                <% else %>
+                  <td>
+                <% end %>
+                <% if index == 10 || index == 11%>
+                  <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, provided_service_option_id: pso.last, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location}), style: 'color:blue'%>
+                <% else %>
+                  <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, provided_service_option_id: pso.last, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location})%>
+                <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% elsif @report.summary_by_hold_type == 'true'  %>
+      <% @report.lists.each do |f, ps| %>
+        <% ps.each do |ht, counts| %>
+          <% if counts.compact.sum != 0 %>
+            <tr class="<%=cycle('odd', 'even')%>">
+              <td><%= my_h f.first %> </td>
+              <% if @report.summary_by_hold_type == 'true'  %><td><%= my_h ht %> </td><%end%>
+              <% counts.each_with_index do |count, index| %>
+                <% sums[index] += count %>
+                <% if index.even? %>
+                  <td style="border-left: 1px solid black;">
+                <% else %>
+                  <td>
+                <% end %>
+                <% if ht == 'Multiple Holds' %>
+                  <% if index == 10 || index == 11%>
+                    <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, multi_hold: true, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, summary_by_hold_type:true ,eta_date: @report.eta_date, delivery_location: @report.delivery_location}), style: 'color:blue'%>
+                  <% else %>
+                    <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, multi_hold: true, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, summary_by_hold_type:true , eta_date: @report.eta_date, delivery_location: @report.delivery_location})%>
+                  <% end %>
+                <% else %>
+                <% if index == 10 || index == 11%>
+                    <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, hold_type: ht, multi_hold: false, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, summary_by_hold_type:true , eta_date: @report.eta_date, delivery_location: @report.delivery_location}), style: 'color:blue'%>
+                  <% else %>
+                    <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, hold_type: ht, multi_hold: false, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, summary_by_hold_type:true , eta_date: @report.eta_date, delivery_location: @report.delivery_location})%>
+                  <% end %>
+
+                <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <% @report.lists.each do |f, counts| %>
+        <% if counts.compact.sum != 0 %>
+          <tr class="<%=cycle('odd', 'even')%>">
+            <td><%= my_h f.first %> </td>
+            <% counts.each_with_index do |count, index| %>
+              <% sums[index] += count %>
+              <% if index.even? %>
+                <td style="border-left: 1px solid black;">
+              <% else %>
+                <td>
+              <% end %>
+              <% if index == 10 || index == 11%>
+                <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location}), 'data-popup' => true, :target => "_blank", style: 'color:blue'%>
+              <% else %>
+                <%= link_to_if !count.zero?, count, consignment_monitoring_report_lr_list_path(list: {current_location: f.last, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location}), 'data-popup' => true, :target => "_blank"%>
+              <% end %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      <% end %>
+    <% end %>
+    <tr>
+      <% if @report.summary_by_service == 'true' %>
+        <td colspan="2" style="text-align: center;"><b>Total</b></td>
+      <% elsif @report.summary_by_hold_type == 'true'  %>
+         <td colspan="2" style="text-align: center;"><b>Total</b></td>
+      <% else %>
+        <td style="text-align: center;"><b>Total</b></td>
+      <% end %>
+      <% sums.each_with_index do |sum, index| %>
+        <% if index.even? %>
+          <td style="border-left: 1px solid black;">
+        <% else %>
+          <td><b>
+        <% end %>
+        <% if index == 10 || index == 11%>
+          <%= link_to_if !sum.zero?, sum, consignment_monitoring_report_lr_list_path(list: {current_location: @report.current_location, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location,location_required: true}), 'data-popup' => true, :target => "_blank", style: 'color:red'%>
+        <% else %>
+          <%= link_to_if !sum.zero?, sum, consignment_monitoring_report_lr_list_path(list: {current_location: @report.current_location, date_difference: index, shipper_id: @report.shipper_id, hold_status: @report.hold_status, eta_date: @report.eta_date, delivery_location: @report.delivery_location,location_required: true}), 'data-popup' => true, :target => "_blank", style: 'color:green'%>
+        <% end %>
+        </b></td>
+      <% end %>
+    </tr>
+    </tbody>
+  </table>
+</div>

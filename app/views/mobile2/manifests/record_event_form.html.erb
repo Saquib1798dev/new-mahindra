@@ -1,0 +1,19 @@
+<% content_for :title do %>Record an Event<% end %>
+
+<p class="bigger_font">Reference: <%= eventable_reference(@event.eventable) %> </p>
+<%= form_for @event, :url => events_path(:eventable_id => @event_for.id, :eventable_type => base_model_name(@event_for), :mobile2 => true), :method => :post, :html => {:class => 'threeCol'} do |f| %>
+  <%= render 'common_partials/record_event', :f => f %>
+  <p><%= link_to 'Back', request.referrer, class: 'btn  button-color', id: "back_to_prev" , style: "width:20%" %></p>
+<% end %>
+
+
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>
+
+<script>
+  $("#event_submit").addClass("btn  button-color");
+  $(".button").css({"float": "none"});
+  $("#event_submit").css({"width": "20%"});
+</script>

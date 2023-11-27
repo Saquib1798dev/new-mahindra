@@ -1,0 +1,10 @@
+<% linked_users.object.each_with_index do |linked_user, index| %>
+<tr class="linked_user" id="linked_users">
+    <td><%= select_tag :company_id, options_for_select([]), {class: "chosen company_id", style: 'width:200px;', :id => "user_linked_users_attributes_#{index}_company_id", :name => "#{linked_user.try(:company_id)}, #{linked_user.try(:id)}", :onchange => "get_users(event)", selected: linked_user.try(:company_id)} %></td>
+
+    <td><%= select_tag :user_id, options_for_select([]), {class: "chosen user_id", style: 'width:200px;',:id => "user_linked_users_attributes_#{index}_linked_user", required: true, selected: linked_user.try(:id)} %></td>
+    <td id=<%="first_row_#{index}_remove"%>>
+        <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',:title => 'Remove this item'), "row_remove(this)" %>
+    </td>
+</tr>
+<% end %>

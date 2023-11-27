@@ -1,0 +1,8 @@
+<p>
+  <%= builder.select :exception_type, [CalendarException::CLOSED, CalendarException::OPEN] %>
+  <%= builder.text_field :effective_on, size: 10, class: "date" %>
+  <%= builder.text_field :reason %>
+  <%= builder.hidden_field :_destroy %>
+  <%#= link_to "remove", "#", onclick: "remove_calendar_exception_row(); return false;" %>
+  <%= link_to_function "remove", "$(this).prev().val(true); $(this).parent().hide()", id: 'remove_snippet_calendar_exception' %>
+</p>

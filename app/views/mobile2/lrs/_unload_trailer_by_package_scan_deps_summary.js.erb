@@ -1,0 +1,470 @@
+$('#confirm_shtg_exss').click(function(event){
+	event.preventDefault();
+	$(function() {
+    $( "#dialog-confirm" ).dialog({
+      modal: true,
+      position: {
+                    at: "top"
+                },
+      buttons: {
+        "Yes": function() {
+          $('input[name=trip_scan_complete]').val("true");
+          tripScanComplete("yes");
+          $(this).dialog( "close" );
+        },
+        "No": function() {
+          $('input[name=trip_scan_complete]').val("false");
+          tripScanComplete("no");
+          $(this).dialog( "close" );
+        }
+      }
+    });
+  });
+});
+
+
+function tripScanComplete(scanComplete){
+	var status = navigator.onLine;
+		    if (status) {
+		    	$("#package-entry").hide();
+				$('#pending_pkgs').show();
+				event.preventDefault();
+				$('#pending_pkgs').removeClass('d-none');
+				allPkg = new PouchDB('allPkg');
+				allPkg.find({
+					selector: {_id: {$exists: true}}
+				}).then(function (result){
+					return result.docs;
+				}).then(function (all_pkg_labels){
+					ukPkg = new PouchDB('unknownPkg');
+					ukPkg.find({
+						selector: {_id: {$exists: true}}
+					}).then(function (result){
+						getPendingPackageDetails(all_pkg_labels, result.docs, scanComplete);
+					})
+				})
+		    } else {
+		    	alertify.error('User needs to be in the network region to get the Discrepancy List!');
+		    }
+}
+
+function getPendingPackageDetails(pending_pkgs, un_known_pkgs, scanComplete){
+	var excess_count = _.pluck(un_known_pkgs, 'incident_type');
+	var ec = _.filter(un_known_pkgs, function(pk){ return pk["incident_type"] == "excess"; });
+	$('input[name=un_known_package_labels]').val(JSON.stringify(_.pluck(ec, '_id')));
+
+	var un_known_package_labels = $('input[name=un_known_package_labels]').val();
+	// var trip_no = _.uniq(_.pluck(pending_pkgs, 'm_no'));
+    var trip_no = document.getElementById('manifest-number-entry').value;
+
+	$.ajax({url : "<%= get_lr_numbers_for_excess_mobile2_deps_incidents_url %>",
+		type : "get",
+		data : {un_known_package_labels: un_known_package_labels, trip_number: trip_no},
+		beforeSend: function(request){
+				$('#redbox_spinner').show()},
+		success : function (data){
+			set_pending_package_details(pending_pkgs, data["pkgs"], un_known_pkgs, scanComplete, data["unloaded_pkgs"]);
+		}
+	});
+}
+
+function set_pending_package_details(pending_pkgs, ukpkgs, un_known_total_pkgs, scanComplete, unloaded_pkgs){
+	var pendingPkgs = pending_pkgs;
+	var jsonObj = JSON.stringify(pendingPkgs);
+
+    var excess_count = _.pluck(un_known_total_pkgs, 'incident_type');
+    var ec = _.filter(un_known_total_pkgs, function(pk){ return pk["incident_type"] == "excess"; });
+    var dmgdpkg = _.filter(un_known_total_pkgs, function(pk){ return pk["incident_type"] == "damaged"; });
+	var lr_numbers = _.pluck(pending_pkgs, 'lr_number');
+	var trip_no = _.pluck(pending_pkgs, 'm_no');
+    
+    var dmg_lrs =  _.pluck(_.filter(dmgdpkg, function(pk){ return pk["_id"] == pk["lr_number"]}), "lr_number");
+    
+    if (dmg_lrs){
+	   dmg_lrs.forEach(function (lr) {
+       var d_pkgs = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lr & pk["status"] == ""});
+       dmg_pkg_remove =  _.filter(dmgdpkg, function(pk){ return pk["_id"] == pk["lr_number"]});
+       new_dmgdpkg = _.difference(dmgdpkg, dmg_pkg_remove)
+       dmgdpkg = $.merge(new_dmgdpkg, d_pkgs);
+       // remove_pkg_unknown_db(lr);
+       });
+    }
+	var unique_lr_numbers = _.uniq(lr_numbers);
+	var arr = [];
+	var acn = form.attr('action')
+	unique_lr_numbers.forEach(function (lrNo) {
+		if (acn.match('/unload_trailer_by_package_scan')) {
+			var tc = _.pluck(_.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo; }), "_id") ;
+		    var dc = _.pluck(_.filter(dmgdpkg, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == ""}), "_id");
+		    var already_unloaded =  _.pluck(_.filter(unloaded_pkgs, function(pk){ return pk["lr_number"] == lrNo}), "_id") ;
+		    sc  = _.difference(tc, already_unloaded);
+		}
+			arr.push({
+				lr_number: lrNo,
+				total_count: tc.length.toString(),
+				shortage_count: sc.length.toString(),
+				damaged_count: dc.length,
+				excess_count: 0,
+				shortage_labels: sc,
+				damaged_labels: dc,
+				excess_labels: ''
+			});
+		
+});
+
+var ex_lr_numbers = _.pluck(ukpkgs, 'lr_number');
+var ex_pkgs = _.pluck(ukpkgs, '_id');
+var dmgd_pkgs = _.pluck(dmgdpkg, '_id');
+
+var ex_all_pkgs = _.pluck(ec, '_id')
+var unidentified = _.difference(ex_all_pkgs,ex_pkgs);
+$('input[name=ex_known_package_labels]').val(JSON.stringify(ex_pkgs));
+$('input[name=damaged_package_labels]').val(JSON.stringify(dmgd_pkgs));
+$('input[name=un_known_package_labels]').val();
+$('input[name=un_known_package_labels]').val(JSON.stringify(unidentified));
+
+var unique_ex_lr_numbers = _.uniq(ex_lr_numbers);
+var ex_arr = [];
+
+
+unique_ex_lr_numbers.forEach(function (lrNo) {
+	var tc = 0;
+	if (acn.match('/unload_trailer_by_package_scan')) {
+		var ec = _.filter(ukpkgs, function(pk){ return pk["lr_number"] == lrNo});
+		var tc = _.pluck(ec, "total_packages");
+		var tp = _.uniq(tc);
+		ex_arr.push({
+			lr_number: lrNo,
+			total_count: tp,
+			shortage_count: 0,
+			damaged_count: 0,
+			excess_count: ec.length,
+			shortage_labels: '',
+			damaged_labels: '',
+			excess_labels: _.pluck(ec, "_id")
+		});
+    }
+})
+
+total_arr = $.merge(arr, ex_arr)
+showPendingPackagesTable(total_arr, trip_no, unidentified.length, unidentified, scanComplete);
+}
+
+function showPendingPackagesTable(arr, trip_no, excess_count, excess_labels, scanComplete){
+	$("#trip_no").html(jQuery.unique(trip_no));
+	$('#pending_package_details tbody').empty();
+	$('#pending_package_details tfoot').empty();
+if ($("#confirm_deps") == "true"){
+	var confirm_deps = true;
+}
+for(var i = 0; i<arr.length; i++){
+	   if(arr[i].lr_number != undefined){
+	   	var span_class = ''
+	   	if(arr[i].shortage_count != 0){
+	   		var span_class = span_class.concat("<span class='red_dot'></span>")
+	   	    // var shortage = "<a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].shortage_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Shortage'>" + arr[i].shortage_count + "</a>"
+	   	}
+	   	if(arr[i].damaged_count != 0){
+            var span_class = span_class.concat("<span class='yellow_dot'></span>")
+	   	    // var damaged = "<a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].damaged_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Damaged'>" + arr[i].damaged_count + "</a>"
+	   	}
+	    if(arr[i].excess_count != 0){
+            var span_class = span_class.concat("<span class='green_dot'></span>")
+	   	}
+
+	   	var upload_image = '<label for="fileToUpload_'+ arr[i].lr_number +'"><img src="/assets/mobile2/photo-camera.png" class="OpenImgUpload",  style="margin: auto;" ,placeholder: "camera", id="'+ arr[i].lr_number + '" onclick="image(this)"><img src="/assets/mobile2/check.png" class="user-icon" style="display: none;" id="show-tick_' + arr[i].lr_number + '"><input accept="image/*" capture="camera" id="fileToUpload_'+ arr[i].lr_number +'" name="document"   type="file" style="display:none"></label>'  
+	   	if (scanComplete == "yes"){
+	   	if((arr[i].excess_count != 0) || (arr[i].damaged_count != 0) || (arr[i].shortage_count != 0)){
+		$('#pending_package_details tbody').append("<tr><td>" + arr[i].lr_number + span_class + "</td><td>" + arr[i].total_count + "</td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].shortage_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Shortage'>" + arr[i].shortage_count +    		
+			                                                                                                                       "</a></td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].damaged_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Damaged'>" + arr[i].damaged_count + 
+			                                                                                                                       "</a></td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].excess_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Excess'>" + arr[i].excess_count + "</a></td><td>" + upload_image +"</td></tr>")}	   	
+	   
+	    } 
+	    else if (scanComplete == 'no'){
+	   	if((arr[i].excess_count != 0) || (arr[i].damaged_count != 0) || (arr[i].shortage_count != 0)){
+		$('#pending_package_details tbody').append("<tr><td>" + arr[i].lr_number + span_class + "</td><td>" + arr[i].total_count + "</td><td>N/A</td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].damaged_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Damaged'>" + arr[i].damaged_count + 
+			                                                                                                                       "</a></td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ arr[i].excess_labels +"' data-para2='"+ arr[i].lr_number +"' data-para3='Excess'>" + arr[i].excess_count + "</a></td><td>" + upload_image +"</td></tr>")}	   	
+
+	    }  		
+	   	}
+		$("a.dmg-cnt").each(function(){ if($(this).text() == 0){ $(this).removeAttr("href");
+		}
+		});
+		}
+	    var unidentifed_upload_image = '<label for="fileToUpload_unidentified"><img src="/assets/mobile2/photo-camera.png" class="OpenImgUpload", style="margin: auto;" ,placeholder: "camera", id="unidentified" onclick="image(this)"><img src="/assets/mobile2/check.png" class="user-icon" style="display: none;" id="show-tick_unidentified"><input accept="image/*" capture="camera" id="fileToUpload_unidentified" name="document" type="file" style="display:none"></label>'  
+
+	    if(excess_count != 0){
+		$('#pending_package_details tfoot').append("<tr><td>UNIDENTIFIED <span class='green_dot'></span></td><td>" + excess_count + "</td><td>0</td><td>0</td><td><a href='javascript:void(0);' class='dmg-cnt' data-para1='"+ excess_labels +"' data-para2='Unidentified' data-para3='Excess'>" + excess_count + "</a></td><td>" +  unidentifed_upload_image +"</td></tr>")
+	   	}
+        $('#redbox_spinner').hide();
+		// <td>" +  '<%= link_to image_tag("mobile2/photo-camera.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'),'#' %>' + "
+	}
+$("#deps-submit").click(function(event){
+	clearMobileError();
+	event.preventDefault();
+	if ($("#no_of_pkgs").val() > 100){
+	   alertify.error("Packages without Barcode cannot be more than 100.");
+	   return false;
+	}
+	var image_not_present = "false";
+	$('.OpenImgUpload').each(function(){
+		if (!$('#show-tick_'+ this.id).is(':visible')){
+		  if (((this.id == "no_bc_document")) && ($("#no_of_pkgs").val() != "") && ($("#no_of_pkgs").val() != undefined)){
+		  	image_not_present = "true"
+		  }
+		  else if ((this.id != "no_bc_document") && $(this).closest('tr').find('td:nth-child(5)').text() != "0"){
+            image_not_present = "true"
+		  }
+		  else if ((this.id != "no_bc_document") && ($(this).closest('tr').find('td:nth-child(4)').text() != "0") ){
+            image_not_present = "true"
+		  }
+		  else{
+		  	image_not_present == "false"
+		  }
+		}
+	});
+	if (image_not_present == "true"){
+		alertify.error("Please upload one Image for each DEPS");
+		return false;
+	}
+	var allPkg = new PouchDB('allPkg');
+	allPkg.find({
+		selector: {_id: {$exists: true}, lr_number: {$exists: true}, status: {$eq: 'loaded'}, m_no: {$exists: true} }
+	}).then(function (result){
+		var jsonObj = JSON.stringify(result.docs);
+		var lr_numbers = _.pluck(result.docs, 'lr_number');
+
+		var pending_packages = _.pluck(result.docs, '_id');
+
+		var trip_no = _.pluck(result.docs, 'm_no');
+		var manifest_no = jQuery.unique(trip_no);
+		var manifest_no = $("#manifest-number-display").text();
+
+		var un_known_package_labels = $('input[name=un_known_package_labels]').val();
+		var ex_known_package_labels = $('input[name=ex_known_package_labels]').val();
+		var damaged_package_labels = $('input[name=damaged_package_labels]').val();
+
+        var deps_images = {};
+        $('input[name="images[]"]').each(function(k,v){
+              deps_images[this.id + "_" + k] = this.value;
+        });
+		var pending_pkgs =  _.difference(pending_packages,damaged_package_labels);
+		var units = $('#no_of_pkgs').val();
+		var trip_scan_complete = $('input[name=trip_scan_complete]').val();
+
+		var allPresent = false;
+		if ( (pending_packages.length > 0) || (JSON.parse(un_known_package_labels).length > 0) || (JSON.parse(ex_known_package_labels).length > 0) || (units != "") || (JSON.parse(damaged_package_labels).length > 0) ){
+			allPresent = true;
+		}
+		if(trip_scan_complete == "false" ){
+          pending_packages = '';
+		} 
+
+		if ($("#confirm_deps").val() == "true"){
+			$.ajax({url : "<%= create_deps_from_manifest_unload_mobile2_deps_incidents_url %>",
+			type : "put",
+			beforeSend: function(request){
+				$('#redbox_spinner').show()},
+			data : { package_labels: pending_packages,trip_number: manifest_no, un_known_package_labels: un_known_package_labels,
+				ex_known_package_labels: ex_known_package_labels,
+				damaged_package_labels: damaged_package_labels,
+				units: units, deps_images: deps_images, trip_scan_complete: 'true'},
+			 success: function(data) {
+                 if (data.success){
+                 if (allPresent == true){
+			 	   alertify.success('DEPS Created!');                    	
+                 }
+			 	 forceFlushLocalUnknownPkgs();
+                 forceFlushLocalFuturePkgs();
+                 $('#redbox_spinner').hide();
+                 setTimeout(function () {
+			        location.reload(true);
+			      }, 2000);
+                }else{
+                 alertify.error(data.error);
+                 setTimeout(function () {
+			        location.reload(true);
+			      }, 2000);
+                }
+			 },
+			  error: function(){
+                 alertify.error('Error in DEPS Creation!');    		  	
+                 setTimeout(function () {
+			        location.reload(true);
+			      }, 2000);
+			  }  
+			});	
+
+		}else {
+			$.ajax({url : "<%= create_manifest_deps_packages_from_manifest_unload_mobile2_deps_incidents_url %>",
+			type : "put",
+			beforeSend: function(request){
+				$('#redbox_spinner').show()},
+			data : { package_labels: pending_packages,trip_number: manifest_no, un_known_package_labels: un_known_package_labels,
+				ex_known_package_labels: ex_known_package_labels,
+				damaged_package_labels: damaged_package_labels,
+				units: units, deps_images: deps_images, trip_scan_complete: trip_scan_complete},
+			 success: function(data) {
+			 	 if(trip_scan_complete == "false" ){
+			 	   alertify.success('DEPS confirmed for Verification.');                    	
+		        }else if (allPresent == true){
+			 	   alertify.success('Trip Completed! DEPS to be Verified.');                    	
+                 }
+			 	 forceFlushLocalUnknownPkgs();
+                 forceFlushLocalFuturePkgs();
+                 $('#redbox_spinner').hide();
+                 setTimeout(function () {
+			        location.reload(true);
+			      }, 2000);
+			 },
+			  error: function(){
+                 alertify.error('Error in DEPS Confirming & Trip Complete!');    		  	
+                 setTimeout(function () {
+			        location.reload(true);
+			      }, 2000);
+			  }  
+			});	
+		}
+	});
+});
+
+$("#rdb1").click(function(){   
+	$('#no_of_packages').removeClass("d-none"); 
+});
+
+function showDamaged(pkg_lab, allPkgs){
+		$("#show_scnd_pkgs").removeClass("d-none");
+		$("#show_damaged").removeClass("d-none");
+		$("#scnd_pkgs").html(pkg_lab);
+		$('input[type="checkbox"]').prop("checked", false);
+		var lrNo =  _.pluck(_.filter(allPkgs, function(pk){ return pk["_id"] == pkg_lab}), "lr_number");
+        $("#scnd_pkgs_lr_number").html(lrNo);
+}
+
+$('input[type="checkbox"]').click(function(){  
+   pkg = $("#scnd_pkgs").html();
+   lrNo = $("#scnd_pkgs_lr_number").html();
+   if(lrNo == ''){lrNo = pkg;}
+   trip_no = $("#manifest-number-display").html();
+   var ukPkg = new PouchDB('unknownPkg');
+	if($(this).prop("checked") == true){			
+	  var ndoc = {
+		        _id: pkg.toString(),
+		        _rev: pkg._rev,
+		        status: '',
+		        incident_type: 'damaged',
+		        lr_number: lrNo,
+		        m_no: trip_no
+		      };
+	  ukPkg.put(ndoc, function callback(err, result) {
+		        if (!err) {
+		          console.log('Successfully updated in unknownPkg DB!!!');
+		        } else {
+		          console.log('Failed to update in unknownPkg DB!!! - ' + err);
+		        }	
+      })
+    }else {
+        remove_pkg_unknown_db(pkg);
+    }
+});
+
+var remove_pkg_unknown_db = function(pkg){
+  var ukPkg = new PouchDB('unknownPkg');
+  ukPkg.get(pkg.toString(), function(err, doc) {  
+	   if (err) {  
+	      return console.log(err);  
+	   } else {  
+	      ukPkg.remove(doc._id, doc._rev, function(err) {  
+		   if (err) {  
+		      return console.log(err);  
+		   } else {  
+		      console.log("Damaged Package removed from DB.");  
+		   }  
+	    });   
+       }  
+     });
+
+}
+
+$(document).on("click", "a.dmg-cnt" , function() {
+   $("#label_details").removeClass("d-none");
+   $("#pending_pkgs").addClass("d-none");
+   var para1 = this.dataset['para1'].split(",");
+   var para2 = this.dataset['para2'];
+   var para3 = this.dataset['para3'];
+   var count = this.dataset['para1'].split(",").length;
+   document.getElementById("inctype").innerHTML = para3.concat(" (" + count + ")");  
+   document.getElementById("lrn").innerHTML = para2;
+   $("#labels").empty();
+    
+    var content = "<table class='table table-striped table-bordered' id ='MyTable' >"
+	for(i=0; i < para1.length; i++){
+		img = '<td><img src="/assets/i/Icon-Delete.png" class="imgDelete"  data-para1='+ para1[i] +' data-para2=' + para2 + ' data-para3=' + para3  + ' data-para4=' + para1 + '></td>'
+	    if (para3 == "Shortage"){
+	    content += '<tr id='+ para1[i] +'><td>' +  para1[i] + '</td></tr>';
+	    }
+	    else if((para3 == "Excess") && (para2 != "Unidentified")){
+      content += '<tr id='+ para1[i] +'><td>' +  para1[i] + '</td></tr>';
+	    }
+	    else{
+		    content += '<tr id='+ para1[i] +'><td>' +  para1[i] + '</td>'+ img +'</tr>';   	
+	    }
+	}
+	content += "</table>"
+	$("#labels").append(content);
+});
+
+$(document).on("click", ".imgDelete" , function() {
+   var para1 = this.dataset['para1'];
+   var para2 = this.dataset['para2'];
+   var para3 = this.dataset['para3'];
+   var para4 = this.dataset['para4']
+   if(para3 == "Excess"){
+	   	if(para2 == "Unidentified"){
+	   	  var un_known_package_labels = $('input[name=un_known_package_labels]').val();
+          temparray =  JSON.parse(un_known_package_labels)   	  
+	   	  temparray.splice($.inArray(para1, temparray), 1);
+          $('input[name=un_known_package_labels]').val(JSON.stringify(temparray));
+	   	}else{
+		  var ex_known_package_labels = $('input[name=ex_known_package_labels]').val();
+		  fullarray =  JSON.parse(ex_known_package_labels)   	  
+	   	  fullarray.splice($.inArray(para1, fullarray), 1);
+          temparray = para4.split(",")
+	   	  temparray.splice($.inArray(para1, temparray), 1);
+	   	  $('input[name=ex_known_package_labels]').val(JSON.stringify(fullarray));
+	   	  $('.imgDelete').attr("data-para4", temparray);
+	   	}
+   }else if(para3 == "Damaged"){
+   		  var damaged_package_labels = $('input[name=damaged_package_labels]').val();
+		  fullarray =  JSON.parse(damaged_package_labels)   	  
+	   	  fullarray.splice($.inArray(para1, fullarray), 1);
+          temparray = para4.split(",")
+	   	  temparray.splice($.inArray(para1, temparray), 1);
+	   	  $('input[name=damaged_package_labels]').val(JSON.stringify(fullarray));
+          $('.imgDelete').attr("data-para4", temparray);
+   }
+   remove_pkg_unknown_db(para1);
+   document.getElementById("inctype").innerHTML = para3.concat(" (" + temparray.length + ")");  
+   $("#"+ para1).remove();
+
+   $('.dmg-cnt').each(function(index, element) {
+        if (($(this).attr("data-para2") == para2) && ($(this).attr("data-para3") == para3)){
+        	$(this).attr("data-para1", ' ');
+        	$(this).attr("data-para1", temparray);
+        	$(this).text('');
+            $(this).text(temparray.length);
+        }
+   });
+   setTimeout(function(){
+   alertify.success('Removed the package scanned.');
+}, 1000); 
+});
+
+var future_pkgs_db = function(futurepkgs){
+  var futurePkg = new PouchDB('futurePkg');
+  futurePkg.bulkDocs(futurepkgs).then(function (result) {
+     console.log("Updated Future Pkgs DB!")
+   }).catch(function (err) {
+     console.log(err);
+   });
+}

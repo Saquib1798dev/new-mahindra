@@ -1,0 +1,16 @@
+<%= # tabnav :corporate 
+%>
+<h2>Add a new <%= @contract_type.capitalize %> Contract</h2>
+
+<%= form_for @contract, :url => contracts_path(:type => @contract_type), :html => {:class => 'threeCol'} do |f| %>
+  <%= render 'form', :f => f %>
+<% end %>
+<div class="clear"></div>
+<%= render 'defined_by_consignment_js' %>
+<%= render 'form_js' %>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+<% end %>
+<script type="text/javascript">
+	  show_by_consignment_field_or_not();
+</script>

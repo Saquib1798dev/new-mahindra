@@ -1,0 +1,38 @@
+<p id="all_events"></p>
+<div id="provision_detail_event">
+	<% unless events.empty? %>
+	<div class="table-responsive">
+	  	<table class="data invisible_table zebra">
+		    <tr>
+		    	<th>Type</th>
+		    	<th>Notes</th>
+		    	<th class="hide_for_phone">Location</th>
+			    <% if defined?(show_temp) && show_temp %>
+			      <th class="hide_for_phone">Temp</th>
+			    <% end %>
+			    <th class="hide_for_phone">Event Time</th><th class="hide_for_phone">Recorded at</th>
+			    <% if logged_in? -%>
+			      <th class="hide_for_phone">Reported by</th><th class="hide_for_phone">Recorded by</th>
+			    <% end -%>
+		    </tr>
+		    <% events.each do |event| %>
+		      <%= render 'common_partials/single_event', { :event => event, :show_temp => (defined?(show_temp) && show_temp) } %>
+	    	<% end %>
+	    </table>
+	</div>
+  	<!-- If event count is ten then more link will show -->
+  	<% if defined?(show_more) && show_more %>
+  	<div style="float: right;">
+    	<%= link_to 'more',{:action=>'get_all_events',:id=>@provision_detail,:controller=>"provision_details"},{:id => 'event_more_link', :remote => true,:style=>'float:right;',:class=>'mimic_link'}%>
+     	<%= image_tag('spinner.gif', :id => 'event_more_spinner', :style => 'display:none;') %>
+  	</div>
+  	<% end %>
+	<% else %>
+	<% end %>
+<% content_for(:jq) do %>
+$("#event_more_link").click(function(){
+  $("#event_more_link").hide();
+  $("#event_more_spinner").show();
+});
+<% end %>
+</div>

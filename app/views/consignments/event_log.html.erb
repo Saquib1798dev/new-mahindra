@@ -1,0 +1,36 @@
+<h3>Shipment Status </h3>
+<div class="primary">
+  <p>
+    <strong>Docket:  <%= @consignment.number %>&nbsp;&nbsp;<span style="font-size:18px;" class="highlight"/><%= @consignment.state.humanize %></span></strong>
+  </p>
+</div>
+<div class="clear">&nbsp;</div>
+
+<%= render '/consignments/show' %>
+
+<% if @consignment.delivered? -%>
+  <%= render '/consignments/delivery_information' %>
+<% end -%>
+<div class="clear">&nbsp;</div>
+
+<%= render 'common_partials/events', {:events => @events } %>
+<div class="clear">&nbsp;</div>
+
+<% if !@attachments.empty? && logged_in? %>
+ <h3> Attached Documents </h3>
+ <% @attachments.each do |attachment| %>
+   <%= link_to image_tag(attachment.document.url(:thumb), :id => 'attachment'), attachment.document.url %>
+ <% end %>
+  <div class="clear">&nbsp;</div>
+<% end %>
+
+<hr />
+<p class="clear bigger_font">
+  <% if !logged_in? %>
+    <a href="/"><img src="images/i/powered_by.png" alt="Powered by shipX" title="shipX" /></a>
+  <% elsif current_user.is_tt? %>
+    <%= link_to prefix_with_ltlt('back to bookings'), bookings_admin_quotes_path %>
+  <% else %>
+    <%= link_to prefix_with_ltlt('back to bookings'), bookings_quotes_path %>
+  <% end %>
+</p>

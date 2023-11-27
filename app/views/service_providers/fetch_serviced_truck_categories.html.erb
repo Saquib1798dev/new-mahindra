@@ -1,0 +1,65 @@
+<% if @vendor %>
+  <%= show_vendor_tabnav_if_required(@vendor) %>
+<% else %>
+  <%= tabnav :service if current_user.is_management? || has_privilege?(:manage_transportation_services) %>
+<% end %>
+
+<%= render 'subcribed_truck_categories', {:service_provider => @service_provider } %>
+<h3>Available Truck Categories</h3>
+<% i = 0 %>
+<div class="row">
+<%= form_for @service_provider, :url => create_available_serviced_truck_categories_service_provider_path(@service_provider), :method => :put, :html =>
+  {:class => 'box primary', style: "margin-left: 30px;", id: "post_form"} do |f| %>
+  <%= f.error_messages %>
+
+  <table class="data zebra" id="form_table">
+    <tr>
+      <th><input type="checkbox" id="all_truck_categories"/>&nbsp; <br />All</th>
+      <th>Truck Categories</th>
+      <th>&nbsp;</th>
+    </tr>
+    <%= f.fields_for :serviced_truck_categories do |serviced_truck_category| %>
+      <% if !serviced_truck_category.object.should_be_saved_in_db %>
+        <% i += 1 %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= serviced_truck_category.check_box :should_be_saved_in_db, {:class=>"truck_category"},"true","false" %></td>
+            <td><%= my_h serviced_truck_category.object.name %></td>
+          <td><%= serviced_truck_category.hidden_field :truck_category_id%></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+  <% if i > 0 %>
+    <span class="button"><button type="submit" value="Subscribe">Subscribe</button></span>
+  <% end %>
+<% end %>
+</div>
+<% content_for(:jq) do %>
+  $('#post_form').submit(function() {
+    var checked = check();
+    if (checked == ""){
+      return false;
+    } else {
+      return true;
+    }
+  });
+
+  function check() {
+    var selectedVal = "";
+    $('#form_table td:first-child').each(function () {
+        if ($(this).find('input[type=checkbox]').prop('checked') == true) {
+            selectedVal = $(this).find('input[type=checkbox]').val();
+        }
+    });
+    return selectedVal;
+  }
+
+   $("#all_truck_categories").click(function() {
+    if ($(this).prop('checked')) {
+      $(".truck_category").prop("checked", true);
+      }
+    else
+       $(".truck_category").prop("checked",false);
+  });
+
+<% end %>

@@ -1,0 +1,17 @@
+<h3>Add mapping</h3>
+<%= form_for @city_pair, :url => create_city_pair_admin_waypoints_path do |f| %>
+    <%= f.error_messages %>
+    <table class="invisible_table data">
+      <tr>
+        <td>Origin</td>
+        <td><%= f.select(:origin_coordinate_id, Coordinate.where(coordinatable_type: 'City').map { |i| ["#{i.city}, #{i.state}", i.id] }, {}, { class: 'chosen' }) %></td>
+      </tr>
+      <tr>
+        <td>Destination</td>
+        <td><%= f.select(:destination_coordinate_id, Coordinate.where(coordinatable_type: 'City').map { |i| ["#{i.city}, #{i.state}", i.id] }, {}, { class: 'chosen' }) %></td>
+      </tr>
+    </table>
+    <div class="clear">
+      <span class="button"><button type="submit">Submit</button></span>
+    </div>
+<% end %>

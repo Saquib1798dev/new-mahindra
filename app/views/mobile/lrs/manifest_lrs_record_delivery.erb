@@ -1,0 +1,23 @@
+<p><strong>Record Delivery</strong></p>
+<%= form_for @lr, :url => mobile_manifest_lrs_update_delivery_path(lr_id: @lr.id, manifest_id: @manifest.id), :method => :put, :html => {:class => 'twoCol lr_form', style: 'width:150px;'} do |f| %>
+<%= f.error_messages  %>
+	<table class="invisible_table">
+		<tr><td><b>Trip#</b></td><td style="width:10px;"></td><td><%= @manifest.number %></td></tr>
+		<tr><td><b>Vehicle #</b></td><td></td><td><%= @manifest.vehicle_number %></td></tr>
+		<tr><td><b>Lr #</b></td><td></td><td><%= @lr.number %></td></tr>
+		<tr><td><b>Consignee</b></td><td></td><td><%= @lr.consignee_company_name %></td></tr>
+		<tr><td><b><%= f.label :delivered_to_contact_name, "Delivery to" %></b></td><td></td><td><%= f.text_field :delivered_to_contact_name, size: 10 %></td></tr>
+		<% @lr.contents.each_with_index do |content, index| %>
+			<tr><td><b># of Cartons</b></td><%= hidden_field_tag "lr[lr_contents_attributes][#{index}][id]", content.id %><td></td><td><%= text_field_tag "lr[lr_contents_attributes][#{index}][units_delivered]", content.units_delivered.presence || content.units, :size => 3 %></td></tr>
+		<% end %>
+		<% if @lr.temperature_controlled? %>
+			<tr><td><b><%= f.label :temperature, "Temperature" %></b></td><td></td><td><%= f.text_field :temperature, size: 1 %> &deg;C</td></tr>
+		<% end %>
+		<% if @lr.late_delivery?%>
+			<% reason = Lr.allowed_delay_reason_list(@current_company.id); reason.shift %>
+			<tr><td><b><%= f.label  :reason_for_delay_code_id, 'Delay Reason'  %></b></td><td></td><td><%= f.select :reason_for_delay_code_id,  reason, {:id => 'lr_reason_for_delay_code_id'}, style: "width: 100px"%></td></tr>
+		<% end %>
+  		<%= f.hidden_field :delivered_at_location, :value => default_delivery_location(@lr) %>
+  		<tr><td colspan="5"></td><td><span class="button"><button type="submit" class="text medium">Delivery</button></span></td></tr>
+	</table>
+<% end %>

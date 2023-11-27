@@ -1,0 +1,21 @@
+<h3> Edit Invoice Print Layout
+   <%= link_to image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), invoice_path(type: @invoice_type) %></h3>
+<%= form_for @invoice, :url => invoice_path(type: @invoice_type, print_layout: true) do |f| %>  
+  <%= f.error_messages %>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <br>
+      <tr>
+        <td style="width:350px;">shipX Ref#</td>
+        <td><%= f.object.id %></td>
+      </tr>      
+      <tr>
+        <td>Print Layout</td>
+        <td id="print_layout" ><%= f.select :print_group, @references, {},  {:class => 'chosen' } %></td>
+      </tr>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+<% end -%>

@@ -1,0 +1,35 @@
+<h3>Template Master </h3>
+
+<p><%= link_to content_tag(:span, 'Create new Template Master'), new_admin_template_master_path, :class => :button %></p>
+<br/>
+<table id="list_template_masters"  class="data zebra datatable">
+  <thead><tr>
+    <th>Name</th>
+    <th>Template Type</th>
+    <th>Template Sub Type</th>
+    <th>File Name</th>
+    <th>Action</th>
+  </tr></thead>
+  <tbody>
+    <% for template_master in @template_masters %>
+      <tr>
+        <td><%= link_to template_master.name, admin_template_master_path(template_master) %></td>
+        <td><%=template_master.template_type %></td>
+        <td><%=template_master.template_name %></td>
+        <td><%=template_master.file_name %></td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_admin_template_master_path(template_master.id)%>
+        <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), admin_template_master_path(template_master), :confirm => 'Are you sure?', :method => :delete %> </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<br/>
+<p><%= link_to content_tag(:span, 'Create new Template Master'), new_admin_template_master_path, :class => :button %></p>
+
+<style>
+.dataTables_wrapper .dataTables_paginate{float:left;}
+</style>
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

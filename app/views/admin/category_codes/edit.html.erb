@@ -1,0 +1,10 @@
+<h3>Edit Category Code</h3>
+
+<%= form_for @category_code, :url => admin_category_code_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_category_code_path(@category_code) %>
+  <%= link_to content_tag(:button, 'View All'), admin_category_codes_path %>
+</p>

@@ -1,0 +1,91 @@
+#### paperclip options are currently used by Attachment. 
+#### for_nil is required if you have any attachment row with tag nil. 
+#### Value of for_nil by default is set to legacy. 
+#### Value of legacy is dictionary with as storage and value as filesystem. 
+#### This will ensure that existing attachment will work as it is.
+#### for_new is used for any new attachment created.
+#### Value of this should be set as key of any dictionary of paper clip options
+#### dictionary.
+#### If you make any major change in configuration for_new, it is advised to
+#### create new configurations and leave existing configuration as it. This
+#### will ensure existing records will work as it is.
+
+
+#### Example 0: Below configuraiton continues legacy configuration for newer
+#### record. Only difference is that newer record with have field paperclip_tag
+#### set as legacy while older records will continue to have nil value. It uses
+#### fog instead of filesystem as storage. 
+####      
+####    :paperclip_options:
+####      :for_nil: :legacy
+####      :for_new: :legacy
+####      :legacy:
+####        :storage: :fog
+####        :fog_credentials:
+####          :provider: "Local"
+####          :local_root: "public"
+####        :fog_directory: "system"
+####        :fog_host: "/system"
+####        :path: ":class/:attachment/:id_partition/:style/:filename"
+####         
+
+#### Example 1: Below is fog configuration for new records where attachments
+#### are stored within shipx_customer id directory and there is also a hash
+#### directory before filename to reduce filepath predictibility.
+#### Obviously, below can be achieved by using storage as filesystem and 
+#### configuring path. But trying to demonstrate fog here. :) 
+#### We can also add hash_data to control what hash is computed of. Default 
+#### value is ":class/:attachment/:id/:style/:updated_at"
+####     :paperclip_options:
+####      :for_nil: :legacy
+####      :for_new: :fog_local_with_hash
+####      :legacy:
+####        :storage: :fog
+####        :fog_credentials:
+####          :provider: "Local"
+####          :local_root: "public"
+####        :fog_directory: "system"
+####        :fog_host: "/system"
+####        :path: ":class/:attachment/:id_partition/:style/:filename"
+####      :fog_local_with_hash:
+####        :storage: :fog
+####        :fog_credentials:
+####          :provider: "Local"
+####          :local_root: "public"
+####        :fog_directory: "system"
+####        :fog_host: "/system"
+####        :hash_secret: "WritingSecretWithDictionaryWordsIsNotSoStupidIdea"
+####        :hash_data: ":class/:attachment/:id"
+####        :path: ":class/:shipx_customer_id/:attachment/:id_partition/:hash/:style/:filename"
+
+#### Example 2: Below is fog configuration for new records where attachments
+#### are stored on aws in bucket shipx-attachments within shipx_customer id
+#### directory.
+#### Buckets need to have public objects access for following configuration. 
+#### So, ensure buckets configurations are set correctly. IAM user must have
+#### permission to putObject and putObjectACL.
+#### It will be good idea to create a CNAME for s3 and fog_host below. Take
+#### care of ssl in that case. :) 
+####    :paperclip_options:
+####      :for_nil: :legacy
+####      :for_new: :fog_aws
+####      :legacy:
+####        :storage: :fog
+####        :fog_credentials:
+####          :provider: "Local"
+####          :local_root: "public"
+####        :fog_directory: "system"
+####        :fog_host: "/system"
+####        :path: ":class/:attachment/:id_partition/:style/:filename"
+####      :fog_aws:
+####        :storage: :fog
+####        :fog_credentials:
+####          :provider: "AWS"
+####          :aws_access_key_id: "FindYourOwnKeyId"
+####          :aws_secret_access_key: "IfYouHaveKeyIdYouAlsoWouldHaveSecretKey"
+####          :region: 'ap-southeast-1'
+####        :fog_directory: "shipx-attachments"
+####        :hash_data: ":class/:attachment/:id"
+####        :path: "manualqa1/:shipx_customer_id/:class/:attachment/:id_partition/:hash/:style/:filename"
+####  
+

@@ -1,0 +1,39 @@
+<div class="primary">
+  <h2>Hold Type</h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= link_to content_tag(:span, 'Add New Hold Type'), new_admin_hold_type_path, :class => 'button' %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<div class="secondary">
+  <%= form_tag admin_hold_types_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :search, params[:search], :id => "search_text_field", :title => "Search by hold type", :placeholder => "Search by hold type" %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <%end%>
+</div>
+
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Hold type</th>
+    <th>Description</th>
+    <th>Entity Type</th>
+    <!--th>Logic Type</th-->
+    <th>&nbsp;</th>
+  </tr>
+
+<% @admin_hold_types.each do |admin_hold_type| %>
+  <tr>
+    <td><%= admin_hold_type.hold_type %></td>
+    <td><%= admin_hold_type.description %></td>
+    <td><%= admin_hold_type.entity_type %></td>
+    <!--td><%#= admin_hold_type.logic_type %></td-->
+    <td><%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), edit_admin_hold_type_path(admin_hold_type) %>
+          <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), admin_hold_type_path(admin_hold_type), method: :delete, confirm: "Delete this Hold Type record?" if admin_hold_type.holds.blank? && admin_hold_type.default_holds.blank? %></td>
+  </tr>
+<% end %>
+</table>
+<%= will_paginate @admin_hold_types %>
+

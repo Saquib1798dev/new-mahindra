@@ -1,0 +1,4 @@
+---
+  #for company which has id 1060 package_label_lenght will be 4
+  '1060':
+    :package_label_length: 4

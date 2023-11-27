@@ -1,0 +1,57 @@
+<div class="primary">
+  <h2>Inventory Audits</h2>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="primary">
+  <p><strong>Facility:</strong> <%= @facility.show_name(current_company.id) %></p>
+  <p><strong>Product:</strong> <%= @product.display_name %></p>
+  <p><strong>Owner:</strong> <%= @owner.name %> </p>
+  <% if @facility.track_inventory_by_location? -%>
+    <p><strong>Location:</strong> <%= @location %> </p>
+    <p><strong class="inv_ref_label">Reference:</strong> <%= @inventory_reference %> </p>
+  <% end -%>
+  <p class="fifo"><strong>Fifo#:</strong> <%= @fifo_no %> </p>
+</div>
+<table class="zebra data" id="inventory_audits_table" cellspacing="0">
+  <tr>
+    <th class="first">Transaction Date</th>
+    <th>User</th>
+    <th>Operation</th>
+    <th>Reason Code</th>
+    <th>Consignment#</th>
+    <th class="fifo">Fifo#</th>
+    <th>Before Qty</th>
+    <th>Tran Qty</th>
+    <th>After Qty</th>
+    <th class="invenory_adjustment_notes"><center> Adjustment Notes </center></th>
+  </tr>
+  <% if @audits.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No audit found
+      </td>
+    </tr>
+  <% else -%>
+    <% @audits.each do |audit| -%>
+      <tr class="<%= cycle('odd', 'even') %> inventory_audits_table" id="audit_<%=audit.id%>">
+        <td class="first"> <%= formatted_date2(audit.operation_date, true) %> </td>
+        <td> <%= audit.creator.try(:name) %> </td>
+        <td> <%= audit.operation.titleize %> </td>
+        <td data-toggle="tooltip" trigger="focus"  title="Notes: <%=audit.adjustment_notes %>"> <%= audit.reason_code_description %> </td>
+        <% if audit.consignment.present? %>
+          <td> <%= link_to audit.consignment_display_number, consignment_path(audit.consignment) %> </td>
+        <% else %>
+          <td>&nbsp;</td>
+        <% end %>
+        <td class="fifo"> <%= audit.fifo_no %> </td>
+        <td> <%= audit.quantity_before %> </td>
+        <td> <%= audit.tran_quantity %> </td>
+        <td> <%= audit.quantity_after %> </td>
+        <td class="invenory_adjustment_notes"> <%= audit.adjustment_notes %> </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+<%= will_paginate @audits %>

@@ -1,0 +1,25 @@
+<h2>Remove From Dedicated Vehicle<%= go_back_link %></h2>
+
+<%= form_for @document, :url => update_avo_challan_path(), :html => {:class => "full_width"} do |f| %> 
+
+  <%= hidden_field_tag :action_type, 'remove'%>
+  <% buy_side_selected  = @document.has_buy_side_avo? && !@document.has_sell_side_avo? %>
+  <% sell_side_selected = @document.has_sell_side_avo? && !@document.has_buy_side_avo? %>
+  <% both_side_selected = @document.has_buy_side_avo? && @document.has_sell_side_avo? %>
+  <table id=update_avo class='invisible_table'>
+    <tbody>
+      <tr>
+        <td><strong>Apply changes to : </strong></td>
+        <td>
+          <%= f.radio_button_tag :action_side, Challan::BUY_SIDE,  buy_side_selected,  {disabled: !@document.has_buy_side_avo?} %> Buy Side
+          <%= f.radio_button_tag :action_side, Challan::SELL_SIDE, sell_side_selected, {disabled: !@document.has_sell_side_avo?} %> Sell Side
+          <%= f.radio_button_tag :action_side, Challan::BOTH_SIDE, both_side_selected, {disabled: !(@document.has_buy_side_avo? && @document.has_sell_side_avo?)} %> Both
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Remove</button></span>
+
+<% end %>

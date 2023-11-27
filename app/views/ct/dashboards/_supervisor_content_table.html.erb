@@ -1,0 +1,42 @@
+<table class="data zebra">
+  <tr>
+    <td class="grey2" colspan="2" style="border: medium none;"></td>
+    <th class="grey1" colspan="4" style="text-align: center;"><b>Tasks</b></th>
+    <th class="grey2" colspan="3" style="text-align: center;"><b>Assignments</b></th>
+  </tr>
+  <tr>
+    <td class="grey2"><b><%= @group_by.eql?('customer') ? 'Customer' : 'Transporter'%></b></td>
+    <td class="grey2"><b>Task type</b></td>
+    <th class="grey1">Total</th>
+    <th class="grey1"># Open</th>
+    <th class="grey1">% In-progress</th>
+    <th class="grey1">% Complete</th>
+    <th class="grey2">Hours Open</th>
+    <th class="grey2">Hours Unassigned</th>
+    <th class="grey2">% Assigned</th>
+  </tr>
+  <% if data_list.blank? %>
+    <tr>
+      <td colspan="9" style="text-align: center;">No tasks</td>
+    </tr>
+  <% end %>
+  <% data_list.each_with_index do |data, idx| %>
+    <tr <% if idx == data_list.size-1%>class="last-row"<% end %>>
+      <td title="<%= data[:_tasks_details] %>" class="tipsy_tag">
+        <%= data[:company] %>
+      </td>
+      <td><%= data[:task_type] %></td>
+      <td>
+        <%= link_to data[:tasks_total], ct_tasks_path(group_id: @group.id, shift_id: @shift.id, customer_id: data[:customer_id], transporter_id: data[:transporter_id], task_type_id: data[:task_type_id], start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_dashboard_path(group_by: params[:group_by], shift_group: params[:shift_group])) %>
+      </td>
+      <td>
+        <%= link_to data[:tasks_open], ct_tasks_path(group_id: @group.id, shift_id: @shift.id, customer_id: data[:customer_id], transporter_id: data[:transporter_id], task_type_id: data[:task_type_id], status: Ct::Task::OPEN, start_time: @start_time, end_time: @end_time, return_url: ct_supervisor_dashboard_path(group_by: params[:group_by], shift_group: params[:shift_group])) %>
+      </td>
+      <td><%= fraction_to_percentage(data[:tasks_inprogress_percent]) %></td>
+      <td><%= fraction_to_percentage(data[:tasks_complete_percent]) %></td>
+      <td><%= hours_and_mins(data[:hours_open]) %></td>
+      <td><%= hours_and_mins(data[:hours_unassigned]) %></td>
+      <td><%= fraction_to_percentage(data[:hours_assigned_percentage]) %></td>
+    </tr>
+  <% end %>
+</table>

@@ -1,0 +1,34 @@
+<h1> Space Utilization Report Form</h1>
+<%= form_for @form, :url => empty_locations_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do |f| %>
+  <%= error_messages_for 'empty_locations_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Facility</td>
+      <td><%= f.select(:facility_id, stringify_list(@current_user.inventory_facility_list))%></td>
+    </tr>
+    <tr>
+      <td>Location Size Code</td>
+      <td><%= f.text_field :size_code %></td>
+    </tr>
+     <%= render :partial => "report_format", locals: { form_name: 'empty_locations_report_form', curr_form: @form, hide_report_delivery_row: true }  %>
+  </table>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('empty_locations_report_form', @form, EmptyLocationsReport::REPORT_ATTRIBUTES + EmptyLocationsReport::ADDITIONAL_ATTRIBUTES)%>
+  <%= enable_sort('empty_locations_report_form', @form, EmptyLocationsReport::REPORT_ATTRIBUTES + EmptyLocationsReport::ADDITIONAL_ATTRIBUTES)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'empty_locations_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+  $('form').submit(function() {
+    $("#empty_locations_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+  $('#report_delivery_row').hide();
+<% end %>

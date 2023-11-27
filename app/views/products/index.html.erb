@@ -1,0 +1,42 @@
+<%= show_customer_tabnav_if_required(@customer) if @company.is_a?(Shipper) %>
+<%= show_products_tabnav_if_required(true) if !@company.is_a?(Shipper)%>
+<%= show_title(@company, 'Products', @customer, false) %>
+
+<div class="float_right">
+  <%= form_tag shipper_products_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :search, params[:search], :id => "search_text_field", :title => "Search by name or description", :placeholder => "Search by name or description" %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <%end%>
+</div>
+
+
+<% if @products.empty? %>
+  <p class="bigger_font"> No products found, <%= facebox_link_to "add one", :url => new_shipper_product_path(:shipper_id => @company.id), :method => :get, :html => {:class => "highlight"} %></p>
+<% else %>
+  <div class="box">
+    <table class="data zebra invisible_table">
+      <tr><th>Code</th><th>Dimensions</th><th>Unit Type</th><th>Unit Weight</th><th>Category</th><th>Excursion Code</th><th>Actions</th></tr>
+      <% for product in @products %>
+        <tr class="<%= cycle('oddq', 'evenq')%>">
+          <td>
+            <%= link_to my_h(product.display_name), shipper_product_path(@company, product) %>
+            <%= image_tag("deactivated.png", :alt => 'deactivated', :title => 'Deactivated', :class => 'tipsy_tag') if product.inactive?%>
+          </td>
+          <td><%= my_h dimensions(product) %></td>
+          <td><%= my_h product.unit_type %></td>
+          <td><%= my_h product.unit_weight %> <%= my_h product.unit_weight_measure %> </td>
+          <td><%= my_h product.product_category.try(:titleized_name) %></td>
+          <td><%= my_h product.allowable_excursion_code %></td>
+          <td>
+            <% if product.active? -%>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_shipper_product_path(:shipper_id => @company.id, :id => product.id), :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'deactivate', :title => 'Deactivate', :class => 'tipsy_tag'), deactivate_shipper_product_path(@company, product), :confirm => 'Are you sure?' %>
+            <% end -%>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+    <%= will_paginate @products %>
+    <p><%= facebox_link_to content_tag(:span, 'Add Product'), :url => new_shipper_product_path(:shipper_id => @company.id), :method => :get, :html => {:class => "button"} %></p>
+  </div>
+<% end %>

@@ -1,0 +1,15 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= render 'service_category_menu' %>
+<div style="float:left; width:80%">
+  <h3><%= "#{@service_category.name}: Edit Service" -%><%= go_back_link %></h3>
+
+  <%= form_for @provided_service, :url => shipper_subscribed_service_path(@shipper, 
+  @provided_service, :service_category_id => @service_category.id), :html => {:class => "settings_form", :style => 'width:100%'} do |f| %>
+    <%= render :partial => 'form', :locals => { :f => f } %>
+  <% end %>
+</div>
+
+<p class="clear">
+  <%# link_to content_tag(:button, 'Show'), service_provider_provided_service_path(@service_provider, @provided_service, :service_category_id => @service_category.id) %>
+  <%# link_to content_tag(:button, 'View All'), service_provider_provided_services_path(@service_provider, :service_category_id => @service_category.id) %>
+</p>

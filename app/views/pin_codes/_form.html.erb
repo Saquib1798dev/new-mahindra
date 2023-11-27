@@ -1,0 +1,26 @@
+<p>
+  <%= f.label :name %>
+  <%= f.text_field :name %>
+</p>
+<p>
+<%= f.label :state %>
+  <%= f.select :state, State.selection_list, {}, {class: "chosen", style: "width: 235px;" }%>
+</p>
+<p>
+  <%= f.label :city %>
+  <%#= f.text_field :city %>
+  <%= f.autocomplete_field :city,  
+                           '/auto_completes/city',
+                           fields: { state: '#pin_code_state' },
+                           update_elements: { state: '#facility_state' } %>
+</p>
+<p>
+  <%= f.label :taluk %>
+  <%= f.text_field :taluk %>
+</p>
+<p>
+  <%= f.label :district %>
+  <%= f.text_field :district %>
+</p>
+<span class = "button"><button class="text medium">Submit</button></span>
+<br /> <br />

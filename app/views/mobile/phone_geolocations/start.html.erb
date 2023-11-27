@@ -1,0 +1,7 @@
+<div id="geo"></div>
+<%= form_for @phone_geolocation , :url => track_mobile_phone_geolocations_path do |f| %>
+  <%= f.hidden_field :phone_number %>
+  <%= f.hidden_field :lat %>
+  <%= f.hidden_field :lng %>
+  <%= link_to "Stop Tracking" , new_session_path %>
+<% end %>

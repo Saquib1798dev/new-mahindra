@@ -1,0 +1,75 @@
+<h1>Quote Details</h1>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%=  shipment_summary(@quote)  %> </p>
+
+<p><strong>Reference:</strong> <%= link_to "#{@quote.id}.#{@response.option_number}", admin_quote_responses_path(@quote)  %></p>
+<p> </p>
+<p>
+  <% if !@quote.is_booked %>
+    <p><strong>Awaiting booking: <%= shipper_contact_details(@quote," -- " ) %></strong> </p>
+  <% else -%>
+    <p><strong>Booked <%= shipper_contact_details(@quote, " -- " ) %></strong>:</p>
+  <% end -%>
+</p>
+
+<form class="threeCol">
+
+<div class="clearfix">
+
+  <div class="w250 fltLeft">
+    <h3>Route</h3>
+    <p><%= routing_information(@response) %> </p>
+  </div>
+
+  <div class="w250 fltRight">
+    <h3>Transit Time</h3>
+    <p><%= transit_time(@response) %></p>
+  </div>
+  <hr />
+
+  <div class="w250 fltLeft">
+    <h3> Service Provider </h3>
+    <p><%= service_provider(@response).name %>
+    <% rating_points(@response).try(:times) do %> 
+       <img src="/images/i/Rating-Star.png" alt="Star">
+     <% end -%>
+    </p>
+
+    <% if @quote.is_road? && @response.is_full_load?  -%>
+      <h3> Mode: Full Truck </h3>
+      <p> <%= "#{number_of_trucks(@response)} truck(s)/ #{truck_type(@response)}" %> </p>
+    <% elsif @quote.is_road? && @response.is_partial_load?  -%>
+      <h3> Mode: Partial Load </h3>
+    <% end -%>
+  </div>
+
+  <div class="w250 fltRight">
+    <h3> Contact Person/Phone/Email </h3>
+    <p><%= contact_details(@response) %> </p>
+  </div>
+  <hr />
+
+  </div><!-- #clearfix -->
+  
+  <h2>Price Breakup</h2>
+
+  <div class="clearfix">
+    <dl class="rate">
+      <%= display_quote_breakup(@response) %>
+      <hr />
+
+      <dt><strong>Grand Total</strong></dt>
+      <dd><strong><%= display_total(@response) %></strong></dd> 
+      <hr /> <br />
+      <%= display_detention_and_expiry_date(@response) %>
+
+      <% if @response.additional_notes.present? -%>
+        <p><b>Additional Notes: </b> <%= @response.additional_notes %></p>
+        <hr />
+      <% end -%>
+
+    </dl>
+    <br />
+    <%= display_fine_print(@response) %>
+  </div>
+</form><!-- #confirm -->	    

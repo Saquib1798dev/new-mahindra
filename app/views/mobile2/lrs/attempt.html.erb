@@ -1,0 +1,96 @@
+<% content_for :title do %>Delivery Attempt<% end %>
+<% content_for :description do %>Reflect Attempt<% end %>
+<%= form_for @lr, :url => update_attempt_mobile2_lr_path(@lr, manifest_id: params[:manifest_id]), :method => :put, :html => {:class => '', :id => 'update_attempt_form'} do |f| %>
+
+
+  <div class="row">
+    <div class="col-4">
+      <p> Consignment#: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.number%> </strong>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> #Packages : </p>
+    </div>
+    <div class="col-8">
+      <strong style="font-size: 23px;"> <%= @lr.try(:number_of_packages) %>  </strong>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Consignor : </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.consignor_company_name %> </strong>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Consignee : </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.consignee_name %> <br> <%= @lr.consignee_company_name %> </strong>
+    </div>    
+  </div>    
+       
+  <div class="row">
+    <div class="col-10">
+      <div class="form-group">
+        <label for="sel1">Attempt Failure Reason:</label>
+        <%= f.collection_select(:reason_for_delay, CategoryCode.where(category: 'DeliveryExceptionCode', company_id: [Company.find_by_id(@current_company.id).try(:shipx_customer).try(:id), nil, ""]), :id, :name,{include_blank: "Select"}, {class: 'selectpicker',:required => true}) %>
+      </div> 
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-10">
+      <div class="form-group">
+        <label for="lr">Notes:</label>
+        <%= f.text_area :notes, class: 'form-control textbox_alias', style: 'height: 50px;', value: '', placeholder: 'notes' %>
+      </div> 
+    </div>
+  </div>
+  <div class="row" style="margin-top: 10%;">
+    <div class="col-12">
+      <div class="form-group">
+        <%= f.submit 'Finish', class: 'btn  attempt-button button-color' %>
+      </div> 
+    </div>           
+  </div>  
+<% end %>
+
+<script>
+ // $('#lr_reason_for_delay').attr("data-mobile","true"); 
+ $(document).ready(function(){
+  var options = {
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 0
+      };
+      
+  function success(pos) {
+        var crd = pos.coords;
+        var f = document.getElementById('update_attempt_form');
+          var lat = document.createElement("input");
+          lat.type  = 'hidden';
+          lat.id    = 'delivery_lat';
+          lat.name =  'lr[delivery_lat]';
+          lat.value = crd.latitude;
+          f.appendChild(lat);
+          var lng = document.createElement("input");
+          lng.type  = 'hidden';
+          lng.id    = 'delivery_lng';
+          lng.name =  'lr[delivery_lng]';
+          lng.value = crd.longitude;
+          f.appendChild(lng); 
+      };
+
+      function error(err) {
+        console.warn(`ERROR(${err.code}): ${err.message}`);
+      };
+
+      navigator.geolocation.getCurrentPosition(success, error, options);
+ });
+</script>

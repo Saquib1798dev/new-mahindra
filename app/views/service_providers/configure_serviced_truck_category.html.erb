@@ -1,0 +1,25 @@
+<h3>EDIT:- <%= @subscribed_truck_category.name %> </h3>
+<%= form_tag update_serviced_truck_category_service_provider_path(@service_provider), :html => {:class => 'small_border_form threeCol'} do %>
+  <%= hidden_field_tag :category_id, @subscribed_truck_category.id %>
+  <table class="invisible_table holds">
+	  <tbody>
+      <tr>
+  		  <td><%= label_tag 'Seal Number Count' %>:-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+  		  <td><%= select_tag 'serviced_truck_category[seal_number_count]', options_for_select(ServicedTruckCategory.seal_number_limit, :selected=>@subscribed_truck_category.seal_number_count) %></td>
+      </tr>
+      <% if @subscribed_truck_category.tags.present? || (@subscribed_truck_category.user_has_manage_tag_privilege?(current_user) && current_company.shipx_customer.owned_tags.present?) %>
+        <tr>
+          <td><strong>Product Tags: </strong></td>
+          <td><%= select_tag :product_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @subscribed_truck_category.product_tags.map(&:id)),  {class: 'chosen', multiple: true, style: "width: 350px"} %>
+        </tr>
+        <tr>
+          <td><strong>Facility Tags: </strong></td>
+          <td><%= select_tag :facility_tags, options_for_select(current_company.shipx_customer.owned_tags.map{|t| [t.tag, t.id]}, @subscribed_truck_category.facility_tags.map(&:id)), {class: 'chosen', multiple: true, style: "width: 350px"} %></td>
+        </tr> 
+      <% end %>
+	   </tbody>
+   </table>
+   <div class="clear"></div>
+   <span class="button"><button type="submit" style="float:right">update</button></span>
+   <br /><br />
+<% end %>

@@ -1,0 +1,49 @@
+<h3>Update Vehicle Info</h3>
+<p class="bigger_font">
+  <strong><%= @document.is_a?(Lr) ? "Consignment : " : "Challan : " %><%=@document.number%>
+</strong>
+</p>
+<%= form_for @document, :url => update_vehicle_procurement_challan_path(@response.id, @document.id), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <table id="edit_vehicle_table" class="invisible_table">
+    <tr>
+      <td><%= f.label :current_vehicle, "Current Vehicle# :"%></td>
+      <td><%= @document.try(&:vehicle_number) %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :new_vehicle, "New Vehicle# :"%></td>
+      <td><%= f.text_field_tag("new_vehicle", @document.try(&:vehicle_number), id: 'new_vehicle_no') %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :truck_category_id, "Truck Category:"%></td>
+      <td><%= f.select :truck_category_id, @document.try(:service_provider).try(:truck_category_list) %></td>
+    </tr>
+    <tr>
+
+      <% driver1 = @document.try(:driver1).presence || @vehicle.try(:driver) %>
+      <% driver1_country_code = current_user.country_code_for(driver1.try(:mobile_number)) %>
+
+          <td><%= f.label:driver_number, "Driver Number" %></td>
+          <td><%= f.select :driver_country_code, options_for_select(State.country_with_prefix, :selected => driver1_country_code),{},:id=>"country_code" %>
+            <%= f.autocomplete_field :driver_mobile_number, "/auto_completes/driver?requestable_type=#{@document.try(:requestable).try(:class).try(:name)}&requestable_id=#{@document.try(:requestable).try(:id)}", update_elements: {id: '#driver_id',country_code: '#country_code'},
+                value: TranstechHelper.parse_mobile_number(driver1.try(:mobile_number)), id: 'driver_number', 'min-length' => 3, size: 20 %>
+            <%= f.hidden_field :driver1_id, {value: driver1.try(:id), id: 'driver_id'} %>
+            <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val(),country_code: $('#country_code').val(), vehicle_edit: true},type: 'POST'})})" %>
+          </td>
+    </tr>
+    <tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+          <td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+    </tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<%end%>
+
+<script>
+    $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+</script>

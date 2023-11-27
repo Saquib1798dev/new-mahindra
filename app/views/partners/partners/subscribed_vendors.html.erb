@@ -1,0 +1,74 @@
+<% if current_company_is_a_service_provider? && customer? -%>
+  <%= tabnav :primary_and_secondary_customers %>
+<% elsif vendor? %>
+  <%= tabnav :vendors %>
+<% elsif hub_company? %>
+  <%= tabnav :hubs %>
+<% end -%>
+
+<div class="primary">
+  <%if (has_privilege?(:can_manage_vendor_subscription) || current_user.is_management?) %>
+      <%= facebox_link_to content_tag(:span, 'Subscribe Vendor'), {:url => subscribe_vendor_form_partners_path, :method => :get}, {:class => 'button' } %>
+  <%end%>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :partner => @partner_type, :type => params[:type], :entity => params[:entity], :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+<% show_cusotmer_of = (params[:type] == "secondary") %>
+<div class="clear"></div>
+<%= show_search_note_if_required(@partners, DEFAULT_SEARCH_PAGE_SIZE) if @search_result%>
+<table class="invisible_table data zebra">
+  <thead>
+  <tr>
+    <th>Name</th>
+    <th>Code</th>
+    <th>Subscribed branches</th>
+    <th>Phone Number</th>
+    <th>Primary User</th>
+    <th>Mobile Number</th>
+    <th>Status</th>
+    <th></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% @partners.compact.each do |partner| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+          <td>
+          <% if partner.is_fleet_owner? %>
+          <%= image_tag("fleet_owner.png", :alt => 'fleet owner',  :title  => 'fleet owner', :class => 'tipsy_tag') %>
+          <% end %>
+          <% if current_user.is_management? || has_privilege?(:manage_vendors) %>
+          <%= link_to my_h(partner.name), edit_partner_path(partner, :partner => @partner_type) %>
+          <% if partner.state == "suspended" %> <span class='red_dot' title="Inactive"></span> <%end %>
+          <% elsif has_privilege?(:can_view_vendors) %>
+          <%= link_to my_h(partner.name), partner_path(partner, :partner => @partner_type, entity: params[:entity]) %>
+          <% else %>
+          <%= partner.name %>
+          <% end %>
+          </td>
+          <td><%= my_h partner.code %></td>
+          <td><%= partner.scusubscribed_branches_of_user(current_user).map(&:name).to_sentence %></td>
+          <td><%= my_h partner.primary_facility.try(:phone_number) %> </td>
+          <td><%= my_h partner.primary_user.try(:name) %> </td>
+          <td><%= my_h partner.primary_user.try(:mobile_number) %> </td>
+          <td><%= partner.state.humanize %></td>
+          <td colspan="2"><%= facebox_link_to content_tag(:span, 'Unsubscribe'), {:url => unsubscribe_vendor_form_partners_path(id: partner&.id ), :method => :get}, {:class => 'button' } if has_privilege?(:can_manage_vendor_subscription) || current_user.is_management? %></td>
+      </tr>
+    <% end -%>
+  </tbody>
+
+</table>
+
+<%= will_paginate @partners %>
+
+<div class="primary">
+ <%if (has_privilege?(:can_manage_vendor_subscription) || current_user.is_management?) %>
+      <%= facebox_link_to content_tag(:span, 'Subscribe Vendor'), {:url => subscribe_vendor_form_partners_path, :method => :get}, {:class => 'button' } %>
+  <%end%>
+</div>

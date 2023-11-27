@@ -1,0 +1,13 @@
+<h2>Edit Vehicle Replacement</h2>
+<div class="clear"></div>
+
+<%= form_for @attached_vehicle_replacement, url: attached_vehicle_replacement_path(@attached_vehicle_replacement, attached_vehicle_id: @attached_vehicle.try(:id)), :html => {:class => 'twoCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <%= render "form", f: f %>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end -%>

@@ -1,0 +1,22 @@
+<table class="invisible_table" id="edit_gps_table">
+  <tr>
+    <td><%= f.label "Identifier" %></td>
+    <td><% if params[:action] == "new" %>
+          <%= f.text_field :identifier %>
+        <% else %>
+          <%= f.text_field :identifier,:readonly => true %>
+        <% end %>
+    </td>
+  <tr><td><%= f.label "Phone number" %></td>
+      <td><%= f.text_field :phone_number %></td></tr>
+  <tr><td><%= f.label "Data provider" %></td>
+      <td><%= f.text_field :data_provider %></td></tr>
+  <tr><td><%= f.label "Reference Number" %></td>
+      <td><%= f.text_field :reference_number %></td></tr>
+  <tr></tr>
+  <tr><td><%= f.label "Sim Based?" %></td>
+      <td><%= f.check_box :sim_based %></td></tr>
+</table>
+<div class ="clear">
+<span class="button"><button type="submit" >Submit</button></span>
+

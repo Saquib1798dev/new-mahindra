@@ -1,0 +1,67 @@
+<h1>Quote: Send by email</h1>
+
+<p><strong>Reference:</strong> Quote <%= @quote.id %></p>
+<p><strong>Service Provider:</strong> <%= @service_provider.name%></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote)  %></p>
+
+<%= form_tag send_email_to_sp_admin_quote_path(@quote), :class => 'oneCol' do %>
+  <br />
+  <table>
+    <tr>
+      <th width="50">To</th>
+      <th width="50">CC</th>
+      <th width="100">Name</th>
+      <th width="50">Designation</th>
+      <th width="100">Email</th>
+      <th width="80">City</th>
+    </tr>
+
+    <% @users.each do |user| -%>
+      <tr>
+        <td> <input type="checkbox" name="user[to][<%=user.email%>]"/> </td>
+        <td> <input type="checkbox" name="user[cc][<%=user.email%>]"/> </td>
+        <td> <%= user.name %> </td>
+        <td> <%= user.designation %> </td>
+        <td> <%= user.email %> </td>
+        <td> <%= user.facility.city %> </td>
+      </tr>
+    <% end -%>
+
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><b>Additional Emails</b></td>
+      <td>&nbsp;</td>
+    </tr>
+
+    <tr>
+      <td>To</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><%= text_field_tag 'additional_to_email', nil, :class => 'w250' %></td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr>
+      <td>CC</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><%= text_field_tag 'additional_cc_email', nil, :class => 'w250' %></td>
+      <td>&nbsp;</td>
+    </tr>
+  </table>
+  
+
+  <div class="clearfix">
+    <%= hidden_field_tag :link,  edit_quote_response_url(@quote, @response) %>
+    <div class="clearfix">
+      <span class="button">
+        <button type="submit">Send</button>
+      </span>
+    </div>
+  </div>
+<% end %>

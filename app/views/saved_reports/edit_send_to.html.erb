@@ -1,0 +1,46 @@
+<%= form_for @saved_report,:url=> update_send_to_saved_report_path(@saved_report) do |f| -%>
+<%= f.error_messages %>
+<table class="invisible_table">
+  <tbody>
+    <tr>
+      <td><%= f.label :name %></td>
+      <td><%= f.text_field :name %></td>
+    </tr>
+  <% if current_user.has_privilege?(:can_schedule_report) %>
+  <tr>
+    <td style='padding-top:10px;'><strong>Execute Periodically&nbsp;&nbsp;</strong></td>
+    <td style='padding-top:10px;'>
+      <% periodicity_list = SavedReport.periodicity_for_report_execution(current_company_id) %>
+      <%= f.select :periodicity, periodicity_list, {selected: periodicity_list.to_h[f.object.periodicity] }, {onchange: "if($(this).find('option:selected').text() != 'none'){ $('#users-selection').show().find('.chosen').chosen();  } else { $('#users-selection').hide() }"} %>
+    </td>
+  </tr>
+  <% end %>
+    <tr>
+     <td><%= f.label :priority   %></td>
+     <% if @saved_report.creator_id == current_user.id %>
+     <td><%= f.text_field :priority  %></td>
+     <% else %>
+     <td><%= f.text_field :priority,:readonly => true  %></td>
+      <% end %>
+    </tr>
+  <tr id="users-selection" <% if f.object.periodicity == SavedReport::NONE -%>class="hidden"<% end -%>>
+    <td style='padding-top:10px;'><strong>Recipient Users</strong></td>
+    <td style='padding-top:10px;'>
+      <%= f.collection_select :send_to, current_company.users.map{|u| [u.id, "#{u.name} (#{u.email})"]}, :first, :last, {}, multiple: true, class: "chosen", style: "width: 100%;" %>
+    </td>
+  </tr>
+
+  <tr id="recipient-email-selection" <% if f.object.periodicity == SavedReport::NONE -%>class="hidden-default"<% end -%>>
+    <td style='padding-top:10px;'><strong>Additional Recipients</strong><br/><span>(Enter comma to separated email ids)</span></td>
+    <td style='padding-top:10px;'><%= f.text_field :additional_emails, :value => f.object.additional_emails.join(",")  %></td>
+  </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>
+        <span class="button"><button tabindex="90" class="text medium">Save</button></span>
+      </td>
+    </tr>
+
+  </tbody>
+</table>
+<% end %>

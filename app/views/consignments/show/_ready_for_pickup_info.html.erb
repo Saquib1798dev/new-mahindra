@@ -1,0 +1,79 @@
+<div class="col-sm-6" style="padding-right:0">
+  <div class="card">
+    <div class="card-body">
+      <div class="pull-right">
+        <a class="collapsed d-block" data-toggle="collapse" href="#collapse-pickup" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-pickup"><i class="fa fa-chevron-down tipsy_tag", title = 'Show Additional  Information'></i></a>
+      </div>
+      <table class="invisible_table"><tbody>
+        <tr id='consignment_ready_for_pickup'>
+          <td><b>Ready for pickup at:</b></td>
+          <td>
+            <%= formatted_date(@consignment.lr_date, true) %>
+            <% if (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege)) && service_provider_view? && @consignment.can_edit_ready_for_pickup_at? %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Pickup Date', :title => 'Edit Pickup Date', :class => 'tipsy_tag'), :url => edit_pickup_consignment_path(@consignment), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Expected pickup at:</b></td>
+          <td><%= formatted_date(@consignment.pickup_expected_at, true) %></td>
+        </tr>
+        <tr id='consignment_eta'>
+          <% if @consignment.publish_original_eta.blank? %>
+            <td id="provisional_eta"><b>Provisional ETA:</b></td>
+          <% else %>
+            <td><b>ETA:</b></td>
+          <% end %>
+          <td style=<%= @consignment.show_revised_eta? ? "" : "font-size:18px;"%>>
+            <%= formatted_date(@consignment.actual_original_eta, true) %>
+          </td>
+        </tr>
+        <% if @consignment.show_revised_eta? %>
+          <tr id='consignment_eta'>
+            <td><b>Revised ETA:</b></td>
+            <td style="font-size:18px;"><%= formatted_date(@consignment.actual_current_eta, true) %></td>
+          </tr>
+        <% end -%>
+        <% if @consignment.dispatched? %>
+          <tr id='consignment_dispatch_date'>
+            <td><b>Dispatch Date</b></td>
+            <td><%= formatted_date(@consignment.dispatch_time, true) %>
+              <%= if @consignment.can_edit_dispatch_date? && current_company.shipx_customer? && (current_user.is_management? || permitted_to?(:edit_after_dispatch, :consignments))
+                facebox_link_to image_tag('edit_small.png', :alt => 'Edit Dispatch Date', :title => 'Edit Dispatch Date', :class => 'tipsy_tag'), :url => edit_delivery_or_dispatch_date_consignment_path(@consignment, type: :dispatch), :method => :get
+              end %>
+            </td>
+          </tr>
+        <% end %>
+        <tr>
+          <td><b>OPA Distance:</b></td>
+          <td><%= @consignment.try(:pickup_distance) %>Km</td>
+        </tr>
+        <tr>
+          <td><b>ODA Distance:</b></td>
+          <td><%= @consignment.try(:delivery_distance) %>Km</td>
+        </tr>
+      </tbody></table>      
+      <div id="collapse-pickup" class="collapse" aria-labelledby="heading-pickup">
+        <!-- Below mentioned are all hidden default -->
+        <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Delivery Appointment:</b></td>
+          <td>
+            <%= @consignment.display_delivery_appointment_slot %>
+            <%= @consignment.display_delivery_appointment_slot_company %>
+            <% if current_user.has_privilege?(:can_manage_delivery_appointment_slot) && @consignment.try(:master_lr).try(:can_book_appoint_for_delivery?) %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Slot', :title => 'Edit Slot', :class => 'tipsy_tag'), :url => edit_delivery_appointment_consignment_path(@consignment), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+        <% unless [Lr::CREATED, Lr::CANCELED ].include?(@consignment.state) %>
+          <tr>
+            <td><b>Picked Up Through:</b></td>
+            <td><%= @consignment.display_pickedup_through %></td>
+          </tr>
+        <% end %>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</div>

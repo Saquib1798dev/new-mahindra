@@ -1,0 +1,91 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:vehicle_or_driver_performance_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(@report.list_of_attributes), :referer => 'reports#vehicle_or_driver_performance_report_form', :base_report_name => 'Vehicle Or Driver Performance Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div class="primary">
+<p>
+  <strong>Print Date: </strong><%= get_datetime(Time.current) %>
+</p>
+<p><strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+  <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %>
+</p>
+
+<% if @report.vehicle_number.present? -%>
+  <p><strong>Vehicle Number: </strong> <%= @report.vehicle_number %></p>
+<% end -%>
+
+<% if @report.driver_id.present? -%>
+  <p><strong>Driver: </strong> <%= Driver.find_by_id(@report.driver_id).try(:contact_info) %></p>
+<% end -%>
+
+<% if @report.service_provider_id.present? -%>
+  <p><strong>Service Provider: </strong> <%= Company.find(@report.service_provider_id).try(:name) %></p>
+<% end -%>
+
+<p><strong>Summary By</strong> <%= @report.basic_summary_by.titleize %>
+
+</div>
+
+<div class="secondary">
+
+<% if @report.only_attached_vehicle == 'true' -%>
+  <p><b>Only Attached Vehicle: </b> Yes</p>
+<% end -%>
+
+<% if @report.origin_facility_id.present? -%>
+  <p><b>Origin Facility: </b><%= Facility.find(@report.origin_facility_id).try(:name) %></p>
+<% end -%>
+
+<% if @report.origin_city.present? -%>
+  <p><b>Origin City: </b><%= @report.origin_city %></p>
+<% end -%>
+
+<% if @report.origin_state.present? -%>
+  <p><b>Origin State: </b><%= @report.origin_state %></p>
+<% end -%>
+
+<% if @report.destination_facility_id.present? -%>
+  <p><b>Destination Facility: </b><%= Facility.find(@report.destination_facility_id).try(:name) %></p>
+<% end -%>
+
+<% if @report.destination_city.present? -%>
+  <p><b>Destination City: </b><%= @report.destination_city %></p>
+<% end -%>
+
+<% if @report.destination_state.present? -%>
+  <p><b>Destination State: </b><%= @report.destination_state %></p>
+<% end -%>
+</div>
+
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+          <% if k == VehicleOrDriverPerformanceReport::NUMBER_OF_TRIPS && index != 0 %>
+            <% if @report.basic_summary_by == VehicleOrDriverPerformanceReportForm::VEHICLE || @report.basic_summary_by == VehicleOrDriverPerformanceReportForm::DRIVER %>
+              <%= link_to (e.send k), vehicle_or_driver_performance_report_trip_list_path(:list => Hash[e.each_pair.first(1).to_a.push ["start_date", @report.start_date], ["end_date", @report.end_date], ["service_provider_id", @report.service_provider_id], ["basic_summary_by", @report.basic_summary_by], ["only_attached_vehicle", @report.only_attached_vehicle], ["origin_facility_id", @report.origin_facility_id], ["origin_city", @report.origin_city], ["origin_state" ,@report.origin_state], ["destination_facility_id", @report.destination_facility_id], ["destination_city", @report.destination_city], ["destination_state" ,@report.destination_state]]) %>
+            <% else %>
+              <%= link_to (e.send k), vehicle_or_driver_performance_report_trip_list_path(:list => Hash[e.each_pair.first(1).to_a.push ["start_date", @report.start_date], ["end_date", @report.end_date], ["service_provider_id", @report.service_provider_id], ["basic_summary_by", @report.basic_summary_by], ["only_attached_vehicle", @report.only_attached_vehicle], ["origin_facility_id", @report.origin_facility_id], ["origin_city", @report.origin_city], ["origin_state" ,@report.origin_state], ["destination_facility_id", @report.destination_facility_id], ["destination_city", @report.destination_city], ["destination_state" ,@report.destination_state], ["driver_id", @report.driver_id]]) %>
+            <% end %>
+          <% else %>
+            <%= e.send k %>
+          <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

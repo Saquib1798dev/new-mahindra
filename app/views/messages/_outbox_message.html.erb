@@ -1,0 +1,23 @@
+<td><%= sent_message.message_detail.recipient_names(current_company.id) %> </td>
+<td><%= messageable_reference_link(sent_message.message_detail.messageable) %> </td>
+<td><%= sent_message.message_detail.message_type.try(:humanize) %></td>
+<td><%=link_to h(sent_message.message_detail.subject), show2_message_path(sent_message.message_detail, messageable_params(sent_message.message_detail)) %></td>
+<td><%= time_ago_in_words(sent_message.created_at) %> ago </td>
+<td>
+  <span class="action_links">
+    <span class="float_right">
+      <%= task_links(sent_message.message_detail, "span", OUTBOX) %>
+      <%= task_status(sent_message.message_detail)%>
+      <%#= show_task_icon(sent_message.message_detail.is_task) %>
+    </span>
+  </span>
+</td>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+<% end %>

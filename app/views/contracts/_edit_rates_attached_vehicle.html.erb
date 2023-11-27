@@ -1,0 +1,90 @@
+<table class="data zebra invisible_table">
+  <tr class="odd">
+    <td><strong>Vehicle Category</strong></td>
+    <td class="freight_charge_rating_category" style="display: none;"><strong>Rating Category</strong></td>
+    <td>
+      <strong>
+        <%= @contract.attached_vehicle_attachment_period %> 
+        Min Charge
+      </strong>
+    </td>
+    <td>
+      <strong>
+        <%= @contract.attached_vehicle_free_km_period %> 
+        Free KMs
+      </strong>
+    </td>
+    <td><strong>Unit</strong></td>
+    <% if @contract.can_add_child_entities?(@current_company.id)-%>
+      <td>&nbsp;</td>
+    <% end -%>
+  </tr>
+
+   <% if rating_rules.blank? -%>
+      <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+   <% else -%>
+     <%= f.fields_for :rating_rules, rating_rules do |r| -%>
+       <tr class="<%= cycle('even', '')%>">
+         <td><%= r.object.serviced_truck_category.try(:name) %></td>
+         <td class="freight_charge_rating_category" style="display: none;"><%= r.object.rating_category %></td>
+         <td><%= r.object.min_charges %></td>
+         <td><%= r.object.higher_unit_limit %></td>
+         <td><%= r.object.unit %></td>
+         <td>
+         <% if current_user.is_management? && @contract.can_add_child_entities?(@current_company.id) -%>
+           <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this rate', :class => 'tipsy_tag' ), contract_rating_rule_path(@contract, r.object, :type => @contract_type), {:confirm => 'Are you sure?', :method => :delete} %>
+         <% end -%>
+         <%= facebox_link_to(image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit this rate', :class => 'tipsy_tag'), :url => edit_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+         <a href="javascript:void(0);" id=<%="add_button_" + "#{r.object.id}"%> class=<%= "add_button" %> title="View details"><%= image_tag("plus_small.png") %></a>
+         <a href="javascript:void(0);" id=<%="remove_button_" + "#{r.object.id}"%> class=<%= "remove_button" %> title="Remove details"><%= image_tag("minus.png") %></a>
+         <% unless r.object.revised %>
+          <%= facebox_link_to(image_tag('record_receipt.png', :alt => 'Rate Revision', :title => 'Revise Rate', :class => 'tipsy_tag'), :url => revise_rate_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+         <% end %>
+         <%= facebox_link_to(image_tag('run_small.png', :alt => 'View Revisions', :title => 'View Revisions', :class => 'tipsy_tag'), :url => related_rules_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+         <%= link_to image_tag('Clock.png', :alt => 'Audits', :title => 'Audits', :class => 'tipsy_tag'),  contract_audits_contract_path(@contract, :rating_rule => r.object, :type => @contract_type) %>
+         </td>
+       </tr>
+       <tr id=<%="details_" + "#{r.object.id}"%> style="display:none">
+           <td>
+            <% if r.object.facility_category.try(:name).present? %>
+              <%= simple_format("<b> Facility Category : </b>" + "#{r.object.facility_category.try(:name)}") %>
+            <% end %>
+            <% if r.object.product_category.try(:name).present? %>
+              <%= simple_format("<b> Product Category  : </b>" + "#{r.object.product_category.try(:name)}") %>
+            <% end %>
+            <% if r.object.lower_unit_limit.present? && r.object.higher_unit_limit.present? %>
+              <%= simple_format("<b> Weight Limit      : </b>" + "#{r.object.lower_unit_limit.to_f}" + " >> " + "#{r.object.higher_unit_limit.to_f}" + " #{r.object.try(:unit).present? ? r.object.try(:unit) : ''}") %>
+            <% end %>
+            <% if r.object.serviced_truck_category.try(:name).present? %>
+              <%= simple_format("<b> Vehicle Type      : </b>" + "#{r.object.serviced_truck_category.try(:name)}") %>
+            <% end %>
+            <%= simple_format("<b> Effective Date Range : </b>" + "#{formatted_date2(r.object.start_date)}" + "<b> to </b>" + "#{formatted_date2(r.object.end_date)}") %>
+            <%= simple_format("-------------------------------------------------------------------") %>
+           </td>
+         </tr>
+     <% end -%>
+   <% end -%>
+</table>
+
+<% content_for (:jq) do %>
+    var x = 1;
+    $(".remove_button").hide();
+
+    $('.add_button').click(function(){
+    add_button_id = this.id;
+    remove_button_id = add_button_id.replace(/add/, 'remove');
+    obj_id = add_button_id.replace(/add_button_/, '');
+    $('#details_' + obj_id).show();
+    $('#' + add_button_id).hide();
+    $('#' + remove_button_id).show();
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    remove_button_id = this.id;
+    add_button_id = remove_button_id.replace(/remove/, 'add');
+    obj_id = remove_button_id.replace(/remove_button_/, '');
+    $('#details_' + obj_id).hide();
+    $('#' + add_button_id).show();
+    $('#' + remove_button_id).hide();
+  })
+  <%end%>

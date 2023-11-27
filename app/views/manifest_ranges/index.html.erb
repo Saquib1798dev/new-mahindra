@@ -1,0 +1,82 @@
+<%= tabnav :manifest_ranges %>
+
+<h3>
+  <% if @facility.present? %>
+    <%= @facility.show_name(current_company.id) %>
+  <% elsif @company.present? %>
+    <%= @company.name %>
+  <% end %>
+
+  <% if @facility.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), facility_path(@facility))%>
+  <% elsif @company.present? %>
+    <%#= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), admin_company_path(@company.try(:id)))%>
+  <% elsif @company.present? %>
+  <% end %>
+
+</h3>
+
+<% if  @manifest_ranges.nil? || @manifest_ranges.empty? %>
+  <% if @facility.present? %>
+    <p class="bigger_font">No Trip Ranges defined, <%= link_to "create one", new_manifest_range_path(:facility_id => @facility.id), :class => "highlight" unless params["disabled"] %>
+    </p>
+  <% elsif @company.present? %>
+    <p class="bigger_font">No Trip Ranges defined, <%= link_to "create one", new_manifest_range_path(company_id: params[:company_id]), :class => "highlight" unless params["disabled"].to_s == "true" %>
+    </p>
+  <% end %>
+<% else %>
+  <% if @facility.present? %>
+    <%= link_to content_tag(:span, 'New Trip Range'), new_manifest_range_path(:facility_id => @facility.id), :class => "button" %>
+  <% elsif @company.present? %>
+    <%= link_to content_tag(:span, 'New Trip Range'), new_manifest_range_path(company_id: params[:company_id]), :class => "button" %>
+  <% end %>
+  <table class="data zebra invisible_table tablesorter" style="width: 100%;" id="ranges">
+    <thead>
+    <tr>
+      <th style="width: 10%;">Service Provider</th>
+      <th style="width: 20%;">Facility Name</th>
+      <th style="width: 20%;">Range 1</th>
+      <th style="width: 10%;">Range 2</th>
+      <th style="width: 10%;">Priority</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% for manifest_range in @manifest_ranges %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h(manifest_range.company.name)%></td>
+        <td><%= manifest_range.facility.try(:show_name,current_company.id).presence || ""%></td>
+        <td><%= manifest_range.range_prefix_1 %><%= manifest_range.range_1_start %><%= manifest_range.range_suffix_1 %> - <%= manifest_range.range_prefix_1 %><%= manifest_range.range_1_end %><%= manifest_range.range_suffix_1 %>
+          <% if !manifest_range.range_1_current.nil? %>
+            &nbsp;(<%= manifest_range.range_prefix_1 %><%= manifest_range.range_1_current %><%= manifest_range.range_suffix_1 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= manifest_range.range_prefix_2 %><%= manifest_range.range_2_start %><%= manifest_range.range_suffix_2 %> - <%= manifest_range.range_prefix_2 %><%= manifest_range.range_2_end %><%= manifest_range.range_suffix_2 %>
+          <% if !manifest_range.range_2_current.nil? %>
+            &nbsp;(<%= manifest_range.range_prefix_2 %><%= manifest_range.range_2_current %><%= manifest_range.range_suffix_2 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td> <%= manifest_range.try(:priority) %></td>
+        <% if @facility.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => manifest_range.id, :facility_id=>@facility.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), manifest_range_path(:id => manifest_range.id, :facility_id=>@facility.id), :method => :delete %>
+              <%= link_to image_tag(manifest_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => manifest_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_manifest_range_path(:id => manifest_range.id, :facility_id=>@facility.id) %>
+              </td>
+        <% elsif @company.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => manifest_range.id, :company_id=>@company.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'),manifest_range_path(:id => manifest_range.id, :company_id=>@company.id), :method => :delete %>
+              <%= link_to image_tag(manifest_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => manifest_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_manifest_range_path(:id => manifest_range.id, :company_id=>@company.id)%>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+ </table>
+<% end %>
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

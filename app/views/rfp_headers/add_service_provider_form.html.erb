@@ -1,0 +1,32 @@
+<h2>Add service provider</h2>
+
+<%= form_tag add_service_provider_rfp_header_path(@rfp_header), method: :put, class: 'twoCols' do %>
+  <br />
+  <p>
+    Add a service provider to all the lanes in the RFP
+  </p>
+  <table class="invisible_table">
+    <tr>
+      <td>
+        <strong>Service provider</strong>:
+      </td>
+      <td>
+        <%= select_tag(:service_provider_id,
+                   options_for_select((@rfp_header.requester.vendors - [@rfp_header.requester]).
+                                      map { |service_provider|
+                                        [service_provider.name, service_provider.id]
+                                      }),
+                   include_blank: true, class: 'chosen') %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        &nbsp;
+      </td>
+      <td>
+        <span class="button"><button type="submit"> Add </button></span>
+      </td>
+    </tr>
+  </table>
+  <div class="clear"></div>
+<% end %>

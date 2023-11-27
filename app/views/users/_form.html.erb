@@ -1,0 +1,66 @@
+<tr><%= f.error_messages %> </tr>
+<table class="invisible_table">
+<%#if current_user.is_management? && f.object.id.present? %>
+<%if current_user.is_management? && !f.object.id.present?%>
+    <tr id="login_tr" style="display: none;">
+<% elsif current_user.is_management? && f.object.id.present?%>
+    <tr id="login_tr" style="display: '';">
+<% end %>
+  <td>Login:</td>
+  <td><%= f.text_field :login, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td>Name:<span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td><%= f.text_field :name, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td class="user_designation">Designation:</td>
+    <td><%= f.text_field :designation, :class => 'text'%></td>
+  </tr>
+  <tr>
+    <td>Email:<span class="red tipsy_tag" original-title="Either email or mobile number is required"> +</span></td>
+    <td><%= f.text_field :email, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td>Mobile:<span class="red tipsy_tag" original-title="Either email or mobile number is required"> +</span></td>
+    <td><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => f.object.default_country_code(current_user)) %>
+      <%= f.text_field :mobile_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(f.object.try(:mobile_number)) %></td>
+  </tr>
+  <tr>
+    <td>Landline:</td>
+    <td><%= f.select :landline_country_code, options_for_select(State.country_with_prefix, :selected => f.object.default_country_code(current_user)) %>
+      <%= f.text_field :landline_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(f.object.try(:landline_number)) %></td>
+  </tr>
+  <tr>
+    <td class="user_reference_1_text">Reference:</td>
+    <td><%= f.text_field :reference_1, :class => 'text' %></td>
+  </tr>
+  <tr>
+    <td class="user_vertical_text">Vertical:</td>
+    <td><%= f.text_field :vertical, :class => 'text' %></td>
+  </tr>
+    <td>Privileges:</td>
+    <td><%= f.select :privilege_group_id,
+                            @company.privilege_groups_list(current_user.employed_by),{}, {:class=>"chosen"} %></td>
+  </tr>
+  </tr>
+    <td>Facility:</td>
+    <td><%= f.collection_select :facility_id,
+                            @company.branches,
+                            :id, :print_name, {}, {:class => 'chosen'} %></td>
+  </tr>
+  <% if current_user.is_management? %>
+    <tr>
+      <td> Management:</td>
+      <td> <%= f.check_box :is_management %></td>
+    </tr>
+  <% end -%>
+</table>
+<div class="clear"></div>
+<br />
+<p> <%= f.check_box :notify_by_email %> Notify by Email</p>
+<p><%= f.check_box :notify_by_sms %> Notify by SMS</p>
+  <div>
+    <%= link_to content_tag(:span, 'Cancel'), users_path(:company_id => @company.id), :class => 'button' %>
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>

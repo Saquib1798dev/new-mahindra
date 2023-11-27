@@ -1,0 +1,96 @@
+<h1> Edit Quote <%= @quote.id %> </h1>
+
+<%= form_for setup_quote(@quote), :url => admin_quote_path, :method => :put, :html => {:class => 'threeCol'} do |quote_form| -%>
+  <br />
+  <%= quote_form.error_messages %>
+
+  <table>
+
+    <tr>
+      <td> <b>Mode</b> </td> <td> <%= quote_form.select("mode", Quote::MODE) %> </td>
+    </tr>
+
+    <% if @quote.is_road? -%>
+      <tr>
+        <td> <b>Full Load</b> </td> <td> <%= quote_form.radio_button :is_full_load, true %> Yes &nbsp; <%= quote_form.radio_button :is_full_load, false %> No </td>
+      </tr>
+    <% end -%>
+
+    <tr>
+      <td> <b>Pickup & Delivery Preference</b> </td> <td><%= quote_form.select("pickup_and_delivery_preference", Quote::PICKUP_AND_DELIVERY_PREFERENCES) %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Origin</b> </td> <td><%= quote_form.text_field :origin_input  %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Destination</b> </td> <td><%= quote_form.text_field :destination_input %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Consignment Weight</b> </td> <td><%= quote_form.text_field :weight, :size => 5 %>
+        <%= quote_form.select("weight_measure", Quote::WEIGHT_MEASURES) %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Consignment Detail</b> </td> <td> <%= @quote.consignment_contents.size %> item(s) </td>
+    </tr>
+
+    <% @quote.consignment_contents.each do |consignment_content| -%>
+      <tr>
+        <td> &nbsp; </td> <td><%= "#{consignment_content.description} - #{consignment_content.units} #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom} per #{consignment_content.unit_type.try(:singularize)}" %> </td>
+      </tr>
+    <% end -%>
+
+    <tr>
+      <td> <b> Pickup </b> </td> <td> <%= quote_form.text_field :pickup_area %> </td>
+    </tr>
+
+    <tr>
+      <td> <b> Delivery </b> </td> <td> <%= quote_form.text_field :delivery_area %> </td>
+    </tr>
+
+    <tr>
+      <td> <b> Payment Terms </b> </td> <td> <%= quote_form.select("payment_mode", Quote::PAYMENT_MODE.map{ |payment_mode| [payment_mode.humanize, payment_mode]}) %> </td>
+    </tr>
+
+    <tr>
+      <td> <b> Consignment Value </b> </td> <td> <%= current_user.employed_by.currency_code %> <%= quote_form.text_field :consignment_value, :size => 8 %> </td>
+    </tr>
+
+    <% if @quote.is_road? -%>
+      <% if @quote.is_ftl? -%>
+        <tr>
+          <td><b>Truck Requirement</b></td> <td><%= quote_form.text_field :number_of_trucks_required, :size => 3 %> x <%= quote_form.select("truck_size_id", TruckSize::name_and_id_list) %> <%= quote_form.select("truck_type_id", TruckType.name_and_id_list) %> truck(s) </td>
+        </tr>
+      <% end -%>
+
+      <tr>
+        <td> <b>Ready for Pickup on </b> </td> <td> <%= quote_form.text_field :ready_for_pickup_at%> </td>
+      </tr>
+
+    <% end -%>
+
+    <tr>
+      <td> <b>Instructions</b> </td> <td> <%= quote_form.text_area :instructions, :rows => 2, :cols => 70 %> </td>
+    </tr>
+    <tr>
+      <td> <b>Additional Notes</b> </td> <td> <%= quote_form.text_area :additional_notes, :rows => 2, :cols => 70 %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Additional Email</b> </td> <td> <%= quote_form.text_field :additional_email %> </td>
+    </tr>
+
+    <tr>
+      <td> <b>Additional Mobile</b> </td> <td> <%= quote_form.text_field :additional_mobile %> </td>
+    </tr>
+
+    <tr>
+      <td> &nbsp; </td><td> <span class="button"><button type="submit">Update</button></span> </td>
+    </tr>
+  <br />
+  </table>
+  <br />
+<% end -%>

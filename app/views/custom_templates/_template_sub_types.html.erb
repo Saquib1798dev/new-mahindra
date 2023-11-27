@@ -1,0 +1,8 @@
+  <td id = "template_sub_types_label"><strong>Template Sub Type</strong></td>
+  <% if @template_type_selected == "api" %> 
+  <td id="template_sub_types_text_field" >  <%= text_field :custom_template, :template_name %> </td>
+  <% else %>
+  <td id="template_sub_types_select_field" > <%= select :custom_template, :template_name, @template_sub_types.sort, 
+                                 {:selected => @template_sub_type_selected}, 
+                                 {:class => 'chosen' , :onchange => "change_template('template_sub_type')", :style => 'width:300px'} %></td>
+  <% end %>

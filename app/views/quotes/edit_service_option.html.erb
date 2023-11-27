@@ -1,0 +1,48 @@
+<h3>Edit Service Option for Reference: <%= @quote.id%>.<%= @response.try(:option_number) %></h3>
+
+<%= form_for @quote, :url => update_service_option_quote_path(response_id: @response.try(:id)), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <tr>
+      <td><strong>Current Service</strong></td>
+      <td><%= @response.try(:provided_service_option).try(:name) %>
+          <%= " ( #{@quote.truck_category.try(:name)} ) " if @quote.is_ftl? %></td>
+          <td>&nbsp;</td>
+    </tr>
+    <tr>
+      <td><strong>Service</strong></td>
+      <td><% @services_list = current_user.provided_service_option_list(true, nil, "all", ProvidedService::SELL_SIDE) %>
+        <% @ftl_service_list = @services_list.select{|val| val[2][val[2].keys.first]==false}%>
+        <% @nonftl_service_list = @services_list.select{|val| val[2][val[2].keys.first]==true}%>
+        <% if @quote.is_ftl? %>
+          <div id="ftlservice">
+          <%= f.select :service_option_id, @ftl_service_list, selected: "#{@response.try(:provided_service_option_id)}", class: 'chosen', style: "width: 90%" %>
+          </div>
+        <% else %>
+          <div id="ptlservice">
+          <%= f.select :service_option_id, @nonftl_service_list, selected: "#{@response.try(:provided_service_option_id)}", class: 'chosen', style: "width: 90%" %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+          </div>
+        <% end %>
+      </td>
+    </tr>
+    <% if @quote.is_ftl? %>
+      <tr class="quote_ftl_div">
+        <td><%= f.label :truck_category_id, "Vehicle" %>&nbsp;&nbsp;&nbsp;</td>
+        <td><%= f.select :truck_category_id, current_company.truck_category_list.select{|k| k.last.present? }, {class: "chosen", style: "width: 95%"} %><span class="crimson tipsy_tag" title="Required">*</span></td>
+      </tr>
+      <tr class="quote_ftl_div">
+        <td><strong>Number of Trucks</strong></td>
+        <td>
+          <%= f.text_field :number_of_trucks_required, size: 5, :title => "Enter number of trucks required" %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+        </td>
+      </tr>
+    <% end %>
+    <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </table></tbody>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+<div class="clear"></div>
+

@@ -1,0 +1,92 @@
+<h2> Edit Market Vehicle Authorization &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</h2>
+<p class="bigger_font"><strong>Procurement for: </strong> 
+<%= @mva.request.reference_number %>
+<% if @mva.request.requestable.present? -%>
+  <% if @mva.request.requestable_type == 'Manifest' %>
+    <strong>Trip:</strong> <%= link_to @mva.request.requestable.number, manifest_path(@mva.request.requestable) %>
+    <div class="clear"></div>
+  <% elsif @mva.request.requestable_type == 'Consignment' || 'TransportOrder' %>
+    <strong>Consignment:</strong> <%= link_to @mva.request.requestable.number, consignment_path(@mva.request.requestable) %>
+  <% elsif  @mva.request.requestable_type == 'Quote' ||  'Request' %>
+    <strong>Request:</strong> <%= link_to @mva.request.requestable.reference_number, @mva.request.requestable %>
+  <% end %>
+<% end -%> 
+</p>
+
+
+<p class="bigger_font"><strong>Summary:</strong> <%= @mva.request.requestable.lane.try(:summary) if @mva.request.requestable_type == 'Manifest' %> 
+   <%= @mva.response.lane.try(:summary) if @mva.request.requestable_type == 'Quote' ||  'Request' && @mva.response.present?%>
+</p>
+
+<p class="bigger_font"><strong>Vehicle Type: </strong> <%= @mva.request.truck_category.try(:name)%>  </p>
+
+<hr>
+<hr>
+<br>
+<%= form_for @mva, :url => market_vehicle_auth_path(@mva.id), :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+<table class="invisible_table">
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected Weight: </strong>  
+</p></td><td><%= @mva.weight%><%#f.text_field :weight, size: 10 , value: @pr.weight_in_kgs%></td>
+<td> <%= @mva.weight_measure%><%#f.select("weight_measure", Request::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure) %></td>
+</tr>
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected Volume: </strong>  
+
+</p></td><td><%= @mva.volume%><%# f.text_field :volume, size: 10 , value: @pr.volume%></td>
+<td> <%= @mva.volume_measure%><%# f.select("volume_measure", Request::ROAD_VOLUME_MEASURES, selected: current_company.default_weight_measure) %></td></tr>
+<tr><td width="220px">
+<p class="bigger_font"><strong>Expected # of Packages: </strong>  
+
+</p></td><td><%= @mva.no_of_packages%><%# f.text_field :no_of_packages , size: 10, value: @pr.number_of_packages%></td></tr>
+
+</table>
+<hr>
+<hr>
+<br>
+<table class="invisible_table">
+<tr><td width="50%">
+<p class="bigger_font"><strong>Transporter: </strong> </p></td>
+<td><% if @mva.response.present? %>
+  <%= @mva.service_provider.name%>
+	<%# f.text_field  :transporter_id, :value => @response.service_provider.try(&:name) , readonly: true%>
+	<%# f.hidden_field :transporter_id,  :value=> @response.service_provider.try(&:id)%>
+	<% else %>
+  <%# f.select :transporter_id, @current_company.valid_vendor_list_for(@pr), {include_blank: true}, { class: 'chosen', style: 'width:220px'} %>
+	<% end %>
+</td></tr>
+<tr><td width="50%">
+<p class="bigger_font"><strong>Fleet Owner Name: </strong>  
+</p></td><td>
+  <%= @mva.fleet_owner%>
+  <%#f.text_field :fleet_owner, size: 20 , required: true%> 
+</td></tr>
+
+<tr><td width="50%">
+<p class="bigger_font"><strong>Freight Charge: </strong>  
+</p></td><td>
+  <%= f.text_field :freight_charge, size: 20 , required:true%> Absolute
+</td></tr>
+
+<tr><td width="50%"><p class="bigger_font"><strong>Advance Hire: </strong></p></td>
+  <td><%= f.text_field :advance_hire_percentage, :size => 7 %> % </td>
+</tr>
+
+<tr><td width="50%"><p class="bigger_font"><strong>Transit Hours: </strong></p></td>
+  <td><%= @mva.transit_hours%><%# f.text_field :transit_hours, :size => 10 %></td>
+</tr>
+<%#unless @response.present?  %>
+<tr><td width="50%">
+<p class="bigger_font"><strong>Reason for Market Hire: </strong>  
+</p></td><td><%= @mva.reason_for_hire%>
+  <%#f.text_area :reason_for_hire, cols: 25, rows: 5 , required: true%>
+</td></tr>
+<% #end %>
+
+</table>
+<div class="clearfix"></div>
+  <span class="button">
+    <button type="submit">Update </button>
+  </span>
+<% end %>

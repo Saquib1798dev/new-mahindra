@@ -1,0 +1,18 @@
+<h3>Delivery Appointment</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<%= form_for @consignment, :url => update_delivery_appointment_consignment_path, :html => {:class => 'small_border_form oneCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <tr>
+      <td>Slots</td>
+      <td><%= select 'delivery_appointment', 'slot', @consignment.active_slots.map{|s| ["#{TranstechHelper.notify_date_without_time(s[:date])} (#{s[:name]})", "#{TranstechHelper.notify_date_without_time(s[:date])}, #{s[:id]}"]}, {include_blank: 'Select Slot'} %></td>
+    </tr>
+  </table></tbody>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+<div class="clear"></div>
+
+<script type="text/javascript">
+</script>

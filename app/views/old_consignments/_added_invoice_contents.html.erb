@@ -1,0 +1,25 @@
+<tr class="invoice_consignment odd" <%= consignment_invoice_id_if_not_new(content_form.object)%>>
+  <td><%= content_form.text_field :invoice_number, :size => 14 %></td>
+   <td><%= content_form.text_field :invoice_date, :value => formatted_date2(Time.current, false), class: 'db_date', :size => 12 %></td>
+   <td><%= content_form.text_field :invoice_value, :size => 6, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_cod_hidden_fields"><%= content_form.text_field :cod_amount, :size => 6, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_pickable_hidden_fields"><%= content_form.text_field :pickable_units, :size => 4, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_weight_hidden_fields"><%= content_form.text_field :weight, :size => 4, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_weight_hidden_fields">
+   <%= content_form.select("weight_measure", Quote::ROAD_WEIGHT_MEASURES, {:selected=>"Kgs"}) %>
+   </td>
+   <td class="lr_invoice_weight_hidden_fields"><%= content_form.text_field :volumetric_weight, :size => 5, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_eway_hidden_fields"><%= content_form.text_field :eway_bill_number, :size => 12, :style => "text-align: Right" %></td>
+   <td class="lr_invoice_eway_hidden_fields"><%= content_form.text_field :eway_bill_expiry_date, class: 'db_date', :size => 12 %>
+     <%= content_form.hidden_field :added_by,:value=>'manual' %>
+   </td>
+  <td>
+    <% if content_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('tr').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => content_form.object.try(:id)),
+          :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>

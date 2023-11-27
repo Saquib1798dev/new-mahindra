@@ -1,0 +1,130 @@
+<table class="invisible_table" >
+  <tr>
+    <td style="width: 30%; text-align: left; vertical-align: middle"><img src="<%=@quote.requester.logo(:thumb)%>"/></td>
+  </tr>
+  <tr>
+    <td style="font-size:18pt; text-align: center; vertical-align: top">Pickup Form</td>
+  </tr>
+  <tr>
+    <td/>
+      <table class="visible_table">
+        <tr>
+          <td><strong>Request#</td>
+          <td class="bigger_font" colspan="3"><strong> <%= @quote.reference_number %></strong></td>
+        </tr>
+
+        <% if @quote.origin_facility_id.present?
+             address_lines = [@quote.consignor_company_name, @quote.origin_facility.address]
+           else
+             address_lines = [@quote.consignor_company_name, @quote.pickup_area, @quote.origin_input]
+           end 
+        -%>
+
+        <tr>
+          <td style="width: 25%"><strong>Pickup Location</strong></td>
+          <td colspan="3"><%= address_lines.reject {|e| e.blank?}.join(", ") %></td>
+        </tr>
+
+        <tr>
+          <td><strong>Pickup Contact</strong></td>
+          <td><%= @quote.consignor_user.try(:email) %></td>
+          <td><%= @quote.consignor_user.try(:mobile_number) %></td>
+          <td><%= @quote.consignor_user.try(:name) %></td>
+        </tr>
+
+        <% if @quote.is_booked? -%>
+          <tr>
+            <td><strong>Service Provider</strong></td>
+            <td colspan="3"><%= @quote.booked_response.service_provider.try(:name) %></td>
+          </tr>
+
+          <tr>
+            <td><strong>Service Provider Contact</strong></td>
+            <td><%= @quote.booked_response.serving_facility.try(:primary_user).try(:email) %></td>
+            <td><%= @quote.booked_response.serving_facility.try(:primary_user).try(:mobile_number) %></td>
+            <td><%= @quote.booked_response.serving_facility.try(:primary_user).try(:name) %></td>
+          </tr>
+        <% end -%>
+
+<!--
+        <tr>
+          <td><strong>Additional Details</strong></td>
+          <td colspan="3"/>
+        </tr>
+-->
+      </table>
+      <br/>
+      <br/>
+
+      <table class="visible_table">
+        <tr>
+          <td rowspan="2"/>
+          <td colspan="2" style="text-align: center"><strong>Shipment Plan (Booking)</strong></td>
+          <td colspan="3" style="text-align: center"><strong>Shipment Actual</strong></td>
+        </tr>
+        <tr>
+          <td style="text-align: center"><strong>Units</strong></td>
+          <td style="text-align: center"><strong>Weight (kgs)</strong></td>
+          <td style="text-align: center"><strong>Units</strong></td>
+          <td style="text-align: center"><strong>Weight (kgs)</strong></td>
+          <td style="text-align: center"><strong>Remarks</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Pickup Date/Time</strong></td>
+          <td colspan="2"><%= formatted_date2(@quote.ready_for_pickup_at,true) %></td>
+          <td colspan="3"></td>
+        </tr>
+        <% total_weight= 0; total_units= 0 %>
+        <% @quote.consignment_contents.each do |consignment_content| -%>
+          <tr>
+            <td style="width: 30%"><%= consignment_content.description %></td>
+            <td style="width: 14%; text-align: right"><%= consignment_content.units %></td>
+            <td style="width: 14%; text-align: right"><%= (consignment_content.weight > 0) ? consignment_content.weight : safe_space %></td>
+            <td style="width: 14%">&nbsp;</td>
+            <td style="width: 14%">&nbsp;</td>
+            <td style="width: 14%">&nbsp;</td>
+            <% total_weight+= consignment_content.weight.to_f; total_units+= consignment_content.units.to_i %>
+          </tr>
+        <% end -%>
+        <tr>
+          <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+          <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+        </tr>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td style="text-align: right"><strong><%= total_units if total_units > 0%></strong></td>
+          <td style="text-align: right"><strong><%= total_weight if total_weight > 0%></strong></td>
+          <td></td><td></td><td></td>
+        </tr>
+        <tr><td colspan='6'>&nbsp;</td></tr>
+        <tr>
+          <td><strong>Gross Weight</strong></td>
+          <td colspan="2" style="text-align:center"><strong><%= "#{@quote.weight} #{@quote.weight_measure}"%></strong></td>
+          <td colspan="2"></td>
+          <td/>
+        </tr>
+        <tr>
+          <td><strong>Volumetric Weight</strong></td>
+          <td colspan="2"></td>
+          <td colspan="2"></td>
+          <td/>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <table class="visible_table"/>
+        <tr>
+          <td style="width:20%; height: 70px; vertical-align: middle; text-align: center"><strong>Service Provider endorsement</strong></td>
+          <td style="width: 60%">&nbsp;</td>
+          <td style="width:20%; vertical-align: middle; text-align: center"><strong>Consignor endorsement</strong></td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<% content_for(:jq) do -%>
+   print();
+<% end -%>

@@ -1,0 +1,6 @@
+<h3>Edit Category Code <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , category_codes_path %></h3>
+
+<%= form_for @category_code, :url => category_code_path, :html => {:class => "settings_form"} do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+

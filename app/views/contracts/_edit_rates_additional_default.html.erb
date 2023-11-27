@@ -1,0 +1,19 @@
+<% if @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) %>
+  <td><%= r.object.fixed_charges_per_unit %></td>
+  <td><%= r.object.unit.presence || RatingRule::ABSOLUTE %></td>
+<% else %>
+   <td><%= r.object.min_charges %></td>
+   <td><%= r.object.max_charges.to_f %></td>
+   <td><%= r.object.fixed_charges %></td>
+   <% if RatingRule.allow_range?(r.object.charge_type, r.object.contract.defined_by, r.object.range_uom, r.object.shipx_customer)%>
+     <td><%= r.object.lower_unit_limit %></td>
+     <td><strong>&raquo;</strong></td>
+     <td><%= r.object.higher_unit_limit %></td>
+   <% else %>
+     <td>&nbsp;</td>
+     <td><strong>&raquo;</strong></td>
+     <td>&nbsp;</td>
+   <% end %>
+   <td><%= r.object.forward_transportation_charges_per_unit %></td>
+   <td><%= r.object.unit %></td>
+<% end %>

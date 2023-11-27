@@ -1,0 +1,44 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<div>
+  <form action="<%= logout_path %>" method="get" id="shift-logout" class="small_border_form" style="width:96%;">
+    <div id="operator-stats">
+    </div>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Logout from shift</button></span>
+  </form>
+</div>
+<div class="clear"></div>
+
+<div class="float_left">
+  <%= link_to content_tag(:span, 'Upload'), new_file_upload_path(upload_type: FileUpload::CT_TASK), class: 'button' %>
+</div>
+<div class="clear"></div>
+
+<%= form_tag ct_operator_dashboard_path, method: :get, id: 'ct-dashboard-filter-form', class: "thinForm", remote: true do %>
+  <div class="float_right">
+    <a href="#" id="refresh-button">
+      <%= image_tag 'ct-refresh.png', id: 'refresh-icon', class: 'visible' %>
+    </a>
+    <%= image_tag 'spinner.gif', id: 'spinner', class: 'hidden' %>
+  </div>
+<% end %>
+
+<div id="content-table">
+</div>
+<div class="clear"></div>
+
+<% content_for(:jq) do -%>
+  $("#shift-logout button").click(function(){
+    if($("#completed").data('finished') == 'no'){
+      alert('You still have unfinished tasks');
+      return false;
+    } else {
+      return true;
+    }
+  });
+<% end -%>
+
+<%= render "ct/dashboards/common_js" %>

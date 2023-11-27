@@ -1,0 +1,54 @@
+<div class="primary">
+  <h2>Recompute</h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= go_back_or_to_default(attached_vehicles_path(type: @type)) %>
+  </div>
+</div>
+
+<div class="clear"></div>
+<%= form_for @attached_vehicle, :url => recompute_attached_vehicle_path(type: @type), :method => :post, :html => {:id => 'recompute_attached_vehicle_form',:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td><b><%= @type.eql?('provided') ? 'Provided' : 'Attached' %> Vehicle</b></td>
+      <td><%= @attached_vehicle.try(:display_name) %></td>
+      <td>&nbsp;</td>
+      <td><b>Truck Category</b></td>
+      <td><%= @attached_vehicle.try(:truck_category_name) %></td>
+    </tr>
+    <tr>
+      <td><b>Start Date</b></td>
+      <td><%= @attached_vehicle.starts_at.try(:strftime, "%d %b %Y") %></td>
+      <td>&nbsp;</td>
+      <td><b>End Date</b></td>
+      <td><%= @attached_vehicle.ends_at.try(:strftime, "%d %b %Y") %></td>
+    </tr>
+    <tr>
+      <td><b>Provider</b></td>
+      <td><%= @attached_vehicle.service_provider.name %></td>
+      <td>&nbsp;</td>
+      <td><b>Receiver</b></td>
+      <td><%= @attached_vehicle.service_receiver.name %></td>
+    </tr>
+    <tr>
+      <td colspan="12"><hr/><br/></td>
+    </tr>
+    <tr>
+      <td><%= f.label :starts_at %></td>
+      <td><%= f.text_field :starts_at, value: formatted_date2(Time.current.prev_month.between?(@attached_vehicle.starts_at.midnight, @attached_vehicle.ends_at.end_of_day) ? Time.current.prev_month : @attached_vehicle.starts_at, false), class: "date", :required => true, size: 12 %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+      <td>&nbsp;</td>
+      <td><%= f.label :ends_at %></td>
+      <td><%= f.text_field :ends_at, value: formatted_date2(Time.current.between?(@attached_vehicle.starts_at.midnight, @attached_vehicle.ends_at.end_of_day) ? Time.current : @attached_vehicle.ends_at, false), class: "date", :required => true, size: 12 %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+    <%= f.hidden_field :type, value: @type %>
+    <tr>
+      <td colspan="12"><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+    </tr>
+  </table>
+<% end -%>

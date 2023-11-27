@@ -1,0 +1,20 @@
+<% render_tabnav :bookings, :generate_css => false do
+  add_tab do |t|
+    t.named 'Check-in'
+    t.titled 'Record Vehicle check-in'
+    t.links_to vehicle_availabilities_path(check_in: true)
+    t.highlights_on :controller => 'vehicle_availabilities' if ( ['index', 'new', 'new_check_in_form', 'search'].include?(params[:action])   &&
+                                                                                     ['true', nil ].include?(params[:check_in])  ) ||
+                                               ( params[:action] == 'create' && params[:vehicle_availability][:is_check_in]=='true' )
+  end
+
+  add_tab do |t|
+    t.named 'Availability'
+    t.titled 'Record Vehicle Availability'
+    t.links_to vehicle_availabilities_path(check_in: false)
+    t.highlights_on :controller => 'vehicle_availabilities' if (['index', 'new', 'new_check_in_form', 'search'].include?(params[:action]) &&
+                                                                                                    params[:check_in]=='false') ||
+                                               (params[:action]=='create' && params[:vehicle_availability][:is_check_in]=='false')
+  end
+
+end %>

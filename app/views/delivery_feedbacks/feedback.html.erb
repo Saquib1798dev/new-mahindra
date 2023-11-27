@@ -1,0 +1,138 @@
+<h1 style="text-align: center">Delivery Feedback</h1>
+<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag _back'), consignment_path(@lr) if  logged_in? %>
+<div class="table-responsive form-all feedback_div primary">
+<div class ="header">
+  <table class="invisible_table" ><tbody>
+    <tr><td><strong>Lr Number: </strong></td><td><strong><%= @lr.number %></strong></td></tr>
+    <tr><td><strong>Current Status: </strong></td><td class="h2_size"><strong><%= @lr.tracking_status %></strong></td></tr>
+    <tr><td><strong>Summary: </strong></td> <td><%= consignment_summary(@lr) %></td></tr>
+      <tr>
+        <td><strong>Requested By: </strong></td>
+        <td><%= @lr.shipper_name %></td>
+      </tr>
+    <% if @lr.shipper_id != @lr.service_provider_id -%>
+      <tr>
+        <td><strong>Service Provider: </strong></td>
+        <td><%= display_service_provider_name(@lr) %></td>
+      </tr>
+    <% end -%>
+  </tbody></table>
+</div>
+<%= form_tag delivery_feedbacks_create_feedback_path(header_id: @check_list_header.try(:id), th: params[:th],response_type: params[:type]), :class => " threeCol  feedback" , :id=> "feedback", :multipart => true do -%>
+<table class="class invisible_table" style="width: 100%;">
+  <tr>
+  </tr>
+  <% @list_details = @list_details.present? ? @list_details.sort_by(&:response_type) : [] %> 
+  <% @list_details.each do |list_detail| %>
+    <tr>
+      <% if list_detail.response_type == "Text Area" %>
+      <td colspan="1.5"><b class=""><%= list_detail.question %>:</b></td>
+      <% else %>
+      <td><b><%= list_detail.question %></b></td>
+      <% end %>
+      <td>
+        <% case list_detail.response_type %>
+        <% when "Radio" %>
+          <% list_detail.type_option.split(",").each do |value| %>
+            <%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+            <%= hidden_field "data _entry", value: list_detail.response_type %>
+          <% end %>
+        <% when "Ok" %>
+          <%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+        <% when "Number" %>
+          <%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '' %>
+        <% when "Text" %>
+          <%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '' %>
+        <% when "Attachment" %>
+            <label for="fileToUpload">
+              <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+            </label>
+           <%= file_field "data_entry", list_detail.id, :capture=>"camera", :id => 'fileToUpload' %> 
+
+       <% end %>
+         <%= text_area "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '', class: 'form-control textbox_alias', style: 'height: 150px; width: 400px;', value: '', placeholder: 'comments' if list_detail.response_type == "Text Area" %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+    <span class="button" style="float:right;"> <button type="submit">Submit</button></span>
+<% end %>
+</div>
+
+
+<script type="text/javascript">
+  function isNumberKey(evt)
+  {
+     var charCode = (evt.which) ? evt.which : event.keyCode
+     if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+         return false;
+     }
+
+     return true;
+  }
+  </script>
+<% if mobile? %>
+<style type="text/css">
+body#body-index #content  {
+ 
+       background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+  border : 2px solid #A0A0A0 ;
+}
+.feedback{
+      background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+}
+
+.form-all {
+    background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+}
+</style>
+<% else %>
+<style type="text/css">
+  .feedback_div {
+     width: 75vw;
+  }
+
+body#body-index #content  {
+    width: auto;
+    padding: 10px 20px 20px 10px;
+    float: left;
+       background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid #A0A0A0 !important;
+
+}
+.feedback{
+      background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+}
+
+form.threeCol{
+  width: auto;
+}
+.form-all {
+    background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+}
+#content  {
+    width: 1500px;
+    padding: 10px 20px 20px 10px;
+    float: left;
+       background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid #A0A0A0 !important;
+
+}
+</style>
+<% end %>
+<style type="text/css">
+    ._back{
+        float: right;
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  font-size: 18px;
+}
+</style>

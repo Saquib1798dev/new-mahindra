@@ -1,0 +1,19 @@
+<h2>Edit <%= @rating_rule.charge_type.try(:titleize) %> (<%= @contract.name %>)</h2>
+<div id="div_form">
+  <%= form_for @rating_rule, :url => update_rating_rule_contract_rating_rule_path(@contract, :type => @contract_type), :html => {:class => 'threeCol', :action => 'update'} do |f| -%>
+  <table class="invisible_table">
+    <%= f.error_messages %>
+    <%= f.hidden_field :charge_type %>
+    <%= f.hidden_field :is_for_full_load %>
+    <%= f.hidden_field :id %>
+    <% @charge_type = @rating_rule.try(:charge_type) %>
+    <%= render 'edit_form', f: f %>
+  </table>
+  <% end %>
+</div>
+<%= render 'contracts/edit_rates_js' %>
+<script type="text/javascript">
+  if ( "undefined" !== typeof charges_label_generator) {
+    charges_label_generator();
+  }
+</script>

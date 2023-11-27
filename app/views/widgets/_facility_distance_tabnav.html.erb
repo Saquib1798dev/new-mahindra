@@ -1,0 +1,26 @@
+<%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+  if service_provider? && current_user.is_management?
+    add_tab do |t|
+      t.named 'Branch'
+      t.titled "Manage Branch #{@facility.try(:name)}"
+      t.links_to facility_path(@facility)
+      if @current_company.secondary_customer?(@facility.company) || @current_company.hub_companies.include?(@facility.company)
+        t.links_to edit_partner_facility_path(@partner, @facility, :partner => 'customer')
+      else
+        t.links_to facility_path(@facility)
+      end
+
+      t.highlights_on :controller => 'partners/facilities', :action => 'edit'
+    end
+  
+    add_tab do |t|
+      t.named 'Distance'
+      t.titled "Manage Distance for #{@facility.try(:name)}"
+      t.links_to distances_path(:facility_id => @facility.id)
+      t.highlights_on :controller => 'distances', :action => 'index'
+    end
+  end
+end 
+%>

@@ -1,0 +1,57 @@
+<h3>Trip Schedule</h3>
+<% _manifest = @manifest.presence || @document.requestable %>
+<%if _manifest.schedule_code.present? %>
+  <h4>Schedule code : <%= _manifest.schedule_code%></h4>
+<% end %>
+<div style="width: 1200px; overflow:scroll;">
+  <table class="data invisible_table">
+    <thead>
+      <th>Stop Type</th>
+      <th>Location</th>
+      <th>Lat/Lng</th>
+      <th></th>
+      <th><center>Arrival</center></th>
+      <th><center>Gate In</center></th>
+      <th><center>Dock In</center></th>
+      <th><center>Dock Out</center></th>
+      <th><center>Gate Out</center></th>
+      <th><center>Departure</center></th>
+    </thead>
+    <% tracking_stops.each do |stop| %>
+      <tr class="<%= cycle('even', 'odd') %>">
+        <td><%= my_h get_stop_type_desc(stop[:stop_type]) %></td>
+        <td><%= my_h stop[:location_id] %></td>
+        <td><%= my_h get_lat_lng(stop[:coordinate]) %></td>
+        <td><strong>Expected: </br>
+            &nbsp; Current: </br>
+            &nbsp; Actual: </br>
+            &nbsp; Delay Reason:</strong></td>
+        <td style="width: 210px" align="center"><%= my_h formatted_date(stop[:exp_arrival_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:curr_arrival_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:act_arrival_time], true).presence || "-" %><br>
+            <%= stop[:arr_delay_reason].presence || "-"%></td>
+        <td style="width: 210px" align="center"><%= "-" %></br>
+            <%= "-" %></br>
+            <%= my_h formatted_date(stop[:act_gate_in_time], true).presence || "-" %><br>
+            <%= "-"%></td>
+        <td style="width: 210px" align="center"><%= my_h formatted_date(stop[:exp_dock_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:curr_dock_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:act_dock_time], true).presence || "-" %></br>
+            <%= stop[:dock_delay_reason].presence || "-"%></td>
+        <td style="width: 210px" align="center"><%= "-" %></br>
+            <%= "-" %></br>
+            <%= my_h formatted_date(stop[:act_dock_out_time], true).presence || "-" %></br>
+            <%= "-"%></td>
+         <td style="width: 210px" align="center"><%= "-" %></br>
+            <%= "-" %></br>
+            <%= my_h formatted_date(stop[:act_gate_out_time], true).presence || "-" %></br>
+            <%= "-"%></td>
+        <td style="width: 210px" align="center"><%= my_h formatted_date(stop[:exp_departure_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:curr_departure_time], true).presence || "-" %></br>
+            <%= my_h formatted_date(stop[:act_departure_time], true).presence || "-" %></br>
+            <%= stop[:dept_delay_reason].presence || "-"%></td>
+        <!--td><%#= my_h formatted_date(stop[:eta], true) %> </td-->
+      </tr>
+    <% end %>
+  </table>
+</div>

@@ -1,0 +1,21 @@
+<%= tabnav :customer_facility unless @is_self %>
+<%= tabnav :warehouse%>
+<p><%= facebox_link_to content_tag(:span, 'Add a new zone'), :url => new_zone_path(:facility_id => @facility.id), :method => :get, :html => {:class => "button"} %></p>
+<p class="bigger_font">Zones for <strong><%= @facility.full_name %></strong></p>
+<% if @zones.empty? %>
+  <p class="bigger_font"> No zone found</p>
+<% else %>
+  <fieldset class="primary">
+    <table class="data zebra invisible_table">
+      <tr><th>Zone</th><th style="width:15%">&nbsp;</th></tr>
+      <% for zone in @zones %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= my_h zone.zone %></td>
+          <td>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), zone_path(:facility_id => @facility.id, :id => zone.id), :confirm => 'Are you sure?', :method => :delete %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+  </fieldset>
+<% end %>

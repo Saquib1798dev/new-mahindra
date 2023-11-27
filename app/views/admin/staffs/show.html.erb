@@ -1,0 +1,52 @@
+<h3>Details about this Hub Organization staff:</h3>
+
+<% unless flash[:generated_password].blank? %>
+  <div class="success span-19 last">
+    <%= flash[:generated_password] %>
+  </div>
+<% end %>
+
+<p>
+  Name: <%= @staff.name %>
+</p>
+
+<p>
+  Email: <%= @staff.email %>
+</p>
+
+<p>
+  Login: <%= @staff.login %>
+</p>
+
+<p>
+  Mobile number: <%= @staff.mobile_number %>
+</p>
+<% if @staff.is_disabled?%>
+  <p>
+    Suspended by : <%= @staff.updater.try(:name)%>
+  </p>
+  <p>
+    Suspended at : <%= formatted_date(@staff.disabled_at, true)%>
+  </p>
+<% end %>
+
+<p>
+  <%= link_to(content_tag(:button, 'Reset Password'), 
+              admin_staff_path(:id => @staff.id, :password => 'reset'),
+              :method => :put, :confirm => "Reset Password for this staff?") %>
+  <%= link_to(content_tag(:button, 'Edit'), 
+              edit_admin_staff_path(@staff)) %>
+  <%= link_to(content_tag(:button, 'Delete'),
+              admin_staff_path(@staff),
+              :method => :delete, :confirm => "Delete this staff?") %>
+  <%if @staff.is_disabled? %>
+    <%= link_to(content_tag(:button, 'Enable'),
+                admin_staff_path(@staff, :action_on_user => "enable"),
+               :method => :put) %>
+  <% else %>
+    <%= link_to(content_tag(:button, 'Suspend'),
+                admin_staff_path(@staff, :action_on_user => "disable"),
+               :method => :put) %>
+  <% end %>
+</p>
+

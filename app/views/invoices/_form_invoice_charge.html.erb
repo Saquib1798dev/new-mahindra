@@ -1,0 +1,38 @@
+<%= f.error_messages %>
+<table class="invisible_table">
+  <tr>
+    <% if f.object.id %>
+      <td><%= f.label :charge_type %></td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>
+        <strong><%= display_charge_description(f.object.charge_type) %></strong>
+        <%= f.hidden_field :id %>
+      </td>
+    <% else -%>
+      <td><%= f.label :charge_type %></td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><%= f.select :charge_type, f.object.invoice.allowed_charge_types_list %>
+      </td>
+    <% end -%>
+  </tr>
+  <tr>
+    <td><%= f.label :additional_charge %></td>
+    <td>&nbsp;</td>
+    <td class="WebRupee" style="vertical-align:middle"><%= currency_code(current_user) %> </td>
+    <td><%= f.text_field :additional_charge %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :service_tax %></td>
+    <td>&nbsp;</td>
+    <td class="WebRupee" style="vertical-align:middle"><%= currency_code(current_user) %> </td>
+    <td><strong><%= f.object.total_tax_amount %></strong></td>
+  </tr>
+  <tr>
+    <td>&nbsp;</td>
+    <td>&nbsp;</td>
+    <td>&nbsp;</td>
+    <td><span class="button"><button type="submit">Submit</button></span></td>
+  </tr>
+</table>

@@ -1,0 +1,45 @@
+<h3>Remove Hold <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => update_hold_status_consignment_path(@consignment), :html => {:class => 'small_border_form'} do |f| %>
+	<table class="invisible_table holds"><tbody>
+  <%= f.fields_for :holds, @holds.first do |hold_form| %>
+  	<tr id=consignment_hold_<%= hold_form.object.hold_type.try(:downcase).try(:underscorize)%>>
+      <td>
+      	<%= hold_form.hidden_field :added, value: false %>
+        <%= hold_form.hidden_field :_destroy, value: true %>
+        <%= hold_form.hidden_field :id %>
+      	<b>Remove :</b>
+      </td>
+      <td>
+      	<%= hold_form.select :hold_type, @holds.map{|_hold| [_hold.try(:hold_type).eql?(ConsignmentHold::HOLD_ON_PERMITS) ? "#{_hold.hold_type} ( #{permits_list(f.object.consignor_state,f.object.consignee_state)} )" : _hold.try(:hold_type), _hold.try(:hold_type), {"data-id" => _hold.id}]} %>
+      </td>
+    </tr>
+    <tr>
+      <td><b>Reason: </b></td>
+      <td><%= hold_form.select :reason_code_id, Lr.remove_from_hold_reason_list(@consignment.shipx_customer_id), {:selected => nil, :size=>'23'}%></td>
+    </tr>
+    <tr>
+      <td id = "<%= hold_form.object.hold_type.gsub(/\s+/, '_') + '_hold_status_form'%>"><b>Event Time: </b></td>
+      <td><%= hold_form.text_field :date_and_time, :value => formatted_date2(DateTime.current, true), :class => "datetime", :size=>'33' %></td>
+    </tr>
+    <tr>
+      <td><b>Remarks:</b></td>
+      <td><%= hold_form.text_field :remarks, :value => '', :size=>'33' %></td>
+    </tr>
+  <% end %>
+  	<tr>
+  		<td></td>
+  		<td><span class="button" style="float:right"><button type="submit">Submit</button></span></td>
+  	</tr>
+	</tbody></table>
+<% end %>
+
+<script type="text/javascript">
+  var update_id = function() {
+    $('#lr_holds_attributes_0_id').val($('#lr_holds_attributes_0_hold_type :selected').data("id"));
+  };
+  $('#lr_holds_attributes_0_hold_type').change(update_id);
+  update_id();
+</script>

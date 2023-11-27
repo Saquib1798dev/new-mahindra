@@ -1,0 +1,107 @@
+<h3>Record Trip details for VHC# <%= @document.try(:number) %></h3>
+<% if @disable_update -%>
+  <p><em>Invoice is closed.</em></p>
+<% end -%>
+
+<%= form_for @document, url: trip_details_procurement_challan_path(@response.id, @document.id), :html => {:style => "width: 300px"} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table" style="width: 250px;">
+    <tr>
+      <td>
+        <%= f.label :odometer_start %><br />
+        <%= f.text_field :odometer_start, size: 10, disabled: @disable_update,:class => "onlyNumber" %>
+      </td>
+      <td>
+        <%= f.label :odometer_end %><br />
+        <%= f.text_field :odometer_end, size: 10, disabled: @disable_update,:class => "onlyNumber" %>
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <%= f.label :distance_ran %><br />
+        <span id="distance_ran"><%= f.object.distance_ran.presence || '-' %></span>
+        <%= f.hidden_field :distance_ran, size: 10, disabled: @disable_update,:class => "onlyNumber" %>
+        &nbsp;(<a href="#" id="override_distance">override</a>)
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2">
+        <%= f.label :pickup_additional_kms %><br />
+        <%= f.fields_for :transport_order_extension do |ext_form| -%>
+          <%= ext_form.text_field :pickup_additional_kms, size: 15, disabled: @disable_update, value: @document.transport_order_extension.try(:pickup_additional_kms),:class => "onlyNumber" %>
+        <% end -%>
+
+	</td>
+    </tr>
+    <tr>
+      <td colspan="2">
+        <%= f.label :delivery_additional_kms %><br />
+        <%= f.fields_for :transport_order_extension do |ext_form| -%>
+          <%= ext_form.text_field :delivery_additional_kms, size: 15, disabled: @disable_update, value: @document.transport_order_extension.try(:delivery_additional_kms),:class => "onlyNumber" %>
+        <% end -%>
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <%= f.label :extra_hours %><br />
+        <%= f.text_field :extra_hours, size: 15, disabled: @disable_update,:class => "onlyNumber" %>
+      </td>
+      <td>
+        &nbsp;
+      </td>
+    </tr>
+
+    <!--tr>
+      <td colspan="2">
+        <%#= f.label :other_charges %><br />
+        <%#= f.fields_for :transport_order_extension do |ext_form| -%>
+          <%#= ext_form.text_field :other_charges, size: 15, disabled: @disable_update, value: @document.transport_order_extension.try(:other_charges) %>
+        <%# end %>
+      </td>
+    </tr-->
+    <tr>
+      <td colspan="2">
+        <%= f.label :notes %><br />
+        <%= f.fields_for :transport_order_extension do |ext_form| -%>
+          <%= ext_form.text_area :trip_notes, rows: 3, cols:30 , disabled: @disable_update, value: @document.transport_order_extension.try(:trip_notes) %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+  <br />
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+
+<% end %>
+
+<div class="clear"></div>
+
+<script>
+  var recalculate_distance_ran = function(){
+    if($("#challan_odometer_start").val() != '' && $("#challan_odometer_end").val() != ''){
+      var distance_ran = parseFloat($("#challan_odometer_end").val()) - parseFloat($("#challan_odometer_start").val());
+      $("#distance_ran").html(distance_ran);
+      $("#challan_distance_ran").val(distance_ran);
+      if (distance_ran < 0) { alert("Please enter correct Odometer reading"); }
+    }
+  }
+
+  $("#challan_odometer_start,#challan_odometer_end").change(function(){
+    recalculate_distance_ran();
+  });
+
+  $("#override_distance").click(function(){
+    $("#challan_distance_ran").attr("type", "text").attr("size", "10");
+    $("#distance_ran").hide();
+    return false;
+  });
+
+  $('.onlyNumber').keyup(function () { 
+      this.value = this.value.replace(/[^0-9\.]/g,'');
+  });
+
+</script>

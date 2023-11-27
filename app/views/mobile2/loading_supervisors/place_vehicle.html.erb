@@ -1,0 +1,33 @@
+<% content_for :title, "Place Vehicle" %>
+<div class="row">
+	<div class="col-4">
+		<p>Reference: </p>
+	</div>
+	<div class="col-8">
+		<strong><%= eventable_reference(@event.eventable) %></strong>
+	</div>
+</div>
+<%= form_for @event, :url => event_update_mobile2_loading_supervisors_path(:from_place_vehicle=>true), method: :post, :html => {:class => 'mobile2'} do |f| %>
+<%= render :partial=>'mobile2/common/place_vehicle_form',:locals=>{:f => f}%>
+ <script>
+  if(typeof($) !== 'undefined') {
+    $('#event_city').hide();
+    $('#vendor_facility').hide();
+    if ($("#event_event_location_facility_id option[selected='selected']").length > 1){
+      $("#event_event_location_facility_id option[selected='selected']").each(function(index){
+        if (index != 0){
+          $(this).removeAttr("selected");
+        }
+      });
+    }
+  }
+</script>
+<% content_for(:jq) do %>
+  //$('#event_city').hide();
+  //$('#vendor_facility').hide();
+<% end %>
+
+<% end %>
+<script>
+	$(".datetime").datetimeselect({time: true});
+</script>

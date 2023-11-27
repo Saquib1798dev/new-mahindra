@@ -1,0 +1,9 @@
+$('#<%=dom_id(@item)%>').fadeOut();
+<% if can_record_payments?(@chargeable, current_company) -%>
+  $('#total_advance_paid').html("<%= total_payments(@chargeable, current_company) %>");
+  advance_paid_calculator();
+<% end -%>
+<% if can_record_receipts?(@chargeable, current_company) -%>
+  $('#total_advance_received')html("<%= total_receipts(@chargeable, current_company)%>");
+  advance_received_calculator();
+<% end -%>

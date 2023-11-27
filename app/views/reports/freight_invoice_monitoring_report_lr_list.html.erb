@@ -1,0 +1,90 @@
+<div class="primary", style="width:50%;">
+  <h2> <%= @report_title %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <%= link_to image_tag('down.png', :alt => 'Download', :title => 'Download', :class => 'tipsy_tag'), freight_invoice_monitoring_report_lr_list_path(:list => {selected_company: @report.selected_company, index: @report.index, start_date: @report.start_date, end_date: @report.end_date, date_type: @report.date_type, report_type: @report.report_type}, report_format: XLS_FORMAT), :id => "xsl_download" %>
+    <%= link_to(image_tag('message.png', :alt => 'Send Mail', :title => 'Send Mail', :class => 'tipsy_tag'), @reports, remote: true, :id => 'send_report') %>
+    <% if permitted_to?(:freight_invoice_monitoring_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(@report.list_of_attributes), :referer => 'reports#freight_invoice_monitoring_report_lr_list', :base_report_name => 'Freight Invoice Monitoring Report'), :method => :get %>
+    <% end %>
+  </span>
+</div>
+
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <%if !@report.date_type.blank?-%>
+      <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+      <b>to </b><%= get_date_for_criteria(@report.end_date) %>
+    <% if @report.date_type.present? then -%> ( <%= @report.date_type.titleize -%> ) <% end -%>
+    <% end -%><br/>
+
+    <% if @report.report_type.present? %>
+      <b>Type: </b><%= @report.report_type.titleize %><br/>
+    <% end %>
+
+    <% if @report.report_type == FreightInvoiceMonitoringReportForm::SELL_SIDE %><b>Customer: </b>
+    <% else %><b>Vendor: </b><% end %>
+    <%= @report.selected_company.titleize %><br/>
+
+  </p>
+</div>
+<div class="secondary">
+  <p class="bigger_font">
+
+    <% index = @report.index.to_i %><b>Invoice status: </b>
+    <% if index == 0 || index == 1 || index == 2 -%>
+      LRs not yet eligible for invoicing<br />
+    <% else %>
+      LRs eligible for invoice<br/>
+    <% end -%>
+
+    <b>Rating status: </b>
+    <% if index == 0 || index == 3 -%>
+      LRs/Trips/VOs is rated<br />
+    <% else %>
+      LRs/Trips/VOs is not rated<br/>
+    <% end -%>
+
+    <% if @report.total_count > 100 %>
+      <b>Number of Record in this Page: </b><%= "100 / out of #{@report.total_count} " %>
+    <% end %>
+  </p>
+</div>
+<div class="clear"></div>
+
+<div class="clear"></div>
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+        <% if k == FreightInvoiceMonitoringReportLrList::NUMBER && index != 0%>
+          <%= transport_order_reference_with_link(e.send k) %>
+        <% elsif k == FreightInvoiceMonitoringReportLrList::INVOICE_NUMBER && index != 0 && (e.send k).present? %>
+          <%= link_to (e.send k).id, invoice_path((e.send k)) %>
+        <% else %>
+          <%= e.send k %>
+        <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+<% content_for(:jq) do %>
+  $("#fim_report_lr_list_table").tablesorter();
+  var email_id = '<%= current_user.email.to_s %>';
+  var attributes = JSON.stringify({attributes: <%= encoded_template(@report.list_of_attributes).to_s.html_safe %>});
+  $("#send_report").one('click', (function(e){
+    alert("We will send mail to " + email_id + " within 5 minutes");
+    $(this).hide();
+    $.ajax({type: "GET",
+           url: '/send_report',
+           data: {report_name: 'freight_invoice_monitoring_report_lr_list', attributes: attributes},
+           dataType: "json"});
+    return false;
+    e.preventDefault();
+    }));
+<% end %>

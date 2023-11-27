@@ -1,0 +1,17 @@
+<table id="destination_lanes_table" class="lanes_table" cellspacing="0">
+  <thead>
+    <tr>
+      <th width="100">Destination</th>
+      <th class="ftl">Vehicle Type</th>
+      <th>Total Weight</th>
+      <th>Total Value</th>
+      <th>Target Price</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+  <% lanes.each do |request| %>
+    <%= rfp_header_form.fields_for "lane_destinations[]", request do |lane_form| -%>
+      <%= render 'destination_lane_form', form: lane_form %>
+    <% end %>
+  <% end %>
+</table>

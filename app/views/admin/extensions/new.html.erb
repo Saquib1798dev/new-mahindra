@@ -1,0 +1,6 @@
+<h3> Create new Extension</h3>
+<%= form_for @extension, :url => admin_extensions_path do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), admin_extensions_path %></p>

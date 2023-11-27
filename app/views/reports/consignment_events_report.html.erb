@@ -1,0 +1,43 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:consignment_events_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:consignment_events_report_form]), :referer => 'reports#consignment_events_report_form', :base_report_name => 'Consignment Events Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font"><strong>
+    Print Date: <%= get_datetime(Time.current) %><br />
+
+    From <%= get_date_for_criteria(@report.start_date) %>
+    to <%= get_date_for_criteria(@report.end_date) %><br />
+    
+    <% if @report.branch_is_user_location == 'yes' -%>
+      Event Facility: <%= current_user.facility.name %><br />
+    <% elsif @report.branch.present? -%>
+      Event Facility: <%= Facility.find(@report.branch).try(:name) %><br />
+    <% end -%>
+
+    <% if !@report.event_types.blank?-%>
+      Event Type: <%= @report.event_types %><br />
+    <% end -%>  
+
+  </strong></p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, ConsignmentEventsReport::EVENT_DATE, ConsignmentEventsReport::CONSIGNMENT_NUMBER, "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

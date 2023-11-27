@@ -1,0 +1,7 @@
+<% content = {'lrs_count'  => "#{link_to @data[:number_of_consignments], lrs_lane_path(@lane.id)}".gsub("\"", "'"),
+             'lrs_weight' => "(#{@data[:number_of_weights]} Tonnes)",
+             'trip_count' => "#{link_to @data[:number_of_manifests], active_manifests_service_provider_lane_path(@lane.service_provider_id, @lane.id), :method => :get, :class => 'tipsy_tag', :title => 'View active trips for this lane'}".gsub("\"", "'")} %>
+<% content.each do |k,v| %>
+  var a = $.trim("<%= escape_javascript(v).html_safe %>");
+  $('.<%= k %>_<%= @lane.id %>').html(a);
+<% end %>

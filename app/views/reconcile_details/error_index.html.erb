@@ -1,0 +1,53 @@
+<%=render "list_header" %>
+<% if @reconcile_details.first.try(:state) == ReconcileDetail::ERROR %>
+  <table class="data zebra invisible_table">
+    <tr>
+      <th>Lr/Trip/VHC</th>
+      <th class="rec_de_ref_no" style="display: none;">Ref#</th>
+      <th>Vehicle #</th>
+      <th>Vehicle Type</th>
+      <th>Billable Weight</th>
+      <th>Total Charge</th>
+      <th>Reason</th>
+      <th>Action</th>
+    </tr>
+    <% for rec_de in @reconcile_details %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= rec_de.reconcilable.present? ? transport_order_number_with_link(rec_de.reconcilable) : rec_de.reconcilable_number %></td>
+        <td class="rec_de_ref_no" style="display: none;"><%= rec_de.display_reference_number %></td>
+        <td><%= rec_de.vehicle_number %></td>
+        <td><%= rec_de.vehicle_type %></td>
+        <td><%= "#{rec_de.billable_weight} #{rec_de.billable_weight_measure}" %></td>
+        <td><%= rec_de.total_charge.to_f %></td>
+        <td><%= rec_de.reason %></td>
+        <td><%= can_edit_reconcilable?(rec_de) ? link_to(image_tag('reconcile.png', :alt => 'Reconcile Again', :title => 'Reconcile Again', :class => 'tipsy_tag'), reconcile_detail_path(rec_de)) : ""  %></td>
+
+      </tr>
+    <% end %>
+  </table>
+<% else %>
+  <table class="data zebra invisible_table">
+    <tr>
+      <th>Lr/Trip Numbers</th>
+      <th class="rec_de_ref_no" style="display: none;">Ref#</th>
+      <th>State</th>
+      <th>Ready For Pickup Date</th>
+      <th>Dispatch Date</th>
+      <th>Billable Weight</th>
+      <th>Total Charge</th>
+    </tr>
+    <% for rec_de in @reconcile_details %>
+      <% reconcilable = rec_de.reconcilable %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= transport_order_reference_with_link(reconcilable) %></td>
+        <td class="rec_de_ref_no" style="display: none;"><%= rec_de.display_reference_number %></td>
+        <td><%= reconcilable.try(:readable_status) %></td>
+        <td><%= formatted_date(reconcilable.try(:ready_for_pickup_at)) %></td>
+        <td><%= formatted_date(reconcilable.try(:dispatch_date)) %></td>
+        <td><%= "#{reconcilable.try(:chargable_weight_in_kgs)} Kgs" %></td>
+        <td><%= reconcilable.try(:total_charge) %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>
+<%= will_paginate @reconcile_details %>

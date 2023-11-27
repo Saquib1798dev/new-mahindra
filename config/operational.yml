@@ -1,0 +1,9 @@
+---
+  :package_label_length: 3
+  :financial_month_begins: '1-April'
+  :hamali_service: nil
+  :generate_invoice_no_only_on_submit: false
+  :pod_verification_attempts: 0
+  :can_default_current_charge: true
+  :ewb_allowed_without_invoice_number: false
+  :skip_eway_validation_hold: false

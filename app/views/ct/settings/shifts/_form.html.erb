@@ -1,0 +1,10 @@
+<p>
+  <%= f.error_messages %>
+</p>
+<p>
+  <%= f.label :name %>
+  <%= f.text_field :name %>
+</p>
+<%= f.fields_for :calendar, f.object.calendar do |calendar_form| %>
+  <%= render "common_partials/edit_calendar", f: calendar_form, hide_exceptions: true %>
+<% end %>

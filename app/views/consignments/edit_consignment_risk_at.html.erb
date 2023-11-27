@@ -1,0 +1,15 @@
+<h3>Select Consignment Risk</h3>
+<%= form_for @consignment, :url => update_consignment_risk_at_consignment_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+    <table class="invisible_table">
+        <tr>
+        <td> <strong> Risk : </strong></td>
+        <td>
+          <%= radio_button_tag 'toe[risk_at]' , Lr::SHIPPER_RISK, @consignment&.risk_at == Lr::SHIPPER_RISK %> Shipper Risk
+          <%= radio_button_tag 'toe[risk_at]' , Lr::CARRIER_RISK, @consignment&.risk_at == Lr::CARRIER_RISK%> Carrier Risk
+          <%= radio_button_tag 'toe[risk_at]' , '', @consignment&.risk_at.blank? %> As Per Contract
+        </td>
+        </tr>
+    </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>

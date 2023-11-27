@@ -1,0 +1,5 @@
+<%= tabnav :contract %>
+
+<div id="root">
+	<%= react_component('InternalOrders', internal_orders: @internal_orders, customers: [{value: '', label: "Select"}], facilities: [{value: "", label: "Select"}], status: [InternalOrder::OPEN, InternalOrder::CLOSED].map{|_s| {value: _s, label: _s.humanize}}) %>
+</div>

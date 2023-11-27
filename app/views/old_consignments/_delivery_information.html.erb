@@ -1,0 +1,37 @@
+<div class="primary">
+  <h4>
+    Delivery Information
+    <% if @consignment.delivered_without_damage_and_shortage? -%>
+      <%= image_tag('ok.png', :size => '14x14', :alt => 'all delivered', :title => 'all items delivered without any damage or shortage', :class => 'tipsy_tag') %>
+    <% else -%>
+      <%= image_tag('exclamation.png', :size => '14x14', :alt => 'delivered with damage', :title => shortage_or_damaged_text(@consignment),
+                    :class => 'tipsy_tag') %>
+    <% end -%>
+    <% if current_user.present? %>
+      <%= link_to image_tag('blue-dot.png', :size => '14x14', :alt => 'delivered location', :title => 'Delivered Location', :class => 'tipsy_tag'), map_consignment_path(@consignment),  :target => "_blank" %>
+    <% end -%>
+  </h4>
+  <hr />
+  <table class="invisible_table"></tbody>
+    <% if current_user.present? && current_user.has_privilege?(:edit_delivery_delay_reason_code) %>
+    <% delivery_delay_tag = content_tag(:td, facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Delay Reason', :title => 'Edit Delay Reason', :class => 'tipsy_tag'), :url => edit_delay_reason_consignment_path(@consignment), :method => :get)) %>
+    <% end %>
+    <% if current_user.present? && current_user.is_management?
+         if @consignment.can_edit_delivery_date? && current_company.shipx_customer?
+           delivery_tag = content_tag(:td, facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Delivery Date', :title => 'Edit Delivery Date', :class => 'tipsy_tag'), :url => edit_delivery_or_dispatch_date_consignment_path(@consignment, type: :delivery), :method => :get))
+         end
+       end %>
+
+      <%= render_table_value(@consignment.delivered_to_contact_name, "Delivered to") %>
+      <%= render_table_value(@consignment.delivered_at_location, "Location") %>
+      <%= render_table_value(@consignment.display_delivered_through, "Recorded on") %>
+      <%= render_table_row(formatted_date(@consignment.try(:delivered_at), true), "Time", delivery_tag, "delivery_date") %>
+      <%= render_table_value(@consignment.try(:delivery_notes), "Delivery Notes") %>
+      <% if @consignment.is_cod? %>
+         <%= render_table_value("#{currency_code(current_user)}".html_safe + @consignment.cod.try(:short_details).to_s, "COD Details") %>
+      <% end %>
+      <% if @consignment.late_delivery? %>
+        <%= render_table_row(@consignment.reason_for_delay, "Reason For Delay", delivery_delay_tag, "edit_delay_reason") %>
+      <% end %>
+  </tbody></table>
+</div>

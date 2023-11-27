@@ -1,0 +1,60 @@
+<h2>Service Provider Delivery Performance Report</h2>
+
+<div id="chart_div" style="width: 900px; height: 400px; overflow:auto; "></div>
+
+<br /> <br />
+<div class="clear"></div>
+<table class="zebra data invisible_table">
+  <thead>
+    <tr>
+      <% if @report.group_by_destination_state == 'yes' %>
+        <th>State</th>
+      <% else %>
+        <th>Transporter</th>
+      <% end %>
+      <th>Early delivery</th>
+      <th>On time</th>
+      <th>1 day late</th>
+      <th>2 days late</th>
+      <th>More than 2 days late</th>
+      <th>External Factors Delay</th>
+      <th>Total Consignment</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @report.percentage_with_name_display.each do |row| %>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <% row.each_with_index do |data, index| %>
+        <td><%= link_to_if (index != 0 && index != 7 &&  data != '0(0.0%)'), data, delivery_performance_report_consignment_list_path(vendor_consignment_list: {name: row[0], origin_facility_id: @report.origin_facility_id, destination_facility_id: @report.destination_facility_id, date_difference: index, service_id: @report.service_id, start_date: @report.start_date, end_date: @report.end_date, date_type: @report.date_type, group_by_destination_state: @report.group_by_destination_state, shipper: false})%></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<script type="text/javascript" src="https://www.google.com/jsapi"></script>
+<script type="text/javascript">
+  google.load("visualization", "1", {packages:["corechart"]});
+  google.setOnLoadCallback(drawChart);
+  function drawChart() {
+    var array = <%= @report.graph_data.to_json.html_safe %>;
+    var array_size = array.length;
+    if(array_size > 1){
+      var data = google.visualization.arrayToDataTable(array);
+      var nrow = data.getNumberOfRows();
+      console.log(nrow);
+      if(nrow < 9){nrow = 1000;}
+      else{nrow = nrow * 65;}
+      var options = {
+        legend: {position: 'right'},
+        width: nrow,
+        bar: {groupWidth: 20},
+        isStacked: 'percent',
+        chartArea:{ left:100,},
+        colors: ['#99FF33','#0F6534', '#F8F822', '#EC6818', '#EC181B', '#1828EC'],
+      };
+      var chart = new google.visualization.ColumnChart(document.getElementById('chart_div'));
+      chart.draw(data, options);
+    }
+  }
+</script>

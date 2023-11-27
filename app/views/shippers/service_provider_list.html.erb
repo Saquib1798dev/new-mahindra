@@ -1,0 +1,12 @@
+<% if @shipper_network == true -%>
+  <h3>Transporters in <%=@shipper.try(:name) %> network </h3>
+<% else -%>
+  <h3>Transporters in shipX network</h3>
+<% end -%>
+<div class="box">
+  <% @service_providers.each do |service_provider| %>
+    <p class="bigger_font"><%= service_provider.name %></p>
+  <% end %>
+  <%= will_paginate @service_providers %>
+</div>
+<p class="bigger_font">Please contact us at <a href="mailto:operations@shipx.in">operations@shipx.in</a> for including additional transporters in the shipX network </p>

@@ -1,0 +1,72 @@
+<% content_for :title do %>Indents<% end %>
+<% content_for :description do %>Indents<% end %>
+<div class="btn-group d-flex" >
+    <%= link_to 'Challans', mobile2_loading_supervisors_path, class: 'btn btn-outline-secondary ', style: 'font-weight: bold;' %>
+    <%= link_to 'Indents', indent_tab_mobile2_loading_supervisors_path, class: 'btn  button-color', style: 'font-weight: bold;' %>
+</div>
+
+<table class="table table-striped table-bordered">
+  <thead>
+    <tr>
+      <th>Request #</th>
+      <th>Hired from </th>
+      <th>Summary</th>
+      <th>Pickup Date</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+  	<% @quotes.each do |quote| -%>
+  	<% if quote.is_ftl? -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="quote_<%=quote.id%>" >
+        <td class="first">
+          <% if ShipxConfig::DEMO && current_company.id == quote.permissioned_mediator_id -%>
+            <%= image_tag("corp.png", :alt => 'mediator',  :title  => 'You are intermediary', :class => 'tipsy_tag') %>
+          <% end -%>
+          <%=  reference_number(quote) %>
+        </td>
+        <td>
+          <% if quote.pending_vehicle_placed? %>
+          <%= quote.procurement_requests.map(&:booked_response).flatten.compact.map{|c| c.service_provider.name}.join(",") %> </td>
+          <% end %>
+        <td> <%= shipment_summary(quote) %> </td>
+        <td> <%= pickup_ready_time(quote) %> </td>
+        <td class="actions">
+		    <% if quote.is_booked? && quote.quote? %>
+          <% if quote.pending_vehicle_placed? %>
+		        <%=link_to(image_tag('create_challan_now.png', :alt => 'Create Challan', :title => 'Create Challan', :class => 'tipsy_tag'), new_challan_mobile2_loading_supervisors_path(requestable_params(quote).merge({:response_id => quote.procurement_requests.map(&:booked_response).flatten.compact.map{|c| c.id}}))) %>
+          <% elsif quote.pending_ba?  %>
+            <%= link_to(image_tag('create_challan_now.png', :alt => 'Create Challan', :title => 'Create Challan', :class => 'tipsy_tag'), new_challan_mobile2_loading_supervisors_path(requestable_params(quote).merge({:response_id => nil }))) %>
+          <% end %>
+		    <% end %>
+		    <%= content_tag("span", "", :class => 'dashboard_links') %>
+        </td>
+      </tr>
+    <% end -%>
+    <% end -%>
+  </tbody>
+</table>
+
+  <style type="text/css">
+.thead-inverse th {
+    color: #fff;
+    background-color: #b3553a;
+    font-size-adjust: 0.58;
+}
+
+table {
+        width: 60%;
+    font-size: 0.8em;
+    margin-left:auto;
+    margin-right:auto;
+    border-collapse: collapse;
+    }
+  .notice {
+    background: #E0ECFF;
+    border: 1px solid #90B8DC;
+}
+.alert, .alert-warning{
+  background: #E0ECFF;
+  border: 1px solid #90B8DC;
+}
+</style>

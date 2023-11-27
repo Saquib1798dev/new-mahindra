@@ -1,0 +1,16 @@
+<table class="invisible_table data">
+  <%= f.error_messages %>
+  <br>
+  <tr>
+    <td><%= f.label :label %></td>
+    <td><%= f.text_field :label %></td>
+  </tr>
+  <% if params[:shipper_id].present? %>
+    <%= f.hidden_field :company_id ,value: "#{params[:shipper_id]}"%>
+    <%= f.hidden_field :company_role, value: ReusablePackage::COMPANY_ROLE_SHIPPER %>
+  <% else %>
+    <%= f.hidden_field :company_id ,value: "#{current_company.id}"%>
+    <%= f.hidden_field :company_role, value: ReusablePackage::COMPANY_ROLE_SERVICE_PROVIDER %>
+  <% end %>  
+</table>
+<span class="button"><button type="submit">Submit</button></span>

@@ -1,0 +1,445 @@
+<div class="card">
+  <div class="card-header">
+    <div class ="row" >
+      <div class = "col-md-4">
+        Vehicle #: &nbsp;&nbsp; <span class="px-2 font-weight-bold" style="font-size: 1.75rem;"> <%= @vehicle.registration_number %> </span>
+      </div>
+      <div class = "col-md-8">
+        <span style="float:right;">
+          <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => @vehicle.class.name, :attachable_id => @vehicle.id), :method => :get %>
+          <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit Vehicle', :class => 'tipsy_tag'), edit_vehicle_path(@vehicle) %>
+          <% if has_privilege?(:manage_supplementary_service_orders) && [@vehicle.managed_by_company_id, @vehicle.owned_by_company_id].compact.include?(current_company.id) %>
+            <%= link_to(image_tag('picklist.png', alt: "Service Order", title: 'Create Service Order', class: 'tipsy_tag'), new_service_order_path(provided_for_type: 'Vehicle', provided_for_id: @vehicle.id ), id:"create_service_order") %>
+          <% end %> 
+          <%= go_back_or_to_default(vehicles_path) %>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Owned By:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.owned_by_company&.name %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Owner Name:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.owners_name %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Managed By:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.managed_by_company&.name %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br />
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Manufacturer Name:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.manufacturer_name %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Manufacturer Model:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.manufacturer_model %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Manufactured Year:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.manufactured_year %>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Engine #:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.engine_number %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Chasis #:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.chasis_number %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                GPS:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.gps_unit_identifier %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br/>
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Truck Category:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.truck_category&.name %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Max Weight:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.truck_category&.max_weight%> Tons
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Max Volume:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.truck_category&.max_volume%> CFT
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br />
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                National Permit:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.np_available ? "Yes" : "No" %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Permit #:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.permit_number %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Permit Expiry:
+              </div>
+              <div class="col-md-8">
+                <%= formatted_date2(@vehicle.permit_expiring_at, false) %>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Insurance Provider:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.insurance_with %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Insurance Number:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.insurance_number %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Insurance Expiry:
+              </div>
+              <div class="col-md-8">
+                <%= formatted_date2(@vehicle.insurance_expiring_at, false) %>
+              </div>
+            </div>
+          </div>
+        </div>
+    
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                FC Status:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.fc_status %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                FC Expiry: 
+              </div>
+              <div class="col-md-8">
+                <%= formatted_date(@vehicle.fc_expiring_at, false)  %>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Pollution Control #:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.pollution_control_number %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Pollution Control Expiry: 
+              </div>
+              <div class="col-md-8">
+                <%= formatted_date(@vehicle.pollution_control_expiring_at, false)  %>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                FASTag #:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.fastag_number %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br/>
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Document Status :
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle&.document_status %>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Inspection Status:
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.try(:subscribed_vehicle_for, current_company)&.inspection_status%>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Hold :
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.try(:subscribed_vehicle_for, current_company)&.hold_status%>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-1">
+          <div class="col-lg-4">
+            <div class="row">
+              <div class="col-md-4 pl-2 pr-0  font-weight-bold">
+                Load Status :
+              </div>
+              <div class="col-md-8">
+                <%= @vehicle.try(:subscribed_vehicle_for, current_company)&.load_status%>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br />
+    <div class = "card">
+      <div class = "card-body">
+        <div class="row mb-1">
+          <div class="col-lg-8">
+            <div class="row">
+              <div class="col-md-2 pl-2 pr-0  font-weight-bold">
+                Notes:
+              </div>
+              <div class="col-md-10">
+                <%= @vehicle.notes %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<br />
+<div class="table-responsive">
+
+<% @subscribed_vehicle = @vehicle.try(:subscribed_vehicle_for, current_company) %>
+<% if @subscribed_vehicle.present? && show_check_list_detail_presence(@subscribed_vehicle).present?%>
+
+<div class="card"><div class="card-body">
+<table style="width: 100%;">
+  <tr>
+    <th>Inspected by</th>
+    <th>Inspected at</th>
+    <th>Inspected status</th>
+    <th>Attachments</th>
+  </tr>
+  <tr>
+    <td> <%= @subscribed_vehicle.last_inspected.try(:name) %> </td>
+    <td> <%= formatted_date(@subscribed_vehicle.last_inspected_at, true) %> </td>
+    <td>
+
+        <%= facebox_link_to @subscribed_vehicle.try(:last_inspected_status), :url => show_header_detail_check_list_path(@subscribed_vehicle.id,:type=> 'SubscribedVehicle',:vehicle_id => @vehicle.id), :method => :get %>
+   </td>
+   <td>
+      <% if @list_details.present? %>
+      <% @list_details.each do |list_detail| %>
+          <% if list_detail.check_list_header_detail.response_type == "Attachment" %>
+          <% _attachment = list_detail.attachment %>
+          <%= link_to image_tag(_attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{_attachment.creator.try(:name)} [#{formatted_date2(_attachment.created_at, true)}]"), _attachment.document.url if _attachment.present? %>
+         <% end %>
+     <% end %>
+     <% end %>
+   </td>
+  </tr>
+</table>
+</div></div>
+<% end %>
+</div>
+
+<% if @_type == "controlled" && @vehicle.additional_ref_with_config.present?%>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@vehicle) %>
+  <br />
+<% end %>
+
+<% if has_privilege?(:view_supplementary_service_orders) && @vehicle.supplementary_service_orders.present? %>
+  <%= render '/common_partials/service_orders' %>
+<br/>
+<% end %>
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = @vehicle.all_events_with_hold_events(current_user,nil,nil,10) %>
+      <%= render 'common_partials/events', {:events => events, :show_more => events.count >= 10, :heading => " ", _controller: params["controller"], obj: @vehicle } %>
+    </div>
+  </div>
+</div><br/>
+<% if @attachments.present? %>
+  <div class="card">
+  <div class="card-header">Attached Documents :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-attachments" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-attachments"><i class="fa fa-chevron-down " id="show_attachments"></i></a>
+  </div>
+  <div id="collapse-attachments" class="collapse" aria-labelledby="heading-attachments">
+    <div class="card-body attachments">
+      <% tableize @attachments, :generate_css => 'false', :cols => 6 do |attachment| %>
+        <div id="attachment_<%=attachment.id%>">
+          <a href="<%= attachment.document.url%>"><%= image_tag(attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]") %></a><br/>
+          <%= attachment.document_type.try(:humanize) %>
+          <a href="<%= attachment.document.url%>" download><%= image_tag("down.png", :alt => "Download", :title => "Download this attachment", :class => "tipsy_tag", size: '14x14') %></a> 
+        </div>
+      <% end %>
+    </div>
+  </div>
+  </div><br/>
+<% end %>
+<% tasks = @subscribed_vehicle.ct_tasks %>
+<% if tasks.present? %>
+<div class="card">
+  <div class="card-header">Tasks :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_tasks"></i></a>
+  </div>
+  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="tasks">
+      <%= render 'common_partials/tasks', {:tasks => tasks, :show_more => tasks.count >= 10,  _controller: params["controller"], obj: @subscribed_vehicle } %>
+    </div>
+  </div>
+</div><br/>
+<% end %>
+

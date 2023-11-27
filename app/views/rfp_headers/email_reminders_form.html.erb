@@ -1,0 +1,17 @@
+<h2>Send Email reminders about RFP: <%= @rfp_header.reference %></h2>
+
+<%= form_tag email_reminders_rfp_header_path(@rfp_header), class: 'twoCols' do %>
+  <br />
+  <p>
+    <strong>Reminder service providers</strong>:<br />
+    <%= radio_button_tag "to", "all", true %>&nbsp;&nbsp;All<br />
+    <%= radio_button_tag "to", "no_response" %>&nbsp;&nbsp;Who have not responded
+  </p>
+  <p>
+    <strong>Message</strong>: <%= text_area_tag "message", "", rows: 2, cols: 50 %>
+  </p>
+  <div class="clear"></div>
+   <span class="button">
+      <button type="submit">Send</button>
+   </span>
+<% end %>

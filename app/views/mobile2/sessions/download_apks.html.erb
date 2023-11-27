@@ -1,0 +1,11 @@
+<% content_for :title do %>Download APK's<% end %>
+<% content_for :description do %>Download APK's<% end %>
+
+<div id='apks'>
+	<% @apk_file_names.each do |_name| %>
+	 	<div class="row">
+			<%= link_to image_tag(custom_tracking_apk_image_exists? ? custom_tracking_apk_image : tracking_apk_image, size: '42x42'), mobile2_download_apks_url({name: _name}) %>
+			<label for=""><%= link_to _name, mobile2_download_apks_url({name: _name}) %></label><br/>
+		</div>
+	<% end %>
+</div>

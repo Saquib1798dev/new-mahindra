@@ -1,0 +1,15 @@
+<h3>Edit Reference Number</h3>
+<%= form_for @quote, :url => update_reference_number_quote_path(quote_id: @quote.try(:id)), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <table id="edit_reference_number" class="invisible_table">
+    <tr>
+      <td><%= f.label :new_number, "Reference Number :"%></td>
+      <td><%= f.text_field :number, value: @quote.invoice_number, :size => 15 %></td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+    <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<%end%>
+
+<div class="clear"></div>

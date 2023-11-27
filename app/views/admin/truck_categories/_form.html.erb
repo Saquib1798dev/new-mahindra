@@ -1,0 +1,49 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %>
+  <%= f.text_field :name %>
+</p>
+
+<p>
+  <%= f.label :truck_size_id %>
+  <%= f.select :truck_size_id, TruckSize.name_and_id_list %>
+</p>
+<p>
+  <%= f.label :truck_type_id %>
+  <%= f.select :truck_type_id, TruckType.name_and_id_list %>
+</p>
+<p>
+  <%= f.label :max_weight, "Maximum weight (in Tons)" %>
+  <%= f.text_field :max_weight %>
+</p>
+<p>
+  <%= f.label :pct_weight_tolerance, "Weight tolerance (in percentage)" %>
+  <%= f.text_field :pct_weight_tolerance %>
+</p>
+<p>
+  <%= f.label :max_length, "Maximum length (in feet)" %>
+  <%= f.text_field :max_length %>
+</p>
+<p>
+  <%= f.label :max_width, "Maximum width (in feet)"%>
+  <%= f.text_field :max_width %>
+</p>
+<p>
+  <%= f.label :max_height, "Maximum height (in feet)"%>
+  <%= f.text_field :max_height %>
+</p>
+<p>
+  <%= f.label :max_volume, "Maximum volume (in CFT) - optional" %>
+  <%= f.text_field :max_volume %>
+</p>
+<p>
+  <%= f.label :pct_volume_tolerance, "Volume tolerance (in percentage)"%>
+  <%= f.text_field :pct_volume_tolerance %>
+</p>
+<p>
+  <%= f.label :average_kms_per_day, "Average Kms per day"%>
+  <%= f.text_field :average_kms_per_day, size: 3 %>
+</p>
+
+<button class="text medium">Submit</button>
+ 

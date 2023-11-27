@@ -1,0 +1,26 @@
+<%= show_users_tabnav_if_required(service_provider? && current_user.is_management?) %>
+<%= show_customer_tabnav_if_required(@is_partner && !@is_sp) %>
+<%= show_vendor_tabnav_if_required(@is_partner && @is_sp) %>
+
+<h3>Manage Privileges for <%= @company.name %></h3>
+<% if current_company != @company && current_company.tt? -%>
+ <%= link_to content_tag(:button, 'Manage Privileges'), edit_subscribed_privileges_admin_company_privileges_path(:company_id => @company.id) %>
+<% end -%>
+
+<div class="primary" style="width:852px;">
+<%= form_for @privilege_group, :as => :privilege_group, :url => multi_update_privilege_subscriptions_path(:company_id => @company.id), :method => :put, :html => {:class => 'w435 no_border_form', :style => 'width: 860px'} do |f| -%>
+  <%= f.error_messages %>
+   <div id="subscription_table">
+     <%= render 'subscription_table' %>
+   </div>
+  <div class="clear"></div>
+  <% if @privilege_subscriptions.present? -%>
+    <span class="button"><button type="submit" value="Update">Save Changes</button></span>
+  <% end -%>
+<% end -%>
+</div>
+<% content_for(:jq) do -%>
+  $(document).on('DOMSubtreeModified', function(){
+    add_ajax_spinner('#nil_privilege_group_id', false, '#privilege_spinner');
+  });
+<% end -%>

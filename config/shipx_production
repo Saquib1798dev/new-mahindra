@@ -1,0 +1,8 @@
+<VirtualHost *:80>
+   ServerName www.shipx.in
+   ServerAlias shipx.in www.shipx.co.in shipx.co.in
+   DocumentRoot /home/rails/apps/transtechindia_shipx_production/current/public
+   PassengerMaxPoolSize 6
+   RailsBaseURI /
+   RailsEnv production
+</VirtualHost>

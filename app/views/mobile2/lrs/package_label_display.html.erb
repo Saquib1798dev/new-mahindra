@@ -1,0 +1,391 @@
+<% content_for :title, "Package Labels Details"%>
+<audio id="beep"></audio>
+<div class="row">
+  <table class="invisible_table">
+		<tr>
+      <td><h2><span id="lr-number">&nbsp; <%= @lr.try(:number) %> </span></h2></td>
+    </tr>
+    <tr>
+      <td><b>Total Labels :</b></td>
+      <td>&nbsp;&nbsp;</td>
+      <td><span id="total_label-units-display"><%= @lr.number_of_package_labels %></span></td>
+      <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+      <td><b>Pending scan Labels :</b></td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><span id="pending_label-units-display"><%= (@lr.number_of_package_labels - @lr.display_package_items.size) %></span></td>
+    </tr>
+  </table><br>
+</div>
+<div class="row" id="package-entry">
+	<% active_manifest_lr = @lr.manifest_lrs.where(status: [ManifestLr::STATUS_BEING_LOADED, ManifestLr::STATUS_LOADED, ManifestLr::STATUS_BEING_UNLOADED])%>
+	<% if !@lr.dispatched? && active_manifest_lr.blank? && (@lr.display_package_items.size != @lr.number_of_package_labels)%>
+		<%= form_for @lr, :url => package_label_update_mobile2_lrs_path, :html => {:id => 'new_package'} do |f| %>
+	    <p id="counts"></p>
+	    <%= f.error_messages %>
+		  <table id="add_package_items">
+		    <%= f.fields_for :package_items, @package_item do |pi_form| -%>
+		      <tr id="product-type">
+		        <td><b>Product</b></td>
+		        <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+		        <td>
+		        	<div class="row">
+		        		<div class="col-8">
+									<%= pi_form.select :product_id,  @lr.display_lr_contents.map{|lc| lc.reload; (lc.no_of_packages - lc.package_items.size).times.map{|i|lc}}.flatten.map{|lc| [lc.product_name, lc.product_id,{"data-lr_content_id" => lc.id, "data-lr_id" => lc.lr_id, "data-shipper_id" => lc.lr.shipper_id, "data-service_provider_id" => lc.lr.service_provider_id, "data-pending-label-unit" => (lc.no_of_packages - lc.package_items.size)}]}.uniq, {}, class: 'chosen', style: 'width:175px', onchange: "CheckProdArray()" %>
+		        	</div>
+		        	<div class="col-4">
+		        		<% if @lr.display_lr_contents.count > 1 %>
+									<div id="product_label_count"><span id="present_count">0</span><span id="outOff"></span>&nbsp;</div>
+			        	<% end %>
+		        	</div>
+		        </div>
+		        </td>
+		        <%= pi_form.hidden_field :lr_content_id %>
+		        <%= pi_form.hidden_field :lr_id %>
+		        <%= pi_form.hidden_field :service_provider_id %>
+		        <%= pi_form.hidden_field :shipper_id %>
+		        <%= pi_form.hidden_field :provider_id, value: current_company.id %>
+		        <div id="lr_pending_package_items" style="display: none"></div>
+		      </tr>
+		      <tr><td>&nbsp;&nbsp;&nbsp;</td></tr>
+		      <tr>
+		        <td><b>Label</b></td>
+		        <td>&nbsp;&nbsp;&nbsp;</td>
+		        <td>
+							<div class="row">
+								<div class="col-8">
+									<%= pi_form.text_field :label, id: "label-entry-field", class: "submit-on-tab form-control textbox_alias"%>
+								</div>
+								<div class="col-4">
+									<%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getBarcodeScan();" %>
+								</div>
+							</div>
+		        </td>
+		      </tr>
+		    <% end %>
+		  </table><br/>
+		  <% if @lr.display_package_items.present? %>
+			  <table>
+					<tr><h4>&nbsp;<span id="recent-scan"></span></h4></tr>
+			  </table>
+		  <% end %>
+		  <br><br>
+		  <div><b>Scanned Labels :  <span id="scanned_label-number-display">0</span></b></div><br>
+		  <div class="row visible">
+		    <div class="col-4">
+		      <div class="form-group">
+		        <%= submit_tag 'Submit', class: 'btn  button-color', id: "submit_button" %>
+		      </div>
+		    </div>
+		    <div class="col-3">
+		    <div class="form-group">
+		        <%= link_to 'Reset', "", id: "label_reset", class: 'btn  button-color' %>
+		      </div> 
+		    </div>
+		    <div class="col-3">
+			    <div class="form-group">
+			      <%= link_to "Back", :package_label_lr_entry_mobile2_lrs, class: 'btn  button-color', id: 'lr-root-button', style: "display: none;" %>
+			    </div>
+			  </div>
+			</div>
+		<% end %>
+	<% else %>
+		<div class="row visible">
+	    <div class="form-group col">
+	      <%= link_to "Back", :package_label_lr_entry_mobile2_lrs, class: 'btn  button-color', id: "root_path-lr" %>
+	    </div>
+	  </div>
+	<% end %>
+</div>
+<% if @lr.display_package_items.size == @lr.number_of_package_labels %>
+	<div id="lr-root_path"></div>
+<% end %>
+
+<script type="text/javascript">
+
+  $(window).keydown(keydown_handler);
+
+	function keydown_handler(e) {
+		var keyCode = e.which || e.keyCode;
+
+    if ((e.ctrlKey && (keyCode === 116 || keyCode === 82)) || (keyCode === 116)) {
+			if ((submit_package_label != true) && (tempArr.length >= 1)){
+				e.preventDefault();
+				alert("You have scanned data, Please clear the data by clicking reset button.");
+			}
+		}
+	};
+
+	$(window).on("beforeunload", function(e){
+    if ((submit_package_label != true) && (tempArr.length >= 1)){
+      return "check before reload";
+    }
+
+	});
+
+	function display_back_button(){
+		var lr_root_url = $('#scanned_label-number-display').text();
+		if (lr_root_url < 1){
+			$('#lr-root-button').show();
+		}else{
+			$('#lr-root-button').hide();
+		}
+	}
+
+	display_back_button();
+
+	$("#label_reset").click(function(e){
+    alertify.confirm('Are you sure if you want to completely flush scan entries?', 
+      function(){ forceFlushLocal(); alertify.success('Cleaned') }, 
+      function(){ alertify.error('Cancelled')})
+    e.preventDefault();
+    submit_package_label = true
+  })
+
+	$(document).ready(function(){
+		$("#label-entry-field").focus();
+	})
+
+	var tempArr=[];
+	var secArray=[]
+
+	function scaned_label_data(bc){
+		var islabelPresent;
+		<% if @lr.package_items.present? %>
+			var labels = "<%= @lr.package_items.map(&:label)%>"
+			var result = labels.replace(/&quot;/g,'');
+			islabelPresent = result.includes(bc);
+		<% end %>
+		var isLabel;
+    for(var i=0; i<tempArr.length;i++ ){
+			if(tempArr[i].label == bc){
+				isLabel = "Label"
+			}
+    }
+		var pending_labels = '<%= (@lr.number_of_package_labels - @lr.display_package_items.size) %>'
+		if((pending_labels - tempArr.length) != 0){
+			if (isLabel == "Label" || islabelPresent == true){
+				beep_sound();
+			 	alertify.error(bc + ' Label is already present');
+			 	$("#label-entry-field").val('');
+	    }else {
+	    	$('#recent-scan').text(bc);
+	    	$("#label-entry-field").val(bc);
+		    var lrContent = $('#lr_package_items_lr_content_id').val();
+		    var lrId = $('#lr_package_items_lr_id').val();
+		    var productId = $('#lr_package_items_product_id').val();
+		    var serviceproviderId= $('#lr_package_items_service_provider_id').val();
+		    var shipperId=$('#lr_package_items_shipper_id').val();
+		    var providerId=$('#lr_package_items_provider_id').val();
+		    var pendingUnit=$('#lr_pending_package_items').text();
+	    	var tempData={'product_id': productId, 'lr_content_id': lrContent, 'lr_id': lrId, 'service_provider_id': serviceproviderId, 'shipper_id': shipperId, 'provider_id': providerId, 'label': bc, 'pending_label_unit': pendingUnit };
+		    tempArr.push(tempData);
+		    secArray=[];
+		    for(var i=0; i<tempArr.length;i++ ){
+					if(tempArr[i].product_id == productId){
+						secArray.push(tempArr[i]);
+					}
+		    }
+		    localStorage.setItem("AllData",JSON.stringify(tempArr));
+		    $("#label-entry-field").val("");
+		    var pending_scan_labels = (pending_labels - tempArr.length);
+		    $("#pending_label-units-display").text(pending_scan_labels);
+		    $("#scanned_label-number-display").text(tempArr.length);
+		    display_back_button();
+		    $('#present_count').text(secArray.length);
+				$('#outOff').text("/" + pendingUnit + " Units");
+				if(secArray.length == pendingUnit){
+					var selectedVal=$('#lr_package_items_product_id').val();
+					$("#lr_package_items_product_id option[value='"+selectedVal+"']").remove();
+					$("#lr_package_items_product_id").change();
+					CheckProdArray();
+				}
+	    }
+	    if (tempArr.length >= pending_labels){
+				beep_sound();
+      	alertify.success('All labels are Assigned. Please click on submit button.');
+      	$('#product-type').hide();
+			}
+		}else{
+			$("#label-entry-field").focusout();
+		}
+	}
+
+	$('#label-entry-field').bind('keydown', function(e) {
+		var keyCode = e.keyCode || e.which;
+		if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+			clearMobileError();
+			if ( this.value != '' ) {
+				e.preventDefault();
+				var bc = $("#label-entry-field").val();
+				scaned_label_data(bc);
+			}
+		}
+	});
+
+  function processBarcode(bc){
+		scaned_label_data(bc)
+  }
+
+	var lr_root = $('#lr-root_path').length
+
+	if (lr_root < 1){
+		<% if @lr.display_lr_contents.count > 1 %>
+			getProductId();
+		<% end %>
+	}
+
+  var update_hidden_fields = function() {
+    $("#lr_package_items_lr_content_id").val($("#lr_package_items_product_id option:selected").data("lr_content_id"));
+    $("#lr_package_items_lr_id").val($("#lr_package_items_product_id option:selected").data("lr_id"));
+    $("#lr_package_items_service_provider_id").val($("#lr_package_items_product_id option:selected").data("service_provider_id"));
+    $("#lr_package_items_shipper_id").val($("#lr_package_items_product_id option:selected").data("shipper_id"));
+    $("#lr_pending_package_items").text($("#lr_package_items_product_id option:selected").data("pending-label-unit"));
+  }
+
+  $("#lr_package_items_product_id").change(update_hidden_fields);
+  update_hidden_fields();
+
+  function CheckProdArray()
+  {
+		packageArray = [];
+		var labelUnit = "";
+		var selectedVAl = $('#lr_package_items_product_id').val();
+		for(var i=0; i<tempArr.length; i++){
+			if(tempArr[i].product_id == selectedVAl){
+				packageArray.push(tempArr[i]);
+				labelUnit = tempArr[i].pending_label_unit
+			}
+		}
+		if(packageArray.length == 0){
+			getProductId();
+		}
+		else{
+			$('#present_count').text(packageArray.length);
+			$('#outOff').text("/" + labelUnit + "Units");
+		}
+	}
+
+	getProductId()
+
+	function getProductId(){
+		var packageitemUnit=$("#lr_package_items_product_id option:selected").data("pending-label-unit");
+		$('#present_count').text(0);
+		$('#outOff').text("/" + packageitemUnit  + " Units")
+	}
+
+	var changingHash = false;
+  function onbarcode(event){
+    switch(event.type){
+      case "hashchange":{
+        if(changingHash == true){
+          return;
+        }
+        var hash = window.location.hash;
+        if(hash.substr(0,3) == "#zx"){
+          hash = window.location.hash.substr(3);
+          changingHash = true;
+          window.location.hash = event.oldURL.split("\#")[1] || ""
+          changingHash = false;
+          processBarcode(hash);
+        }
+
+        break;
+      }
+      case "storage":{
+				window.focus();
+        if(event.key == "barcode"){
+          window.removeEventListener("storage", onbarcode, false);
+          processBarcode(event.newValue);
+        }
+        break;
+      }
+      default:{
+        console.log(event)
+        break;
+      }
+    }
+  }
+  window.addEventListener("hashchange", onbarcode, false);
+
+  function getBarcodeScan(){
+    var href = window.location.href;
+    var ptr = href.lastIndexOf("#");
+    if(ptr>0){
+      href = href.substr(0,ptr);
+    }
+    window.addEventListener("storage", onbarcode, false);
+    //window.open  (href + "#zx" + new Date().toString());
+
+    if(navigator.userAgent.match(/Firefox/i)){
+      //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+      window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }else{
+      //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+      window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+    }
+  }
+
+  function form_submit(){
+  	submit_package_label = true
+		$.ajax({
+	    url : "<%= package_label_update_mobile2_lrs_path %>",
+	    type : "get",
+	    data : {scanned_data: localStorage.getItem("AllData")},
+			success: function(data) {
+				location.reload();
+			}
+	  });
+	}
+
+  var label = $('#label-entry-field').val('');
+  var success_alert = $('.alert.alert-success').length;
+	var warning_alert = $('.alert.alert-warning').length;
+	var beeper = document.getElementById('beep');
+
+	function beep_sound(){
+		beeper.src = '/beep-05.wav';
+		beeper.play();
+		var count = 1
+    beeper.onended = function() {
+      if(count <= 1){
+        count++;
+        this.play();
+      }
+    };
+  }
+
+	if(success_alert >= 1){
+		beeper.src = '/beep-05.wav';
+		beeper.play();
+	}
+
+	if(warning_alert >= 1){
+		beep_sound();
+	}
+
+	function package_label_continue() {
+    var lr_no = document.getElementById('label-entry-field').value;
+    if (lr_no != ""){
+    	scaned_label_data(lr_no)
+    }else if (tempArr.length >= 1) {
+      form_submit();
+    } else {
+      beep_sound();
+      alertify.error('Enter Valid package Label number');
+    }
+  }
+
+  var submit_package_label;
+
+  $("#submit_button").click(function(event){
+		submit_package_label = true
+    if (navigator.onLine) {
+		  event.preventDefault();
+		  package_label_continue();
+		} else {
+		  alertify.error('User needs to be in the network region before clicking on submit!');
+		  return false;
+		}
+  });
+
+</script>

@@ -1,0 +1,44 @@
+<div class="table-responsive">
+  <table class="zebra data tablesorter" cellspacing="0" id="consignment_table">
+    <thead><tr>
+      <th width="11%">Consignment Number</th>
+      <th width="8%">Ref Number</th>
+      <th width="10%">Invoice Number</th>
+      <th width="15%">Consignor</th>
+      <th width="15%">Consignee</th>
+      <th width="10%">Status</th>
+      <th width="10%">ETA</th>
+      <th width="8%">More</th>
+    </tr></thead>
+  </table>
+
+  <% @consignments.each do |consignment| -%>
+    <% if consignment.present? %>
+      <%id = "collapse-lr-ref-#{consignment.id}"%>
+        <table class="zebra data tablesorter" cellspacing="0" id="consignment_table">
+        <tbody>
+          <tr id="lr_<%=consignment.id%>" class="<%='odd'%>">
+            <td width="11%"> <%= consignment.try(:number)%> </td>
+            <td width="8%"> <%= consignment.try(:ref1).try(:wrap, 8) %> </td>
+            <td width="10%"> <%= consignment.try(:invoice_number).try(:wrap, 12) %> </td>
+            <td width="15%">
+              <%= my_h consignment.consignor_company_name.present? ? consignment.consignor_company_name.try(:wrap, 12) : consignment.consignor_company.try(:name).try(:wrap, 12) %> /
+              <%= my_h consignment.consignor_address.try(:name).try(:wrap, 12) %>
+            </td>
+            <td width="15%"> 
+              <%= my_h consignment.consignee_company_name.present? ? consignment.consignee_company_name.try(:wrap, 12) : consignment.consignee_company.try(:name).try(:wrap, 12) %> /
+              <%= my_h consignment.consignee_address.try(:name).try(:wrap, 12) %>
+            </td>
+            <td width="10%"><%= consignment.try(:tracking_status).try(:wrap, 10)%></td>
+            <td width="10%"><%= formatted_date(consignment.eta, true)%></td></td>   
+            <td width="8%" >more details<a class="collapsed" data-toggle="collapse" href="#<%=id%>" aria-expanded="true" aria-controls="<%=id%>" id="heading-<%=id%>"><i class="fa fa-chevron-down " id="show_<%=id%>"></i></a>
+            </td>
+          </tr>  
+      </tbody>
+      </table>
+      <div id="<%=id%>" class="collapse" aria-labelledby="heading-<%=id%>">
+        <%= render '/consignments/track_show_lr_detail', :consignment =>  consignment %>
+      </div>
+    <% end -%>
+  <% end -%>
+</div>

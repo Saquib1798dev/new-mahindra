@@ -1,0 +1,210 @@
+<div class="col-sm-6" style="padding-left:0">
+  <div class="card">
+    <div class="card-body">
+      <div class="pull-right">
+      <% unless @consignment.is_secondary && !@consignment.outsourced_lr?  %>
+        <% ewb_lr = (@consignment.outsourced? ? @consignment.outsourced_lr : @consignment) %>
+        <% if @consignment.eway_process_required? && ((ewb_lr.is_a?(Lr) ? ewb_lr : nil)&.procurement_challans.blank? || @consignment.vendor_requires_ewb_ownership_transfer?) && (@consignment.ewbs_with_owner_mismatch.present? || @consignment.pending_eway_bill_validation?) %>
+           <%= link_to image_tag('refresh.png', :alt => 'Refresh EWB Ownership', :title => 'Refresh EWB Ownership', :class => 'tipsy_tag', size: '17x17'), refresh_ewb_ownership_consignment_path(@consignment) %>
+        <% end %>
+        <% if @consignment.can_edit_invoice_wrt_dispatch? %>
+          <% if @consignment.can_override_eway_bill_process? && current_user.has_privilege?(:can_record_eway_bill_exemption) %>
+            <%= facebox_link_to image_tag('check.png', :alt => 'exempt eway bill', :title => 'Exempt Eway Bill', :class => 'tipsy_tag', size: '17x17'), url: exempt_eway_bill_process_consignment_path(@consignment), :method => :get %>
+          <% end %>
+          <% if @consignment.pending_eway_bill_validation? %>
+            <%= link_to image_tag('confirm_doc.png', :alt => 'Validate Eway Bills', :title => 'Validate Eway Bills', :class => 'tipsy_tag', size: '17x17'), trigger_eway_bill_validation_consignment_path(@consignment) %>
+          <% end %>
+        <% end %>
+        <% if can_user_edit_invoice_number? && @consignment.can_edit_invoice_wrt_dispatch? %>
+          <% if @consignment.state == "created" && current_user.has_privilege?('can_edit_do_number') && (@consignment.consignment_invoice.map(&:delivery_order_number).compact.present? || (@consignment.outsourced_from_lr.present? ? @consignment.outsourced_from_lr.consignment_invoice.map(&:delivery_order_number).compact.present? : false)) %>
+            <%= facebox_link_to image_tag('move.png', :alt => 'Edit DO Number', :title => 'Edit Delivery Order Number', :class => 'tipsy_tag'), :url => edit_do_number_consignment_path(@consignment), :method => :get %>
+          <%end-%>
+          <% unless record_present_in_consignment_invoice_table?(@consignment) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Invoice', :title => 'Edit Product invoice / Reference Number', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+          <% else %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Invoice', :title => 'Edit Product invoice / Reference Number (CI)', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+          <% end %>
+        <% elsif can_user_edit_ref_after_delivery? %>
+          <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Invoice', :title => 'Edit Reference Number', :class => 'tipsy_tag'), :url => edit_invoice_consignment_path(@consignment), :method => :get %>
+        <% end -%>
+      <% end %>
+      </div>
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b style=<%= @consignment.check_consignment_invoice_data ? "" : "color:red"%>>Product Invoice:</b></td>
+          <td>
+            <% inv_num_str= @consignment.invoice_number.to_s %></a>
+            <%= facebox_link_to inv_num_str.size > 30 ? inv_num_str[0..30]+" ...." : inv_num_str, :url => edit_invoice_consignment_path(@consignment, can_edit: false), :method => :get %>
+          </td>
+        </tr>
+        <% if @consignment.eway_process_required? || @consignment.eway_bill_details.present? %>
+          <tr>
+            <td><b>Eway Bill Number:</b></td>
+            <td>
+              <%= @consignment.eway_bill_details.to_s[0..20] %>
+              <% if @consignment.eway_bill_details.to_s.size > 20 %>
+                <a href="#" style="color:#3d96de;" title="Eway Bill Number:" data-toggle="popover" data-trigger="hover" data-content="<%= @consignment.eway_bill_details%>"><b>.....</b></a>
+              <% end %>
+              <%= "(#{@consignment.eway_bill_consolidated_status})" %>
+              <%= facebox_link_to image_tag('barcode.png', :alt => 'Edit EwayBill', :title => 'Edit EwayBill Number', :class => 'tipsy_tag'), :url => edit_ewaybill_consignment_path(@consignment), :method => :get if current_user.has_privilege?(:can_manage_ewaybill_exceptions) && !@consignment.delivered?%>
+            </td> 
+          </tr>
+        <% end -%>
+        <% if @consignment.consignment_value.present? %>
+          <tr>
+            <td><b>Consignment Value:</b></td>
+            <td><%= currency_code(current_user) %> <%= @consignment.consignment_value.to_f.round(2) %></td>
+          </tr>
+        <% end -%>
+        <% if @consignment.is_cod? %>
+          <tr>
+            <td><b>COD Amount:</b></td>
+            <td><%= currency_code(current_user) %> <%= @consignment.cod_amount %></td>
+            <td>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Remove COD', :title => 'Remove COD', :class => 'tipsy_tag'), :url => remove_cod_form_consignment_path(@consignment), :method => :get if current_user.has_privilege?(:trouble_shooter_privilege) &&(!@consignment.invoice.present? || @consignment.invoice.try(:editable?)) && @consignment.outsourced_from_lr_id.blank? && @consignment.parent_lr_id.blank? %>
+            </td>
+          </tr>
+        <% end -%>
+        <% if @consignment.ref1.present? -%>
+          <tr>
+            <td><b>Ref1: </b></td>
+            <td><%= @consignment.ref1 %></td>
+          </tr>
+        <% end %>
+        <% if @consignment.ref2.present? -%>
+          <tr>
+            <td><b>Ref2: </b></td>
+            <td><%= @consignment.ref2 %></td>
+          </tr>
+        <% end %>
+      </tbody></table>
+    </div>
+  </div>
+  <% entities =  (@consignment.is_a?(Lr) && @consignment.outsourced_from_lr.present?) ? @consignment.outsourced_from_lr.consignment_invoice : @consignment.consignment_invoice %>
+  <% if entities.first.try(:additional_ref_with_config).present? %> 
+    <br/>
+    <div class="card">
+      <div class="card-header">Product Invoice Additional References
+        <div class="float-right">
+          <a class="collapsed " data-toggle="collapse" href="#collapse-invoice-additional-ref" aria-expanded="true" aria-controls="invoice-additional-ref-collapsed" id="heading-invoice-additional-ref"><i class="fa fa-chevron-down " id="show_invoice_additional_ref"></i></a>
+        </div>
+      </div>
+      <div id="collapse-invoice-additional-ref" class="collapse" aria-labelledby="heading-invoice-additional-ref" style="z-index: 1;">
+        <div class="card-body invoice-additional-ref">
+          <table class="invisible_table table-responsive"><tbody>
+            <tr>
+              <th>
+               <strong>Invoice #</strong> 
+              </th>
+                <% additional_ref_keys = entities.first.additional_ref_with_config.keys.sort_by(&:downcase) %>
+                <% (0..additional_ref_keys.size - 1).step(2).map do |a| %>
+                <th>
+                  <%= additional_ref_keys[a].to_s.titleize %>:
+                </th>
+                <% if a < additional_ref_keys.size-1 %>
+                <th>
+                <%= additional_ref_keys[a+1].to_s.titleize %>:
+                </th>
+                <% end %>
+              <% end %>
+              <th></th>
+              </tr>
+          <% entities.each do |entity| -%>
+            <% additional_ref_keys = entity.additional_ref_with_config.keys.sort_by(&:downcase) %>
+            <tr>
+              <td>
+                <strong><%= entity.invoice_number %>: </strong>
+              </td>
+              <% (0..additional_ref_keys.size - 1).step(2).map do |a| %>
+              <td>
+                <%= additional_ref_display_value(entity.additional_ref_with_config[additional_ref_keys[a]]).presence || "" %>
+              </td>
+              <% if a < additional_ref_keys.size-1 %>
+              <td>
+                <%= additional_ref_display_value(entity.additional_ref_with_config[additional_ref_keys[a+1]]).presence || "" %>
+              </td>
+              <% end %>
+              <% end %>
+              <td>
+                <% if  entity.can_user_manage_additional_ref?(current_user) %>
+                <%= facebox_link_to image_tag('edit_small.png', alt: "Edit Additional References", title: "Edit Additional References", class: "tipsy_tag px-3"), url: edit_ref_additional_refs_path(referenceable_type: entity.class.base_class.name, referenceable_id: entity.id), method: :get %>
+                <% end %>
+              </td>
+            </tr>
+            <br/>
+          <% end %>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+    <br/>
+  <% end %>
+  <% if @consignment.delivered? %><br/>
+    <div class="card">
+      <div class="card-header" style="background-color: white">
+        <a class="collapsed d-block pull-right" data-toggle="collapse" href="#collapse-deliver_pickup" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-deliver_pickup"><i class="fa fa-chevron-down tipsy_tag", title = 'Show Pickup Information'></i></a>
+        <table class="invisible_table"><tbody>
+          <tr id='consignment_ready_for_pickup'>
+            <td><b>Ready for pickup at:</b></td>
+            <td>
+              <%= formatted_date(@consignment.lr_date, true) %>
+              <% if current_user.is_management? && service_provider_view? && @consignment.can_edit_ready_for_pickup_at? %>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Pickup Date', :title => 'Edit Pickup Date', :class => 'tipsy_tag'), :url => edit_pickup_consignment_path(@consignment), :method => :get %>
+              <% end %>
+            </td>
+          </tr>
+          <tr id='consignment_dispatch_date'>
+            <td><b>Dispatch Date</b></td>
+            <td><%= formatted_date(@consignment.dispatch_time, true) %>
+              <%= if @consignment.can_edit_dispatch_date? && current_company.shipx_customer? && (current_user.is_management? || permitted_to?(:edit_after_dispatch, :consignments))
+                facebox_link_to image_tag('edit_small.png', :alt => 'Edit Dispatch Date', :title => 'Edit Dispatch Date', :class => 'tipsy_tag'), :url => edit_delivery_or_dispatch_date_consignment_path(@consignment, type: :dispatch), :method => :get
+              end %>
+            </td>
+          </tr>
+        </tbody></table>
+      </div>
+    <div id="collapse-deliver_pickup" class="collapse" aria-labelledby="heading-deliver_pickup">
+      <div class="card-body">
+        <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Expected pickup at:</b></td>
+          <td><%= formatted_date(@consignment.pickup_expected_at, true) %></td>
+        </tr>
+        <tr id='consignment_eta'>
+          <% if @consignment.publish_original_eta.blank? %>
+            <td id="provisional_eta"><b>Provisional ETA:</b></td>
+          <% else %>
+            <td><b>ETA:</b></td>
+          <% end %>
+          <td>
+            <%= formatted_date(@consignment.actual_original_eta, true) %>
+          </td>
+        </tr>
+        <% if @consignment.show_revised_eta? %>
+          <tr id='consignment_eta'>
+            <td><b>Revised ETA:</b></td>
+            <td><%= formatted_date(@consignment.actual_current_eta, true) %></td>
+          </tr>
+        <% end -%>
+        <tr>
+          <td><b>Delivery Appointment:</b></td>
+          <td>
+            <%= @consignment.display_delivery_appointment_slot %>
+            <%= @consignment.display_delivery_appointment_slot_company%>
+            <% if current_user.has_privilege?(:can_manage_delivery_appointment_slot) && @consignment.try(:master_lr).try(:can_book_appoint_for_delivery?) %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Slot', :title => 'Edit Slot', :class => 'tipsy_tag'), :url => edit_delivery_appointment_consignment_path(@consignment), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+        <% unless [Lr::CREATED, Lr::CANCELED ].include?(@consignment.state) %>
+          <tr>
+            <td><b>Picked Up Through:</b></td>
+            <td><%= @consignment.display_pickedup_through %></td>
+          </tr>
+        <% end %>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+  <% end %>
+</div>

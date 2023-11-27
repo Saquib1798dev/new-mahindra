@@ -1,0 +1,120 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+  <h2>Barcode items</h2>
+  <p class="bigger_font"><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+<%= form_for @consignment, :url => update_barcoded_items_consignment_path(@consignment), :html => {:class => "threeCol no_border_form"} do |form| -%>
+  <div style="width:50%; float:left;">
+    <table class="invisible_table data">
+      <%if false %> 
+        <tr>
+          <td><strong><%=form.label :seal_number, "Seal Number"%><strong></td>
+          <td><%= form.text_field :seal_number, {:class => 'w4234', :title => 'Seal Number', :id => "seal_number"} %></td>
+        </tr>
+      <% end -%>
+      <tr>
+        <td><strong>Total:</strong> <span class="h1_size highlight" id="item_count"><%=@existing_barcoded_items.size %></span></td>
+      </tr>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <div style="width:95%; float:left;">
+    <%= error_messages_for :consignment, :header_message => 'Duplicate barcodes error', :message => 'There may be some duplicate barcodes, please delete them before we can proceed' %>
+    <table class="data" id="barcoded_item_table">
+      <tr><th>Barcode</th><th width="10%">Items</th><th></th><th width="10%"></th></tr>
+
+      <%= form.fields_for :barcoded_items, @new_barcode_item do |item_form| -%>
+        <tr class="barcoded_item even">
+          <td><%= item_form.text_field :barcode, {:class => 'w250', :title => 'Barcode', :id => "barcode_0"} %>
+          </td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+      <% end -%>
+      <% @existing_barcoded_items.each do |existing_barcoded_item| -%>
+        <%= form.fields_for :barcoded_items, existing_barcoded_item do |item_form| -%>
+          <%= render 'added_barcoded_item', :item_form => item_form %>
+        <% end -%>
+      <% end -%>
+    </table>
+  </div>
+  <div style="width:5%; float:left; margin-top:50px;">
+    <p id="new_item_link" style="float:right; padding-top:5px; padding-left: 0px;"><%= add_barcoded_item_link(form) %></p>
+  </div>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Save</button></span>
+<% end -%>
+
+<%content_for(:jq) do -%>
+  /*recount_total();*/
+  $("#new_item_link").click( function() {
+    copy_item_to_next_location();
+  });
+  $('#barcode_0').on('keypress', function(e) {
+    var code = (e.keyCode ? e.keyCode : e.which);
+    if(code == 13 || code == 9){ //13 is return key, 9 is tab
+      $('#new_item_link a').trigger('click');
+      copy_item_to_next_location();
+      return(false); // important, otherwise return key submits the form
+    }
+  });
+
+ copy_item_to_next_location = function() {
+    var new_id = new Date().getTime();
+
+    var length = $('.barcoded_item').length;
+    var html_content = $('.barcoded_item')[length-1].innerHTML.replace(/NEW_RECORD/g, new_id);
+    var barcode  = $('#barcode_0').val();
+    $('.barcoded_item')[length-1].innerHTML = html_content;
+    $('#hidden_barcode_'+new_id).val(barcode);
+    $('#viewable_barcode_'+new_id).text($('#barcode_0').val());
+
+    var number_of_barcodes = compute_number_of_barcodes(barcode);
+
+    $('#number_of_barcodes_'+new_id).text(number_of_barcodes);
+    recount_total();
+    $('#barcode_0').val('');
+ };
+ compute_number_of_barcodes = function(barcode_str) {
+   if(barcode_str){
+     var barcodes = barcode_str.split("-");
+     if(barcodes.length === 1)
+       return(1);
+     else {
+       var count = parseInt(barcodes[1].replace(/^0*/,'')) - parseInt(barcodes[0].replace(/^0*/,''));
+       return(Math.abs(count) + 1);
+     }
+   }
+   else
+    return('');
+  };
+
+  recount_total = function() {
+    var count = 0;
+    $('.number_of_barcodes').each(function(index) {
+       if($(this).is(":visible")) {
+        count = parseInt($(this).text()) + count;
+       }
+    });
+    $('#item_count').text(count);
+  };
+
+  /* used by delete_barcoded_item.js.rjs */
+  decrease_count_by_one = function() {
+    var count = parseInt($('#item_count').text()) - 1;
+    $('#item_count').text(count);
+  }
+
+
+<% end -%>

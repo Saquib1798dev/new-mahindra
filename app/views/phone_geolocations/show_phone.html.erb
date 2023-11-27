@@ -1,0 +1,17 @@
+<h2>
+  <% if @document.is_a?(Lr) -%>
+    Lr# <%= @document.number %>
+  <% else -%>
+    VHC# <%= @document.number %>
+  <% end -%>
+</h2>
+
+<h3> Driver: <%= @document.driver1.try(:name) %> / <%= @document.driver1.try(:mobile_number) %> </h3>
+<div class="primary" style="margin-left: 20px;">
+  <%= GMap.header  :key => GoogleDirection.get_google_api_key(current_company.id, client_side=true)  %>
+  <%= @map.to_html %>
+  <%= @map.div(:width => 640, :height => 480) %>
+</div>
+
+<div class="clear"></div>
+

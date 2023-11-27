@@ -1,0 +1,104 @@
+<h2><%= response_title %></h2>
+
+<div class="primary">
+  <p>
+    <strong>Reference:</strong>
+    <% if @quote.is_a?(ProposalRequest) %>
+      <%= [@quote.proposal_request_header.reference, @response.option_number].compact.join('.') %>
+    <% else %>
+      <%= "#{@quote.reference_number}.#{@response.option_number}" %>
+    <% end %>
+  </p>
+  <p><strong>Shipment:</strong> <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+</div>
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% if !@quote.is_booked? && !@response.refined? && @old_responses.present? -%>
+      <%= link_to image_tag("picklist.png", :alt => "See Previous Edits", :title => "See Previous Edits", :class => 'tipsy_tag'), correct_compare_request_responses_path(@quote, are_refined_responses: true, :response_ids => [@response.id, @old_responses.map(&:id)].flatten) %>
+    <% end -%>
+    <% if is?(COMPANY_REQUESTER, @quote) || is?(COMPANY_MEDIATOR, @quote) %>
+      <%= shipper_action_links_for_booked_quote(@quote) %>
+      <% if @quote.is_booked -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_bookings_requests_path(@quote) %>
+      <% else -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_request_responses_path(@quote) %>
+      <% end -%>
+    <% elsif is?(COMPANY_SERVICE_PROVIDER, @quote) %>
+      <%= service_provider_action_links_for_booked_quote(@quote) %>
+      <% if @quote.is_booked -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_bookings_requests_path(@quote) %>
+      <% elsif has_privilege?(:view_initiated_quotes) && @quote.initiated_by?(current_company_id) %>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_initiated_quotes_requests_path(@quote) %>
+      <% elsif has_privilege?(:view_received_quotes) && @quote.received_by?(current_company_id) -%>
+        <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), correct_requests_path(@quote) %>
+      <% else %>
+        <%= go_back_link %>
+      <% end -%>
+    <% end -%>
+  </span>
+  <%#= render 'refinement_link' %>
+</div>
+<div class="clear"></div>
+
+<%= render '/consignments/pickup_request_summary', :request => @quote %>
+<%= render '/responses/consolidation_summary', :quote => @quote %>
+
+
+<% if is?(COMPANY_REQUESTER, @quote) || is?(COMPANY_MEDIATOR, @quote) %>
+  <p><%= service_provider_profile_summary(@response.service_provider) %></p>
+<% elsif is?(COMPANY_SERVICE_PROVIDER, @quote) %>
+  <% if !@quote.is_booked? && !@quote.is_closed_or_canceled? %>
+    <p><strong>Awaiting booking</strong> </p>
+  <% elsif @quote.is_booked? && @quote.booked_responses.detect { |r| r  == @response } -%>
+    <p><strong>Booked:</strong> <%= shipper_contact_details(@quote, " -- " ) %></strong>:</p>
+  <% else -%>
+    <p><strong>Closed</strong></p>
+  <% end -%>
+<% end -%>
+<table class="invisible_table">
+  <tr>
+    <td>Payment Mode: </td>
+    <td><%= @quote.payment_mode.humanize %></td>
+    <% if @quote.respond_to?(:lrs) && @quote.lrs.blank? %>
+    <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment mode', :title => 'Payment mode', :class => 'tipsy_tag'), :url => edit_payment_mode_quote_path(@quote), :method => :get %></td>
+    <% end %>
+  </tr>
+  <tr>
+    <td>Request Type: </td>
+    <td><%= @quote.pickup_request_type %></td>
+  </tr>
+  <% if @response.provided_service_option.present? %>
+  <tr>
+    <td>Service Option: </td>
+    <td><%= @response.provided_service_option.try(:name) %></td>
+  </tr>
+  <% end %>
+  <% if @quote.is_ftl? %>
+  <tr>
+    <td>Vehicle Type: </td>
+    <td><%= @quote.truck_category.try(:name) %></td>
+  </tr>
+  <% end %>
+</table>
+
+<%= render '/responses/consignor_consignee_information' %>
+<% if @quote.is_booked -%>
+  <%= render '/responses/show_charges' %>
+<% else -%>
+  <% if @response.total.present? -%>
+    <div class="grey_box">
+      <%= render '/responses/show_charges' %>
+    </div>
+  <% end -%>
+<% end -%>
+
+<% if @response.additional_notes.present? -%>
+  <p><strong>Response Additional Notes</strong>
+  <p><%= simple_format @response.additional_notes %></p>
+<% end -%>
+
+<%= render 'common_partials/events', {:events => @response.events.presence || @quote.events } %>
+<%= render '/messages/transaction_messages', :messageable_type => 'quote', :messageable_id => @quote.id, :messages => @messages %>
+
+<%= render '/quotes/documentation_remarks', :quote => @quote %>
+<%= render 'common_partials/attachments', {:attachments => @response.attachments.presence || @quote.attachments } %>

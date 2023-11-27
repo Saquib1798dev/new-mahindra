@@ -1,0 +1,40 @@
+<tr>
+  <td><strong>Number of Deliveries per Month</strong></td>
+  <td><%= f.text_field :number_of_deliveries, :size => 7 %></td>
+  <% if false -%>
+    <td>&nbsp;</td>
+  <% end -%>
+</tr>
+<tr>
+  <td><strong>Start Time</strong></td>
+  <td><%= f.text_field :start_time, :size => 7 %></td>
+</tr>
+
+<tr>
+  <td><strong>End Time</strong></td>
+  <td><%= f.text_field :end_time, :size => 7 %></td>
+</tr>
+
+<tr>
+  <td style="width:40%"><strong>Days of Week</strong></td>
+  <% if false -%>
+    <td><strong>Start Time</strong></td>
+    <td><strong>End Time</strong></td>
+  <% end -%>
+</tr>
+<% TripSchedule::DOW.each do |element|  -%>
+  <tr>
+    <td><%= f.check_box element[0], {:checked => f.object.send("#{element[0]}_value")}, "true", "false"%> <%= element[1] %></td>
+    <% if false -%>
+      <td><%= f.text_field :start_time, :size => 5 %></td>
+      <td><%= f.text_field :end_time, :size => 5 %></td>
+    <% end -%>
+  </tr>
+<% end -%>
+<tr>
+  <% if false -%>
+    <td>&nbsp;</td>
+  <% end -%>
+  <td>&nbsp;</td>
+  <td><span class="button"><button type="submit">Submit</button></span></td>
+</tr>

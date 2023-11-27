@@ -1,0 +1,245 @@
+<%= tabnav :rate_inquiry %>
+<h3>Buy Side Rate Inquiry  <%=link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), dashboard_path)%></h3>
+<%= form_for @document, :url => buy_side_rate_inquiry_consignments_path, :html => {:class => "small_border_form twoCol full_width"} do |c| -%>
+<div style="min-height: 250px;" class="">
+<fieldset class="" style="">
+  <table class="invisible_table" >
+  <tbody>
+    <tr>
+         <td><%= c.label :service_provider_id, "Vendor" %></td>
+          <td>
+            <%= c.autocomplete_field :service_provider_name,  
+                                     '/auto_completes/vendor_name',
+                                     update_elements: { id: '#vendor_id' },
+                                     required: true %>
+              <%= c.hidden_field :shipper_id, :value => @current_company.id %> 
+          </td>
+        <%= c.hidden_field :service_provider_id, :id => 'vendor_id' %>
+       <td><span class="crimson tipsy_tag" title="Required">*</span></td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+       <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+       <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+       <td><strong>Date : &nbsp;</strong>
+       <%= c.text_field :inquiry_date, :value => formatted_date2(Date.today), :class => "date_with_time" %></td>
+      </tr>
+
+      <tr>
+          <td><%= c.label :provided_service_option_id, "Service&nbsp;&nbsp;&nbsp;".html_safe %></td>
+          <td>
+            <% services_list = current_user.provided_service_option_list(true, nil, outsourced?(params[:form_type]) ? "outsourced" : "insourced", ProvidedService::SELL_SIDE) %>
+            <%= c.select :provided_service_option_id,
+                         services_list,
+                         {include_blank: services_list.size != 1},  class: "chosen-simple", style: "width: 250px"%>
+          </td>
+          <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+       </tr>
+      <tr id="allow_space" style1="display:none;"><td>&nbsp;</td></tr>
+        <tr id="ftl_div" style1="display:none;">
+        <td><%= c.label :truck_category_id, "Vehicle" %>&nbsp;&nbsp;&nbsp;</td>
+        <td><%= c.select :truck_category_id, current_company.truck_category_list, {}, {style: "width: 250px;" , class: ""}%></td>
+      </tr>
+     <tr><td>&nbsp;</td></tr>
+      <tr>
+        <td><%= c.label :payment_mode, "Bill Type" %></td>
+        <td><%= c.select :payment_mode, [Challan::PAYMENT_MODE - ["foc"]].flatten.map{|m| [TransportOrder.payment_mode_display(m), m] }, {},  {style: "width: 250px;" , class: :chosen}  %></td>
+      </tr>
+  </tbody>
+</table>
+</fieldset>
+<hr>
+  <fieldset class="Left" style="">
+    <table class="invisible_table" style="">
+     <tr><td></td><td><strong>Origin</strong></td></tr>
+     <tr class="consignor_address_detail">
+          <td><%= c.label :consignor_pin, "Pin" %></td>
+          <td>
+            <%= c.autocomplete_field :consignor_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#challan_consignor_city',
+                                                        state: '#challan_consignor_state',
+                                                        name: '#challan_consignor_line3' },
+                                     title: "Pincode", 
+                                     id: "challan_consignor_pin"%>
+              <%= c.hidden_field :consignor_address_line3, :id => 'challan_consignor_line3' %>
+          </td>
+          <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+     </tr>
+      <tr class="consignor_address_detail">
+          <td><%= c.label :consignor_city, "City" %></td>
+          <td>
+            <%= c.autocomplete_field :consignor_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#challan_consignor_state' } %>
+          </td>
+      </tr>
+      <tr class="consignor_address_detail">
+          <td><%= c.label :consignor_state, "State" %></td>
+          <td><%= c.select :consignor_state, State.selection_list(current_company.country_codes), :id => "challan_consignor_state" %></td>
+      </tr>
+    </table>
+ </fieldset>
+
+
+    <fieldset class="Right" style="">
+        <table class="invisible_table" style="">
+         <tr><td></td><td><strong>Destination</strong></td></tr>
+       <tr class="consignee_address_detail">
+          <td><%= c.label :consignee_pin, "Pin" %></td>
+          <td>
+            <%= c.autocomplete_field :consignee_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#challan_consignee_city',
+                                                        state: '#challan_consignee_state',
+                                                        name: '#challan_consignee_line3' },
+                                     title: "Pincode", 
+                                     id: "challan_consignee_pin"%>
+              <%= c.hidden_field :consignee_address_line3, :id => 'challan_consignee_line3' %>
+          </td>
+          <td><span class="crimson tipsy_tag" title="Required">*</span></td>
+        </tr>
+       <tr class="consignee_address_detail">
+          <td><%= c.label :consignee_city, "City" %></td>
+          <td>
+            <%= c.autocomplete_field :consignee_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#challan_consignee_state' } %>
+          </td>
+        </tr>
+      <tr class="consignee_address_detail">
+          <td><%= c.label :consignee_state, "State" %></td>
+          <td><%= c.select :consignee_state, State.selection_list(current_company.country_codes), :class => 'text', :id => 'challan_consignee_state' %></td>
+      </tr>
+    </table>
+  </fieldset>
+<hr>
+<div class="divider">
+</div>
+
+   <fieldset class="" style="">
+    <table class="invisible_table"> <tbody>
+        <tr id="">        
+          <td><%= c.label :weight %>&nbsp;</td>
+          <td>
+            <%= c.text_field :weight, :placeholder =>1, size: 3 %>&nbsp;&nbsp;
+            <%= c.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}, class: "chosen-simple", style: "width: 70px" %>
+          </td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+
+  <!-- <fieldset class="Right" style="">
+    <table class="invisible_table"> <tbody>
+        <tr id="">
+          <td><%= c.label :consignment_value %>&nbsp;</td>
+          <td>
+            <%= c.text_field :consignment_value, size: 8 %>&nbsp;&nbsp;
+          </td>
+        </tr>
+    </tbody></table>
+  </fieldset> -->
+
+  <fieldset class="" style="">
+      <table class="invisible_table"> <tbody>
+          <tr>
+            <td><%= c.label :volume %></td>
+            <td> <%= c.text_field :volume, :placeholder =>1, :size => 3 %></td>
+            <td><%= c.select :volume_measure, Quote::ROAD_VOLUME_MEASURES, {}, style: "width: 70px" %></td>
+          </tr>
+      </tbody></table>
+    </fieldset>
+
+    
+    <div>
+    <!--  -->
+  </div>
+</div>
+<div class="clear"></div>
+
+<span class="button"><button type="submit" class="submit" >Submit</button></span>
+
+<% end %>
+
+<script type="text/javascript">
+    show_truck_category_dropdown_if_required = function(ele, value) {
+    var current_provided_service_id = $('#challan_provided_service_option_id')[0].value;
+    if($.inArray(current_provided_service_id, ftl_provided_service_option_id_array()) > -1) {
+      $('#ftl_div').show();
+      $("#allow_space").show();
+    }else {
+      $('#ftl_div').hide();
+      $("#allow_space").hide();
+    }
+  };
+
+   $(document).on('change', '#challan_provided_service_option_id', function(ele, value) {
+    show_truck_category_dropdown_if_required(ele, value);
+  });
+
+  ftl_provided_service_option_id_array = function() {
+     var ftl_provided_service_option_ids = "<%= current_company.provided_service_options.select { |s| s.is_full_load_service? }.map { |s| s.id.to_s }.join("|") %>";
+     return ftl_provided_service_option_ids.split("|");
+  }
+
+  show_truck_category_dropdown_if_required();
+
+   
+
+$("form").submit(function(){
+if($("#challan_provided_service_option_id").val() == ""){
+  alert("Please select service.");
+  return false;
+}
+if($("#challan_consignor_pin").val() == ""){
+  alert("Please enter consignor Pin.");
+  return false;
+}
+if($("#challan_consignee_pin").val() == ""){
+  alert("Please enter consignee Pin.");
+  return false;
+}
+});
+
+$("form").submit(function(){
+
+  vendor_id        = $("#vendor_id").val();
+
+  consignor_pin    = $("#challan_consignor_pin").val();
+  consignor_state  = $("#challan_consignor_state").val();
+
+  consignee_pin    = $("#challan_consignee_pin").val();
+  consignee_state  = $("#challan_consignee_state").val();
+
+   var myajax = $.ajax({
+                 type: "POST",
+                 url: "<%= validate_vendor_consignments_path %>",
+                 dataType: "json",
+                 data: JSON.stringify({vendor_id: vendor_id, consignor_pin: consignor_pin, consignor_state: consignor_state, consignee_pin: consignee_pin, consignee_state: consignee_state}),
+                 contentType: "application/json; charset=utf-8",
+                 async: false, //add this
+                });
+    var is_valid_vendor = JSON.parse(myajax['responseText'])["valid_vendor"]
+    if (is_valid_vendor == false)
+    {
+      var value = confirm("Please enter valid vendor");
+      return false;
+    }
+
+    var is_valid_consignor_pin = JSON.parse(myajax['responseText'])["valid_consignor_pin"]
+    if (is_valid_consignor_pin == false)
+    {
+      var value = confirm("Consignor Pincode State combination is Invalid");
+      return false;
+    }
+
+    var is_valid_consignee_pin = JSON.parse(myajax['responseText'])["valid_consignee_pin"]
+    if (is_valid_consignee_pin == false)
+    {
+      var value = confirm("Consignee Pincode State combination is Invalid");
+      return false;
+    }
+});
+</script>
+<style type="text/css">
+  .divider {
+  background-color: #d5f4e6;
+}
+</style>

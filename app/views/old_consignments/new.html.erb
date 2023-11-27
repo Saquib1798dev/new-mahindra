@@ -1,0 +1,372 @@
+<h2>Create/Record Consignment</h2>
+
+<%= form_for setup_consignment(@consignment), :url => consignments_path, :html => {:class => "full_width small_border_form"} do |f| -%>
+  <%= f.error_messages %>
+
+  <% if current_company.lr_primary_service_provider_list.size > 1 -%>
+    <p>
+      <strong> Primary Service Provider </strong>&nbsp;
+      <%= f.select :primary_service_provider_id, current_company.lr_primary_service_provider_list, :id => 'lr_primary_service_provider_id' %>
+    </p>
+    <hr/><br/>
+  <% else -%>
+    <%= f.hidden_field :primary_service_provider_id, :value => current_company.id, :id => 'lr_primary_service_provider_id' %>
+  <% end -%>
+  <div class="clear"></div>
+
+  <%= f.hidden_field :should_generate_lr_number, :value => auto_generate_lr_number_for(@consignment.service_provider) %>
+  <div class="primary consignment_number_on_creation" style="width:345px;">
+    <p> <strong> Consignment # </strong>&nbsp; <%= f.text_field :number %></p>
+  </div>
+
+  <div class="secondary">
+    <p> <strong> Reference # </strong> &nbsp; &nbsp; <%= f.text_field :invoice_number %></p>
+  </div>
+  <div class="clear"></div>
+
+
+  <% if true || ShipxConfig::DEMO -%>
+    <% #
+       # < %= f.hidden_field :serving_facility_at_origin_id, :value => current_user.facility_id % >
+       # < %= f.hidden_field :serving_facility_at_destination_id, :value => current_user.facility_id % >
+    %>
+  <% else -%>
+    <fieldset class="Left">
+       <%= f.label :serving_facility_at_origin_id, "Origin Branch" %>
+       <%= f.select :serving_facility_at_origin_id, current_company.serving_facility_at_origin_selection_list, :id => 'lr_serving_facility_at_origin_id' %>
+    </fieldset>
+
+    <fieldset class="Right370">
+       <%= f.label :serving_facility_at_destination_id, "Destination Branch" %>
+      <%= f.select :serving_facility_at_destination_id, current_company.serving_facility_at_destination_selection_list, :id => 'lr_serving_facility_at_destination_id' %>
+    </fieldset>
+  <% end -%>
+
+  <div class="clear"></div>
+
+  <fieldset class="Left">
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td><%= f.label :consignor_company_name, "Consignor" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_company_name,
+                                     '/auto_completes/consignment_company_name?type=ship_from',
+                                     fields: { primary_service_provider_id: '#lr_primary_service_provider_id' },
+                                     update_elements: { id: '#lr_consignor_address_id',
+                                                      company_id: '#lr_consignor_company_id',
+                                                      address_line1: '#lr_consignor_line1',
+                                                      address_line2: '#lr_consignor_line2',
+                                                      address_line3: '#lr_consignor_line3',
+                                                      city: '#lr_consignor_city',
+                                                      state: '#lr_consignor_state',
+                                                      pin: '#lr_consignor_pin',
+                                                      user_name: '#lr_consignor_name',
+                                                      user_phone: '#lr_consignor_phone',
+                                                      user_email: '#lr_consignor_email' },
+                                     class: "consignor_company_name", 
+                                     title: "Company Name", 
+                                     id: 'lr_consignor_company_name' %>
+              <%= f.hidden_field :consignor_address_id, :id => 'lr_consignor_address_id' %>
+              <%= f.hidden_field :consignor_company_id, :id => 'lr_consignor_company_id' %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_pin, "Pin" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#lr_consignor_city',
+                                                        state: '#lr_consignor_state',
+                                                        name: '#lr_consignor_address_line3' },
+                                     title: "Pincode", 
+                                     id: "lr_consignor_pin"%>
+              <%= f.hidden_field :consignor_address_line3, :id => 'lr_consignor_address_line3' %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_address_line1, "Line 1" %></td>
+          <td><%= f.text_field :consignor_address_line1, :title => "Address Line 1", :id => "lr_consignor_line1" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_address_line2, "Line 2" %></td>
+          <td><%= f.text_field :consignor_address_line2,  :title => "Address Line 2", :id => "lr_consignor_line2" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_city, "City" %></td>
+          <td>
+            <%= f.autocomplete_field :consignor_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#lr_consignor_state' } %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_state, "State" %></td>
+          <td><%= f.select :consignor_state, State.selection_list(current_company.country_codes), :id => "lr_consignor_state" %></td>
+        </tr>
+
+        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+
+        <tr>
+          <td><%= f.label :consignor_name, "Contact" %></td>
+          <td><%= f.text_field :consignor_name,  :title => "Contact Name", :id => "lr_consignor_name" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_phone, "Phone" %></td>
+          <td><%= f.text_field :consignor_phone, :title => "Contact Phone", :id => "lr_consignor_phone" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignor_email, "Email" %></td>
+          <td><%= f.text_field :consignor_email, :title => "Contact Email", :id => "lr_consignor_email" %></td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset class="Right">
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td><%= f.label :consignee_company_name, "Consignee" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_company_name,
+                                     '/auto_completes/consignment_company_name?type=ship_to',
+                                     fields: { primary_service_provider_id: '#lr_primary_service_provider_id' },
+                                     update_elements: { id: '#lr_consignee_address_id',
+                                                      company_id: '#lr_consignee_company_id',
+                                                      address_line1: '#lr_consignee_line1',
+                                                      address_line2: '#lr_consignee_line2',
+                                                      address_line3: '#lr_consignee_line3',
+                                                      city: '#lr_consignee_city',
+                                                      state: '#lr_consignee_state',
+                                                      pin: '#lr_consignee_pin',
+                                                      user_name: '#lr_consignee_name',
+                                                      user_phone: '#lr_consignee_phone',
+                                                      user_email: '#lr_consignee_email' },
+                                     class: "consignee_company_name", 
+                                     title: "Company Name", 
+                                     id: 'lr_consignee_company_name' %>
+              <%= f.hidden_field :consignee_address_id, :id => 'lr_consignee_address_id' %>
+              <%= f.hidden_field :consignee_company_id, :id => 'lr_consignee_company_id' %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_pin, "Pin" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_pin,  
+                                     '/auto_completes/pin',
+                                     update_elements: { city: '#lr_consignee_city',
+                                                        state: '#lr_consignee_state',
+                                                        name: '#lr_consignee_address_line3' },
+                                     title: "Pincode", 
+                                     id: "lr_consignee_pin"%>
+              <%= f.hidden_field :consignee_address_line3, :id => 'lr_consignee_address_line3' %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_address_line1, "Line 1" %></td>
+          <td><%= f.text_field :consignee_address_line1, :title => "Address Line 1", :id => "lr_consignee_line1" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_address_line2, "Line 2" %></td>
+          <td><%= f.text_field :consignee_address_line2, :title => "Address Line 2", :id => "lr_consignee_line2" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_city, "City" %></td>
+          <td>
+            <%= f.autocomplete_field :consignee_city,  
+                                     '/auto_completes/city',
+                                     update_elements: { state: '#lr_consignee_state' } %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_state, "State" %></td>
+          <td><%= f.select :consignee_state, State.selection_list(current_company.country_codes), :class => 'text', :id => 'lr_consignee_state' %></td>
+        </tr>
+
+        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+        <tr>
+         <td><%= f.label :consignee_name, "Contact" %></td>
+          <td><%= f.text_field :consignee_name, :title => "Contact Name", :id => "lr_consignee_name" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_phone, "Phone" %></td>
+          <td><%= f.text_field :consignee_phone, :title => "Contact Phone", :id => "lr_consignee_phone" %></td>
+        </tr>
+        <tr>
+          <td><%= f.label :consignee_email, "Email" %></td>
+          <td><%= f.text_field :consignee_email, :title => "Contact Email", :id => "lr_consignee_email" %></td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+  <div class="clearfix"> </div>
+  <fieldset class="Left">
+    <table class="invisible_table"> <tbody>
+        <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+        <tr id="consignment_entry_weight_fields">
+          <td><%= f.label :weight, "Weight&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;".html_safe %></td>
+          <td>
+            <%= f.text_field :weight, :class => 'w1' %>
+            <%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :provided_service_option_id, "Service&nbsp;&nbsp;&nbsp;".html_safe %></td>
+          <td>
+            <%= f.select :provided_service_option_id, current_user.provided_service_option_list(for_transportation=true) %>
+          </td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+  <fieldset class="Right">
+    <table class="invisible_table"> <tbody>
+        <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+        <tr>
+          <td><%= f.label :volume, "Volume&nbsp;&nbsp;&nbsp".html_safe %></td>
+          <td> <%= f.text_field :volume, :size => '15' %></td>
+          <td><%= f.select :volume_measure, Quote::ROAD_VOLUME_MEASURES %></td>
+        </tr>
+        <tr id="ftl_div" style1="display:none;">
+         <td><%= f.label :truck_category_id, "Truck" %></td>
+          <td><%= f.select :truck_category_id, current_company.truck_category_list %></td>
+        </tr>
+    </tbody></table>
+  </fieldset>
+  <div class="clearfix"> </div>
+  <br />
+  <div>
+    <table id="lr_contents_table"  width="90%" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="hide_for_mobile">Reference</th>
+          <th>Units</th>
+          <th class="hide_for_mobile">Weight</th>
+          <th class="hide_for_mobile">B Weight</th>
+          <th class="hide_for_mobile">Dimensions</th>
+          <th width="12"></th>
+        </tr>
+      </thead>
+
+      <%= f.fields_for :lr_contents do |content_form| -%>
+        <%= render :partial => 'lr_content', :locals => { :content_form => content_form } %>
+      <% end -%>
+    </table>
+    <p id="new_consignment_link">&nbsp;&nbsp;<%= add_lr_content_link(f) %></p>
+  </div>
+
+  <div class="clear"> </div>
+  <fieldset class="Left">
+      <p> <strong> Pickup Time </strong>&nbsp; <%= f.text_field :ready_for_pickup_at, :value => formatted_date2(Time.current, true), :class => 'datetime' %></p>
+  </fieldset>
+  <fieldset class="Left" id='consignment_entry_payment_mode'>
+    <p><strong>Payment mode</strong></p>
+    <%= f.radio_button :payment_mode, Lr::PREPAID %>
+    <label style="display :inline">Prepaid</label><br />
+    <%= f.radio_button :payment_mode, Lr::TO_PAY, :checked => true %>
+    <label style="display :inline">To Pay</label><br />
+    <%= f.radio_button :payment_mode, Lr::TO_BILL, :id => 'lr_payment_mode_to_bill_consignor' %>
+    <label style="display :inline">To Bill</label><br />
+  </fieldset>
+
+  <fieldset class="Right" id='consignment_entry_door_pickup'>
+    <p><strong>Pickup and delivery preference</strong></p>
+    <%= f.check_box :is_pickup_from_door, {:checked => true}, "true", "false" %>
+    <%= f.label :is_pickup_from_door, "Door Pickup", :style => "display:inline" %><br />
+    <%= f.check_box :is_drop_to_door, {:checked => true}, "true", "false" %>
+    <%= f.label :is_drop_to_door, "Door Delivery", :style => "display:inline"  %>
+  </fieldset>
+  <div class="clear"> </div>
+
+  <p>
+    <%= f.label :notes %>
+    <%= f.text_area :notes, :rows => 3, :cols => 102 %>
+  </p>
+
+  <%= f.hidden_field :service_provider_id %>
+  <%= f.hidden_field :is_full_load %>
+  <%= f.hidden_field :service_id %>
+  <%= f.hidden_field :is_booking %>
+
+  <hr />
+
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+<% end -%>
+
+<% content_for(:jq) do -%>
+  show_truck_category_dropdown_if_required = function(ele, value) {
+     var ftl_provided_service_option_ids = "<%= current_company.provided_service_options.select { |s| s.is_full_load_service? }.map { |s| s.id.to_s }.join("|") %>";
+     var ftl_provided_service_option_id_array = ftl_provided_service_option_ids.split("|");
+     var current_provided_service_id = $('#lr_provided_service_option_id')[0].value;
+     if($.inArray(current_provided_service_id, ftl_provided_service_option_id_array) > -1) {
+       $('#ftl_div').show();
+     }
+     else {
+       $('#ftl_div').hide();
+     }
+  };
+
+  $(document).on('change', '#lr_provided_service_option_id', show_truck_category_dropdown_if_required);
+  show_truck_category_dropdown_if_required();
+
+  $(".datetime").datetimeselect({time: true});
+
+  $('#lr_consignor_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignor', data.item);
+  });
+
+  $('#lr_consignee_company_name').on('railsAutocomplete.select', function(event, data) {
+    set_company_details('consignee', data.item);
+  });
+
+  $('#lr_consignee_pin').on('railsAutocomplete.select', function(event, data) {
+    set_fading('consignee', data.item);
+  });
+
+  $('#lr_consignor_pin').on('railsAutocomplete.select', function(event, data) {
+    set_fading('consignor', data.item);
+  });
+
+  set_fading = function(type, selected) {
+    if (!isVoid(selected.id)) {
+      $('input[id^=lr_'+type+']').removeClass('fadedPrompt');
+    } else {
+       $('input[id^=lr_'+type+']').addClass('fadedPrompt');
+    }
+  }
+
+  set_company_details = function(type, selected) {
+    set_fading(type, selected);
+    if (!isVoid(selected.id)) { set_payment_mode(type, selected); }
+  };
+
+  set_payment_mode = function(type, selected) {
+    if ($.trim(selected.is_primary_customer) === 'true') {
+      $('#consignment_entry_payment_mode').children(':input').prop('checked', false);
+      $('#lr_payment_mode_to_bill_' + type).prop('checked', true);
+    }
+  };
+
+  serving_origin_facility_state = function() {
+    facility_name = $('#lr_serving_facility_at_origin_id :selected').text();
+    if(facility_name == "Select branch")
+      return('');
+    arr = facility_name.split(",");
+    return(arr[arr.length-1]);
+  };
+
+  serving_destination_facility_state = function() {
+    facility_name = $('#lr_serving_facility_at_destination_id :selected').text();
+    if(facility_name == "Select branch")
+      return('');
+    arr = facility_name.split(",");
+    return(arr[arr.length-1]);
+  };
+
+<% end -%>
+
+<%= render 'lr_content_js' %>

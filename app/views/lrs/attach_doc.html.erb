@@ -1,0 +1,4 @@
+<%= form_for @attachment, :as => :attachment, :url => doc_update_quote_lr_path(@quote, @lr), :html => { :multipart => true, :class => 'borderless_form' } do |form| %>
+  <%= form.file_field :document %>
+  <span class="button"><button type="submit">Upload</button></span>
+<% end %>

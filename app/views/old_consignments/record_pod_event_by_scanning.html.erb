@@ -1,0 +1,36 @@
+<h1> Record POD</h1>
+<%= form_for :lr, :url => record_pod_event_by_scanning_consignments_path, :html => {:class => 'small_border_form settings_form threeCol', :style => 'margin-bottom: 25px; width: 550px;' } do |f| %>
+  <%= f.error_messages %>
+  <div class="primary">
+  <table class="invisible_table data">
+    <tr>
+      <td><b><%= f.label :event_master_record_id, "Event Type" %></b></td>
+      <td><%= f.select :event_master_record_id, @event_types_for_pod_scan, selected: @event_types_for_pod_scan.first %></td>
+    </tr>
+
+    <tr>
+      <td><b><%= f.label :service_provider_id, "Service Providers" %></b></td>
+      <td><%= f.select :service_provider_id, @service_providers_list, selected: @service_providers_list.first %></td>
+    </tr>
+
+    <tr>
+      <td><b><%= f.label :lr_number, "Consignment/LR#" %></b></td>
+      <td><%= f.text_field :lr_number, :autofocus => true%></td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>
+<% content_for (:jq) do %>
+  document.getElementById('lr_lr_number').focus();
+  if($('.notice').text() != "" ) { alert($('.notice').text()); }
+  <% if params[:lr].present? %>
+    if(<%= params[:lr][:event_master_record_id].present?.to_json%> == true) {
+      $('#lr_event_master_record_id option[value="<%= params[:lr][:event_master_record_id].to_i.to_json %>"]').attr('selected', true)}
+    if(<%= params[:lr][:service_provider_id].present?.to_json%> == true) {
+      $('#lr_service_provider_id option[value="<%= params[:lr][:service_provider_id].to_i.to_json %>"]').attr('selected', true)}
+  <% end %>
+<% end %>

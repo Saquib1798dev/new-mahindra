@@ -1,0 +1,10 @@
+<h3>Edit Waypoint</h3>
+
+<%= form_for @waypoint, :url => admin_waypoint_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_waypoint_path(@waypoint) %>
+  <%= link_to content_tag(:button, 'View All'), admin_waypoints_path %>
+</p>

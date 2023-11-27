@@ -1,0 +1,33 @@
+<td> 
+  <div>
+    <p><%= link_to received_task.id, show_task_detail_path(received_task,:type=>"outbox") %> 
+          <%= show_approvers(received_task, "Sent") %> 
+      </p>
+    </div>
+</td>
+<td> <%= received_task.task_type.name %> </td>
+<td> <%= dynamic_display_name(received_task) %> </td>
+<td> <%= received_task.creator.name if received_task.creator.present? %> </td>
+<td> <%= received_task.task_priority.humanize %> </td>
+<td> <%= time_ago_in_words(received_task.created_at) %> ago </td>
+<td> <%= received_task.status.humanize %> </td>
+<td> <%= received_task.group.name %> </td>
+<td> <%= received_task.operator.name if received_task.operator.present? %> </td>
+<td> <%= received_task.location.name if received_task.location.present? %> </td>
+<td> <%= received_task.notes %> </td>
+<td>
+  <span class="bookings_tabnav">
+    <span class="float_right">
+    <%= task_dashboards_links(received_task, "span", "Sent") %>
+    </span>
+  </span>
+</td>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('.link_to_approve, .link_to_reject, .link_to_start, .link_to_cancel, .link_to_assign', true);
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('.link_to_approve, .link_to_reject, .link_to_start, .link_to_cancel, .link_to_assign', true);
+<% end %>

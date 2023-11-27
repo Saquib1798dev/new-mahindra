@@ -1,0 +1,128 @@
+<%= tabnav :bookings %>
+<%= tabnav :pickup_request %>
+<div class="primary">
+  <h2><% if @system_request_type == "CONSIGNMENT"%>
+  Requests by Vehicle or by Consignment
+<%else%>
+  Requested by Vehicle
+<% end%>
+  <% if permitted_to? :create, :pickup_requests %>
+    <%= link_to image_tag('up.png', :alt => 'Upload File', :title => 'Upload File', :id => 'pickup_request_upload', :size => "16x16", :class => 'tipsy_tag'), new_file_upload_path(upload_type: FileUpload::CREATE_PICKUP_REQUEST) %></h2>
+  <% end %>
+  <% if permitted_to? :create, :pickup_requests -%>
+    <%= link_to content_tag(:span, 'Create Pickup Request'), new_pickup_request_path, :class => 'button' %>
+  <% end -%>
+  <% if has_privilege?(:create_multiple_requests) %>
+    <%= link_to content_tag(:span, 'Create Request(s)'), new_vehicle_request_path, :class => 'button' %>
+  <% end -%>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag bookings_search_quotes_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "quotes#bookings" %>
+      <%=  hidden_field_tag :type, @type %>
+      <%=  hidden_field_tag :date_criteria, @date_criteria %>
+      <%=  hidden_field_tag :system_request_type, @system_request_type %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Quote', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to pickup requests', :class => 'tipsy_tag back_link'), bookings_quotes_path(:date_criteria => @date_criteria,:type => @type,:system_request_type => @system_request_type) %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<%= show_search_note_if_required(@quotes) %>
+<div id="quotes_table">
+<table class="zebra data tablesorter" cellspacing="0" id="bookings_table">
+  <thead>
+  <tr>
+    <th class="first">Request#</th>
+    <th class="request_type hidden-default" >Request Type</th>
+    <th>Ref#</th>
+    <th>Pickup Date</th>
+    <th class="quotes_hidden_created_date hidden-default">Created Date</th>
+    <th class="consignor">Consignor</th>
+    <th class="consignee">Consignee</th>
+    <th>Summary</th>
+    <th>Pending BA#</th>
+    <th>Pending VHC#</th>
+    <th>Consignment#</th>
+    <th>Booked with</th>
+    <% if has_privilege?(:procure_against_request) || has_privilege?(:create_challan_against_request) %>
+      <th>Procurement Requests</th>
+    <% end -%>
+    
+    <th class="actions">Actions</th>
+  </tr>
+  </thead>
+  <tbody>
+  <% if @search_result && @quotes.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No relevant pickup request found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.blank? %>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        You do not have any booking.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |quote| -%>
+      <tr class="<%= cycle('odd', 'even') %>" id="quote_<%=quote.id%>" >
+        <td class="first">
+          <% if ShipxConfig::DEMO && current_company.id == quote.permissioned_mediator_id -%>
+            <%= image_tag("corp.png", :alt => 'mediator',  :title  => 'You are intermediary', :class => 'tipsy_tag') %>
+          <% end -%>
+          <%#= link_to reference_number(quote), quote_response_path(quote,booked_response(quote)) %>
+          <%= link_to reference_number(quote), pickup_request_path(quote,:type =>@type,:date_criteria => @date_criteria,:system_request_type => @system_request_type) %><%= common_hold_status_icon(quote)%>
+        </td>
+        <% if quote.pickup_request_type.present? %>
+          <td class="request_type hidden-default"><%= quote.pickup_request_type %></td>
+	      <% else %>
+          <td class="request_type hidden-default"></td>
+        <% end %>
+
+        <td><%= quote.invoice_number %></td>
+        <td> <%= pickup_ready_time(quote) %> </td>
+         <td class="quotes_hidden_created_date hidden-default"><%= TranstechHelper.notify_date_without_time(quote.created_at) %></td>
+        <td class="consignor"> <%= company_contact_details(quote,Lr::CONSIGNOR ) %> </td>
+        <td class="consignee"> <%= company_contact_details(quote,Lr::CONSIGNEE ) %> </td>
+        <td> <%= shipment_summary(quote) %> </td>
+        <td> <%= quote.no_of_pending_ba.to_i%></td>
+        <td><%= quote.no_of_pending_vehicle_placed%>
+        <td> <%= lr_links(quote) %> </td>
+        <td><%= quote.procured_from_service_provider_names if quote.is_booked %></td>
+        <% if (has_privilege?(:procure_against_request) || has_privilege?(:create_challan_against_request)) %>
+          <% if quote.is_canceled? || quote.holds.present? %>
+            <td> <%= safe_space %> </td>
+          <% else %>
+            <td> <%= show_procurement_requests(quote) %> </td>
+          <% end %>
+        <% end %>
+        </td>
+
+        <td class="actions"> <%= service_provider_action_links_for_booked_quote(quote) %></td>
+      </tr>
+      </tr>
+    <% end -%>
+  <% end -%>
+  </tbody>
+</table>
+</div>
+
+<%= will_paginate @responses %>
+
+<% content_for(:jq) do -%>
+  (function() {
+    var action_pos = $("#bookings_table th.actions").index();
+    var header_options = {2: {sorter: 'shipx-dd-month-yyyy-parser'}};
+    header_options[action_pos] = {sorter: false};
+    $("#bookings_table").tablesorter({headers: header_options});
+  })();
+<% end -%>

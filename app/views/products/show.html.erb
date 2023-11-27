@@ -1,0 +1,53 @@
+<%= tabnav :corporate if @shipper.is_a?(ServiceProvider) %>
+<%= show_customer_tabnav_if_required(@customer) if @shipper.is_a?(Shipper)%>
+
+<h3 <%= "class='grey'" if @product.inactive?-%>> 
+  Product <%= @product.display_name %> 
+  <%= image_tag("deactivated.png", :alt => 'deactivated', :title => 'Deactivated', :class => 'tipsy_tag') if @product.inactive?%>
+</h3>
+<table class="zebra invisible_table">
+  <tr>
+     <td><strong>Dimensions:</strong></td> <td><%= my_h dimensions(@product) %></td>
+  </tr>
+  <tr>
+      <td><strong>Unit Type:</strong></td> <td><%= my_h @product.unit_type %></td>
+  </tr>
+  <tr>
+     <td><strong>Unit Weight:</strong></td> <td><%= my_h @product.unit_weight %> <%= my_h @product.unit_weight_measure %> </td>
+  </tr>
+  <tr>
+    <td><strong>Master Pack Qty:</strong></td> <td><%= my_h @product.master_pack_quantity %></td>
+  </tr>
+  <tr>
+    <td><strong>Fifo Period:</strong></td> <td><%= my_h @product.fifo_period %></td>
+  </tr>
+  <tr>
+    <td><strong>Product Category:</strong></td> <td><%= my_h @product.product_category.try(:titleized_name) %></td>
+  </tr>
+  <tr>
+    <td><strong>Storage Category:</strong></td> <td><%= my_h @product.storage_category.try(:titleized_name) %></td>
+  </tr>
+  <tr>
+    <td><strong>Allowable Excursion:</strong></td> <td><%= my_h @product.allowable_excursion_disply_name %></td>
+  </tr>
+  <tr>
+    <td><strong>Default Product:</strong></td> <td><%= @product.is_default? ? "Yes" : "No" %></td>
+  </tr>
+  <tr>
+    <% if ShipxConfig::DEMO && false-%>
+      <td><strong>Service Options:</strong></td> <td><%= my_h @product.notes %>
+    <% else -%>
+      <td><strong>Notes:</strong></td> <td><%= my_h @product.notes %>
+    <% end -%>
+  </tr>
+</table>
+<br />
+<p>
+  <%= link_to "Show All", shipper_products_path(@company) %>
+  <% if @product.active? %>
+    | <%= facebox_link_to "Edit", :url => edit_shipper_product_path(:shipper_id => @company.id, :id => @product.id), :method => :get %>
+    | <%= link_to "Deactivate", deactivate_shipper_product_path(@company, @product), :confirm => 'Are you sure?' %>
+  <% end -%>
+</p>
+
+<%= render '/common_partials/audits' %>

@@ -1,0 +1,24 @@
+<h3>Send Notification Message</h3>
+<%= form_for @manifest, :url => send_push_notification_to_android_app_manifest_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+    <table class="invisible_table">
+        <tr>
+            <td> <strong> Priority : </strong></td>
+            <td>
+                <%= radio_button_tag 'priority' , 'normal', true %> Normal
+                <%= radio_button_tag 'priority' , 'high' %> High  
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Message: </strong></td>
+            <td> <%= text_field_tag :message, nil, placeholder: 'Enter your notification message...' %> </td>
+        </tr>
+        <tr>
+            <td> <strong> Android App : </strong></td>
+            <td>
+            <%= select_tag 'app_name', options_for_select([["Driver App", "delivery_partner_app"]], "delivery_partner_app") %>
+            </td>
+        </tr>
+    </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>

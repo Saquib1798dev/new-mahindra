@@ -1,0 +1,34 @@
+<h3>Edit Delivery Details <%= go_back_link %></h3>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> &raquo; <%= formatted_date2(@consignment.original_eta, with_time=true) %> </p>
+
+<%= form_for setup_consignment_for_delivery(@consignment), :url => update_edited_consignment_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <%= render :partial => 'record_delivery_partial', :locals => { :f => f } %>
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<% content_for(:jq) do %>
+  $(".date_with_time").datetimeselect({time: true});
+
+  $(".small_border_form.lr_form").submit(function(){
+  var vehicle_arrived_at_destination_at = $('#lr_vehicle_arrived_at_destination_at').val();
+    if(vehicle_arrived_at_destination_at.trim().length > 0){
+      try{
+        $.datepicker.parseDate( "d-M-yy",vehicle_arrived_at_destination_at);
+      } catch( error){
+        alert('Invalid Reached Destination at');
+        return false;
+      }
+    }
+    var dlr_count = 0
+    <% @lr_contents.each_with_index do |i, index| %>
+      var delivered_units = '#lr_lr_contents_attributes_'+<%= index %>+'_units_delivered'
+      dlr_count += parseInt($(delivered_units).val())
+    <% end %>
+    if(!(Number.isInteger(dlr_count)) || dlr_count < 1){
+      $("#alert_tag").show();
+      return false;
+    }
+  })
+<% end %>

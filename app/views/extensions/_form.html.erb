@@ -1,0 +1,61 @@
+<%= f.error_messages %>
+</br>
+
+<%if @extension.new_record? %>
+  <tr>
+    <td><%= f.label :Role %></td>
+    <td><%= f.select :role, {}, :prompt => "Select" %></td>
+  </tr>
+
+  <tr>
+    <td><%= f.label :company, 'Company' %></td>
+    <td><%= f.autocomplete_field :company_id, 
+                  '/auto_completes/customer_or_vendor_name', 
+                  update_elements: { id: '#company_id' },
+                  title: 'company' %>
+    <%= f.hidden_field :company_id, :id => "company_id" %></td>
+  </tr>
+  
+  <tr>
+    <td><%= f.hidden_field :extension_point_type,  value: @extension_point_type %></td>
+  </tr>
+
+  <tr>
+    <td><%= f.hidden_field :managed_by_company_id, value: current_user.id %></td>
+  </tr>
+
+<% end %>
+
+<tr>
+  <td><%= f.label :class_name %></td>
+  <td><%= f.text_field :class_name %></td>
+</tr>
+
+<tr>
+  <td><%= f.label :method_name %></td>
+  <td><%= f.text_field :method_name %></td>
+</tr>
+
+<tr>
+  <td><%= f.label :description %></td>
+  <td><%= f.text_area :description, :cols => 30, :rows => 4 %></td>
+</tr>
+
+<tr>
+  <td></td>
+  <td><span class="button"><button type="Submit">Submit</button></span></td>
+</tr>
+
+
+<script type="text/javascript">
+$("#extension_extension_point").change(function(){
+  $("#extension_role option").remove();
+  let roles = $("#extension_extension_point option:selected").attr('data_eligible_roles').trim().split(",");
+  $.each(roles, function(index, role) {
+    $("#extension_role").append($('<option>',{
+      value : role,
+      text:   role
+    }));
+  });
+})
+</script>

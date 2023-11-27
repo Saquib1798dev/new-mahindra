@@ -1,0 +1,25 @@
+<table class="invisible_table">
+  <tr>
+    <td>
+      <% customers =  current_user.shipper_list('external', true, false, true) %>
+      <p>
+        <strong> Shipper :</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+	<%= select("pickup_request", "shipper_id", customers, {}, class: 'chosen', style: "width: 210px;", onchange: "change_oc()") %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </p>
+    </td>
+    <td><strong>Shipper Facilities</strong>&nbsp;&nbsp;</td>
+    <td>
+      <% if has_privilege?(:search_consignment_across_facilities) %>
+        <%#= f.select :creator_shipper_facility_id, current_company.primary_customer_branch_list(false, true), {:include_blank=>true}, class: 'chosen', style: "width: 210px" %>
+        <%= f.select :creator_shipper_facility_id, [], {:include_blank=>true}, class: 'chosen', style: "width: 210px" %>
+      <% else %>
+        <%= f.select :creator_shipper_facility_id, options_for_facilities_selector([] || current_user.subscribed_primary_customer_facilities(true).uniq, f.object.creator_shipper_facility_id), {},{:class => 'chosen', style: "width: 210px"}  %>
+      <% end %>
+      <span class="crimson tipsy_tag" title="Required">*</span>
+      <%= f.hidden_field :requester_id,:id=>"requester_id" %>
+    </td>
+    <td colspan="3" id="request_shipper_contact_details"></td>
+  </tr>
+</table>
+

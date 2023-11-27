@@ -1,0 +1,58 @@
+<fieldset>
+  <ul>
+    <% if defined?(show_validation) && show_validation %>
+      <% if controller.controller_name == "customer_code_ranges" || controller.controller_name == "vendor_code_ranges" %>
+      <li>
+        <%= f.check_box :validation_only, {checked: !f.object.auto_generate}, "true", "false" -%> For Validation Only
+      </li>
+      
+    <% else %>
+     <li>
+        <%= f.label :check_digit_algo, 'Check Digit Algorithm'%>
+        <%= f.select :check_digit_algo, NumericRange.check_digit_algo_list %>
+      </li>
+      <% unless @recod_internal %>
+        <li>
+          <%= f.check_box :validation_only, {checked: !f.object.auto_generate}, "true", "false" -%> Manual LR only
+        </li>
+      <% end %>
+    <% end -%>
+    <% end -%>
+      <li>
+        <%= f.label :priority%>
+        <%= f.number_field :priority, required: true %>
+      </li>
+      <li>
+        <%= f.label :reference %>
+        <%= f.text_field :reference %>
+      </li>
+  <ul>
+</fieldset>
+<div class="clear"></div>
+<table class="invisible_table data">
+  <thead>
+    <th>&nbsp;</th>
+    <th>Prefix</th>
+    <th>Suffix</th>
+    <th>Start</th>
+    <th>End</th>
+    <th>Current</th>
+  </thead>
+  <tr>
+    <td><strong>Range 1</strong></td>
+    <td><%= f.text_field :range_prefix_1, size: 5%></td>
+    <td><%= f.text_field :range_suffix_1, size: 5%></td>
+    <td><%= f.text_field :range_1_start, size: 10, :class => 'number'%></td>
+    <td><%= f.text_field :range_1_end, size: 10, :class => 'number'  %></td>
+    <td><%= f.text_field :range_1_current, size: 10, :class => 'number' %></td>
+  </tr>
+  <tr>
+    <td><strong>Range 2</strong></td>
+    <td><%= f.text_field :range_prefix_2, size: 5%></td>
+    <td><%= f.text_field :range_suffix_2, size: 5%></td>
+    <td><%= f.text_field :range_2_start, size: 10, :class => 'number'%></td>
+    <td><%= f.text_field :range_2_end, size: 10, :class => 'number' %></td>
+    <td><%= f.text_field :range_2_current, size: 10, :class => 'number' %></td>
+  </tr>
+</table>
+<div class="clear"></div>

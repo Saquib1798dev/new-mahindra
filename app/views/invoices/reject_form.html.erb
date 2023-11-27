@@ -1,0 +1,18 @@
+<h2> Reject Invoice </h2>
+<p>
+    <strong>ShipX Ref#:</strong> <%= "#{@invoice.id}" %><br/>
+    <strong>Vendor Invoice#:</strong> <%= "#{@invoice.number}" %><br/>
+    <strong>Invoice Date:</strong> <%= formatted_date2(@invoice.invoice_date) %><br/>
+    <strong>Due Date:</strong> <%= formatted_date2(@invoice.due_date) %></br/>
+    <strong>Billed by:</strong> <%= "#{@invoice.vendor_name}: #{@invoice.vendor_facility_name}" %><br/>
+    <strong>Customer:</strong> <%= "#{@invoice.customer_name}: #{@invoice.customer_facility_name}" %><br/>
+</p>
+
+<%= form_for @invoice, url: reject_invoice_path(@invoice, type: @invoice_type), html: {:class => 'small_border_form'} do |f| -%>
+  <ol class="clearfix">
+    <li><%= f.label :rejection_notes, 'Rejection Notes' %></li>
+    <li><%= f.text_area :rejection_notes, :value => '', :rows => 2, :cols => 65 %></li>
+  </ol>
+
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end %>

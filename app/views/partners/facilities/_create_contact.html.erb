@@ -1,0 +1,16 @@
+<%= facility.fields_for :users, @primary_user do |u| %>
+  <table class="invisible_table data table-with-border table-without-bottom-margin">
+    <tr>
+      <td><%= u.label :contact_name %></td>
+      <td><%= u.text_field :name, :class => 'text' ,:tabindex=>70 %></td>
+      <td><%= u.label :mobile_number %></td>
+      <td><%= u.text_field :mobile_number ,:tabindex=>70 %></td>
+    </tr>
+    <tr>
+      <td><%= u.label :email %></td>
+      <td><%= u.text_field :email, :class => 'text' ,:tabindex=>70 %></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </table>
+<%  end %>

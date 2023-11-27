@@ -1,0 +1,26 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<% if @operator_assignment.present? || @tasks.size > 0%>
+    <%= react_component('CtOperatorDashboard', shift: @shift,
+        group: @group,
+        operator_id: current_user.try(:id),
+        start_time: @start_time,
+        end_time: @end_time,
+        supervisor: @supervisor.try(:name),
+        account_manager: @account_manager.try(:name),
+        total_tasks: @total_tasks,
+        completed_tasks: @completed_tasks,
+        assigned_tasks: @assigned_tasks,
+        unfinished_tasks: @unfinished_tasks,
+        in_progress_tasks: @in_progress_tasks,
+        data_list: @data_list.presence || [],
+        logout_path: logout_path
+      ) %>
+<% else %>
+    <p>
+      You are not Assigned to current shift.
+    </p>  
+<% end%>
+
+  

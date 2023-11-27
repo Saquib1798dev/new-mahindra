@@ -1,0 +1,55 @@
+<tr class="consignments odd" <%=lr_id_if_not_new(f.object)%>>
+  <td class="hidden-default">
+    <%= f.text_field :number, class: 'consignment_number prompt',size: 12,title: 'Lr Number',id: 'lr_number'%>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+  <td class="hidden-default">
+    <%= f.fields_for :consignment_invoice, f.object.consignment_invoice.new do |c_f| %>
+      <%= c_f.text_field :invoice_number, class: 'consignment_invoice_number prompt',size: 12,title: 'Invoice Number',id: 'lr_invoice_number'%>
+      <%= c_f.hidden_field :invoice_date, class: 'consignment_invoice_date',id: 'lr_invoice_date', value: Time.now%>
+    <% end %>
+  </td>
+  <td>
+    <%= f.select :provided_service_option_id, @current_user.provided_service_option_list(for_transportation=true, nil, "all", ProvidedService::SELL_SIDE), {}, {:class => 'lr_provided_service_option_id', style: 'width:120px;'} %>
+  </td>
+  <td id="tc_lr"><%= f.select :truck_category_id, @consignments.first.service_provider.shipper_truck_category_list(@consignments.first.shipper), {}, {:class => 'lr_truck_category_id'} %>
+  </td>
+  <%= f.fields_for :lr_contents, @lr_contents do |lc_f| %>
+  <td style="padding:0px !important;vertical-align:top;">
+    <table class="invisible_table" style="width:100%">
+      <tr>
+        <td><%= lc_f.object.product_name%></td>
+        <td>
+          <%= lc_f.number_field :units, {value: lc_f.object.units.to_i, class: "consignment_lr_content_units prompt #{lc_f.object.product_id}_units",style: 'width:35px;',title: 'Units',id: "lr_content_unit"}%>
+          <%= lc_f.select :unit_type, ConsignmentContent.road_unit_types(current_company), {},{:id => 'unit_type_0', :class => 'consignment_form', disabled: true, style: 'width:70px;' }%>
+        </td>
+        <%= lc_f.hidden_field :product_id, id: "lr_content_product_id" %>
+        <%= lc_f.hidden_field :product_name %>
+        <%= lc_f.hidden_field :unit_type %>
+        <%= lc_f.hidden_field :request_id %>
+        <%= lc_f.hidden_field :unit_weight %>
+        <%= lc_f.hidden_field :unit_weight_measure %>
+        <%= lc_f.hidden_field :inventory_reference %>
+        <%= lc_f.hidden_field :weight %>
+        <%= lc_f.hidden_field :weight_measure %>
+      </tr>
+    </table>
+  </td>
+  <td>
+        <%= lc_f.text_field :length, :class => 'length', :title => 'L', style: 'width:35px;' %>
+        <%= lc_f.text_field :width, :class => 'width', :title => 'W', style: 'width:35px;' %>
+        <%= lc_f.text_field :height, :class => 'height', :title => 'H', style: 'width:35px;' %>
+        <%= lc_f.select(:uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, {}) %>
+  </td>
+  <% end %>
+  <td>
+    <% weight = @quote.valid_lrs.select(&:id).present? ? (@quote.weight_in_kgs.to_f - @quote.valid_lrs.sum(&:weight_in_kgs).to_f) : @quote.weight.presence || @lr_contents.sum(&:weight_in_kgs) %>
+    <%= f.number_field :weight, {:class => 'consignment_weight',style: 'width:20%;',title: 'Weight',id: 'lr_weight', required: true, step: :any, min: 0.01} %>
+    <%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: @quote.weight_measure.presence || current_company.default_weight_measure}, {:class => 'consignment_weight_measure'} %>
+  </td>  
+  <td id="utilized_weight_in_kgs"></td>
+  <%= f.hidden_field :should_generate_lr_number, value: true %>
+  <td>
+    <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove', :title => 'Remove this item', class: 'remove_lr_button'), "$(this).parents('tr').remove();set_product_wise_lrs_rem_units();set_rem_weight();" %>
+  </td>
+</tr>

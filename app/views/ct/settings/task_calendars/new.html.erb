@@ -1,0 +1,15 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  New Task calendar
+  <span class="right"><%= link_to [safe_laquo, 'Back to tasks'].safe_join_for_html(' '), ct_settings_task_types_path %></span>
+</h2>
+
+<%= form_for(@task_calendar, as: :task_calendar, url: ct_settings_task_calendars_path, html: {class: 'ctSettings'}) do |f| -%>
+  <%= render "form", f: f %>
+  <div class="clear">
+    <span class="button"><button type="submit">Create</button></span>
+  </div>
+<% end -%>

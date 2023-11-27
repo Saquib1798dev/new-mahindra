@@ -1,0 +1,9 @@
+<p><strong>Manage Trips</strong></p>
+<table class="invisible_table data">
+<tr><td><b>Trip#</b></td><td></td><td><b>Lane</b></td></tr>
+<% if @manifests.present? %>
+  <% @manifests.each do |m| %>
+    <tr><td><%= link_to m.number, mobile_manage_trip_path(manifest_id: m.id) %></td><td></td><td><%= m.try(:lane).try(:name) %></td></tr>
+  <% end %>
+<% end %>
+</table><br/><br/>

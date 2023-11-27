@@ -1,0 +1,114 @@
+<table class="invisible_table">
+  <tr>
+    <td><%= f.label :ref1, "Ref 1" %></td>
+    <td><%= f.text_field :ref1, :size => '15' %></td>
+    <td><%= f.label :ref2, "Ref 2" %></td>
+    <td><%= f.text_field :ref2, :size => '15' %></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+<% if can_user_edit_invoice_number? %>
+  <table id="invoice_edit_table" class="data zebra invisible_table">
+    <tr>
+      <%
+        delivery_order_number = @consignment.consignment_invoice.map(&:delivery_order_number).compact.uniq
+        unless delivery_order_number.present?
+       %>
+	<% if has_privilege?(:can_add_consignment_invoice) && @consignment.shipper_id != 55294 %>
+          <td colspan="15" style="text-align:right"><a href="#" class="add_new_button">+ add invoice</a></td>
+        <% end %>
+      <% end %>
+    </tr>
+    <tr class="odd">
+      <td><strong>Delivery Order #</strong></td>
+      <td><strong>Invoice #</strong></td>
+      <td><strong>Invoice Date</strong></td>
+      <td><strong>Invoice Value</strong></td>
+      <td class="lr_invoice_cod_hidden_fields"><strong>COD Amount</strong></td>
+      <td class="lr_invoice_pickable_hidden_fields"><strong>Pickable Units</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Weight</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Weight Measure</strong></td>
+      <td class="lr_invoice_weight_hidden_fields"><strong>Billable Weight</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Consolidate Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Expiry Date</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Status</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Owner</strong></td>
+      <td>&nbsp;</td>
+    </tr>
+    <% n = 0 %>
+    <% do_number = '' %>
+    <% lc_do_nos = @consignment.lr_contents.map(&:delivery_order_number).compact.uniq %>
+    <% @consignment.consignment_invoice.sort_by{|ci| ci.delivery_order_number.to_s }.each do |i| -%>
+    <% delivery_order = i.delivery_order_number.present? ? i.delivery_order_number : "#{type}_#{i.id}" %>
+     <tr id=<%="#{delivery_order}"%> class="<%= cycle('even', '')%>">
+       <td><%= i.delivery_order_number %></td>
+       
+       <% if has_privilege?("can_edit_product_invoice_details") %>
+        <td><%= f.text_field "#{delivery_order}[#{n}][invoice_number]", :value => i.invoice_number, :size => 12 %></td>
+        <td><%= f.text_field "#{delivery_order}[#{n}][invoice_date]", :value => formatted_date2(i.invoice_date, false), class: 'db_date', :size => 9 %></td>
+        <td><%= f.text_field "#{delivery_order}[#{n}][invoice_value]", :value => (number_with_precision(i.invoice_value, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+       <% else %>
+        <td><%= i.invoice_number %></td>
+        <td><%= formatted_date2(i.invoice_date, false) %></td>
+        <td><%= (number_with_precision(i.invoice_value, :precision => 2) || 0) %></td>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_number]", :value => i.invoice_number %></span>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_date]", :value => formatted_date2(i.invoice_date, false), class: 'db_date' %></span>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_value]", :value => (number_with_precision(i.invoice_value, :precision => 2) || 0) %></span>
+       <% end %>
+
+       <td><%= f.text_field "#{delivery_order}[#{n}][cod_amount]", :value => (number_with_precision(i.cod_amount, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+       
+       <% if has_privilege?("can_edit_product_invoice_details") %>
+         <td class="lr_invoice_pickable_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][pickable_units]", :value => (number_with_precision(i.pickable_units, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+       <% else %>
+        <td class="lr_invoice_pickable_hidden_fields"><%= (number_with_precision(i.pickable_units, :precision => 2) || 0) %> </td>
+         <span><%= f.hidden_field "#{delivery_order}[#{n}][pickable_units]", :value => (number_with_precision(i.pickable_units, :precision => 2) || 0) %></span>
+       <% end %>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][weight]", :value => (number_with_precision(i.weight, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.select_tag "lr[#{delivery_order}[#{n}][weight_measure]]",options_for_select(Quote::ROAD_WEIGHT_MEASURES,i.weight_measure || 'Kgs') %></td>
+
+       <td class="lr_invoice_weight_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][volumetric_weight]", :value => (number_with_precision(i.volumetric_weight, :precision => 2) || 0), :size => 6, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][consolidate_eway_bill_number]", :value => i.consolidate_eway_bill_number, :size => 12, :style => "text-align: Right", readonly: true %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_number]", :value => i.eway_bill_number, :size => 12, :style => "text-align: Right" %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_expiry_date]", :value => formatted_date2(i.eway_bill_expiry_date, false), readonly: i.send(:requires_eway_bill?), class: 'db_date', :size => 9 %>
+
+         <%= f.hidden_field "#{delivery_order}[#{n}][added_by]", :value => i.added_by %>
+       </td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_status_humanized %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.ewb_owner_name %></td>
+       <%= f.hidden_field "#{delivery_order}[#{n}][eway_bill_status]", :value => i.eway_bill_status %>
+       <%= f.hidden_field "#{delivery_order}[#{n}][exempt_eway_bill_process]", :value => i.exempt_eway_bill_process %>
+       <% unless i.delivery_order_number.nil? %>
+	   <% if has_privilege?(:can_add_consignment_invoice) && @consignment.shipper_id != 55294 %>
+            <td><a href="javascript:void(0);" class="add_button" title="Add Invoice Detail"><%= image_tag("plus_small.png") %></a></td>
+          <% end %>
+       <% end  %>
+       <% if (i.delivery_order_number.nil? && i.added_by == "manual") || (i.delivery_order_number.present? && do_number == i.delivery_order_number) || (!@consignment.dispatched? && lc_do_nos.detect{|do_no| do_no == i.delivery_order_number}.nil?) %>
+         <td><a href="javascript:void(0);" class="original_remove_button" title="Remove Invoice Detail" onClick="$(this).closest('tr').remove();"><%= image_tag("minus.png") %></a></td>
+       <% end %>
+     </tr>
+     <% do_number = i.delivery_order_number %>
+     <% n = n + 1 %>
+    <% end %>
+  </table>
+<% end %>
+<% unless flash[:error].present? %>
+<script type="text/javascript">
+  <%= render 'consignment_invoice_js' %>
+</script>
+<% else %>
+<% content_for(:jq) do -%>
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  <%= render 'consignment_invoice_js' %>
+<% end %>
+<% end %>

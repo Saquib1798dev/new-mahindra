@@ -1,0 +1,10 @@
+tt_blr:
+  id: 1
+  company_id: 1
+  name: Transtech Bangalore Office
+  address_line1: Jayanagar
+  city: Bangalore
+  state: Karnataka
+  pin: 560001
+  phone_number: 9876543210
+  is_primary: 1

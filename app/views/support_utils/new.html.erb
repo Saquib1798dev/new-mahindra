@@ -1,0 +1,60 @@
+<p id="error_msg" style="color: red;, display: : none;"></p>
+<h3 class='twoCol'>Support Utility</h3>
+  <div class="bookings_tabnav">
+    <%= link_to content_tag(:span, 'Status'), support_utils_path %>
+  </div>
+  <br>
+<%=  form_tag("/support_utils/import", multipart: true) do %>
+<table  class="invisible_table">
+	<tr>
+		<td> <%= label_tag :transaction %> </td>
+		<td> <%#= select_tag :action, get_transactions_for_user, {}, {class: 'chosen',onchange: "check_translation()", style: 'width:275px'}  %>
+			 <%= select_tag(:support_type, options_for_select(SupportUtil.support_util_actions, "Change Service"), class:"chosen", style: 'width:275px', :include_blank => 'Select', :required => true) %>
+			 <%= image_tag('down.png', :alt => 'download_sample', :title => 'Download sample import', :id => 'download_icon')%> </td>
+	</tr>
+  <% if current_company.is_a?(ServiceProvider) -%>
+  <tr><td><%= label_tag :shipper %></td>
+    <td>
+      <% if has_privilege?(:search_consignment_across_facilities) %>
+          <%= select_tag(:shipper_id, options_for_select(current_company.primary_customer_list(false, false, true)),:include_blank=>true, class:"chosen", style: 'width:275px')%>
+      <% else %>
+        <% shipper_ls = current_user.shipper_list('external', true).size == 2 ?  [current_user.shipper_list('external', true).last] :  current_user.shipper_list('external', true) %>
+        <%= select_tag(:shipper_id, options_for_select(shipper_ls), class:"chosen", style: 'width:275px') %>
+      <% end %>
+    </td></tr>
+  <% end -%>		
+    <tr>
+    	 <td> <%= label_tag :document %></td>
+    	 <td> <%= file_field_tag :document, style: 'width:275px' %> </td>
+    </tr>
+    <tr><td><span class="button"><button type="submit" id="support_btn" >Upload</button></span></td><td>&nbsp;</td></tr>
+    </table>
+<% end %>
+<script>
+  $('#download_icon').click(function(e) {
+      e.preventDefault();
+      var file_name = $('#support_type').val();
+      window.location.href = 'download_import_sample?file='+file_name;
+  });	
+
+ $("#support_btn").on("click", function(){
+    if ($('#support_type').val() == '') {
+        $('#error_msg').text("Transaction can't be blank");
+        return false;
+    }
+    else if ($('#shipper_id').val() == '')
+    {
+      $('#error_msg').text("Shipper can't be blank");
+      return false;
+    }
+    else if ($('#document').val() == '')
+    { 
+      $('#error_msg').text("Document can't be blank");
+      return false;
+    }
+    else
+    {
+      return true;
+    }  
+ })
+</script>

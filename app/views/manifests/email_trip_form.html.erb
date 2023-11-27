@@ -1,0 +1,17 @@
+<h2> Email LR's for the Trip <%= @manifest.number %> </h2>
+<p>
+    <strong>Trip #:</strong> <%= @manifest.number %><br/>
+    <strong>Shipper:</strong> <%= @manifest.shipper_name %><br/>
+    <strong>Lane:</strong> <%= @manifest.lane.name  %></br/>
+    <strong>No of LR's:</strong> <%= @manifest.lrs.count  %></br/>
+</p>
+
+<%= form_for @manifest, url: email_trip_lr_manifest_path(@manifest), html: {:class => 'small_border_form'} do |f| -%>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS %></li>
+    <li><strong>File Type :</strong> <%= select_tag :file_type, options_for_select(["ZIP", "Consolidated ZIP"], "ZIP") %> </li>
+    <li><strong>Attachment As Link </strong><input type="checkbox", name="attachment_as_link", id="attachment_as_link", value='true'/></li>
+  </ol>
+  <span class="button"><button tabindex="90" class="text medium">Email</button></span>
+<% end %>

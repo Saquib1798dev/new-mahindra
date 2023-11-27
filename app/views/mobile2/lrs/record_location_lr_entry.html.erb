@@ -1,0 +1,67 @@
+<% content_for :title do %>Lr Entry for Record Location<% end %>
+<audio id="beep"></audio>
+<%= form_for '', :url => check_lr_record_location_mobile2_lrs_path, :method => :get, :html => {:class => '', :id => 'lr_id'} do |f| %>
+  <div class="row">
+    <div class="col-8">
+      <div class="form-group">
+        <label for="lr">Lr#</label>
+        <%= f.text_field 'lr_number', class: 'form-control textbox_alias', id: 'lr-number-entry', :required => true, autofocus: true %>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="form-group">
+        <label for="lr"></label>
+        <a href="zxing://scan/?ret=<%=request.base_url%>/mobile2/lrs/check_lr_record_location?lr_number=%7BCODE%7D"><%= image_tag 'mobile2/barscode-with-a-magnifier-business-symbol.png', style: "margin-top: 20%;" %>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-12">
+      <div class="form-group">
+        <input type="submit" value="Go" class="btn  button-color" style="width: 20%", id="button-submit" />
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<script type="text/javascript">
+
+  function beep_sound(){
+    var beeper = document.getElementById('beep');
+    beeper.src = '/beep-05.wav';
+    beeper.play();
+    var count = 1
+    beeper.onended = function() {
+      if(count <= 1){
+        count++;
+        this.play();
+      }
+    };
+  }
+
+  function lr_continue() {
+    var lr_no = document.getElementById('lr-number-entry').value;
+    if (lr_no != "") {
+      var f = document.getElementById('lr_id');
+      f.submit();
+    } else {
+      beep_sound();
+      alertify.error('Enter Valid Lr number');
+    }
+  }
+
+  var label = $('#label-entry-field').val('');
+
+  $("#button-submit").click(function(event){
+    event.preventDefault();
+    lr_continue();
+  });
+
+  var warning_alert = $('.alert.alert-warning').length;
+
+  if(warning_alert >= 1){
+    beep_sound();
+  }
+
+</script>

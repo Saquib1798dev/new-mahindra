@@ -1,0 +1,63 @@
+<div class="col-sm-6" style="padding-right:0">
+  <div class="card">
+    <div class="card-header">
+      <table class="invisible_table" style="width:100%"><tbody>
+        <tr>
+          <td>&nbsp;</td>
+          <td style="text-align:right"><b>Request</b></td>
+          <td style="text-align:right"><b>Lrs</b></td>
+          <td style="text-align:right"><b>Difference</b></td>
+          <td><a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-request-lr-list" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-lr-list"><i class="fa fa-chevron-down "></i></a></td>
+        </tr>
+        <tr>
+          <td><b>Units</b></td>
+          <td style="text-align:right"><%= @quote.number_of_packages %></td>
+          <td style="text-align:right"><%= @quote.valid_lrs.sum{|lr| lr.number_of_packages.to_f} %></td>
+          <td style="text-align:right"><%= @quote.number_of_packages.to_f - @quote.valid_lrs.sum{|lr| lr.number_of_packages.to_f} %></td>          
+        </tr>
+        <tr>
+          <td><b>Weight</b></td>
+          <td style="text-align:right"><%= "#{@quote.weight} #{@quote.weight_measure}" %></td>
+          <td style="text-align:right"><%= "#{@quote.valid_lrs.sum{|lr| lr.send('weight_in_'+@quote.weight_measure.try(:downcase).presence || kgs).to_f}} #{@quote.weight_measure}" %></td>
+          <td style="text-align:right"><%= "#{@quote.weight - @quote.valid_lrs.sum{|lr| lr.send('weight_in_'+@quote.weight_measure.try(:downcase).presence || kgs).to_f}} #{@quote.weight_measure}" %></td>
+        </tr>
+        <% if permitted_to?(:view, :charges) && @quote.target_price.to_f > 0.0 %>
+          <tr>
+            <td><b>Charge</b></td>
+            <td style="text-align:right"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= @quote.target_price.to_f %></td>
+            <td style="text-align:right"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= @quote.valid_lrs.sum{|lr| lr.total_charge.to_f} %></td>
+            <% price_diff = @quote.target_price.to_f- @quote.valid_lrs.sum{|lr| lr.total_charge.to_f} %>
+            <td style="text-align:right;color:<%= price_diff < 0 ? 'red' : price_diff == 0 ? 'black' : 'green'%>;font-weight:bold"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= @quote.target_price.to_f- @quote.valid_lrs.sum{|lr| lr.total_charge.to_f} %></td>
+          </tr>
+        <% end %>
+      </tbody></table>
+    </div>
+    <div id="collapse-request-lr-list" class="collapse" aria-labelledby="heading-lr-list">
+      <div class="card-body">
+        <table class="invisible_table" style="width:100%;">
+        <thead>
+          <th>Lr Number</th>
+          <th>Status</th>
+          <th>Units</th>
+          <th>Weight</th>
+          <% if permitted_to?(:view, :charges) %>
+            <th>Total Charge</th>
+          <% end %>
+        </thead>
+        <tbody>
+          <% @quote.valid_lrs.each do |lr| -%>
+            <tr>
+              <td><%= link_to lr.number, consignment_path(lr) %></td>
+              <td><%= lr.tracking_status %></td>
+              <td><%= lr.number_of_pieces %></td>
+              <td><%= lr.weight %><%= lr.weight_measure %></td>
+              <% if permitted_to?(:view, :charges) %>
+                <td style="text-align:right;"><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= lr.total_charge.to_f %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</div>

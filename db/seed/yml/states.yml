@@ -1,0 +1,145 @@
+---
+states_001:
+    id: 1
+    name: Andaman and Nicobar Islands
+    country_code: IN
+states_002:
+    id: 2
+    name: Andhra Pradesh
+    country_code: IN
+states_003:
+    id: 3
+    name: Arunachal Pradesh
+    country_code: IN
+states_004:
+    id: 4
+    name: Assam
+    country_code: IN
+states_005:
+    id: 5
+    name: Bihar
+    country_code: IN
+states_006:
+    id: 6
+    name: Chandigarh
+    country_code: IN
+states_007:
+    id: 7
+    name: Chattisgarh
+    country_code: IN
+states_008:
+    id: 8
+    name: Dadar and Nagar Haveli
+    country_code: IN
+states_009:
+    id: 9
+    name: Daman and Diu
+    country_code: IN
+states_010:
+    id: 10
+    name: Delhi
+    country_code: IN
+states_011:
+    id: 11
+    name: Goa
+    country_code: IN
+states_012:
+    id: 12
+    name: Gujarat
+    country_code: IN
+states_013:
+    id: 13
+    name: Haryana
+    country_code: IN
+states_014:
+    id: 14
+    name: Himachal Pradesh
+    country_code: IN
+states_015:
+    id: 15
+    name: Jammu and Kashmir
+    country_code: IN
+states_016:
+    id: 16
+    name: Jharkhand
+    country_code: IN
+states_017:
+    id: 17
+    name: Karnataka
+    country_code: IN
+states_018:
+    id: 18
+    name: Kerala
+    country_code: IN
+states_019:
+    id: 19
+    name: Lakshadweep
+    country_code: IN
+states_020:
+    id: 20
+    name: Madhya Pradesh
+    country_code: IN
+states_021:
+    id: 21
+    name: Maharashtra
+    country_code: IN
+states_022:
+    id: 22
+    name: Manipur
+    country_code: IN
+states_023:
+    id: 23
+    name: Meghalaya
+    country_code: IN
+states_024:
+    id: 24
+    name: Mizoram
+    country_code: IN
+states_025:
+    id: 25
+    name: Nagaland
+    country_code: IN
+states_026:
+    id: 26
+    name: Orissa
+    country_code: IN
+states_027:
+    id: 27
+    name: Pondicherry
+    country_code: IN
+states_028:
+    id: 28
+    name: Punjab
+    country_code: IN
+states_029:
+    id: 29
+    name: Rajasthan
+    country_code: IN
+states_030:
+    id: 30
+    name: Sikkim
+    country_code: IN
+states_031:
+    id: 31
+    name: Tamil Nadu
+    country_code: IN
+states_032:
+    id: 32
+    name: Tripura
+    country_code: IN
+states_033:
+    id: 33
+    name: Uttar Pradesh
+    country_code: IN
+states_034:
+    id: 34
+    name: Uttarakhand
+    country_code: IN
+states_035:
+    id: 35
+    name: West Bengal
+    country_code: IN
+states_036:
+    id: 486
+    name: Telangana
+    country_code: IN

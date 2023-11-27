@@ -1,0 +1,11 @@
+<h2>Customer of</h2>
+<%= form_for @partner, :url => update_primary_vendor_partner_path(:partner => @partner_type), :html => {:class => 'twoCols'} do |f| -%>
+  <% f.error_messages %>
+  <table class="data invisible_table">
+    <tr>
+      <%= f.select_tag "vendor_relationships[vendor_relationships_attributes]", options_for_select(@vendor_list, @current_primary_vendor_ids), {class: 'chosen', multiple: true, style: "width: 350px"} %>
+    </tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+<% end -%>

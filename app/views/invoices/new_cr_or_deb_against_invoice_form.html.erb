@@ -1,0 +1,150 @@
+<% if params[:type] == VENDOR -%>
+  <h3>Create Vendor Debit Note</h3>
+<% elsif params[:type] == CUSTOMER %>
+  <h3>Create Customer Credit Note</h3>
+<% end %>
+
+<div class="clear"></div>
+<div class="_summary">
+  <p>
+    <strong>Customer:</strong> <%= "#{@invoice.customer_name} (#{@invoice.customer_code})" %><br/>
+      <strong>ServiceProvider:</strong> <%= "#{@invoice.vendor_name} (#{@invoice.vendor_code}): #{@invoice.vendor_facility_name}" %><br/>
+      <strong>Shipper:</strong> <%= "#{@invoice.shipper_name} (#{@invoice.shipper_code}): #{@invoice.customer_facility_name}" %><br/><br/>
+    <strong>Bill From Facility: </strong> <%= @invoice.bill_from_facility_name%><br>
+     <strong>Bill To Facility: </strong> <%= @invoice.bill_to_facility_name%><br> 
+  </p>
+</div>
+
+<hr  style="width:100%"/><hr  style="width:100%"/>
+<br>
+<%= form_for @cr_or_deb_invoice, :url => create_cr_or_deb_against_invoice_invoices_path(id: @invoice.id, type: params[:type]), :html => {:class => "small_border_form "} do |f| -%>
+
+  <table class="invisible_table data" style="width: 400px;">
+    <%= f.hidden_field :invoice_type, :value => Invoice::INVOICE_TYPE_NEGATIVE_NOTE %>
+        <%= f.hidden_field :customer_id, :id => @invoice.customer.id%>
+        <%= f.hidden_field :shipper_id, :id => @invoice.customer.id %>
+        <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+
+    <% if params[:type] == CUSTOMER -%>
+      <tr>
+        <td style="width:120px; height:60px;"><strong>Customer Ref#:</strong></td>
+        <td><%= f.text_field :customer_ref_number, size: 28%></td>
+      </tr>
+    <% end %>
+    <% if params[:type] == VENDOR %>
+    <tr>
+      <td style="width:150px; height: 60px;"> <strong>Invoice#:</strong> </td>
+      <td><%= f.text_field :number, size: 30 %></td>
+    </tr>
+    <% end %>
+
+    <tr>
+      <td style="width:150px; height: 60px;"> <strong>Service:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <% services = (current_company.provided_supplementary_service_options.select{|psso| psso.provided_service.is_credit_debit_service?(params[:type])  if psso&.service_category_name == 'Transportation Supplementary'}.reject(&:is_disabled).map{|f| [f.name , f.id]}) %>
+      <td><% if services.count > 1%> 
+          <%= f.select :provided_service_option_id, options_from_collection_for_select(services, :last, :first), {include_blank: true },  {class: "chosen", style: 'width:250px;', onchange: "update_reasoncodes();"}%>
+          <% else %>
+          <%= f.select :provided_service_option_id, options_from_collection_for_select(services, :last, :first), { },  {class: "chosen", style: 'width:250px;'}%>
+          <% end %>
+        </td>
+    </tr>
+    <%= f.hidden_field :vendor_facility_id, value: @invoice.bill_from_facility_id %>
+   <%= f.hidden_field :customer_facility_id, value: @invoice.bill_to_facility_id %>
+    <tr>
+        <td style="height:60px;"><strong>Additional Notes:</strong></td>
+        <td><%= f.text_area :additional_notes_1, :rows => 2, :cols => 30 %></td>
+      </tr>
+    <!-- <tr>
+      <td style="width: 150px; height:60px;"><strong>Bill From Facility:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= @invoice.bill_from_facility_name%>
+      </td>
+    </tr> -->
+  </table>
+
+<div class="float-right"  >
+  <table class="invisible_table" >
+    <% if params[:type] == VENDOR %>
+      <tr>
+          <td style="height: 60px;"><strong>Date:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 28  %></td>
+      </tr>
+    <% end -%>
+
+    <% if params[:type] == CUSTOMER %>
+      <tr>
+          <td style="height: 60px;"><strong>Date:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+          <td><%= f.text_field :invoice_date, value: formatted_date2(Date.current), class: "date", size: 28 , required: true%></td>
+      </tr>
+     <% end -%>
+    <% reason_code_type = params[:type] == CUSTOMER ? "Customer CreditNote" : "Vendor DebitNote" %>
+    <tr>
+      <td style="width: 150px;"><strong>Reason Code:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= f.select :credit_or_debit_reason_code, {} ,{}, {class: "chosen", style: 'width:250px;'} %></td>
+
+    </tr>
+
+      <!-- <tr>
+        <td style="height:60px;"><strong>Bill To Facility:</strong><span class="crimson tipsy_tag" title="Required">*</span></td>
+        <td><%= @invoice.bill_to_facility_name%>
+            <%= f.hidden_field :customer_facility_id, value: @invoice.bill_to_facility_id %>
+        </td>
+      </tr>
+       -->
+      <tr><td>&nbsp;</td></tr>
+            <tr><td>&nbsp;</td></tr>
+      <tr><td>&nbsp;</td></tr>
+     <tr>
+      <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+     </tr>
+  </table>
+</div>
+
+<% end -%>
+<div class="clear"></div>
+
+<style type="text/css">
+.small_border_form{
+/*background-color:#FFFFCC; */ /* twitter yellow */
+/*background-color:#FBF7ED; */ /* zendesk pink */
+border-style:solid none;
+float:left;
+margin-bottom:36px;
+padding:5px 12px;
+/* border:7px solid #E2E2E2; */ /* original border in master.css */
+border:2px solid #BBBBBB; /* Our border color */
+width: 1000px;
+}
+</style>
+
+<script type="text/javascript">
+
+  var update_reasoncodes = function(){
+    $('#redbox_spinner').show();
+    
+    var _options = '';
+    var pso_id = $("#invoice_provided_service_option_id").val();
+    var cr_or_deb_invoice = true;
+    var reason_code_type = "<%= params[:type] == CUSTOMER ? "Customer CreditNote" : "Vendor DebitNote" %>";
+    
+    $.ajax('<%= update_reasoncodes_invoices_path%>',
+           {
+            data: {pso_id: pso_id, reason_code_type: reason_code_type, cr_or_deb_invoice: cr_or_deb_invoice},
+            complete: function(result){
+               option_d = result.responseJSON;
+                for (var i = 0; i < option_d.length; i++) {
+                name = option_d[i][0]['name'];
+                id = option_d[i][0]['id'];
+                _options += '<option value="' + id + '">' + name + '</option>';
+              }
+              $("#invoice_credit_or_debit_reason_code").html(_options);
+              $("#invoice_credit_or_debit_reason_code").prepend("<option value='' selected='selected'>Select </option>");
+              $("#invoice_credit_or_debit_reason_code").trigger("chosen:updated");
+              $('#redbox_spinner').hide();
+            }});
+  }
+  $(document).ready(update_reasoncodes());
+
+
+</script>

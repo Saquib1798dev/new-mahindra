@@ -1,0 +1,24 @@
+<h1> Add New Stops </h1>
+<%= form_for :manifest, :url => add_stops_to_trip_manifest_path, :html => {:class => 'small_border_form settings_form threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <table class="invisible_table data">
+    <tr>
+      <td><b>After The Stop:</b></td>
+      <td><%= f.select :subseqeuent_to_stop_id, @manifest.subsequent_to_facilities, {} , {:class => 'chosen', :style => 'width: 403px;'} %></td>
+    </tr>
+    <tr><td></td></tr>
+    <tr>
+      <td><b>New Stop:</b></td>
+      <td><%= f.select :new_stop_facility_id, @manifest.facilities_for_new_stops, {}, {:class => 'chosen', :style => 'width: 403px;'} %></td>
+    </tr>
+  </table>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+
+<% end -%>
+<script type="text/javascript">
+$('form').submit(function() {
+  var subseqeuent_to_stop_id= $('#manifest_subseqeuent_to_stop_id').val();
+  if(<%= !@manifest.lane.is_round_trip? %> && <%= @manifest.final_destination_facility_id %> == subseqeuent_to_stop_id) { if(confirm("Are you sure you want to change the destination of trip?")){}else{return false;}}
+});
+</script>

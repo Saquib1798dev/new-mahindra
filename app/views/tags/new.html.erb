@@ -1,0 +1,8 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<h3>Create Tag <%= link_to image_tag('back.png', :alt => 'cancel', :title => 'Go back to index page', :class => 'tipsy') , tags_path %>  </h3>
+
+<%= form_for @tag, :url => tags_path, :method => :post, :html => {:class => "TagForm twoCol"} do |f| -%>
+  <%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>
+

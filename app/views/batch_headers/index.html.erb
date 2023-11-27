@@ -1,0 +1,32 @@
+<%= tabnav :invoices %>
+<%= tabnav :provision %>
+
+<div class="primary" >
+  <h3> <%= "#{@type&.titleize}" %></h3>
+</div>
+
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= go_back_link %>
+  </div>
+</div>
+
+<div id="ledgers" >
+    <table class="data zebra ">
+        <thead>
+            <tr>
+                <th>Batch ID </th>
+                <th>Status</th>
+                <th>Total Charge</th>                
+            </tr>
+        </thead>
+        <% @batch_headers.each do |row| %>            
+            <tr class="<%=cycle('odd', 'even')%>" > 
+                <td><%= link_to row.batch_id.presence || "Not Defined" , provision_period_provision_header_batch_header_path(params[:provision_period_id], params[:provision_header_id], row, :type => params[:type], :period_type => params[:period_type])  %></td>                
+                <td><%= row.status.capitalize %></td>
+                <td><%= row.total_charge %></td>
+            </tr>
+        <% end %>  
+               
+    </table>
+</div>

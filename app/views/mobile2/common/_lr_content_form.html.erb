@@ -1,0 +1,29 @@
+<div class="row">
+	<div class="col-12">
+  <table class="table table-bordered" id="mobile_lr_contents_table">
+    <thead>
+      <tr>
+        <th><center>Product</center></th>
+        <th><center>#Unit</center></th>
+        <th><center>Type</center></th>
+        <th><center>L</center></th>
+        <th><center>B</center></th>
+        <th><center>H</center></th>
+        <th><center>UOM</center></th>
+        <th>&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody>
+		<%= f.fields_for :lr_contents do |content_form| %>
+      <%= render partial: 'mobile2/common/added_lr_content', locals: {content_form: content_form} %>
+		<% end %>
+    <%= f.fields_for :lr_contents, f.object.lr_contents.new do |content_form| %>
+      <%= render partial: 'mobile2/common/lr_content', locals: {content_form: content_form} %>
+    <% end %>
+    </tbody>
+  </table>
+  <p id="new_consignment_link" style="float:right">&nbsp;&nbsp;<%= add_mobile_lr_content_link(f,true) %></p>
+	</div>
+</div>
+
+<%= render partial: 'mobile2/common/lr_content_js' %>

@@ -1,0 +1,41 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:zero_freight_charge_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:zero_freight_charge_report_form]), :referer => 'reports#zero_freight_charge_report_form', :base_report_name => 'Zero Freight Charge Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font"><strong>Print Date: <%= get_datetime(Time.current) %></strong><br /></p>  
+  <p><strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+    <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %>
+  </p>
+
+  <% if @report.customer_id.present? -%>
+    <p><strong>Customer: </strong> <%= Company.find(@report.customer_id).try(:name) %></p>
+  <% end -%>
+  <% if @report.vendor_id.present? -%>
+    <p><strong>Vendor: </strong> <%= Company.find(@report.vendor_id).try(:name) %></p>
+  <% end -%>
+  <% if @report.service_id.present? -%>
+    <p><strong>Service: </strong> <%= Service.find(@report.service_id).try(:name) %></p>
+  <% end -%>
+
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

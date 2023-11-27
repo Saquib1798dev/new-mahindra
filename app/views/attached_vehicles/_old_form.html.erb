@@ -1,0 +1,137 @@
+<table class="invisible_table">
+  <tr>
+    <td><%= radio_button_tag :category_type, :vehicle, (params[:category_type].blank? && f.object.new_record?) ? true : (params[:category_type] == 'vehicle' || f.object.vehicle_id.present?) %> <b>By Vehicle</b></td>
+    <td><%= radio_button_tag :category_type, :name, (params[:category_type] == 'name' || f.object.name.present?) %><b> Dynamic</b></td>
+  </tr>
+</table>
+<hr/>
+<table class="invisible_table">
+  <tr id="by_vehicle">
+    <td>
+      <%= f.label :vehicle_number %>
+      <%= hidden_field_tag "type", @type %>
+    </td>
+    <td>
+      <%= f.hidden_field :vehicle_id %>
+      <%= f.autocomplete_field :vehicle_number,
+                               '/auto_completes/vehicle',
+                               update_elements: { 
+                                service_provider_id: "#attached_vehicle_service_provider_id",
+                                service_receiver_id: "#attached_vehicle_service_receiver_id",
+                                  truck_category_id: "#attached_vehicle_truck_category_id",
+                                                 id: "#attached_vehicle_vehicle_id" }, size: 21 %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+    </td>
+  </tr>
+  <tr class="by_name">
+    <td><b>Name</b></td>
+    <td><%= f.text_field :name, size: 21 %><span class="crimson tipsy_tag" title="Required">*</span></td>
+  </tr>
+  <tr class="by_name">
+    <td><b>Truck Category</b></td>
+    <td><%= f.select :truck_category_id, current_company.truck_category_list, {}, {class: 'chosen', style: 'width:240px'} %><span class="crimson tipsy_tag" title="Required">*</span></td>
+  </tr>
+<tr>
+  <td>
+    <% if @type == 'leased' %>
+      <%= f.label :service_provider, "Leased from" %>
+    <% else %>
+      <%= f.label :service_receiver, "Provided to" %>
+    <% end %>
+  </td>
+  <td>
+    <% if @type == 'leased' %>
+      <%= f.select :service_provider_id, current_company.service_provider_list %>
+    <% else %>
+      <%= f.collection_select :service_receiver_id, current_company.primary_customers, :id, :name, prompt: true %>
+    <% end %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+</tr>
+
+<tr>
+  <td><%= f.label :contract_id, "Contract" %></td>
+  <td>
+    <% if @type == 'leased' %>
+      <%= f.collection_select :contract_id, current_company.attached_vehicle_contracts_for(@attached_vehicle.try(:service_provider_id), 'vendor'), :id, :name, include_blank: true %>
+    <% else %>
+      <%= f.collection_select :contract_id, current_company.attached_vehicle_contracts_for(@attached_vehicle.try(:service_receiver_id), 'customer'), :id, :name, include_blank: true %>
+    <% end %>
+  </td>
+</tr>
+<tr>
+  <td><%= f.label :starts_at %></td>
+  <td><%= f.text_field :starts_at, value: formatted_date2(@attached_vehicle.starts_at, false), class: "date" %>
+      <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+</tr>
+<tr>
+  <td><%= f.label :ends_at %></td>
+  <td><%= f.text_field :ends_at, value: formatted_date2(@attached_vehicle.ends_at, false), class: "date" %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+</tr>
+
+<% if @type == 'leased' %>
+  <tr>
+    <td><%= f.label :driver_number %></td>
+    <td>
+    <%= f.autocomplete_field :driver_number, '/auto_completes/driver', update_elements: {id: '#driver_id'},
+        id: 'driver_number', 'min-length' => 8, value: @attached_vehicle.try(:driver).try(:mobile_number) %>
+    <%= f.hidden_field :driver_id, {value: @attached_vehicle.try(:driver_id), id: 'driver_id'} %>
+    <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}',dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'POST'})})" %>
+    </td>
+  </tr>
+  <tr class="<%= @attached_vehicle.try(:driver).present? ? '' : 'hidden-default'%>"><td></td><td id="driver_detail"><%= @attached_vehicle.try(:driver).try(:name_and_license) %></td></tr>
+<% end %>
+ 
+<tr>
+  <td><%= f.label :facility_id, "Facility" %></td>
+  <td><%= f.collection_select :facility_id, current_user.facilities, :id, :print_name, {include_blank: true}, class: "chosen" %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td> 
+</tr>
+
+<tr>
+  <td><%=f.label :target_distance, "Target distance" %></td>
+  <td><%=f.text_field :target_distance, :size => 7 %><strong> Km/</strong>
+      <%=f.select(:target_distance_uom, AttachedVehicle::TARGET_UOM_TYPES,{}) %></td>
+</tr>
+</table>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+  $(".date").datetimeselect({time: false});
+
+  var fetch_contracts = function(){
+    $.ajax('<%= fetch_contracts_attached_vehicles_path(type: @type) %>',
+           {data: {company_id: <% if @type == 'leased' %> $("#attached_vehicle_service_provider_id").val() <% else %> $("#attached_vehicle_service_receiver_id").val() <% end %>}});
+  }
+
+  $("#attached_vehicle_service_provider_id").change(fetch_contracts);
+  $("#attached_vehicle_service_receiver_id").change(fetch_contracts);
+  $("#attached_vehicle_vehicle_number").on('railsAutocomplete.select', fetch_contracts);
+
+  $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+
+  var show_or_hide_name = function(){
+    if($("input[name='category_type']:checked").val() == 'name'){
+      $('.by_name').show();
+      $('#by_vehicle').hide();
+      $('#attached_vehicle_vehicle_number').val('');
+      $('#attached_vehicle_vehicle_id').val('');
+    }else{
+      $('.by_name').hide();
+      $('#by_vehicle').show();
+      $('#attached_vehicle_name').val('');
+    }
+  }
+  show_or_hide_name();
+  $("input[name='category_type']").change(show_or_hide_name);
+<% end -%>
+

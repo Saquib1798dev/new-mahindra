@@ -1,0 +1,25 @@
+<h1>Distance Details</h1>
+
+<%= form_for @contract, url: update_configuration_contract_path(@contract, :type => @contract_type), html: {class: ''} do |f| %>
+  <%= f.error_messages %>
+    <table class='invisible_table'>
+    <tr>
+      <td><strong>Select</strong></td>
+      <td><strong>Distance Type</strong></td>
+      <td><strong>Add %</strong></td>
+      <td><strong>Sequence</strong></td>
+    </tr>
+    <%= f.fields_for :contract_distances, @contract_distances do |cd_field| %>
+      <tr>
+        <%= cd_field.hidden_field :name, value: cd_field.object.name %>
+        <td><%= cd_field.check_box :is_checked %></td>
+        <td><%= cd_field.label :name, cd_field.object.name.try(:humanize) %></td>
+        <td><%= cd_field.text_field :added_percentage, size: 4 %></td>
+        <td><%= cd_field.text_field :sequence, size: 2 %></td>
+      </tr>
+    <% end %>
+  </table>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>

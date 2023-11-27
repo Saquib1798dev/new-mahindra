@@ -1,0 +1,77 @@
+<div class="primary">
+  <h3>Trip <%= @manifest.number %>
+  <% if @manifest.is_delivery_to_customer == true -%>
+    <%= image_tag('home.png', :alt => 'delivery to customer', :title => 'delivery to customer location', :class => 'tipsy_tag') %> </h3>
+  <% end -%>
+</div>
+<div class="secondary float_right">
+  <span style="float:right;">
+    <% if has_privilege?(:can_create_consignments_on_manifest) && @manifest.allow_lr_creation? && can_add_lrs_to_dispatched_trip_from_origin(@manifest) -%>
+      <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_from_manifest_consignments_path(:manifest_id => @manifest.id)) %>
+    <% end -%>
+    <% if @manifest.ftl? -%>
+      <%= facebox_link_to image_tag('truck.png', :alt => 'Assign Vehicle', :title => 'Assign Vehicle and Truck Type', :class => 'tipsy_tag') , :url => edit_manifest_path(@manifest), :method => :get %>
+    <% end -%>
+    <%#= link_to image_tag('globe.png', :alt => 'show in map', :title => 'Show consignments in map', :class => 'tipsy_tag'), map_manifest_path(@manifest), :method => :get %> 
+    <% if has_privilege?(:show_route_map) && @manifest.ftl? && @manifest.dispatched?-%>
+      <a href="<%= route_map_manifest_path(:manifest_id => @manifest.id) %>"><i class='fa fa-map-marker-alt fa-2x' style = "position:relative; top:6px;""></i></a>
+    <% end %>
+    <%= link_to image_tag('plan.png', :alt => 'Route Plan', :title => 'Plan the stops', :class => 'tipsy_tag') , route_plan_manifest_path(@manifest, create_stops: true) %>
+    <% if @manifest.ftl? || @manifest.ptl? %>
+      <span id="manifest_procure_link"><%= manifest_procurement_link(@manifest) %></span>
+    <% end -%>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), manifest_path(@manifest) %>
+  </span>
+ </div>
+ <div class="clear"></div>
+ <hr />
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+<hr> <br />
+
+<%= form_tag url_for(:action => 'add_multiple_lrs_by_numbers', :id => @manifest.id, :method => :post),  :html => {:class => 'form threeCol', :id => 'lrs_list_form'} do  -%>
+<br />
+<table >
+  <tr>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+          <% theme = 'LR No.' %>
+          <%= radio_button_tag 'theme', 'LR No.', @theme = theme %>
+          <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'DO No.' %>
+        <%= radio_button_tag 'theme', 'DO No.', @theme = theme %>
+        <strong><%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv Ref No.' %>
+        <%= radio_button_tag 'theme', 'Inv Ref No.', @theme = theme %>
+        <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv No.' %>
+        <%= radio_button_tag 'theme', 'Inv No.', @theme = theme %>
+        <strong><%= theme.titleize %></strong>
+      </div>
+    </td>
+  </tr>
+</table>
+    <p class="bigger_font"></p>
+<%= text_area_tag "manifest[lrs_numbers]", "",  :rows => 7, :cols => 50 , required: true%>
+<br/>
+
+<em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
+<div class="clearfix" align="center">
+   <span class="button">
+      <button type="submit" onclick="">Add LR's</button>
+   </span>
+</div>
+<% end %>

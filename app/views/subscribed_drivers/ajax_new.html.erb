@@ -1,0 +1,46 @@
+<div class="primary"><h2>Subscribe Driver</h2></div>
+<div class="secondary"></div>
+<div class="clear"></div>
+
+<%= remote_form_with_spinner_for @subscribed_driver, :url => ajax_create_subscribed_drivers_path(field: params[:field]), :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tr>
+      <td>Mobile number <span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= text_field_tag :mobile_number, @driver.try(:mobile_number), size: 22, readonly: true %></td>
+      <td style="width:50px;">&nbsp;</td>
+      <td>Name<span class="crimson tipsy_tag" title="Required">*</span></td>
+      <td><%= text_field_tag :name, @driver.try(:name), size: 22, readonly: true %></td>
+    </tr>
+    <tr>
+      <td>License number</td>
+      <td><%= text_field_tag :licence, @driver.try(:license_number), size: 22, readonly: true %></td>
+      <td>&nbsp;</td>
+      <td>License expiring at</td>
+      <td><%= text_field_tag :licence_expiring_at, formatted_date2(@driver.try(:licence_expiring_at)), size: 22, readonly: true %></td>
+    </tr>
+    <tr>
+      <td>Pan number</td>
+      <td><%= text_field_tag :pan_number, @driver.try(:pan_number), size: 22, readonly: true %></td>
+      <td>&nbsp;</td>
+      <td>Aadhar number</td>
+      <td><%= text_field_tag :aadhar_number, @driver.try(:aadhar_number), size: 22, readonly: true %></td>
+    </tr>
+    <tr><td colspan="5"><hr/></td></tr>
+    <tr>
+      <td>Account number</td>
+      <td><%= text_field_tag :account_number, @driver.try(:account_number), size: 22, readonly: true %></td>
+    </tr>
+    <tr>
+      <td>Bank name</td>
+      <td><%= text_field_tag :bank_name, @driver.try(:bank_name), size: 22, readonly: true %></td>
+      <td>&nbsp;</td>
+      <td>Bank branch</td>
+      <td><%= text_field_tag :bank_branch, @driver.try(:bank_branch), size: 22, readonly: true %></td>
+    </tr>
+    <tr>
+      <td colspan="4">&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit" id="add_or_subscribe">Subscribe</button></span></td>
+    </tr>
+  </table>
+<% end -%>

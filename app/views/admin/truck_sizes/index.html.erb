@@ -1,0 +1,27 @@
+<h3> Following vehicle sizes exist in the system</h3>
+
+<p><%= link_to content_tag(:button, 'Create new vehicle size'), new_admin_truck_size_path %></p>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>Name</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+  </tr>
+  <% if @truck_sizes.empty? %>
+    <tr><td>No vehicle sizes</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+  <% else %>
+    <% for truck_size in @truck_sizes %>
+      <tr>
+        <td><%=h truck_size.name %></td>
+        <td><%= link_to "Show", admin_truck_size_path(truck_size) %></td>
+        <td><%= link_to "Edit", edit_admin_truck_size_path(truck_size) %></td>
+        <td><%= link_to "Destroy", admin_truck_size_path(truck_size), :confirm => 'Are you sure?', :method => :delete %></td>
+      </tr>
+    <% end %>
+  <% end %>
+</table>
+
+<%= will_paginate @truck_sizes %>
+<br />
+<p><%= link_to content_tag(:button, 'Create new vehicle size'), new_admin_truck_size_path %></p>

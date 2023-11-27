@@ -1,0 +1,72 @@
+<div class="col-sm-12" style="padding-left:0;padding-right:0">
+	<div class="card">
+		<% challans = @consignment.display_challans %>
+		<% latest_challan = challans.last %>
+    <div class="card-header">
+    	<b>Recent Trip : </b>
+       <%   if  latest_challan.requestable_for_billing.is_a?(Manifest) %>
+	     <%= link_to(latest_challan.requestable_for_billing.number, manifest_path(latest_challan.requestable_for_billing))  %>
+         (<span id='ext_ref_no'><%= latest_challan.requestable_for_billing&.reference_number %></span>)
+         (<%= latest_challan.requestable_for_billing.try(:lane).try(:name) %>)
+    	<% else %>
+    		<%= link_to latest_challan.number, procurement_challan_path(latest_challan.response, latest_challan) %>
+    	<% end %>
+    	<b><%= latest_challan.service_provider.try(:name) %> </b>/ <%= latest_challan.pickup_vehicle_number %> 
+    	<%= "( #{latest_challan.driver1.try(:contact_info)} )" if latest_challan.driver1.present? %>
+      <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-challan" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-challan"><i class="fa fa-chevron-down "></i></a>
+    </div>
+    <div id="collapse-challan" class="collapse" aria-labelledby="heading-challan">
+      <div class="card-body">
+        <table class="invisible_table data">
+        	<thead>
+        		<th><b>Trip#</b></th>
+        		<th>
+        			<% if ShipxConfig::DEMO -%>
+			        	<strong>Docket/Challan#</strong>
+			        <% else -%>
+			          <strong>Lr/VO/Challan#</strong>
+			        <% end -%>
+			      </th>
+			      <th><strong>Vehicle# / Driver</strong></th>
+			      <th><strong>Service Provider</strong></th>
+			      <th><strong>Total Charge</strong>
+			      <th><strong>Status</strong></th>
+        	</thead>
+        	<tbody>
+		      <% challans.each do |transport_order| -%>
+		        <tr class="<%=cycle('odd','even')%>">
+			        <td>
+			           <% if transport_order.requestable_for_billing.is_a?(Manifest) %>
+			          <%= link_to(transport_order.requestable_for_billing.number, manifest_path(transport_order.requestable_for_billing)) %> 
+			          <%= "(#{transport_order.requestable_for_billing&.reference_number})" %>
+			          <%= "(#{transport_order.requestable_for_billing.try(:lane).try(:name)})" %>
+			          <% elsif (transport_order.is_a?(Lr) && !transport_order.requestable_for_billing.is_a?(Manifest)) || (transport_order.is_a?(Challan) && !transport_order.requestable_for_billing.is_a?(Manifest)) %>
+			          <% else  %>
+			          <%= link_to transport_order.number, procurement_challan_path(transport_order.response, transport_order) %>
+			          <% end %>
+			        </td>
+			        <td>			          
+			          <%= link_to transport_order.number, procurement_challan_path(transport_order.response, transport_order) if transport_order.response.present? %>
+				    		<% if @current_user.is_management? && transport_order.is_a?(Lr) && transport_order.can_close_last_mile_lr? %>
+			            <%= link_to image_tag('cross.png', alt: "Close", :title => "Close this Last mile LR"), remove_last_mile_child_lr_consignment_path(transport_order)%>
+				    		<% end %>
+			        </td>
+		          <td>
+		            <%= transport_order.pickup_vehicle_number %>
+		            ( <%= transport_order.driver1.try(:contact_info) %> )
+		          </td>
+			        <td>
+			        	<%= transport_order.service_provider.try(:name) %>
+			        	<%= contact_details(transport_order.response) if transport_order.response.present? %>
+			        </td>
+			        <td >
+			    	<%= show_challans_charges_from_total_charge(transport_order) %>
+			        </td>
+		          <td><%= transport_order.state.try(:humanize) %></td>
+		      	</tr>
+		    	<% end -%>
+		  	</tbody></table>
+      </div>
+    </div>
+  </div>
+</div>

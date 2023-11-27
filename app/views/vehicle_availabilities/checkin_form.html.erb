@@ -1,0 +1,15 @@
+<h3>Check in: <%= @vehicle_availability.vehicle_number %> <%=vehicle_availability_status_icon(@vehicle_availability) %> </h3>
+<%= form_for @vehicle_availability, :url => checkin_vehicle_availability_path(@vehicle_availability), :html => {:class => 'small_border_form'} do |f| %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :status, :value => VehicleAvailability::AVAILABLE %>
+  <%= f.hidden_field :is_check_in, :value => true%>
+  <p>
+    <%= f.label :status, "Check in Time" %><br/>
+    <%= f.text_field :checkin_time, :value => formatted_date2(f.object.checkin_time || Time.current, :with_time => true), :class => "datetime" %>
+  </p>
+  <span class="button" style="float:right"><button type="submit">Check in</button></span>
+<% end -%>
+<p class="clear"></p>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end -%>

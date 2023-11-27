@@ -1,0 +1,35 @@
+<%= show_customer_tabnav_if_required(@customer) %>
+<h3>Appointment Slots</h3>
+
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @appointment_slot.name %>
+</p>
+
+<p class="bigger_font">
+  <strong>From:</strong>
+  <%=h @appointment_slot.slot_from %>
+</p>
+
+<p class="bigger_font">
+  <strong>To:</strong>
+  <%=h @appointment_slot.slot_to %>
+</p>
+
+<p class="bigger_font">
+  <strong>Cut-off:</strong>
+  <%=h @appointment_slot.cut_off %>
+</p>
+
+<p class="bigger_font">
+  <% if @company.is_a?(Shipper)%>
+  <%= link_to content_tag(:button, 'Edit'), edit_shipper_appointment_slot_path(:shipper_id => @shipper.id, :id => @appointment_slot.id) %>
+  <%= link_to content_tag(:button, 'Destroy'), shipper_appointment_slot_path(:shipper_id => @shipper.id, :id => @appointment_slot.id), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), shipper_appointment_slots_path(:shipper_id => @shipper.id) %>
+  <% else %>
+  <%= link_to content_tag(:button, 'Edit'), edit_service_provider_appointment_slot_path(:service_provider_id => @company.id, :id => @appointment_slot.id) %>
+  <%= link_to content_tag(:button, 'Destroy'), service_provider_appointment_slot_path(:service_provider_id => @company.id, :id => @appointment_slot.id), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), service_provider_appointment_slots_path(:service_provider_id => @company.id) %>
+
+  <% end %>
+</p>

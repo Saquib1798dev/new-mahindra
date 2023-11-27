@@ -1,0 +1,115 @@
+<div id="form-container" <% unless params[:full_form].blank? || params[:full_form].eql?('yes') %>style="display: none;"<% end %>>
+<%= f.error_messages %>
+
+<div class="clearfix">
+  <fieldset >
+    <legend>Consignor</legend>
+    <ol>
+      <% if @quote.origin_facility.present? -%>
+         <%= f.hidden_field :consignor_company_name %>
+         <%= f.hidden_field :consignor_company_id %>
+         <li><%= @quote.consignor_company_name %></li>
+      <% else -%>
+        <li>
+          <%= f.text_field :consignor_company_name, :class => "prompt w250", :title => "Consignor Company", :id => "consignor_company"%>
+        </li>
+      <% end -%>
+
+       <%= f.fields_for :origin_facility do |consignor_form| -%>
+         <li>
+           <%= consignor_form.text_field :name, :class => "prompt w250", :title => "Branch/Facility Name", :id => "consignor_facility_name"%>
+         </li>
+         <li>
+         <%= consignor_form.text_field :address_line1, :class => "prompt w250", :title => "Building, Street", :id => "consignor_address_line"%>
+         </li>
+         <li>
+           <p><strong><%= consignor_form.object.city %>, <%= consignor_form.object.state %></strong></p>
+           <%= consignor_form.hidden_field :city %>
+           <%= consignor_form.hidden_field :state %>
+           <% if consignor_form.object.pin.present? -%>
+             <p><strong>Pin:</strong> <%= consignor_form.object.pin %></p>
+             <%= consignor_form.hidden_field :pin %>
+           <% else -%>
+             <%= consignor_form.text_field :pin, :class => "prompt w250", :title => "Pincode", :id => "consignor_pincode" %>
+           <% end -%>
+         </li>
+       <% end %>
+
+    </ol>
+  </fieldset>
+  <fieldset class="Right">
+    <legend>Consignee</legend>
+     <ol>
+      <% if @quote.destination_facility.present? -%>
+         <%= f.hidden_field :consignee_company_name %>
+         <%= f.hidden_field :consignee_company_id %>
+         <li><%= @quote.consignee_company_name %></li>
+      <% else -%>
+        <li>
+          <%= f.text_field :consignee_company_name, :class => "prompt w250", :title => "Consignee Company", :id => "consignee_company" %>
+       </li>
+      <% end -%>
+
+       <%= f.fields_for :destination_facility do |consignee_form| -%>
+         <li>
+           <%= consignee_form.text_field :name, :class => "prompt w250", :title => "Branch/Facility Name", :id => "consignee_facility_name"%>
+         </li>
+         <li>
+           <%= consignee_form.text_field :address_line1, :class => "prompt w250", :title => "Building, Street", :id => "consignee_address_line"%>
+         </li>
+         <li>
+           <p><strong><%= consignee_form.object.city %>, <%= consignee_form.object.state %></strong></p>
+           <%= consignee_form.hidden_field :city %>
+           <%= consignee_form.hidden_field :state %>
+           <% if consignee_form.object.pin.present? -%>
+             <p><strong>Pin:</strong> <%= consignee_form.object.pin %></p>
+             <%= consignee_form.hidden_field :pin %>
+           <% else -%>
+             <%= consignee_form.text_field :pin, :class => "prompt w250", :title => "Pincode", :id => "consignee_pincode" %>
+           <% end -%>
+         </li>
+       <% end %>
+    </ol>
+  </fieldset>
+</div>
+<div class="clearfix">
+  <fieldset >
+    <ol>
+      <%= f.fields_for :consignor_user do |c| -%>
+        <li>
+          <%= c.text_field :name,  :class => "prompt w250", :title => "Contact Person", :id => "consignor_name"%>
+        </li>
+        <li>
+          <%= c.text_field :mobile_number, :class => "prompt w250", :title => "Phone Number", :id => "consignor_phone"%>
+        </li>
+        <li>
+          <%= c.text_field :email, :class => "prompt w250", :title => "Email", :id => "consignor_email"%>
+        </li>
+      <% end %>
+    </ol>
+  </fieldset>
+  <fieldset class="Right">
+    <ol>
+      <%= f.fields_for :consignee_user do |c| -%>
+        <li>
+        <%= c.text_field :name, :class => "prompt w250", :title => "Contact Person", :id => "consignee_name" %>
+        </li>
+        <li>
+          <%= c.text_field :mobile_number, :class => "prompt w250", :title => "Phone Number", :id => "consignee_phone"%>
+        </li>
+        <li>
+          <%= c.text_field :email, :class => "prompt w250", :title => "Email", :id => "consignee_email"%>
+        </li>
+      <% end %>
+    </ol>
+  </fieldset>
+
+</div><!-- #clearfix -->
+<%= select_vehicle_availability(@quote, @response, f) %>
+<hr />
+</div> <!-- form container -->
+
+<div class="clearfix">
+  <span class="button"><button type="submit">Confirm</button></span>
+</div><!-- #clearfix -->
+

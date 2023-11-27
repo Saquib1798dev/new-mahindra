@@ -1,0 +1,29 @@
+<h3>Request RTO <%= go_back_link %></h3>
+
+<%= form_for @consignment, :url => request_rto_consignment_path(@consignment), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <div class="clear"></div>
+  <table class="invisible_table holds">
+  <tbody>
+  	<tr>
+	    <td><strong>Return Location</strong></td>
+	    <td>
+	      <%= select('lr', :return_to_facility_id, Facility.where(company_id: [@consignment.consignor_company_id, @consignment.outsourced_lr? ? @consignment.try(:outsourced_from_lr).try(:shipper_id) : @consignment.shipper_id].compact).map { |f| [f.full_name, f.id] }, {selected: @consignment.consignor_address_id}, {class: 'chosen', style: "width:450px"}) %>
+	    </td>
+	  </tr>
+	  <tr>
+	    <td><strong>Notes</strong></td>
+	    <td>
+	      <%= text_area 'lr', :description, :rows => "2", :class => 'notes' %>
+	    </td>
+	  </tr>
+	  <tr>
+	  	<td>&nbsp;</td>
+	  	<td><span class="button" style="float:right"><button type="submit">Return</button></span></td>
+	  </tr>
+  </tbody>
+</table>
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>

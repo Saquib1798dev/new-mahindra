@@ -1,0 +1,89 @@
+<table class="invisible_table">
+  <tr><td><strong>LR#</td><td class="bigger_font"><strong> <%= @consignment.number %></strong></td></tr>
+  <tr><td></td><td><img src="<%= @consignment.barcode_url %>" /></td></tr>
+
+
+  <% if @consignment.invoice_number.present? -%>
+    <tr><td><strong>Reference #: </strong></td> <td><%= @consignment.invoice_number %></td> </tr>
+  <% end %>
+  <tr><td><strong>Summary: </strong></td> <td><%= consignment_summary(@consignment) %></td></tr>
+  <tr><td width="90px"><strong>Transporter: </strong></td><td> <%= @consignment.service_provider.try(:name) %>/ <%= facility_contact(@consignment.serving_facility_at_destination) %></td></tr>
+</table>
+
+<div class="primary">
+  <h3>Consignor</h3>
+  <hr />
+  <table class="invisible_table">
+    <tbody>
+      <%= render_table_value(name(@consignment, :consignor), "Consignor") %>
+      <%= render_table_value(@consignment.consignor_name, "Contact") %>
+      <%= render_table_value(@consignment.consignor_phone, "Phone") %>
+      <%= render_table_value(@consignment.consignor_email, "Email") %>
+      <%= render_table_value(@consignment.consignor_address_line1) %>
+      <%= render_table_value(@consignment.consignor_address_line2) %>
+      <%= render_table_value(@consignment.consignor_address_line3) %>
+      <%= render_table_value(@consignment.consignor_pin) %>
+      <%= render_table_value(@consignment.consignor_city) %>
+      <%= render_table_value(@consignment.consignor_state) %>
+    </tbody>
+  </table>
+</div>
+
+
+<div class="secondary">
+  <h3>Consignee</h3>
+  <hr />
+  <table class="invisible_table">
+    <tbody>
+      <%= render_table_value(name(@consignment, :consignee), "Consignee") %>
+      <%= render_table_value(@consignment.consignee_name, "Contact") %>
+      <%= render_table_value(@consignment.consignee_phone, "Phone") %>
+      <%= render_table_value(@consignment.consignee_email, "Email") %>
+      <%= render_table_value(@consignment.consignee_address_line1, ["Address", safe_empty_string].safe_join_for_html(' ')) %>
+      <%= render_table_value(@consignment.consignee_address_line2) %>
+      <%= render_table_value(@consignment.consignee_address_line3) %>
+      <%= render_table_value(@consignment.consignee_pin) %>
+      <%= render_table_value(@consignment.consignee_city) %>
+      <%= render_table_value(@consignment.consignee_state) %>
+    </tbody>
+  </table>
+</div>
+
+<div class="clear"></div>
+<div class="primary">
+  <h3>Consignment Contents</h3>
+  <hr />
+  <table class="invisible_table"><tbody>
+    <tr> <td>Weight</td> <td><%= @consignment.weight %> <%= @consignment.weight_measure %></td> </tr>
+    <% @consignment.lr_contents.each do |lr_content| -%>
+      <tr><td><%= lr_content.product_name %></td> <td><span class="bigger_font"> <%= lr_content.units %> </span> <%= lr_content.unit_type.downcase %></td></tr>
+    <% end %>
+   </tbody></table>
+</div>
+<div class="secondary">
+  <h3>Delivery Details</h3>
+  <hr />
+  <table class="invisible_table"><tbody>
+     <%= render_table_value(@consignment.delivered_to_contact_name, "Delivered to", print_blank=true) %>
+     <%= render_table_value(@consignment.number_of_items_delivered, "Items delivered", true) %>
+     <%= render_table_value(@consignment.number_of_items_damaged, "Items damaged", true) %>
+     <%= render_table_value(formatted_date(@consignment.delivered_at, true), "Delivery time", true) %>
+     <%= render_table_value(@consignment.delivery_notes, "Delivery notes", true) %>
+     <%= render_table_value("", "", true) %>
+     <%= render_table_value("", "Signature", true) %>
+  </tbody></table>
+</div>
+<div class="clear"></div>
+
+<hr />
+<table class="invisible_table"><tbody>
+    <tr>
+      <td>ST#: <%= @consignment.service_provider.try(:st_number) %></td>
+      <td>CST#: <%= @consignment.consignor_company.try(:cst_number) %></td>
+      <td>TIN#: <%= @consignment.consignor_address.try(:tin) %></td>
+    </tr>
+</tbody></table>
+
+<% content_for(:jq) do -%>
+   print();
+<% end -%>

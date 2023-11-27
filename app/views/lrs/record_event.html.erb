@@ -1,0 +1,20 @@
+<h3>Record an Event <span class="highlight"><%= link_to "back to bookings", booking_link_for_lrs %></span></h3>
+
+<%= render 'service_provider_details' %>
+
+<% unless @lr %>
+  <p>This quote does not have any LR. You may
+  want to <span class="highlight"><%= link_to 'Create LR', new_quote_lr_path(@quote) %></span></p>
+<% end %>
+<%= form_for @event, :url => event_update_quote_lrs_path(@quote), :html => {:class => 'small_border_form'} do |f| %>
+  <%= render 'common_partials/record_event', :f => f %>
+<% end %>
+
+<%= render 'shipper_details' %>
+
+<hr />
+<p class="clear bigger_font"><%= link_to prefix_with_ltlt('back to bookings'), booking_link_for_lrs %></p>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

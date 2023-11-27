@@ -1,0 +1,2 @@
+THEME_EXTENSIONS_FILE='config/theme_extensions.yml'
+THEME_EXTENSIONS = File.exists?(THEME_EXTENSIONS_FILE) ? YAML.load_file(THEME_EXTENSIONS_FILE) : {}

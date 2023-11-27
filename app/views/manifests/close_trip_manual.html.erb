@@ -1,0 +1,237 @@
+<div>
+<div class="primary">
+  <h3>Trip <%= link_to @manifest.number, manifest_path(@manifest) %> </h3>
+</div>
+<div class="clear"></div>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest, :edit_flag => false} %>
+
+
+<div class="clear"></div>
+<hr/>
+<%= form_tag save_close_trip_manual_manifest_path(@manifest), :id => 'close_trip_manual', :class => 'no_border_form full_width' do %>
+  <% if @challan.present? %>
+    <h3>Record Trip details for VHC# <%= @challan.try(:number) %></h3>
+  <% end %>
+<hr/>
+<table class="invisible_table data">
+  <tbody>
+    <% if @challan.present? %>
+      <tr>
+        <td>
+          <b>Odometer Start</b></td>
+        <td>
+          <%= text_field :challan, :odometer_start, size: 10 %>
+          <%= hidden_field "trip", :odometer_info_mandatory, :value=> true %>  
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <b>Odometer End</b></td>
+        <td><%= text_field :challan, :odometer_end, size: 10 %>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <b>Distance Ran</b>
+          <span id="distance_ran"><%= @challan.distance_ran.presence || '-' %></span>
+          <%= hidden_field :challan, :distance_ran, size: 10 %>
+          &nbsp;(<a href="#" id="override_distance">override</a>)
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <b>Pickup Additional Kms :</b></td>
+        <td>
+           <%= text_field "challan[transport_order_extension_attributes]",:pickup_additional_kms, size: 15, value: @challan.transport_order_extension.try(:pickup_additional_kms) %>
+           <%= hidden_field "challan[transport_order_extension_attributes]",:id, value: @challan.transport_order_extension.try(:id) %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <b>Delivery Additional Kms</b></td>
+        <td><%= text_field "challan[transport_order_extension_attributes]", :delivery_additional_kms, size: 15, value: @challan.transport_order_extension.try(:delivery_additional_kms) %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          <b>Extra Hours</b></td>
+        <td><%= text_field :challan, :extra_hours, size: 15 %>
+        </td>
+        <td>
+          &nbsp;
+        </td>
+      </tr>
+      <tr><td colspan="2"><hr/></td></tr>
+      <tr>
+        <td><b>Trip Charge</b></td>
+        <td><%=h @challan.total_charge.to_f %></td>
+      </tr>
+    <% end %>
+    <tr>
+      <td>
+        <b>Manifest POD copy received</b></td>
+      <td><b><%= @manifest.attachments.where(document_type: "POD").count > 0 ? "Yes" : "No" %></b></td>
+    </tr>
+    <tr>
+      <td><b>Lr POD copy received</b></td>
+      <td><%= @manifest.added_lrs.count %>/<%= @manifest.added_lrs.map{|r| r.attachments.where(document_type: "POD")}.flatten.count %></td>
+    </tr>
+    <tr><td colspan="2"><hr/></td></tr>
+    <tr>
+      <td><strong>Unload time</strong></td>
+      <td><%= text_field_tag('closure_data[closure_time]', formatted_date2(Time.current, true), {:class => 'date_with_time datetime', size: 18}) %></td>
+    </tr>
+    <tr>
+      <td><strong>Closure Note</strong></td>
+      <td><%= text_field '','closure_data[close_notes]'%></td>
+    </tr>
+    <tr id="delay_reason_block"  hidden='true'>
+      <td><strong>Delay Reason</strong></td>
+      <td><%= select_tag('closure_data[close_delay_reason_id]', options_for_select(CategoryCode.list_for(CategoryCode::TRIP_DELAY_REASON))) %></td>
+    </tr>
+
+    <% dest_dept_time = @manifest.planned_stops.last.try(:curr_departure_time) %>
+    <% _tol = @manifest.planned_stops.last.try(:tolerance_time, @manifest.schedule_code) %>
+    <%= hidden_field_tag "scheduled_dest_dept_time", dest_dept_time.present? ? (dest_dept_time + _tol.to_i.minutes) : 0 %>
+
+   </tbody>
+  </table>
+  <hr/>
+  <span class="button"><button type="button" id="close_trip_manual_btn">Close Trip</button></span>
+<% end -%>
+</div>
+<script>
+  var recalculate_distance_ran = function(){
+    if($("#challan_odometer_start").val() != '' && $("#challan_odometer_end").val() != ''){
+      var distance_ran = parseFloat($("#challan_odometer_end").val()) - parseFloat($("#challan_odometer_start").val());
+      $("#distance_ran").html(distance_ran);
+      $("#challan_distance_ran").val(distance_ran);
+    }
+  }
+
+  $("#challan_odometer_start,#challan_odometer_end").change(function(){
+    recalculate_distance_ran();
+  });
+
+  $("#override_distance").click(function(){
+    $("#challan_distance_ran").attr("type", "text").attr("size", "10");
+    $("#distance_ran").hide();
+    return false;
+  });
+  $('#manifest_date_edit').hide();
+  $(".datetime").datetimeselect();
+  $('#manifest_date_change').click(function(event){
+  $('#manifest_date_edit').toggle();
+  $('#current_manifest_date').toggle();
+   if ($("img[alt='Manifest Date']").attr('src').includes("/assets/check"))
+   {  $.ajax({url: '<%= update_manifest_manifest_path(@manifest) %>', type: 'GET', data: {manifest: {manifest_date: $("#manifest_date_edit").val()}},
+              success: function(data) { location.reload(); }
+             });
+    }
+    else
+    $("img[alt='Manifest Date']").attr({ src: "<%= asset_path 'check.png' %>", title: 'Save Date'});
+  });
+    max_manifest_weight = <%= @manifest.max_weight_in_tonnes * 1000 %>;
+    max_manifest_volume = <%= @manifest.max_volume_in_cft %>;
+    current_manifest_lrs_size = 0;
+    current_manifest_lrs_items = 0;
+    current_manifest_lrs_weight = 0.0;
+    current_manifest_lrs_weight_pct = 0.0;
+    current_manifest_lrs_volume = 0.0;
+    current_manifest_lrs_volume_pct = 0.0;
+    original_manifest_lrs_size = 0;
+    original_manifest_lrs_items = 0;
+    original_manifest_lrs_weight = 0.0;
+    original_manifest_lrs_weight_pct = 0.0;
+    original_manifest_lrs_volume = 0.0;
+    original_manifest_lrs_volume_pct = 0.0;
+
+    repaint_manifest_summary = function() {
+      $('#manifest_lrs_size').html("<b>Consignments: </b>" + current_manifest_lrs_size);
+      $('#manifest_lrs_items').html("<b>Packages: </b>" + current_manifest_lrs_items);
+      $('#manifest_lrs_weight').html("<b>Total Weight: </b>" + current_manifest_lrs_weight.toFixed(2) + " <%= Lr::KGS %> (" + current_manifest_lrs_weight_pct.toFixed(2) + " <b>%</b>)");
+      $('#manifest_lrs_volume').html("<b>Total Volume: </b>" + current_manifest_lrs_volume.toFixed(2) + " cft (" + current_manifest_lrs_volume_pct.toFixed(2) + " <b>%</b>)");
+    };
+
+
+    set_lrs_data = function(size, items, weight, weight_pct, volume, volume_pct) {
+      current_manifest_lrs_size = size;
+      current_manifest_lrs_items = items;
+      current_manifest_lrs_weight = weight;
+      current_manifest_lrs_weight_pct = weight_pct;
+      current_manifest_lrs_volume = volume;
+      current_manifest_lrs_volume_pct = volume_pct;
+      original_manifest_lrs_size = size;
+      original_manifest_lrs_items = items;
+      original_manifest_lrs_weight = weight;
+      original_manifest_lrs_weight_pct = weight_pct;
+      original_manifest_lrs_volume = volume;
+      original_manifest_lrs_volume_pct = volume_pct;
+      repaint_manifest_summary();
+    };
+
+    set_lrs_data_to_orignal = function() {
+      current_manifest_lrs_size = original_manifest_lrs_size;
+      current_manifest_lrs_items = original_manifest_lrs_items;
+      current_manifest_lrs_weight = original_manifest_lrs_weight;
+      current_manifest_lrs_weight_pct = original_manifest_lrs_weight_pct;
+      current_manifest_lrs_volume = original_manifest_lrs_volume;
+      current_manifest_lrs_volume_pct = original_manifest_lrs_volume_pct;
+      repaint_manifest_summary();
+    };
+
+    get_percentage = function(numerator, denominator) {
+      if (typeof denominator !== "number" || denominator === 0) {
+        return 0;
+      } else {
+        return (numerator / denominator * 100);
+      }
+    }
+
+    add_lr_to_manifest = function(items, weight, volume) {
+      current_manifest_lrs_size += 1 ;
+      current_manifest_lrs_items += items;
+      current_manifest_lrs_weight += weight;
+      current_manifest_lrs_volume += volume;
+      current_manifest_lrs_weight_pct = get_percentage(current_manifest_lrs_weight, max_manifest_weight);
+      current_manifest_lrs_volume_pct = get_percentage(current_manifest_lrs_volume, max_manifest_volume);
+      repaint_manifest_summary();
+    };
+
+    remove_lr_from_manifest = function(items, weight, volume) {
+      current_manifest_lrs_size -= 1 ;
+      current_manifest_lrs_items -= items;
+      current_manifest_lrs_weight -= weight;
+      current_manifest_lrs_volume -= volume;
+      current_manifest_lrs_weight_pct = get_percentage(current_manifest_lrs_weight, max_manifest_weight);
+      current_manifest_lrs_volume_pct = get_percentage(current_manifest_lrs_volume, max_manifest_volume);
+      repaint_manifest_summary();
+    };
+
+      set_lrs_data(<%= @manifest.added_lrs.size %>, <%= @manifest.added_lrs_total_items %>, <%=  @manifest.added_lrs_total_weight_in_kgs.round(3) %>, <%= @manifest.weight_percentage %>, <%= @manifest.added_lrs_total_volume_in_cft.round(3) %>, <%= @manifest.volume_percentage %>);
+      
+    $("#close_trip_manual_btn").click(function(){
+      if (($('#trip_odometer_info_mandatory').val() == "true") && $("#challan_odometer_start").val() == ""){
+        alert("Please Enter Odometer Start");
+      }else if (($('#trip_odometer_info_mandatory').val() == "true") && $("#challan_odometer_end").val() == ""){
+        alert("Please Enter Odometer End");
+      }else if (($("#challan_odometer_start").val() != "" && $("#challan_odometer_end").val() == "") || ($("#challan_odometer_start").val() == "" && $("#challan_odometer_end").val() != "") ){
+        alert("Odometer Start and End required for calculate distance");
+      } else {
+        $("#close_trip_manual").submit();
+      }
+    });
+
+  show_delay_reason_block = function(){
+    _curr_time = Date.parse($('#scheduled_dest_dept_time').val());
+    _act_time = Date.parse($('#closure_data_closure_time').val());
+    if (_curr_time < _act_time )
+    {
+      $('#delay_reason_block').removeAttr('hidden');
+    }
+  };
+
+  show_delay_reason_block();
+</script>

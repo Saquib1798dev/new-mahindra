@@ -1,0 +1,27 @@
+# == Schema Information
+# Schema version: 20091124153028
+#
+# Table name: truck_categories
+#
+#  id                   :integer(4)      not null, primary key
+#  name                 :string(255)
+#  truck_size_id        :integer(4)
+#  truck_type_id        :integer(4)
+#  max_weight           :float
+#  pct_weight_tolerance :float
+#  max_volume           :float
+#  pct_volume_tolerance :float
+#  max_length           :float
+#  max_width            :float
+#  max_height           :float
+#  created_at           :datetime
+#  updated_at           :datetime
+#
+
+# Read about fixtures at http://ar.rubyonrails.org/classes/Fixtures.html
+
+normal_6mt:
+  truck_size: small
+  truck_type: normal
+  name: 6MT normal
+  max_weight: 5000 # in kgs

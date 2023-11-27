@@ -1,0 +1,11 @@
+<h3>Record an Event</h3>
+
+<p class="bigger_font">Reference: <%= eventable_reference(@event.eventable) %> </p>
+
+<%= form_for @event, :url => events_path(:eventable_id => @eventable.id, :eventable_type => base_model_name(@eventable)), :method => :post, :html => {:class => 'threeCol'} do |f| %>
+  <%= render 'common_partials/record_event', :f => f %>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

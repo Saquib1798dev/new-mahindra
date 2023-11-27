@@ -1,0 +1,111 @@
+<table class="invisible_table">
+  <% if @invoice.number.present? -%>
+    <tr><td><strong>Invoice #: </strong></td> <td class="bigger_font"><strong><%= @invoice.number %><strong></td></tr>
+  <% end -%>
+  <tr><td><strong>ShipX Invoice#:</strong> </td><td class="bigger_font"><strong> <%= @invoice.id %></strong></td></tr>
+  <tr><td width="120px"><strong>Invoice Date: </strong></td><td> <%= formatted_date(@invoice.invoice_date) %></td></tr>
+  <tr><td><strong>Invoice Amount: </strong></td><td><%= @invoice.total_charge %></td></tr>
+  <tr><td><strong>Due Date: </strong></td><td><%= formatted_date(@invoice.due_date) %></td></tr>
+</table>
+<div class="primary">
+  <% vendor_address = @invoice.vendor.try(:primary_facility) %>
+  <h3>Billed by</h3>
+  <hr />
+  <table class="invisible_table">
+    <tbody>
+      <%= render_table_value(@invoice.vendor.try(:name), "Address") %>
+      <%= render_table_value(vendor_address.address_line1) %>
+      <%= render_table_value(vendor_address.address_line2) %>
+      <%= render_table_value(vendor_address.city_name) %>
+      <%= render_table_value(vendor_address.pin) %>
+      <%= render_table_value(vendor_address.primary_user.try(:name), "Contact") %>
+      <%= render_table_value(vendor_address.try(:phone_number), "Phone") %>
+      <%= render_table_value(vendor_address.primary_user.try(:email), "Email") %>
+    </tbody>
+  </table>
+</div>
+
+
+<div class="secondary">
+  <% customer_address = @invoice.customer.try(:primary_facility) %>
+  <h3>Customer</h3>
+  <hr />
+  <table class="invisible_table">
+    <tbody>
+      <%= render_table_value(@invoice.customer.try(:name), "Address") %>
+      <%= render_table_value(customer_address.address_line1) %>
+      <%= render_table_value(customer_address.address_line2) %>
+      <%= render_table_value(customer_address.city_name) %>
+      <%= render_table_value(customer_address.pin) %>
+      <%= render_table_value(customer_address.primary_user.try(:name), "Contact") %>
+      <%= render_table_value(customer_address.try(:phone_number), "Phone") %>
+      <%= render_table_value(customer_address.primary_user.try(:email), "Email") %>
+    </tbody>
+  </table>
+</div>
+<div class="clear"></div>
+<% if @invoice.customer_facility.present? %>
+  <div class="primary">
+    <p><strong>Location: </strong><%= @invoice.customer_facility.print_name %></p>
+  </div>
+  <p>&nbsp;</p>
+<% end %>
+<%= render 'charge_summary', :invoice => @invoice %>
+<div class="clear"></div>
+<hr/>
+<table class="invisible_table"><tbody>
+    <tr>
+      <td style="width:30%">ST#: <%= @invoice.vendor.try(:st_number) %></td>
+      <td style="width:30%">CST#: <%= @invoice.vendor.try(:cst_number) %></td>
+      <td style="width:30%">PAN#: <%= @invoice.vendor_facility.try(:tin)||vendor_address.try(:tin) %></td>
+    </tr>
+</tbody></table>
+
+<p>&nbsp;</p>
+<div class="page_break"></div>
+<div>
+  <h3>LR/VHC Details</h3>
+  <hr/>
+  <table class="invisible_table">
+    <th>LR#/VHC#</th>
+    <th>Summary</th>
+    <th><%=ChargeHelperMethods.display_description(RatingRule::FREIGHT_CHARGE)%></th>
+    <% @invoice.other_charge_types.each do |charge_type| %>
+      <th><%=ChargeHelperMethods.display_description(charge_type)%></th>
+    <% end %>
+    <% @invoice.tax_charge_types.each do |charge_type| %>
+      <th><%=ChargeHelperMethods.display_description(charge_type)%></th>
+    <% end %>
+    <th><%=ChargeHelperMethods.display_description(RatingRule::SERVICE_TAX)%></th>
+    <th><strong>Total</strong></th>
+    <% if @invoice.show_advance_paid? %>
+      <th><strong>Adv Paid</strong></th>
+      <th><strong>Balance Payable</strong></th>
+    <% end -%>
+
+    <% @invoice.transport_orders.each do |document| %>
+      <tr>
+        <td><%= document.transport_order_reference %></td>
+        <td><%= document.summary_with_delivery %></td>
+        <td><%= two_digit_precision(document.freight_charge, true) %></td>
+        <% @invoice.other_charge_types.each do |charge_type| -%>
+          <td><%= two_digit_precision(document.charge_for(charge_type), true) %></td>
+        <% end -%>
+        <% @invoice.tax_charge_types.each do |charge_type| -%>
+          <td><%= two_digit_precision(document.charge_for(charge_type), true) %></td>
+        <% end -%>
+        <td><strong><%= two_digit_precision(document.total_charge.to_f, true)%></strong></td>
+        <% if @invoice.show_advance_paid? %>
+          <td><%= two_digit_precision(document.total_advance_paid, true)%></td>
+          <td><strong><%= two_digit_precision(document.total_balance_payable, true)%></strong></td>
+        <% end -%>
+      </tr>
+    <% end %>
+  </table>
+</div>
+<div class="clear"></div>
+
+
+<% content_for(:jq) do -%>
+   print();
+<% end -%>

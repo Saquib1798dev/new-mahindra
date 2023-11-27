@@ -1,0 +1,53 @@
+<h3> Create new Detail </h3>
+<%= form_for @detail, :url => add_detail_import_translation_path(@template) do |f| %>
+<%= f.error_messages %>
+<% upload_class = FileUpload::ACTION_MAP[@template.import_type][:klass] %>
+<p>
+  <%= f.label :field %><br />
+  <%# t_arry = upload_class::FIELDS.keys.map{|k| [k.titleize,k]}.selectify %>
+  <% t_arry = upload_class.column_titles %>
+  <%= f.select :field, options_for_select(t_arry),{},{:onchange =>"check_data()"} %>
+</p>
+<p>
+  <%= f.label :translation_type %><br />
+  <%= f.select :field_type, options_for_select([['Default','Default'],['Alternate Column','Alternate']]),{},{:onchange =>"check_data()"} %>
+</p>
+<p>
+  <%= f.label :value %><br />
+  <p id="field_value_block">
+  <%= f.text_field :field_value %>
+  </p>
+  <p style="display: none;" id="field_value_text_block">
+  	<%= select_tag "date text",options_for_select([['Current Time','current_time']]) %>
+  </p>
+</p>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+<% end %>
+<script type="text/javascript">
+	<% upload_class = FileUpload::ACTION_MAP[@template.import_type][:klass] %>
+	var data = '<%= upload_class::FIELDS.to_json.html_safe %>';
+//Safe
+	var parsed_js = JSON.parse(data);
+	function check_data(){
+		selval = $("#import_translation_detail_field").val();
+		seltype = $("#import_translation_detail_field_type").val();
+		dtype = parsed_js[selval].type
+		if(dtype && ['date','datetime'].indexOf(dtype)> -1 && seltype == 'Default'){
+			$("#import_translation_detail_field_value").val("current_time");
+			$("#field_value_block").hide();
+			$("#field_value_text_block").show();
+			$("#field_value_text_block").show();
+		}else{
+			$("#import_translation_detail_field_value").val("");
+			$("#field_value_block").show();
+			$("#field_value_text_block").hide();
+			$("#field_value_text_block").hide();
+		}
+		if(seltype == 'Default'){
+			$("label[for='import_translation_detail_value']").text('Value');
+		}else{
+			$("label[for='import_translation_detail_value']").text('Column name');
+		}
+	}
+</script>

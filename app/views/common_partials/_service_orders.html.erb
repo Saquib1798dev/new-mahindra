@@ -1,0 +1,36 @@
+<% if has_privilege?(:view_supplementary_service_orders) && @supplementary_service_orders.present? %>
+  <div class="card" >
+    <div class = "card-header"><b>Recent Service Order:</b>
+      <% unless @supplementary_service_orders.last.is_credit_debit_service? %>
+      <%= link_to @supplementary_service_orders.last.number, service_order_path(@supplementary_service_orders.last) %>
+      <% end %>
+      <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-sso" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-sso"><i class="fa fa-chevron-down "></i></a>
+     </div>
+     <div id="collapse-sso" class="collapse" aria-labelledby="heading-sso">
+       <div class="card-body" id="service_orders">
+         <table class="invisible_table" style="width:100%;">
+           <tr>
+           <th> Order No. </th>
+           <th> Service</th>
+           <th> Facility </th>
+           <th> Status</th>
+           <th> Vendor </th>
+           </tr>
+           <tbody> 
+             <% @supplementary_service_orders.each do |service_order| %>
+                <% unless service_order.is_credit_debit_service? %>
+                <tr>
+                  <td><%= link_to service_order.number, service_order_path(service_order) %> </td>
+                  <td><%= service_order.provided_service_option_name %> </td>
+                  <td><%= service_order.executed_facility&.name %></td>
+                  <td><%= service_order.status %> </td>
+                  <td><%= service_order.service_provider&.name.to_s + (service_order.vendor_reference.present? ? " (#{service_order.vendor_reference.to_s})" : "" )  %> </td>
+                </tr>
+                <% end %>
+             <% end %>
+           </tbody>
+         </table>
+      </div>
+    </div>
+  </div>
+<% end %>

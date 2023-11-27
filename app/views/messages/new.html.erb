@@ -1,0 +1,61 @@
+<h3>Send Message</h3>
+<p class="bigger_font">Reference: <%= eventable_reference(@message.messageable) %> </p>
+
+
+<%= form_for @message, :url => messages_path(:messageable_id => @messageable.id, :messageable_type => base_model_name(@messageable)), :html => {:class => 'threeCol'} do |f| %>
+  <p><p>
+  <%= f.hidden_field :sender_id, :value => current_user.id %>
+  <%= f.error_messages %>
+  <% msg_vendor = has_privilege?(:send_message_to_sp) ? true : false%>
+  <% msg_customer = has_privilege?(:send_message_to_c) ? true : false %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label  :recipient_id, "Recipient" %></td>
+      <td><%= f.select :recipient_id,  MessageDetail.recipient_list(f.object.messageable, current_company.id, msg_vendor, msg_customer) %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label  :message_type, "Type" %></td>
+      <td>
+        <%= f.select :message_type,  options_for_message_type(MessageDetail.message_type_list, f.object.message_type), {}, { id: 'message_type' } %>
+      </td>
+    </tr>
+
+    <tr>
+      <td><%= f.label  :subject %></td>
+      <td><%= f.text_field :subject, :class => 'notes' %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label  :body, 'Message' %></td>
+      <td><%= f.text_area :body, :class => 'notes', :rows => 10 %></td>
+    </tr>
+
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit">Send</button></span></td>
+    </tr>
+  </table>
+<% end %>
+<script type="text/javascript">
+  set_task_only = function() {
+    var task_only = $('#message_type option:selected').data('task-only');
+    if (task_only === true || task_only === "true") {
+      $('#message_detail_is_task').prop('checked', true);
+      $('#message_detail_is_task').prop('disabled', 'disabled');
+    } else {
+      $('#message_detail_is_task').prop('checked', false);
+      $('#message_detail_is_task').removeProp('disabled');
+    }
+  }
+
+  if (typeof jQuery === 'function') {
+    $('#message_type').on('change', set_task_only);
+    set_task_only();
+  }
+</script>
+
+<% content_for(:jq) do %>
+  $('#message_type').on('change', set_task_only);
+  set_task_only();
+<% end %>

@@ -1,0 +1,7 @@
+<h1>Edit Region</h1>
+
+<%= form_for @region, :url => service_provider_region_path(service_provider_id: @service_provider, id: @region.id), :html => {:class => "laneForm threeCol"}, :method => :put do |f| -%>
+<%= f.error_messages %>
+<%= render 'form', :f => f %>
+<% end -%>
+<div class="clear"></div>

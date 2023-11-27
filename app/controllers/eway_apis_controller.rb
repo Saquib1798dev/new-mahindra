@@ -1,0 +1,3 @@
+class EwayApisController < ApplicationController
+
+end

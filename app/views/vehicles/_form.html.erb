@@ -1,0 +1,225 @@
+<tr><td>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :registration_number, "Vehicle number", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :registration_number, class:"form-control"  %>
+          <span class="crimson tipsy_tag" title="Required">*</span>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :truck_category_id, "Vehicle Category", class: "col-xl-4" %>
+      <div class="col-lg-8">
+        <%= f.select :truck_category_id, current_company.truck_category_list, {}, {class: 'chosen', style: 'width:240px'} %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :gps_device_id, "GPS", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.select :gps_device_id, current_company.gps_devices_list.unshift(["Select GPS Device", nil]), {}, {class: "chosen form-control", style: "width: 220px"} %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :owned_by_company_id, "Owned By", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.select :owned_by_company_id, current_company.vendors_plus_self_list.unshift(["Select Owned By"]), {}, {class: "chosen form-control", style: "width: 220px"} %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :owners_name, "Owner's Name", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :owners_name, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <% if current_user.has_privilege?(:manage_fleet) && (!@vehicle.managed_by_company.present? || (@vehicle.managed_by_company.present? && @vehicle.managed_by_company_id = current_company.id)) %>
+    <div class= "col-lg-4">
+      <div class="form-row form-group" >
+        <%= f.label :managed_by_company_id, "Managed By Self",  class: "col-xl-4"%>
+        <div class="col-xl-8">
+          <%= f.check_box :managed_by_company_id, { checked: @vehicle.managed_by_company.present?  }, current_company.id, 0 %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :manufacturer_name, "Manufacturer", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :manufacturer_name , class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :manufacturer_model, "Manufactuer Model", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :manufacturer_model , class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :manufactured_year, "Manufactured Year",  class: "col-xl-4"%>      
+      <div class="col-xl-8">
+        <%= f.select :manufactured_year, (1980..DateTime.now.year).sort.reverse, {}, {class: "chosen form-control", style: "width: 220px"}  %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :engine_number, "Engine #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :engine_number, class: "form-control"  %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :chasis_number, "Chasis #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :chasis_number , class: "form-control" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :np_available, "National Permit", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.check_box :np_available %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :permit_number, "Permit #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :permit_number, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :permit_expiring_at, "Permit Expiry",  class: "col-xl-4"%> 
+      <div class="col-xl-8">
+        <%= f.text_field :permit_expiring_at,:value => formatted_date2(f.object.permit_expiring_at), class: "date", style: "min-width: 180px" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :insurance_with, "Insurance Provider", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :insurance_with, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :insurance_number, "Insurance #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :insurance_number, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :insurance_expiring_at, "Insurance Expiry",  class: "col-xl-4"%>
+      <div class="col-xl-8">
+        <%= f.text_field :insurance_expiring_at,:value => formatted_date2(f.object.insurance_expiring_at), class: "date form-control" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :fc_status, "FC Status", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.select :fc_status, ["Don't Know", "Yes", "No"], {include_blank: true} , {class: "chosen form-control", style: "width: 220px"}   %>
+      </div>
+    </div>
+  </div>
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :fc_expiring_at, "FC Expiry",  class: "col-xl-4"%>
+      <div class="col-xl-8">
+        <%= f.text_field :fc_expiring_at,:value => formatted_date2(f.object.fc_expiring_at), class: "date form-control" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :pollution_control_number, "Pollution Control #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :pollution_control_number, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+   <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :pollution_control_expiring_at, "Pollution Control Expiry",  class: "col-xl-4"%>
+      <div class="col-xl-8">
+        <%= f.text_field :pollution_control_expiring_at,:value => formatted_date2(f.object.pollution_control_expiring_at), class: "date form-control" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-4">
+    <div class="form-row form-group" >
+      <%= f.label :fastag_number, "FASTag #", class: "col-xl-4" %>
+      <div class="col-xl-8">
+        <%= f.text_field :fastag_number, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="form-row mb-3" >
+  <div class= "col-lg-8">
+    <div class="form-row form-group" >
+      <%= f.label :notes, "Notes", class: "col-xl-2" %>
+      <div class="col-xl-10">
+        <%= f.text_area :notes, size: "60x5" %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% content_for(:jq) do %>
+  var blacklist_reason_code_toggle = function(){
+    if($("#vehicle_is_blacklisted").prop("checked")){
+      $("#vehicle_blacklist_reason_code").parents("tr").show();
+    } else {
+      $("#vehicle_blacklist_reason_code").parents("tr").hide();
+    }
+  };
+  $("#vehicle_is_blacklisted").change(blacklist_reason_code_toggle);
+  blacklist_reason_code_toggle();
+  $('#vehicle_owned_by_company_id').on('change', function(event, params) {
+    $("#vehicle_owners_name").val($("#vehicle_owned_by_company_id option:selected").text());
+  });
+<% end -%>
+

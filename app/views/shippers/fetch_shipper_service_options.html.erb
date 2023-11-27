@@ -1,0 +1,64 @@
+<% if current_company.present? && current_company.is_a?(ServiceProvider) %>
+  <%= show_title(@shipper, 'Transportation Services', true, false) %>
+<% end %>
+<%= tabnav :shipper if current_user.is_management? %>
+<%= render 'subcribed_provided_service_options', { shipper: @shipper, service_category: @service_category } %>
+
+<h3>Available Service Options</h3>
+<% j = 0 %>
+<%= form_for  @shipper, url: create_shipper_service_options_shipper_path(@shipper, service_category_id: @service_category.id), :html => {:class => "primary box", :style => "width: 100%", id: "post_form"} do |f| %>
+  <%= f.error_messages %>
+  <table class="data invisible_table" id="form_table">
+    <thead>
+      <th>&nbsp;</th>
+      <th>Option</th>
+      <th>Name</th>
+    </thead>
+    <% @provided_services.each do |provided_service| %>
+			<%= f.fields_for :subscribed_services, provided_service do |fs| %>
+				<% ps_provided_service_options = provided_service.build_provided_service_options %>
+		    <% ps_provided_service_options.each do |provided_service_option| %>
+		      <%= fs.fields_for :provided_service_options, provided_service_option do |pso| %>
+						<% if !pso.object.should_be_saved_in_db %>
+							<% j += 1 %>
+			        <tr class="<%= cycle('even', 'odd') %>">
+			          <td><%= pso.check_box :should_be_saved_in_db, {}, "true", "false" %></td>
+				        <td><%= my_h pso.object.service_option_name %></td>
+				        <td>
+				          <%= pso.text_field :custom_name, value: (pso.object.custom_name.presence ) %>
+				          <%= pso.hidden_field :service_option_id %>
+				        </td>
+			        </tr>
+			      <% end %>
+		      <% end %>
+		    <% end %>
+		  <% end %>
+		<% end %>
+  </table>
+<div class="clear"></div>
+<% if j > 0 %>
+	<span class="button"><button type="submit">Subscribe</button></span>
+<% end %>
+<% end %>
+
+<% content_for(:jq) do %>
+	$('#post_form').submit(function() {
+		var checked = check();
+		if (checked == ""){
+			return false;
+		} else {
+			return true;
+		}
+	});
+
+	function check() {
+    var selectedVal = "";
+    $('#form_table td:first-child').each(function () {
+        if ($(this).find('input[type=checkbox]').prop('checked') == true) {
+            selectedVal = $(this).find('input[type=checkbox]').val();
+        }
+    });
+    return selectedVal;
+  }
+
+<% end %>

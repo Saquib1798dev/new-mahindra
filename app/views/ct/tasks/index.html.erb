@@ -1,0 +1,76 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<p>
+  <span><%= link_to [safe_laquo, 'Back'].safe_join_for_html(' '), params[:return_url] || ct_dashboard_path %></span>
+</p>
+
+<div class="primary">
+  <h2>Tasks</h2>
+</div>
+
+<div class="secondary float_right" id="search_form">
+  <div class="float_right">
+    <%= form_tag ct_tasks_path, method: :get, id: 'search' do -%>
+      <% params.each do |k, v| %>
+        <%= hidden_field_tag k, v %>
+      <% end %>
+      <label style="display: inline-block;">LR# or Trip#</label>: <%= text_field_tag :q, params[:q] %>
+      <%= submit_tag 'search', id: 'search_submit' %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th class="grey1">Reference</th>
+      <th class="grey1">Task type</th>
+      <th class="grey1">Group</th>
+      <th class="grey1">Customer</th>
+      <th class="grey1">Transporter</th>
+      <th class="grey1">Vehicle &amp; Driver</th>
+      <th class="grey1">Priority</th>
+      <th class="grey1">Start no earlier than</th>
+      <th class="grey1">Assigned to</th>
+      <th class="grey1">Status</th>
+      <th class="grey1">Notes</th>
+      <th class="grey1">Actions</th>
+    </tr>
+    <% if @tasks.blank? %>
+      <tr><td colspan="11" style="text-align: center;">No tasks</td></tr>
+    <% end %>
+    <% @tasks.each do |task| %>
+      <tr>
+        <td><%= link_to task.reference, ct_task_path(task) %></td>
+        <td><%= task.task_type.name %></td>
+        <td><%= task.group.name %></td>
+        <td><%= task.customer.try(:name) %></td>
+        <td><%= task.transporter.try(:name) %></td>
+        <td><%= Ct::Task.extract_vehicle_and_driver_details_from_object(task.trackable).compact.join(', ') %></td>
+        <td><%= task.task_priority.humanize %></td>
+        <td><%= formatted_date2(task.start_no_earlier_than, true) %></td>
+        <td>
+          <% if task.status.eql?(Ct::Task::ASSIGNED) %>
+            <%= task.operator.try(:name) %>
+          <% end %>
+        </td>
+        <td><%= task_status_with_action(task) %></td>
+        <td><%= truncate(task.notes) %></td>
+        <td>
+          <% unless task.status.in?(Ct::Task::CLOSED) %>
+            <%= link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag'), record_event_ct_task_path(task.id) %>
+            <% if task.eventable.is_a?(Lr) && task.eventable.can_be_delivered? %>
+                <%= link_to(image_tag("record_delivery.png", :alt => "Record Delivery", :title => "Record Delivery", :class => 'tipsy_tag'), record_delivery_consignment_path(task.eventable, task: task.id)) %>
+            <% end %>
+          <%end%>
+          <%= task_close_link(task) %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+</div>
+<div class="clear"></div>
+

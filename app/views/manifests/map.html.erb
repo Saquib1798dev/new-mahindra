@@ -1,0 +1,22 @@
+<div class="primary">
+  <h3>Trip <%= @manifest.number %> <%= customer_delivery_icon %> </h3>
+</div>
+<div class="secondary float_right">
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), manifest_path(@manifest), :style => 'float:right;' %>
+</div>
+<div class="clear"></div>
+ <%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<br />
+<div>
+  <%= GMap.header  :key => GoogleDirection.get_google_api_key(current_company.id, client_side=true) %>
+  <%= @map.to_html %>
+  <%= @map.div(:width => 855, :height => 550) %>
+</div>
+
+<% content_for(:jq) do -%>
+	function onGDirectionsLoad(){ 
+   //$('img[title^=Consignment]').addClass('tipsy_tag');
+   //$('.tipsy_tag').tipsy();
+   //$('img').tipsy();
+  }
+<% end -%>

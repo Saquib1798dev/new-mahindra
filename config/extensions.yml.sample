@@ -1,0 +1,7 @@
+# Extensions registry
+---
+- extension_point: after_lr_delivery
+  role: service_provider
+  company_id: 9999999
+  class_name: SomeClass
+  method_name: methodOfSomeClass

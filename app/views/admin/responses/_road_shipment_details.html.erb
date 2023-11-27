@@ -1,0 +1,75 @@
+<% content_for(:jq) do %>
+  $('#close_box_1').click(function(){
+    $('#box_1').fadeOut("slow");
+  });
+  $('#close_box_2').click(function(){
+    $('#box_2').fadeOut("slow");
+  });
+  $('#close_box_3').click(function(){
+    $('#box_3').fadeOut("slow");
+  });
+  $('#close_box_4').click(function(){
+    $('#box_4').animate({ top:"+=15px",opacity:0 }, "slow");
+  });
+  var name = "#floating_text";
+  var menuYloc = null;
+  menuYloc = parseInt($(name).css("top").substring(0,$(name).css("top").indexOf("px")))
+  $(window).scroll(function () {
+    offset = menuYloc+$(document).scrollTop()+"px";
+    $(name).animate({top:offset},{duration:500,queue:false});
+  });
+<% end %>
+
+<div id="floating_text">
+  <div class="box" id="box_1">
+    <img id="close_box_1" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+    <p><strong>Service Provider</strong>: <%= @response.service_provider.try(:name)%></p>
+    <p><strong>Shipper</strong>: <%= shipper_contact_details(@quote," -- " ) %> </p>
+  </div>
+
+  <div class="box" id="box_2">
+    <img id="close_box_2" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+    <p><strong>Quote</strong>: <%= @quote.id%>
+    <p> <strong>Shipment From</strong>: <%= shipment_from(@quote) %> </p>
+    <p> <strong>Shipment To</strong>: <%= shipment_to(@quote) %> </p>
+    <p> <strong>Total Weight</strong>: <span id="wt"> <%= @quote.chargable_weight %></span> <%= @quote.weight_measure %> </p>
+    <span style="display:none;" id="wt_in_kgs"><%= @quote.chargable_weight_in_kgs %>
+    <p><strong>Distance</strong>: Approx <%= @quote.distance %> kms </p>
+
+    <% if @quote.is_ftl? -%>
+      <p><strong>Truck Type</strong>: <%= @quote.truck_size %>, <%= @quote.truck_type.humanize %></p>
+      <p><strong>Number of Trucks Required</strong>: <%= @quote.number_of_trucks_required %>
+    <% elsif @quote.is_ltl? -%>
+      <p><strong>Pickup</strong>: <%= pickup_area(@quote) %></p>
+      <p><strong>Delivery</strong>:<%= delivery_area(@quote) %></p>
+    <% end -%>
+  </div>
+
+  <% if @quote.consignment_contents.size > 0 -%>
+    <div class="box" id="box_3">
+      <img id="close_box_3" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+        <p> <strong>Consignment Details</strong>:</p>
+          <% @quote.consignment_contents.each do |consignment_content| -%>
+            <p>
+              <%= "#{consignment_content.description} - #{consignment_content.units} #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom}" %>
+            </p>
+          <% end -%>
+    </div>
+  <% end -%>
+
+  <div class="box" id="box_4">
+    <img id="close_box_4" style="float:right;cursor:pointer"  src="/images/i/Icon-Delete.png" />
+    <p class="bigger_font"><strong>Additional information</strong></p>
+    <% if @quote.consignment_value.present? -%>
+      <p><strong>Consignment Value </strong>: <%= current_user.employed_by.currency_code %> <span id="consignment_value"> <%= @quote.consignment_value %></span> </p>
+    <% end -%>
+
+    <p> <strong>Ready for Pickup</strong>: <%= @quote.ready_for_pickup_at.try(:strftime, "%d %b %Y") %> </p>
+    <p><strong>Payment Mode</strong>: <%= @quote.payment_mode.humanize %></p>
+
+    <% if @quote.additional_notes.present? -%>
+      <p><strong>Quote Additional Notes</strong>: <%= @quote.additional_notes %></p>
+    <% end -%>
+  </div>
+</div>
+

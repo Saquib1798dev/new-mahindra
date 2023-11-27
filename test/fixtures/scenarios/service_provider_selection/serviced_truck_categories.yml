@@ -1,0 +1,163 @@
+--- 
+serviced_truck_categories_022: 
+  service_provider_id: "23"
+  created_at: 2009-12-23 05:58:29
+  updated_at: 2009-12-23 05:58:29
+  id: "35"
+  truck_category_id: "2"
+serviced_truck_categories_011: 
+  service_provider_id: "401"
+  created_at: 2009-12-14 09:18:23
+  updated_at: 2009-12-14 09:18:23
+  id: "12"
+  truck_category_id: "1"
+serviced_truck_categories_023: 
+  service_provider_id: "23"
+  created_at: 2009-12-23 05:58:29
+  updated_at: 2009-12-23 05:58:29
+  id: "36"
+  truck_category_id: "3"
+serviced_truck_categories_012: 
+  service_provider_id: "401"
+  created_at: 2009-12-14 09:18:23
+  updated_at: 2009-12-14 09:18:23
+  id: "13"
+  truck_category_id: "2"
+serviced_truck_categories_001: 
+  service_provider_id: "82"
+  created_at: 2009-12-03 09:11:48
+  updated_at: 2009-12-07 05:00:39
+  id: "2"
+  truck_category_id: "1"
+serviced_truck_categories_024: 
+  service_provider_id: "23"
+  created_at: 2009-12-23 05:58:29
+  updated_at: 2009-12-23 05:58:29
+  id: "37"
+  truck_category_id: "5"
+serviced_truck_categories_013: 
+  service_provider_id: "93"
+  created_at: 2009-12-16 05:57:13
+  updated_at: 2009-12-16 05:57:13
+  id: "14"
+  truck_category_id: "3"
+serviced_truck_categories_002: 
+  service_provider_id: "91"
+  created_at: 2009-12-03 10:04:23
+  updated_at: 2009-12-03 10:04:23
+  id: "3"
+  truck_category_id: "1"
+serviced_truck_categories_025: 
+  service_provider_id: "93"
+  created_at: 2009-12-23 05:59:06
+  updated_at: 2009-12-23 05:59:06
+  id: "38"
+  truck_category_id: "4"
+serviced_truck_categories_014: 
+  service_provider_id: "403"
+  created_at: 2009-12-16 11:26:28
+  updated_at: 2009-12-16 11:26:28
+  id: "26"
+  truck_category_id: "2"
+serviced_truck_categories_003: 
+  service_provider_id: "91"
+  created_at: 2009-12-03 10:04:23
+  updated_at: 2009-12-03 10:04:23
+  id: "4"
+  truck_category_id: "2"
+serviced_truck_categories_026: 
+  service_provider_id: "93"
+  created_at: 2009-12-23 05:59:06
+  updated_at: 2009-12-23 05:59:06
+  id: "39"
+  truck_category_id: "5"
+serviced_truck_categories_015: 
+  service_provider_id: "402"
+  created_at: 2009-12-18 11:09:17
+  updated_at: 2009-12-18 11:09:17
+  id: "28"
+  truck_category_id: "2"
+serviced_truck_categories_004: 
+  service_provider_id: "389"
+  created_at: 2009-12-03 10:50:41
+  updated_at: 2009-12-03 10:50:41
+  id: "5"
+  truck_category_id: "1"
+serviced_truck_categories_027: 
+  service_provider_id: "82"
+  created_at: 2009-12-23 06:02:01
+  updated_at: 2009-12-23 06:02:01
+  id: "40"
+  truck_category_id: "4"
+serviced_truck_categories_016: 
+  service_provider_id: "33"
+  created_at: 2009-12-23 05:32:27
+  updated_at: 2009-12-23 05:32:27
+  id: "29"
+  truck_category_id: "4"
+serviced_truck_categories_005: 
+  service_provider_id: "389"
+  created_at: 2009-12-03 10:50:41
+  updated_at: 2009-12-03 10:50:41
+  id: "6"
+  truck_category_id: "2"
+serviced_truck_categories_017: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:43:47
+  updated_at: 2009-12-23 05:43:47
+  id: "30"
+  truck_category_id: "1"
+serviced_truck_categories_006: 
+  service_provider_id: "82"
+  created_at: 2009-12-07 05:00:39
+  updated_at: 2009-12-07 05:00:39
+  id: "7"
+  truck_category_id: "2"
+serviced_truck_categories_018: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:43:47
+  updated_at: 2009-12-23 05:43:47
+  id: "31"
+  truck_category_id: "2"
+serviced_truck_categories_007: 
+  service_provider_id: "93"
+  created_at: 2009-12-14 06:44:43
+  updated_at: 2009-12-14 06:44:43
+  id: "8"
+  truck_category_id: "1"
+serviced_truck_categories_020: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:43:47
+  updated_at: 2009-12-23 05:43:47
+  id: "33"
+  truck_category_id: "5"
+serviced_truck_categories_019: 
+  service_provider_id: "404"
+  created_at: 2009-12-23 05:43:47
+  updated_at: 2009-12-23 05:43:47
+  id: "32"
+  truck_category_id: "3"
+serviced_truck_categories_008: 
+  service_provider_id: "93"
+  created_at: 2009-12-14 06:44:43
+  updated_at: 2009-12-14 06:44:43
+  id: "9"
+  truck_category_id: "2"
+serviced_truck_categories_021: 
+  service_provider_id: "23"
+  created_at: 2009-12-23 05:58:29
+  updated_at: 2009-12-23 05:58:29
+  id: "34"
+  truck_category_id: "1"
+serviced_truck_categories_010: 
+  service_provider_id: "169"
+  created_at: 2009-12-14 07:50:04
+  updated_at: 2009-12-14 07:50:04
+  id: "11"
+  truck_category_id: "2"
+serviced_truck_categories_009: 
+  service_provider_id: "169"
+  created_at: 2009-12-14 07:50:04
+  updated_at: 2009-12-14 07:50:04
+  id: "10"
+  truck_category_id: "1"

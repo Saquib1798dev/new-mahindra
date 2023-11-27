@@ -1,0 +1,62 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :service_id %>
+  <% if current_company.id == @service_provider.id %>
+  <%= f.select :service_id, Service.name_and_id_list(@service_category), :id => "service_id" %>
+  <% else %>
+    <% if current_company.is_a?(Shipper) %>
+      <%= f.select :service_id, current_company.subscribed_services_for(@service_category).map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.service_id]}, :id => "service_id" %>
+      <% else %>
+        <%= f.select :service_id, current_company.provided_services_for(@service_category).map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.service_id]}, :id => "service_id" %>
+      <% end %>
+  <% end %>
+</p>
+
+<p>
+  <%= f.label :outsourced, style: "float: left;" %>
+  <%= f.check_box :outsourced, style: "float: left; margin-top: 3px; margin-left: 4px;" %>
+</p>
+
+<div class="clear"></div><br />
+
+<p>
+  <%= f.label :service_tax_exempts, "Tax Exempt" , style: "float: left;" %>
+  <%= f.check_box :service_tax_exempt, style: "float: left; margin-top: 3px; margin-left: 4px;" %>
+</p>
+
+<% if current_company.id == @service_provider.id && current_company.shipx_customer?%>
+  <div class="clear"></div><br />
+  <p>
+    <%= f.label :auto_recompute_eta, "Can Auto Re-Compute ETA" , style: "float: left;" %>
+    <%= f.check_box :auto_recompute_eta, style: "float: left; margin-top: 3px; margin-left: 4px;" %>
+  </p>
+<% end %>
+
+<div class="clear"></div><br />
+
+<p>
+  <%= f.label :min_units, "Minimum Units" %>
+  <%= f.text_field :min_units %>
+</p>
+<p>
+  <%= f.label :max_units, "Maximum Units" %>
+  <%= f.text_field :max_units %>
+</p>
+<p>
+  <%= f.label :uom, "Unit of Measure" %>
+  <%= f.select :uom, ServiceCategory::UOMS[@service_category.name] %>
+</p>
+<p>
+  <%= f.label :default_tds_percentage_id, "Default TDS %:" %>
+  <%= f.select :default_tds_percentage_id, CategoryCode.tds_percentage_list(false, current_company.try(:shipx_customer), false, true),  {:include_blank => "Select"}, {class: "chosen  payments_tds_percentage" , style: "width: 264px;" } %>
+      </tr>
+</p>
+ <p>
+  <%= f.label :service_for, "Buy / Sell side" %>
+  <%= f.select :service_for, ProvidedService::SERVICE_FOR, {:selected => f.object.service_for || ProvidedService::BOTH_SIDE}, {class: "chosen" , style: "width: 264px;"} %>
+</p>
+
+
+<div class="clear"></div>
+<br />
+<span class="button"><button type="submit">Submit</button></span>

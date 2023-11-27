@@ -1,0 +1,83 @@
+<p class="bigger_font"><strong>Pickup Details</strong></p>
+<hr />
+
+<div class="primary">
+  <p>
+    <%= f.label :vehicle_number, "Vehicle Number" %>
+    <%= f.text_field :vehicle_number, :value => lr.pickup_vehicle_number %>
+  </p>
+
+  <p>
+    <%= f.label :loading_supervisor_id, "Loading Supervisor" %>
+    <%= f.select("loading_supervisor_id", lr.supervisor_name_and_id_list) %>
+  </p>
+</div>
+
+<div class="secondary">
+  <p>
+    <%= f.label :vehicle_arrived_at, "Arrived at pickup" %>
+    <%= # f.datetime_select :vehicle_arrived_at, :class => "datetime"
+    %>
+    <%= f.text_field :vehicle_arrived_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime" %>
+  </p>
+
+  <p>
+    <%= f.label :loading_finished_at, "Loading finished at" %>
+    <%= f.text_field :loading_finished_at, :value => formatted_date2(Time.current, with_time=true), :class => "datetime" %>
+  </p>
+
+</div>
+
+<div class="clear"></div>
+<hr />
+<div class="primary">
+  <p>
+    <%= f.label :driver_mobile_number, "Driver Number<span class='red'>*</span>".html_safe %>
+    <%= f.autocomplete_field :driver_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver_id'},
+        value: lr.try(:driver1).try(:mobile_number), id: 'driver_number', 'min-length' => 3, size: 26 %>
+    <%= f.hidden_field :driver1_id, {id: 'driver_id'} %>
+    <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'POST'})})" %>
+  </p>
+
+  <p class="<%= lr.try(:driver1).present? ? '' : 'hidden-default'%>">
+    <span id="driver_detail"><%= lr.try(:driver1).try(:name_and_license) %></span>
+  </p>
+</div>
+
+<div class="secondary">
+  <p>
+    <%= f.label :driver2_mobile_number, "Driver2/Escort details" %>
+    <%= f.autocomplete_field :driver2_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver2_id'},
+        value: lr.try(:driver2).try(:mobile_number), id: 'driver2_number', 'min-length' => 3, size: 26 %>
+    <%= f.hidden_field :driver2_id, {id: 'driver2_id'} %>
+    <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver2_number').val(), field: 'driver2'},type: 'POST'})})" %>
+  </p>
+
+  <p class="<%= lr.try(:driver2).present? ? '' : 'hidden-default'%>">
+    <span id="driver2_detail"><%= lr.try(:driver2).try(:name_and_license) %></span>
+  </p>
+</div>
+
+<p class="clear">
+  <%= f.label :pickup_notes %>
+  <%= f.text_area :pickup_notes, :rows => 3, :class => 'notes' %>
+</p>
+<%= f.hidden_field :current_user_id, :value => current_user.id %>
+<%= f.hidden_field :pickup_reported_by, :value => current_user.name %>
+
+<% content_for(:jq) do -%>
+  $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('p').show();
+    }
+  }).change();
+
+  $("#driver2_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver2_detail").html(ui.item.name_and_license);
+      $("#driver2_detail").closest('p').show();
+    }
+  }).change();
+<% end -%>
+

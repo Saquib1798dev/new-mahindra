@@ -1,0 +1,26 @@
+<%= tabnav :warehouse%>
+<p><%= facebox_link_to content_tag(:span, 'Add New'), :url => new_putaway_preference_path(:facility_id => @facility.id), :method => :get, :html => {:class => "button"} %></p>
+<p class="bigger_font">Putaway Preferences for <strong><%= @facility.full_name %></strong></p>
+<% if @putaway_preferences.empty? %>
+  <p class="bigger_font"> No Putaway Preference found</p>
+<% else  %>
+  <fieldset class="primary">
+    <table class="data zebra invisible_table">
+      <tr>
+        <th>Priority</th>
+        <th>Storage Category</th>
+        <th>Zone</th>
+        <th style="width:12%">&nbsp;</th>
+      </tr>
+      <% for putaway_preference in @putaway_preferences %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= my_h putaway_preference.priority %></td>
+          <td><%= my_h putaway_preference.storage_category.name %></td>
+          <td><%= my_h putaway_preference.zone %></td>
+          <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag' ), :url =>edit_putaway_preference_path(:facility_id => @facility.id, :id => putaway_preference.id), :method => :get %>
+          <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'),putaway_preference_path(:facility_id => @facility.id, :id => putaway_preference.id), :confirm => 'Are you sure?', :method => :delete %></td>
+        </tr>
+      <% end %>
+    </table>
+  </fieldset>
+<% end %>

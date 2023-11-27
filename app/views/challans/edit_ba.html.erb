@@ -1,0 +1,28 @@
+<h3>Update BA Details</h3> 
+<p class="bigger_font">
+  <strong><%= @document.is_a?(Lr) ? "Consignment : " : "Challan : " %><%=@document.number%>
+</strong>
+</p>
+<%= form_for @document, :url => update_ba_procurement_challan_path(@response.id, @document.id), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <table id="edit_ba_table" class="invisible_table">
+    <tr>
+      <td><%= f.label :current_ba, "Current BA :"%></td>
+      <td><%= @document.service_provider.try(&:name) %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :new_ba, "New BA :"%></td>
+      <%= f.hidden_field :request_id, id: 'request_id' %>
+      <td><%= f.autocomplete_field :service_provider_name, 
+                                          '/auto_completes/get_transporter_with_request',
+                                           fields: { request_id: '#request_id' },
+                                           update_elements:{ id: '#service_provider_id'},
+                                           title: "Transporter",
+                                           id: 'service_provider_name' %>
+      <%= f.hidden_field :service_provider_id, id: 'service_provider_id' %>
+    </tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<%end%>
+

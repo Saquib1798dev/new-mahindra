@@ -1,0 +1,56 @@
+<style>
+   #wrapper { position: relative; }
+   #over_map { position: absolute; top: 430px; left: 0px; z-index: 99;}
+</style>
+<% if @eventable.present? %>
+  <div class="primary">
+    <h4><%= @task.trackable.is_a?(Company) ? "Lr" : @task.trackable_type %>: <%= @eventable.try(:number) %><%= @task.trackable_type == "Manifest" ? " / #{@task.try(:vehicle_detail)}  " : ""%></h4>
+    <% if @task.trackable_type == "Manifest" %>
+      <h4> Lane: <%= @task.trackable.try(:lane).try(:name) %></h4>
+    <% end%>
+  </div>
+  <script src="https://maps.googleapis.com/maps/api/js?key=<%= GoogleDirection.get_google_api_key(current_company.id, client_side=true)%>&libraries=places"></script>
+  <script src="https://cdn.jsdelivr.net/gmap3/7.2.0/gmap3.min.js"></script>
+  <div id="wrapper">
+     <div class="map" style="height:525px;width:100%">
+     </div>
+     <form id="over_map" style="width: 20%;">
+      <p style="width:100%;"><img src="http://maps.google.com/mapfiles/ms/icons/truck.png" alt="truck"/>&nbsp; Last Update: <b><%= @last_time.try(:to_s, :long)%></b> At <b><%= @current_location[:title] %></b></p>
+
+      <p><img src="http://maps.google.com/mapfiles/ms/icons/red-dot.png" alt="red-dot"/>: Stop Location(s)</p>
+     </form>
+  </div>
+  <script>
+  var address = '<%= @current_location[:title] %>'
+  var stops = JSON.parse('<%= @stops.flatten.to_json.html_safe %>')
+  var length = stops.length;
+  var waypts =[];
+  stops.forEach(function(st, index){ if((index != 0) && (index != length-1)){ waypts.push({location: {lat: st['position'][0], lng: st['position'][1]}, stopover: false}) }})
+   $('.map')
+    .gmap3({
+          address: address.toString(),
+          zoom: 11,
+          map: Map,
+          mapTypeId : google.maps.MapTypeId.ROADMAP
+    })
+    .marker(JSON.parse('<%= @stops.flatten.to_json.html_safe %>'))
+    .route({
+          origin: stops[0]['position'],
+          destination: stops[length-1]['position'],
+          waypoints: waypts,
+          optimizeWaypoints: true,
+          travelMode: google.maps.DirectionsTravelMode.DRIVING
+    })
+    .directionsrenderer(function (results) {
+          if (results) {
+            return {
+              panel: "#box",
+              directions: results,
+              suppressMarkers: true
+            }
+          }
+    });
+  </script>
+<% else %>
+  <p> Task Not Found </p>
+<% end %>

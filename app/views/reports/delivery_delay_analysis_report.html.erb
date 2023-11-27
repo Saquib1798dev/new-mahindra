@@ -1,0 +1,59 @@
+<h2>Delivery Delay Analysis Report</h2>
+
+<div id="chart_div" style="width: 900px; height: 400px; overflow:auto; "></div>
+
+<br/><br/>
+
+<table class="zebra data invisible_table">
+  <thead>
+    <tr>
+      <th>Reason Codes</th>
+      <th>External Factor (Y/N)</th>
+      <th>1 Day Late</th>
+      <th>2 Day Late</th>
+      <th>3 Day Late</th>
+      <th>4 Day Late</th>
+      <th>More than 4 Days Late</th>
+      <th>Total Consignment</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @report.percentage_with_name_display.each do |row| %>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <% row.each_with_index do |data, index| %>
+          <% if index != 0 && index != 1 && index != 7 &&  data != '0(0.0%)' %>
+            <td><%= link_to data, delivery_delay_analysis_consignment_list_path(delay_consignment_list: {name: row[0], origin_facility_id: @report.origin_facility_id, destination_facility_id: @report.destination_facility_id, date_difference: index, service_id: @report.service_id, start_date: @report.start_date, end_date: @report.end_date, destination_state: @report.destination_state, shipper_id: @report.shipper_id})%></td>
+          <% else %>
+            <td><%= data%></td>
+          <% end %>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<script type="text/javascript" src="https://www.google.com/jsapi"></script>
+<script type="text/javascript">
+  google.load("visualization", "1", {packages:["corechart"]});
+  google.setOnLoadCallback(drawChart);
+  function drawChart() {
+    var array = <%= @report.graph_data.to_json.html_safe %>;
+    var array_size = array.length;
+    if(array_size > 1){
+      var data = google.visualization.arrayToDataTable(array);
+      var nrow = data.getNumberOfRows();
+      console.log(nrow);
+      if(nrow < 9){nrow = 1000;}
+      else{nrow = nrow * 65;}
+      var options = {
+        legend: {position: 'right'},
+        width: nrow,
+        bar: {groupWidth: 20},
+        isStacked: 'percent',
+        chartArea:{ left:100,},
+      };
+      var chart = new google.visualization.ColumnChart(document.getElementById('chart_div'));
+      chart.draw(data, options);
+    }
+  }
+</script>

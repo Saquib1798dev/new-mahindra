@@ -1,0 +1,115 @@
+<h3>Force Add Consignment to Trip <%= link_to @manifest.number, manifest_path(@manifest) %></h3>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+<br/>
+
+<%= form_tag force_lr_manifest_path(@manifest), :method => 'get', :id => 'search' do %>
+  LR # <%= text_field_tag :lr_number, '', @lr.blank? ? {:autofocus => true} : {} %>
+  <%= submit_tag "Go", :id => "search_submit" %>
+<% end %>
+<div class="clear"></div>
+<% if @lr.present? %>
+	<%= form_for @manifest, :url => force_add_lr_manifest_path(@manifest), :method => 'get', :html => {:id => 'force_lr_form', :class => 'no_border_form'} do |f|%>
+  <% @dispatch_flag_needed = @manifest.dispatch_details_required?(@lr) %>
+	<% dispatch_stat = @manifest.try(&:line_haul?) ? @dispatch_flag_needed : @manifest.try(&:dispatched?) %>
+		<p class="bigger_font">
+			<table class="invisible_table">
+				<tr>
+	    		<td><strong>Consignment: </strong></td>
+	    		<td><b><%= link_to my_h(@lr.try(:number)), consignment_path(@lr) %><%= hold_status_icon(@lr) %></b></td>
+	    		<td colspan="3"></td>
+	    	</tr>
+	    	<tr>
+	    		<td><strong>Current Status: </strong></td>
+	    		<td><span class="h2_size"><%= @lr.tracking_status %></span></td>
+	    		<td colspan="3"></td>
+	    	</tr>
+	    </table>
+	    <table class="invisible_table">
+	    	<tr>
+	    		<td><strong>Consignor City: </strong></td>
+	    		<td><%= @lr.consignor_city %></td>
+	    		<td style="width:100px"></td>
+	    		<td><strong>Consignee City: </strong></td>
+	    		<td><%= @lr.consignee_city %></td>
+	    	</tr>
+	    	<tr>
+	    		<td><b>Weight: </b></td>
+	    		<td><%= @lr.weight %> <%= @lr.weight_measure %></td>
+	    		<td></td>
+	    		<td><b>Billable Weight:</b></td>
+	    		<td><%=(@lr.weight.to_f > @lr.volumetric_weight.to_f) ? "#{@lr.weight} #{@lr.weight_measure}" : "#{@lr.volumetric_weight} Kgs"%></td>
+	    	</tr>
+	    	<tr>
+	    		<td><b>Total units:</b></td>
+	    		<td><%="#{@lr.total_units}"%></td>
+	    		<td></td>
+	    		<% if @manifest.force_add_lr_unload_facility.present? %>
+		    		<td><b>Unload Facility</b></td>
+		        <td><%= f.select :unloaded_at_facility_id, @manifest.force_add_lr_unload_facility_list(@lr) %></td>
+		    	<% end %>
+	    	</tr>
+        <tr>
+          <td><b>Purpose</b></td>
+          <td><%= @lr.display_purpose_for_manifest(@manifest) %></td>
+        </tr>
+       <% if @manifest.line_haul? && @manifest.allow_direct_pickup_from_customer? %>
+        <tr>
+          <td><b>Is Direct Pickup Lr?</b></td>
+          <td><%= f.check_box_tag :is_direct_pickup_lr, true, false%></td>
+        </tr>
+        <% end %>
+			<% if !@manifest.is_out_for_pickup? %>
+              <tr>
+                <td><b>Dispatched: </b></td>
+                <td><%= f.check_box_tag :dispatch_flag, dispatch_stat, false, disabled: !dispatch_stat%></td>
+              </tr>
+              <tr>
+                <td><b>Dispatch date: </b></td>
+                <td><%= f.text_field_tag :dispatch_date, formatted_date(@manifest.dispatch_time,true), :class => 'datetime' %></td>
+              </tr>
+            <% end %>
+	    	<tr>
+<td colspan="5" style="text-align:left"><span class="button"><%= f.submit "Add", @lr.present? ? {:autofocus => true, id: 'force_add_button'} : {} %></span></td>
+	    	</tr>
+	    </table>
+	  </p>
+	  <%= hidden_field_tag :lr_id, @lr.id %>
+	<% end %>
+<% end %>
+<div class="clear"></div>
+<% content_for (:jq) do %>
+  <% if @dispatch_flag_needed || (!@manifest.is_out_for_pickup? && @manifest.send(:dispatch_pending_facilities).blank? && !@manifest.can_dispatch_from_city?)  %>
+    $('#force_add_button').click(function(){
+      if (!$('#dispatch_flag').is(':checked') ){
+        alert("Please enter dispatch information");
+        $('#dispatch_flag').prop("disabled", false);
+        $('#dispatch_flag').parent().siblings(":first").css('color','red').text('Dispatched *:').css({"font-weight": "bold"});
+        $('#dispatch_date').parent().siblings(":first").css('color','red').text('Dispatch date *:').css({"font-weight": "bold"});
+        return false;
+      }
+    });
+  <% end %>
+  $('#force_lr_search_form').css({'margin-bottom':'0px'});
+
+
+  toggle_disable = function(){
+    if ( $('#dispatch_flag').is(':checked') )
+      {
+        $('#dispatch_date').prop("disabled", false);
+      }
+    else {
+           $('#dispatch_date').prop("disabled", true);
+	 }
+  }
+
+  <% if !@manifest.is_out_for_pickup? %>
+    toggle_disable();
+  <% end %>
+
+  $('#dispatch_flag').change(function()
+  {
+    toggle_disable();
+  });
+<% end -%>

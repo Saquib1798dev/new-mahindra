@@ -1,0 +1,15 @@
+<%= render :partial => '/responses/road_ltl_js' %>
+
+<h2>Fill Partial Truck Response </h2> 
+<p class="bigger_font">
+  <strong class="green">or please
+  <%= link_to "click here", {:action => params[:action], :controller => params[:controller], :quote_id => @quote, :template_name => "road_ftl" } %>
+  if you want to provide full truck response for this quote.</strong>
+</p>
+
+
+<%= form_tag admin_quote_response_path(@quote, @response), :method => :put, :class => "response_form sp_form" do -%>
+  <%= render :partial => '/responses/road_ltl' %>
+<% end -%>
+
+<%= render :partial => 'road_shipment_details' %>

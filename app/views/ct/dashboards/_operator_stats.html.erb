@@ -1,0 +1,19 @@
+<div class="primary">
+  <p>
+    <b>Total tasks</b>: <%= @total_tasks %> (<%= hours_and_mins(@total_tasks_mins) %> Hours)<br />
+    <b>Not yet started</b>: <%= @assigned_tasks %> (<%= hours_and_mins(@assigned_tasks_mins) %> Hours)<br />
+    <b>In-progress</b>: <%= @in_progress_tasks %> (<%= hours_and_mins(@in_progress_tasks_mins) %> Hours)<br />
+    <b id="completed" data-finished="<%= @unfinished_tasks.zero? ? 'yes' : 'no' %>">Completed</b>: <%= @completed_tasks %> (<%= hours_and_mins(@completed_tasks_mins) %> Hours)
+    <% if @completed_percentage.present? %>
+      <%= fraction_to_percentage(@completed_percentage) %> complete
+    <% end %>
+  </p>
+</div>
+<div class="secondary">
+  <p>
+    <b>Shift</b>: <%= @shift.try(:name) %><br />
+    <b>Group</b>: <%= @group.try(:name) %><br />
+    <b>Account Manager</b>: <%= @account_manager.try(:name) %><br />
+    <b>Supervisor</b>: <%= @supervisor.try(:name) %><br />
+  </p>
+</div>

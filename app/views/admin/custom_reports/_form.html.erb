@@ -1,0 +1,15 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %><br />
+  <%= f.text_field :name %>
+</p>
+<p>
+  <%= f.label :privilege %><br />
+  <%= f.select :privilege_id, CustomReport.privilege_list %>
+</p>
+<p>
+  <%= f.label :url %><br />
+  <%= f.text_field :report_url, style: 'width: 550px' %>
+</p>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />

@@ -1,0 +1,27 @@
+<%
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do
+    if service_provider?
+      @service_path_id = @partner.id 
+    else
+      @service_path_id = current_user.employed_by.id
+    end
+    add_tab do |t|
+      t.named 'Services'
+      t.links_to fetch_shipper_services_shipper_path(@service_path_id, :service_category_id => current_company.service_categories.first.id)
+      t.highlights_on :controller => 'shippers', :action => 'fetch_shipper_services'
+    end
+
+    add_tab do |t|
+      t.named 'Service Options'
+      t.links_to fetch_shipper_service_options_shipper_path(@service_path_id, :service_category_id => current_company.service_categories.first.id)
+      t.highlights_on :controller => 'shippers', :action => 'fetch_shipper_service_options'
+    end
+
+    add_tab do |t|
+      t.named 'Trucks'
+      t.links_to fetch_shipper_truck_categories_shipper_path(@service_path_id, :service_category_id => current_company.service_categories.first.id) 
+      t.highlights_on :controller => 'shippers', :action => 'fetch_shipper_truck_categories'
+    end
+end
+%>

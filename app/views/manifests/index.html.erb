@@ -1,0 +1,196 @@
+<%= tabnav :bookings %>
+<div class="primary">
+  <h3> Active Trips </h3>
+</div>
+<div class="secondary w410 float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :controller => 'manifests', :tab => "manifests", :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "manifests#index" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Manifest', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to trips', :class => 'tipsy_tag back_link'), manifests_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<% if current_user.has_privilege?(:can_create_trip) %>
+  <p><%= facebox_link_to content_tag(:span, 'New Delivery Trip'), :url => new_manifest_path(:lane => "Delivery"), :method => :get, :html => {:class => 'button'} %>
+    <%= facebox_link_to content_tag(:span, 'New Line Haul Trip'), :url => new_manifest_path(:lane => "Line Haul"), :method => :get, :html => {:class => 'button'} %>
+    <%= facebox_link_to content_tag(:span, 'New Feeder Trip'), :url => new_manifest_path(:lane => "Feeder"), :method => :get, :html => {:class => 'button'} %>
+    <%= facebox_link_to content_tag(:span, 'New Pick Up Trip'), :url => new_manifest_path(:lane => "Pick Up"), :method => :get, :html => {:class => 'button'} %></p>
+<% end %>
+<%= tabnav :trips %>
+<div class="table-responsive"><table class="invisible_table zebra data tablesorter" id="manifest_table">
+  <thead>
+    <tr>
+      <th>Number</th>
+      <th>V/F#</th>
+      <th class="trip-type" style="display: none;">Type</th>
+      <th class="manifest-list-reference-number" style="display: none;">Ext-Reference#</th>
+      <th>Lane</th>
+      <th>Shipper</th>
+      <th>#</th>
+      <th>Weight</th>
+      <th>Date</th>
+      <th>Status</th>
+      <th class="noprint">Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <% facility_ids = current_user.facility_ids %>
+  <% if @manifests.present? %>
+    <% for manifest in @manifests %>
+      <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
+        <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
+        <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
+        <td class="trip-type" style="display: none;"><%= manifest.procurement_type.try(:humanize) %></td>
+        <td class="manifest-list-reference-number" style="display: none;"><%= manifest.reference_number %></td>
+        <td><%=my_h manifest.lane.try(:name) %></td>
+        <td><%= manifest.shipper_name %></td>
+        <td><%=my_h manifest.added_lrs.size %></td>
+        <td>
+          <% if manifest.added_lrs.size != 0 %>
+            <%=my_h manifest.added_lrs_total_weight_in_kgs.round(3) %> <%= Lr::KGS %>
+          <% else %>
+            0
+          <% end -%>
+        </td>
+        <td><%=my_h formatted_date2(manifest.manifest_date) %></td>
+        <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
+        <td class="noprint">
+          <% if has_privilege?(:can_create_consignments_on_manifest) && manifest.allow_lr_creation? && can_add_lrs_to_dispatched_trip_from_origin(manifest) %>
+            <%= link_to(image_tag("create_lr.png", :alt => "Create Consignment", :title => "Create new consignment", :class => 'tipsy_tag'), new_from_manifest_consignments_path(:manifest_id => manifest.id)) %>
+          <% end -%>
+          <% if manifest.actionable? && manifest.lane.present? && !manifest.lane.vehicle_request_only && !manifest.is_generic_trip? && can_add_lrs_to_dispatched_trip_from_origin(manifest) && manifest.from_challan_id.blank? && manifest.holds.blank? && manifest.challan&.holds.blank? -%>
+            <%= link_to image_tag('add.png', :alt => 'Add Consignments', :title => 'Add Consignments', :class => 'tipsy_tag') , lrs_manifest_path(manifest),{:class=>'hide_link'} %>
+            <%= ajax_loader_image %>
+            <% if manifest.ftl? && manifest.challan.blank? -%>
+              <%= facebox_link_to image_tag('truck.png', :alt => 'Assign Vehicle', :title => 'Assign Vehicle and Truck Type', :class => 'tipsy_tag') , :url => edit_manifest_path(manifest), :method => :get %>
+            <% end -%>
+          <% end -%>
+          <%= facebox_link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag') , :url => new_event_path(:eventable_type => 'manifest', :eventable_id => manifest.id), :method => :get %>
+          <% if manifest.can_be_dispatched?(facility_ids) -%>
+            <% if manifest.invalid_lr_present? || manifest.vehicle_is_on_hold? || manifest.holds.present? || manifest.challan&.holds.present? || (manifest.gate_check_in_required?(current_user) && manifest.gate_check_in_not_recorded?)%>
+              <%= image_tag('right.png', :alt => 'Dispatch', :title => manifest.first_step_trip_errors(current_user), :class => 'tipsy_tag') %>
+            <% else %>
+              <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(manifest), :method => :get %>
+            <% end %>
+          <% end -%>
+
+          <% if !manifest.closed? && (manifest.can_be_unloaded?(facility_ids) || manifest.can_be_closed?(facility_ids)) %>
+            <%= unload_or_close_manifest_link(manifest, facility_ids) %>
+          <% end %>
+
+          <% if print_list(manifest, current_user).size == 1 %>
+            <% arr = print_list(manifest, current_user).first %>
+            <% name = arr == 'lrs_label_print' ? "Package Label Print" : arr.to_s.try(:titleize) %>
+            <%= link_to "/manifests/#{manifest.id}/#{arr}", 'data-popup' => true, :target => "_blank" do %>
+              <%= image_tag('printer.png', :alt => name, :title => name, :class => 'tipsy_tag')%>
+            <% end %>
+          <% elsif  print_list(manifest, current_user).present? %>
+            <div class="dropdown">
+              <%= image_tag('printer.png', :alt => 'Print', :title => 'Print', :class => 'dropbtn')%>
+              <%= content_tag :li, nil, :class => "dropdown-content" do %>
+                <% print_list(manifest, current_user).each do |p| %>
+                  <% name = p == 'lrs_label_print' ? "Package Label Print" : p.to_s.try(:titleize) %>
+                  <%= link_to name, "/manifests/#{manifest.id}/#{p}", 'data-popup' => true, :target => "_blank" %>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+          <% if manifest.ftl? %>
+            <%= manifest_procurement_link(manifest) %>
+          <% end %>
+          <% if manifest.try(:challan).present? %>
+            <%= show_trip_details_icon(manifest.challan.try(:response), manifest.challan) %>
+          <% end %>
+          <% if manifest.cancelable?(facility_ids) && !manifest.is_confirmed?  -%>
+            <%= link_to_with_remote_and_spinner image_tag("cross.png", :alt => "Cancel", :title => "Cancel Trip", :class => "tipsy_tag"), :url => cancel_manifest_path(manifest),
+                :html => {:id => "remove_manifest_#{manifest.id}", :title => "Click here to cancel this manifest"}, :confirm => 'Do you really want to cancel this manifest?' %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end %>
+  <% elsif @search_result -%>
+    <tr>
+      <td colspan=7>
+        No relevant trip found.
+      </td>
+    </tr>
+  <% else %>
+    <tr>
+      <td colspan=7>
+        No active trip present, 
+        <%= facebox_link_to "create one", :url => new_manifest_path, :method => :get, :html => {:class => 'highlight'} %>
+      </td>
+    </tr>
+  <% end %>
+</tbody></table></div>
+
+<%unless @manifests.blank?%>
+  <%= will_paginate @manifests %>
+<%end%>
+
+<% content_for(:jq) do -%>
+  show_destination_facility_if_false = function() {
+    if($('#manifest_is_delivery_to_customer_false').is(':checked'))
+      $('#destination_facility').show();
+    else
+      $('#destination_facility').hide();
+  };
+  $(document).on("change", "#manifest_is_delivery_to_customer_false", show_destination_facility_if_false);
+  $(document).on("change", "#manifest_is_delivery_to_customer_true", show_destination_facility_if_false);
+
+  $("#manifest_table").tablesorter();
+  $(".hide_link").click(function(e){
+      $(this).hide();
+      $(this).next(".loading_img").show();
+  });
+<% end -%>
+
+<style>
+
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    background-color: #f9f9f9;
+    min-width: 160px;
+    
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+
+.dropdown-content a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+}
+
+.dropdown-content a:hover {background-color: #f1f1f1}
+
+.dropdown:hover .dropdown-content {
+    display: block;
+
+}
+@media (max-width: 767px) {
+    .table-responsive .dropdown-content {
+        position: static !important;
+    }
+}
+@media (min-width: 768px) {
+    .table-responsive {
+        overflow: inherit;
+    }
+}
+
+</style>

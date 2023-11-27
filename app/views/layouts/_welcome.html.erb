@@ -1,0 +1,6 @@
+<p>
+  <% if defined?(current_user) && !current_user.blank? -%>
+    <%= link_to (content_tag(:strong, "#{current_user.name},") + " #{current_user.employed_by.name}")[0,45], profile_user_path(current_user)  %> / 
+    <%= link_to 'Logout', session_path, :method => :delete %>
+  <% end -%>
+</p>

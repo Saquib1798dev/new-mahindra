@@ -1,0 +1,21 @@
+<h3>Request for Re-Approval <%= go_back_link %></h3>
+<p class="bigger_font"><%= prepare_header_detail_hold(params) %> </p>
+<%= form_tag update_revision_request_path(:parent_type => params[:parent_type], :type => params[:type], :type_id => params[:id]), :class => "small_border_form twoCol" do -%>
+  <table class="invisible_table holds">
+	  <tbody>
+	  <% @holds.each do |hold| %>
+          <% if Ct::Task.check_tasks([hold.hold_type_id],hold.entityable_type,hold.entityable_id).blank? %>
+      	  	<tr>
+      	  		<td  style="width: 80%"><strong><%= hold.hold_type.hold_type %></strong></td>
+      	  		<td><%= check_box_tag "hold_type[ids][]", hold.hold_type_id ,true, :id => "hold_type_#{hold.hold_type_id}" %>
+              </td>
+                <%= hidden_field "hold", hold.hold_type_id,:value => hold.id %> 
+      	  	</tr>
+            <% end -%>
+	  <% end -%>
+	  </tbody>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Approve</button></span>
+  <br /><br />
+<% end -%>

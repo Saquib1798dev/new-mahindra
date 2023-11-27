@@ -1,0 +1,69 @@
+<%= form_for @rating_rule, :url => contract_rating_rules_path(@contract, :type => @contract_type), :html => {:class => 'threeCol'} do |f| -%>
+  <%= f.error_messages %>
+  <%= f.hidden_field :charge_type %>
+  <%= f.hidden_field :is_for_full_load %>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :contract_id, "Contract" %></td>
+      <td>&nbsp;</td>
+      <td><strong><%= @contract.name %> : <%= @contract.provided_service_option.name %></strong></td>
+    </tr>
+    <% if @rating_rule.is_for_additional_charge? -%>
+      <tr>
+        <td><%= f.label :charge_type, "Charge Type" %></td>
+        <td>&nbsp;</td>
+        <td><strong><%= display_charge_description(@rating_rule.charge_type) %></strong></td>
+      </tr>
+    <% end %>
+    <% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service? %>
+      <tr>
+        <td><%= f.label :lane_service_id, 'Lane' %></td>
+        <td>&nbsp;</td>
+        <td>
+            <%= autocomplete_field_tag :lane_service,'',
+                                     '/auto_completes/contract_lanes',
+                                     fields: { type: "#contract_type",contract_id: "#contract_id" },
+                                     update_elements: { id: '#rating_rule_lane_service_id' } %>
+            <%= f.hidden_field :lane_service_id %>
+            <%= hidden_field_tag :contract_id,@contract.id %>
+            <%= hidden_field_tag :contract_type,params[:type] %>
+          </td>
+      </tr>
+    <% end %>
+    <% unless @contract.defined_by_attached_vehicle? %>
+      <tr>
+        <td><%= f.label :facility_category_id, 'Facility Category' %></td>
+        <td>&nbsp;</td>
+        <td><%= f.select :facility_category_id , CategoryCode.list_for(FACILITY, true, @current_company.id),{},{class: "chosen"} %></td>
+      </tr>
+    <% end -%>
+    <% if  @contract.defined_by_supplementary_service? %>
+      <tr>
+        <td> <%= f.label :facility_id, "Facility" %></td>
+        <td>&nbsp;</td>
+        <td>
+          <%= autocomplete_field_tag :facility_name, '',
+            "/auto_completes/facility_name?vendor_id=#{@contract.vendor_id}&customer_id=#{@contract.customer_id}",
+            {fields: { service_provider_id: "#company_id", type: "#facility_type" },
+            update_elements: { id: '#rating_rule_facility_id', name: '#facility_name' } } %>
+          <%= hidden_field_tag :company_id, current_company.id %>
+          <%= hidden_field_tag :facility_type, "lane_stops" %>
+          <%= f.hidden_field :facility_id %>
+        </td>
+      </tr>
+    <% end %>
+    <% partial = @rating_rule.is_for_additional_charge? ? 'additional' : 'base' -%>
+    <%= render partial, :f => f, :defined_by => @rating_rule.contract.defined_by %>
+    <tr>
+    <td><%= f.label :review_required %></td><td><%= f.check_box :is_review_required,:value=> 0 %></td></tr>
+    <tr><td><%= f.label :lane_matching_extended? %></td><td><%= f.check_box :is_lane_match_external, value: 0 %></td></tr>
+    <tr><td><%= f.label :rateable_units_extended? %></td><td><%= f.check_box :is_rateable_units_external, value: 0 %></td></tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+
+  </table>
+
+<% end -%>

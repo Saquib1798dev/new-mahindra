@@ -1,0 +1,99 @@
+<% if ( !@ledger.is_credit_wallet? && (current_user.has_privilege?(:record_payments) && [Ledger::ENTITY_TYPE_VENDOR, Ledger::ENTITY_TYPE_DRIVER].include?(@ledger.ledger_for)) || (current_user.has_privilege?(:record_payments) && [Ledger::ENTITY_TYPE_CUSTOMER].include?(@ledger.ledger_for))) %>
+    <h3> Record Wallet Recharge (<%= payor_name_for_payment(@chargeable, current_company) %> to <%= payee_name_for_payment(@chargeable, current_company).presence || @chargeable&.ledgerable&.name.to_s%>) <%= go_back_or_to_default(dashboard_ledgers_path(entity_type: @entity_type)) %></h3>
+    <div>
+      <%= render "charges/advance_paid_entry_form"  %>
+    </div>
+<% else %>
+  <h3> Passbook <%= go_back_or_to_default(dashboard_ledgers_path(@entity_type)) %> </h3>
+  <h3><%=  "Ledger: #{@chargeable&.number.presence || @chargeable.id}" %> </h3>
+<% end %>
+<div >
+  <table style="width:100%;" class="data box">
+    <tr >
+      <td style="width:250px" ><strong>Current Balance:</strong></td>
+      <td><%= two_digit_precision(@chargeable.current_balance.to_f) %> </td>
+      <td>&nbsp;</td>
+      <td style="width:250px" ><strong>Minimum Balance:</strong></td>
+      <td><%= two_digit_precision(@ledger.min_balance.to_f) %> </td>
+      <td>&nbsp;</td>
+      <td style="width:250px" ><strong>Maximum Balance:</strong></td>
+      <td><%= two_digit_precision(@ledger.max_balance.to_f) %> </td>
+    </tr>
+  </table>
+</div>
+  
+<div>
+  <h4> Transactions </h4>
+  <table class="invisible_table data zebra box">
+    <tr>
+      <th>Date</th>
+      <th>Description </th>
+      <th>Payment Reference</th>
+      <th>Cr/Dr</th>
+      <th>Amount</th>
+      <th>Balance</th>
+      <th>User</th>
+    </tr>
+
+    <% @ledger_entries.reverse_order.each do |e| -%>
+      <tr class="<%=cycle('odd', 'even')%>" id=<%="ledger_entry_#{e.id}"%>>
+        <td> <%= formatted_date2(e.created_at, true) %> </td>
+        <td> <%= e.description %></td>
+        <td>
+          <% if e.ledger_entry_entity.is_a?(Payment) %>
+          <%= link_to (e.ledger_entry_entity&.shipx_payment_reference.presence || e.ledger_entry_entity&.id), show_advance_paid_entry_charges_path(chargeable_params(e.ledger_entry_entity&.payment_entity).merge(:advance_paid_line_item_id => e.ledger_entry_entity&.id))%>
+          <% end%>
+          </td>
+        <td> <%= e.entry_type&.titleize %> </td>
+        <td> <%= two_digit_precision(e.amount) %> </td>
+        <td> <%= two_digit_precision(e.balance) %> </td>
+        <td> <%= e.creator&.name %> </td>
+      </tr>
+    <% end -%>
+  </table>
+</div>
+<% if @pending_recharges.present? %>
+  <div>
+    <h4> Recharges on hold </h4>
+    <table class="invisible_table data zebra box">
+      <tr>
+        <th>Date</th>
+        <th>Mode</th>
+        <th>Description</th>
+        <th>Payment Reference</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>User</th>
+        <% if current_user.has_privilege?(:manage_payments) %>
+          <th>Actions</th>
+        <% end %>
+      </tr>
+      <% @pending_recharges.reverse_order.each do |p| -%>
+        <tr class="<%=cycle('odd', 'even')%>" id=<%="payment_#{p.id}"%>> 
+          <td> <%= formatted_date2(p.created_at, true) %> </td>
+          <td> <%= p.payment_mode %></td>
+          <td> <%= p.payment_details %></td>
+          <td> <%= link_to (p&.shipx_payment_reference.presence || p&.id), show_advance_paid_entry_charges_path(chargeable_params(p&.payment_entity).merge(:advance_paid_line_item_id => p.id)) %></td>
+          <td> <%= p.amount %> </td>
+          <td> <%= p.status.titleize %></td>
+          <td> <%= p.creator&.name %></td>
+          <% if current_user.has_privilege?(:manage_payments) %>
+            <td  id=<%="payment_#{p.id}_action" %>>
+            <%= link_to image_tag('approve.png', :alt => 'Pay', :title => 'Mark this payment entry paid', :class => 'tipsy_tag' ), mark_paid_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "mark_paid_#{p.id}"}, :confirm => 'Do you really want to mark this payment entry paid?' %>
+            <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this payment entry', :class => 'tipsy_tag' ), edit_advance_paid_entry_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "edit_advance_paid_#{p.id}"} %>
+            <%= link_to image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this payment entry', :class => 'tipsy_tag' ), deactivate_advance_paid_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "advance_paid_#{p.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+            </td>
+          <% end %>
+
+        </tr>
+      <% end %>
+    </table>
+  </div>
+<% end %>
+
+
+<% content_for(:jq) do -%>
+  $(".datetime").datetimeselect({time: true});
+  advance_paid_calculator();
+  $(document).on('change', '#advance_paid', advance_paid_calculator);
+<% end -%>

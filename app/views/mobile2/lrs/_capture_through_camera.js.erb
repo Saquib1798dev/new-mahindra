@@ -1,0 +1,108 @@
+$(document).ready(function(){
+// Image Compression
+
+  var _button = document.getElementById('podUpload')
+  if (_button != null)
+  {
+    _button.click();
+  }
+//It work only in firefox
+
+var fileinput = document.getElementById('podUpload');
+var max_width = 1000;
+var max_height = 1000;
+var f = document.getElementById('attach_pod_form');
+
+// this is where it starts. event triggered when user selects files
+if (fileinput!=null)
+{
+  fileinput.onchange = function(){
+    if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+      alertify.error('The File APIs are not fully supported in this browser.');
+      return false;
+    }
+    readfiles(fileinput.files);
+  }
+}
+
+function readfiles(files) {
+
+  var existinginputs = document.getElementsByName('images[]');
+  while (existinginputs.length > 0) {
+    f.removeChild(existinginputs[0]);
+  }
+  for (var i = 0; i < files.length; i++) {
+    processfile(files[i]); // process each file at once
+  }
+  fileinput.value = ""; //remove the original files from fileinput
+  // TODO remove the previous hidden inputs if user selects other files
+}
+
+function processfile(file) {
+  if( !( /image/i ).test( file.type ) ){
+    alertify.error( "File "+ file.name +" is not an image." );
+    return false;
+  }
+  // read the files
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+  reader.onload = function (event) {
+    // blob stuff
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+    // helper Image object
+    var image = new Image();
+    image.src = blobURL;
+    image.onload = function() {
+      // have to wait till it's loaded
+      var resized = resizeMe(image, file.type); // send it to canvas
+      var newinput = document.createElement("input");
+      newinput.type  = 'hidden';
+      newinput.id    = 'new_attachment_document';
+      newinput.name = 'images[]';
+      newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+      f.appendChild(newinput);
+      var _type = document.getElementById("document_type")
+      if (_type != null && _type.length > 0){
+        var _select_tag = document.createElement("input");
+        _select_tag.type  = 'hidden';
+        _select_tag.id    = 'doc_type';
+        _select_tag.name  = 'doc_type';
+        _select_tag.value = _type.value;
+        f.append(_select_tag);
+      }
+      f.submit();
+    }
+  };
+}
+
+// === RESIZE ====
+function resizeMe(img, file_type) {
+  var canvas = document.createElement('canvas');
+  var width = img.width;
+  var height = img.height;
+  // calculate the width and height, constraining the proportions
+  if (width > height) {
+    if (width > max_width) {
+      //height *= max_width / width;
+      height = Math.round(height *= max_width / width);
+      width = max_width;
+    }
+  }
+  else {
+    if (height > max_height) {
+      //width *= max_height / height;
+      width = Math.round(width *= max_height / height);
+      height = max_height;
+    }
+  }
+  // resize the canvas and draw the image data into it
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+}
+});

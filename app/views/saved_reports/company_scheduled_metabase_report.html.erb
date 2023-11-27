@@ -1,0 +1,43 @@
+<% if has_privilege?(:can_add_or_edit_advanced_report) %>
+  <h2> Report Templates</h2>
+  <table class='data zebra'>
+    <tr> <th> Template Name </th> <th> Actions </th> </tr>
+    <% @pulse_templates.each do |pt| %>
+      <tr>
+        <td><strong><%= pt.name %></strong></td>
+        <td>
+          <% if has_privilege?(:can_add_or_edit_advanced_report) %>
+            <%= link_to image_tag("time.png", title: "Schedule New #{pt.name}", alt: "#{pt.name}"), new_metabase_schedule_reports_path(pulse_config_id: pt&.id) %>
+          <% end %> </tr>
+    <% end %>
+  </table>
+  </br>
+  </br>
+<% end %>
+
+<% if has_privilege?(:can_view_advanced_report) || has_privilege?(:can_add_or_edit_advanced_report) %>
+  <h2> Advanced Reports</h2>
+  <table class='data zebra'>
+    <tr> <th style='width: 30%;'> Report Name </th><th>Base Template</th> <th>Periodicity</th> <th>Status</th> <th> Actions </th> </tr>
+    <% @scheduled_pulses.each do |sp| %>
+      <tr>
+        <td><strong><%= facebox_link_to sp.name, url: show_metabase_schedule_report_saved_report_path(sp.id), method: :get %></strong></td>
+        <td><%= sp.pulse_config&.name %></td>
+        <td><%= sp.periodicity %></td>
+        <td><%= sp.is_active? ? 'Enabled' : 'Disabled' %></td>
+        <% toggle_action = sp.is_active? ? 'disable' : 'enable' %>
+        <td>
+          <% if has_privilege?(:can_add_or_edit_advanced_report) %>
+            <%= link_to image_tag("#{sp.is_active? ? 'cross.png' : 'check.png'}", :alt => toggle_action, :title => toggle_action, :class => "tipsy_tag"), enable_or_disable_scheduled_metabase_report_saved_report_path(id: sp.id, toggle_action: toggle_action), :confirm => "Are you sure, you want to #{toggle_action}?", :method => :get %> &nbsp;
+            <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_metabase_schedule_report_saved_report_path(sp&.id) %>
+          <% end %>
+          <%= link_to image_tag("run.png", alt: "Run report", title: "Run now", class: "tipsy_tag"), sp.generate_url %>&nbsp;
+          <%= link_to image_tag("message.png", alt: "email", title: "Email now", class: "tipsy_tag"), execute_advanced_report_saved_report_path(id: sp.id, _action: 'email'), :method => :put %>
+          <% if has_privilege?(:can_add_or_edit_advanced_report) %>
+            <%= link_to image_tag("remove.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), delete_metabase_schedule_report_saved_report_path(sp&.id), :confirm => "Are you Sure", :method => :delete %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

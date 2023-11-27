@@ -1,0 +1,14 @@
+<h3>Dispatch Trip</h3>
+
+<p class="bigger_font">Reference: <%= eventable_reference(@event.eventable) %> </p>
+
+<%= form_for @event, :url => dispatch_update_manifest_path(@manifest), :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :event_master_record_id %>
+  <%= render 'common_partials/event_form', :f => f, :manifest => @manifest, event_type: Event::DISPATCHED %>
+  <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

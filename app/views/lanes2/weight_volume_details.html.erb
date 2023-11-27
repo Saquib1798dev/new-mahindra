@@ -1,0 +1,32 @@
+<h4><%= @lane.name %></h4>
+<fieldset class="Left" style="width: 570px;">
+  <table class="invisible_table data">
+    <tr>
+      <tr class="odd">
+          <td>Consignments: <%= @lrs.count  %></td>
+          <td>Total Weight: <%= @lrs_weight.round(3) %>Kgs</td>
+          <td>Total Volume: <%= @lrs_volume.round(3) %>CFT</td>
+      </tr>
+    </tr>
+  </table>
+</fieldset>
+<div>
+<table class="data tablesorter zebra">
+  <thead>
+   <tr>
+       <th colspan="2">Product Category </th>
+       <th>Weight (Kgs)</th>
+       <th>Volume (CFT)</th>
+  </tr>
+  </thead>
+  <tbody>
+    <% @total_weight_volume.each do | k,v |%>
+      <tr class="<%=cycle 'odd','even'%>">
+         <td colspan="2"><%= k %></td>
+         <td><%= v[0] %></td>
+         <td><%= v[1].round(3) %></td>
+       </tr>
+    <% end %>
+  </tbody>
+</table>
+</div>

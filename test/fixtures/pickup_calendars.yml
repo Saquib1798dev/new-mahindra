@@ -1,0 +1,9 @@
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/Fixtures.html
+
+one:
+  facility_id: 1
+  provided_service_option_id: 1
+
+two:
+  facility_id: 1
+  provided_service_option_id: 1

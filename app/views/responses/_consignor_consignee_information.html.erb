@@ -1,0 +1,157 @@
+<div class="primary">
+  <% if @quote.is_a?(ProposalRequest) -%>
+    <h3 class="bigger_font"><strong>Origin</strong></h3>
+  <% else -%>
+    <h3 class="bigger_font"><strong>Consignor</strong>
+      <%= image_tag('home.png', size: '14x14', class: 'tipsy_tag', :title => "Pickup Branch :-  #{(@quote.booked_response.presence || @quote.responses.detect{|r| r.service_provider_id = current_company.id }).try(:serving_facility).try(:name)}") %></h3>
+  <% end -%>
+  <hr />
+  <table class="invisible_table">
+    <%= render_table_value display_name_with_star_if_shipper(@quote.consignor_company_name, @quote, @quote.consignor_company_id), "Consignor" %>
+    <%= render_table_value @quote.display_consignor_name, "Contact" %>
+    <%= render_table_value @quote.display_consignor_phone, "Phone" %>
+  </table>
+  <table class="invisible_table" style="display:none;" id="consignor_details">
+    <%= render_table_value @quote.display_consignor_email, "Email" %>
+    <% if @quote.origin_facility.present? %>
+      <%= render_table_value(safe_empty_string + @quote.origin_facility.try(:name).to_s + facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Address', :title => 'edit branch address', :class => 'tipsy_tag') , :url => ajax_edit_partner_facility_path(@quote.origin_facility.company_id, @quote.origin_facility_id), :method => :get), "Address") %>
+      <%= render_table_value @quote.origin_facility.try(:address_line1)%>
+      <%= render_table_value @quote.origin_facility.try(:address_line2) %>
+      <%= render_table_value @quote.origin_facility.try(:address_line3) %>
+      <%= render_table_value @quote.origin_facility.try(:city_name) %>
+      <%= render_table_value @quote.origin_facility.try(:pin) %>
+      <%= render_table_value @quote.origin_facility.try(:phone_number) %>
+    <% else -%>
+      <%= render_table_value @quote.pickup_area %>
+      <%= render_table_value @quote.origin_input %>
+   <% end %>
+  </table>
+  <span class="mimic_link" id="consignor_show_link" style="float:right;">more..</span>
+  <span class="mimic_link" id="consignor_hide_link" style="float:right; display:none;">hide</span>
+</div>
+
+<div class="secondary">
+  <% if @quote.is_a?(ProposalRequest) %>
+    <h3 class="bigger_font"><strong>Destination</strong></h3>
+  <% else -%>
+    <h3 class="bigger_font"><strong>Consignee</strong></h3>
+  <% end -%>
+  <hr />
+  <table class="invisible_table">
+     <%= render_table_value display_name_with_star_if_shipper(@quote.consignee_company_name, @quote, @quote.consignee_company_id), "Consignee" %>
+     <%= render_table_value @quote.display_consignee_name, "Contact" %>
+     <%= render_table_value @quote.display_consignee_phone, "Phone" %>
+   </table>
+   <table class="invisible_table" style="display:none;" id="consignee_details" >
+     <%= render_table_value @quote.display_consignee_email, "Email" %>
+    <% if @quote.destination_facility.present? %>
+       <%= render_table_value(safe_empty_string + @quote.destination_facility.try(:name).to_s + facebox_link_to(image_tag('edit_small.png', :alt => 'Edit Address', :title => 'edit branch address', :class => 'tipsy_tag') , :url => ajax_edit_partner_facility_path(@quote.destination_facility.company_id, @quote.destination_facility_id), :method => :get), "Address") %>
+       <%= render_table_value @quote.destination_facility.try(:address_line1)%>
+       <%= render_table_value @quote.destination_facility.try(:address_line2) %>
+       <%= render_table_value @quote.destination_facility.try(:address_line3) %>
+       <%= render_table_value @quote.destination_facility.try(:city_name) %>
+       <%= render_table_value @quote.destination_facility.try(:pin) %>
+       <%= render_table_value @quote.destination_facility.try(:phone_number) %>
+     <% else -%>
+        <%= render_table_value @quote.delivery_area %>
+        <%= render_table_value @quote.destination_input %>
+     <% end %>
+  </table>
+  <span class="mimic_link" id="consignee_show_link" style="float:right;">more..</span>
+  <span class="mimic_link" id="consignee_hide_link" style="float:right; display:none;">hide</span>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="primary">
+  <h3><strong>Contents</strong>
+    <% if @quote.created? -%>
+      <%= link_to image_tag('edit_small.png', :alt => 'Edit Consignment Contents', :title => 'edit consignment contents', :class => 'tipsy_tag'), correct_edit_contents_request_path(@quote)%>
+    <% end -%>
+  </h3>
+  <hr />
+
+  <table class="invisible_table">
+    <tr>
+      <td> Weight: </td>
+      <td><%= @quote.weight %> <%= @quote.weight_measure %> </p></td>
+    </tr>
+    <% if !@quote.is_ftl? %>
+    <tr>
+      <td> Volume: </td>
+      <td><%= @quote.volume %> <%= @quote.volume_measure %> </p></td>
+    </tr>
+    <% end %>
+    <tr>
+      <td> Total units: </td>
+      <td><%= @quote.number_of_packages %> </p></td>
+    </tr>
+    <% @quote.consignment_contents.each do |consignment_content| -%>
+      <tr>
+        <td><%= consignment_content.description %> <%= consignment_content.inventory_reference.present? ? "(#{consignment_content.inventory_reference})" : "" %></td>
+        <td><%#= in_place_editor_field consignment_content, :units, {}, {:url => url_for(:controller => "/quotes", :action => "set_consignment_units", :id => @quote.id, :consignment_content_id => consignment_content.id), :saving_text => '--updating--'}  TODO: commenting out for now%>
+            <%= consignment_content.units %>
+            <%= " #{consignment_content.unit_type} / #{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom} per #{consignment_content.unit_type.try(:singularize)}" %> </td>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+</div>
+<div class="secondary">
+  <h3><strong>Additional Details</strong> 
+    <% if @quote.requester_id == current_company.id && !@quote.is_closed_or_canceled? -%>
+      <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Additional Information', :title => 'edit additional information', :class => 'tipsy_tag'), :url => correct_edit_request_path(@quote), :method => :get %>
+    <% end -%>
+  </h3>
+  <hr />
+  <table class="invisible_table">
+    <%= render_table_value( @quote.invoice_number, "Reference#") %>
+    <%= render_table_value( @quote.additional_contact_name, "Additional Contact") %>
+    <%= render_table_value( @quote.additional_mobile, "Additional Phone") %>
+    <%= render_table_value( @quote.additional_email, "Additional Email") %>
+    <%= render_table_value( simple_format(@quote.additional_notes), "Additional Notes") %>
+    <%= render_table_value( simple_format(@quote.instructions), "Instructions") %>
+    <% if !@quote.is_a?(ProposalRequest) -%>
+      <tr>
+        <td>Ready for Pickup</td>
+        <td>
+          <%= formatted_date2(@quote.ready_for_pickup_at, true) %> 
+          <% if @quote.created?  -%>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit ready for pickup date', :class => 'tipsy_tag'), :url => correct_edit_ready_for_pickup_date_request_path(@quote), :method => 'get' %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end -%>
+ 
+  </table>
+</div>
+
+<div class="clear"></div>
+
+<% content_for(:jq) do %>
+
+  $('#consignor_show_link').click(function() {
+    $('#consignor_details').show();
+    $('#consignor_show_link').hide();
+    $('#consignor_hide_link').show();
+  });
+
+  $('#consignor_hide_link').click(function() {
+    $('#consignor_details').hide();
+    $('#consignor_hide_link').hide();
+    $('#consignor_show_link').show();
+  });
+
+  $('#consignee_show_link').click(function() {
+    $('#consignee_details').show();
+    $('#consignee_show_link').hide();
+    $('#consignee_hide_link').show();
+  });
+
+  $('#consignee_hide_link').click(function() {
+    $('#consignee_details').hide();
+    $('#consignee_hide_link').hide();
+    $('#consignee_show_link').show();
+  });
+
+<% end %>

@@ -1,0 +1,4 @@
+<%= collection_select(nil, :weight_recorded_at_facility_id,
+                      weight_recorded_at_facilities, :facility_id, :name,
+                      {:prompt   => false},
+                      {:name => 'vehicle_weight_record[weight_recorded_at_facility_id]'}) %>

@@ -1,0 +1,14 @@
+<h3><b>Submit Invoice</b></h3>
+<%= form_for @invoice, :url => export_invoice_path(@invoice,type: params[:type], invoice_type: @invoice.invoice_type), :html => {:class => 'threeCol'} do |f| %>
+<p>
+  <%= label_tag 'invoice[occurred_at]', "Submitted at" %><br />
+  <%= text_field_tag "invoice[occurred_at]","", :value => formatted_date2(Time.current, true), :class => 'date_with_time datetime' %>
+</p>
+
+<p>
+  <%= label_tag 'invoice[notes]', "Submitted Notes" %><br />
+  <%= text_area_tag "invoice[notes]", "", :id => "message", :rows => 2, :cols => 60 %>
+</p>
+
+<span class="button"><button class="text medium">Submit</button></span>
+<% end %>

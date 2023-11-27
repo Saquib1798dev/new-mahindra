@@ -1,0 +1,7 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :event_master_record_id, "Select Event Type" %><br />
+  <%= f.select :event_master_record_id, Event.event_type_list(f.object.eventable, current_user) %>
+</p>
+
+<%= render '/common_partials/event_form', :f => f %>

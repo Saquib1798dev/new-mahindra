@@ -1,0 +1,11 @@
+<html>
+<head><title>Document</title><head>
+<body>
+<br/>
+<%= @email_content.html_safe %>
+<br/>
+<% if @url.present? %>
+	<%= @url %>
+<%end%>
+</body>
+</html>

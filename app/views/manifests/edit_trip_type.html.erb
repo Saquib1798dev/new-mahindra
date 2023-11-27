@@ -1,0 +1,19 @@
+<h3>Edit Trip Type</h3>
+<%= form_for @manifest, :html => {:class => 'small_border_form'} do |f| %>
+  <table class='invisible_table'>
+    <tbody>
+      <tr>
+        <td><strong>Current Trip Type</strong></td>
+        <td>: <%= @manifest.procurement_type.try(:humanize)%></td>
+      </tr>
+      <tr>
+        <td><strong>New Trip Type</strong></td>
+        <td>: <%= f.select :procurement_type, options_for_select(@manifest.service_provider.get_trip_types.selectify), {}, {class: 'chosen'} %></td>
+      </tr>
+    </tbody>
+  </table>
+  <br/>
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+<% end %>

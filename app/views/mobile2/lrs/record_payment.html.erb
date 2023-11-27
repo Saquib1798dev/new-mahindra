@@ -1,0 +1,188 @@
+<% content_for :title do %>Record <%= params[:title].presence || 'Payment' %><% end %>
+<% content_for :description do %>Record <%= params[:title].presence || 'Payment' %><% end %>
+
+<%= form_for @chargeable, :url => update_payment_mobile2_lr_path(chargeable_params(@chargeable)), :html => {:class => "small_border_form twoCol"} do |f| -%>
+    <%= f.fields_for :payments do |c| -%>
+		  <table class="invisible_table">
+		  <tbody>
+        <tr>
+          <td><%= payment_entity_detail(@chargeable) %></td>
+          <td><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></td>
+        </tr>
+        <tr style="height:35px;">
+          <td>Payment Type : </td>
+          <td><%= c.select :payment_type, Payment.payment_types, {selected: params[:payment_type].presence || Payment.payment_types.first}, {class: 'selectpicker',:required => true} %></td>
+        </tr>
+        <tr style="height:35px;">
+          <td>Payment Mode : </td>
+          <td><%= c.select :payment_mode_type_category_code_id, @payment_modes ,{}, {class: 'selectpicker',id: 'payments_payment_mode', :required => true} %></td>
+          <%= c.hidden_field :system_payment_mode, {class: "payments_system_payment_mode"}  %>
+          <%= c.hidden_field :payment_mode, {class: "payments_payment_mode_type"}  %>
+        </tr>
+        <tr style="height:35px;">
+          <td>Amount : </td>
+          <td>
+            <% if params[:amount].present? %>
+              <%= c.number_field :amount, {class: 'form-control textbox_alias', readonly: 'true', placeholder: 'Amount', step: :any, value: params[:amount]} %>
+            <% else %>
+              <%= c.number_field :amount, {class: 'form-control textbox_alias', placeholder: 'Amount', step: :any} %>
+            <% end %>
+          </td>
+        </tr>
+        <tr style="height:35px;">
+          <td>Payment Date : </td>
+          <td><%= c.text_field :payment_date, :value => formatted_date2(Time.current, true), :class => 'form-control textbox_alias date_with_time datetime', :size => '16' %></td>
+        </tr>
+        <tr style="height:35px;" class="payment_ref">
+          <td id="payment_ref1">Ref1 : </td>
+          <td><%= c.text_field :ref1, :size => '16', class: 'form-control textbox_alias' %></td>
+        </tr>
+        <tr style="height:35px;" class="payment_ref">
+          <td id="payment_ref2">Ref2 : </td>
+          <td><%= c.text_field :ref2, :size => '16', :class => "payment_ref2", :id => "issued_by_text_field" %>
+         <%= c.select :ref2, [], {}, {class: "chosen", style: "", :id => "issued_by_drop_down"}%></td>
+        </tr>
+        <% if @payment_tids.present? %>
+          <%= c.fields_for :pg_payment do |pg| %>
+            <tr style="height:35px;" id="payment_gateway" class="payment_gateway_fields">
+              <td id="tid">Terminal: </td>
+              <% if @payment_tids.size > 1 %>
+                <td><%= pg.select :payment_tid_id, @payment_tids.map{|t| [t.name, t.id]}, {}, {class: "selectpicker"} %></td>
+              <% else %>
+                <td><%= @payment_tids.first&.name&.titleize %><td>
+                <%= pg.hidden_field :payment_tid_id, value: @payment_tids.first.id %>
+              <% end %>
+            </tr>
+            <tr style="height:35px;" id="payment_gateway_phone_no_email" class="payment_gateway_fields">
+              <td id="email">Email: </td>
+              <td><%= pg.text_field :payee_email_id, size: 16 %></td>
+            </tr>
+            <tr style="height:35px;" id="payment_gateway_phone_no_email" class="payment_gateway_fields">
+              <td id="phone">Mobile No:</td>
+              <td><%= pg.text_field :payee_phone_no, size: 16 %></td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+  		</table>
+		  <div class="row">
+		    <div class="col-12" style="margin:0.1% 0% 0% 0%;">
+		      <div class="form-group">
+            <%= image_tag 'mobile2/notepad.png', class: "user-icon" %>
+		        <%= c.text_area :notes, class: 'form-control textbox_alias user-textbox', placeholder: 'Notes', style: "height: 50px;", value: '' %>
+		      </div> 
+		    </div>
+		  </div>
+		  <%= c.hidden_field :payor_id, :value => payor_id_for_payment(@chargeable, current_company) %>
+		  <%= c.hidden_field :payee_id, :value => payee_id_for_payment(@chargeable, current_company) %>
+		  <% if request.referer.present? %>
+		    <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+		  <% end %>
+    <% end -%>
+	<div class="clear"></div>
+	<%= f.submit "Record #{params[:title].presence || 'Payment'}", class: 'btn  button-color delivery_button', id: 'delivery_btn' %>
+<% end %>
+
+<script type="text/javascript">
+	$(".datetime").datetimeselect({time: true});
+  $('.payment_ref').hide();
+   $('#payments_payment_mode').change(function() {
+    set_fields_based_on_payment_mode();
+  });
+
+  function set_fields_based_on_payment_mode(){
+    var c_id = $('#payments_payment_mode').val();
+      $.ajax({url : "<%= get_payment_mode_info_charges_path %>",
+    type : "get",
+    data : { category_id: c_id },
+    success: function(data) {
+      set_fields(data)
+      }
+    });
+   }
+
+  function set_fields(data){
+    $('.payments_system_payment_mode').val(data.system_payment_mode);
+    $('.payments_payment_mode_type').val(data.payment_mode);
+    if(data.system_payment_mode == "Cheque"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("Cheque# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "Fuel Card"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("Card#/Coupon# :");
+      $('#payment_ref2').text("Issued By :");
+      if(data.associated_to_service != null){
+      $('#issued_by_text_field').hide();
+      $('.payment_gateway_fields').hide();
+      $('#issued_by_drop_down').show();
+      $('#issued_by_drop_down').css("width","150px");
+       get_appropriate_vendor_list(data)
+      }else{
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      }
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "Card"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("Card# :");
+      $('#payment_ref2').text("Issued By :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "NEFT"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("Account# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "UPI"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("Transaction ID");
+      $('#payment_ref2').text("UPI ID:");
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "DD"){
+      $('.payments_ref1').val('');
+      $('.payments_ref2').val('');
+      $('#payment_ref1').text("DD# :");
+      $('#payment_ref2').text("Bank Name :");
+      $('#issued_by_text_field').show();
+      $('#issued_by_drop_down').hide();
+      $('.payment_gateway_fields').hide();
+      $('.payment_ref').show();
+    }else if(data.system_payment_mode == "PaymentGateway"){
+      $('.payment_ref').hide();
+      $('.payment_gateway_fields').show();
+    }else{$('.payment_ref').hide();
+      $('.payment_gateway_fields').hide();}
+  }
+  
+   $(document).ready(function(){
+    set_fields_based_on_payment_mode();
+   });
+
+   function get_appropriate_vendor_list(data){
+      var _service_name = data.associated_to_service;
+      $("#issued_by_drop_down").attr("data-placeholder", "...").trigger("chosen:updated");
+      $.ajax('<%= get_appropriate_vendor_list_charges_path%>',
+             {
+               data: {
+                       service_name: _service_name
+                     },
+               dataType: 'script'
+             });
+    }
+</script>

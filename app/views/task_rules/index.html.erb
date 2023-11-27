@@ -1,0 +1,34 @@
+<%= show_corporate_tabnav_if_required(true) %>
+<div id="task_rules_configs">
+
+<p> <%= link_to content_tag(:span, 'New Task Rule'), new_task_rule_path, :class => "button" %>
+<span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '),  settings_hold_type_subscriptions_path(:type => TASK) %></span>
+</p>
+  <table class="data zebra datatable">
+    <thead>
+    <tr>
+      <th>Event</th><th>Activity</th><th>Sequence</th><th>Condition</th><th>Task Type</th><th>Assigned To</th><th>Hold Type</th><th>Actions</th>
+    </tr>
+    </thead>
+    <% @task_rules.each do |task_rule| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= "#{task_rule.entity_type}.#{task_rule.event_type&.humanize}" %></td>
+        <td><%= task_rule&.activity %></td>
+        <td><%= task_rule.sequence%></td>
+        <td><%= task_rule.condition&.condition_name&.titleize %></td>
+        <td><%= task_rule.task_type&.name&.titleize %></td>
+        <td><%= task_rule.assigned_to_facility_type.titleize %></td>
+        <td><%= task_rule.hold_type&.titleize %> </td>
+        <td>
+        <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), edit_task_rule_path(task_rule.id)%>
+        <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), task_rule, :confirm => 'Are you sure?', :method=> :delete %>
+       </td>
+      </tr>
+    <% end %>
+  </table>
+
+<p> <%= link_to content_tag(:span, 'New Task Rule'), new_task_rule_path, :class => "button" %></p>
+</div>  
+<% content_for(:jq) do -%>
+ $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>

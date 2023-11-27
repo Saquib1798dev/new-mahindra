@@ -1,0 +1,7 @@
+<div class="secondary">
+  <% if show_payments?(consignment, current_company) || show_receipts?(consignment, current_company) || show_advance_hire?(consignment, current_company) -%>
+    <h4>Payment Details</h4>
+    <hr />
+    <%= render 'consignments/payment_info_table', :consignment => consignment, :currency_code => currency_code(current_user) %>
+  <% end -%>
+</div>

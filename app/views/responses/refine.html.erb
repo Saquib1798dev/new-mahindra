@@ -1,0 +1,10 @@
+<% if !is?(COMPANY_SERVICE_PROVIDER, @response) -%>
+  <%= render '/responses/service_provider_detail' %>
+<% end -%>
+
+<%= form_for @response, :url => correct_create_refined_response_request_responses_path(@quote, :r_id => @old_response.id), :html => {:class => "response_form sp_form"} do |f| -%>
+  <%= render '/responses/form', :f => f %>
+<% end -%>
+
+<%= render '/responses/road_shipment_details' %>
+<%= render '/charges/multi_edit_js', :charges => @charges %>

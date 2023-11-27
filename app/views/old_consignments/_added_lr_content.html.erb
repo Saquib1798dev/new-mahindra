@@ -1,0 +1,39 @@
+<tr class="consignment odd" <%=lr_content_id_if_not_new(content_form.object)%>>
+  <td>
+    <span class="product_name_auto_complete">
+      <%= content_form.hidden_field :product_name %>
+      <span class='w250' id='product_name_NEW_RECORD'>
+        <%= content_form.object.product_name %>
+      </span>
+    </span>
+    <%= content_form.hidden_field :product_id %>
+    <%= content_form.hidden_field :request_id %>
+    <%= content_form.hidden_field :unit_weight %>
+    <%= content_form.hidden_field :unit_weight_measure %>
+  </td>
+  <td class="hide_for_phone">
+    <%= content_form.text_field :inventory_reference, :size => 9, :class => 'inventory_reference content_form prompt'%>
+  </td>
+  <td>
+    <%= content_form.text_field :units, :class => 'number populate w30 content_form',  :title => '1'%>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+    <%= content_form.select(:unit_type, ConsignmentContent.road_unit_types(current_company), {},{:class => 'content_form' }) %>
+  </td>
+  <td class="hide_for_phone"><%= content_form.text_field :weight, :size => 4, :class => 'weight content_form' %></td>
+  <td class="hide_for_phone billable_weight_field"><%= content_form.text_field :b_weight, :size => 4, :class => 'b_weight content_form' %></td>
+  <td class="hide_for_phone">
+    <%= content_form.text_field :length, :class => 'length populate w30 content_form', :title => 'L' %>
+    <%= content_form.text_field :width, :class => 'width populate w30 content_form', :title => 'W' %>
+    <%= content_form.text_field :height, :class => 'height populate w30 content_form', :title => 'H' %>
+    <%= content_form.select(:uom, ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES, {}, { :class => "uom content_form" }) %>
+  </td>
+  <td>
+    <% if content_form.object.new_record? -%>
+      <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+            :title => 'Remove this item'), "$(this).parents('tr').remove();" %>
+    <% else -%>
+      <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "delete", :title => "Remove this item", :class => "tipsy_tag"), :url => delete_content_consignment_path(@consignment || @lr, :lr_content_id => content_form.object.try(:id)),
+          :html => {:id => "delete_content_#{content_form.object.try(:id)}"}, :confirm => 'Are you sure?' %>
+    <% end -%>
+  </td>
+</tr>

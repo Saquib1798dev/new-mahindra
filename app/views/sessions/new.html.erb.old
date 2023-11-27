@@ -1,0 +1,38 @@
+<% cache 'frontpage' do -%>
+  <h2 id='homepage_header'>India's first collaborative supply chain platform!</h2>
+
+  <% #
+  # <img id="splash" src="/images/i/splash-screen.png" alt="splash-screen" width="397" height="450" class="fltLeft" />
+%>
+  <img id="splash" src="/images/slide.png" alt="splash-screen" class="fltLeft" />
+  <div class="clear"></div>
+  <blockquote>
+    <p class="slide_message">shipX enables you to collaborate with every participant in the value chain such as consignor, consignee, transporters, brokers, fleet owners and brings transparency and efficiency in the entire supply chain process.</p>
+   </blockquote>
+
+  <div id="usp_new">
+    <div class="col first">
+      <h2>For Shippers</h2>
+      <p style="text-align:left;"> Simple to use freight management solution that lets you take control of your outsourced or in-house logistics operations.
+       You can collaborate with your service providers to bring efficiency and save on your total freight spend.
+      <%= link_to "More", "/about/shipper_solutions#shipper_solutions" %></p>
+
+    </div>
+    <div class="col last">
+      <h2>For Service Providers</h2>
+      <p style="text-align:left;"> Web based transportation management solution that lets you manage operations across all your branches
+      and collaborate with your customers and vendors efficiently to save on your freight cost and improve customer service.
+      <%= link_to "More", "/about/service_provider_solutions#service_provider_solutions"%> </p>
+    </div>
+  </div><!-- #usp -->
+
+</div>
+<% end %>
+
+
+<div id="secondary">
+  <%= render(:partial => "login_box") %>
+
+  </div><!-- #secondary -->
+<% #hack, secondary div is closed in application.html.erb
+%>

@@ -1,0 +1,47 @@
+<% # This seems to be duplicate of lrs/_shipper_details - but there it is used even when lr is not in picture. Think how we can merge it
+%>
+<div id="floating_text">
+<%if !@consignment.requires_consignor_address_entry %>
+  <div class="box">
+    <p>
+      <strong>Consignor Company</strong><br />
+      <%= @consignment.consignor_company_name %><br />
+      <%= print_if_not_blank(@consignment.consignor_address_line1) %>
+      <%= print_if_not_blank(@consignment.consignor_address_line2) %>
+      <%= print_if_not_blank(@consignment.consignor_address_line3) %>
+      <%= print_if_not_blank(@consignment.consignor_city) %>
+      State: <%= my_h @consignment.consignor_state %> <br />
+      Pin: <%= my_h @consignment.consignor_pin %> <br />
+      Phone: <%= my_h @consignment.consignor_phone %> <br />
+    </p>
+    <p>
+      <strong>Contact Name</strong> <br />
+      <%= @consignment.consignor_name %> <br />
+      <%= print_if_not_blank(@consignment.consignor_email) %>
+    </p>
+  </div>
+</div>
+<% end -%>
+
+<%if !@consignment.requires_consignee_address_entry %>
+  <div id="floating_text">
+    <div class="box">
+      <p>
+        <strong>Consignee Company</strong> <br />
+        <%= @consignment.consignee_company_name %> <br />
+        <%= print_if_not_blank(@consignment.consignee_address_line1) %>
+        <%= print_if_not_blank(@consignment.consignee_address_line2) %>
+        <%= print_if_not_blank(@consignment.consignee_address_line3) %>
+        <%= print_if_not_blank(@consignment.consignee_city) %>
+        State: <%= my_h @consignment.consignee_state %> <br />
+        Pin: <%= my_h @consignment.consignee_pin %> <br />
+        Phone: <%= my_h @consignment.consignee_phone %> <br />
+      </p>
+      <p>
+        <strong>Contact Name</strong> <br />
+        <%= @consignment.consignee_name %> <br />
+        <%= print_if_not_blank(@consignment.consignee_email) %>
+      </p>
+    </div>
+  </div>
+<% end %>

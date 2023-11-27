@@ -1,0 +1,32 @@
+<%= form_tag(save_assignment_ct_settings_operators_path, class: 'ctSettings threeCol') do |f| -%>
+  <%= hidden_field_tag "group_id", @group.try(:id) %>
+
+  <div class="">
+    <table class="data zebra">
+  <tr>
+    <th>Operator</th>
+    <th>Customer</th>
+    <th>Action</th>
+  </tr>
+<% ops = Ct::OperatorAssignment.fetch_ops(@group.try(:id)) %>
+      <% if ops.present? %>           
+          <% ops.compact.each do |op|%>
+            <tr>
+              <td><%= op.operator.try(:name) %></td>
+              <td>
+                <%= Company.where(id: op.customers_list).map(&:name).join(', ')  %>
+              </td>    
+              <td><%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), assignment_form_ct_settings_operators_path(op_id: op) %>
+                <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), delete_assignment_ct_settings_operators_path(id: op.id, group_id: @group.id, view: true), method: :delete, confirm: "Delete this Operator?" %> 
+              </td>     
+            </tr>
+          <% end%>
+      <% end %>
+  </table>
+  <p>
+    <%= link_to assignment_form_ct_settings_operators_path(group_id: @group.try(:id)) do %>
+      <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+      Edit Operator Assignments
+    <% end %>
+  </p>
+<% end -%>

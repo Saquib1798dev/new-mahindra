@@ -1,0 +1,27 @@
+<h4><%= @provision_details.try(:name).try(:titleize) %></h4>
+<div class="table-responsive"> 
+	<table class="zebra tablesorter" width="100%" id="provision_details_table">
+	  <thead>
+	    <tr>
+	      <th>Provision Date</th>
+	      <th>Number</th>
+	      <th>Transport Order Number</th>
+	      <th>Status</th>
+	      <th>Ref1</th>
+	      <th>Ref2</th>
+	      <th>Created at</th>
+	    </tr>
+	  </thead>
+	  <% @provision_details.each do |provision_detail| %>
+	  <tr>
+	  	<td><%= link_to provision_detail.provision_date.strftime("%d-%m-%Y"), provision_detail_path(provision_detail) %></td>
+	  	<td><%= transport_order_reference_with_link(provision_detail.transport_order) %></td>
+	  	<td><%= provision_detail.transport_order_number %></td>
+	  	<td><%= provision_detail.status.try(:humanize) %></td>
+	  	<td><%= provision_detail.ref1 %></td>
+	  	<td><%= provision_detail.ref2 %></td>
+	  	<td><%= provision_detail.created_at.strftime("%d-%m-%Y") %></td>
+	  </tr>
+	  <% end %>
+	</table>
+</div>

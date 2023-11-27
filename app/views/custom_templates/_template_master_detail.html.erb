@@ -1,0 +1,18 @@
+ <td colspan=2 style="padding:5px 0px 0px 0px;" ><% if @template_master_selected.present? %>
+ <table class="data invisible_table">
+  <tr>
+  <td><strong>Template Master Detail</strong> </td>
+  <td><p><%= @template_master_selected.description %> </p>
+  <% if @template_master_selected.attachments.present? %>
+  </td></tr>
+  <tr><td style="padding-top: 30px;">
+    <p><strong>Sample Documents</strong></p></td>
+    <td>
+    <% @template_master_selected.attachments.each do |attachment| %>
+     <%= link_to image_tag(attachment.document.url(:thumb)), attachment.document.url, target: :_blank %>
+    <% end %>
+  <% end %>
+  </td></tr></table>
+<% end %>
+</td>
+

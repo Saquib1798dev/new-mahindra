@@ -1,0 +1,125 @@
+<% content_for :title, "Dispatch" %>
+<div class="row">
+	<div class="col-4">
+		<p>Reference: </p>
+	</div>
+	<div class="col-8">
+		<strong><%= eventable_reference(@event.eventable) %></strong>
+	</div>
+</div>
+
+<%= form_for @event, :url => event_update_mobile2_loading_supervisors_path, method: :post, :html => {:class => 'mobile2'} do |f| %>
+  <%= hidden_field_tag :eventable_id ,@event.eventable_id %>
+  <%= hidden_field_tag :eventable_type ,@event.eventable_type %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :event_master_record_id %>
+  <% event_type = nil unless defined?(event_type) %>
+
+<div id="event_facility" <%= show_or_hide_event_facility_list(f.object) %>>
+  <div class="row">
+	  <div class="col-4">
+  		<p><%= f.label :event_location_facility_id, "Company" %></p>
+  	</div>
+  	<div class="col-8">
+      <strong>
+      <% if @document.consignor_address.present? %>      
+        <%= @document.consignor_address.try(:company).try(:name) %>, <%= @document.consignor_city %>
+      <% else %>
+         <%= @document.consignor_city %> , <%= @document.consignor_state %>
+      <% end %>
+      </strong>
+  		<%= f.hidden_field :event_location_facility_id, :value=>@document.consignor_address_id %>
+  	</div>
+  </div>
+</div>
+<div class="row">
+    <div class="col-4">
+      <p><%= f.label :event_location_facility_id, "Vehicle" %></p>
+    </div>
+    <div class="col-8">
+      <strong>
+      <% if @document.vehicle.present? %>      
+        <%= @document.vehicle.try(:registration_number) %> / <%= @document.truck_category.try(:name) %>
+        <% if  @document.vehicle_placed_time.present? %>
+           placed at <%= formatted_date2(@document.vehicle_placed_time,true)  %>
+        <% end %>
+      <% end %>
+      </strong>
+    </div>
+  </div>
+<% if @event.eventable.is_a?(Manifest) && @event.eventable.present? && @event.eventable.seal_number_required? %>
+  	<div class="row">
+		<div class="col-4">
+    		<p><%= f.label :seal_number, "Seal Number" %></p>
+    	</div>
+    	<div class="col-8">
+    		<%= f.text_field :seal_number, class: 'form-control textbox_alias', style: 'margin-top: 2%;' %>
+    	</div>
+    </div>
+    <% if @event.eventable.seal_number_count > 1 %>
+      <div class="row">
+        <div class="col-4">
+          <p><%= f.label :seal_number, "Seal2 Number" %></p>
+        </div>
+        <div class="col-8">
+          <%= f.text_field :seal_number2, class: 'form-control textbox_alias', style: 'margin-top: 2%;' %>
+        </div>
+      </div>
+    <% end %>
+<% end -%>
+
+<% if Event.temperature_controlled?(f.object.eventable) %>
+	<div id="event_temperature" class="row">
+		<div class="col-4">
+    		<p><%= f.label :temperature, "Temperature" %></p>
+    	</div>
+    	<div class="col-8">
+    		<%= f.text_field :temperature, class: 'form-control textbox_alias', size: 1, style: 'margin-top: 2%;' %> &deg;
+    	</div>
+    </div>
+<% end -%>
+
+	<div class="row">
+		<div class="col-4">
+  			<p><%= f.label :occurred_at, "Date of Occurrence" %></p>
+  		</div>
+  		<div class="col-8">
+  			<%= f.text_field :occurred_at, :value => formatted_date2(Time.current, true), class: 'form-control textbox_alias date_with_time datetime', style: 'margin-top: 2%;' %>
+  		</div>
+  	</div>
+
+	<div class="row">
+    <div class="col-4">
+        <p><%= f.label :reported_by, "Reported By" %></p>
+    </div>
+    <div class="col-8">
+        <%= f.text_field :reported_by, class: 'form-control textbox_alias', style: 'margin-top: 2%;' %>
+    </div>
+  </div>
+<div class="row">
+	<div class="col-12">
+		<%= f.submit 'Dispatch', class: 'btn  button-color delivery_button', id: 'create_lr_link'%>
+	</div>					
+</div>
+<script>
+  if(typeof($) !== 'undefined') {
+    $('#event_city').hide();
+    $('#vendor_facility').hide();
+    if ($("#event_event_location_facility_id option[selected='selected']").length > 1){
+      $("#event_event_location_facility_id option[selected='selected']").each(function(index){
+        if (index != 0){
+          $(this).removeAttr("selected");
+        }
+      });
+    }
+  }
+</script>
+<% content_for(:jq) do %>
+  //$('#event_city').hide();
+  //$('#vendor_facility').hide();
+<% end %>
+
+<% end %>
+<script>
+	$(".datetime").datetimeselect({time: true});
+</script>

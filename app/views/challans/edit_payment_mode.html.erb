@@ -1,0 +1,24 @@
+<h3>Edit Payment Mode</h3>
+<p class="bigger_font"><strong>Consignment:  <%= @document.number %></strong> <span class="highlight"><%= @document.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@document) %></p>
+<p><strong>Current Payment Mode: </strong> <%= @document.payment_mode&.titleize %></p>
+  <%= form_for @document, :url => update_payment_mode_procurement_challan_path(@response.id, @document.id), :html => {:class => 'small_border_form twoCol'} do |f| %>
+    <%= f.error_messages %>
+    <table class="invisible_table"><tbody>
+      <tr>
+        <td><%= f.label :payment_mode, "Payment Mode" %></td>
+        <td><%= f.select :payment_mode, Challan::PAYMENT_MODE.map{|m| [TransportOrder.payment_mode_display(m), m] }, {},  {style: "width: 200px;" , class: :chosen}  %></td>
+      </tr>
+      <tr>
+        <td><%= label :consignment_edit_reason_type, "Reason Code" %></td>
+        <td><%= select_tag :consignment_edit_reason_type, options_for_select(current_company.get_consignment_edit_reason_codes.selectify), {style: "width:200px;", class: :chosen, include_blank: "Select Reason Code" } %></td>
+      </tr>
+      <tr>
+        <td><%= label :reason_notes, "Notes" %></td>
+        <td><%= text_area_tag :reason_notes, nil, { rows: 2, cols: 30}  %></td>
+      </tr>
+    </table></tbody>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end %>
+<div class="clear"></div>

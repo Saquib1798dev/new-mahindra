@@ -1,0 +1,70 @@
+<div class="primary">
+  <h1>Cost Revenue</h1><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+</div>
+<div class="secondary">
+</div>
+<div class="clear"></div>
+<p class="bigger_font">
+<b>Primary Transport / Service Order : </b>
+<% if @transport_order.is_a?(SuppServiceOrderBill) %>
+  <%= link_to @transport_order&.number , service_order_path(@transport_order&.supplementary_service_order)%>
+<% else %> 
+  <%= transport_order_reference_with_link(@transport_order) %>
+<% end %>
+<br/>
+<b>Primary Service Provider : </b><%= @transport_order.service_provider_name %><br/>
+<b>Billable Weight in Tonnes : </b><%= @transport_order.chargable_weight_in_tonnes.to_f.round(3) %><br/>
+<b>Total Price : </b><%= @transport_order.total_charge %><br/>
+<% if @shipx_customer.present? %>
+  <b>Service Provider : </b><%= @shipx_customer.map(&:name).join(", ") %>
+<% end %>
+<br />
+</p>
+
+<table class="data zebra">
+<tr class="<%=cycle('odd','even')%>">
+  <th>Actual Transport / Service Order</th>
+  <th>Procured For</th>
+  <th>Actual Service Provider</th>
+  <th>Lane Type</th>
+  <th>Freight Charge</th>
+  <th>ODA Charge</th>
+  <th>Other Charge</th>
+  <th>Invoiced Charge</th>
+  <th>Total Charge</th>
+  <th>Cost Percentage</th>
+  <th>Invoiced Cost</th>
+  <th>Total Cost</th>
+</tr>
+
+  <% @cost_revenue.each do |cr| -%>
+    <tr class="<%=cycle('odd','even')%>">
+      <td>
+        <% if @shipx_customer.blank? %>
+          <% if cr.cost_contributer.respond_to?(:response) && cr.cost_contributer.response.present? %>
+            <%= link_to cr.cost_contributer.transport_order_reference, procurement_challan_path(cr.cost_contributer.response, cr.cost_contributer) %>
+          <% else %>
+            <% if cr&.cost_contributer.is_a?(SuppServiceOrderBill) && cr.cost_contributer&.vendor_bill? %>
+              <%= link_to cr&.cost_contributer&.number , service_order_path(cr&.cost_contributer&.supplementary_service_order) %>
+            <% else %>
+              <%= transport_order_reference_with_link(cr.cost_contributer)%>
+            <% end %>
+          <% end %>
+        <% else %>
+          <%= cr.cost_contributer.try(:transport_order_reference) %>
+        <% end %>
+      </td>
+      <td><%= cr.cost_contributer.try(:requestable).try(:number) if cr.cost_contributer.try(:requestable).present? %></td>
+      <td><%= cr.cost_contributer.try(:service_provider_name) %></td>
+      <td><%= cr.lane_type %></td>
+      <td><%= ReportRecord.send(:number_to_currency, cr.cost_contributer.try(:actual_freight_charge)) %></td>
+      <td><%= ReportRecord.send(:number_to_currency, cr.cost_contributer.try(:oda_charge)) %></td>
+      <td><%= ReportRecord.send(:number_to_currency, (cr.cost_contributer.try(:total_charge).to_f - cr.cost_contributer.try(:actual_freight_charge).to_f - cr.cost_contributer.try(:oda_charge).to_f)) %></td>
+      <td><%= ReportRecord.send(:number_to_currency, cr.cost_contributer.try(:total_invoice_amount)) %></td>
+      <td><%= ReportRecord.send(:number_to_currency, cr.cost_contributer.try(:total_charge)) %></td>
+      <td><%= "#{cr.cost_percentage.to_f.round(2)} %" %></td>
+      <td><%= ReportRecord.send(:number_to_currency, ((cr.cost_contributer.try(:total_invoice_amount).to_f * cr.cost_percentage.to_f) / 100)) %></td>
+      <td><%= ReportRecord.send(:number_to_currency, ((cr.cost_contributer.try(:total_charge).to_f * cr.cost_percentage.to_f) / 100)) %></td>
+    </tr>
+  <% end -%>
+</table>

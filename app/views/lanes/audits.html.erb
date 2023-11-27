@@ -1,0 +1,43 @@
+<style type="text/css">
+	.content {
+    height: 400px;
+    overflow-y: scroll;
+}
+</style>
+<div class="primary">
+  <h2>Audits</h2>
+</div>
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Name</th>
+    <th>Date</th>
+    <th>Action</th>
+    <th>Type</th>
+    <th>Changes</th>
+  </tr>
+  <% if @audits.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No audit found
+      </td>
+    </tr>
+  <% else -%>
+    <% @audits.each do |audit| -%>
+      <tr>
+        <td><%= User.find_by_id(audit.user_id).try(:name) %></td>
+        <td><%= audit.created_at.strftime("%d-%m-%Y %I:%M %p")%></td>
+        <td><%= audit.action %></td>
+        <td><%= get_the_audit_type(audit.auditable_type) %></td>
+        <td>
+        <% audit.audited_changes.each do |key,value| %>
+        <% unless audit.action == 'update' %>
+            <p><%= "#{key.humanize} : #{value}" %></p>
+        <% else %>
+          <p><%= "#{key} : #{value.join(',').gsub(/,/,' => ')}"%></p>
+          <% end %>
+        <% end %>
+        </td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>

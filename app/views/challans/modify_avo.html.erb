@@ -1,0 +1,8 @@
+<% if params[:type] == 'remove' %>
+  <%= render 'remove_avo_form' %>
+<% elsif params[:type] == 'add' %>
+  <%= render 'add_avo_form' %>
+<% elsif params[:type] == 'confirm' %>
+  <%= render 'add_avo_confirm_from' %>
+<% end %>
+

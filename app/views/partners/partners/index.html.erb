@@ -1,0 +1,70 @@
+<% if current_company_is_a_service_provider? && customer? -%>
+  <%= tabnav :primary_and_secondary_customers %>
+<% elsif vendor? %>
+  <%= tabnav :vendors %>
+<% elsif hub_company? %>
+  <%= tabnav :hubs %>
+<% end -%>
+
+<div class="primary">
+  <%if @partner_type == "customer" && !current_company_is_a_shipper?%>
+    <%if params[:type] == 'primary' && (current_user.is_management? || (has_privilege?(:manage_primary_customers) && has_privilege?(:manage_primary_customer_facilities)))%>
+      <%= link_to content_tag(:span, "Add Primary #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+    <%end%>
+    <% if params[:type] == 'secondary' && (current_user.is_management? || has_privilege?(:manage_secondary_customers)) %>
+    <%= link_to content_tag(:span, "Add Secondary #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'secondary'), :class => 'button' %>
+    <% end %>
+  <%elsif @partner_type == "vendor" && (has_privilege?(:manage_vendors) || current_user.is_management?) %>
+      <%= link_to content_tag(:span, "Add #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+  <% elsif @partner_type == "Hub_Company" && current_company.shipx_customer? && has_privilege?(:manage_hubs) %>
+      <%= link_to content_tag(:span, "Add #{readable_partner_type.titleize} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+  <%end%>
+</div>
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :partner => @partner_type, :type => params[:type], :entity => params[:entity], :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+  </div>
+</div>
+<% show_cusotmer_of = (params[:type] == "secondary") %>
+<div class="clear"></div>
+<%= show_search_note_if_required(@partners, DEFAULT_SEARCH_PAGE_SIZE) if @search_result%>
+<table class="invisible_table data zebra">
+  <thead>
+  <tr><th>Name</th><th>Code</th><% if show_cusotmer_of %><th>Customer of</th><% end %><%if params[:entity] == "Facility" && !current_company_is_a_shipper? %><th>Facility Name / Code</th><th>SP Facility</th><% end %><th>City</th><th>State</th><th>Phone Number</th><th>Primary User</th><th>Mobile Number</th>
+    <%if params[:entity] != "Facility" %> <th>Status</th> <% end %>
+    <th>&nbsp;</th></tr>
+  </thead>
+
+  <tbody>
+    <% @partners.compact.each do |partner| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+      <%if params[:entity] == "Facility" && !current_company_is_a_shipper? %>
+        <%= render 'facility_details', {:partner => partner } %>
+      <% else %>
+        <%= render 'partner_details', {:partner => partner } %>
+      <% end %>  
+      </tr>
+    <% end -%>
+  </tbody>
+
+</table>
+
+<%= will_paginate @partners %>
+
+<div class="primary">
+  <%if @partner_type == "customer" && !current_company_is_a_shipper?%>
+    <%if params[:type] == 'primary' && (current_user.is_management? || (has_privilege?(:manage_primary_customers) && has_privilege?(:manage_primary_customer_facilities)))%>
+      <%= link_to content_tag(:span, "Add Primary #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+    <%end%>
+    <% if params[:type] == 'secondary' && (current_user.is_management? || has_privilege?(:manage_secondary_customers)) %>
+    <%= link_to content_tag(:span, "Add Secondary #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'secondary'), :class => 'button' %>
+    <% end %>
+  <%elsif @partner_type == "vendor" && (has_privilege?(:manage_vendors) || current_user.is_management?) %>
+      <%= link_to content_tag(:span, "Add #{readable_partner_type} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+  <% elsif @partner_type == "Hub_Company" && current_company.shipx_customer? && has_privilege?(:manage_hubs) %>
+      <%= link_to content_tag(:span, "Add #{readable_partner_type.titleize} "), new_partner_path(:partner => @partner_type, :type => 'primary'), :class => 'button' %>
+  <%end%>
+</div>

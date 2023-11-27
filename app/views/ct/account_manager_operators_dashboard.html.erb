@@ -1,0 +1,21 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<% if @shift_groups.present? %>
+  <%= react_component('CtAccountOperator', shift_group: @shift_group, 
+      shifts: @shift_groups.map{ |sg| {label: "#{sg.first.name}, #{sg.last.name}", value: "#{sg.first.id}_#{sg.last.id}"} },
+      data_list: @data_list.presence || [],
+      shift_id: @shift.try(:id),
+      group_id: @group.try(:id),
+      start_time: @start_time,
+      end_time: @end_time
+      ) %>
+<% elsif @groups.blank? %>
+  <p>
+      You are not a Account Manager for any group.
+  </p>  
+<% else %>
+	<p>
+    	Operators in your group are not assigned to any shift
+  </p>	
+<% end%>

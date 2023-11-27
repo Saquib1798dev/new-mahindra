@@ -1,0 +1,55 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Seats
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), ct_settings_path %></span>
+</h2>
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th>Seat numbers</th>
+      <th></th>
+    </tr>
+    <tr>
+      <td>
+        <%= @seats.map(&:number).join(', ') %>
+        <br />
+        <em>(Total: <%= @seats.count %>)</em>
+      </td>
+      <td>
+        <%= link_to bulk_edit_ct_settings_seats_path do -%>
+          <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+</div>
+<div class="clear"></div>
+<br />
+
+<h2>Seat per group</h2>
+
+<% if @shift.present? %>
+  <div>
+    <%= form_tag assignment_by_shift_ct_settings_seats_path, method: :get, remote: true, class: "thinForm" do %>
+      <b>Shift</b>:
+      <%= select_tag "shift_id", options_from_collection_for_select(@shifts, :id, :name, @shift.id), class: "chosen" %>
+    <% end %>
+  </div>
+  <div class="clear"></div>
+
+  <div id="seat_assignment_table">
+    <%= render "seat_assignment_by_groups", groups: @groups, shift: @shift %>
+  </div>
+  <div class="clear"></div>
+<% else %>
+  <p>No shift defined</p>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $("#shift_id").chosen().change(function(){
+    $(this).parent().submit();
+  });
+<% end -%>

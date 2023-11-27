@@ -1,0 +1,46 @@
+<div class="col-sm-6" style="padding-left:0;">
+  <div class="card">
+    <div class="card-body">
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td id="consignor_indent_details"><b>Consignor :</b></td>
+          <td><a href="#" style="color:#3d96de;" title="<%= @quote.consignor_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= @quote.consignor_address_text %>"><b><%= @quote.consignor_company_name %></b></a>
+        <% if @quote.booked_response.try(:serving_facility).present? %>
+          <a href="#" style="color:#3d96de;" title="Pickup Branch" data-toggle="popover" data-trigger="hover" data-html="true" data-content="<%= @quote.booked_response.serving_facility.try(:name) %><%="(#{ @quote.booked_response.serving_facility.try(:code)})" if  @quote.booked_response.serving_facility.try(:code).present?%>">
+              <%= image_tag('home.png', size: '14x14') %>
+            <% end %>
+              </a>
+            <% if @quote.pending_ba? && @response.present? && can_be_editable_by_ba(@quote, current_company) %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit Consignor', :class => 'tipsy_tag'), :url => edit_consignor_detail_quote_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+            <% end %>
+          </td>
+        </tr>
+        <tr><td><b>City :</b></td><td><%= @quote.origin %></td></tr>
+        <tr>
+          <td><b>Contact :</b></td>
+          <td style="font-size:12px;"><%= [@quote.consignor_name, @quote.consignor_email, @quote.consignor_phone].join(' / ') %></td>
+        </tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+<div class="col-sm-6" style="padding-right:0">
+  <div class="card">
+    <div class="card-body">
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td id="consignee_indent_details"><b>Consignee :</b></td>
+          <td><a href="#" style="color:#3d96de;" title="<%= @quote.consignee_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= @quote.consignee_address_text %>"><b><%= @quote.consignee_company_name %></b></a>
+          <% if @quote.pending_ba? && @response.present? && can_be_editable_by_ba(@quote, current_company) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit Consignee', :class => 'tipsy_tag'), :url => edit_consignee_detail_quote_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+          <% end %>
+        </tr>
+        <tr><td><b>City :</b></td><td><%= @quote.destination %></td></tr>
+        <tr>
+          <td><b>Contact :</b></td>
+          <td style="font-size:12px;"><%= [@quote.consignee_name, @quote.consignee_email, @quote.consignee_phone].join(' / ') %></td>
+        </tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>

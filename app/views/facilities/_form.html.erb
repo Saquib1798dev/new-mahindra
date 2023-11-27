@@ -1,0 +1,239 @@
+<%= f.error_messages %>
+<table class="invisible_table data table-with-border table-without-bottom-margin">
+  <tr>
+    <td><%= f.label :name %></td>
+    <td> <%= f.text_field :name, :class => 'text' %> </td>
+    <td> <%= f.label :code %> </td>
+    <td> <%= f.text_field :code, :class => 'text' %> </td>
+    <td><%= f.hidden_field :parent_company,:value => current_user.employed_by.id %>
+        <%= f.hidden_field :created_for,:value => current_company.shipx_customer_company_relation(f.object.company) %>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line1, "Address line1" %></td>
+    <td><%= f.text_field :address_line1, :class => 'text' %></td>
+    <td><%= f.label :pin,  "Pin <span class='red tipsy_tag' title='required field'> *</span>".html_safe  %></td>              
+    <td><%= f.autocomplete_field :pin,  
+                               '/auto_completes/pin',
+                               update_elements: { city: '#facility_city', state: '#facility_state' }%></td>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line2, "Address line2" %></td>
+    <td><%= f.text_field :address_line2, :class => 'text' %></td>
+    <td><%= f.label :city, "City <span class='red tipsy_tag' title='required field'> *</span>".html_safe %></td>
+    <td><%= f.autocomplete_field :city,'/auto_completes/city', update_elements: { state: '#facility_state' } %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :address_line3, "Address line3" %></td>
+    <td><%= f.text_field :address_line3, :class => 'text' %></td>
+    <td><%= f.label :state,  "State <span class='red tipsy_tag'  title='required field'> *</span>".html_safe %></td>         
+    <td><%= f.select :state, State.selection_list(current_company.country_codes), :class => 'text', :id => 'facility_state'%></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td></td>
+    <td><%= f.label :facility_ref1, "Ref 1" %></td>
+    <td><%= f.text_field :facility_ref1 %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :phone_number %></td>
+    <td> <%= f.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))  %>
+    <%= f.text_field :phone_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(f.object.try(:phone_number))%></td>
+    <td><%= f.label :facility_ref2, "Ref 2" %></td>
+    <td><%= f.text_field :facility_ref2 %></td>
+  </tr>
+  <tr>
+    <td></td><td></td>
+    <td><%= f.label :facility_ref3, "Ref 3" %></td>
+    <td><%= f.text_field :facility_ref3 %></td>
+  </tr>
+  <tr>
+    <td><%= f.label  :attr_lat, "Latitude" %></td>
+    <td><%= f.text_field :attr_lat, value: f.object.lat,oninput: 'update_latlng_flag();' %></td>   
+    <td><%= f.label  :attr_lng, "Longitude" %> </td>
+    <td><%= f.text_field :attr_lng, value: f.object.lng,oninput: 'update_latlng_flag();' %>
+      <%= f.hidden_field :lat_lng_updated_manually, value: false %></td>
+      <% if @facility.new_record? %>
+        <%= f.hidden_field :created_through, value: THROUGH_UI %>
+      <% else %>
+        <%= f.hidden_field :updated_through, value: THROUGH_UI %>
+      <% end %>
+    </li>
+  </tr>    
+</table>
+
+<table class="invisible_table data table-with-border table-without-bottom-margin">
+  <tr>
+    <% if @is_address_book == true %>
+      <%= f.hidden_field :is_address_book, :value => true %>
+    <% else %>
+      <td><%= f.label :primary_user_id, "Primary User" %></td>
+      <td> <%= f.select :primary_user_id, user_list(f.object), {}, {} %></td>
+    <% end %>
+    <td><%= f.label :managed_by_company_id, "Managed by company" %></td>
+    <td><%= f.select :managed_by_company_id, f.object.company.service_provider_vendor_list, {}, {:class=>"chosen"}%></td>
+  </tr>
+</table>
+
+<table class="invisible_table data table-with-border">
+    <tr>
+    <% unless @is_address_book %>
+      <td><%= f.label :tin, "PAN#" %></td>
+      <td><%= f.text_field :tin, :class=> 'text'%></td>
+    <% end %>
+    <td><%= f.label :gst_no, "GST#" %></td>
+    <td><%= f.text_field :gst_no, :class=> 'text'%></td>
+    <td><%= f.label :tan_no, "TAN#" %></td>
+    <td><%= f.text_field :tan_no, :class=> 'text'%></td>
+
+    </tr>
+    <tr>
+      <td><%= f.label :is_sez, "SEZ" %></td>
+      <td><%= f.check_box :is_sez, {},"true","false" %>
+    </tr>
+</table>
+
+<table class="invisible_table data table-with-border">
+  <th>Execution Parameters</th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <tr>
+    <td><%= f.label :theme %></td>
+    <td><%= f.text_field :theme, :class=> 'text'%></td>
+    <td><%= f.label  :facility_category_id, "Category" %></td>
+    <td><%= f.select :facility_category_id, CategoryCode.list_for(FACILITY, true, @current_company.id),{}, {:tabindex => 70, class: "chosen"}%></td>
+  </tr>
+  <tr>
+    <td><b>Accounting Code</b></td>
+    <td><%= f.text_field :accounting_code, :class => 'text' , placeholder: "Accounting Code" %></td>
+    <td><%= f.label :is_invoice_facility, "Facility For Invoice" %></td>
+    <td><%= f.check_box :is_invoice_facility, {},"true","false" %></td>
+  </tr>
+  <tr id="payment_terms" style="display:none;" >
+    <td><%= f.label :payment_terms, "Payment Terms" %></td>
+    <td><%= f.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+    <td><%= f.label :inherit_invoice_range_from, "Inherit Invoice Range From" %></td>
+    <td><%= f.select :invoice_range_inherited_from_facility_id, f.object.company.invoice_range_inherit_from_facility_list, {},:style => "width:75%", :class=>"chosen"%></td>
+  </tr>
+  <% unless @is_address_book %>
+    <tr>
+       <% cl = current_company.vendors.where(id: ShipxCustomer.pluck(:company_id)).all %>
+       <% if cl.present? %>
+        <td><%= f.label :inventory_facility_id, "Service Provider Facility" %></td>
+        <td><%= f.select :inventory_facility_id, service_provider_facilities(cl), {}, :style => "width:75%", :class=>"chosen"%></td>
+      <% end %>
+      <td><%= f.label :invoice_facility_id, "Invoice Facility" %></td>
+      <td><%= f.select :invoice_facility_id, f.object.company.facility_list, {},:style => "width:75%", :class=>"chosen"%></td>
+      <td></td>
+      <td></td>
+    </tr>
+  <% end -%>
+  <tr>
+    <td><%= f.label  :geo_fence_radius, "Geofence (meters)" %></td>
+    <td><%= f.text_field :geo_fence_radius %></td>
+    <td><%= f.label  :unloading_hours %></td>
+    <td><%= f.number_field :unloading_hours, :min => 0 %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :parent_facility_id, "Parent Facility" %></td>
+    <td><%= f.select :parent_facility_id, f.object.company.facility_list_except(f.object), {}, :style => "width:75%", :class=>"chosen"%></td>
+  </tr>
+  <% if service_provider? -%>
+   <tr>
+    <td><%= f.label :area_office_facility_id, "Area Office" %></td>
+    <td><%= f.select :area_office_facility_id, f.object.company.facility_list_except, {}, :style => "width:75%", :class=>"chosen"%></td>
+    <td><%= f.label :regional_office_facility_id, "Regional Office" %></td>
+    <td><%= f.select :regional_office_facility_id, f.object.company.facility_list_except, {}, :style => "width:75%", :class=>"chosen"%></td>
+   </tr>
+  <% end %>
+  <tr>
+    <% if shipper? -%>
+      <td><%= f.check_box :is_ship_from_address, {},"true","false" %> Ship-from Address </td>
+      <td><%= f.check_box :is_ship_to_address, {},"true","false" %> Ship-to Address</td>
+      <td></td>
+      <td></td>
+    <% else -%>
+      <td><%= f.check_box :is_ship_from_address, {},"true","false" %> Pick up branch for the region</td>
+      <td><%= f.check_box :is_ship_to_address, {},"true","false" %> Delivery branch for the region</td>
+      <td><%= f.check_box :can_record_deps_incidents, {},"true","false"%> Can Record DEPS Incidents at this Branch</td>
+      <td></td>
+    <% end -%>
+  </tr>
+  <tr>
+    <% if ShipxConfig::DEMO -%>
+      <td><%= f.check_box :is_trans_shipment_facility, {},"true","false" %> Trans-shipment Facility</td>
+    <% end -%>
+    <td><%= f.check_box :track_inventory, {},"true","false" %> Track inventory at this branch</td>
+    <td><%= f.check_box :track_inventory_by_location, {},"true","false" %> Track location level inventory</td>
+
+    <td></td>
+    <td></td>
+  </tr>
+     <% if service_provider? -%>
+   <tr>
+     <td><%= f.check_box :manual_gate_check_in_mandatory, {},"true","false" %> Manual Gate Check in Mandatory</td>
+     <td><%= f.check_box :manual_gate_check_out_mandatory, {},"true","false" %> Manual Gate Check out Mandatory</td>
+     <td><%= f.check_box :allow_vehicles_not_assigned_to_trip, {},"true","false"%> Allow vehicles not assigned to trip</td>
+     <td><%= f.check_box :allow_users_to_reject_gate_check_in, {},"true","false"%> Allow users to reject gate check in</td>
+   </tr>
+   <tr>
+     <td id="pickup_region_label" id="er"><%= f.label  :pickup_region_id, "Pickup Region" %></td>
+     <td id="pickup_region"><%= f.select :pickup_region_id, current_company.region_list, {}, {:class=>"chosen"}%></td>
+
+     <td id="delivery_region_label"><%= f.label  :delivery_region_id, "Delivery Region" %></td>
+     <td id="delivery_region"><%= f.select :delivery_region_id, current_company.region_list, {}, {:class=>"chosen"}%></td>
+   </tr>
+     <% end -%>
+ </table>
+
+
+<script type="text/javascript">
+  function update_latlng_flag(){
+    $("#facility_lat_lng_updated_manually").val(true);
+  }
+  function show_hide_payment_terms(){
+    if($("#facility_is_invoice_facility").is(":checked")){
+      $("#payment_terms").show();
+      $('.chosen').chosen("destroy").chosen();
+    }else{
+      $("#payment_terms").hide();
+      $('.chosen').chosen("destroy").chosen();
+    }
+  }
+  $("#facility_is_invoice_facility").click(function(){
+    show_hide_payment_terms();
+  })
+
+  show_hide_payment_terms();
+
+  function show_hide_pickup_region(){
+   if($("#facility_is_ship_from_address").is(":checked")){
+    $('#pickup_region_label').show();
+    $('#pickup_region').show();
+    }
+    else{
+     $('#pickup_region_label').hide();
+     $('#pickup_region').hide();
+    }
+
+   if($("#facility_is_ship_to_address").is(":checked")){
+    $('#delivery_region_label').show();
+    $('#delivery_region').show();
+    }
+    else{
+     $('#delivery_region_label').hide();
+     $('#delivery_region').hide();
+    }
+  }
+
+  $("#facility_is_ship_from_address").click(function(){
+    show_hide_pickup_region();
+  });
+
+  $("#facility_is_ship_to_address").click(function(){
+    show_hide_pickup_region();
+  });
+
+  show_hide_pickup_region();
+
+</script>

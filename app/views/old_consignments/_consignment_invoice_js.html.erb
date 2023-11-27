@@ -1,0 +1,58 @@
+var x = 1000;
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  $(document).ready(function(){
+
+  $('.add_button').click(function(){
+    var button_id = $(this).parents('tr').attr('id');
+    var row_html = '<td></td><td><input id="[lr]dummy_id[each_id][invoice_number]" name="[lr]dummy_id[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_date]" value="<%= formatted_date2(Time.current, false) %>" class="db_date" name="[lr]dummy_id[each_id][invoice_date]" type="text" size="9" value=""></td><td><input id="[lr]dummy_id[each_id][invoice_value]" name="[lr]dummy_id[each_id][invoice_value]" type="text" size="6" value=""></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]dummy_id[each_id][cod_amount]" name="[lr]dummy_id[each_id][cod_amount]" type="text" size="6" value=""></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]dummy_id[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select  name="[lr]dummy_id[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td class="lr_invoice_weight_hidden_fields"><input name="[lr]dummy_id[each_id][volumetric_weight]" size="6" type="text"></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_number]" name="[lr]dummy_id[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][consolidate_eway_bill_number]" name="[lr]dummy_id[each_id][consolidate_eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]dummy_id[each_id][eway_bill_expiry_date]" name="[lr]dummy_id[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value=""></td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/dummy_id/g, button_id).replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $(this).closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+
+    x++;
+  });
+
+});
+
+  $('.add_new_button').click(function(){
+    var button_id = $('#invoice_edit_table tr:last').attr('id');
+    var row_html = '<td></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_number]" name="[lr]delivery_order_new_number_text[each_id][invoice_number]" type="text" size="12" value=""></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_date]" class="db_date" name="[lr]delivery_order_new_number_text[each_id][invoice_date]" type="text" size="9" value="<%= formatted_date2(Time.current, false) %>"></td><td><input id="[lr]delivery_order_new_number_text[each_id][invoice_value]" name="[lr]delivery_order_new_number_text[each_id][invoice_value]" size="6" type="text"></td><td class="lr_invoice_cod_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][cod_amount]" name="[lr]delivery_order_new_number_text[each_id][cod_amount]" size="6" type="text"></td><td class="lr_invoice_pickable_hidden_fields"><input name="[lr]delivery_order_new_number_text[each_id][pickable_units]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][weight]" name="[lr]delivery_order_new_number_text[each_id][weight]" size="6" type="text"></td><td class="lr_invoice_weight_hidden_fields"><select id="[lr]delivery_order_new_number_text[each_id][weight_measure]" name="[lr]delivery_order_new_number_text[each_id][weight_measure]"><option value="Tonnes">Tonnes</option><option selected="selected" value="Kgs">Kgs</option><option value="Lbs">Lbs</option></select></td><td><input id="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" name="[lr]delivery_order_new_number_text[each_id][volumetric_weight]" type="text" size="6" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" name="[lr]delivery_order_new_number_text[each_id][consolidate_eway_bill_number]" type="text" size="12" value=""></td><td class="lr_invoice_eway_hidden_fields"><input id="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" name="[lr]delivery_order_new_number_text[each_id][eway_bill_expiry_date]" class="db_date" type="text" size="9" value=""><input type="hidden" id="[lr]delivery_order_new_number_text[each_id][added_by]" name="[lr]delivery_order_new_number_text[each_id][added_by]" value="manual"></td><td><a href="javascript:void(0);" id="#tr_rb_id" class="remove_button" title="Remove field"><%= image_tag("minus.png") %></a></td>';
+
+    var html = row_html.replace(/each_id/g, x).replace(/rb_id/g, x).replace();
+    var actual_html = html.replace(/each_id/g, x);
+    var actual_tr = "<tr id='tr_x'></tr>".replace(/x/g, x);
+
+    var new_row = $(actual_tr).html(html);
+
+    $('#invoice_edit_table tr:last').closest('tr').after(new_row.clone());
+
+    $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+
+    x++;
+  });
+
+
+
+  $(document).on('click', '.remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });
+  
+  $(document).on('click', '.original_remove_button', function(){
+    var tr_id = $(this).attr('id');
+    $(tr_id).remove();
+  });

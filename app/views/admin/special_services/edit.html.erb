@@ -1,0 +1,10 @@
+<h3>Edit special service</h3>
+
+<%= form_for @special_service, :url => admin_special_service_path do |f| %>
+  <%= render :partial => 'form', :locals => { :f => f } %>
+<% end %>
+
+<p class="clear">
+  <%= link_to content_tag(:button, 'Show'), admin_special_service_path(@special_service) %>
+  <%= link_to content_tag(:button, 'View All'), admin_special_services_path %>
+</p>

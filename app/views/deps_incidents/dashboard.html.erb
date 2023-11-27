@@ -1,0 +1,34 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary">
+<h3>DEPS Incidents Dashboard <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+</div>
+
+<div class="secondary float_right">
+<span style="float:right;">
+<%= form_tag search_deps_incidents_path, :method => :get, :id => "search" do -%>
+  <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>
+</span>
+</div>
+
+<div class="clear"></div>
+<% if !@deps_incidents.empty? %>
+<%= render :partial => 'get_deps_incidents', :locals => { :deps_incidents => @deps_incidents } %>
+<%= will_paginate @deps_incidents %>
+<% else %>
+NO DEPS Incidents Recorded.
+<% end %>
+<style type="text/css">
+<% content_for(:jq) do %>
+$(".no-sort").css('background-image', 'none');
+$('.datatable').DataTable(
+{ searching: false, paging: false, info: false,
+  'columnDefs': [{ "targets": 'no-sort',"orderable": false}],
+});
+<%  end %>
+</style>

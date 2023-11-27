@@ -1,0 +1,24 @@
+<%= tabnav :customer %>
+
+<h3>Allowable Excursion Code <%= @allowable_excursion.code %></h3>
+
+<table class="invisible_table">
+  <tr>
+    <td><strong>Code:</strong></td>
+    <td><%= @allowable_excursion.code %></td>
+  </tr>
+  <tr>
+    <td><strong>Description:</strong></td>
+    <td><%= @allowable_excursion.description %></td>
+  </tr>
+  <tr>
+    <td><strong>Min temperature:</strong></td>
+    <td><%= @allowable_excursion.min_temperature %></td>
+  </tr>
+  <tr>
+    <td><strong>Max temperature:</strong></td>
+    <td><%= @allowable_excursion.max_temperature %></td>
+  </tr>
+</table>
+
+<%= link_to "edit", "#{@allowable_excursion.id}/edit" %>

@@ -1,0 +1,9 @@
+class EPodCopyReceivedForInvoicing < ActiveRecord::Migration
+  def up
+    EventMasterRecord.create!(name: 'EPOD_COPY_RECEIVED_FOR_INVOICING', entity_type: 'Lr', sequence_number: 90, is_selectable_from_ui: true) if EventMasterRecord.where(name: 'EPOD_COPY_RECEIVED_FOR_INVOICING', entity_type: 'Lr').blank?
+  end
+
+  def down
+    EventMasterRecord.where(entity_type: 'Lr', name: 'EPOD_COPY_RECEIVED_FOR_INVOICING').map(&:destroy)
+  end
+end

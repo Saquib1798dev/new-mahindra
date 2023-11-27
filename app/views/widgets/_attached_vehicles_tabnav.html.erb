@@ -1,0 +1,17 @@
+<% type = @type.eql?('provided') ? 'Provided' : 'Attached' %>
+<% render_tabnav :bookings, :generate_css => false do
+  add_tab do |t|
+    t.named 'Expired'
+    t.titled 'Expired '+type+' Vehicles'
+    t.links_to attached_vehicles_path(expired: true, type: @type)
+    t.highlights_on :controller => 'attached_vehicles' if (['index', 'search'].include?(params[:action]) && params[:expired].to_s == 'true')
+  end
+
+
+  add_tab do |t|
+    t.named 'Active'
+    t.titled 'Current '+type+' Vehicles'
+    t.links_to attached_vehicles_path(expired: false, type: @type)
+    t.highlights_on :controller => 'attached_vehicles' if ( ['index', 'search'].include?(params[:action]) && (params[:expired].blank? || params[:expired].to_s == "false"))
+  end
+end %>

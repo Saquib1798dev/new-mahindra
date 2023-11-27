@@ -1,0 +1,17 @@
+<h3>Create <%= params["type"]&.capitalize() %> <%= readable_partner_type.titleize %> </h3>
+<%= form_for @partner, :url => create2_partners_path(:partner => @partner_type, :type => params[:type]), :html => {:class => 'small_border_form threeCol'} do |f| -%>
+  <%= render 'form', :f => f %>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+  <%= link_to content_tag(:span, 'Back to List'), partners_path(:partner => @partner_type, :type => params[:type]) , :class=>'button'%>
+<% end -%>
+
+<%content_for(:jq) do -%>
+  <% if service_provider? && @partner_type == CUSTOMER -%>
+     if($('#shipper_vendor_relationships_attributes_0_is_primary_customer_false')[0] != undefined && $('#shipper_vendor_relationships_attributes_0_is_primary_customer_false')[0].checked)
+     {
+        $('#primary_customer_for_label').show(); 
+        $('#primary_customer_for').show();
+    }
+  <% end -%>
+
+<% end -%>

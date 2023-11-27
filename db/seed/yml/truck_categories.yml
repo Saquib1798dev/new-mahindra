@@ -1,0 +1,541 @@
+---
+truck_categories_001:
+    id: 1
+    name: 1 TON Open
+    truck_size_id: 1
+    truck_type_id: 1
+    max_weight: 2.0
+    pct_weight_tolerance: 10.0
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_002:
+    id: 2
+    name: 10 KG Open
+    truck_size_id: 2
+    truck_type_id: 1
+    max_weight: 1.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_003:
+    id: 3
+    name: 1 TON Closed
+    truck_size_id: 1
+    truck_type_id: 2
+    max_weight: 1.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_004:
+    id: 4
+    name: 9 TON FULL BODY
+    truck_size_id: 4
+    truck_type_id: 1
+    max_weight: 9.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_005:
+    id: 5
+    name: 9 TON CONTAINER BODY
+    truck_size_id: 4
+    truck_type_id: 2
+    max_weight: 9.0
+    pct_weight_tolerance: 
+    max_volume: 70.0
+    pct_volume_tolerance: 
+    max_length: 7.0
+    max_width: 5.0
+    max_height: 2.0
+truck_categories_006:
+    id: 6
+    name: 16 TON FULL BODY
+    truck_size_id: 5
+    truck_type_id: 1
+    max_weight: 16.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_007:
+    id: 7
+    name: 16 TON CONTAINER BODY
+    truck_size_id: 5
+    truck_type_id: 2
+    max_weight: 16.0
+    pct_weight_tolerance: 
+    max_volume: 180.0
+    pct_volume_tolerance: 
+    max_length: 15.0
+    max_width: 6.0
+    max_height: 2.0
+truck_categories_008:
+    id: 8
+    name: 16 TON PLATFORM
+    truck_size_id: 5
+    truck_type_id: 4
+    max_weight: 16.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_009:
+    id: 9
+    name: 6 TON FULL BODY
+    truck_size_id: 3
+    truck_type_id: 1
+    max_weight: 6.0
+    pct_weight_tolerance: 
+    max_volume: 40.0
+    pct_volume_tolerance: 
+    max_length: 5.0
+    max_width: 4.0
+    max_height: 2.0
+truck_categories_010:
+    id: 10
+    name: 12 TON Open
+    truck_size_id: 7
+    truck_type_id: 1
+    max_weight: 12.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_011:
+    id: 11
+    name: 18 TON Open
+    truck_size_id: 8
+    truck_type_id: 1
+    max_weight: 18.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_012:
+    id: 12
+    name: 3 TON Closed
+    truck_size_id: 9
+    truck_type_id: 2
+    max_weight: 3.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_013:
+    id: 13
+    name: 22 TON CLOSED
+    truck_size_id: 10
+    truck_type_id: 2
+    max_weight: 22.0
+    pct_weight_tolerance: 
+    max_volume: 672.0
+    pct_volume_tolerance: 
+    max_length: 12.0
+    max_width: 7.0
+    max_height: 8.0
+truck_categories_014:
+    id: 14
+    name: 40 TON CLOSED
+    truck_size_id: 11
+    truck_type_id: 2
+    max_weight: 40.0
+    pct_weight_tolerance: 0.0
+    max_volume: 768.0
+    pct_volume_tolerance: 
+    max_length: 12.0
+    max_width: 8.0
+    max_height: 8.0
+truck_categories_015:
+    id: 15
+    name: 20KL Tanker
+    truck_size_id: 11
+    truck_type_id: 5
+    max_weight: 20.0
+    pct_weight_tolerance: 5.0
+    max_volume: 1728.0
+    pct_volume_tolerance: 
+    max_length: 12.0
+    max_width: 12.0
+    max_height: 12.0
+truck_categories_016:
+    id: 16
+    name: 6 TON (MCV 1)
+    truck_size_id: 3
+    truck_type_id: 2
+    max_weight: 6.0
+    pct_weight_tolerance: 
+    max_volume: 1000.0
+    pct_volume_tolerance: 
+    max_length: 12.0
+    max_width: 8.0
+    max_height: 8.0
+truck_categories_017:
+    id: 17
+    name: 3 TON (LCV 1)
+    truck_size_id: 9
+    truck_type_id: 2
+    max_weight: 3.0
+    pct_weight_tolerance: 
+    max_volume: 512.0
+    pct_volume_tolerance: 
+    max_length: 8.0
+    max_width: 8.0
+    max_height: 8.0
+truck_categories_018:
+    id: 18
+    name: 1 TON (Van)
+    truck_size_id: 1
+    truck_type_id: 2
+    max_weight: 1.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_019:
+    id: 19
+    name: 4 TON (LCV 2)
+    truck_size_id: 2
+    truck_type_id: 2
+    max_weight: 4.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_020:
+    id: 20
+    name: 14 FT Closed
+    truck_size_id: 14
+    truck_type_id: 2
+    max_weight: 9.0
+    pct_weight_tolerance: 
+    max_volume: 180.0
+    pct_volume_tolerance: 
+    max_length: 9.0
+    max_width: 4.0
+    max_height: 5.0
+truck_categories_021:
+    id: 22
+    name: 24 FT Closed
+    truck_size_id: 16
+    truck_type_id: 2
+    max_weight: 16.0
+    pct_weight_tolerance: 
+    max_volume: 784.0
+    pct_volume_tolerance: 
+    max_length: 16.0
+    max_width: 7.0
+    max_height: 7.0
+truck_categories_022:
+    id: 26
+    name: 40 FT Closed
+    truck_size_id: 20
+    truck_type_id: 2
+    max_weight: 35.0
+    pct_weight_tolerance: 
+    max_volume: 3240.0
+    pct_volume_tolerance: 
+    max_length: 40.0
+    max_width: 9.0
+    max_height: 9.0
+truck_categories_023:
+    id: 28
+    name: 32 FT CONTAINER BODY
+    truck_size_id: 18
+    truck_type_id: 2
+    max_weight: 22.0
+    pct_weight_tolerance: 
+    max_volume: 2048.0
+    pct_volume_tolerance: 
+    max_length: 32.0
+    max_width: 8.0
+    max_height: 8.0
+truck_categories_024:
+    id: 30
+    name: 2 TON FULL BODY
+    truck_size_id: 22
+    truck_type_id: 1
+    max_weight: 2.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_025:
+    id: 32
+    name: 2 TON CONTAINER BODY
+    truck_size_id: 22
+    truck_type_id: 2
+    max_weight: 2.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_026:
+    id: 34
+    name: 21 TON FULL BODY
+    truck_size_id: 28
+    truck_type_id: 1
+    max_weight: 21.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_027:
+    id: 36
+    name: 21 TON PLATFORM
+    truck_size_id: 28
+    truck_type_id: 4
+    max_weight: 21.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_028:
+    id: 38
+    name: 30 FT TRAILER
+    truck_size_id: 30
+    truck_type_id: 8
+    max_weight: 30.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_029:
+    id: 40
+    name: 4 TON FULL BODY
+    truck_size_id: 13
+    truck_type_id: 1
+    max_weight: 4.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_030:
+    id: 42
+    name: 4 TON CONTAINER BODY
+    truck_size_id: 13
+    truck_type_id: 2
+    max_weight: 4.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_031:
+    id: 44
+    name: 5 TON FULL BODY
+    truck_size_id: 32
+    truck_type_id: 1
+    max_weight: 5.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_032:
+    id: 46
+    name: 5 TON CONTAINER BODY
+    truck_size_id: 32
+    truck_type_id: 2
+    max_weight: 5.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_033:
+    id: 48
+    name: 7.5 TON PLATFORM
+    truck_size_id: 24
+    truck_type_id: 4
+    max_weight: 7.5
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_034:
+    id: 50
+    name: 7.5 TON FULL BODY
+    truck_size_id: 24
+    truck_type_id: 1
+    max_weight: 7.5
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_035:
+    id: 52
+    name: 8 TON PLATFORM
+    truck_size_id: 26
+    truck_type_id: 4
+    max_weight: 8.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_036:
+    id: 54
+    name: 8 TON HALF BODY
+    truck_size_id: 26
+    truck_type_id: 6
+    max_weight: 8.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_037:
+    id: 56
+    name: 8 TON CONTAINER BODY
+    truck_size_id: 26
+    truck_type_id: 2
+    max_weight: 8.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_038:
+    id: 58
+    name: 9 TON HALF BODY
+    truck_size_id: 4
+    truck_type_id: 6
+    max_weight: 9.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_039:
+    id: 60
+    name: 9 TON PLATFORM
+    truck_size_id: 4
+    truck_type_id: 4
+    max_weight: 9.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_040:
+    id: 62
+    name: 8 TON FULL BODY
+    truck_size_id: 26
+    truck_type_id: 1
+    max_weight: 8.0
+    pct_weight_tolerance: 
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_041:
+    id: 64
+    name: 1 TON FULL BODY
+    truck_size_id: 1
+    truck_type_id: 1
+    max_weight: 1.5
+    pct_weight_tolerance: 10.0
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_042:
+    id: 66
+    name: 40 FT Trailer
+    truck_size_id: 20
+    truck_type_id: 8
+    max_weight: 40.0
+    pct_weight_tolerance: 10.0
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_043:
+    id: 68
+    name: 20 FT CONTAINER BODY
+    truck_size_id: 34
+    truck_type_id: 2
+    max_weight: 20.0
+    pct_weight_tolerance: 10.0
+    max_volume: 0.0
+    pct_volume_tolerance: 
+    max_length: 
+    max_width: 
+    max_height: 
+truck_categories_044:
+    id: 70
+    name: 40 FT Container
+    truck_size_id: 20
+    truck_type_id: 2
+    max_weight: 15.0
+    pct_weight_tolerance: 
+    max_volume: 2000.0
+    pct_volume_tolerance: 
+    max_length: 40.0
+    max_width: 10.0
+    max_height: 10.0
+truck_categories_045:
+    id: 72
+    name: 20 FT Container
+    truck_size_id: 34
+    truck_type_id: 2
+    max_weight: 10.0
+    pct_weight_tolerance: 
+    max_volume: 2000.0
+    pct_volume_tolerance: 
+    max_length: 20.0
+    max_width: 10.0
+    max_height: 10.0

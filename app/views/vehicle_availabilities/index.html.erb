@@ -1,0 +1,91 @@
+<%= tabnav :vehicle_availability %>
+<%#= tabnav :vehicles %>
+
+<% is_check_in = (params[:check_in].present? && params[:check_in] == 'false') ? false : true %>
+<div class="primary">
+  <h2>Vehicle Status</h2>
+  <% if is_check_in %>
+    <%= link_to content_tag(:span, 'Record Vehicle Check-in'), new_check_in_form_vehicle_availabilities_path(check_in: is_check_in), :class => 'button' %>
+  <% else %>
+    <%= link_to content_tag(:span, 'Record Vehicle Availability'), new_vehicle_availability_path(check_in: is_check_in), :class => 'button' %>
+  <% end %>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'search', :method => :get, check_in: is_check_in), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'VehicleAvailability', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to vehicle status dashboard', :class => 'tipsy_tag'), vehicle_availabilities_path %>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+
+<table class="data zebra">
+  <thead>
+    <th style="width:120px">Vehicle #</th>
+    <th>Vehicle Category</th>
+    <% if current_company_is_mediator_or_broker -%>
+      <th>Provider</th>
+      <th>Contact</th>
+    <% end -%>
+    <% if is_check_in %>
+      <th>Checked-in at</th>
+      <th>Checked-in date</th>
+    <% else %>
+      <th>Available at</th>
+      <th>Available on</th>
+    <% end %>
+    <th>Status</th>
+    <% if is_check_in %>
+      <th>Checked In</th>
+    <% end %>
+    <th>&nbsp;</th>
+  </thead>
+
+  <tbody>
+    <% @vehicle_availabilities.each do |vehicle_availability| -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td>
+          <% if permitted_to?(:show, :vehicles) %>
+            <%= link_to image_tag('truck_small.png'), vehicle_path(vehicle_availability.vehicle) %>
+          <% end %>
+          <%= facebox_link_to vehicle_availability.vehicle_number, :url => vehicle_availability_path(vehicle_availability), :method => :get %>
+        </td>
+        <td><%= vehicle_availability.truck_category_name %></td>
+        <% if current_company_is_mediator_or_broker -%>
+          <td><%= vehicle_availability.service_provider.try(:name) %></td>
+          <td><%= service_provider_contact(vehicle_availability.service_provider)%></td>
+        <% end -%>
+        <td><%= vehicle_availability.available_at %></td>
+        <% if is_check_in %>
+          <td><%= formatted_date2(vehicle_availability.checkin_time)%></td>
+        <% else %>
+          <td><%= formatted_date2(vehicle_availability.available_date) %></td>
+        <% end %>
+        <td>
+           <%= vehicle_availability_status_icon(vehicle_availability) %>
+        </td>
+        <% if is_check_in %>
+          <td><%= checkin_time_ago_in_words(vehicle_availability) %></td>
+        <% end %>
+        <td width="7%">
+          <%= link_to image_tag("printer.png", :alt => 'Gate Pass Print', :title => 'Gate Pass Print', :class => 'tipsy_tag'), gate_pass_print_vehicle_availability_path(vehicle_availability), 'data-popup' => true %>
+          <% unless is_check_in %>
+            <%= facebox_link_to image_tag('check.png', :alt => 'Check in', :title => 'Check in', :class => 'tipsy_tag'), :url => checkin_form_vehicle_availability_path(vehicle_availability), :method => :get %>
+          <% end %>
+          <%= link_to image_tag('cross.png', :alt => 'Cancel Vehicle', :title => 'Cancel Vehicle', :class => 'tipsy_tag'), cancel_vehicle_vehicle_availability_path(vehicle_availability, check_in: is_check_in) %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end -%>

@@ -1,0 +1,94 @@
+<% entity =  (@consignment.is_a?(Lr) && @consignment.outsourced_from_lr.present?) ? @consignment.outsourced_from_lr : @consignment %>
+<% if entity.additional_ref_with_config.present? %> 
+  <%= render '/additional_refs/additional_ref', entity: entity %>
+  <br/>
+<% end %>
+
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = @consignment.all_events(current_user,false,nil,nil,10) %>
+      <%= render 'common_partials/events', {:events => events,:show_more => events.count >= 10, :show_temp => @consignment.temperature_controlled?, _controller: params["controller"], obj: @consignment } %>
+    </div>
+  </div>
+</div><br/>
+<div class="card">
+  <div class="card-header">Tasks :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_tasks"></i></a>
+  </div>
+  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="tasks">
+      <% tasks = @consignment.ct_tasks %>
+      <%= render 'common_partials/tasks', {:tasks => tasks, :show_more => tasks.count >= 10,  _controller: params["controller"], obj: @consignment } %>
+    </div>
+  </div>
+</div><br/>
+<div class="card">
+  <div class="card-header"><b>Scanning Audits :</b>
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-sca" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_sca"></i></a>
+  </div>
+  <div id="collapse-sca" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="sca">
+      <p id="all_sca"></p>
+      <div id="">
+      <% unless @scanning_audits.empty? %>
+      <table class="invisible_table data zebra">
+        <thead>
+        <tr><th>Trip#</th><th>Scanned At</th><th>Scanned By</th><th>Scanned Time</th><th>Status</th></tr>
+        <tbody>
+        <% @scanning_audits.each do |cs| %>
+          <tr>
+            <td><%= cs&.manifest&.number %></td>
+            <td><%= cs&.scanned_at_facility_name%></td>
+            <td><%= cs.is_missed_scan? ? nil : cs&.user.name%></td>
+            <td><%= cs&.scanned_time&.strftime("%d-%m-%Y %I:%M %p")%></td>
+            <td><%= cs&.status&.titleize%></td>
+          </tr>
+        <% end %>
+        </tbody> 
+        </thead>
+      </table>      
+      <% end %>
+    </div>
+  </div>
+  </div>
+</div><br/>
+
+<% if @consignment.all_attachments.present? %>
+  <%= render '/consignments/show/attachments', :attachments => @consignment.all_attachments %>
+<% end %>
+
+<% if @consignment.vehicle_weight_records.present? %>
+<div class="card">
+  <div class="card-header">Weights Recorded :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-recorded_weight" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-recorded_weight"><i class="fa fa-chevron-down " id="icon_show_recorded_weight"></i></a>
+  </div>
+  <div id="collapse-recorded_weight" class="collapse" aria-labelledby="heading-recorded_weight">
+    <div class="card-body" id="recorded_weight">
+      <%= render 'weights/recorded_weights', :recorded_weights => @consignment.vehicle_weight_records %>
+    </div>
+  </div>
+</div><br/>
+<% end %>
+
+<script type="text/javascript">
+  $('#show_messages').click(function () {
+    if($(this).hasClass("panelisopen")){
+      $(this).removeClass("panelisopen");
+    } else {
+      $(this).addClass("panelisopen");
+      $.ajax({
+        type: "GET",
+        url: "/consignments/<%= @consignment.id%>/transaction_messages",
+        success: function(data){}
+      });
+    }
+  });
+  $('#icon_show_events').click();
+  $('#consignment_event').children('br:first').remove();
+  $('#consignment_event').children('h4:first').remove();
+  $('#recorded_weight').children('h3:first').remove();
+</script>

@@ -1,0 +1,28 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :extension_point %><br />
+  <%= f.select :extension_point, extension_point_list, :prompt => "Select" %>
+</p>
+<p>
+  <%= f.label :role %><br />
+  <%= f.select :role, COMPANY_ROLES %>
+</p>
+<p>
+  <%= f.label :company, 'Company' %><br />
+  <%#= f.select :company_id, current_company.all_company_list, {}, {:class => "chosen", :prompt => 'Select'} %>
+  <%= f.autocomplete_field :company_id, 
+  							'/auto_completes/all_company_list', 
+  							update_elements: { id: '#company_id' },
+  							title: 'company' %>
+  <%= f.hidden_field :company_id, :id => "company_id" %>
+</p>
+<p>
+  <%= f.label :class_name %><br />
+  <%= f.text_field :class_name %>
+</p>
+<p>
+  <%= f.label :method_name %><br />
+  <%= f.text_field :method_name %>
+</p>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />

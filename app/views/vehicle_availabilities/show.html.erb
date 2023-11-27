@@ -1,0 +1,104 @@
+<% is_check_in = @vehicle_availability.is_check_in %>
+<h2>Vehicle # <%= @vehicle_availability.vehicle_number %> <%=vehicle_availability_status_icon(@vehicle_availability) %></h2>
+<div class="float_right">
+  <% if @creator_view -%>
+    <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Change Status', :class => 'tipsy_tag'), edit_vehicle_availability_path(@vehicle_availability) %>
+  <% end -%>
+  <%= go_back_or_to_default(vehicle_availabilities_path) %>
+</div>
+<div class="clear"></div>
+
+<div class="grey_box">
+<table class="invisible_table" style="width:700px;">
+  <tbody>
+    <tr>
+      <td style="width:140px;"><strong>Current Status</strong></td>
+      <% unless is_check_in %>
+        <td><strong><%= @vehicle_availability.readable_status %></strong></td>
+      <% else %>
+        <td><strong>Vehicle Checked-in</strong></td>
+      <% end %>
+    </tr>
+    <% if is_check_in %>
+      <tr>
+        <td><strong>Checked in</strong></td>
+        <td><%= checkin_time_ago_in_words(@vehicle_availability) %></td>
+      </tr>
+    <% end %>
+    <% if @creator_view && @vehicle_availability.service_provider.present? -%>
+      <%= render_table_value(@vehicle_availability.service_provider.name, content_tag(:strong, 'Provider')) %>
+    <% elsif @creator_view && current_company_is_mediator_or_broker -%>
+      <%= render_table_value(service_provider_contact(@vehicle_availability.service_provider), content_tag(:strong, 'Contact')) %>
+    <% end -%>
+    <%= render_table_value(@vehicle_availability.truck_category_name, content_tag(:strong, 'Vehicle Category')) %>
+    <% if [VehicleAvailability::SENT_FOR_APPROVAL, VehicleAvailability::APPROVED, VehicleAvailability::GATE_CHECK_IN_ALLOWED].include?( @vehicle_availability.status) %>
+      <%= render_table_value(@vehicle_availability.service_provider.try(:name), content_tag(:strong, 'Sent By:')) %>
+      <%= render_table_value(@vehicle_availability.odometer_reading, content_tag(:strong, 'Odometer Reading:')) %>
+      <%= render_table_value(@vehicle_availability.manifest_or_challan_number, content_tag(:strong, 'Trip/ Challan# :')) %>
+      <%= render_table_value(@vehicle_availability.is_empty ? "Yes" : "No" , content_tag(:strong, 'Is empty:')) %>
+    <% end %>
+    <% if @creator_view -%>
+      <%= render_table_value(@vehicle_availability.driver.try(:name), content_tag(:strong, 'Driver Name')) if @vehicle_availability.status != VehicleAvailability::GATE_CHECK_OUT_ALLOWED%>
+      <%= render_table_value(@vehicle_availability.driver.try(:mobile_number), content_tag(:strong, 'Driver Contact')) if @vehicle_availability.status != VehicleAvailability::GATE_CHECK_OUT_ALLOWED %>
+      <%= render_table_value(@vehicle_availability.driver.try(:license_number), content_tag(:strong, 'Driver License')) if @vehicle_availability.status != VehicleAvailability::GATE_CHECK_OUT_ALLOWED %>
+      <%= render_table_value(@vehicle_availability.model_number, content_tag(:strong, 'Model Number')) %>
+      <%= render_table_value(@vehicle_availability.tyre_number, content_tag(:strong, 'Tyre Number')) %>
+    <% end -%>
+    <% unless is_check_in %>
+      <%= render_table_value(formatted_date2(@vehicle_availability.available_date), content_tag(:strong, 'Available on')) %>
+      <%= render_table_value(@vehicle_availability.available_at, content_tag(:strong, 'Available at')) %>
+    <% else %>
+      <%= render_table_value(@vehicle_availability.available_at, content_tag(:strong, 'Checked-in at')) %>
+    <% end %>
+    <% if @creator_view && is_check_in -%>
+      <%= render_table_value(@vehicle_availability.ref1, content_tag(:strong, 'Ref 1', for: 'vehicle_availability_ref1')) %>
+      <%= render_table_value(@vehicle_availability.ref2, content_tag(:strong, 'Ref 2', for: 'vehicle_availability_ref2')) %>
+      <%= render_table_value(@vehicle_availability.ref3, content_tag(:strong, 'Ref 3', for: 'vehicle_availability_ref3')) %>
+      <%= render_table_value(@vehicle_availability.ref4, content_tag(:strong, 'Ref 4', for: 'vehicle_availability_ref4')) %>
+      <%= render_table_value(@vehicle_availability.ref5, content_tag(:strong, 'Ref 5', for: 'vehicle_availability_ref5')) %>
+    <% end -%>
+    <% if @creator_view -%>
+      <% if false -%>
+        <%= render_table_value(@vehicle_availability.notes, content_tag(:strong, 'Asking Price')) %>
+      <% else -%>
+        <%= render_table_value(@vehicle_availability.notes, content_tag(:strong, 'Notes')) %>
+      <% end -%>
+    <% end -%>
+  </tbody>
+</table>
+<% if @list_details.present? %>
+<table class="class invisible_table" style="width:700px;">
+  <% @list_details.sort_by(&:response_type).each do |list_detail| %>
+    <tr>
+      <% if list_detail.response_type == "Text Area" %>
+             <td colspan=""><strong><%= list_detail.question %>:</strong></td>
+            <% else %>
+       <td width="25%"><strong><%= list_detail.question %>:</strong></td>
+           <% end %>
+      <td>
+        <% case list_detail.response_type %>
+        <% when "Radio" %>
+          <%=  @check_list_response_header&.response_details_for(list_detail.id) %>
+        <% when "Ok" %>
+          <%= @check_list_response_header&.response_details_for(list_detail.id) %>
+        <% when "Number" %>
+          <%=  @check_list_response_header&.response_details_for(list_detail.id)%>
+        <% when "Text" %>
+          <%= text_field "data_entry", list_detail.id, value: @check_list_response_header.response_details_for(list_detail.id) || '', disabled: true, style: 'width: 300px'%>
+        <% when "Attachment"%>
+        <%attachment = list_detail.check_list_response_details.detect { |rd| rd.check_list_header_detail_id == list_detail.id && rd.check_list_response_header_id == @check_list_response_header.id}&.attachment%>
+        <% if attachment.present? %>
+        <%= link_to image_tag(attachment.thumbnail_uri, :id => 'attachment', :title =>"Attached by - #{attachment.creator.try(:name)} [#{formatted_date2(attachment.created_at, true)}]"), attachment.document.url %>
+        <% end %>
+        <% end %>
+        <%= text_area "data_entry", list_detail.id, value: @check_list_response_header.response_details_for(list_detail.id) || '', disabled: true, class: 'form-control textbox_alias', style: 'height: 150px; width: 300px;' if list_detail.response_type == "Text Area" %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+<% end %>
+</div>
+<% if @vehicle_availability.present? && @vehicle_availability.attachments.present? %>
+<%= render 'common_partials/attachments', {:attachments =>@vehicle_availability.attachments } %>
+<% end %>
+

@@ -1,0 +1,195 @@
+<h4>Bulk Recompute Rate <i class="fa fa-reply tipsy_tag" title="Back" style="color: blue; cursor: pointer;"  onClick="javascript:window.history.back();" ></i>
+</h4>
+
+<div class="clear"></div>
+  <%= link_to content_tag(:span, 'Status'), bulk_recompute_rate_async_requests_index_async_requests_path, :class => "button" %>  
+
+<%= form_tag bulk_recompute_path(current_company), method: :get, class: 'small_border_form settings_form threeCol',  onsubmit: "return checkDate();"  do %> 
+
+<div class="primary">
+  <div class="">
+  <table class="invisible_table data" id="tblFirst">
+   <tr>
+      <td><b> Type</b><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td>
+        <% if params[:type].presence == "buy_side"%>
+          <%= radio_button_tag "contract_type", "sell_side", false, :id => "radio_button"%> Sell Side
+          <%= radio_button_tag "contract_type", "buy_side", true, :id => "radio_button" %> Buy Side
+        <% else%>
+          <%= radio_button_tag "contract_type", "sell_side", true, :id => "radio_button"%> Sell Side
+          <%= radio_button_tag "contract_type", "buy_side", false, :id => "radio_button" %> Buy Side
+        <% end %>
+    </td>
+    </tr>
+    <tr><td></td></tr>
+    <tr><td></td></tr>
+    <tr>
+    <p id="vendor">
+    <td  style="width:120px"><b>Vendor</b><span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td>
+        <%= autocomplete_field_tag :vendor_name,'',
+                                 '/auto_completes/vendor_name',
+                                  update_elements: { id: '#vendor_id' },
+                                  onblur: "update_contracts()" %>
+        <%= hidden_field_tag :vendor_id,"", :id => 'vendor_id' %>
+      </td>
+    </p>
+    </tr>
+    <tr>
+    <p id="customer">
+    <td style="width:120px"><b>Customer</b><span class="red tipsy_tag"  title="required field"> *</span></td>
+    <td>
+        <%= autocomplete_field_tag :customer_name,'',
+                                 '/auto_completes/customer_name',
+                                  update_elements: { id: '#customer_id' },
+                                  onblur: "update_contracts()" %>
+        <%= hidden_field_tag :customer_id,"", :id => 'customer_id' %>
+      </td>
+    </p>
+    </tr>
+  <tr><td></td></tr>
+  <tr><td></td></tr>
+  <tr>
+    <td><b> Contract</b></td>
+    <td>
+    <%= select_tag 'contract_id', "",class: 'chosen', style: "width: 44%"%> 
+      </td>
+  </tr> 
+  <tr><td></td></tr>
+  <tr><td></td></tr>
+<tr>
+  <td><b>Date</b></td>
+  <td>
+    <%= select_tag "date_range_type",options_from_collection_for_select(['','date_range', 'yesterday' , 'last_week', 'last_month', 'today', 'this_week', 'this_month', 'last_30_days'], :to_s, :titleize),:id => 'date_range_id',:style => "width:44%", :class=>"chosen", :onchange => "protect_date_range('date_range_id', 'start_datetime' ,'end_datetime')" %>&nbsp; &nbsp; &nbsp; 
+    <%= text_field_tag "start_date", '', class: 'datetime', style: "width: 25%", :id => 'start_datetime', required: true%>
+         <span id='to_literal'> to </span>
+    <%= text_field_tag "end_date", '', class: 'datetime', style: "width: 25%", :id => 'end_datetime', required: true%>
+      <%= hidden_field_tag :confirm, 'true'%>
+
+
+  </td>
+</tr>
+  <tr><td></td></tr>
+  <tr><td></td></tr>
+
+</table>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Recompute</button></span>
+</div>
+<% end %>
+
+<script type="text/javascript">
+  $(document).ready(function(){
+      $('#tblFirst').find('tbody tr:eq(3)').hide();
+
+      var type = '<%= params[:type]%>';
+      var name = '<%= params[:cus_or_ven_name]%>';
+      var id = '<%= params[:cus_or_ven_id]%>';
+      var contract_id = '<%= params[:contract_id]%>';
+
+      if ((type != '') && (type == "sell_side"))
+        {$("#customer_id").val(id);
+        $("#customer_name").val(name);
+        $('#contract_id').empty();
+        $('#tblFirst').find('tbody tr:eq(3)').hide();
+        $('#tblFirst').find('tbody tr:eq(4)').show();
+        update_contracts();
+        }
+      else if((type != '') && (type == "buy_side"))
+        {$("#vendor_id").val(id);
+        $("#vendor_name").val(name);
+        $('#contract_id').empty();
+        $('#tblFirst').find('tbody tr:eq(3)').show();
+        $('#tblFirst').find('tbody tr:eq(4)').hide();
+        update_contracts();
+      } 
+  })
+
+
+  $('input[name=contract_type]').change(function(){
+    var type = $('input[name="contract_type"]:checked').val();
+    if (type == "buy_side")
+    { 
+      $("#customer_id").val(' ');
+      $("#customer_name").val(' ');
+      $('#contract_id').empty();
+      $('#contract_id').trigger("chosen:updated");
+      $('#tblFirst').find('tbody tr:eq(3)').show();
+      $('#tblFirst').find('tbody tr:eq(4)').hide();
+    }
+    else if(type == "sell_side")
+    {      
+      $("#vendor_id").val(' ');
+      $("#vendor_name").val(' ');
+      $('#contract_id').empty();
+      $('#contract_id').trigger("chosen:updated");
+      $('#tblFirst').find('tbody tr:eq(3)').hide();
+      $('#tblFirst').find('tbody tr:eq(4)').show();
+    }
+  });
+
+  function checkDate(event)
+  {
+    var date_range = $("#date_range_id").val();
+    var contract_id = $("#contract_id").val();
+    var cus_id = $("#customer_id").val();
+    var ven_id = $("#vendor_id").val();
+    if((date_range == '') &&  ((contract_id != null) && (contract_id != ''))) {
+    var r =confirm("System will try to Recompute bills created in last 3 months");
+    if (r==true)
+    {
+      $('input[name=confirm]').val("true");
+      return true;
+    }
+    else
+    {
+      $('input[name=confirm]').val("false"); 
+
+    }}
+  }
+
+
+  function update_contracts() {
+    var cus_id = $("#customer_id").val();
+    var ven_id = $("#vendor_id").val();
+    var type = $('input[name="contract_type"]:checked').val();
+    var selected_contract_id = '<%= params[:contract_id]%>';
+    if((cus_id != '') || (ven_id != '')){
+        $.ajax({url : "<%= fetch_contracts_path %>",
+          type : "get",
+          data : { contract_type: type, cus_id: cus_id, ven_id: ven_id},
+          success: function(data) { 
+            var contracts = data["contracts"]
+            $('#contract_id').empty();
+            $.each(contracts, function(key, value) {
+            $('#contract_id').append($('<option>', {value: value[1], text: value[0]}));});
+            if(selected_contract_id != ''){
+              $("#contract_id").val(selected_contract_id);
+            }
+            $('#contract_id').trigger("chosen:updated");
+        }});
+    }
+    }
+</script>
+
+<% content_for(:jq) do %>
+  protect_date_range = function(date_range_id, start_datetime, end_datetime) {
+    var range = $("#date_range_id").val() ;
+    if ((range != 'date_range') || (range == null))
+    {
+      $("#start_datetime").prop('disabled', true) ;
+      $("#end_datetime").prop('disabled', true) ;
+    }
+    else
+    {
+      $("#start_datetime").prop('disabled', false) ;
+      $("#end_datetime").prop('disabled', false) ;
+    };
+  };
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+  $(".datetime").datetimeselect();
+
+
+<% end %>

@@ -1,0 +1,51 @@
+<div class="primary">
+  <h3>Charge Summary</h3>
+  <hr/>
+  <table class="invisible_table">
+    <%unless @invoice.invoice_type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+    <tr>
+      <td><%=display_charge_description(RatingRule::FREIGHT_CHARGE)%></td>
+      <td class="amount"><%= "#{two_digit_precision(invoice.freight_charge)}" %></td>
+    </tr>
+    <% end %>
+    <% invoice.other_charge_types.each do |charge_type| %>
+      <tr>
+        <td><%=display_charge_description(charge_type)%></td>
+        <td class="amount"><%= "#{two_digit_precision(invoice.charges[charge_type][:amount], false, true)}" %></td>
+      </tr>
+    <% end %>
+    <% invoice.tax_charge_types.each do |charge_type| -%>
+      <tr>
+        <td><%=display_charge_description(charge_type)%></td>
+        <td class="amount"><%= "#{two_digit_precision(invoice.charges[charge_type].try(:[], :amount), false, true)}" %></td>
+      </tr>
+    <% end -%>
+    <tr>
+      <td><strong>Total</strong></td>
+      <td class="amount"><strong><%= currency_code(current_user)%> <%= "#{two_digit_precision(invoice.total_charge, apply_for_negative=true)}" %></strong></td>
+    </tr>
+  </table>
+</div>
+<%unless @invoice.invoice_type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
+<div class="primary" style="float:right">
+  <h3>Summary</h3>
+  <hr/>
+  <table class="invisible_table">
+    <% @chargeable_charges_summary_array.each do |row| %>
+      <% if row[0] == "insert_row_line" %>
+        <tr><td colspan="2"><hr/></td></tr>
+      <% else %>
+        <tr>
+          <td><%= row[0] %></td>
+          <td <%= row[1].is_a?(Numeric) ? 'style=float:right;' : ""  %> > <%= row[1].is_a?(Numeric) ? two_digit_precision(row[1]): row[1] %> <%= !row[2].blank? ? "(#{row[2]}%)" : "" %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+</div>
+<% end %>
+
+
+  
+
+

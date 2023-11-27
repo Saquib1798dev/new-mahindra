@@ -1,0 +1,25 @@
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<h3>Subscribed Facilities: <%= @user.name %></h3>
+
+
+<%= form_for @user, :url => update_subscriptions_user_path(:company_id => @company.id, :user_id => @user.id), :method => :put, :html => {:class => 'twoCol'} do |f| -%>
+  <% f.error_messages %>
+  <table style="width:100%"> 
+    <tr><th>&nbsp;</th><th>Facility Name</th></tr>
+
+    <%= f.fields_for :facility_users do |s| -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= s.check_box :is_subscribed, {:disabled => s.object.is_primary}, "true", "false" %></td>
+        <td>
+          <%= s.object.facility_name %>
+          <%= s.hidden_field :facility_id %>
+          <%= s.hidden_field :is_new_record %>
+          <%= s.hidden_field :is_primary %>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+
+<% end -%>

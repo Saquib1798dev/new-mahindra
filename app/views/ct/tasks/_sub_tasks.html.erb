@@ -1,0 +1,29 @@
+<div id="sub-tasks-table">
+  <table class="data zebra">
+    <tr>
+      <th class="grey1">Tracking Object</th>
+      <th class="grey1">status</th>
+      <th class="grey1">Action</th>
+    </tr>
+    <% task.sub_tasks.each do |sub_task| %>
+      <tr>
+        <td><%= trackable_description(sub_task.sub_trackable) %></td>
+        <td>
+          <% if sub_task.is_open? %>
+            Open
+          <% else %>
+            Closed at <%= formatted_date2(sub_task.closed_at) %>
+          <% end %>
+        </td>
+        <td>
+          <% if sub_task.is_open? %>
+            <%= link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag'), record_event_ct_task_path(task.id, sub_task_id: sub_task.id) %>
+            <% if sub_task.eventable.is_a?(Lr) && sub_task.eventable.can_be_delivered? %>
+                <%= link_to(image_tag("record_delivery.png", :alt => "Record Delivery", :title => "Record Delivery", :class => 'tipsy_tag'), record_delivery_consignment_path(sub_task.eventable, sub_task: sub_task.id)) %>
+            <% end %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+</div>

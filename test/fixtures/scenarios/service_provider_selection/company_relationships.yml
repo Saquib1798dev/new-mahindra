@@ -1,0 +1,90 @@
+---
+company_relationships_001:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 91
+
+company_relationships_002:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 93
+
+company_relationships_003:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 94
+
+company_relationships_004:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 169
+
+company_relationships_005:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 389
+
+company_relationships_006:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 23
+
+company_relationships_007:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 401
+
+company_relationships_008:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 33
+
+company_relationships_009:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 402
+
+company_relationships_010:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 34
+
+company_relationships_011:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 403
+
+company_relationships_012:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 82
+
+company_relationships_013:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 404
+
+company_relationships_014:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 83
+
+company_relationships_015:
+  is_primary_customer: "1"
+  is_vendor_an_intermediary: "0"
+  customer_id: 88
+  vendor_id: 85

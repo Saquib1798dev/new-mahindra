@@ -1,0 +1,200 @@
+<div class="col-sm-6">
+  <div class="card">
+    <div class="card-header" style="background-color: white">
+      <div style="float:right;">
+        <%if @consignment.nil? && consignment.present?%>
+          <%@consignment = consignment%>
+        <%end%>
+        <% if @consignment.pod_attachment.present? %>
+          <a href="#" rel="pod-popover" data-img="<%= @consignment.pod_attachment.document.url%>"><%= image_tag(@consignment.pod_attachment.thumbnail_uri, :id => 'attachment', :class => 'img-rounded', size: '100x75') %></a>
+        <% end %>
+        <a class="collapsed d-block pull-right tipsy_tag" data-toggle="collapse" href="#collapse-deliver_additional_info" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-deliver_additional_info" title="Show additional information"><i class="fa fa-chevron-down"></i></a>
+        <% if @consignment.pod_attachment.present? %>
+          <div style="float:right;"><br/>
+            <% if @consignment.pod_attachment.try(:is_verified) %>
+              <%= image_tag("tick.png", :alt => "verified", :title => "Verified by #{@consignment.pod_attachment.try(:verified_by)}", :class => "tipsy_tag") %>
+            <% else %>
+              <%= image_tag("exclamation.png", :alt => "verified", :title => "Not Verified", :class => "tipsy_tag", :size => '16x16') %>
+            <% end %><br/>
+            <a href="<%= @consignment.pod_attachment.try(:document).try(:url)%>" download><%= image_tag("down.png", :alt => "Download", :title => "Download this attachment", :class => "tipsy_tag", size: '14x14') %></a>
+          </div>
+        <% end %>
+      </div>
+      <table class="invisible_table"><tbody>
+        <tr id='consignment_delivery_date'>
+          <td>
+            <b>Delivery Date</b>
+            <%= if current_user.present? && current_user.is_management? && @consignment.can_edit_delivery_date? && current_company.shipx_customer?
+              facebox_link_to image_tag('edit_small.png', :alt => 'Edit Delivery Date', :title => 'Edit Delivery Date', :class => 'tipsy_tag'), :url => edit_delivery_or_dispatch_date_consignment_path(@consignment, type: :delivery), :method => :get
+            end %>
+          </td>
+          <td>
+            <%= formatted_date(@consignment.try(:delivered_at), true) %>
+            <% if @consignment.late_delivery? %>
+              <%= image_tag('exclamation.png', :alt => 'Delay Delivery', :title => "Late Delivery due to ( #{@consignment.reason_for_delay} )", :class => 'tipsy_tag', size: '16x16') %>
+            <% else %>
+              <%= image_tag('tick.png', :alt => 'On-Time Delivered', :title => 'On-Time Delivered', :class => 'tipsy_tag') %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Delivered Qty</b></td>
+          <td>
+            <%= @consignment.number_of_items_delivered.to_i %> / <%= @consignment.number_of_packages %>
+            <% if @consignment.delivered_without_damage_and_shortage? %>
+              <%= image_tag('tick.png', :title => 'All items delivered without damage and shortage', :alt => 'Delivered Qty', :class => 'tipsy_tag') %>
+            <% else %>
+              <%= image_tag('exclamation.png', :alt => 'Delay Delivery', :title => "#{shortage_or_damaged_text(@consignment)}", :class => 'tipsy_tag', size: '16x16') %>
+            <% end %>    
+          </td>
+        </tr>
+        <tr>
+          <td><b>Delivered To</b></td>
+          <td><%= @consignment.delivered_to_contact_name %></td>
+        </tr>
+      </tbody></table>
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Delivered At</b></td>
+          <td>
+            <%= @consignment.delivered_at_location %>
+            <% if current_user.present? %>
+              <%= link_to image_tag('blue-dot.png', :size => '18x18', :alt => 'delivered location', :title => 'Delivered Location', :class => 'tipsy_tag'), map_consignment_path(@consignment),  :target => "_blank" %>
+            <% end -%>
+          </td>
+        </tr>
+        <% if params[:action] != "track_shipment" && @consignment.delivered? %>
+          <% if @consignment.pod.present?%>
+          <tr><td><b>POD Status </b>
+            <% if has_privilege?(:edit_pod) && !@consignment.try(:pod).closed? && !@consignment.try(:pod).not_received? %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit POD', :title => 'Edit POD', :class => 'tipsy_tag'), :url => edit_pod_pods_path(consignment_id: @consignment), :method => :get%>
+            <% end %>
+            </td>
+            <td><% if @consignment.pod.present? %>
+                <%= facebox_link_to   @consignment.try(:pod).fetch_description_pod(@consignment.try(:pod).status), :url => show_pod_summary_pods_path(consignment_id: @consignment), :method => :get%> 
+                <% end %></td>
+          </tr>
+          <% end%>
+          <% if can_show_feedback_details?(@consignment) -%>
+            <tr>
+              <td><b>Delivery Feedback:</b></td>
+              <% if can_enter_delivery_feedback(@consignment) %>
+              <td><%= link_to image_tag('feedback.png', :size => '22x22', :alt => 'Enter Delivery Feedback', :title => 'Enter Delivery Feedback', :class => 'tipsy_tag'), delivery_feedbacks_feedback_path(th: @consignment.tracking_hash) %></td>
+              <% else %>
+              <td><%= facebox_link_to TranstechHelper.notify_date(@consignment.master_lr.delivery_feedback_created_time), :url => feedback_details_consignment_path(id: @consignment.id), :method => :get  %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody></table>
+
+      <% if @consignment.delivery_ref1.present? %>
+        <table class="invisible_table">
+          <tbody>
+            <tr>
+              <td><b>Delivery Ref 1</b></td>
+              <td><%= "#{@consignment.delivery_ref1_type.presence} : #{@consignment.delivery_ref1.presence || '-'}" %></td>
+            </tr>
+          </tbody>
+        </table>
+      <% end %>
+      <% if @consignment.delivery_ref2.present? %>
+        <table class="invisible_table">
+          <tbody>
+            <tr>
+              <td><b>Delivery Ref 2</b></td>
+              <td><%= "#{@consignment.delivery_ref2_type.presence} : #{@consignment.delivery_ref2.presence || '-'}" %></td>
+            </tr>
+          </tbody>
+        </table>
+      <% end %>
+      <% if @consignment.delivery_verification_code.present?%>
+        <table class="invisible_table">
+          <tbody>
+            <tr>
+              <td><b>DV Number</b></td>
+              <td><%= @consignment.delivery_verification_code %></td>
+            </tr>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+    <% event = @consignment.delivery_event %>
+    <div id="collapse-deliver_additional_info" class="collapse" aria-labelledby="heading-deliver_additional_info">
+      <div class="card-body">
+        <table class="invisible_table"><tbody>
+          <tr>
+            <td width="40%"><b>Delivery Recorded On</b></td>
+            <td><%= formatted_date(event.try(:created_at), true) %></td>
+          </tr>
+          <tr>
+            <td><b>Delivery Recorded By</b></td>
+            <td><span style="font-size:17px"><%= event.try(:creator).try(:company_name) %></span>&nbsp;&nbsp;<%= event.try(:creator).try(:contact_details)%></td>
+          </tr>
+          <tr>
+            <td><b>Delivered Through</b></td>
+            <td><%= @consignment.display_delivered_through %></td>
+          </tr>
+          <% if @consignment.try(:delivery_notes).present? %>
+            <tr>
+              <td><b>Delivery Notes</b></td>
+              <td><%= @consignment.try(:delivery_notes) %></td>
+            </tr>
+          <% end %>
+          <% if @consignment.is_cod? %>
+            <tr>
+              <td><b>COD Details</b></td>
+              <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %><%= @consignment.cod.try(:short_details) %></td>
+            </tr>
+          <% end %>
+          <% if @consignment.late_delivery? %>
+            <tr id="edit_delay_reason">
+              <td><b>Reason For Delay</b></td>
+              <td>
+                <%= @consignment.reason_for_delay %>
+                <% if current_user.present? && current_user.has_privilege?(:edit_delivery_delay_reason_code) %>
+                  <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Delay Reason', :title => 'Edit Delay Reason', :class => 'tipsy_tag'), :url => edit_delay_reason_consignment_path(@consignment), :method => :get %>
+                  <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @consignment.transport_order_extension.try(:delivery_deviation_distance).present? %>
+            <tr id='delivery_deviation'>
+              <td><b>Delivery Deviation Distance</b></td>
+              <td><%= @consignment.transport_order_extension.try(:delivery_deviation_distance) %> Kms</td>
+            </tr>
+          <% end %>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  $('a[rel=pod-popover]').popover({
+    html: true,
+    trigger: 'manual',
+    container: 'body',
+    placement: 'left',
+    content: function(){
+      if($(this).data('img').includes('.pdf')){
+        return '<iframe src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }else{
+        return '<img src="'+$(this).data('img') + '" width="750px" height="450px"/>';
+      }
+    }
+  }).on("mouseenter", function () {
+    var _this = this;
+    $(this).popover("show");
+    $(".popover").on("mouseleave", function () {
+        $(_this).popover('hide');
+    });
+  }).on("mouseleave", function () {
+    var _this = this;
+    setTimeout(function () {
+      if (!$(".popover:hover").length) {
+          $(_this).popover("hide");
+      }
+    }, 300);
+});
+</script>

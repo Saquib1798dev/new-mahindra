@@ -1,0 +1,63 @@
+<h2> Lr/Challan List</h2>
+
+<div class="primary">
+  <p class="bigger_font">
+  <b>Delivered Between: </b><%= get_date_for_criteria(@report.start_date) %><b> to </b><%= get_date_for_criteria(@report.end_date) %><br/>
+  <% if ["yes", "state"].include?(@report.group_by_destination_state) %>
+    <b>Group by State: </b><%= @report.name %><br/>
+  <% elsif @report.group_by_destination_state == 'origin_facility' %>
+    <b>Group by Facility: </b><%= @report.try(:name).try(:name).presence %><br/>
+  <% elsif @report.shipper == 'true' %>
+    <b>Shipper: </b><%= Company.find(@report.name).try(:name) %><br/>
+  <% else %>
+    <b>Serivce Provider: </b><%= Company.find(@report.name).try(:name) %><br/>
+  <% end %>
+  <% if @report.origin_facility_id.present? %>
+    <b>Origin Facility: </b><%= Facility.find(@report.origin_facility_id).try(:name)%><br/>
+  <% end %>
+  </p>
+</div>
+
+<div class="secondary">
+  <p class="bigger_font">
+  <b>Delivery Performance: </b><%= @report.delayed_by(@report.date_difference.to_i).try(&:titleize)%><br/>
+  <% if @report.service_id.present? %>
+    <b>Service: </b><%= Service.find(@report.service_id).try(:name)%><br/>
+  <% end %>
+  <% if @report.destination_facility_id.present? %>
+    <b>Destination Facility: </b><%= Facility.find(@report.destination_facility_id).try(:name)%><br/>
+  <% end %>
+  </p>
+</div>
+<div class="clear"></div>
+
+<%= form_tag delivery_performance_report_consignment_list_path do |f| -%>
+
+  <table class="data invisible_table"><tbody>
+    <tr>
+      <th>LR#VHC#</th>
+      <th>Consignor</th>
+      <th>Consignee</th>
+      <th>ETA</th>
+      <th>Delivered Date</th>
+      <th>Reason For Delay</th>
+    </tr>
+
+    <% @report.transport_orders_list.each do |to| %>
+    <tr>
+      <td><%= transport_order_reference_with_link(to) %></td>
+      <td><%= my_h "#{to.consignor_company_name.try(:wrap, 12)}" %><br/> <%= my_h "#{to.consignor_city_and_state}"%> </td>
+      <td><%= my_h "#{to.consignee_company_name.try(:wrap, 12)}" %><br/> <%= my_h "#{to.consignee_city_and_state}"%> </td>
+      <td>
+        <% if to.original_eta.present? %>
+          <%= my_h to.original_eta.to_date %>
+        <% end %>
+      </td>
+      <td><%= my_h to.delivered_at.to_date %> </td>
+      <td><%= my_h to.reason_for_delay %> </td>
+    </tr>
+    <% end %>
+  </tbody></table>
+
+<% end -%>
+

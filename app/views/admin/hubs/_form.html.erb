@@ -1,0 +1,38 @@
+<%= f.error_messages %>
+<p>
+  <%= f.label :name %><br />
+  <%= f.text_field :name %>
+</p>
+<%= f.fields_for :coordinate do |c| %>
+  <p>
+    <%= c.label :address_line1 %><br />
+    <%= c.text_field :address_line1 %>
+  </p>
+  <p>
+    <%= c.label :address_line2 %><br />
+    <%= c.text_field :address_line2 %>
+  </p>
+  <p>
+    <%= c.label :address_line3 %><br />
+    <%= c.text_field :address_line3 %>
+  </p>
+  <p>
+    <%= c.label :city %><br />
+    <%= c.text_field :city %>
+  </p>
+  <p>
+    <%= c.label :district %><br />
+    <%= c.text_field :district %>
+  </p>
+  <p>
+    <%= c.label :state %><br />
+    <%= c.select :state, State.selection_list %>
+  </p>
+  <p>
+    <%= c.label :pin %><br />
+    <%= c.text_field :pin %>
+  </p>
+<% end %>
+
+<button class="text medium">Submit</button>
+<br /> <br />

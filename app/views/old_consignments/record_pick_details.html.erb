@@ -1,0 +1,37 @@
+<div class="primary">
+  <h3>Record Pick</h3>
+</div>
+<div class="secondary">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
+
+<%= form_for @consignment, :url => pick_details_update_consignment_path(@consignment), :method => :put, :html => {:class => 'small_border_form'} do |f| %>
+  <%= f.error_messages %>
+  <p>Shipping Dock: <%= f.select :shipping_dock_location, @consignment.source_inventory_facility.shipping_dock_locations_list %></p>
+  <div>
+    <table id="lr_contents_table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Units</th>
+          <th>Inventory Ref</th>
+          <th style="text-align:center">Pick Details</th>
+          <th>&nbsp;</th>
+        </tr>
+      </thead>
+
+      <%= f.fields_for :lr_contents, @lr_contents do |cf| -%>
+        <%= render :partial => 'lr_pick_detail', :locals => { :cf => cf } %>
+      <% end -%>
+    </table>
+  </div>
+  <div class="clear"> </div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <br /> <br />
+  <%= f.hidden_field :loading_supervisor_id, :value => @current_user.id %>
+<% end %>

@@ -1,0 +1,7 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= show_title(@service_provider, 'List of all Truck Categories', @vendor) %>
+
+<%= render :partial => "serviced_truck_categories_table" %>
+<p><%= link_to content_tag(:span, 'Update'), serviced_truck_categories_service_provider_path(@service_provider), :class => "button" %></p>
+
+

@@ -1,0 +1,26 @@
+<table class="data invisible_table"><tbody>
+  <tr>
+    <th class=" hidden-default">All&nbsp; <br /><input type="checkbox" class="select_all"/></th>
+    <th>OK &nbsp; <br /><input type="checkbox" id="select_all_ok"/></th>
+    <th>Trip#</th>
+    <th>LR#</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <th>Weight</th>
+    <th>Items</th>
+  </tr>
+  <% hidden_lrs_count = 0 %>
+  <% @overridable_mlrs.each do |mlr| %>
+    <% consignment = mlr.lr %>
+      <td><%= check_box_tag "consignments[ok][]", consignment.id, false, class: "ok"%></td>
+      <td><%= my_h mlr.sub_manifest_number %></td>
+      <td><%= consignment.number %></td>
+      <td><%= my_h consignment.consignor_company_name.try(:wrap, 12) %></td>
+      <td><%= my_h consignment.consignee_company_name.try(:wrap, 12) %></td>
+      <td><%= my_h consignment.weight %> <%= my_h consignment.weight_measure %></td>
+      <td><%= consignment.number_of_pieces %> <%= content_tag(:span, consignment.number_of_packages, {hidden: true, class: 'number_of_packages'})%></td>
+    </tr>
+  <% end %>
+</tbody></table>
+
+

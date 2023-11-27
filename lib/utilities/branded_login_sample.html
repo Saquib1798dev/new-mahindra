@@ -1,0 +1,48 @@
+<html><body>
+<div id="shipx_login">
+  <b><p id="shipx_message"/></p></b>
+  <form action="http://<shipx_host>/session" class="small_border_form" id="shipx_login_form" method="post">
+   <h2>Login</h2>
+   <fieldset>
+      <ol>
+        <li>
+          <label id="shipx_login_label">Username</label>
+          <input id="shipx_login_tag" name="login" type="text" value="" />
+        </li>
+        <li>
+          <label id="shipx_password_label">Password</label>
+          <input id="shipx_password_tag" name="password" type="password" value="" />
+          <span id="shipx_login_button" class="button"><button type="submit">Go</button></span>
+          <input type="hidden" name="logout_url" value="http://<logout url>"/>
+        </li>
+      </ol>
+      <!--p id="shipx_forgot_password"><a href="http://<shipx_host>/users/forgot_password">Forgot password?</a></p-->
+   </fieldset>
+  </form>
+</div>
+</body></html>
+<script type="text/javascript">
+// from javascript.about.com
+var qsParm = new Array();
+function qs() {
+  var query = window.location.search.substring(1);
+  var parms = query.split('&');
+  for (var i=0; i<parms.length; i++) {
+    var pos = parms[i].indexOf('=');
+    if (pos > 0) {
+      var key = parms[i].substring(0,pos);
+      var val = parms[i].substring(pos+1);
+      qsParm[key] = val;
+    }
+  }
+}
+qs();
+var message = "" ;
+if (qsParm["type"] != undefined)
+  message = unescape(qsParm["type"]) + " : ";
+
+if (qsParm["message"] != undefined)
+  message += unescape(qsParm["message"]);
+
+document.getElementById("shipx_message").innerHTML = message;
+</script>

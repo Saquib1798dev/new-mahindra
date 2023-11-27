@@ -1,0 +1,93 @@
+<% content_for :title do %>Challans<% end %>
+<% content_for :description do %>Challans<% end %>
+<div class="btn-group d-flex" >
+    <%= link_to 'Challans', mobile2_loading_supervisors_path, class: 'btn  button-color', style: 'font-weight: bold;' %>
+    <%= link_to 'Indents', indent_tab_mobile2_loading_supervisors_path, class: 'btn  btn-outline-secondary',id:'indent_tab_loading_supervisor', style: 'font-weight: bold;' %>
+</div>
+<br>
+<div class="container-fluid" >
+<div class="row" >
+  <div class="col-11 col-md-3" >
+      <form class="navbar-form" role="search">
+        <div class="input-group mb-3">
+          <input class="form-control textbox_alias" placeholder="Search" style="width:82%;" name="srch_term" id="srch_term" type="text">
+          <div class="input-group-append">
+            <button class="btn btn-outline-secondary" type="submit"><img src="<%= asset_path 'mobile2/search.png' %>" class="" style="display: block;margin: auto;"  placeholder="search-icon" id="search-icon"></button>
+          </div>
+        </div>
+    </form>
+  </div>
+</div>
+</div>
+
+  <table class="table table-striped table-bordered">
+  <thead>
+    <tr>
+    	<th>Challan #</th>
+      <th>Ready For Pickup on</th>
+    	<th>Consignor company, facility</th>
+      <th>Vehicle# / Type / Driver</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @challans.each do |challan| %>
+        <tr title="<%= challan.response.present? ? '' : 'No procurement request created' %>">
+        	<td><% if challan.response.present? %><%= link_to challan.number, lrs_list_mobile2_loading_supervisors_path(:id => challan.id) %><% else %> <%= challan.number %><% end %></td>
+          <td><%= formatted_date2(challan.requestable_pickup_at, true) %></td>
+        	<td><%= challan.consignor_company_name %> , <%= challan.consignor_city_and_state %></td>
+          <td><%= challan.vehicle_number %><%= truck_details(challan) %>/<%= challan.driver_name%></td>
+          <td>
+            <%= link_to image_tag("mobile2/assign-vehicle.png", style: "display: block;margin: auto;"), edit_vehicle_mobile2_loading_supervisors_path(:response_id => challan.response.id, :id => challan.id) %>
+            &nbsp;<%= link_to image_tag("mobile2/photo-camera.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'),mobile2_attachments_new_path(:attachable_type => 'Challan', :attachable_id => challan.id) %>
+            <% if challan.first_step_valid? %>
+              <%= image_tag('mobile2/right-arrow-outline.png', :alt => 'Invalid', class: "msg-alert",manifest_msg: challan.invalid_challan_message) %>
+            <% else %>
+              <% if challan.find_trip_by_challan.present? && !challan.dispatched?-%>
+                <%= link_to image_tag("mobile2/right-arrow-outline.png", style: "display: block;margin: auto;", alt: "Invalid"), dispatch_form_mobile2_loading_supervisors_path(:manifest_id => challan.find_trip_by_challan.id, :type => challan.requestable.class.name, :id => challan.id) %>
+              <% else %>
+                <% lr_id = challan.requestable.respond_to?(:lrs) && challan.requestable.lrs.try(:first).try(:id) %>
+                <% if lr_id.present? && !challan.dispatched? -%>
+                  <%= link_to image_tag("mobile2/right-arrow-outline.png", style: "display: block;margin: auto;", alt: "Invalid"), dispatch_form_mobile2_loading_supervisors_path(:lr_id => lr_id, :type => challan.requestable.class.name, :id => challan.id) %>
+                <% end -%>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+    <% end -%>
+  </tbody>
+  </table>
+
+<% unless @challans.blank? %>
+  <%= will_paginate @challans %>
+<% end %>
+
+<style type="text/css">
+.thead-inverse th {
+    color: #fff;
+    background-color: #b3553a;
+    font-size-adjust: 0.58;
+}
+
+table {
+        width: 60%;
+    font-size: 0.8em;
+    margin-left:auto;
+    margin-right:auto;
+    border-collapse: collapse;
+    }
+  .alert, .notice, .alert-sucess {
+    background: #E0ECFF;
+    border: 1px solid #90B8DC;
+}
+.alert-error, .alert-warning{
+  background: #FFEFD5;
+  border: 1px solid #90B8DC;
+}
+
+</style>
+<script type="text/javascript">
+ $('.msg-alert').click(function(){
+    alert($(this).attr('manifest_msg'));
+ });
+</script>

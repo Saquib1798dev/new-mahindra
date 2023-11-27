@@ -1,0 +1,20 @@
+Hello,
+
+Request# <%=@eventable.reference_number %> has been canceled.
+
+Additional details of request which got canceled are as below.
+
+Origin                : <%= @eventable.origin_full_name %>
+Destination           : <%= @eventable.destination_full_name %>
+Ready for pickup date : <%= @eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= @eventable.chargable_weight %> <%= @eventable.weight_measure %>
+Total pieces          : <%= @eventable.number_of_packages %>
+<% if @eventable.is_ftl? -%>
+Type of Vehicle       : <%= @eventable.truck_details %>
+<% end -%>
+
+For more details on the request, please click on the link below:
+<%#= quote_url(@eventable, :host => @eventable.default_host) -%>
+<%= root_url(:host => @eventable.default_host) %>
+--
+Powered by www.shipx.in

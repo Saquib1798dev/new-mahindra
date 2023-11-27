@@ -1,0 +1,6 @@
+<h3> Create new special service </h3>
+<%= form_for @special_service, :url => admin_special_services_path do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), admin_special_services_path %></p>

@@ -1,0 +1,260 @@
+<div class="primary">
+  <h3>Trip <%= @manifest.number %> 
+  <% if @manifest.is_delivery_to_customer == true -%>
+    <%= image_tag('home.png', :alt => 'delivery to customer', :title => 'delivery to customer location', :class => 'tipsy_tag noprint') %> 
+  <% end -%>
+  </h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to trip', :class => 'tipsy_tag'), manifest_path(@manifest) %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<div id="summary">
+  <table class="invisible_table data"><tbody>
+  <tr class="odd">
+    <% if @manifest.lane -%>
+      <td>
+        <b>Lane:</b><br />
+        <%=link_to h(@manifest.lane.try(:name)), service_provider_lanes2_path(current_company, @manifest.lane_id ) %>
+      </td>
+    <% end -%>
+
+    <% if @manifest.service_option.present? %>
+      <td>
+        <b>Service Option:</b><br />
+        <%=h @manifest.provided_service_option.try(:name) %>
+      </td>
+    <% end %>
+
+    <% if @manifest.pickup_vehicle_number %>
+      <td>
+        <b>Vehicle:</b><br />
+        <%=h @manifest.pickup_vehicle_number %>
+      </td>
+    <% end %>
+
+    <% if @manifest.truck_category_id.present? %>
+      <td>
+        <b>Vehicle Category:</b><br />
+        <%=h @manifest.truck_category.try(:name) %>
+      </td>
+    <% end %>
+
+    <% if @manifest.trip_distance.present? && @manifest.trip_distance.to_i > 0 %>
+      <td>
+        <b>Distance:</b><br />
+        <%=h @manifest.trip_distance %> Kms
+      </td>
+    <% end %>
+
+    <td>
+      <b>Date:</b><br />
+      <span id='current_manifest_date'><%=h formatted_date2(@manifest.manifest_date) %></span>
+    </td>
+
+    <td><b>Status:</b><br/> <%= @manifest.closed? ? "Closed" : "Active" %> </td>
+
+  </tr>
+  </tbody></table>
+</div>
+<% if @manifest.draft_consignments? %>
+<div style="display: none;" id="update_flash" class="notice flash"></div>
+<h3>Draft Consignments</h3>
+<% services_list = @manifest.lane.provided_service_options %>
+<% partload_service = services_list.detect(&:is_part_load_service?) %>
+<%= form_for '', :url => confirm_draft_lrs_manifest_path, :html => {:id => 'confirm_lr_new', :class => 'threeCol', :style => 'margin-bottom: 25px; width: 850px;'} do |f| %>
+  <div class="options_block float_right">
+  <b>Manual</b>
+  <%= f.check_box :should_generate_lr_number, {}, false, true %>
+  <b>Service Option</b>
+  <%= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify), {:id=>"lr_provided_service_option_id"} %>
+  <b>Truck Category</b>
+  <%= select_tag "truck_category_id", options_for_select(current_company.truck_category_list), {class: "chosen",:disabled => true, style: 'width:200px;'} %>
+  <b>Service Provider :</b>
+  <%= select_tag "secondary_service_provider_id", options_for_select([]), {:id=>"lr_secondary_service_provider_id",:disabled => true,class: "chosen", style: 'width:200px;'} %>
+
+  </div>
+  <table class="data tablesorter zebra">
+  <thead>
+   <tr>
+      <th><input type="checkbox", name="check_all", id="select_all_check_box", value='true'/></th>
+      <th>Number</th>
+      <th style="display: none;" class="cosignment_tracking">Consignment Tracking</th>
+      <th>DO Nos</th>
+      <th>Consignor</th>
+      <th>Consignee</th>
+      <th>Destination</th>
+      <th>Weight</th>
+      <th>Product</th>
+      <th>Units</th>
+      <th class="eway_no">Eway Bill Number</th>
+      <th class="eway_con_no">Consolidate Eway Bill Number</th>
+      <th class="eway_exp">Eway Expiry Date</th>
+  </tr>
+  </thead>
+  <tbody>
+    <% @manifest.draft_consignments.each do |lr| %>
+      <tr>
+        <td><%= check_box_tag "lr_list[]", lr.id, false, class: "check_box" %></td>
+        <td><%= link_to lr.number, consignment_path(lr) %></td>
+        <td style="display: none;" class="cosignment_tracking"><%= f.text_field "#{lr.id}_number",size: 13 %></td>
+        <td><%= my_h lr.delivery_order_numbers %> </td>
+        <td>
+          <%= my_h lr.consignor_company_name %> /
+          <%= my_h lr.consignor_address.try(:name) %>
+        </td>
+        <td>
+          <%= my_h lr.consignee_company_name %> /
+          <%= my_h lr.consignee_address.try(:name) %>
+        </td>
+        <td><%= lr.area_and_city(Lr::CONSIGNEE) %></td>
+        <td><%= f.text_field "#{lr.id}_weight",:value => lr.weight,size: 4 %> <%= h lr.weight_measure %></td>
+        <% if lr.lr_contents.count > 1 %>
+        <td><%= facebox_link_to "Multiple", :url => edit_products_in_confirm_consignment_path(lr), :method => :get %></td>
+        <td id='<%= "#{lr.id}_units" %>'><%= lr.lr_contents.map(&:units).sum.to_f %></td>
+
+        <% end -%>
+        <% if lr.lr_contents.count == 1 %>
+        <% lr_content = lr.lr_contents.first %>
+        <td><%= lr_content.try(:product_name) %></td>
+        <td><%= f.text_field "#{lr.id}_units",value: lr_content.try(:units),size: 4 %></td>
+        <td class="eway_no"><%= f.text_field "#{lr.id}_eway_bill_number",size: 8 %></td>
+        <td class="eway_con_no"><%= f.text_field "#{lr.id}_consolidate_eway_bill_number",size: 8 %></td>
+        <td class="eway_exp"><%= f.text_field "#{lr.id}_eway_expiry_date", id: 'db_date_'"#{lr.id}", :size => 8%></td>   
+        
+        
+        <% end%>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<div class="float_right">
+  <span class="button">
+    <%= submit_tag :submit,{:class=>"button"}%>
+  </span>
+</div>
+<% end %>
+<% end %>
+<style>
+
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+.eway_no{
+  display: none;
+}
+.eway_con_no{
+  display: none;
+}
+.eway_exp{
+  display: none;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    background-color: #f9f9f9;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+
+.dropdown-content a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+}
+
+.options_block.float_right {
+    padding: 3px;
+}
+
+.dropdown-content a:hover {background-color: #f1f1f1}
+
+.dropdown:hover .dropdown-content {
+    display: block;
+}
+</style>
+
+<% content_for(:jq) do %>
+
+$(".eway_no").hide();
+$(".eway_con_no").hide();
+$(".eway_exp").hide();
+
+$("input[id*=db_date]").datepicker({
+            dateFormat: "dd-M-yy"
+        });
+
+    $("#lr_provided_service_option_id").val(<%= partload_service.try(:id) %>)
+    $("form#move_delivery_orders").submit(function(){
+      if($("form#move_delivery_orders input[type=checkbox]:checked").length == 0){
+        alert("Please select one or more consignments first");
+        return false;
+      } else {
+        return true;
+      }
+    });
+
+    $("#select_all_check_box").click(function(){
+    if($(this).is(':checked')) {
+      $('input:checkbox.check_box').prop('checked', true);
+    }
+    else {
+      $('input:checkbox.check_box').prop('checked', false);
+    }
+    });
+
+    var show_or_hide_number = function(){
+    if($('#_should_generate_lr_number').is(':checked')){
+      $(".cosignment_tracking").show();
+    }else{
+      $(".cosignment_tracking").hide();
+    }
+  };
+  $("#_should_generate_lr_number").change(show_or_hide_number);
+  show_or_hide_number();
+
+  var set_pso_based_value = function(){
+    if($("#lr_provided_service_option_id").val() != ""){ fetch_ba_list(); }else{ blank_out_data(); }
+  }
+
+  $("#lr_provided_service_option_id").change(set_pso_based_value);
+
+    var fetch_ba_list = function(){
+    $.ajax('<%= fetch_ba_list_manifest_path %>',
+     {beforeSend: function(request){$('#redbox_spinner').show();},
+      data: {provided_service_option_id: $("#lr_provided_service_option_id").val(), truck_category_id: $("#truck_category_id").val(),for_confirm: true},
+      complete: function(result){
+        $('#redbox_spinner').hide();
+      if ($('#lr_secondary_service_provider_id').trigger("chosen:updated").val()!=null && $('#truck_category_id').val()== "") {
+      var vc =  '<%=  @manifest.try(:challan).try(:truck_category).try(:id)%>'
+      $('#truck_category_id').val(vc);
+      $('#truck_category_id').trigger("chosen:updated");
+      }
+        show_or_hide_tracking_number();
+    }});
+  };
+  var show_or_hide_tracking_number = function(){
+    if($("#lr_secondary_service_provider_id :selected").data("autogen-lr-number") == false){
+      $('#lr_should_generate_lr_number').prop('checked', true);
+      show_or_hide_number();
+      $(".cosignment_tracking").show();
+    } else if($("#lr_secondary_service_provider_id :selected").data("autogen-lr-number") == true) {
+      $('#lr_should_generate_lr_number').prop('checked', false);
+      show_or_hide_number();
+      $(".cosignment_tracking").hide();
+      $(".cosignment_tracking input").val("");
+    }
+  };
+  set_pso_based_value();
+$("#truck_category_id").change(fetch_ba_list);
+  $("#lr_secondary_service_provider_id").change(show_or_hide_tracking_number);
+  <% end %>

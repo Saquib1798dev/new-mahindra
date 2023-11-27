@@ -1,0 +1,26 @@
+<h3>Change GPS Device ID <%= go_back_link %></h3>
+
+<p class="bigger_font">VHC: <%= @document.number %> </p>
+
+<%= form_for @document, :url => update_gps_id_procurement_challan_path(@response.id, @document.id), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <p>
+    <%= f.label :vehicle, "Vehicle:" %>
+    <%= @document.vehicle_number %> <%= truck_details(@document) %> <%= attached_vehicle_icon_if_present(@document) %>
+  </p>
+  <p>
+    <%= f.label :current_gps_id, "Current GPS Device Id:" %>
+    <%= @document.gps_device_display_name if @document.gps_device_display_name.present? %> 
+  </p>
+  <p>
+    <%= f.label :new_gps_id, "New GPS Device Id:" %>
+    <%= f.select :attr_gps_device_id, current_company.gps_devices_list.selectify("GPS Device"), {selected: @document.gps_device_id}, class: "chosen" %>
+  </p>
+
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<% end %>
+
+<script type="text/javascript">
+  <%= yield :jq %>
+</script>

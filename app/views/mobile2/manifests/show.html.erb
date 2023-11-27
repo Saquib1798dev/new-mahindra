@@ -1,0 +1,91 @@
+<% content_for :title do %> Trip Details <% end %>
+<% content_for :description do %> Trip Details <% end %>
+
+<!-- Trip Details -->
+<div class="row">
+u<div class="col-4">
+		<p>Trip#</p>
+	</div>
+	<div class="col-7">
+		<strong>
+			<%= @manifest.number %><%= @manifest.try(:reference_number) %>  : <%= @manifest.status.try(:titleize) %>
+		</strong>
+	</div>	
+	<div class="col-1">
+		<%= link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), mobile_attachments_new_path(:attachable_type=>base_model_name(@manifest),:attachable_id=>@manifest.id, :direct_capture=>true) %>
+		<% facility_ids = current_user.facility_ids %>
+	</div>
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Vehicle#</p>
+	</div>
+	<div class="col-8">
+		<strong> <%= @manifest.vehicle_number %> </strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Lane</p>
+	</div>
+	<div class="col-8">
+		<strong> <%= @manifest.try(:lane).try(:name) %> </strong>
+	</div>	
+</div>
+
+<div class="row">
+	<div class="col-4">
+		<p>Driver1</p>
+	</div>
+	<div class="col-8">
+		<strong>
+			<%= "#{@manifest.challan.driver1_name.try(:titleize)} / " if @manifest.challan.try(:driver1_name).present? %>
+			<%= "#{@manifest.challan.driver1_mobile_number}" if @manifest.challan.try(:driver1_mobile_number).present? %>
+		</strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<% if @manifest.challan.try(:driver2_name).present? %>
+			<p>Driver2</p> 
+		<% end %>	
+	</div>
+	<div class="col-8">
+		<strong>
+			<%= "#{@manifest.challan.driver2_name.try(:titleize)} / " if @manifest.challan.try(:driver2_name).present? %>
+			<%= "#{@manifest.challan.driver2_mobile_number}" if @manifest.challan.try(:driver2_mobile_number).present? %>			
+		</strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>Scheduled Start</p>
+	</div>
+	<div class="col-8">
+		<strong>
+			<%= @manifest.try(:lane).try(:origin_schedule).try(:scheduled_departure_time).try(:strftime, "%d %b %Y") %>
+		</strong>
+	</div>	
+</div>
+<div class="row">
+	<div class="col-4">
+		<p>#LRs</p>
+	</div>
+	<div class="col-8">
+		<strong>
+			<%= @manifest.try(:lrs).try(:count) %>
+		</strong>
+	</div>	
+</div>
+<br>
+<div class="row">
+	<div class="col-6">
+		<button class="btn-default button-color entry_button">Create LR</button>
+	</div>
+	<% if @manifest.can_be_dispatched?(current_user.facility_ids) && !@manifest.invalid_lr_present? %>
+		<div class="col-6">
+			<button class="btn-default button-color entry_button">Dispatch</button>
+		</div>
+	<% end %>					
+</div>
+<!-- Trip Details --> 

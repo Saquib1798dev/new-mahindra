@@ -1,0 +1,240 @@
+<table class="invisible_table">
+  <%= f.error_messages %>
+<tr>
+  <td><%= f.label :name %><span class="red tipsy_tag"  title="required field"> *</span></td>
+  <td><%= f.text_field :name %></td>
+</tr>
+<tr>
+  <td><%= f.label :sam, "SAM" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+  <td><%= f.text_field :sam, size: 4 %> mins</td>
+</tr>
+<tr>
+  <td><%= f.label :is_bulk %></td>
+  <td><%= f.check_box :is_bulk %></td>
+</tr>
+<tr id="auto_close_checkbox">
+  <td><%= f.label :autoclose_allowed, "Auto-close allowed" %></td>
+  <td><%= f.check_box :autoclose_allowed %></td>
+</tr>
+<tr id="auto_tracking_checkbox">
+  <td><%= f.label :auto_track_required, "Automatic tracking?" %></td>
+  <td><%= f.check_box :auto_track_required %></td>
+</tr>
+<tr>
+  <td><%= f.label :task_priority %></td>
+  <td><%= f.select :task_priority, Ct::Task::PRIORITIES.map {|p| [p.humanize, p]},{},{:class => "chosen"} %></td>
+</tr>
+<tr>
+  <td><%= f.label :category %></td>
+  <td><%= f.select :category, CategoryCode.list_for("Task",false,@current_company.id),{},{:class => "chosen"} %></td>
+</tr>
+
+<tr>
+  <td><%= f.label :completion_or_approval_reason_code, "Completion/Approval Reason Code Type" %></td>
+  <td><%= f.select :completion_reason_category_code_type, CategoryCodeType.where(:managed_by_shipx_customer => true).all.map {|c| [c.category.titleize, c.category]}.unshift(['Select',nil]),{},{:class => "chosen"} %></td>
+</tr>
+
+<tr>
+  <td><%= f.label :rejection_reason_code, "Rejection Reason Code Type" %></td>
+  <td><%= f.select :rejection_reason_category_code_type, CategoryCodeType.where(:managed_by_shipx_customer => true).all.map {|c| [c.category.titleize, c.category]}.unshift(['Select',nil]),{},{:class => "chosen"} %></td>
+</tr>
+
+<tr id="auto_approve_or_complete">
+  <td>
+    <%= radio_button_tag 'approval_option', 'auto_approve_or_complete_allowed', f.object.auto_approve_or_complete_allowed? %> Auto-approve or complete&nbsp;&nbsp;
+    <%= radio_button_tag 'approval_option', 'auto_reject_allowed', f.object.auto_reject_allowed? %> Auto-reject &nbsp;&nbsp;
+    <%= radio_button_tag 'approval_option', 'none', !(f.object.auto_approve_or_complete_allowed? || f.object.auto_reject_allowed?) %> None
+  </td>
+</tr>
+
+<tr style="border-bottom: 1px solid;" id="closure_rules_line">
+  <td></td><td></td>
+</tr>
+<tr id="closure_rules_heading">
+  <td colspan="2"><h3>Auto Closure Criteria :</h3></td>
+</tr>
+
+<tr id="auto_approve_or_reject_time">
+  <td><%= f.label :auto_close_after_hours, "Auto Approve/Reject after" %><span class="red tipsy_tag"  title="required field"> *</td>
+  <td><%= f.text_field :auto_close_after_hours, size: 4 %> hours</td>
+</tr>
+
+<tr>
+  <td id="auto_approve_or_complete_rc"><%= f.label :auto_close_reason_code_id, "Auto Completion/Approval Reason Code" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+  <td id="auto_reject_rc"><%= f.label :auto_close_reason_code_id, "Auto Rejection Reason Code" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+  <td id="reason_code_dropdown"><%= f.select :auto_close_reason_code_id, {},{},{:class => "chosen", style: 'width:290px'} %></td>
+</tr>
+
+<!-- <tr id="auto_reject_rc">
+  <td><%= f.label :auto_close_reason_code_id, "Auto Rejection Reason Code" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+  <td><%= f.select :auto_close_reason_code_id, {},{},{:class => "chosen", style: 'width:290px'} %></td>
+</tr> -->
+</table>
+
+<script type="text/javascript">
+  $('#task_type_category').change(function() {
+   hide_or_show_auto_approve_or_reject_checkbox();
+  });
+
+  function hide_or_show_auto_approve_or_reject_checkbox(){
+    var selectedCategory = $("#task_type_category").find('option:selected').text();
+    if(selectedCategory == "Approval" || selectedCategory == "Execution"){
+      $("#auto_approve_or_complete").show();
+      $("#auto_reject").show();
+      $("#auto_close_checkbox").hide();
+      $("#auto_tracking_checkbox").hide();
+      show_or_hide_rule_line_and_heading();
+    }else if (selectedCategory == "Tracking"){
+     $("#auto_close_checkbox").show();
+     $("#auto_tracking_checkbox").show();
+      $("#auto_approve_or_complete").hide();
+      $('#approval_option_auto_approve_or_complete_allowed').prop('checked', false);
+      $("#auto_reject").hide();
+      $('#approval_option_auto_reject_allowed').prop('checked', false);
+      $('#auto_approve_or_complete_rc').slideUp();
+      $('#auto_reject_rc').slideUp();
+      $("#auto_approve_or_reject_time").slideUp();
+      $("#reason_code_dropdown").slideUp();
+      show_or_hide_rule_line_and_heading();
+    }
+    else{
+      $("#auto_approve_or_complete").hide();
+      $('#approval_option_auto_approve_or_complete_allowed').prop('checked', false);
+      $("#auto_reject").hide();
+      $('#approval_option_auto_reject_allowed').prop('checked', false);
+      $('#auto_approve_or_complete_rc').slideUp();
+      $('#auto_reject_rc').slideUp();
+      $("#auto_approve_or_reject_time").slideUp();
+      $("#reason_code_dropdown").slideUp();
+      show_or_hide_rule_line_and_heading();
+    }
+  }
+
+   $('#approval_option_auto_approve_or_complete_allowed').change(function() {
+    show_or_hide_auto_approve_rc();
+    show_time_for_auto_approve_or_reject();
+    var reason_code_type = $("#task_type_completion_reason_category_code_type").find('option:selected').val();
+    var can_change_drop_down = $("#approval_option_auto_approve_or_complete_allowed").is(':checked');
+    get_reason_code(reason_code_type, null, can_change_drop_down);
+   });
+
+   $('#approval_option_auto_reject_allowed').change(function() {
+    show_or_hide_auto_reject_rc();
+    show_time_for_auto_approve_or_reject();
+    var reason_code_type = $("#task_type_rejection_reason_category_code_type").find('option:selected').val();
+    var can_change_drop_down = $("#approval_option_auto_reject_allowed").is(':checked');
+    get_reason_code(reason_code_type, null, can_change_drop_down);
+  });
+
+   $('#approval_option_none').change(function() {
+    show_or_hide_auto_approve_rc();
+    show_or_hide_auto_reject_rc();
+    show_time_for_auto_approve_or_reject();
+    show_or_hide_rule_line_and_heading();
+    $("#task_type_auto_close_after_hours").val('')
+    $("#task_type_auto_close_reason_code_id").val('')
+
+  });
+
+   function show_or_hide_auto_approve_rc(){
+    if($("#approval_option_auto_approve_or_complete_allowed").is(':checked')) {
+      $('#auto_approve_or_complete_rc').show();
+      $('#auto_reject_rc').slideUp();
+      $("#auto_approve_or_reject_time").show();
+      $("#reason_code_dropdown").show();
+      show_or_hide_rule_line_and_heading();
+    }else{
+     $('#auto_approve_or_complete_rc').slideUp();
+     // $('#auto_reject_rc').slideUp();
+     // $("#auto_approve_or_reject_time").slideUp();
+    }
+   }
+
+   function show_or_hide_auto_reject_rc(){
+     if($("#approval_option_auto_reject_allowed").is(':checked')) {
+      $('#auto_reject_rc').show();
+      $('#auto_approve_or_complete_rc').slideUp();
+      $("#auto_approve_or_reject_time").show();
+      $("#reason_code_dropdown").show();
+      show_or_hide_rule_line_and_heading();
+    }else{
+     // $('#auto_approve_or_complete_rc').slideUp();
+     $('#auto_reject_rc').slideUp();
+     // $("#auto_approve_or_reject_time").slideUp();
+    }
+   }
+
+   function show_time_for_auto_approve_or_reject(){
+    if ($("#approval_option_auto_approve_or_complete_allowed").is(':checked') == false && $("#approval_option_auto_reject_allowed").is(':checked') == false) {
+     $("#auto_approve_or_reject_time").slideUp();
+     $("#reason_code_dropdown").slideUp();
+    }
+  }
+
+  $('#task_type_completion_reason_category_code_type').change(function() {
+    var reason_code_type = $("#task_type_completion_reason_category_code_type").find('option:selected').val();
+    var can_change_drop_down = $("#approval_option_auto_approve_or_complete_allowed").is(':checked');
+    get_reason_code(reason_code_type, null, can_change_drop_down);
+  });
+
+  $('#task_type_rejection_reason_category_code_type').change(function() {
+    var reason_code_type = $("#task_type_rejection_reason_category_code_type").find('option:selected').val();
+    var can_change_drop_down = $("#approval_option_auto_reject_allowed").is(':checked');
+    get_reason_code(reason_code_type, null, can_change_drop_down);
+  });
+
+   function get_reason_code(reason_code_type, selected_rc_id, reason_for_reject) {
+    $.ajax({
+      data:{reason_code_type: reason_code_type, reason_for_reject: reason_for_reject, selected_rc_id: selected_rc_id},
+      dataType: "script",
+      url: "<%= reason_codes_for_auto_app_or_reject_ct_settings_task_types_path %>"
+    });
+  };
+
+  function show_or_hide_rule_line_and_heading(){
+  if ($("#approval_option_auto_approve_or_complete_allowed").is(':checked') == false && $("#approval_option_auto_reject_allowed").is(':checked') == false) {
+    $('#closure_rules_line').slideUp();
+    $('#closure_rules_heading').slideUp();
+    }else{
+    $('#closure_rules_line').show();
+    $('#closure_rules_heading').show();
+    }
+  }
+
+$(document).ready(function() {
+  hide_or_show_auto_approve_or_reject_checkbox();
+
+  show_or_hide_auto_approve_rc();
+  show_or_hide_auto_reject_rc();
+
+  show_time_for_auto_approve_or_reject();
+
+  show_or_hide_rule_line_and_heading();
+
+  var reason_code_type = $("#task_type_completion_reason_category_code_type").find('option:selected').val();
+  var selected_rc_id   = '<%= @task_type&.auto_close_reason_code_id %>'
+  var can_change_drop_down = $("#approval_option_auto_approve_or_complete_allowed").is(':checked');
+  get_reason_code(reason_code_type, selected_rc_id, can_change_drop_down);
+
+  var reason_code_type = $("#task_type_rejection_reason_category_code_type").find('option:selected').val();
+  var selected_rc_id   = '<%= @task_type&.auto_close_reason_code_id %>'
+  var can_change_drop_down = $("#approval_option_auto_reject_allowed").is(':checked');
+  get_reason_code(reason_code_type, selected_rc_id, can_change_drop_down);
+});
+
+$('form').submit(function() {
+   if($("#approval_option_auto_approve_or_complete_allowed").is(':checked')) {
+    if($("#task_type_auto_close_reason_code_id").val() == ""){
+      alert("Please select Completion/Approval Reason Code Type and Reason Code");
+      return false;
+    }
+   }
+
+   if($("#approval_option_auto_reject_allowed").is(':checked')) {
+    if($("#task_type_auto_close_reason_code_id").val() == ""){
+      alert("Please select Rejection Reason Code Type and Reason Code");
+      return false;
+    }
+   }
+});
+</script>

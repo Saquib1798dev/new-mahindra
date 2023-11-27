@@ -1,0 +1,41 @@
+<h1>Message</h1>
+<h2>Subject: <%=h @message.message_detail.subject %></h2>
+
+<p>
+  <%= @message.message_detail.body %>
+</p>
+
+<hr />
+
+<div class="clearfix">
+<div class="primary">
+  <% if @message.state == 'archived' %>
+    <%= link_to(content_tag(:span, 'Unarchive'), message_path(:id => @message, :state => 'unarchive'),
+                :class => 'button', :method => :put) %>
+  <% else %>
+    <%= link_to(content_tag(:span, 'Archive this message'), message_path(:id => @message, :state => 'archive'),
+                :class => 'button', :method => :put) %>
+  <% end %>
+</div>
+
+<div class="secondary">
+  <% if @message.yanker.blank? %>
+    <%= link_to(content_tag(:span, 'Own this message'), message_path(@message, :yank => 'true'),
+                :class => 'button', :method => :put) %>
+  <% else %>
+    Owned by <%= @message.yanker.name %>
+    <%= link_to(content_tag(:span, 'Release'), message_path(@message, :yank => 'false'),
+                :class => 'button', :method => :put) %>
+  <% end %>
+</div>
+</div>
+
+<hr />
+<div class="clear"></div>
+<p>
+  <% if tt? -%>
+    <%= link_to prefix_with_ltlt('Return to Inbox'), messages_path %>
+  <% else -%>
+    <%= link_to prefix_with_ltlt('Return to Home Page'), dashboard_path %>
+  <% end -%>
+</p>

@@ -1,0 +1,1 @@
+mysql --u [username] --password=[password] [database name] < [dump file]

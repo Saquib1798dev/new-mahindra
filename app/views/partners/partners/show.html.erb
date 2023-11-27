@@ -1,0 +1,280 @@
+<div>
+  <h3>
+    <%= vendor? ? "VENDOR:  " : "CUSTOMER:  "%><%= @partner.try(:name)  %>
+    <% if vendor? -%>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), params[:entity] == "subscribed_vendors" ? subscribed_vendors_partners_path(:partner => @partner_type, :entity => params[:entity]) : partners_path(:partner => @partner_type, :entity => params[:entity]) %>
+    <% else -%>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), params[:entity] == "subscribed_customers" ? subscribed_customers_partners_path : partners_path(:partner => @partner_type, :type => @current_company.customer_type(@partner.id), :entity => params[:entity]) %>
+    <% end -%>
+  </h3>
+  <table class="invisible_table data table-with-border">
+    <tr>
+      <td><strong>company Name:</strong></td>
+      <td><%= @partner.try(:name) %></td>
+
+      <td><strong>Code:</strong></td>
+      <td><%= @partner.try(:code) %></td>
+    </tr>
+    <tr>
+      <td><strong>CIN Number:</strong></td>
+      <td><%= @partner.try(:cst_number)%></td>
+
+      <td><strong>Website:</strong></td>
+      <td><%= link_to "#{@partner.try(:website)}", "https://#{@partner.try(:website)}", target: "_blank" %><td>
+    </tr>
+    <tr>
+      <td><strong>Company Group</strong></td>
+      <td> <%= @partner.try(:company_group).try(:name) %> </td>
+
+      <td><strong>Primary Facility</strong></td>
+      <td> <%= @partner.try(:primary_facility).try(:name) %> </td>
+    </tr>
+    <tr>
+      <td><strong>Status</strong></td>
+      <td> <%= @partner.try(:state) %> </td>
+    </tr>
+    <tr>
+      <%if vendor? %>
+      <td><strong>Allow EWB ownership transfer<strong></td>
+      <td><%= bool_to_img(@partner.try(:allow_ewb_ownership_transfer))%></td>
+      <% end %>
+    </tr>
+    <% if @current_company.shipx_customer? && (@is_primary_customer || vendor?) %>
+      <tr>
+        <td><strong>Company_type</strong></td>
+        <td> <%= @partner.try(:company_type) %> </td>
+      </tr>
+      <tr>
+        <td><strong>Legal Entity Name</strong></td>
+        <td><%= @partner.try(:legal_entity_name)%></td>
+
+        <td><strong>Legal Entity Type</strong></td>
+        <td><%= @partner.try(:legal_entity_type)%></td>
+      </tr>
+      <% end %>
+      <% if current_company_is_a_service_provider? && customer? -%>
+      <tr>
+        <td><strong>Primary Customer</strong></td>
+        <td><%= bool_to_img(@cr.try(:is_primary_customer))%></td>
+      </tr>
+      <% end %>
+        <% if current_company_is_a_service_provider? && customer? -%>       
+          <tr>
+              <td> <strong class="label1">Customer of</strong></td>
+              <td><%= @current_company.primary_customer_of(@partner) %></td>
+      
+              <% if @current_company.shipx_customer? %>
+                <td><strong>bill process required</strong></td>
+                <td><%= bool_to_img(@partner.try(:eway_bill_process_requirement)) %></td>
+                <td></td><td></td>
+              <% end %>
+          </tr>
+          <% if !current_company.secondary_customer?(@partner) %>
+              <tr></tr>
+              <th colspan = "6">Execution Parameters:</th>
+            <tr>
+              <td><strong>Consignor Address Type:</strong></td>
+              <td> <%= @partner.try(:consignor_address_type) %> </td>
+
+              <td><strong>Consignee Address Type:</strong></td>
+              <td> <%= @partner.try(:consignee_address_type) %> </td>
+            </tr>
+
+            <tr>
+              <td><strong>ETA Based On:</strong></td>
+              <td> <%= @partner.try(:eta_based_on) %></td>
+
+              <% if @partner.is_primary_customer_for_service_provider?(@current_company) %>
+                <td><strong>Skip Seal Number Validation:</strong></td>
+                <td> <%= @partner.try(:seal_number_not_required) %> </td>
+              <% end -%>
+            </tr>
+
+            <tr>
+              <td><strong>Generic Customer:</strong></td>
+              <td> <%= @partner.try(:is_generic_customer) %> </td>
+
+              <td><strong>Track Inventory:</strong></td>
+              <td> <%= @cr.try(:track_inventory) %> </td>
+            </tr>
+
+            <tr>
+              <td><strong>Service Lane mandatory?</strong></td>
+              <td> <%= bool_to_img(@partner.try(:shipment_should_have_service_lane)) %> </td>
+
+              <td><strong>Unloading Hours</strong></td>
+              <td><%= @partner.try(:unloading_hours) %></td>
+            </tr>
+
+            <tr>
+              <td><strong>Sell side rates mandatory?</strong></td>
+              <td><%= bool_to_img(@partner.try(:shipment_should_have_customer_rate)) %></td>
+
+              <td><strong>Buy side rates mandatory?</strong></td>
+              <td> <%= bool_to_img(@partner.try(:shipment_should_have_vendor_rate)) %></td>
+            </tr>
+
+            <tr>
+              <td><strong>Create trip always for vehicle indent:</strong></td>
+              <td><%= bool_to_img(@partner.try(:create_trip_always_for_vehicle_indent)) %></td>
+
+              <td><strong>Can auto book procurement?</strong></td>
+              <td><%= @partner.try(:auto_book_procurement) %></td>
+            </tr>
+
+            <tr>
+              <td><strong>Lr-Invoice Number Uniqueness By:</strong></td>
+              <td> <%= @partner.try(:lr_invoice_number_uniqueness_by) %></td>
+
+              <td><strong>Delivery Verification Required?</strong></td>
+              <td><%= bool_to_img(@partner.try(:delivery_verification_required)) %></td>
+            </tr>
+            <% if @current_company.shipx_customer? && @is_primary_customer %>
+            <tr>
+              <td><strong>Record Payment</strong></td>
+              <td><%= bool_to_img(@partner.try(:is_payment_enabled)) %></td>
+            </tr>
+            <% end %>
+          <% end -%>
+    <% end  -%>
+      <tr></tr>
+      <th colspan = "6">Additional Information:</th>
+      <% if vendor? %>
+        <tr>
+          <td><strong>Broker:</strong></td>
+          <td><%= bool_to_img(@partner.try(:is_broker)) %></td>
+
+          <td><strong>Fleet Owner:</strong></td>
+          <td><%= bool_to_img(@partner.try(:is_fleet_owner)) %></td>
+        </tr>
+      <% end %>
+      <% if !current_company.secondary_customer?(@partner)%>
+        <tr>
+          <td><strong>Accounting Category:<strong></td>
+          <td><%= @partner.try(:accounting_category)%></td>
+        </tr>
+      <% end %>
+      <tr>
+        <td><strong>vertical:</strong></td>
+        <td><%= @partner.try(:vertical) %></td>
+
+        <td><strong>Ref 1:</strong></td>
+        <td><%= @partner.try(:company_ref1) %></td>
+      </tr>
+
+      <tr>
+        <td><strong>Ref 2:</strong></td>
+        <td><%= @partner.try(:company_ref2) %></td>
+        
+        <td><strong>Ref 3:</strong></td>
+        <td><%= @partner.try(:company_ref3) %></td>
+      </tr>
+      <% if !current_company.secondary_customer?(@partner) && !hub_company? %>
+        <tr>
+          <td><strong>Payment Terms</strong></td>
+          <td><%= @partner.try(:payment_terms)%></td>
+        </tr>
+      <% end -%>
+      <% if !current_company.secondary_customer?(@partner) && !hub_company? && vendor? %>
+      <tr>
+        <td><strong>Default TDS %:</strong></td>
+        <td><%= @partner.try(:default_tds_percentage_id)%></td>
+      </tr>
+      <% end -%>
+      <% if @partner.is_primary_customer_for_service_provider?(@current_company) && @is_primary_customer -%>
+        <tr>
+          <td><strong>Revenue Provision Required?</strong></td>
+          <td><%= bool_to_img(@partner.try(:revenue_provision_required))%></td>
+        </tr>
+      <% end -%>
+       <% if vendor? %>
+        <tr>
+          <td><strong>Cost Provision Required?:</strong></td>
+          <td><%= bool_to_img(@partner.try(:cost_provision_required))%></td>
+        </tr>
+      <% end -%>
+  </table>
+</div>
+<% if @partner.additional_ref_with_config.present? %>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@partner) %>
+  <br />
+<% end %>
+
+<br/>
+  <% if current_company.shipx_customer&.owned_tags.present? && (@partner.tags.present? || (@partner.user_has_manage_tag_privilege?(current_user) && current_company.shipx_customer&.id == current_user.company_id) ) %>
+  <% if @partner.tags_array(:tags, current_user).present? %>
+  <div class="card">
+    <div class="card-header">Tags</div>
+    <div class="card-body">
+      <div class="d-inline-flex flex-wrap p-2">
+        <% @partner.tags_array(:tags, current_user).each do |tag| %>
+          <span class="tag" %><%=tag%>
+          </span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  <% end -%>
+<% end -%>
+<br/>
+
+<table class="invisible_table data zebra">
+  <thead>
+    <tr><th>Branch Name</th><th>Code</th><th>City</th><th>State</th><th>SP Facility</th><th>Phone Number</th><th>Primary User</th><th>Mobile Number</th><th>Email</th><th>&nbsp;</th></tr>
+  </thead>
+
+  <tbody>
+    <% @branches.each do |branch| -%>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td>
+          <% if branch.is_primary -%> <% 
+                                         -%>
+            <%= image_tag('corp.png', :alt => 'corp', :title => 'Corporate Branch', :class => 'tipsy_tag noprint') %> 
+          <% end -%>
+           <%= branch&.name %>
+          
+          <% if branch.holds.present? %>
+            <%= common_hold_status_icon(branch) %>
+          <% end %>
+        </td>
+        <td><%= my_h branch.code %></td>
+        <td><%= my_h branch.city %></td>
+        <td><%= my_h branch.state %></td>
+        <td>
+          <% if branch.service_provider_facility.present? %>
+          <% facility_name = current_company.can_edit_facility?(branch) ? branch.service_provider_facility.try(:name) : branch.service_provider_facility.try(:full_name) %>
+          <%= my_h facility_name %>
+          <% end %>
+        </td>
+        <td><%= my_h branch.phone_number %></td>
+        <td><%= my_h branch.primary_user.try(:name) %></td>
+        <td><%= my_h branch.primary_user.try(:mobile_number) %></td>
+        <td><%= my_h branch.primary_user.try(:email) %></td>
+        <td>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+
+<%= render '/common_partials/audits' %>
+
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = Hold.all_events(@partner, current_user) %>
+      <%= render 'common_partials/partner_events', {:events => events.last(10), :show_more => events.count > 10} %>
+    </div>
+  </div>
+</div><br/><br/>
+
+<%= render 'common_partials/attachments', {:attachments => @partner.attachments } %>
+
+<% content_for(:jq) do -%>
+  $("#additional_ref").hide();
+  $(".doc_attachments").hide();
+<% end -%>

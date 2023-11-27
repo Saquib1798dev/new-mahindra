@@ -1,0 +1,19 @@
+<h2>Cancel Request</h2>
+<p>Reference: <%= @quote.id %>
+<p><%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+	  
+<%= remote_form_with_spinner_for @quote, :url => cancel_pickup_request_path(@quote), :html => {:class => 'small_border_form' } do |f| -%>
+	  <ol class="clearfix">
+	    <li>
+        <%= f.label :reason_for_closing, "Select appropriate reason for closing " %>
+        <%= f.select "reason_for_closing",  Quote::REASONS_FOR_CLOSING_CODES.map { |code| [Quote::REASONS_FOR_CLOSING_HASH[code], code]} %>
+	    </li>
+	    <li>
+        <%= f.label :reason_for_closing_additional_text, "Enter additional information" %>
+        <%= f.text_area :reason_for_closing_additional_text, :rows => 2, :cols => 65 %>
+	    </li>
+	  </ol>
+    <%= f.hidden_field :status, :value => Quote::CANCELED %>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end -%>
+	</div>

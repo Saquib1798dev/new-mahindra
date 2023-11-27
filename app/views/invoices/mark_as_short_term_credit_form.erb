@@ -1,0 +1,87 @@
+<h2>Mark as Short Term Credit</h2><br>
+
+<div class="clear"></div>
+<div class="_summary">
+      <p>
+          <strong>Customer:</strong> <%= "#{@invoice.customer_name} (#{@invoice.customer_code})" %><br/>
+          <% if @invoice.is_generic_customer_invoice? %>
+          <strong>Customer Name:</strong> <%= "#{@invoice.company_name}"%><br>
+          <% end %><br/>
+          <strong>ServiceProvider:</strong> <%= "#{@invoice.vendor_name} (#{@invoice.vendor_code}): #{@invoice.vendor_facility_name}" %><br/><br/>
+          <strong>Shipper:</strong> <%= "#{@invoice.shipper_name} (#{@invoice.shipper_code}): #{@invoice.customer_facility_name}" %><br/><br/>
+      </p>
+    </div>
+
+    <strong>Billing Cycle:</strong> <%= billing_cycle_name(@invoice.billing_cycle_code) %> (<%= billing_period(@invoice.billing_cycle_code) %>)<br/><br/>
+<div class="gst_details ">
+      <p>
+      <%
+       override_address_line = [@invoice.invoice_addressline_1, @invoice.invoice_addressline_2, @invoice.invoice_addressline_3, @invoice.invoice_pincode, @invoice.invoice_city, @invoice.invoice_state].select(&:present?).present?
+        current_company.id == @invoice.shipper_id ? is_vendor = true : is_customer = true
+      %>
+         <strong>Invoice From Gst# :</strong> <%= "#{@invoice.read_attribute(:vendor_gst_number)}"%> <%= "(#{ @invoice.get_print_address(is_vendor && override_address_line, [@invoice.invoice_city, @invoice.invoice_state], @invoice.vendor_address.try(:city_name))})" %><br/><br/>
+         <strong>Invoice To Gst# :</strong>
+         <%= "#{@invoice.read_attribute(:customer_gst_number)}"%> <%= "(#{ @invoice.get_print_address(is_customer && override_address_line, [@invoice.invoice_city, @invoice.invoice_state], @invoice.customer_address.try(:city_name))})"%><br/>
+      </p>
+    </div>
+<hr  style="width:100%"/><hr  style="width:100%"/>
+<br>
+
+<div class="clear"></div>
+<div class="_summary">
+  <p><b>Invoice Amount: </b><%= @invoice.total_invoice_amount%><br/>
+    <b>Total Amount: </b> <%= @invoice.total_charge%><br/>
+    <b> Balance Payable Amount: </b><b><%= @invoice.total_balance_payable.to_f%></b>
+  </p>
+</div>
+<p>
+<b>SGST: </b><%= @invoice.sgst_amount.presence || 0.0%><br>
+<b>IGST: </b><%= @invoice.igst_amount.presence || 0.0%><br/>
+<b>CGST: </b><%= @invoice.sgst_amount.presence || 0.0%><br/>
+<b>UTGST: </b><%= @invoice.utgst_amount.presence || 0.0%>
+</p>
+
+<%= hidden_field_tag "total_charge", @invoice.total_charge %>
+<br />
+<%= form_for @invoice, url: mark_as_short_term_credit_invoice_path(@invoice, type: @invoice_type), html: {:class => 'small_border_form'} do |f| -%>
+ <table class="invisible_table" style="width:500px;">
+    <tr id="ledgers" class="ledgers"  >
+            <td id="ledgers_label"><b>Wallet:</b> </td>
+            <td colspan="4" ><%= f.select :credit_ledger_id, @ledgers, {include_blank: "Select Wallet"}, {class: "chosen ledger_id", style: "width: 300px" , required: true} %> </td>
+    </tr>
+    <% if @ledgers.present? %>
+      <tr class="ledgers">
+        <td id="ledgers_balance_label"><b>Wallet Balance: </b> <strong> <%= currency_code(current_user) %>  </strong></td>
+        <td id="ledger_balance"><strong>0.0</strong> </td>
+      </tr>
+    <% end %>
+    <tr>
+      <td></td>
+      <td><span class="button"><button type="submit" class="submit" >Submit</button></span>
+      </td>
+    </tr>
+    </table>
+
+<% end %>
+<script type="text/javascript">
+    $('.ledger_id').chosen().change(function() { update_ledger_balance(); });
+
+    function update_ledger_balance(){
+      var ledger_balance_json = <%= raw @ledger_balance_json %>;
+      var ledger_id = $('.ledger_id').val();
+      var balance = ledger_balance_json[ledger_id].toFixed(2);
+      $('#ledger_balance').html("<strong>"+ balance+"</strong>");
+    }
+
+    $(".submit").click(function(){
+      var total_amount = parseFloat($("#total_charge").val() || 0.00);
+      var ledger_balance_json = <%= raw @ledger_balance_json %>;
+      var ledger_id = $('.ledger_id').val();
+      var balance = ledger_balance_json[ledger_id].toFixed(2);
+      if (balance < total_amount ){
+        alertify.alert('Wallet Balance should be greater than Invoice total amount.');
+        return false;
+      }
+    });
+
+</script>

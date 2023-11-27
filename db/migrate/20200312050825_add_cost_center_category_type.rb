@@ -1,0 +1,9 @@
+class AddCostCenterCategoryType < ActiveRecord::Migration
+  def up
+    CategoryCodeType.create(:category=>"CostCenter", :managed_by_shipx_customer => true)
+  end
+  
+  def down
+    CategoryCodeType.where(:category=>"CostCenter", :managed_by_shipx_customer => true).map(&:destroy)
+  end
+end

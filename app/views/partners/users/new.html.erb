@@ -1,0 +1,7 @@
+<%= form_for @user, :as => :user, :url => partner_facility_users_path(@partner, @facility, :partner => @partner_type), :html => {:class => 'small_border_form'} do |u| -%>
+  <%= render :partial => 'form', :locals => {:u => u} %>
+<br/>
+<span class="button"><button class="text medium">Submit</button></span>
+<%= link_to content_tag(:span, 'Back to List'), partner_facility_path(@partner, @facility, :partner => @partner_type), :class => "button"%>
+<% end -%>
+

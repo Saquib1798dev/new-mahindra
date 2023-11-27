@@ -1,0 +1,25 @@
+<h3> Package Label Print Layout</h3>
+<% _url = params[:generate_pkg] ? print_labels_consignment_path(@consignment) : print_partial_package_labels_consignment_path %>
+<%= form_for @consignment, :url => _url, :method => :post, html: { target: "_blank" }  do |f| %>
+  <%= f.error_messages %>
+
+  <div class="primary">
+    <table class="invisible_table">
+      <br>
+      <tr>
+        <td style="width:350px;"><strong>Consignment#:</strong></td>
+        <td><%= @consignment.number %></td>
+      </tr>      
+      <tr>
+        <td><strong>Print Format:</strong></td>
+        <td id="print_layout" ><%= f.select :print_format_name, @print_format_names.unshift(["Select an Option", nil]), {},  {:class => 'chosen', style: "width: 200px;", :include_blank => true} %></td>
+      </tr>
+      <%= hidden_field_tag 'packages', params[:packages] %>
+    </table>
+  </div>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+<% end %>
+<script type="text/javascript">
+  $("form").submit(function() { setTimeout(function() {location.reload();}, 10) });
+</script>

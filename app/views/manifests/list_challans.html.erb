@@ -1,0 +1,98 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<%= tabnav :challans %>
+<div class="primary">
+  <h2><%= params[:type] %> Trip List</h2>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'list_challan_search', :method => :get, :type => params[:type]), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "manifests#list_challans" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <% end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to challans', :class => 'tipsy_tag back_link'), list_challans_manifests_path(:type => params[:type]) %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+<div>
+<%= show_search_note_if_required(@challans) %>
+<table class="invisible_table1 data zebra">
+    <tr>
+      <th>Number</th>
+      <th>Hired By</th>
+      <th>Truck Summary</th>
+      <th>Driver</th>
+      <th> Trip Summary</th>
+      <% if params[:type] == "Active" %>
+        <th>Dispatched on</th>
+        <th>Last Location</th>
+      <% elsif params[:type] == "Completed" %>
+        <th>Dispatched on</th>
+        <th>Delivered On</th>
+      <% else %>  
+        <th>Pickup on</th>
+      <% end %>
+      <th>Procured For</th>
+      <% if has_privilege?(:view_service_provider_challan)%>
+      <th> Actions </th>
+      <% end %>
+    </tr>
+    <tbody>
+    <% if @challans.present? -%>
+      <% @challans.each do |challan| -%>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%#= challan.number %>
+          <% if challan.response.present? %>
+            <%= link_to challan.number, procurement_challan_path(challan.response, challan) %>
+          <% else %>
+            <%= link_to challan.number, consignment_path(challan, :tab => 'challans') %>
+          <% end %>              
+          </td>
+          <td><%= challan.request.try(:requester).try(:name) %></td>
+          <td>
+            <%= challan.vehicle_number %><br/>
+            <%= truck_details(challan) %>
+          </td>
+          <td><%= challan.driver1_name %> <br /> <%= challan.driver1_mobile_number %>&nbsp;<a href="tel:<%= challan.driver1_mobile_number%>"><i class="fa fa-phone" aria-hidden="true"></i></a></td>
+          <td> <%= challan.consignor_company_name %>, <%= challan.consignor_city %> <br/> <%= challan.consignee_company_name %>, <%= challan.consignee_city %> </td>
+          <td><%= formatted_date2(challan.dispatch_date,true) %></td>
+          <% if params[:type] == "Active" %>
+            <td><%= challan.find_last_location %></td>
+          <% elsif params[:type] == "Completed" %>
+            <td><%= formatted_date2(challan.delivered_at,true) %></td>
+          <% end %>
+          <td><%= challan.requestable_number %></td>
+          <% if has_privilege?(:view_service_provider_challan) && challan.try(:service_provider_id) == current_company_id %>
+            <td>
+            <% lrs = challan.fetch_lrs %>
+            <% if lrs.detect{|lr| lr.can_be_delivered? } %>
+              <% if lrs.size > 1 %>
+                <%= link_to image_tag('record_delivery.png'), list_lrs_procurement_challan_path(challan.response,challan) %>
+              <% elsif lrs.present? %>
+                <%= link_to image_tag('record_delivery.png'), challan_based_record_delivery_consignment_path(lrs.try(:last),:challan_id=> challan) %>
+              <% end %>
+            <% end %>
+            <% if lrs.size > 0 && !lrs.detect{|lr| lr.delivered_at.blank? } %>
+              <%= link_to image_tag('attach.png', class: "card"), list_lrs_procurement_challan_path(challan.response,challan) %>
+            <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr><td colspan='7' style="text-align: center">No active challan present</td></tr>
+    <% end -%>
+  </tbody>
+</table>
+</div>
+
+<% unless @challans.blank? %>
+  <%= will_paginate @challans %>
+<% end %>

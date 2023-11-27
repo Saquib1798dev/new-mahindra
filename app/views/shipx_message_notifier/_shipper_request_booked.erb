@@ -1,0 +1,14 @@
+Hello,
+
+<%= eventable.booked_with_service_provider.try(:name) %> has been selected and assigned for the request# <%=eventable.reference_number%>. Service Provider will co-ordinate for consignment pick up.
+
+Additional details of this request are as below.
+
+Origin                : <%= eventable.origin_full_name %>
+Destination           : <%= eventable.destination_full_name %>
+Ready for pickup date : <%= eventable.ready_for_pickup_at.try(:strftime, '%B %d, %Y %I:%M %p') %>
+Total weight          : <%= eventable.chargable_weight %> <%= eventable.weight_measure %>
+Total pieces          : <%= eventable.number_of_packages %>
+<% if eventable.is_ftl? -%>
+Type of Vehicle       : <%= eventable.truck_details %>
+<% end -%>

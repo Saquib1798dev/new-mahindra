@@ -1,0 +1,132 @@
+<% content_for :title do %>Consignment Details<% end %>
+<% content_for :description do %>Consignment Details<% end %>
+<% @destination_gps_finder = @lr.consignee_address.present? ? "#{@lr.try(:consignee_address).try(:latlng).try(:join, ',')}" : @lr.try(:consignee_address_text) %>
+<%= form_for @lr, :url => attempt_mobile2_lr_path(@lr), :method => :get, :html => {:class => ''} do |f| %>
+   <div class="row">
+    <div class="col-4">
+      <p> Consignment#: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.try(:number) %>  </strong>
+    </div>    
+  </div>
+
+  <% if @manifest.present? %>
+    <div class="row">
+      <div class="col-4">
+        <p> Trip#: </p>
+      </div>
+      <div class="col-8">
+        <strong> <%= @manifest.try(:number) %>  </strong>
+      </div>    
+    </div>
+  <% end %>
+
+    <div class="row">
+    <div class="col-4">
+      <p> #Packages : </p>
+    </div>
+    <div class="col-8">
+      <b style="font-size: 23px;"> <%= @lr.try(:number_of_packages) %> </b>
+    </div>    
+  </div>
+
+  <div class="row">
+    <div class="col-4">
+      <p> Consignor: </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.consignor_company_name %>  </strong>
+    </div>    
+  </div>
+
+    <div class="row">
+    <div class="col-4">
+      <p> Consignee : </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @lr.try(:consignee_name) %> <br>
+        <%= @lr.consignee_company_name %></strong>
+      <br>
+      <%= @lr.try(:consignee_address_text) %>
+    </div>    
+  </div>
+
+  <div class="row">
+       <div class="col-4">
+      <div class="form-group">
+        <p> Phone: </p>
+      </div> 
+    </div> 
+    <div class="col-6">
+      <div class="form-group">
+        <strong> <%= @lr.consignee_phone %> </strong>
+      </div> 
+    </div>
+    <div class="col-2">
+      <div class="form-group">
+      <a href="tel:<%=@lr.consignee_phone%>"><%= image_tag 'mobile2/phone-call.png', style: "border: 2px solid black;border-radius: 12px;background: lightgreen;padding: 6px;" %></a>
+      </div> 
+    </div>   
+  </div>
+  <div class="row">
+    <div class="col-12"><div class="map" style="height:175px;width:100%"></div></div>
+  </div> 
+  <div class="row" style="margin-top: 10%;">
+    <div class="col-6">
+      <div class="form-group">
+        <%= link_to 'Attempt', attempt_mobile2_lr_path(@lr, manifest_id: @manifest.try(:id)), class: 'btn  button-color entry_button' %>
+      </div> 
+    </div>
+    <div class="col-6">
+      <div class="form-group">
+        <%= link_to 'Deliver', deliver_mobile2_lr_path(@lr, manifest_id: @manifest.try(:id)), class: 'btn  button-color entry_button' %>
+      </div> 
+    </div>            
+  </div>
+<% end %>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=<%= GoogleDirection.get_google_api_key(@lr.service_provider_id, client_side=true)%>&libraries=places"></script>
+<script src="https://cdn.jsdelivr.net/gmap3/7.2.0/gmap3.min.js"></script>      
+<script>
+  <% if @lr.consignee_address.present? %>
+//Safe - latlng can only be decimals
+    var address = {position: "<%= @lr.consignee_address.coordinate.try(:latlng).to_json.html_safe %>"}
+  <% else %>
+    var address = {address: JSON.parse('<%= @lr.consignee_address_text.to_json.html_safe%>')}
+  <% end %>
+ $('.map')
+      .gmap3({
+        address: "<%= @lr.consignee_pin %>",
+        zoom: 11,
+        mapTypeId : google.maps.MapTypeId.ROADMAP
+      })
+      .marker([
+        address
+      ]);
+  // if (navigator.geolocation) {
+  //   navigator.geolocation.getCurrentPosition(function(location) {
+  //   $('.map')
+  //     .gmap3({
+  //       address: '<%= @lr.consignee_pin %>',
+  //       zoom: 15,
+  //       mapTypeId : google.maps.MapTypeId.ROADMAP
+  //     })
+  //     .route({
+  //       origin: location.coords.latitude + ', ' + location.coords.longitude,
+  //       destination: '<%= @lr.consignee_address_text %>',
+  //       travelMode: google.maps.DirectionsTravelMode.DRIVING
+  //     })
+  //     .directionsrenderer(function (results) {
+  //       if (results) {
+  //         return {
+  //           panel: "#box",
+  //           directions: results
+  //         }
+  //       }
+  //     });
+  //   });
+  // } else {
+  //   alertify.error("Geolocation is not supported by this browser.");
+  // }
+</script>

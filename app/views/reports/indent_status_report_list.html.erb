@@ -1,0 +1,80 @@
+<div class="primary">
+  <h2> Vehicle Placement List<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h2>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <%= link_to image_tag('down.png', :alt => 'Download', :title => 'Download', :class => 'tipsy_tag'), indent_status_report_list_path(list: { date_difference: @report.date_difference, shipper_id: @report.shipper_id,pickup_branch_id: @report.pickup_branch_id, start_date:@report.start_date,end_date:@report.end_date,date_range_type: @report.date_range_type}, report_format: XLS_FORMAT), :id => "xsl_download" %>
+    <%= link_to(image_tag('message.png', :alt => 'Send Mail', :title => 'Send Mail', :class => 'tipsy_tag'), @reports, remote: true, :id => 'send_report') %>
+    <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(@report.list_of_attributes), :referer => 'reports#indent_status_report_list', :base_report_name => 'Vehicle Placement Report'), :method => :get %>
+  </span>
+</div>
+<div class="clear"></div>
+<table class="invisible_table" id="criteria"  style="width:100%;">
+  <tr>
+    <p class="bigger_font"><strong>Print Date: <%= get_datetime(Time.current) %></strong><br /></p>
+  </tr>
+</table>
+
+<p><strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+  <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %></p>
+  <p>
+  <strong>Indents: </strong> 
+<% if ['1', '7', '13','19','25','31'].include? @report.date_difference%>
+<strong>Canceled</strong>
+<% elsif ['2', '8', '14','20','26','32'].include? @report.date_difference%>
+<strong>Placed</strong>
+<%elsif ['3', '9', '15','21','27','33'].include? @report.date_difference%>
+<strong>Pending to Place</strong>
+<% elsif ['4', '10', '16','22','28','34'].include? @report.date_difference%>
+<strong>Pending Vehicle Arrival</strong>
+<% elsif ['5', '11', '17','23','29','35'].include? @report.date_difference%>
+<strong>Dispatched</strong>
+<%elsif ['0', '6', '12','18','24','30'].include? @report.date_difference%>
+<strong>Requested</strong>
+<%end%>
+
+</p>
+<div class="clear"></div>
+<div class="table-responsive">
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td>
+          <%if k=="request_no"%>
+            <% val = e.send k %>
+            <%if index==0%>
+              Request#
+            <%else%>
+              <% val_id = val.gsub(/^R/, "").to_i %>
+              <% req = Request.where(number: val).first.presence || Request.find_by_id(val_id) %>
+              <% if req&.is_booked? %>
+                <%= link_to val ,pickup_request_path(req.id) %>
+              <% elsif req.present? %>
+                <%= link_to val ,quote_path(req.id) %>
+              <% end %>
+            <%end%>
+          <% else %>
+            <%= e.send k %>
+          <% end %>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+</div>
+
+<% content_for(:jq) do %>
+  var email_id = '<%= current_user.email.to_s %>';
+  var attributes = JSON.stringify({attributes: <%= encoded_template(@report.list_of_attributes).to_s.html_safe %>});
+  $("#send_report").one('click', (function(e){
+    alert("We will send mail to " + email_id + " within 5 minutes");
+    $(this).hide();
+    $.ajax({type: "GET",
+           url: '/send_report',
+           data: { report_name: 'indent_status_report_list', attributes: attributes},
+           dataType: "json"});
+    return false;
+    e.preventDefault();
+    }));
+<% end %>

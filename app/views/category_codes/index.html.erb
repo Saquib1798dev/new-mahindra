@@ -1,0 +1,45 @@
+<%= show_corporate_tabnav_if_required(true) %>
+
+<p><%= link_to content_tag(:span, 'New category codes'), new_category_code_path, :class => "button" %></p>
+<table class="data zebra invisible_table datatable">
+  <thead><tr>
+    <th>Name</th>
+    <th>Category Type</th>
+    <th>Reference</th>
+    <th>Company</th>
+    <th>Action</th>
+  </tr></thead>
+  <tbody>
+    <% if @category_codes.empty? %>
+      <tr><td>No category codes</td><td>&nbsp;</td> <td>&nbsp;</td> <td>&nbsp;</td> </tr>
+    <% else %>
+      <% for category_code in @category_codes %>
+        <tr>
+          <td><%=link_to  category_code.name, category_code_path(category_code), :method => :get %></td>
+          <td><%=h category_code.category %></td>
+          <td><%=h category_code.try(&:category_code_type).try(&:reference_1_desc) %> - <%=h category_code.reference_1%></td>
+          <td><%=h category_code.company.present? ? category_code.company.name : "SYSTEM"  %></td>
+          <td>
+          <% if !category_code.is_system? || category_code.company_ref_config(current_company_id).present? %>
+            <%= link_to image_tag("edit.png", :alt => "Edit", :title => "Edit", :class => "tipsy_tag"), edit_category_code_path(category_code), :method => :get %> 
+          <% else %>
+            <%= image_tag("blank.png", size: "22x22") %>
+          <% end %>
+          &nbsp;&nbsp;&nbsp;
+          <% unless category_code.is_system? %>
+            <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Code", :class => "tipsy_tag"), category_code_path(category_code), :confirm => 'Are you sure?', :method => :delete %>
+          <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </tbody>
+</table>
+
+<br />
+<p><%= link_to content_tag(:span, 'New category codes'), new_category_code_path, :class => "button" %></p>
+
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp', "order": [[1, "asc"]],  "pageLength": 25, stateSave: true} );
+<% end -%>
+

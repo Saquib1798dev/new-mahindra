@@ -1,0 +1,50 @@
+<% content_for(:jq) do -%>
+
+  route_detail_display_function = function() {
+    if(($('input:radio[name="lane[enroute_location_type]"]:checked').val()) ==  '<%= Lane::SPECIFIC_ENROUTE_LOCATIONS %>')
+    {
+      $('#route_details').show();
+      $('#lane_static_route_attributes_to_be_created').val('true');
+    }
+    else 
+    {
+      $('#route_details').hide();
+      $('#lane_static_route_attributes_to_be_created').val('false');
+    }
+  };
+
+  //$('.enroute_location_type').click(route_detail_display_function());
+  route_detail_display_function();
+
+  $('#stop_sequence_label').css('width', $('#name_label').css('width'));
+
+  var sequence_length = $('.stop_sequence').length;
+  var box_id = sequence_length - 1;
+
+  $('#lane_static_route_attributes_stop_sequences_attributes_0_facility_name').on('railsAutocomplete.select', function(event, data) {
+    var length = $('.stop_sequence').length;
+    if (!isVoid(data.item.id)) {
+      $('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_position').val(length);
+    }
+  });
+
+  $("#new_stop_sequence_link").click( function() {
+    var new_id = new Date().getTime();
+
+    var length = $('.stop_sequence').length;
+    var html_content = $('.stop_sequence')[length-1].innerHTML.replace(/NEW_RECORD/g, new_id);
+    $('.stop_sequence')[length-1].innerHTML = html_content;
+
+    $('#lane_static_route_attributes_stop_sequences_attributes_' + new_id + '_facility_id').val($('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_facility_id').val());
+    $('#lane_static_route_attributes_stop_sequences_attributes_' + new_id + '_position').val($('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_position').val());
+    $('#facility_name_' + new_id).text($('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_facility_name').val());
+    $('#position_' + new_id).text($('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_position').val());
+    $('#is_pickup_point_' + new_id).prop('checked', true);
+    $('#is_drop_point_' + new_id).prop('checked', true);
+    $('#is_transit_point_' + new_id).prop('checked', true);
+
+    $('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_facility_id').val('');
+    $('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_position').val('');
+    $('#lane_static_route_attributes_stop_sequences_attributes_' + box_id + '_facility_name').val('');
+  });
+<% end -%>

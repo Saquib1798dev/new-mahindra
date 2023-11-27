@@ -1,0 +1,74 @@
+<% content_for :title do %>Payment / Receipt <% end %>
+<% content_for :description do %>Payment / Receipt <% end %>
+<% if @payment&.pg_payment&.qr_code.present? %>
+<div class="row" style="display: flex; justify-content: center;">
+  <div>
+    <img width=200 src="<%=TranstechHelper.data_uri(@payment.pg_payment.qr_code) %>" alt="QR Code" />
+  </div>
+</div>
+<% end %>
+<% if @payment.pg_payment.present? %>
+<div class="row">
+  <div class="col-4">
+    <strong>Payment Link</strong>
+  </div>
+  <div class="col-8">
+   <p><a href=<%= @payment.pg_payment.payment_url %>><%= @payment.pg_payment.payment_url %></a></p>
+  </div>
+</div>
+<% end %>
+<div class="row">
+  <div class="col-4">
+    <strong>Consignment No</strong>
+  </div>
+  <div class="col-8">
+   <p><%= @payment.payment_entity_detail %></p>
+  </div>
+</div>
+<% if @payment.pg_payment.present? %>
+<div class="row">
+  <div class="col-4">
+    <strong>Email/Mobile</strong>
+  </div>
+  <div class="col-8">
+   <p><%= "#{[@payment.pg_payment.payee_email_id,@payment.pg_payment.payee_phone_no].join(" / ")}" %></p>
+  </div>
+</div>
+<% else %>
+<div class="row">
+  <div class="col-4">
+    <strong>Payment Mode</strong>
+  </div>
+  <div class="col-8">
+   <p><%= @payment.payment_mode %></p>
+  </div>
+</div>
+<div class="row">
+  <div class="col-4">
+    <strong>Payment Details</strong>
+  </div>
+  <div class="col-8">
+   <p><%= @payment.payment_details %></p>
+  </div>
+</div>
+<% end %>
+<div class="row">
+  <div class="col-4">
+    <strong>Amount</strong>
+  </div>
+  <div class="col-8">
+   <p><%= two_digit_precision(@payment.amount.to_f - @payment.tds_amount.to_f) %></p>
+  </div>
+</div>
+<div class="row">
+  <div class="col-4">
+    <strong>Payment Status</strong>
+  </div>
+  <div class="col-8">
+   <p><%= @payment.display_status&.titleize %></p>
+  </div>
+</div>
+<% if @payment.pg_payment.present? && ![Payment::STATUS_CANCELED, Payment::STATUS_PAID].include?(@payment.status) %>
+    <%= link_to 'Refresh', refresh_pg_payment_mobile2_lr_path(@lr, payment_id: @payment.id), class: "btn  button-color",style: "float: left"%>
+<% end %>
+<%= link_to "Back", deliver_mobile2_lr_path(@lr, manifest_id: params[:manifest_id]), class: "btn  button-color", style: "float: right"%>

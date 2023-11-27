@@ -1,0 +1,58 @@
+<div class="primary">
+  <h3>Hub</h3>
+  <hr />
+  <p class="bigger_font">
+    <strong>Name:</strong>
+    <%=h @hub.name %>
+  </p>
+  <p class="bigger_font">
+    <strong>City:</strong>
+    <%=h @hub.coordinate.try(:city) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Latitude:</strong>
+    <%=h @hub.coordinate.try(:lat_f) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Longitude:</strong>
+    <%=h @hub.coordinate.try(:lng_f) %>
+  </p>
+</div>
+
+<div class="secondary">
+  <h3> Additional Details </h3>
+  <hr />
+  <p class="bigger_font">
+    <strong>Address Line1:</strong>
+    <%=h @hub.coordinate.try(:address_line1) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Address Line2:</strong>
+    <%=h @hub.coordinate.try(:address_line2) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Address Line3:</strong>
+    <%=h @hub.coordinate.try(:address_line3) %>
+  </p>
+  <p class="bigger_font">
+    <strong>City:</strong>
+    <%=h @hub.coordinate.try(:city) %>
+  </p>
+  <p class="bigger_font">
+    <strong>District:</strong>
+    <%=h @hub.coordinate.try(:district) %>
+  </p>
+  <p class="bigger_font">
+    <strong>State:</strong>
+    <%=h @hub.coordinate.try(:state) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Pin:</strong>
+    <%=h @hub.coordinate.try(:pin) %>
+  </p>
+</div>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_hub_path(@hub) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_hub_path(@hub), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_hubs_path %>
+</p>

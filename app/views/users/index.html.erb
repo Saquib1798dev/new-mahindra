@@ -1,0 +1,50 @@
+<%= show_users_tabnav_if_required(current_user.is_management? && !@is_partner && current_user.employed_by.shipx_customer?) %>
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<h3>List of all users from <%= @company.name %></h3>
+<div class="float_right">
+  <%= form_tag users_path, :method => :get, :id => "search" do -%>
+    <%=  text_field_tag :search, params[:search], :id => "search_text_field", :title => "Search by name, login or email", :placeholder => "Search by name, login or email" %>
+    <%=  hidden_field_tag :company_id, @company.id %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <%end%>
+</div>
+
+<p><%= link_to content_tag(:span, 'Add a new User'), new_user_path(:company_id => @company.id), :class => 'button' %></p>
+
+<%= form_tag update_users_notification_attributes_path(:company_id => @company.id), :class => "small_border_form full_width" do -%>
+<div>
+<table class="data zebra invisible_table tablesorter" id="user_table">
+  <thead>
+    <tr>
+      <th>Name</th> <th>Privilege Group</th> <th>Mobile</th> <th>Email</th> <th>Primary Facility</th> <th>status</th>
+      <th>Notify by Email</th> <th>Notify by SMS</th>
+    </tr>
+  </thead>
+    <% @users.each do |user| %>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td><%= link_to user.name, user_path(user, :company_id => @company.id) %></td>
+        <td><%= user.privilege_group_name %></td>
+        <td><%= user.mobile_number %></td>
+        <td><%= user.email %></td>
+        <td><%= user.facility&.name %></td>
+        <td><%=  user.is_disabled? ? "Suspended" : "Active" %></td>
+        <td><input type="checkbox" name="user_ids_for_notify_by_email[<%=user.id%>]", <%=checkbox_checked_attribute(user.notify_by_email)%> /></td>
+        <td><input type="checkbox" name="user_ids_for_notify_by_sms[<%=user.id%>]", <%=checkbox_checked_attribute(user.notify_by_sms)%>  />
+          <%= hidden_field_tag "all_user_ids[]", user.id %>
+        </td>
+      </tr>
+    <% end %>
+</table>
+  <div class="clearfix">
+    <span class="button">
+      <button type="submit">Save Changes</button>
+    </span>
+  </div>
+</div>  
+<% end %>
+
+<%= will_paginate @users %>
+
+<% content_for(:jq) do %>
+  $("#user_table").tablesorter();
+<%  end %>

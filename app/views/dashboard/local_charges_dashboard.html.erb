@@ -1,0 +1,91 @@
+	  <div class="clearfix">
+      <h1 class="fltLeft">Manage Pickup and Delivery Charges</h1>
+      <form id="search" action="post"><fieldset><input type="text" class="fltRight" /></fieldset></form>
+    </div>
+
+    <br />
+      <% if currency_code(current_user) == "Rs." %><% cc_code = "INR"%><% else %><% cc_code = currency_code(current_user)%><% end %>
+      <table  cellspacing="0" class="threeCol">
+        <tr>
+          <th width="70" class="first">City </th>
+          <th width="70">Area<a href="#"><%= image_tag('i/Toggle.png' , :alt => "Change Sort Order", :title => "Change Sort Order") %></a> </th>
+          <th width="50"><abbr title="Minimum Charge (<%= cc_code %>)">Minimum</abbr></th>
+          <th width="50"><abbr title="Normal Charge per KG (<%= cc_code %>)">Normal</abbr></th>
+          <th width="50"><abbr title="More than 250 KGs (<%= cc_code %>)">+250 Kgs</abbr></th>
+          <th width="50"><abbr title="More than 500 KGs (<%= cc_code %>)">+500 Kgs</abbr></th>
+          <th width="50"><abbr title="More than 1 Ton (<%= cc_code %>)">+1 Ton</abbr></th>
+          <th width="50"><abbr title="More than 2 Tons (<%= cc_code %>)">+2 Tons</abbr></th>
+          <th width="70">Action</th>
+        </tr>
+        <tr class="even">
+          <td class="first">Bangalore</td>
+          <td><abbr title="Rajajinagar/560010; Yeshwantpur/560022; Vijayanagar/560040">Rajajinagar</abbr></td>
+          <td>500</td>
+          <td>0.50</td>
+          <td>0.25</td>
+          <td>0.20</td>
+          <td>0.15</td>
+          <td>0.10</td>
+          <td><a href="#" class="button"><span>Edit</span></a></td>
+        </tr>
+
+        <tr class="odd">
+          <td class="first">Bangalore</td>
+          <td><abbr title="Chamrajpet/560018; KG Road/560009; Lalbagh/560004">Kalasipalyam</abbr></td>
+          <td>450</td>
+          <td>0.40</td>
+          <td>0.30</td>
+          <td>0.20</td>
+          <td>0.10</td>
+          <td>0.05</td>
+          <td><a href="#" class="button"><span>Edit</span></a></td>
+        </tr>
+
+        <tr class="even">
+          <td class="first">Bangalore</td>
+          <td><abbr title="Jigani/562106; Bannerghatta/560083">Jigani</abbr></td>
+          <td>600</td>
+          <td>0.60</td>
+          <td>0.35</td>
+          <td>0.30</td>
+          <td>0.25</td>
+          <td>0.15</td>
+          <td><a href="#" class="button"><span>Edit</span></a></td>
+        </tr>
+
+        <tr class="even">
+          <td class="first">Bangalore</td>
+          <td><abbr title="Peenya/560058">Peenya</abbr></td>
+          <td>550</td>
+          <td>0.50</td>
+          <td>0.35</td>
+          <td>0.20</td>
+          <td>0.15</td>
+          <td>0.10</td>
+          <td><a href="#" class="button"><span>Edit</span></a></td>
+        </tr>
+
+        <tr class="even">
+          <td class="first">Bangalore</td>
+          <td><abbr title="Bidadi/562109; Kengeri/560060">Bidadi</abbr></td>
+          <td>400</td>
+          <td>0.45</td>
+          <td>0.20</td>
+          <td>0.15</td>
+          <td>0.10</td>
+          <td>0.05</td>
+          <td><a href="#" class="button"><span>Edit</span></a></td>
+        </tr>
+
+      </table>
+      <div class="fltRight">
+        <a class="button" href="#"><span>Add Records</span></a>
+      </div>
+      
+      <ul id="paginate">
+        <li><a href="#">&laquo; First</a></li>
+        <li><a href="#">1</a></li>
+        <li><a href="#">2</a></li>
+        <li><a href="#">3</a></li>
+        <li><a id="pag-last" href="#">Last &raquo;</a></li>
+      </ul>

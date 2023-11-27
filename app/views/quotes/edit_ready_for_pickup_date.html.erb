@@ -1,0 +1,32 @@
+<div class="primary">
+  <p class="bigger_font"><strong>Reference:  <%= reference_number(@quote.id)  %></strong>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to request', :class => 'tipsy_tag'), quote_path(@quote.id) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Shipment:</strong>
+    <%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %>
+  </p>
+</div>
+<div class="clear"></div>
+<%= form_for @quote, :url => update_ready_for_pickup_date_quote_path(response_id: @response.try(:id)), :html => {:class => "twoCols"} do |f| -%>
+  <%= f.error_messages %>
+
+  <br />
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td><%= f.label :ready_for_pickup_at, "Ready for Pickup Date" %></td>
+          <td><%= f.text_field :ready_for_pickup_at, :value => formatted_date2(@quote.ready_for_pickup_at, true), :class => 'datetime' %></td>
+        </tr>
+      </tbody>
+    </table>
+
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+
+<% end -%>
+
+<% content_for(:jq) do -%>
+  $('.datetime').datetimeselect();
+<% end -%>

@@ -1,0 +1,64 @@
+<%= tabnav :bookings %>
+<div class="primary">
+  <h2>Vehicle Orders</h2>
+</div>
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag url_for(:action => 'vehicle_order_search', :method => :get), :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "manifests#vehicle_orders" %>
+      <%= submit_tag 'search', :id => "search_submit"%>
+    <%end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to VOs', :class => 'tipsy_tag back_link'), vehicle_orders_manifests_path %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<div class="table-responsive"><table id="vehicle_orders_table" class="invisible_table data zebra tablesorter">
+  <thead>
+    <tr><th>Number</th><th>Hired From </th> <th> Consignor</th><th>Summary</th><th>Status</th><th>Procured For</th><th class="actions">&nbsp;</th></tr>
+    </thead><tbody>
+    <% if @vos.present? -%>
+      <% @vos.each do |vo| -%>
+        <tr class="<%= cycle('odd', 'even')%>">
+
+          <% if vo.response.present? %>
+            <td><%= link_to vo.number, procurement_challan_path(vo.response, vo) %></td>
+          <% else %>
+            <td><%= link_to vo.number, '#'%></td>
+          <% end %>
+
+          <% if vo.response.present? %>
+            <td><%= vo.service_provider.try(:name) %> </td>
+          <% else %>
+            <td><%= vo.service_provider.try(:name) %> </td>
+          <% end %>
+
+          <td><%= vo.consignor_company_name_and_city %> </td>
+          <td><%= vo.consignor_city.to_s + " -> " + vo.consignee_city.to_s %></td>
+          <td><%= vo.readable_state %> </td>
+          <td><%= vo.requestable_number %></td>
+          <td class="actions"><%= %></td>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr><td colspan='4' style="text-align: center">No active Vehicle Order present</td></tr>
+    <% end -%>
+  </tbody>
+</table></div>
+
+<% unless @challans.blank? %>
+  <%= will_paginate @challans %>
+<% end %>
+
+<% content_for(:jq) do -%>
+  (function() {
+    var action_pos = $("#challan_table th.actions").index();
+    var header_options = {};
+    header_options[action_pos] = {sorter: false};
+    $("#challan_table").tablesorter({headers: header_options});
+  })();
+<% end -%>

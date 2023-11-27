@@ -1,0 +1,103 @@
+<h3>Operation Data &nbsp;
+  <span class="mimic_link" id="operational_show_link">show</span>
+  <span class="mimic_link" id="operational_hide_link">hide</span>
+</h3>
+<div id="operational_data">
+  <table class="data zebra visible_table" style="width:85%">
+    <tr>
+      <th>Data</th>
+      <th>System</th>
+      <th><%= @reconcile.invoice_type.try(:titleize) %></th>
+      <th>Edit</th>
+      <th width="70px">Matched ?</th>
+    </tr>
+    <tr>
+      <td><b>Weight</b></td>
+      <td><%= "#{@reconcilable.weight} #{@reconcilable.weight_measure}" %></td>
+      <%sys_wt_m = "weight_in_"+ "#{@reconcilable.weight_measure}"%>
+      <td><%= "#{@reconcile_detail.send("#{sys_wt_m.downcase}")} #{@reconcilable.weight_measure}" if @reconcile_detail.weight.present? %></td>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :weight) %></td>
+      <td><%= compare_two_data(@reconcilable.weight,@reconcile_detail.weight ) %></td>
+    </tr>
+    <tr>
+      <td><b>Billable Weight</b></td>
+      <td><%= "#{@reconcilable.chargable_weight} #{@reconcilable.weight_measure}" %></td>
+      <%sys_wt_m = "billable_weight_in_"+ "#{@reconcilable.weight_measure}"%>
+      <td><%= "#{@reconcile_detail.send("#{sys_wt_m.downcase}")}  #{@reconcilable.weight_measure}" if @reconcile_detail.billable_weight.present? %></td>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :weight) %></td>
+      <td><%= compare_two_data(@reconcilable.chargable_weight, @reconcile_detail.billable_weight) %></td>
+    </tr>
+    <tr>
+      <td><b>Volume</b></td>
+      <% if @reconcilable.volume_measure.present? %>
+      <td><%= "#{@reconcilable.volume.to_f} #{@reconcilable.volume_measure} " %></td>
+      <%sys_v_m = "volume_in_"+ "#{@reconcilable.volume_measure}"%>
+      <td><%= "#{@reconcile_detail.send("#{sys_v_m.downcase}")} #{@reconcilable.volume_measure}" if @reconcile_detail.volume.present?   %>
+      </td>
+      <% else %>
+      <td></td><td></td>
+      <% end %>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :weight) %></td>
+      <td><%= compare_two_data(@reconcilable.volume.to_f, @reconcile_detail.volume.to_f) %></td>
+    </tr>
+
+    <tr>
+      <td><b>Vehicle #</b></td>
+      <td><%= @reconcilable.vehicle_number %></td>
+      <td><%= @reconcile_detail.vehicle_number %></td>
+      <td></td>
+      <td><%= compare_two_data(@reconcilable.vehicle_number, @reconcile_detail.vehicle_number) %></td>
+    </tr>
+    <tr>
+      <td><b>Vehicle Type</b></td>
+      <td><%= @reconcilable.truck_category.try(:name) %></td>
+      <td><%= @reconcile_detail.vehicle_type %></td>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :vehicle) %></td>
+      <td><%= compare_two_data(@reconcilable.truck_category.try(:name), @reconcile_detail.vehicle_type) %></td>
+    </tr>
+    <tr>
+      <td><b># Units</b></td>
+      <td><%= @reconcilable.number_of_packages %></td>
+      <td><%= @reconcile_detail.no_of_units %></td>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :product) %></td>
+      <td><%= compare_two_data(@reconcilable.number_of_packages, @reconcile_detail.no_of_units) %></td>
+    </tr>
+    <tr>
+      <td><b>Product Category</b></td>
+      <% product_category = @reconcilable.product_category_ids.present? ? CategoryCode.find_all_by_id(@reconcilable.product_category_ids).map(&:name).join(', ') : '' %>
+      <td><%= product_category %></td>
+      <td><%= @reconcile_detail.product_category %></td>
+      <td><%= edit_reconcilable_link(@reconcile_detail, :product) %></td>
+      <td><%= compare_two_data(product_category, @reconcile_detail.product_category) %></td>
+    </tr>
+  </table>
+
+  <% if @reconcile_detail.reconcilable_references.present? %>
+  <h4>Additional <%= @reconcile.invoice_type.try(:titleize) %> Operational Data</h4>
+  <table class="visible_table">
+    <% @reconcile_detail.reconcilable_references.each do |ref| %>
+      <tr>
+        <td><b><%= ref.keys.last %></b></td>
+        <td><%= ref.values.last %></td>
+      </tr>
+    <% end %>
+  </table>
+  <% end %>  
+  <br/>
+</div>
+
+<% content_for(:jq) do %>
+  $("#operational_show_link").hide();
+
+  $('#operational_show_link').click(function() {
+    $('#operational_data').show();
+    $('#operational_show_link').hide();
+    $('#operational_hide_link').show();
+  });
+
+  $('#operational_hide_link').click(function() {
+    $('#operational_data').hide();
+    $('#operational_hide_link').hide();
+    $('#operational_show_link').show();
+  });
+<% end %>

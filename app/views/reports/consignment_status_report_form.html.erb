@@ -1,0 +1,143 @@
+<h1>Consignment Status Report </h1>
+<%= form_tag consignment_status_report_path do %>
+  <%= error_messages_for 'consignment_status_report_form'  %>
+  <table class="invisible_table data">
+    <tr>
+      <td>Consignor</td>
+      <td>
+        <%= autocomplete_field 'consignment_status_report_form', :consignor_facility_name,
+                               '/auto_completes/consignment_company_name?type=ship_from',
+                               update_elements: { id: '#consignor_address_id',
+                                                  label: '#consignor_facility_name',
+                                                  company_id: '#consignor_company_id' },
+                               value: @form.try(:consignor_facility_name),
+                               id: 'consignor_facility_name' %>
+        <%= hidden_field 'consignment_status_report_form', 'consignor_address_id', :id => 'consignor_address_id', :value => @form.try(:consignor_address_id)%>
+        <%= hidden_field 'consignment_status_report_form', 'consignor_company_id', :id => 'consignor_company_id', :value => @form.try(:consignor_company_id)%>
+        <%= hidden_field 'consignment_status_report_form', 'current_company_id', :value => current_company.id %>
+        <%= check_box_tag 'consignment_status_report_form[consignor_location_is_user_location]', 'yes', @form.try(:consignor_location_is_user_location) == 'yes', class: "consignor-my-location" %> My Location
+      </td>
+    </tr>
+    <tr>
+      <td>Consignee</td>
+      <td>
+        <%= autocomplete_field 'consignment_status_report_form', :consignee_facility_name,
+                               '/auto_completes/consignment_company_name?type=ship_to',
+                               update_elements: { id: '#consignee_address_id',
+                                                  label: '#consignee_facility_name',
+                                                  company_id: '#consignee_company_id' },
+                               value: @form.try(:consignee_facility_name),
+                               id: 'consignee_facility_name'%>
+        <%= hidden_field 'consignment_status_report_form', 'consignee_address_id', :id => 'consignee_address_id', :value => @form.try(:consignee_address_id)%>
+        <%= hidden_field 'consignment_status_report_form', 'consignee_company_id', :id => 'consignee_company_id', :value => @form.try(:consignee_company_id)%>
+        <%= check_box_tag 'consignment_status_report_form[consignee_location_is_user_location]', 'yes', @form.try(:consignee_location_is_user_location) == 'yes', class: "consignee-my-location" %> My Location
+      </td>
+    </tr>
+    <tr>
+      <td>Date Type</td>
+       <td>
+         <%= collection_select('consignment_status_report_form', :date_type, ConsignmentStatusReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>
+       </td>
+    </tr>
+    <tr>
+      <td>Date</td>
+       <td>
+         <%= collection_select('consignment_status_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"}) %>&nbsp;&nbsp;&nbsp;
+         <%= text_field 'consignment_status_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:100px"%>
+         <span id='to_literal'>to</span>
+         <%= text_field 'consignment_status_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:100px"%>
+       </td>
+    </tr>
+    <tr>
+      <td>Service</td>
+      <td>
+       <%= select 'consignment_status_report_form', 'service_id', options_from_collection_for_select(Service.select{|f| [f.name , f.id]}, :id, :name, @form.try(:service_id)), {include_blank: true}%>
+      </td>
+    </tr>
+    <tr>
+      <td>Consignment Status</td>
+      <td>
+        <%= check_box 'consignment_status_report_form', 'created_consignments', {:checked => (@form.try(:created_consignments) == 'true')}, "true", "false" %> Created
+        <%= check_box 'consignment_status_report_form', 'dispatched_consignments', {:checked => (@form.try(:dispatched_consignments) == 'true')}, "true", "false" %> Dispatched
+        <%= check_box 'consignment_status_report_form', 'delivered_consignments', {:checked => (@form.try(:delivered_consignments) == 'true')}, "true", "false" %> Delivered
+      </td>
+    </tr>
+    <tr>
+      <td>Delayed Consignment</td>
+      <td>
+        <%= check_box_tag 'consignment_status_report_form[delayed_status]', true, @form.try(:delayed_status) == 'true', id: "delayed"%>
+      </td>
+    </tr>
+  </table>
+  <table class="invisible_table" id="delay">
+    <tr>
+      <td style="width:130px"></td>
+      <td>Delivery Delay Reason Code
+          <%= collection_select('consignment_status_report_form', 'reason_for_delay_code_id', Lr.allowed_delay_reason_list(@current_company.id), :last, :first, {:selected => @form.try(:reason_for_delay_code_id)}, {class: "delayed_by"}) %>
+      </td>
+    </tr>
+    <tr>
+      <td> </td>
+      <td>
+        <%= radio_button 'consignment_status_report_form', 'delayed_by_eta', ConsignmentStatusReportForm::DELAYED_BY_ORIG_ETA, :checked => (@form.try(:delayed_by_eta) == ConsignmentStatusReportForm::DELAYED_BY_ORIG_ETA), class: "delayed_by" %>&nbsp;Delayed by Original ETA&nbsp;&nbsp;&nbsp;&nbsp;
+        <%= radio_button 'consignment_status_report_form', 'delayed_by_eta', ConsignmentStatusReportForm::DELAYED_BY_CURRENT_ETA, :checked => (@form.try(:delayed_by_eta) == ConsignmentStatusReportForm::DELAYED_BY_CURRENT_ETA), class: "delayed_by" %>&nbsp;Delayed by Actual ETA
+      </td>
+    </tr>
+  </table>
+  <table class="invisible_table">
+    <td style="width:130px"></td>
+    <td><%= render "report_format", form_name: 'consignment_status_report_form', curr_form: @form %></td>
+  </table>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('consignment_status_report_form', @form, ConsignmentStatusReport::DETAILED_ATTRIBUTES.sort)%>
+  <%= enable_sort('consignment_status_report_form', @form, ConsignmentStatusReport::DETAILED_ATTRIBUTES.sort)%>
+
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#consignment_status_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+  $(".consignor-my-location").click(function () {
+      if ($(this).is(":checked")) {
+          $("#consignor_facility_name").prop("disabled", true);
+      } else {
+          $("#consignor_facility_name").prop("disabled", false);
+      }
+  });
+
+  $(".consignee-my-location").click(function () {
+      if ($(this).is(":checked")) {
+          $("#consignee_facility_name").prop("disabled", true);
+      } else {
+          $("#consignee_facility_name").prop("disabled", false);
+      }
+  });
+
+  $('#delayed').change(function () {
+    if (!this.checked)
+        $('.delayed_by').prop('disabled', !this.checked);
+    else
+        $('.delayed_by').prop('disabled', !this.checked);
+    if (!this.checked)
+        $('#delay').hide();
+    else
+        $('#delay').show();
+  });
+  $('#delayed').change();
+
+<% end %>

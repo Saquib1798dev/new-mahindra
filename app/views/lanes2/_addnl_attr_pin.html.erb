@@ -1,0 +1,8 @@
+<% if attr.object.id.present? %>
+<tr class='addnl_attr_<%= location_type %>'>
+  <td><%= attr.label :pin, attr.object.pin %></td>
+  <td class='pin_description'><%= attr.label :pin_description, attr.object.pin_description, id: "pin_description_NEW_RECORD_#{location_type}" %></td> 
+  <% hidden_id_tag = hidden_field_tag("#{attr.object_name}[id]", attr.object.id) %>
+  <td><%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove', :title => 'Remove this pin'), "$(this).parents('.addnl_attr_#{location_type}').hide(); $(this).parents('.addnl_attr_#{location_type}').append('#{hidden_id_tag}');" %></td>
+</tr>
+<% end %>

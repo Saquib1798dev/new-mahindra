@@ -1,0 +1,46 @@
+<!-- Collect the nav links, forms, and other content for toggling -->
+  <div class=" collapse navbar-collapse user-menu-link mr-auto mx-0 px-0 pt-0" id="shipx-user-menu">
+    <ul id="shipx-user-menu-ul" class="user-navbar-nav ">
+ 
+      <% generate_user_menu.each do |menu| -%>
+        <% if menu[1].is_a?Array -%>
+            <li class="nav-item dropdown" id="user_menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz')%>" style="margin-top: -2px !important;">
+              <a href="#" class="user-nav-link " data-toggle="dropdown" style="padding-right:0px;">
+                  <strong style="vertical-align:middle;margin-top: -2px;"><%= menu[0] %></strong><img src="/assets/asc.gif" style="vertical-align:middle;margin-top: -2px;" />
+              </a> 
+              <ul class="dropdown-menu" style="left: auto !important;right: 0 !important; text-align: center;">
+                <% menu[1].each do |sub_menu| -%>
+                      <% if sub_menu[2].present? && sub_menu[2].to_s.include?("new_tab") -%>
+                        <li class="dropdown-item" id="user_menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz') %>_<%= sub_menu[0].gsub(' ','-').gsub('/','zzz') %>"> 
+                        <%= link_to sub_menu[0], sub_menu[1], :class => "user-nav-link",  :target => "_blank" %>
+                      <% else -%>
+                        <% if sub_menu[1].is_a?(Array) && !sub_menu[1].compact.blank? -%>
+
+                          <li class="dropdown-submenu" id="user_menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz') %>_<%= sub_menu[0].gsub(' ','-').gsub('/','zzz')%>">
+                            <a href="#" class="user-nav-link" data-toggle="dropdown" style="padding-right:0px;">
+                            <%= sub_menu[0] %>
+                            </a>
+                            <ul class="dropdown-menu" >
+                              <% sub_menu[1].compact.each do |sub_sub_menu| -%>
+                                <li class="dropdown-item" id="user_menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz') %>_<%= sub_menu[0].gsub(' ','-').gsub('/','zzz') %>_<%= sub_sub_menu[0].gsub(' ', '-').gsub('/','zzz') %>">
+                                  <%= link_to sub_sub_menu[0], sub_sub_menu[1], :class => "user-nav-link", :target => sub_sub_menu[2].present? && sub_sub_menu[2].to_s.include?("new_tab") ? "_blank" : "_self", style: "float-text: center;"%>
+                                </li>
+                              <% end %>
+                            </ul>
+                          </li>
+                        <% elsif !sub_menu[1].is_a?(Array) -%>
+                          <li class="dropdown-item" id="user_menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz') %>_<%= sub_menu[0].gsub(' ','-').gsub('/','zzz') %>">
+                          <%= link_to sub_menu[0], sub_menu[1], :class => "user-nav-link" %>
+                        </li>
+                        <% end -%>
+                      <% end -%>
+                    </li>
+                <% end -%>
+              </ul>
+            </li>  
+        <% else -%>
+          <%= link_to (content_tag(:strong, menu[0])), menu[1], class: "pt-0"  %>
+        <% end -%>
+      <% end -%>
+    </ul>
+  </div><!-- /.navbar-collapse -->

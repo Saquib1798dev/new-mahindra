@@ -1,0 +1,60 @@
+<h2><%= @rating_rule.charge_type.try(:titleize) %> </h2>
+<table class="invisible_table">
+	<tr>
+	  <th><strong>Lane</strong></th>
+	  <th><strong>Rating Rule Id</strong></th>
+	  <% if @rating_rule.facility_category.present? %>
+	    <th> <strong>Facility Category</strong> </th>
+	  <% end %>
+	  <% if @rating_rule.product_category.present? %>
+	    <th><strong>Product Category</strong></th>
+	  <% end %>
+	  <th><strong>Min</strong></th>
+	  <th><strong>Max</strong></th>
+	  <th><strong>Fixed</strong></th>
+	  <th><strong>Freight/unit</strong></th>
+	  <th><strong>Unit</strong></th>
+	  <% if @rating_rule.start_date.present? && @rating_rule.end_date.present? %>
+	  	<th><strong>Effective Date Range</strong></th>
+	  <% end %>
+	</tr>
+	<tr>
+	  <td style="padding: 10px;text-align: left">
+	  	<%= @rating_rule.lane.try(&:name) %>
+	  </td>
+	  <td style="padding: 10px;text-align: left">
+	  	<%= @rating_rule.id %></strong>
+	  </td>
+	  <% if @rating_rule.facility_category.present? %>
+	    <td style="padding: 10px;text-align: left">
+	      <%= @rating_rule.facility_category.try(:name) %>
+	    </td>
+	  <% end %>
+	  <% if @rating_rule.product_category.present? %>
+	    <td style="padding: 10px;text-align: left">
+	        <%= @rating_rule.product_category.try(:name) %>
+	    </td>
+	  <% end %>
+	  <td style="padding: 10px;text-align: left">
+	   	<%=  @rating_rule.min_charges %>
+	  </td>
+	  <td style="padding: 10px;text-align: left">
+	   	<%=  @rating_rule.max_charges.to_f %>
+	  </td>
+	  <td style="padding: 10px;text-align: left">
+	    <%=  @rating_rule.fixed_charges %>
+	  </td>
+	  <td style="padding: 10px;text-align: left">
+	    <%=  @rating_rule.forward_transportation_charges_per_unit %>
+	  </td>
+	  <td style="padding: 10px;text-align: left">
+	    <%=  @rating_rule.unit %>
+	  </td>
+	  <% if @rating_rule.start_date.present? && @rating_rule.end_date.present? %>
+	    <td style="padding: 10px;text-align: left">
+	        <%=  formatted_date2(@rating_rule.start_date) %>  to
+	        <%=  formatted_date2(@rating_rule.end_date) %>
+	    </td>
+	  <% end %>
+	</tr>
+</table>

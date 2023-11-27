@@ -1,0 +1,71 @@
+<h3>Add Facility for <%= @partner.name %> (<%= @partner.code %>)
+  <% if @facility.holds.present? %>
+  <%= common_hold_status_icon(@facility) %>
+  <% end %>
+</h3>
+<% if customer? && @current_company.primary_customer?(@partner.id) -%>
+  <%= tabnav :customer_facility %>
+<% elsif !@current_company.vendor?(@partner) %>
+  <%= tabnav :facility_distance %>
+<% end -%>
+<% if current_company.vendor?(@facility.company.id).present? %>
+  <%= tabnav :vendor_facility %>
+<% end %>
+<%= form_for @facility, :url=> partner_facility_path(@partner, :partner => @partner_type), :html => {:class => 'small_border_form threeCol'} do |facility| %>
+  <%= render :partial => 'header', :locals => {:facility => facility} %>
+  <table class="invisible_table" width="100%">
+    <%= render :partial => 'facility', :locals => {:facility => facility} %>
+  </table>
+  
+  <% if ShipxConfig::DEMO -%>
+    <p><%= facility.check_box :is_trans_shipment_facility %> <strong>Trans-shipment Facility</strong></p>
+  <% end -%> 
+
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+  <%= link_to content_tag(:span, 'Back to List'), partner_path(@partner, :partner => @partner_type) , :class=>"button"%>
+<% end %>
+  <div>
+    <%= render '/tag_relationships/tags', entity: @facility %>
+  </div>
+
+<hr/>
+<% if current_user.is_management? || current_user.is_tt? || has_privilege?(:manage_users) %>
+  <%= link_to content_tag(:span, 'Add New User'), new_partner_facility_user_path(@partner.id, @facility.id, :partner => @partner_type), :class => 'button' %>
+  <% if false -%>
+  <%= facebox_link_to content_tag(:span, 'Manage Subscriptions'),
+            :url=> new_partner_facility_subscribed_user_path(:partner_id => @partner.id, :partner => @partner_type, :facility_id => @facility.id),
+            :method=>:get, :html=>{:class => 'button'} %>
+  <% end -%>
+
+  <table class="invisible_table data zebra">
+    <thead>
+      <tr><th>User</th><th>Mobile Number</th><th>Email</th><th>Primary Branch</th><th>&nbsp;</th></tr>
+    </thead>
+
+    <tbody>
+      <% @facility.owned_users.each do |user| -%>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= link_to my_h(user.name), partner_facility_user_path(@partner, @facility, user, :partner => @partner_type) %></td>
+          <td><%= my_h user.mobile_number %></td>
+          <td><%= my_h user.email %></td>
+          <td><%= my_h user.primary_facility.try(:name) %></td>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'Delete', :title => 'Delete User', :class => 'tipsy_tag'), partner_facility_user_path(@partner, @facility, user, :partner => @partner_type), :method => :delete, :confirm => 'Do you really want to delete this user?' %></td>
+        </tr>
+      <% end -%>
+    </tbody>
+
+  </table>
+<% end -%>
+<%= render '/common_partials/facility_audits' %>
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <% events = @facility.events %>
+      <%= render 'common_partials/facility_events', {:events =>events.last(10), :show_more => events.count > 10} %>
+    </div>
+  </div>
+</div><br/><br/>
+

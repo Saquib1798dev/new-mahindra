@@ -1,0 +1,144 @@
+<!-- Create LR Screen -->
+<% content_for :title do %>LR Creation<% end %>
+<% content_for :description do %>Creation of LR<% end %>
+<%= form_for @consignment, :url => create_lr_mobile2_manifests_path, :method => :post, :html => {:class => ''} do |f| %>
+  <% lane_shipper = Company.find_by_id(@manifest.lane.shipper_id) %>
+  <% if (@manifest.shipper_id.present? || @manifest.lane.company_group_id.present?) && @manifest.can_create_outsourced_lr_with_secondary? %>
+    <%= render partial: 'create_primary_lr_with_sec_form', locals: { f: f, manifest: @manifest, lr: @lr, shipper: lane_shipper} %>
+  <% else %>
+    <%= render partial: 'manifest_lr_form', locals: { f: f, manifest: @manifest, lr: @lr} %>
+  <% end %>
+  <% if @manifest.try(:shipper_id).present? %>
+    <%= f.hidden_field :shipper_id, value: @manifest.try(:shipper_id).presence %>
+  <% end %>
+	<%= f.submit 'Create LR', class: 'btn  button-color delivery_button', id: 'create_lr_link'%>
+<% end %>
+<% if params.try(:[],:number).present? %>
+	<script>
+
+  setTimeout(
+    function() {
+ 	var lr_scan_number = '<%= params[:number] %>';
+ 	lr_scan_number = lr_scan_number;
+  	$('#lr_number').val(lr_scan_number);
+  	$('#lr_number').keypress();
+    }, 500);	
+	</script>
+<% end%>
+<script>
+$( document ).ready(function() {
+
+  <% if @consignment.lr_contents.blank? %>
+	   $('#lr_contents_empty').css('display','block');
+     $('#create_lr_link').hide();
+	   return false;
+  <% end %>
+});	
+</script>
+
+<script>
+
+	$("#procurement_type").hide();
+	$("#lane_name").hide();
+	$("#seal_number_id").remove();
+	$("#invoice_value_id").hide();
+
+	<% if !@manifest.lane.try(:consider_pickup_points_only_consignor?) %>
+    $("#lr_consignor_company_name").change(set_consignor_address_text);
+    function set_consignor_address_text(){
+      var address_text = [$('#lr_consignor_address_name').val(), $("#lr_consignor_line1").val(), $("#lr_consignor_line2").val(), $("#lr_consignor_city").val(), $("#lr_consignor_state").val(), $("#lr_consignor_pin").val()].filter(Boolean).join(', ')
+      $('#consignor_address_text').text(address_text);
+      $('#consignor_address_text').closest('tr').removeClass('hidden');
+      // load_shipper_details();
+    }
+  <% end %>
+
+  <% if !@manifest.lane.try(:consider_drop_points_only_consignee?) %>
+    $("#lr_consignee_company_name").change(set_consignee_address_text);
+    function set_consignee_address_text(){
+      var address_text = [$('#lr_consignee_address_name').val(), $("#lr_consignee_line1").val(), $("#lr_consignee_line2").val(), $("#lr_consignee_city").val(), $("#lr_consignee_state").val(), $("#lr_consignee_pin").val()].filter(Boolean).join(', ')
+      $('#consignee_address_text').text(address_text);
+      $('#consignee_address_text').closest('tr').removeClass('hidden');
+      // load_shipper_details();
+    }
+  <% end %>
+
+  // var load_shipper_details = function(){
+  //   if ('<%= @manifest.shipper_id.blank? %>' == 'true' && $("#lr_consignor_company_id").val() != "" && $("#lr_consignee_company_id").val() != "") {
+  //     $.get("/pickup_requests/load_shipper_details",
+  //       {"consignor_company_id":$("#lr_consignor_company_id").val(), "consignee_company_id" : $("#lr_consignee_company_id").val()},
+  //       function(data, status){
+  //         var id = "";
+  //         if (typeof data != "undefined" && typeof data.data != "undefined" && (typeof data.data.shipper != "undefined" || typeof data.data.service_provider != "undefined")){
+  //           if (typeof data.data.shipper != "undefined"){
+  //             var id = data.data.shipper["id"];
+  //           } else if (typeof data.data.service_provider != "undefined"){
+  //             var id = data.data.service_provider["id"];
+  //           }
+  //         }
+  //         if ( id != "" && $("#lr_shipper_id option[value='"+id+"']").length == 0){
+  //           id = "";
+  //         }
+  //         $("#lr_shipper_id").val(id);
+  //         $("#lr_shipper_id").trigger("chosen:updated");
+  //       }
+  //     );
+  //   }
+  // }
+  // load_shipper_details();
+
+	$('#create_lr_link').click(function(){
+    if ($("#lr_consumer_consignor_pin").val() == undefined && $("#lr_consumer_consignor_city_with_state").val() == undefined){
+      check_lr_consignor_address_id();
+    }
+    else if (!($("#consignor_name_search_false").is(':checked'))){
+      check_lr_consignor_address_id();
+    }
+
+    if ($("#lr_consumer_consignor_pin").val() == undefined && $("#lr_consumer_consignor_city_with_state").val() == undefined){
+      check_lr_consignee_address_id();
+    }
+    else if (!($("#consignee_name_search_false").is(':checked'))){
+      check_lr_consignee_address_id();
+    }
+
+    function check_lr_consignor_address_id(){
+      <% if !@manifest.lane.try(:consider_pickup_points_only_consignor?) %>
+        if ($("#lr_consignor_address_id").val() == ""){
+          alert("Select valid Consignor");
+          return false;
+        }
+      <% end %>
+    }
+
+    function check_lr_consignee_address_id(){
+      <% if !@manifest.lane.try(:consider_drop_points_only_consignee?) %>
+        if ($("#lr_consignee_address_id").val() == ""){
+          alert("Select valid Consignee");
+          return false;
+        }
+      <% end %>
+    }
+
+    <% if !lr? && @manifest.try(:shipper_id).blank? %>
+      shipper = $("#lr_shipper_id").val();
+      if(shipper==''){
+        $("#lr_shipper_id").focus();
+         return false;
+      }
+    <% end %>
+	});
+
+$("form").submit(function(e){
+  $( "input[id*='invoice_number']").each(function(){
+    if($(this).val() == ''){
+      e.preventDefault();
+      alert('Invoice Number is required');
+      return false;
+    }else{
+      $('.tackledisable').prop("disabled",false);
+    }
+  });
+});
+
+</script>

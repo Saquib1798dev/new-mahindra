@@ -1,0 +1,117 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :service_provider_quotes %>
+<% end -%>
+<% unless @quote.procurement_request? %>
+<div class="card">
+  <div class="card-header">
+    Request Details: &nbsp;&nbsp;<b style="font-size:24px;"><%= @quote.number %><%= " ( #{@quote.invoice_number} ) " if @quote.invoice_number.present? %><%= common_hold_status_icon(@quote)%><%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Reference Number', :title => 'Reference Number', :class => 'tipsy_tag'), :url => edit_reference_number_quote_path(id: @quote.id), :method => :get if @quote.can_edit_reference_number? %></b>
+  <div class="secondary float_right">
+  <span style="float:right;">
+    <%= common_action_links_for_quote(@quote) %>
+    <%= go_back_link %>
+  </span>
+</div>
+</div>
+  
+  <div class="card-body">
+    <table class="invisible_table">
+      <tbody>
+      <tr><td><b>Summary </b></td><td colspan="2"><%= mode_icon(@quote) %> / <%= @quote.summary %></td></tr>
+      <tr>
+      	<td><b>Status </b></td><td style="width:49%"><%= @quote.readable_status %></td>
+      	<td><b>Shipper </b></td><td><%= @quote.shipper.try(:name) %></td>
+      </tr>
+      <tr><td><b>Service Option: </b></td>
+      	<td>
+        <%if !@response.present? %>
+            <%= @quote.display_service_option_name(current_company) %>
+        <%else%>
+            <%= @response.provided_service_option.try(:name) %>
+        <%end%>
+          <%= " ( #{@quote.truck_category.try(:name)} ) " if @quote.is_ftl? %>
+      	</td>
+      	<td>Ready for Pickup </td>
+      	<td><%= formatted_date2(@quote.ready_for_pickup_at, true) %>
+          <% if !@quote.is_a?(ProposalRequest) -%>
+          <% if @quote.created? && @response.present?-%>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit ready for pickup date', :class => 'tipsy_tag'), :url => correct_edit_ready_for_pickup_date_request_path(@quote, response_id: @response.try(:id)), :method => 'get' %>
+          <% end -%>
+          <% end -%>
+      	</td>
+      </tr>
+      <tr>
+      	<td><b>Payment Mode </b></td>
+		    <td><%= @quote.payment_mode.humanize %>
+			    <% if @quote.respond_to?(:lrs) && @quote.valid_lrs.blank? && @response.present?%>
+          <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment mode', :title => 'Payment mode', :class => 'tipsy_tag'), :url => edit_payment_mode_quote_path(@quote, response_id: @response.try(:id)), :method => :get %>
+			    <% end %>
+		  	</td>
+		    <% if @quote.pickup_request_type.present? || @quote.system_request_type.present?  %>
+	      	<td><b>Request Type </b></td><td><%= @quote.pickup_request_type %>(<%= @quote.system_request_type %>)</td>
+	      <% end %>
+    	</tr>
+      <% if @quote.try(:creator_shipper_facility).present? %>
+       <tr class="facility">
+       <td><b>Shipper Facility:</b></td>
+       <td><%=@quote.try(:creator_shipper_facility).try(:full_name)%></td>
+      </tr>
+     <% end %>
+
+	    <% if @quote.additional_notes.present? %>
+      	<tr><td><b>Notes </b></td><td colspan="2"><%= @quote.additional_notes %></td></tr>
+	    <% end %>
+    </tbody>
+	</table>
+  </div>
+<br/>
+  <div class="card-group">
+    	<%= render '/pickup_requests/address_details' %>
+  </div><br/>
+  <div class="card-group">
+    	<div class="col-sm-6" style="padding-left:0">
+    		<%= render '/pickup_requests/weight_and_product' %><br/>
+    		<%= render '/pickup_requests/additional_info' %>
+    	</div>
+    	<%= render '/pickup_requests/consignments_details' %>
+    </div>
+    <br/>
+    <% if @quote.quote? && (@quote.is_booked || @quote.indent_for_shipx_customer?) -%>
+    <div class="col-sm-6" style="padding-left:0">
+        <div class="card">
+           <div class="card-header" >
+             <div style="height: 27px;">
+               <b style="padding-left:5px;font-size:13px">  Total Charges : <%= @response&.total.to_f %></b>
+               <% if @response&.total.present? %>
+               <%= facebox_link_to image_tag('file_with_line.png', alt: 'Compare charges', title: 'Compare charges', class: 'tipsy_tag'), url: show_comparison_of_charges_pickup_request_path, method: :get %>
+               <% end %>
+            </div>
+           </div>
+        </div>
+    </div>
+    <br>
+    <% end -%>
+    <% if @quote.system_request_type == "VEHICLE"%>
+    <div class="card-group">
+      <%= render '/pickup_requests/challan_summary' %>
+    </div><br/>
+    <% end %>
+  </div>
+<br/>
+ <% if @quote.additional_ref_with_config.present? %>
+             <br />
+               <%= render '/additional_refs/additional_ref', entity: (@quote) %>
+             <br />
+           <% end %>
+<%= render '/pickup_requests/footer_info' %>
+<div class="clear"></div>
+<% else %>
+ <%= render '/quotes/procurement_request_details' %>
+<% end %>
+
+<script>
+$(document).ready(function(){
+  $('[data-toggle="popover"]').popover(); 
+});
+</script>

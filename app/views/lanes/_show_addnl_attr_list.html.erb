@@ -1,0 +1,50 @@
+<strong>Pin Codes<hr/></strong>
+<table class="invisible_table", id="addnl_attr_table_<%= location_type %>">
+  <%= f.fields_for :lane_addnl_attrs, collection, include_id: false do |attr| %>
+    <%= render 'lanes/addnl_attr_pin', :attr => attr, :location_type => location_type %>
+<% end %>
+
+  <%# create an empty row %>
+  <% new_lane_addnl_attr = f.object.lane_addnl_attrs.build(:include => true, :location_type => location_type) %>
+  <%= f.fields_for :lane_addnl_attrs, new_lane_addnl_attr, :child_index => "NEW_RECORD_#{location_type}" do |attr| %>
+    <%= render 'lanes/show_addnl_attr', :attr => attr, :location_type => location_type %>
+  <% end %>
+</table>
+
+<div class="clear">
+  <p id="new_addnl_attr_link_<%= location_type %>">
+  <%=link_to_function '+ add pin', "addPin('#{location_type}')" %>
+  </p>
+</div>
+<script type="text/javascript">
+// this is a hack for the popup window. 
+// checking if function defined to ensure javascript file is loaded. 
+// in case of popup from show, this will be true. in case of new, it will be false
+if (typeof new_addnl_attr_click_ops == 'function') { 
+  $("#new_addnl_attr_link_<%=location_type%>").click(function() { new_addnl_attr_click_ops('<%=location_type%>')}); 
+  set_pin_auto_complete("NEW_RECORD_<%=location_type%>");
+};
+
+var addPin = function(location_type) {
+  if (location_type === 'origin') {
+    addPinOrigin();
+  } else {
+    addPinDestination();
+  }
+};
+
+<% if location_type == "origin" %>
+var addPinOrigin = function() {
+  <%= f.fields_for :lane_addnl_attrs, f.object.lane_addnl_attrs.build(:include => true, :location_type => 'origin'), :child_index => "NEW_RECORD_origin" do |attr| %>
+    $('#addnl_attr_table_origin').append("<%= escape_javascript(render(:partial => 'lanes/show_addnl_attr', :locals => { :attr => attr, :location_type => 'origin' })) %>");
+  <% end %>
+};
+<% else %>
+var addPinDestination = function() {
+  <%= f.fields_for :lane_addnl_attrs, f.object.lane_addnl_attrs.build(:include => true, :location_type => 'destination'), :child_index => "NEW_RECORD_destination" do |attr| %>
+    $('#addnl_attr_table_destination').append("<%= escape_javascript(render(:partial => 'lanes/show_addnl_attr', :locals => { :attr => attr, :location_type => 'destination' })) %>");
+  <% end %>
+};
+<% end %>
+
+</script>

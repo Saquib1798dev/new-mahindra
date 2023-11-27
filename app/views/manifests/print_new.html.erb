@@ -1,0 +1,63 @@
+<% first = true %>
+<% sub_manifests = @sub_manifests.sort_by(&:display_number) << nil
+  sub_manifests.each do |sub_manifest|
+    added_lrs = @added_lrs_group[sub_manifest.try(:display_number)]
+    unloaded_lrs = @unloaded_lrs_group[sub_manifest.try(:display_number)] 
+    next if added_lrs.size + unloaded_lrs.size <= 0
+    entry_facility_name = sub_manifest.try(:entry_facility).try(:show_print_name, current_company.id)
+    exit_facility_name = sub_manifest.try(:exit_facility).try(:show_print_name, current_company.id)
+-%>
+  <% if !first %>
+    <div style="page-break-before:always;"></div>
+  <% end %>
+
+  <div class="primary">
+    <h3>Trip <%= @manifest.number %><br/>
+      <img src="<%= @manifest.barcode_url %>" />
+    </h3>
+  </div>
+  <div class="clear"></div>
+    
+  <% if first %>
+    <%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+    <% first = false %>
+    <br/>
+  <% end %>
+
+  <h3>Trip#: <%= sub_manifest.try(:display_number) %></h3>
+  <% if entry_facility_name.present? %>
+    <strong>Pickup at: <%= entry_facility_name %></strong><br/>
+  <% end %>
+  <% if exit_facility_name.present? %>
+    <strong>Drop at: <%= exit_facility_name %></strong><br/>
+  <% end %>
+  <strong>Consignments: <%= added_lrs.try(:size).to_i + unloaded_lrs.try(:size).to_i %></strong><br/>
+  <strong>Weight: <%= @manifest.total_weight_in_tonnes(added_lrs).to_f.round(3) %> tonnes</strong><br/>
+  <strong>Items: <%= @manifest.total_items(added_lrs) %></strong><br/>
+
+  <% unless added_lrs.blank? %>
+    <br />
+    <h3>Added Consignments</h3>
+    <%= render 'lrs_table', :show_checkbox => false, :lrs => added_lrs %>
+  <% end %>
+    
+  <% unless unloaded_lrs.blank? %>
+    <br />
+    <p class="h2_size">Unloaded LRs</p>
+    <%= render 'lrs_table', :show_checkbox => false, :lrs => unloaded_lrs %>
+  <% end %>
+<% end -%>
+
+<% if @manifest.events.present? || @manifest.attachments.present? -%>
+  <div style="page-break-before:always;"></div>
+  <div class="primary">
+     <h3>Trip <%= @manifest.number %></h3>
+  </div>
+  <div class="clear"></div>
+  <%= render 'common_partials/events', {:events => @manifest.all_events(current_user) } %>
+  <%= render 'common_partials/attachments', {:attachments => @manifest.attachments } %>
+<% end -%>
+
+<% content_for(:jq) do -%>
+    print();
+<% end -%>

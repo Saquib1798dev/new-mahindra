@@ -1,0 +1,85 @@
+<div class="span-20 last">
+  <h3>Create a new Service Provider:</h3>
+  <%= form_for @service_provider, :url => admin_service_providers_path do |f| -%>
+    <fieldset>
+      <legend>Enter details about the Service Provider</legend>
+      <div class="span-20 last">
+        <p>
+          <%= f.error_messages %>
+        </p>
+        <p>
+          <%= f.label :name %><br />
+          <%= f.text_field :name, :class => 'text' %>
+        </p>
+      </div>
+
+      <div class="span-10">
+        <%= f.fields_for :facilities do |facility| %>
+          <h4>Main address of this Service Provider</h4>
+          <p>
+            <%= facility.label :name %><br />
+            <%= facility.text_field :name, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :address_line1 %><br />
+            <%= facility.text_field :address_line1, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :address_line2 %><br />
+            <%= facility.text_field :address_line2, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :city %><br />
+            <%= facility.text_field :city, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :state %><br />
+            <%= facility.text_field :state, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :pin %><br />
+            <%= facility.text_field :pin, :class => 'text' %>
+          </p>
+
+          <p>
+            <%= facility.label :phone_number %><br />
+            <%= facility.text_field :phone_number, :class => 'text' %>
+          </p>
+
+          <%= facility.hidden_field :is_primary, :value => true %>
+
+          <%= facility.fields_for :users do |user| %>
+            <h4>Primary User for this Service Provider</h4>
+            <p>
+              <%= user.label :name %><br />
+              <%= user.text_field :name, :class => 'text' %>
+            </p>
+            <p>
+              <%= user.label :email %><br />
+              <%= user.text_field :email, :class => 'text' %>
+            </p>
+            <p>
+              <%= user.label :login %><br />
+              <%= user.text_field :login, :class => 'text' %>
+            </p>
+            <p>
+              <%= user.label :mobile_number %><br />
+              <%= user.text_field :mobile_number, :class => 'text' %>
+            </p>
+            <p>
+              <%= user.label :designation %><br />
+              <%= user.text_field :designation, :class => 'text' %>
+            </p>
+          <% end -%>
+      <% end %>
+
+      <button class="text medium">Create</button>
+     </div>
+    </fieldset>
+  <% end -%>
+</div>

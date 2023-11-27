@@ -1,0 +1,50 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= render 'service_category_menu' %>
+<div style="float:left; width:80%">
+<h3><%= "#{@service_category.name}: Service" -%><%= go_back_link %></h3>  <div class="grey_box">
+  <p class="bigger_font">
+    <strong>Name:</strong>
+    <%= my_h @provided_service.name %>
+    <% if service_annotations(@provided_service).size > 0 -%> <em>(<%= service_annotations(@provided_service).join(",") %>)</em><% end -%>
+  </p>
+  <% if @provided_service.ltl_service? %>
+    <p class="bigger_font">
+      <strong>Minimum:</strong>
+      <%=my_h @provided_service.min_weight %> <%= @provided_service.uom %>
+    </p>
+    <p class="bigger_font">
+      <strong>Maximum:</strong>
+      <%=my_h @provided_service.max_weight %> <%= @provided_service.uom %>
+    </p>
+  <% end %>
+  
+  <% if !@provided_service.provided_service_options.empty? %>
+    <p class="bigger_font">
+      <strong>Service Options: </strong>
+      <%= my_h @provided_service.service_opts %>
+    </p>
+  <% end %>
+
+  <% if @provided_service.ftl_service? %>
+    <%= render :partial => "subscribed_truck_categories_table" %>
+  <% end %>
+  
+  <p class="bigger_font">
+    <% if @provided_service.ltl_service? %>
+      <%= link_to content_tag(:span, 'Edit'), edit_shipper_subscribed_service_path(@shipper, @provided_service, :service_category_id => @service_category.id), :class => "button" %>
+    <% end %>
+    <%= link_to content_tag(:span, 'Edit Service Options'), edit_options_shipper_subscribed_service_path(@shipper, @provided_service, :service_category_id => @service_category.id), :class => "button" %>
+    
+    <% if @provided_service.ftl_service? %>
+      <%= link_to content_tag(:span, 'Update type of trucks offered'), subscribed_truck_categories_shipper_path(@shipper, :service_category_id => @service_category.id),:class => "button" %>
+    <% end %>
+    
+    <%# link_to content_tag(:span, 'Delete'), shipper_subscribed_provided_service_path(@service_provider, @provided_service, :service_category_id => @service_category.id), :class => "button", :confirm => 'Are you sure?', :method => :delete %>
+    <%= link_to content_tag(:span, 'Delete'), shipper_subscribed_service_path(@shipper, @provided_service, :service_category_id => @service_category.id), :confirm => 'This will also delete all the associated contracts. Are you sure?', :method => :delete,:class => "button" %>
+    <%# link_to content_tag(:span, 'View All'), service_provider_provided_services_path(@service_provider, :service_category_id => @service_category.id), :class => "button" %>
+    <% if @current_user.is_management? %>
+      <%# link_to content_tag(:span, 'Enable / Disable Service Options'), service_list_for_disable_service_provider_provided_service_path(@service_provider), :class => "button" %>
+    <% end %>
+    </p>
+ </div>
+ </div>

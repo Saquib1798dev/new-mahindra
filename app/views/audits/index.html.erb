@@ -1,0 +1,25 @@
+<h3>Audits</h3>
+<table class="data zebra invisible_table">
+  <tr>
+    <th>Modifications</th>
+    <th>At</th>
+    <th>User</th>
+  </tr>
+  <% @audits.each do |audit| %>
+    <tr class="<%= cycle('odd', 'even') %>">
+      <td><%= audit.auditable_type %>:<br/>
+    <% ha = audit.changes 
+    @audited_fields.each do |field| 
+      unless ha[field].to_s.blank?
+    %>
+      <%=  field.to_s + "=>" + ha[field].inspect() + content_tag(:br)  %>
+    <%
+      end
+     end
+    %>
+      </td>
+      <td><%= audit.created_at %></td>
+      <td><%= audit.username %></td>
+    </tr>
+  <% end %>
+</table>

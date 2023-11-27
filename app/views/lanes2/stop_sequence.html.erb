@@ -1,0 +1,63 @@
+<div class="primary">
+  <h3>Lane <%= @lane.name %><%= image_tag("help.png", :alt => 'Use mouse to rearrange stops', :title => 'Use mouse to rearrange stops', :class => 'tipsy_tag') %> </h3>
+</div>
+
+<div class="secondary float_right">
+  <span style="float:right;">
+    <%= facebox_link_to image_tag('add.png', :alt => 'add new stop', :title => "Add new stop", :class => 'tipsy_tag'),
+      :url => add_stops_for_lane_service_provider_lanes2_path(:lane_type => @lane_type, from_customer: params[:from_customer]), :method => :get %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to lane', :class => 'tipsy_tag'), service_provider_lanes2_path(@service_provider, @lane, view: 'lane', lane_type: @lane_type, from_customer: params[:from_customer]) %>
+  </span>
+</div>
+
+<div class="clear"></div>
+
+<br />
+<%= form_for @lane, :url => update_stop_sequence_service_provider_lanes2_path(@service_provider, @lane, lane_type: @lane_type, from_customer: params[:from_customer]), :html => {:class => 'no_border_form full_width'} do |f| -%>
+  <%= f.fields_for :static_route do |r| -%>
+	<table class="zebra sort_table data" id="stop_sequence_table">
+	  <tbody>
+      <%= r.fields_for :stop_sequences, @stop_sequences do |s| -%>
+        <tr class="<%= cycle 'odd', 'even' %>" id="stop_sequence-<%=s.object.id %>">
+          <td><%= s.object.facility.try(:full_name) %></td>
+          <% if !@lane.is_service_lane? %>
+            <td>Pickup <%= s.check_box :is_pickup_point, {},"true","false" %></td>
+            <td>Drop <%= s.check_box :is_drop_point, {},"true","false" %></td>
+            <td>Transit<%= s.check_box :is_transit_point, {},"true","false" %></td>
+          <% end %>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this stop', :class => 'tipsy_tag' ), delete_stop_sequence_service_provider_lanes2_path(@service_provider, @lane, :stop_sequence_id => s.object.id ,lane_type: @lane_type, from_customer: params[:from_customer]), {:confirm => 'Are you sure?'} %></td>
+        </tr>
+      <% end -%>
+	  </tbody>
+    </table>
+  <% end -%>
+  <span class="button"><button type="submit">Save Sequence</button></span>
+<% end -%>
+
+
+<% content_for(:jq) do -%>
+    $('#stop_sequence_table').tableDnD({
+       onDrop: function(table, row) {
+         $.ajax({
+          type: "POST",
+          url: "<%= rearrange_stop_sequence_service_provider_lanes2_path(@service_provider, @lane) %>",
+          processData: false,
+          data: $.tableDnD.serialize() + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+          success: function(msg) {
+           //alert("The stop sequences have been updated")
+          }
+        });
+      }
+      });
+    $('#save_stop_sequence').click(function() {
+         $.ajax({
+          type: "POST",
+          url: "<%= stop_sequence_service_provider_lanes2_path(@service_provider, @lane) %>",
+          processData: false,
+          data: $.tableDnD.serialize() + '&authenticity_token=' + encodeURIComponent('<%= form_authenticity_token if protect_against_forgery? %>'),
+          success: function(msg) {
+           //alert("The stop sequences have been updated")
+          }
+        });
+    });
+<% end %>

@@ -1,0 +1,23 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<% if @groups.present? && @shifts.present?%>
+  <%= react_component('CtWorkAllocaton', 
+      shifts: @shifts.map{ |s| {label: s.name, value: s.id}},
+      groups: @groups.map{ |g| {label: g.name, value: g.id}},
+      shift_id: @shift.id,
+      group_id: @group.id,
+      customer_id: @customer.try(:id),
+      vendor_id: @vendor_id,
+      from_operator: @operator.try(:id),
+      customers: @customers.map{|c| {label: c.name, value: c.id}}.push({label: "Select All", value: "nil"}),
+      vendors: @vendors.map{|c| {label: c.name, value: c.id}}.unshift({label: "Select All", value: "nil"}),
+      operators: @operator_assignments.map{|c| {label: c.try(:operator).try(:name), value: c.id}},
+      operator: @operator.try(:id),
+      all_operators: @all_operators
+      ) %>
+<% else %>
+  <p>
+      You are not a Account Manager for any group in any shift.
+  </p>  
+<% end%>

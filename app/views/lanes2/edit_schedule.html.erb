@@ -1,0 +1,83 @@
+<h3>Schedule : <%= params[:schedule_code] %></h3>
+
+<%= form_for @lane, url: schedule_service_provider_lanes2_path(@service_provider, @lane, lane_type: @lane_type), html: {class: ''} do |f| %>
+  <%= f.error_messages %>
+  <br />
+  <table class="invisible_table" style="width: 250px;">
+    <tr>
+      <td>Schedule Code:</td>
+      <td><%= text_field_tag :schedule_code, params[:schedule_code], size: 10 %></td>
+    </tr>
+  </table>
+  <table class="invisible_table" style="width: 250px;">
+    <tr>
+      <th>Stop</th>
+      <th>Arrival Day</th>
+      <th>Arrival Time</th>
+      <th>Docking Day</th>
+      <th>Docking Time</th>
+      <th>Departure Day</th>
+      <th>Departure Time</th>
+      <th>Tolerance</th>
+    </tr>
+    <%= f.fields_for :stop_schedules, @origin_schedule do |s| %>
+      <tr>
+        <td>
+          <%= @lane.origin_name %>
+          <%= s.hidden_field :stop_type %>
+        </td>
+        <td><%= s.text_field :arrival_day, size: 6 %></td>
+        <td><%= s.text_field :arrival_time, size: 6 %></td>
+        <td><%= s.text_field :dock_day, size: 6 %></td>
+        <td><%= s.text_field :docking_time, size: 6 %></td>
+        <td><%= s.text_field :departure_day, size: 6 %></td>
+        <td><%= s.text_field :departure_time, size: 6 %></td>
+        <td><%= s.text_field :tolerance_time, size: 6, placeholder: "in Minutes" %></td>
+      </tr>
+    <% end %>
+
+    <% @lane.stop_sequences.order(:position).each do |stop| %>
+      <%= f.fields_for :stop_schedules, @stop_schedules.flatten.detect{|ssc| ssc.stop_id == stop.id} do |s| %>
+        <tr>
+          <td>
+            <%= stop.facility.name %>
+            <%= s.hidden_field :stop_type %>
+            <%= s.hidden_field :stop_id %>
+          </td>
+          <td><%= s.text_field :arrival_day, size: 6 %></td>
+          <td><%= s.text_field :arrival_time, size: 6 %></td>
+          <td><%= s.text_field :dock_day, size: 6 %></td>
+          <td><%= s.text_field :docking_time, size: 6 %></td>
+          <td><%= s.text_field :departure_day, size: 6 %></td>
+          <td><%= s.text_field :departure_time, size: 6 %></td>
+          <td><%= s.text_field :tolerance_time, size: 6, placeholder: "in Minutes"  %></td>
+        </tr>
+      <% end %>
+    <% end %>
+
+    <%= f.fields_for :stop_schedules, @destination_schedule do |s| %>
+      <tr>
+        <td>
+          <%= @lane.destination_name %>
+          <%= s.hidden_field :stop_type %>
+        </td>
+        <td><%= s.text_field :arrival_day, size: 6 %></td>
+        <td><%= s.text_field :arrival_time, size: 6 %></td>
+        <td><%= s.text_field :dock_day, size: 6 %></td>
+        <td><%= s.text_field :docking_time, size: 6 %></td>
+        <td><%= s.text_field :departure_day, size: 6 %></td>
+        <td><%= s.text_field :departure_time, size: 6 %></td>
+        <td><%= s.text_field :tolerance_time, size: 6, placeholder: "in Minutes" %></td>
+      </tr>
+    <% end %>
+  </table>
+
+  <div class="clear"></div>
+  <em style="font-size: 10px; font-style: italic;">* All times in 24 hours HH:MM format</em>
+  <br />
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+
+<% end %>
+
+<div class="clear"></div>

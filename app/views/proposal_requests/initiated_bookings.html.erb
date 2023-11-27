@@ -1,0 +1,60 @@
+<%= tabnav :proposal_requests %>
+<% 
+=begin
+  Should worry about pickup request creation? 
+=end
+%>
+<div class="secondary w410 float_right">
+  <div style="float:right;">
+    <%= form_tag initiated_bookings_search_proposal_requests_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "proposal_requests#initiated_bookings" %>
+      <%=  submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Quote', :display_query => @display_query, :referer => @referer), :method => :get %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to pickup requests', :class => 'tipsy_tag back_link'), bookings_proposal_requests_path %>
+    <% end %>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+
+<table class="zebra data" cellspacing="0">
+  <tr>
+    <th class="first">Request#</th>
+    <th>Pickup Date</th>
+    <th>Consignment</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <th>Service Provider</th>
+  </tr>
+  <% if @search_result && @quotes.blank? -%>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        No relevant requests found
+      </td>
+    </tr>
+  <% elsif !@quotes || @quotes.blank? %>
+    <tr>
+      <td colspan="8" style="text-align: center">
+        You do not have any saved request.
+      </td>
+    </tr>
+  <% else -%>
+    <% @quotes.each do |proposal_request| -%>
+      <% proposal_request.booked_responses.each do | response| -%>
+        <tr class="<%= cycle('odd', 'even') %>" id="proposal_request_<%=proposal_request.id%>">
+          <td class="first"><%= reference_number(proposal_request) %></td>
+          <td> <%= pickup_ready_time(proposal_request) %> </td>
+          <td> <%= link_to shipment_summary(proposal_request),  proposal_request_response_path(proposal_request,response) %> </td>
+          <td> <%= proposal_request.consignor_company_name %> </td>
+          <td> <%= proposal_request.consignee_company_name %> </td>
+          <td> <%= content_tag(:strong, "#{response.service_provider.name}") + content_tag(:br) + content_tag(:strong, 'Contact:') + "#{contact_details(response)}" %> </td>
+        </tr>
+      <% end -%> 
+    <% end -%>
+  <% end -%>
+</table>
+
+<%= will_paginate @quotes %>

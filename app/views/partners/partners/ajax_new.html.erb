@@ -1,0 +1,21 @@
+<h3>Create <%= @partner_type %> </h3>
+<%= remote_form_with_spinner_for @partner, :url => create2_partners_path(:partner => @partner_type, :field => params[:field], :form_class => params[:form_class]), :html => {:class => 'small_border_form full_width'} do |f| -%>
+<%= hidden_field_tag 'is_pickup_request', true %>
+  <%= render 'form', :f => f %>
+  <%if (params[:requestable].present? || params[:service_id].present?) && @partner.is_a?(ServiceProvider) %>
+    <%= render 'vendor_service_form', :f => f %>
+  <% end %>
+  <div class="clear"></div>
+  <span class="button"><button tabindex="90" class="text medium">Submit</button></span>
+<% end -%>
+
+<script type="text/javascript">
+$("#shipper_vendor_relationships_attributes_0_primary_company_id_for_secondary_customer").change(function(){
+	var is_primary_customer = false;
+	if ("<%= current_company.id %>" == $(this).val()){
+		is_primary_customer = true;
+	}
+	$("#shipper_vendor_relationships_attributes_0_is_primary_customer").val(is_primary_customer);
+});
+
+</script>

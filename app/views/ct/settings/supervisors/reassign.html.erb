@@ -1,0 +1,31 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Supervisor Assignments
+  <span class="right"><%= link_to [safe_laquo, 'Back to supervisors'].safe_join_for_html(' '), ct_settings_supervisors_path %></span>
+</h2>
+
+<%= form_tag(ct_settings_supervisors_path, class: 'settings_form') do -%>
+  <table class="data zebra">
+    <tr><th>Shift</th><th>Group</th><th>Supervisor</th></tr>
+    <% @shifts.each do |shift| %>
+      <% @groups.each_with_index do |group, gi| %>
+        <tr>
+          <td><b><%= gi.zero? ? shift.name : ''%></b></td>
+          <td><%= group.name %></td>
+          <td>
+            <%= select_tag "supervisor_assignments[#{shift.id}][#{group.id}]",
+                options_for_select(@supervisors_list,
+                                   Ct::SupervisorAssignment.where(shift_id: shift.id, group_id: group.id).map(&:user_id).first),
+                class: "chosen", style: "width: 200px;", prompt: "Select a user" %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  </table>
+  <div class="clear">
+    <span class="button"><button type="submit">Update</button></span>
+  </div>
+<% end -%>

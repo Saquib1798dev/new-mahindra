@@ -1,0 +1,47 @@
+<h3>Edit this facility:</h3>
+<%= form_for @facility, :as => :facility, :url => { :action => 'update' },
+   :html => { :method => :put } do |f| -%>
+    <p>
+      <%= f.error_messages %>
+    </p>
+    <p>
+      <%= f.label :name %><br />
+      <%= f.text_field :name, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :address_line1, "Address" %><br />
+      <%= f.text_field :address_line1, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :address_line2, "Address line 2" %><br />
+      <%= f.text_field :address_line2, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :address_line3, "Area/Locality" %><br />
+      <%= f.text_field :address_line3, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :city %><br />
+      <%= f.autocomplete_field :city,  
+                               '/auto_completes/city',
+                               update_elements: { state: '#facility_state' } %>
+    </p>
+    <p>
+      <%= f.label :state %><br />
+      <%= f.select :state, State.selection_list, :class => 'text' %>
+    </p>
+    <p>
+      <%= f.label :pin %><br />
+      <%= f.text_field :pin, :class => 'text' %>
+    </p>
+    <p>
+       <%= f.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))  %>
+        <%= f.text_field :phone_number, :class => 'text' ,:value => TranstechHelper.parse_mobile_number(f.object.try(:phone_number))%>
+    </p>
+
+    <div>
+      <button class="text medium">Update</button>
+      <%= link_to content_tag(:button, 'Cancel'), { :action => 'show' }%>
+    </div>
+
+<% end -%>

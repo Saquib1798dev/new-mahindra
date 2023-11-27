@@ -1,0 +1,9 @@
+<h3>New Invoice Range</h3>
+<% url = params[:service_provider_id].present? ? service_provider_invoice_reference_ranges_path(@service_provider, :type => params[:type]) : facility_invoice_reference_ranges_path(@facility, :type => params[:type])
+ cancel_btn = params[:service_provider_id].present? ? service_provider_invoice_reference_ranges_path(service_provider_id: @service_provider, disabled: @invoice_reference_range.is_disabled, :type => params[:type]) : facility_path(@facility) %>
+<%= form_for(@invoice_reference_range, :url => url, :html => { :class => 'form threeCol' }) do |f| -%>
+  <%= render :partial => 'form', :locals => {:f => f, :new => true} %>
+  <%= link_to content_tag(:span, 'Cancel'), cancel_btn , :class => 'button' %>
+  <span class="button"><button type="submit">Create</button></span>
+<% end -%>
+<div class="clear"></div>

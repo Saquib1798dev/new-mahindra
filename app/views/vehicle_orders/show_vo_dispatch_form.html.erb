@@ -1,0 +1,15 @@
+<h3>Dispatch</h3>
+<p class="bigger_font">Reference: <%= eventable_reference(@event.eventable) %> </p>
+
+<%= form_for @event, :url => event_update_consignment_path(type: 'VehicleOrder',
+                                                              event_type: Event::DISPATCHED,
+                                                              event_master_record_id: @event.event_master_record_id),
+                                                              :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <%= f.hidden_field :event_master_record_id %>
+  <%= render 'common_partials/event_form', :f => f, :consignment => @vo, event_type: Event::DISPATCHED %>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect({time: true});
+<% end %>

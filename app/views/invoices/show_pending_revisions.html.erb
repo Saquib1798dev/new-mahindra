@@ -1,0 +1,51 @@
+<h3> Pending Revisions </h3>
+
+<table class="data zebra">
+  <tr>
+    <th>Task #</th>
+    <th>Task Type</th>
+    <th>Task Reference</th>
+    <th>Requested By</th>
+    <th>Priority</th>
+    <th>Requested At</th>
+    <th>Status</th>    
+    <th>Group</th>
+    <th>Assigned to</th>
+    <th>Notes</th>
+    <th width="35%"><span class="float_right">Actions</span></th>
+  </tr>
+  <% if @tasks.present? %>
+    <% @tasks.each do |received_task| %>
+      <tr class="<%=cycle('odd', 'even')%>" id="received_task_<%=received_task.id%>">
+        <td> <%= link_to received_task.id, show_task_detail_path(received_task,:type=>"inbox") %> </td>
+<td> <%= received_task.task_type.name %> </td>
+<td> <%= dynamic_display_name(received_task) %> </td>
+<td> <%= received_task.creator.name if received_task.creator.present? %> </td>
+<td> <%= received_task.task_priority.humanize %> </td>
+<td> <%= time_ago_in_words(received_task.created_at) %> ago </td>
+<td> <%= received_task.status.humanize %> </td>
+<td> <%= received_task.group.name %> </td>
+<td> <%= received_task.operator.name if received_task.operator.present? %> </td>
+<td> <%= received_task.notes %> </td>
+<td>
+  <span class="bookings_tabnav">
+    <span class="float_right">
+    <%= pending_revision_tasks_dashboards_links(received_task, "span", INBOX) %>
+    </span>
+  </span>
+</td>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('.link_to_approve, .link_to_reject', true);
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('.link_to_approve, .link_to_reject', true);
+<% end %>
+      </tr>
+    <% end -%>
+  <% else -%>
+    <tr class="odd"><td colspan='11' style="text-align: center">No pending revisions</td></tr>
+  <% end -%>
+</table>

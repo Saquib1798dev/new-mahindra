@@ -1,0 +1,80 @@
+<h3>Cluster Plan</h3>
+
+<%= form_for @lane_plan, :url => update_cluster_plans_service_provider_lane_path(@service_provider, @lane), :html => { :class => "twoCol" } do |f| %>
+<h2 style="color: black;padding: 0px;">Clustering</h2>
+  <table class="invisible_table" style="width:500px;">
+    <tr>
+      <td><%= f.label :vehicle_category, 'Vehicle Category :'%></td>
+      <td><%= f.select :truck_category_id, current_company.truck_category_list, class: "chosen"    %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :no_of_vehicles, 'No of Vehicles :' %></td>
+      <td><%= f.text_field :no_of_vehicles %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :route_planning_required, 'Plan Routes?:' %></td>
+      <td>
+        <%= f.radio_button :route_planning_required, true%> Yes 
+        <%= f.radio_button :route_planning_required, false%> No
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :cluster_radius, 'Cluster Radius :' %></td>
+      <td>
+        <%= f.text_field :cluster_radius, size: 6 %><b> Kms</b>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :planning_algorithm, 'Planning Algorithm :' %></td>
+      <td><%= f.select :planning_algorithm, LanePlanningAttribute.algorithm_list %></td>
+    </tr>
+    <tr>
+      <td>
+        <h2 style="color: black;">Automatic Trip Creation</h2>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :auto_create_trip, 'Create Trips Automatically :' %></td>
+      <td><%= f.radio_button :auto_create_trip , true %> yes 
+          <%= f.radio_button :auto_create_trip , false %>No
+      </td>
+    </tr>
+    <% if @lane.is_operation_lane? %>
+    <tr>
+      <td>
+        <h2 style="color: black;">Google distance</h2>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :compute_trip_distance, 'Compute trip distance using google api :' %></td>
+      <td><%= f.radio_button :compute_trip_distance , true %> yes 
+          <%= f.radio_button :compute_trip_distance , false %>No
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <h2 style="color: black;">Consignment Creation</h2>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :consider_pickup_points_only_consignor, 'Consignor as lane stops only' %></td>
+      <td><%= f.radio_button :consider_pickup_points_only_consignor , true %> yes 
+          <%= f.radio_button :consider_pickup_points_only_consignor , false %>No
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :consider_drop_points_only_consignee, 'Consignee as lane stops only' %></td>
+      <td><%= f.radio_button :consider_drop_points_only_consignee , true %> yes 
+          <%= f.radio_button :consider_drop_points_only_consignee , false %>No
+      </td>
+    </tr>
+    <% end -%>
+    <tr>
+      <td></td>
+      <td>
+        <span class="button" style="float:right"><button type="submit">Submit</button></span>
+      </td>
+    </tr>
+  </table>
+  
+<% end -%>

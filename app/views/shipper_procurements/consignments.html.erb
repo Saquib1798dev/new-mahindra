@@ -1,0 +1,38 @@
+<%= tabnav :quotes %>
+<div class="primary">
+  <h3>Consignments</h3>
+  <p><strong>Reference:</strong> PR<%= @procurement_request.id %></p>
+  <p><strong>Vehicle:</strong> <%= @procurement_request.requestable.truck_category.try(:name) %></p>
+  <p><strong>Status:</strong> <%= @procurement_request.readable_status %></p>
+</div>
+
+<div class="secondary">
+  <span style="float:right;">
+    <%= procurement_request_document_action(@procurement_request) %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to procurement list ', :class => 'tipsy_tag'), shipper_procurements_path %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<table class="data tablesorter zebra">
+  <thead>
+    <tr>
+      <th>Number</th>
+      <th>Consignor</th>
+      <th>Consignee</th>
+      <th>Weight</th>
+      <th>Items</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @consignments.each do |lr| -%>
+      <tr class="<%=cycle 'odd','even'%>">
+        <td><%= link_to lr.number, consignment_path(lr) %></td>
+        <td><%= my_h lr.consignor_company_name %>/<%= my_h lr.consignor_city %></td>
+        <td><%= my_h lr.consignee_company_name %>/<%= my_h lr.consignee_city %></td>
+        <td><%= my_h lr.weight %> <%= h lr.weight_measure %></td>
+        <td><%= my_h lr.number_of_pieces %> </td>
+       </tr>
+    <% end -%>
+  </tbody>
+</table>

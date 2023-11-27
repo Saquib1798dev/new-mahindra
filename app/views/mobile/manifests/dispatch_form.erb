@@ -1,0 +1,31 @@
+<p><strong>Dispatch</strong></p>
+<%= form_for @event, :url => mobile_manage_trip_dispatch_update_path(:manifest_id=>@manifest.id), :method => :put, :html => {:class => 'small_border_form'} do |f| %>
+<%= f.error_messages  %>
+<table class="invisible_table">
+<tr><td>Trip#</td><td></td><td><%= @manifest.number %></td></tr>
+<tr><td>Vehicle#</td><td></td><td><%= @manifest.vehicle_number %></td></tr>
+
+<tr><td><%= f.label :event_location_facility_id, "Event Facility" %></td><td></td>
+  	<td><%= f.select :event_location_facility_id, Event.event_location_facility_list(f.object.eventable, current_user,  Event::DISPATCHED) %></td>
+</tr>
+
+<% if @manifest.seal_number_required? %>
+<tr><td><%= f.label :seal_number, "Seal Number" %></td><td></td>
+  	<td><%= f.text_field :seal_number, size: 15 %></td>
+</tr>
+<% end -%>
+
+<% if Event.temperature_controlled?(@manifest) %>
+<tr><td><%= f.label :temperature, "Temperature" %></td><td></td>
+  	<td><%= f.text_field :temperature, size: 1 %> &deg;C</td>
+</tr>
+<% end -%>
+<%= f.hidden_field :occurred_at, :value => formatted_date2(Time.current, true) %>
+<%= f.hidden_field :event_type, :value => Event::DISPATCHED %>
+<%= f.hidden_field :event_master_record_id, :value => @event.event_master_record_id %>
+
+</table><br/>
+
+<span class="button"><button type="submit" class="text medium" id="submit">Submit</button></span>
+<!--input type="submit" value="Submit" /-->
+<% end %>

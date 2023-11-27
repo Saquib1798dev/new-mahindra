@@ -1,0 +1,9 @@
+<%= form_tag tracking_path(:company_id => @company_id), :method => :post, :id => "track_shipment" do -%>
+  <h2>Please enter your:</h2>
+  <span id="radio_button_1"><%= radio_button_tag "search_text_field", "lr_selected", true, :id => "radio_button_lr"%><text>Consignment Numbers</text></span>
+  <span style="display:none;" id="radio_button_2">
+    <%= radio_button_tag "search_text_field", "in_selected", false, :id => "radio_button_in"%><text>Invoice Numbers</text>
+  </span><br>
+  <%= text_field_tag :tracking_code, params[:tracking_code], :id => "search_text_field" %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>

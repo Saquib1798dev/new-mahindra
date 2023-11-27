@@ -1,0 +1,6 @@
+<p class="bigger_font"><b>Reference:</b> <%= response_reference(@booked_service_provider_response) %>/ <%= shipment_summary(@quote) %> </p>
+<% if current_company.id != @booked_service_provider_response.service_provider.try(:id) -%>
+  <p class="bigger_font">Transport Company: <%= @booked_service_provider_response.service_provider.name %> </p>
+  <p class="bigger_font">Transporter Contact: <%= contact_details(@booked_service_provider_response) %> </p>
+<% end %>
+

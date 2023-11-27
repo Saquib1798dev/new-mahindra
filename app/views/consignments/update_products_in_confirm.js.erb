@@ -1,0 +1,7 @@
+$("#<%= @consignment.id %>_units").text("<%= @consignment.lr_contents.map(&:units).sum.to_f %>");
+$("#update_flash").show();
+$("#update_flash").html("Consignment Product details updated Successfully");
+setTimeout(function(){
+	$("#update_flash").hide();
+},3000);
+$.facebox.close();

@@ -1,0 +1,46 @@
+<div class="card">
+  <div class="card-header">Events :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-events" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-events"><i class="fa fa-chevron-down" id="icon_show_events"></i></a>
+  </div>
+  <div id="collapse-events" class="collapse" aria-labelledby="heading-events">
+    <div class="card-body" id="events">
+      <%= render 'common_partials/events', {:events => @quote.events} %>
+    </div>
+  </div>
+</div><br/>
+<div class="card">
+  <div class="card-header">Tasks :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_tasks"></i></a>
+  </div>
+  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="tasks">
+      <% tasks = @quote.ct_tasks %>
+      <%= render 'common_partials/tasks', {:tasks => tasks, :show_more => tasks.count >= 10,  _controller: params["controller"], obj: @quote } %>
+    </div>
+  </div>
+</div><br/>
+<% if @quote.message_details.present? %>
+	<div class="card">
+	  <div class="card-header">Messages :
+	    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_messages"></i></a>
+	  </div>
+	  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+	    <div class="card-body" id="messages">
+	      <%= render '/messages/transaction_messages', :messageable_type => 'quote', :messageable_id => @quote.id, :messages => @quote.message_details %>
+	    </div>
+	  </div>
+	</div><br/>
+<% end %>
+<% if @quote.attachments.present? %>
+  <%= render '/consignments/show/attachments', :attachments => @quote.attachments %>
+<% end %>
+
+<script type="text/javascript">
+	
+  $('#icon_show_events').click();
+  $('#consignment_event').children('br:first').remove();
+  $('#consignment_event').children('h4:first').remove();  
+  $('#messages').children('br:first').remove();
+  $('#messages').children('h3:first').remove();
+  $('#recorded_weight').children('h3:first').remove();
+</script>

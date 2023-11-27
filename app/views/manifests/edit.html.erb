@@ -1,0 +1,28 @@
+<h3>Assign Vehicle</h3>
+<%= form_for @manifest, :html => {:class => 'small_border_form'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <tr>
+      <td><%= f.label  :truck_category_id, "Vehicle Category" %></td>
+      <td>&nbsp;</td>
+      <td>
+        <%= f.select :truck_category_id,
+            @service_provider.serviced_truck_categories_with_attached_vehicles_promoted(current_user).map { |s| [@manifest.fits_in?(s.truck_category) ? s.name : "(-) #{s.name}", s.truck_category_id] },
+            {include_blank: true}, class: "chosen" %>
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <% if false -%>
+      <tr>
+        <td><%= f.label :vehicle_number, 'Vehicle Number (optional)' %></td>
+        <td>&nbsp;</td>
+        <td><%= f.text_field :vehicle_number %></td>
+      </tr>
+    <% end -%>
+  </table></tbody>
+  <div class="clearfix">
+    <span class="button"><button type="submit">Submit</button></span>
+  </div>
+<% end %>
+<div class="clear"></div>
+

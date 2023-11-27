@@ -1,0 +1,56 @@
+<% if @my_reports.present? %>
+  <h3>My Reports</h3>
+  <table class="zebra data" cellspacing="0">
+    <tr>
+      <th class="first">Name</th>
+      <th>Base Report</th>
+      <th>Shared</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% @my_reports.each do |report| -%>
+      <tr id="saved_report_<%=report.id%>" class="<%=cycle('odd', 'even')%>">
+        <td width="30%" class="first"><%= link_to report.try(:name), {:controller => report.controller,  :action => report.edit_action, :saved_report => report.id} %></td>
+        <td width="35%"><%= report.try(:base_report_name) %></td>
+        <td width="20%"><%= report.is_public ? report.shared_with_privilege_groups.map(&:name).join(', ') : "No" %></th>
+        <td width="15%">
+          <span class="dashboard_links">
+            <%= link_to(image_tag("run_small.png", alt: "Run", title: "Run", class: "tipsy"), {controller: report.controller, action: report.run_action, saved_report: report.id}) %>
+            <%= facebox_link_to(image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy"),url: edit_saved_report_path(report), method: :get) %>
+            <%= link_to_with_remote_and_spinner(image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy"), url: saved_report_path(report.id), method: :delete, html: {id: "remove_saved_report_#{report.id}"}, confirm: 'Do you really want to delete this saved report?') %>
+          </span>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+<% end -%>
+
+<% if @shared_reports.present? %>
+  <br/>
+  <h3>Shared Reports</h3>
+  <table class="zebra data" cellspacing="0">
+    <tr>
+      <th class="first">Name</th>
+      <th>Base Report</th>
+      <th>Created By</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% @shared_reports.each do |report| -%>
+      <tr id="saved_report_<%=report.id%>" class="<%=cycle('odd', 'even')%>">
+        <td width="30%" class="first">
+          <% if permitted_to?(report.permission_string, :reports) %>
+            <%= link_to report.try(:name), {:controller => report.controller,  :action => report.edit_action, :saved_report => report.id} %>
+          <% else %>
+            <%= report.try(:name) %>
+          <% end %>
+        </td>
+        <td width="35%"><%= report.try(:base_report_name) %></td>
+        <td width="20%"><%= "#{report.creator.try(:name)} / #{report.creator.try(:privilege_group_name)}" %></td>
+        <td width="15%">
+          <span class="dashboard_links">
+            <%= link_to(image_tag("run_small.png", alt: "Run", title: "Run", class: "tipsy"), {controller: report.controller, action: report.run_action, saved_report: report.id}) %>
+          </span>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+<% end -%>

@@ -1,0 +1,67 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:freight_invoice_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:freight_invoice_report_form]), :referer => 'reports#freight_invoice_report_form', :base_report_name => 'Freight Invoice Report'), :method => :get %>
+    <% end %>
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font">
+    <strong>Print Date: </strong><%= get_datetime(Time.current) %><br />
+    <% if @report.date_type == "invoice_date" %>
+      <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+      <b>to </b><%= get_date_for_criteria(@report.end_date) %> (Invoice Date)<br/>
+    <% else %>
+      <b>From </b><%= get_date_for_criteria(@report.start_date) %>
+      <b>to </b><%= get_date_for_criteria(@report.end_date) %> (Physical Copy Submitted Date)<br/>
+    <% end %>
+
+    <% if @report.report_type.present? %>
+      <b>Type: </b><%= @report.report_type.titleize %><br/>
+    <% end %>
+
+    <% if @report.service_provider_id.present? %>
+      <b>Vendor: </b><%= Company.find(@report.service_provider_id).name %><br/>
+    <% elsif @report.shipper_id.present? %>
+      <b>Customer: </b><%= Company.find(@report.shipper_id).name %><br/>
+    <% end %>
+
+    <% if @report.invoice_number.present? %>
+      <b>Invoice Number: </b><%= @report.invoice_number %><br/>
+    <% end %>
+
+    <% if @report.invoice_group.present? %>
+      <b>Invoice Group: </b><%= @report.invoice_group %><br/>
+    <% end %>
+
+    <%status = []
+      status << Invoice::PREPARED if @report.invoice_prepared == 'true'
+      status << Invoice::IN_PROGRESS if @report.invoice_in_progress == 'true'
+      status << Invoice::SUBMITTED if @report.invoice_submitted == 'true'
+      status << Invoice::CLOSED if @report.invoice_closed == 'true'
+
+      status_str = status.map { |state| "#{state}" }.join(', ')%>
+    <b>Invoice Status : </b><%= status_str.try(:titleize) %><br/>
+
+    <% if @report.summary_by.present? %>
+      <b>Displayed By: </b><%= @report.summary_by.try(:titleize) %><br/>
+    <% end %>
+
+  </p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

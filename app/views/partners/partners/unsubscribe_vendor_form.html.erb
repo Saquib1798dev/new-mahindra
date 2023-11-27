@@ -1,0 +1,20 @@
+<h3>Unsubscribe Vendor</h3>
+  <%= form_for :subscribe, :url => unsubscribe_vendor_partners_path, :html => {:class => 'small_border_form twoCol'} do |f| %>
+    <%= f.error_messages %>
+    <table class="invisible_table"><tbody>
+      <tr>
+        <td><strong>Vendor</strong></td>
+        <td></td>
+        <td><%= select_tag :id, options_for_select([@partner].map{ |v| [v.name, v.id] }), {style: "width:300px;", class: :chosen } %></td>
+      </tr>
+      <tr>&nbsp;</tr><tr>&nbsp;</tr><tr>&nbsp;</tr><tr>&nbsp;</tr><tr>&nbsp;</tr>
+      <tr>
+         <td><strong>Facility</strong></td>
+        <td></td>
+        <td><%= select_tag :facility_id, options_for_select(@subscribed_branches.map { |f| [f.name, f.id] }), {style: "width:300px;", class: :chosen } %></td>
+      </tr>
+    </table></tbody>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end %>
+<div class="clear"></div>

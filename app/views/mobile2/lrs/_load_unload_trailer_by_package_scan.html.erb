@@ -1,0 +1,1036 @@
+<style>
+.alert{
+  display: none;
+}  
+.red_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: red;
+    font-size: 20px;
+    line-height: 20px;
+}
+.yellow_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: orange;
+    font-size: 20px;
+    line-height: 20px;
+}
+.green_dot:after{
+    content: "• "; /*don't miss the space*/
+    color: green;
+    font-size: 20px;
+    line-height: 20px;
+}
+table {
+  table-layout: fixed;
+  word-wrap: break-word;
+}
+
+</style>
+
+<% content_for :title do %><%= page_title %><% end %>
+<audio id="beep"></audio>
+<img alt="Spinner" class="redbox_spinner" id="redbox_spinner" src="<%= asset_path 'redbox_spinner.gif' %>" style="display: none;">
+
+<%= form_tag submit_target, class: 'twoCol lr_form', 
+id: 'unload_form' do %>
+<div class="alert alert-warning mobile_error" role="alert">
+<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+  <span aria-hidden="true">&times;</span>
+</button>
+</div>
+<div class="row visible" id="manifest-entry">
+<div class="col-8">
+  <div class="form-group">
+    <label for="lr">Trip#</label>
+    <%= text_field_tag :manifest_number, '',class: 'form-control textbox_alias', id: "manifest-number-entry",:required => true, :autocomplete => "off" %>
+  </div> 
+</div>
+
+<div id="dialog-confirm" title="Shipx" style="display: none">
+  <p>Scanning completed for Trip?</p>
+</div>
+
+
+<div class="col-8">
+  <div class="form-group">
+    <%= link_to 'Continue &raquo;'.html_safe, "#", id: "manifest-submit", class: 'btn  button-color' %>
+    <%= link_to 'Reset', "", id: "m_reset", class: 'btn  button-color' %>
+  </div> 
+</div>
+</div>
+
+<div class="row d-none" id="package-entry">
+<p id="counts"></p>
+<table class="invisible_table">
+  <tr>
+    <td><b>Pending scan count :</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><%= link_to '', '', id: "pending-count" %></td>
+  </tr>
+  <tr>
+    <td><b>Scanned count :</b></td>
+    <td></td>
+    <td><%= link_to '', '', id: "scanned-count" %></td>
+  </tr>
+  <tr>
+    <td><b>Trip#</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="manifest-number-display"><%= @manifest.try(:number) %></span></td>
+  </tr>
+  <tr>
+    <td><b>Vehicle#</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="vehicle-number-display"><%= @manifest.try(:vehicle_number) %></td>
+    </tr>
+    <tr>
+      <td><b>Package#</b></td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td>
+        <%= text_field_tag :package_label, '', id: "package-entry-field", class: "submit-on-tab form-control textbox_alias" %>
+        <%= hidden_field_tag :lr_id, ''%>
+        <%= link_to_function image_tag('barcode_scan.png', :alt => 'Barcode', :title => 'Scan', :class => 'tipsy_tag'), "getScan();" %>
+      </td>
+    </tr>
+   <tr class="scnd_lr_pkgs d-none">
+    <td><b>Lr#</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="scanned-lr-pkgs"></span></td>
+  </tr>
+    <% if has_privilege?(:manage_deps) && current_user.facility.can_record_deps_incidents? %>
+    <tr id="show_scnd_pkgs" class="d-none" style="margin-top: 2px">
+      <td><b>Scanned Package#:</b></td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><span id="scnd_pkgs"></span>(LR 
+        <span id="scnd_pkgs_lr_number"></span>)
+      </td>
+    </tr>
+    <tr id="show_damaged" class="d-none">
+      <td><b>Damaged: </b></td>
+      <td>&nbsp;&nbsp;&nbsp;</td>
+      <td><span id="scnd_damaged" style="margin-top: 2px;">
+       <input type="checkbox" id="rdb3" name="damaged" value="true">
+     </span></td>
+     <%= hidden_field_tag :damaged_package_labels, ''%>
+   </tr>
+   <% end %>
+   <tr id="show_delivery_branch" class="d-none">
+    <td><b>Delivery Branch</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="delivery-branch"></span></td>
+  </tr>
+  <tr id="show_unload_branch" class="d-none">
+    <td><b>Unload Branch</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="unload-branch"></span></td>
+  </tr>
+  <tr id="show_shipper_name" class="d-none">
+    <td><b>Shipper</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="shipper_name"></span></td>
+  </tr>
+  <tr id="show-holds" class="d-none">
+    <td><b><%= image_tag('lock-orange.png', alt: 'On Hold', class: 'tipsy_tag_html') %></b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="holds-on-lr"></span></td>
+  </tr>
+  <tr id="show-lr-scan-count" class="d-none">
+    <td><b>Scanned Lr Package Count</b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="scanned-lr-pkgs-count"></span></td>
+  </tr>
+  <tr id="show-total-weight" class="d-none">
+    <td><b><span id="weight-literal"></span></b></td>
+    <td>&nbsp;&nbsp;&nbsp;</td>
+    <td><span id="scanned-weight"></span></td>
+  </tr>
+
+</table>
+<div class="w-100"></div>
+<div class="col-12 m-2">
+  <div class="form-group">
+    <%= submit_tag 'Submit', class: 'btn  button-color' %>        
+    <%= link_to 'Reset', "", id: "lu_reset", class: 'btn  button-color' %>
+    <% if has_privilege?(:manage_deps) && current_user.facility.can_record_deps_incidents? && controller.action_name == "unload_trailer_by_package_scan" %>
+    <%= hidden_field_tag :can_record_deps, 'true'%>
+    <%= link_to 'Scan Complete', "", id: "confirm_shtg_exss", class: 'btn  button-color', style: 'display: none'%>
+    <span id= "red_dot" class='red_dot' title="DEPS Pending" style="display: none"></span>
+    <% end %>
+  </div> 
+</div>
+</div>
+
+<% if has_privilege?(:manage_deps) && current_user.facility.can_record_deps_incidents? %>
+<div class="d-none" id="pending_pkgs">
+<% if current_user.has_privilege?(:verify_deps) || current_user.has_privilege?(:verify_deps_while_scanning)%>
+<div class="row"  style="margin-left: 100px "><h5><strong>  Discrepancy List  </strong> </h5>
+<% else %>
+<div class="row"  style="margin-left: 100px "><h5><strong>  Discrepancy Summary  </strong> </h5>
+<% end %> 
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Package Scan', :class => 'tipsy_tag'), '', id: "back-to-package-entry_details" %></div>
+  <%= hidden_field_tag :trip_scan_complete, ''%>
+  <%= hidden_field_tag :un_known_package_labels, ''%>
+  <%= hidden_field_tag :ex_known_package_labels, ''%>
+  <div class="row">
+    <div class="col-2" style="margin-left: 10px ">
+       <label for="sell"><strong>Trip#: </strong></label>
+    </div>
+    <div class="col-6" id="trip_no"> 
+    </div>
+  </div>
+
+  <table class="table table-striped table-bordered" id="pending_package_details">
+    <thead>
+      <tr>
+        <th>LR#</th>
+        <th>Total </th>
+        <th>Shortage<span class="red_dot"></span></th>
+        <th>Damaged<span class="yellow_dot"></span></th>
+        <th>Excess<span class="green_dot"></span></th>
+        <th>Upload Photo</th>
+      </tr>
+    </thead>
+    <tbody>
+    </tbody>
+    <tfoot></tfoot>
+  </table>
+<% if current_user.has_privilege?(:verify_deps) || current_user.has_privilege?(:verify_deps_while_scanning)%>
+  <%= hidden_field_tag :confirm_deps , true%>
+  <div class="row" style="margin-top: 2%; margin-left: 1%;" id="blk-2">
+    <div class="col-8">
+      <label><input id="rdb1" type="radio" name="toggler" value="0" /> Packages without BarCode</label>
+    </div> 
+    <div class="col-6 d-none" id="no_of_packages"> 
+      <%= number_field_tag 'units',"", class: 'form-control textbox_alias', placeholder: 'No of Packages', id: 'no_of_pkgs', min: "1", max: "100" , onKeyDown: "if(this.value.length==3 && event.keyCode>47 && event.keyCode < 58)return false" ,autocomplete: "off"%>
+      <label for="fileToUpload_no_bc_document">
+        <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="OpenImgUpload", style="margin: auto;", placeholder: "camera" , id='no_bc_document', onclick="image(this)" >
+        <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-tick_no_bc_document">
+        <%= file_field_tag :document , :accept=>"image/*" ,:capture=>"camera", :id => 'fileToUpload_no_bc_document', :style =>'display:none' %>  
+      </label>
+    </div>
+  </div>
+<% end %>
+  <div class="col-8" style="margin-top: 3%;">
+    <div class="form-group">
+      <%if current_user.has_privilege?(:verify_deps) || current_user.has_privilege?(:verify_deps_while_scanning)%>
+      <%= link_to 'Create DEPS'.html_safe, "#", id: "deps-submit", class: 'btn  button-color' %>
+      <% else %>
+      <%= link_to 'Confirm'.html_safe, "#", id: "deps-submit", class: 'btn  button-color' %>
+      <% end %>
+      <%= link_to 'Cancel', "", id: "", class: 'btn  button-color' %>
+    </div> 
+  </div>
+</div>
+</div>
+<% end %>
+
+<div id="pending-pkg-table" class="d-none"></div>
+<div id="pending-lr-pkg-table" class="d-none"></div>
+<div id="back-to-pkg" class="d-none">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Package Scan', :class => 'tipsy_tag'), '', id: "back-to-package-entry" %></div>
+<% end %>
+
+<% if has_privilege?(:manage_deps) && current_user.facility.can_record_deps_incidents? %>
+<div class="d-none" id="label_details">
+<div class="row"  style="margin-left: 100px "><h5><strong>  Package Label Details </strong> </h5> 
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Discrepancy List', :class => 'tipsy_tag'), '', id: "back-to-discrepancy" %>
+</div>
+  <div class="row">
+    <div class="col-3" style="margin-left: 10px "> 
+        <label for="sell" style="margin-left: 10px "><strong>DEPS Type: </strong></label>
+    </div>
+    <div class="col-4" id="inctype"></div>
+    </div>
+  <div class="row">
+    <div class="col-3" style="margin-left: 10px " >
+       <label for="sell" style="margin-left: 10px "><strong>LR#: </strong></label>
+    </div>
+    <div class="col-4" id="lrn">
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-3" style="margin-left: 10px "> 
+      <label for="sell" style="margin-left: 10px "><strong>Package Labels: </strong></label>
+    </div>
+    <div class="col-4" id="labels"></div>
+  </div>
+</div>
+</div>
+<% end %>
+<%= hidden_field_tag :manifest_lr_nos, ''%>
+<script type="text/javascript">
+
+if(window.location.hash.substr(1,2) == "zx"){
+  var bc = window.location.hash.substr(3);
+  localStorage["barcode"] = decodeURI(window.location.hash.substr(3))
+  window.close();
+  self.close();
+      window.location.href = "about:blank";//In case self.close isn't allowed
+    }
+
+    var changingHash = false;
+    function onbarcode(event){
+      switch(event.type){
+        case "hashchange":{
+          if(changingHash == true){
+            return;
+          }
+          var hash = window.location.hash;
+          if(hash.substr(0,3) == "#zx"){
+            hash = window.location.hash.substr(3);
+            changingHash = true;
+            window.location.hash = event.oldURL.split("\#")[1] || ""
+            changingHash = false;
+            processBarcode(hash);
+          }
+
+          break;
+        }
+        case "storage":{
+          window.focus();
+          if(event.key == "barcode"){
+            window.removeEventListener("storage", onbarcode, false);
+            processBarcode(event.newValue);
+          }
+          break;
+        }
+        default:{
+          console.log(event)
+          break;
+        }
+      }
+    }
+    window.addEventListener("hashchange", onbarcode, false);
+
+    function getScan(){
+      var href = window.location.href;
+      var ptr = href.lastIndexOf("#");
+      if(ptr>0){
+        href = href.substr(0,ptr);
+      }
+      window.addEventListener("storage", onbarcode, false);
+      setTimeout('window.removeEventListener("storage", onbarcode, false)', 15000);
+      localStorage.removeItem("barcode");
+      //window.open  (href + "#zx" + new Date().toString());
+
+      if(navigator.userAgent.match(/Firefox/i)){
+          //Used for Firefox. If Chrome uses this, it raises the "hashchanged" event only.
+          window.location.href =  ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }else{
+          //Used for Chrome. If Firefox uses this, it leaves the scan window open.
+          window.open   ("zxing://scan/?ret=" + encodeURIComponent(href + "#zx{CODE}"));
+        }
+      }
+
+      function processBarcode(bc){
+        $("#package-entry-field").val(bc);
+        var e = jQuery.Event( "keydown", { keyCode: 13 } ); 
+        $('#package-entry-field').focus();
+        $('#package-entry-field').trigger(e);
+      //put your code in place of the line above.
+    }
+
+    clearMobileError = function() {
+      $('.mobile_error').hide();
+    };
+
+    setMobileError = function(str) {
+      $('.mobile_error').text(str).show();
+    };
+
+    var beeper = document.getElementById('beep');
+    var form = $("form.lr_form");
+
+    $('#manifest-number-entry').bind('keydown', function(e) {
+      var keyCode = e.keyCode || e.which;
+  if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+    clearMobileError();
+  e.preventDefault();
+  manifest_continue();
+}
+});
+
+    function scanCount(fetched_count, apc, action){
+      var apc = apc;
+      var spc = fetched_count;
+      var uspc = (apc - spc);
+      if (action.match('/load_trailer_by_package_scan')) {
+        document.getElementById("pending-count").innerHTML = uspc;
+        document.getElementById("scanned-count").innerHTML = spc;
+      } else if (action.match('/unload_trailer_by_package_scan')) {
+        document.getElementById("pending-count").innerHTML = spc;
+        document.getElementById("scanned-count").innerHTML = uspc;
+              }
+      getPendingScanPkgsData(showWeight);
+    }
+
+    function showWeight(packages){
+      var lr_numbers = _.pluck(packages, 'lr_number');
+      var unique_lr_numbers = _.uniq(lr_numbers);
+      var total_weight = 0;
+      var scanned_weight = 0;
+      var acn = form.attr('action')
+      var weight_literal = "Loaded Weight"
+      unique_lr_numbers.forEach(function (lrNo) {
+        var lr_packages = _.filter(packages, function(pk){ return pk["lr_number"] == lrNo;})
+        var tc = lr_packages.length;
+        var sc = 0;
+        if (acn.match('/load_trailer_by_package_scan')) {
+          sc = _.filter(lr_packages, function(pk){ return pk["status"] == "loaded"}).length;
+          weight_literal = "Loaded Weight"
+        } else if (acn.match('/unload_trailer_by_package_scan')) {
+          sc = _.filter(lr_packages, function(pk){ return pk["status"] == ""}).length;
+          weight_literal = "Unloaded Weight"
+        }
+        var lr_weight = parseFloat(lr_packages[0].actual_weight);
+        total_weight += lr_weight
+        scanned_weight += sc/tc * lr_weight;
+      });
+      $('#show-total-weight').removeClass('d-none');
+      document.getElementById("weight-literal").innerHTML = weight_literal;
+      document.getElementById("scanned-weight").innerHTML = scanned_weight.toFixed(2).toString().concat(' / ').concat(total_weight.toString()).concat('  Kgs');
+    }
+
+    function shownLocation(location){
+      var acn = form.attr('action')
+      var loc = location;
+      if(acn.match('/load_trailer_by_package_scan')){
+        $('#show_unload_branch').removeClass('d-none');
+        $('#show_delivery_branch').addClass('d-none');
+        document.getElementById("unload-branch").innerHTML = loc;
+      }else{
+        $('#show_delivery_branch').removeClass('d-none');
+        $('#show_unload_branch').addClass('d-none');
+        document.getElementById("delivery-branch").innerHTML = loc;
+      }
+    }
+
+    function shipperName(shipper){
+      var shipper = shipper;
+      $('#show_shipper_name').removeClass('d-none');
+      document.getElementById("shipper_name").innerHTML = shipper;
+    }
+
+    function showHolds(hold){
+      var hold = hold;
+      if (hold != ''){
+        $('#show-holds').removeClass('d-none');
+        document.getElementById("holds-on-lr").innerHTML = hold.bold();
+      } else {
+        $('#show-holds').addClass('d-none');
+      }
+    }
+
+    function showScannedPakages(can_show, docs){
+      var can_show = can_show || false;
+      var docs = docs;
+      if (can_show && docs != '' && $.isArray(docs) && docs.length > 1){
+        $('#show-lr-scan-count').removeClass('d-none');
+        document.getElementById("scanned-lr-pkgs-count").innerHTML = docs.length;
+      } else {
+        $('#show-lr-scan-count').addClass('d-none');
+      }
+    }
+
+    function showScannedLrPakagesCount(docs, lr_number){
+      console.time("new3");
+      var tc = _.filter(docs, function(pk){ return pk["lr_number"] == lr_number; }).length;
+      var acn = form.attr('action')
+      if ( tc > 1){
+          if (acn.match('/load_trailer_by_package_scan')) {
+            var sc = _.filter(docs, function(pk){ return pk["lr_number"] == lr_number & pk["status"] == "loaded"}).length;
+            console.timeEnd("new3");
+            $('.scnd_lr_pkgs').removeClass('d-none');
+            document.getElementById("scanned-lr-pkgs").innerHTML = lr_number.toString().concat(' ( ').concat(sc.toString()).concat(' / ').concat(tc.toString()).concat(' ) ');
+          } else if (acn.match('/unload_trailer_by_package_scan')) {
+            var sc = _.filter(docs, function(pk){ return pk["lr_number"] == lr_number & pk["status"] == ""}).length;
+            $('.scnd_lr_pkgs').removeClass('d-none');
+            document.getElementById("scanned-lr-pkgs").innerHTML = lr_number.toString().concat(' ( ').concat(sc.toString()).concat(' / ').concat(tc.toString()).concat(' ) ');
+          }
+        }
+    }
+
+    function getPendingPks(pending_pkgs) {
+      var pendingPkgs = pending_pkgs;
+      var jsonObj = JSON.stringify(pendingPkgs);
+      var lr_numbers = _.pluck(pending_pkgs, 'lr_number');
+      var unique_lr_numbers = _.uniq(lr_numbers);
+      var arr = [];
+      var acn = form.attr('action')
+      unique_lr_numbers.forEach(function (lrNo) {
+        var tc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo; }).length;
+        if (acn.match('/load_trailer_by_package_scan')) {
+          var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == "loaded"}).length;
+          var pending_labels = _.pluck(_.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == ""}), '_id').join(', ')
+        } else if (acn.match('/unload_trailer_by_package_scan')) {
+          var sc = _.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == ""}).length;
+          var pending_labels = _.pluck(_.filter(pending_pkgs, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == "loaded"}), '_id').join(', ')
+        }
+        if (sc != tc) {
+          arr.push({
+            lr_number: lrNo,
+            count: sc.toString().concat(' / ').concat(tc.toString()),
+            delivery_hub: pending_pkgs.find(p => p.lr_number === lrNo).delivery_hub,
+            weight: pending_pkgs.find(p => p.lr_number === lrNo).weight,
+            unloading_branch: pending_pkgs.find(p => p.lr_number === lrNo).unloading_branch,
+            actual_weight: pending_pkgs.find(p => p.lr_number === lrNo).actual_weight,
+            labels: pending_labels
+          });
+        }
+      });
+      showTablePkgs(arr,true);
+    }
+
+    function getScannedPks(scanned_packages) {
+      var scannedPkgs = scanned_packages;
+      var lr_numbers = _.pluck(scanned_packages, 'lr_number');
+      var unique_lr_numbers = _.uniq(lr_numbers);
+      var arr = [];
+      var acn = form.attr('action')
+      unique_lr_numbers.forEach(function (lrNo) {
+        var tc = _.filter(scanned_packages, function(pk){ return pk["lr_number"] == lrNo; }).length;
+        if (acn.match('/load_trailer_by_package_scan')) {
+          var sc = _.filter(scanned_packages, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == "loaded"}).length;
+        } else if (acn.match('/unload_trailer_by_package_scan')) {
+          var sc = _.filter(scanned_packages, function(pk){ return pk["lr_number"] == lrNo & pk["status"] == ""}).length;
+        }
+        if (sc == tc || (sc != 0 && sc != tc) ) {
+          arr.push({
+            lr_number: lrNo,
+            count: sc.toString().concat(' / ').concat(tc.toString()),
+            delivery_hub: scanned_packages.find(p => p.lr_number === lrNo).delivery_hub,
+            weight: scanned_packages.find(p => p.lr_number === lrNo).weight,
+            unloading_branch: scanned_packages.find(p => p.lr_number === lrNo).unloading_branch,
+            actual_weight: scannedPkgs.find(p => p.lr_number === lrNo).actual_weight
+          });
+        }
+      });
+      showTablePkgs(arr,false);
+    }
+
+    function showTablePkgs(arr, show_lr_link){
+      var div = document.getElementById("pending-pkg-table");
+      var acn = form.attr('action')
+      var str = ""
+      if (acn.match('/load_trailer_by_package_scan')) {
+      str = "<table border='1' align='left'><tr><th>Lr Number</th>"+
+      "<th>Count</th><th>Unload Branch</th><th>Weight</th>";
+      for(var i = 0; i<arr.length; i++)
+      {
+        str += show_lr_link ? "<tr><td><a href='#' id='lr-pending-count' onclick='showLrPendingPackages("+JSON.stringify(arr[i].labels)+","+JSON.stringify(arr[i].lr_number)+")'>"+arr[i].lr_number+"</a></td>" : "<tr><td>"+arr[i].lr_number+"</td>"
+        str += "<td>"+arr[i].count+"</td><td>"+arr[i].unloading_branch +"</td><td>"+arr[i].weight +" Kgs</td></tr>"
+      }
+      } else if (acn.match('/unload_trailer_by_package_scan')) {
+      str = "<table border='1' align='left'><tr><th>Lr Number</th>"+
+      "<th>Count</th><th>Delivery Branch</th><th>Weight</th>";
+      for(var i = 0; i<arr.length; i++)
+      {
+        str += show_lr_link ? "<tr><td><a href='#' id='lr-pending-count' onclick='showLrPendingPackages("+JSON.stringify(arr[i].labels)+","+JSON.stringify(arr[i].lr_number)+")'>"+arr[i].lr_number+"</a></td>" : "<tr><td>"+arr[i].lr_number+"</td>"
+        str += "<td>"+arr[i].count+"</td><td>"+arr[i].delivery_hub +"</td><td>"+arr[i].weight +" Kgs</td></tr>"
+      }
+      }
+      str += "</table>";
+      div.innerHTML = str;
+      $('#manifest-entry').addClass('d-none');
+      $('#package-entry').addClass('d-none');
+      $('#pending-pkg-table').removeClass('d-none');
+      $('#back-to-pkg').removeClass('d-none');
+    }
+
+   function showLrPendingPackages(arr, lr_number){
+      var div = document.getElementById("pending-lr-pkg-table");
+      var acn = form.attr('action')
+      var str = ""
+      str = "<table border='1' align='left'><tr><th>Lr# "+lr_number+"</th></tr>";
+      str += "<tr><td>"+arr +"</td></tr>"
+      str += "</table>";
+      div.innerHTML = str;
+      $('#manifest-entry').addClass('d-none');
+      $('#package-entry').addClass('d-none');
+      $('#pending-pkg-table').addClass('d-none');
+      $('#pending-lr-pkg-table').removeClass('d-none');
+      $('#back-to-pkg').removeClass('d-none');
+   }
+
+function getDetailsFromLocalDb(m_no, acn){
+  var acn = acn;
+  var db = new PouchDB('api');
+  db.find({
+      selector : {apiName : {'$exists' : true}, input : {'$exists' : true} , url : {'$exists' : true}, m_no : {'$exists' : true}  }
+      }).then(function (result){
+    if (result.docs.length == 0 ) {
+      $("#confirm_shtg_exss").show();
+      manifest_submit_and_handle_result();
+    } else {
+      var all_docs = result.docs;
+      var all_mnos = _.pluck(all_docs, 'm_no');
+      var url = _.pluck(all_docs, 'url')[0]; 
+      var all_mnos_lcase = pkgs = all_mnos.map(function(m) {return m.toLowerCase(); });
+      var unique_mnos = _.uniq(all_mnos_lcase);
+      unique_mnos = unique_mnos.filter(function( element ) {
+        return element !== undefined;
+      });
+    if (url.includes('/load_trailer_by_package_scan')) {
+      var local_db_acn = 'Loading'
+    } else {
+      var local_db_acn = 'Unloading'
+    }
+    if (acn.includes('/load_trailer_by_package_scan')) {
+      var actual_acn = 'Loading'
+    } else {
+      var actual_acn = 'Unloading'
+    }
+    if ((unique_mnos.length > 1) || (unique_mnos["0"].toLowerCase() != m_no.toLowerCase()) || (actual_acn != local_db_acn )) {
+      var unique_mnos_string = unique_mnos.toString().toUpperCase();
+      alertify.warning("Pending submission for " + unique_mnos_string + " " + local_db_acn + ". Please complete the pending tasks before proceeding.");
+      } else {
+        manifest_submit_and_handle_result();
+      }
+    }
+  });
+  if ((acn.includes('/unload_trailer_by_package_scan')) && $("#can_record_deps").val() == "true") {
+  ukPkg = new PouchDB('unknownPkg');
+  ukPkg.find({
+    selector: {_id: {$exists: true}, m_no : {'$exists' : true}}
+    }).then(function (result){
+    if (result.docs.length == 0 ) {                 
+        } 
+    else {
+    var uk_docs = result.docs;
+    var uk_mnos = _.pluck(uk_docs, 'm_no');
+    var unique_uk_mnos = _.uniq(uk_mnos); 
+    var unique_uk_mnos_string = unique_uk_mnos[0].toString().toUpperCase();
+    var m_no_string = m_no.toString().toUpperCase();
+    if (unique_uk_mnos_string != m_no_string) {
+      $("#manifest-number-entry").val('');
+      alertify.warning("Pending DEPS submission for " + unique_uk_mnos_string +  ". Please complete the pending tasks before proceeding.") ;
+      $('#package-entry').hide();
+      setTimeout(function () {
+        location.reload(true);
+      }, 2000);
+      } }
+  });
+  }
+}
+
+    $("#pending-count").click(function(e){
+      getPendingScanPkgsData(getPendingPks);
+      e.preventDefault();
+    });
+
+    $("#scanned-count").click(function(e){
+      getPendingScanPkgsData(getScannedPks);
+      e.preventDefault();
+    });
+
+    $("#lu_reset").click(function(e){
+      alertify.confirm('Are you sure if you want to completely flush scan entries?', 
+        function(){ 
+        if($("#can_record_deps").val() == "true"){
+          forceFlushLocalUnknownPkgs();
+          forceFlushLocalFuturePkgs();
+          }
+          forceFlushLocal(); 
+          alertify.success('Cleaned') }, 
+        function(){ alertify.error('Cancelled')})
+      e.preventDefault();
+    })
+
+    $("#m_reset").click(function(e){
+      alertify.confirm('Are you sure if you want to completely flush scan entries?', 
+        function(){
+        if($("#can_record_deps").val() == "true"){
+          forceFlushLocalUnknownPkgs();
+          forceFlushLocalFuturePkgs();
+          } 
+          forceFlushLocal(); alertify.success('Cleaned') }, 
+        function(){ alertify.error('Cancelled')})
+      e.preventDefault();
+    })
+
+    $("#back-to-package-entry").click(function(e){
+      $('#manifest-entry').addClass('d-none');
+      $('#package-entry').removeClass('d-none');
+      $('#pending-pkg-table').addClass('d-none');
+      $('#pending-lr-pkg-table').addClass('d-none');
+      $('#back-to-pkg').addClass('d-none');
+      e.preventDefault();
+    });
+
+    $("#back-to-package-entry_details").click(function(e){
+      $('#package-entry').show();
+      $('#pending_pkgs').hide();
+      $('#package-entry').removeClass("d-none");
+      $('#pending_pkgs').addClass("d-none");
+      e.preventDefault();
+    });
+
+    $("#back-to-discrepancy").click(function(e){
+      $('#package-entry').addClass("d-none");
+      $('#pending_pkgs').removeClass("d-none");
+      $('#package-entry').hide();
+      $('#pending_pkgs').show();
+      $('#pending-pkg-table').addClass("d-none");
+      $('#pending-lr-pkg-table').addClass('d-none');
+      $('#label_details').addClass("d-none");
+      e.preventDefault();
+    });
+    var manifest_submit_and_handle_result = function(){
+  beeper.play(); // Play the empty element to get control
+  $.ajax({
+    type: form.attr('method'),
+    url: form.attr('action'),
+    data: form.serialize(),
+    cache: false,
+    success: function(data){
+      var all_pkgs = data["pkgs"];
+      var mno = data["manifest_number"];
+      var action = form.attr('action');
+      var all_lr_numbers = "";
+      if(all_pkgs.length > 0)
+      {
+        all_lr_numbers = _.uniq(all_pkgs.map(function(x) { if(x.lr_number){ return x.lr_number.toLowerCase(); } }));
+      }
+      if(data["message"] != undefined && data["message"] != ''){
+       setMobileError(data["message"]);
+     } else {
+
+      if (($("#can_record_deps").val() == "true") && (action.match('unload_trailer_by_package_scan'))) {
+         var all_pkgss = _.filter(all_pkgs, function(pk){ return pk["lr_number"]  });
+         var future_pkgs =  _.difference(all_pkgs,all_pkgss);
+         var all_pkgs = _.difference(all_pkgs,future_pkgs);
+          future_pkgs_db(future_pkgs);
+        }
+       stageApiInputPackages(all_pkgs, scanCount, action, loaded_count);
+
+         beeper.src = '/beep-05.wav'; // Set the real audio source
+         $("#manifest-entry").addClass('d-none');
+         $("#manifest-number-display").html(data["manifest_number"]);
+         $("#vehicle-number-display").html(data["vehicle_number"]);
+         $("#manifest_lr_nos").val(all_lr_numbers);
+         $("#package-entry").removeClass('d-none');
+         // bind TAB key to trigger form submit. Via: http://stackoverflow.com/a/6605696/5336
+         $('#package-entry-field').bind('keydown', function(e) {
+           var keyCode = e.keyCode || e.which;
+           if (keyCode == 9 || keyCode == 13) {  //If it's the tab key (9) or enter key (13)
+             clearMobileError();
+           if ( this.value != '' ) { 
+            e.preventDefault();
+          }
+          package_submit_and_handle_result(all_pkgs, action);
+        }
+      });
+       }
+     }
+   });
+};
+
+var lpkgs_count = null;
+
+function loaded_count(length){
+      lpkgs_count = length;
+}
+
+
+var get_count_of_loaded_data = function(){
+  var allPkg = new PouchDB('allPkg');
+  allPkg.createIndex({
+    index: {fields: ['label', 'status']}
+  }).then(function () {
+    allPkg.find({
+      selector: {label: {$exists: true}, status: {$eq: 'loaded'}}
+    }).then(function (result){
+      return result.docs.length;
+    });
+  });
+};
+
+var synchronize = function() { 
+  callStagedApis(form.serializeArray(),function(outputs) { 
+    var data = ''; 
+    outputs.forEach(function(output){
+      if (output.output.message && output.output.message != '') {
+        data = data + output.output.message
+      }
+    });
+    if (data != '') { 
+      setMobileError(data);
+      beeper.play();
+    }
+    var url = window.location.pathname.split("/");
+    var action = url[3];
+
+    if ($("#can_record_deps").val() == undefined) {
+        $('#manifest-number-entry').val('');
+    }
+
+    forceFlushLocal();
+    $('#redbox_spinner').hide();
+
+    if (($("#can_record_deps").val() == "true") && (action.match('unload_trailer_by_package_scan'))) {
+    $("#manifest-submit").trigger("click");
+    $("#confirm_shtg_exss").show();
+    $("#red_dot").show();
+    manifest_submit_and_handle_result();
+    $("#show_scnd_pkgs").addClass('d-none');
+    $("#show_damaged").addClass('d-none');
+    $(".scnd_lr_pkgs").addClass("d-none");
+    alertify.success('Scanned Packages Updated to the Server.');
+    document.getElementById("delivery-branch").innerHTML = "";
+    $("#show_delivery_branch").addClass('d-none');
+    document.getElementById("unload-branch").innerHTML = "";
+    $("#show_unload_branch").addClass('d-none');
+    $("#show_shipper_name").addClass('d-none');
+     document.getElementById("shipper_name").innerHTML = "";
+     } 
+
+    $('#manifest-entry').removeClass('d-none');
+    $('#package-entry').addClass('d-none');
+    $('#pending-pkg-table').addClass('d-none');
+    $('#pending-lr-pkg-table').addClass('d-none');
+    $('#back-to-pkg').addClass('d-none');
+  },function(errors){
+   var data = 'Seems like you are offline' ; 
+   errors.forEach(function(error){
+    data = data + error.message ;
+  });
+         //Useless errors show up. Just dumbing the error.
+         online = window.navigator.onLine;
+         if (data != '') { 
+            if (errors[0].message == "error:Unauthorized" ){
+                window.location.href = location.origin + "/mobile2";
+            }
+            else if (errors[0].message == "error:" || errors[0].message.match(/NetworkError.*/) || !online){
+            alertify.error('User needs to be in the network region before clicking on submit!');
+            beeper.play();
+            }
+            else {
+            setMobileError(data);
+            beeper.play();
+          }
+       }
+        $("#package-entry-field").val('').focus();
+      });
+}
+
+var package_submit_and_handle_result = function(allPkgs, action){
+  var pkg_val = $("#package-entry-field").val().trim()
+  $("#package-entry-field").val(pkg_val)
+  var form = $("form.lr_form");
+  var pkgs;
+  if (allPkgs){
+    let _pkg_label_name = $("#package-entry-field").val();
+    pkgs = allPkgs.map(function(x) {return x._id.toLowerCase(); });
+   if (pkgs.includes(_pkg_label_name.toLowerCase())){
+     $("#package-entry-field").val(_pkg_label_name)
+   }
+  }
+
+  var a = form.serializeArray();
+  var data = {};
+  $(a).each(function(index, obj){
+    data[obj.name] = obj.value;
+  });
+  var b = data['package_label'];
+  var x = b.toString();
+
+if (allPkgs){
+  var lr_numbers = _.uniq(allPkgs.map(function(x) {return x.lr_number.toLowerCase(); }));
+  $.merge(pkgs, lr_numbers);
+  var c = _.intersection(pkgs, [x.toLowerCase() ]);
+  if (c.length > 0) {
+    stageApiInput('package_submit_and_handle_result', form.attr('action'),  form.serializeArray(), allPkgs, scanCount, action, shownLocation, showHolds, showScannedPakages, shipperName, showScannedLrPakagesCount);
+    $("#confirm_shtg_exss").hide();
+    $("#red_dot").hide();
+    if (($("#can_record_deps").val() == "true") && (action.match('/unload_trailer_by_package_scan'))) {
+      showDamaged(x, allPkgs);
+    } 
+    $("#package-entry-field").val('').focus();
+  } else if((x != '') && $("#can_record_deps").val() == "true") {
+    uk_pk_db(x);
+  }
+  else if (x != ''){
+    beeper.play();
+    var count = 1
+    beeper.onended = function() {
+      if(count <= 1){
+        count++;
+        this.play();
+      }
+    };
+    setTimeout(function(){alertify.error(x + ' : Invalid package')}, 1000);
+    $("#package-entry-field").val('').focus();
+  }
+  }
+  else if((x != '') && $("#can_record_deps").val() == "true") {
+    uk_pk_db(x);
+  }
+};
+
+var uk_pk_db = function(x){
+  var ukPkg = new PouchDB('unknownPkg');
+  var manifest_no = document.getElementById('manifest-number-entry').value;
+  var futurePkg = new PouchDB('futurePkg')
+  futurePkg.find({
+        selector: {label: {$exists: true}}
+      }).then(function (result){
+  var future_labels = _.pluck(result.docs, 'label');
+  var c = _.intersection(future_labels, [x.toString()]);
+  if (c == ''){
+    var ndoc = {
+        _id: x.toString(),
+        _rev: x._rev,
+        status: '',
+        incident_type: 'excess',
+        m_no: manifest_no
+    };
+    ukPkg.put(ndoc, function callback(err, result) {
+      if (!err) {
+        console.log('Successfully updated in unknownPkg DB!!!');
+      } else {
+        console.log('Failed to update in unknownPkg DB!!! - ' + err);
+      }
+      });
+
+      $("#show_scnd_pkgs").addClass("d-none");
+      $("#show_damaged").addClass("d-none");
+      $("#scnd_pkgs").html('');
+      $("#scnd_pkgs_lr_number").html('');
+      $(".scnd_lr_pkgs").addClass("d-none");
+
+      setTimeout(function(){alertify.error(x + ' : UnKnown package')}, 1000);
+      $("#package-entry-field").val('').focus();
+  }else{
+     setTimeout(function(){alertify.error(x + ' : Package to be unloaded in a later stop. ')}, 1000);
+     $("#package-entry-field").val('').focus();
+    }
+});
+}
+
+var manifest_continue = function() {
+  var manifest_no = document.getElementById('manifest-number-entry').value;
+  var acn = document.forms[0].action
+  if (manifest_no != "") {
+    getDetailsFromLocalDb(manifest_no, acn);
+  } else {
+    alertify.error('Enter Valid Trip number');
+  }
+}
+
+$("#manifest-submit").click(function(event){
+  clearMobileError();
+  event.preventDefault();
+  manifest_continue();
+});
+
+
+form.submit(function(event){
+  clearMobileError();
+  event.preventDefault();
+  if ($("#package-entry-field").val() != '' ) { 
+    stageApiInput('package_submit_and_handle_result' , form.attr('action'),  form.serializeArray(), '', scanCount, form.attr('action'), shownLocation, showHolds, showScannedPakages, shipperName); 
+  }
+  synchronize();
+  $('#redbox_spinner').show();
+});
+
+<%= render 'mobile2/lrs/unload_trailer_by_package_scan_deps_summary.js' %>
+
+</script>
+<script>
+function image(img) {
+  var id = img.id;
+  var fileinput = document.getElementById('fileToUpload_' + id);
+  var max_width = 1000;
+  var max_height = 1000;
+
+// this is where it starts. event triggered when user selects files
+fileinput.onchange = function(){
+  if ( !( window.File && window.FileReader && window.FileList && window.Blob ) ) {
+    alert('The File APIs are not fully supported in this browser.');
+    return false;
+    }
+  readfiles(fileinput.files);
+}
+
+function readfiles(files) {
+  // var existinginputs = document.getElementsByName('images[]');
+  // while (existinginputs.length > 0) {
+  //   form.removeChild(existinginputs[0]);
+  // }
+  for (var i = 0; i < files.length; i++) {
+    processfile(files[i]); // process each file at once
+  }
+  $('#show-tick_'+ id).css("display", "block");
+}
+
+function processfile(file) {
+  if( !( /image/i ).test( file.type ) ){
+  }
+
+  // read the files
+  var reader = new FileReader();
+  reader.readAsArrayBuffer(file);
+
+  reader.onload = function (event) {
+    // blob stuff
+    var blob = new Blob([event.target.result]); // create blob...
+    window.URL = window.URL || window.webkitURL;
+    var blobURL = window.URL.createObjectURL(blob); // and get it's URL
+
+    // helper Image object
+    var image = new Image();
+    image.src = blobURL;
+    image.onload = function() {
+      // have to wait till it's loaded
+      var resized = resizeMe(image, file.type); // send it to canvas
+      var newinput = document.createElement("input");
+      newinput.type  = 'hidden';
+      newinput.id    = id;
+      newinput.name = 'images[]';
+      newinput.value = [document.referrer, file.name, file.type, fileinput.name, resized]; // put result from canvas into new hidden input
+     var form = document.getElementById('unload_form');
+
+      form.appendChild(newinput);
+    }
+  };
+}
+
+// === RESIZE ====
+
+function resizeMe(img, file_type) {
+  var canvas = document.createElement('canvas');
+  var width = img.width;
+  var height = img.height;
+
+  // calculate the width and height, constraining the proportions
+  if (width > height) {
+    if (width > max_width) {
+      //height *= max_width / width;
+      height = Math.round(height *= max_width / width);
+      width = max_width;
+    }
+  }
+  else {
+    if (height > max_height) {
+      //width *= max_height / height;
+      width = Math.round(width *= max_height / height);
+      height = max_height;
+    }
+  }
+
+  // resize the canvas and draw the image data into it
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+
+  return canvas.toDataURL(file_type,0.7); // get the data from canvas as 70% JPG (can be also PNG, etc.)
+}
+
+}
+
+</script>
+<style type="text/css">
+  .ui-button.ui-corner-all.ui-widget.ui-button-icon-only.ui-dialog-titlebar-close {
+  background: url("http://code.jquery.com/ui/1.10.3/themes/smoothness/images/ui-icons_888888_256x240.png") repeat scroll -93px -128px rgba(0, 0, 0, 0);
+  border: medium none;}
+</style>

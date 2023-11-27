@@ -1,0 +1,110 @@
+<%= tabnav :invoices %>
+<br />
+
+<div class="primary">
+  <h3>
+    Contract Details
+    <%= facebox_link_to content_tag(:span, 'Revise'), :url => new_contract_freight_charge_revision_path(@contract, :type => @invoice_type, task_id: @task.try(:id), return_url: revision_contracts_fuel_charges_path(:type => @invoice_type)), :method => :get, :html => {:class => 'button'} %>
+    <%= facebox_link_to content_tag(:span, 'Close'), :url => reject_revision_fuel_charges_path(:type => @invoice_type, task_id: @task.try(:id)), :method => :get, :html => {:class => 'button'} %>
+  </h3>
+  <table class="visible_table" style="width:75%">
+    <tbody>
+      <tr>
+        <td>Contract Name</td>
+        <% if (@invoice_type == CUSTOMER && has_privilege?(:edit_customer_contract)) || (@invoice_type == VENDOR && has_privilege?(:edit_vendor_contract)) %>
+          <td><%= link_to @contract.name, edit_rates_contract_path(@contract, type: @invoice_type) %></td>
+        <% else %>
+          <td><%= @contract.name %></td>
+        <% end %>
+      </tr>
+      <tr>
+        <td><%= @invoice_type.try(:titleize) %> Name</td>
+        <td><%= @contract.send(@invoice_type.to_s + '_name') %></td>
+      </tr>
+      <tr>
+        <td>Service</td>
+        <td><%= @contract.try(:service).try(:name) %></td>
+      </tr>
+      <tr>
+        <td>Contract Base Fuel Rate</td>
+        <td><%= @contract.try(:base_fuel_price) %></td>
+      </tr>
+      <tr>
+        <td>Base Fuel Price Date</td>
+        <td><%= formatted_date(@contract.fuel_effective_date) %></td>
+      </tr>
+      <tr>
+        <td>Tolerance</td>
+        <td><%= "(-#{@contract.lower_rate_revision_point}/+#{@contract.upper_rate_revision_point}) #{@contract.revision_unit}" %></td>
+      </tr>
+      <tr>
+        <td>Fuel Location</td>
+        <td><%= @contract.fuel_location.try(&:name) %> 
+            <% if @contract.fuel_location_type == FuelLocation::FUEL_LOCATION_MULTIPLE %>
+            - (<%= @contract.get_fuel_location_names%>)
+            <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td>Averaging Revision Cycle Period</td>
+        <td><%= @contract.average_revision_cycle_period%></td>
+      </tr>
+    </tbody>    
+  </table>
+  <br/>
+  <h3>Alert Details</h3>
+  <table class="visible_table" style="width:75%">
+    <tr>
+      <td>Fuel Revision First Alert</td>
+      <td><%=formatted_date(@task.try(:created_at).try(:to_date)) %></td>
+    </tr>
+    <tr>
+      <td>Revision Alert Fuel Price</td>
+      <td><%= @revision_request_detail.requested_value.to_f %></td>
+    </tr>
+    <tr>
+      <td>Difference (<% if currency_code(current_user) == "Rs." %>INR<% else %><%= currency_code(current_user) %><% end %>)</td>
+      <td><%= (@revision_request_detail.requested_value.to_f - @contract.base_fuel_price.to_f).round(2) %></td>
+    </tr>
+    <tr>
+      <td>Revision Pending Since</td>
+      <td><%= time_ago_in_words(@task.try(:created_at)) %></td>
+    </tr>
+  </table>
+</div>
+
+<div class="secondary">
+  <h3>Fuel Price from last revision date</h3>
+  <% fuel_charges_array = @contract.fuel_charge_alerts(@task).map{|fc| [formatted_date(fc.recorded_date), fc.recorded_date.to_date == @contract.fuel_effective_date.try(:to_date) ? "Base Fuel Price Date" : fc.recorded_date.to_date == @task.try(:created_at).try(:to_date) ? "Alert Date" : nil, @contract.try(:base_fuel_price).to_f, fc.base_fuel_price.to_f]} %>
+  <div id="chart_div" style="width: 500px; height: 250px; "></div>
+</div>
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript">
+  google.charts.load('current', {'packages':['corechart']});
+  google.charts.setOnLoadCallback(drawChart);
+  function drawChart() {
+    var data = new google.visualization.DataTable();
+    data.addColumn('string', 'Date');
+    data.addColumn({type: 'string', role: 'annotation'});
+    data.addColumn('number', 'Base Fuel Price');
+    data.addColumn('number', 'Fuel Price');
+    data.addRows(<%= fuel_charges_array.to_json.html_safe %>);
+//Safe
+    var options = {
+      //title: 'Fuel Price from last revision date',
+      legend: 'none',
+      areaOpacity: 0.7,
+      backgroundColor:{
+        color: 'none',
+        fill: 'none',
+      },
+      focusTarget: 'category',
+      hAxis: {title: 'Date', titleTextStyle: {color: 'blue'}},
+      vAxis: {title: 'Fuel Price (<% if currency_code(current_user) == "Rs." %>INR<% else %><%= currency_code(current_user) %><% end %>) per liter', titleTextStyle: {color: 'blue'}, gridlines: {color: 'transparent'}},
+      annotation: {1: {style: 'line'}}
+    };
+    var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
+    chart.draw(data, options);
+  }
+</script>

@@ -1,0 +1,6 @@
+<h3> Create new Category Code</h3>
+<%= form_for @category_code, :url => admin_category_codes_path do |f| %>
+  <%= render :partial => 'form', :locals => {:f => f} %>
+<% end %>
+
+<p class="clear"><%= link_to content_tag(:button, 'Back to List'), admin_category_codes_path %></p>

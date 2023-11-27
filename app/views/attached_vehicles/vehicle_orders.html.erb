@@ -1,0 +1,43 @@
+<div class="primary">
+	<h2>Vehicle Orders</h2>
+	<h3><%= @type.eql?('provided') ? 'Provided' : 'Leased' %> Vehicle
+    <% if @attached_vehicle.vehicle_id.present? %>
+     # <%= link_to @attached_vehicle.vehicle_number, vehicle_path(@attached_vehicle.vehicle) %>
+    <% else %>
+     Name : <%= @attached_vehicle.display_name %>
+    <% end %>
+  </h3>
+</div>
+<div class="secondary">
+  <div class="float_right">
+  	<%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag'), attached_vehicles_path(type: @type))%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+<table class="data zebra">
+  <thead>
+    <th style="width:120px">Invoice #</th>
+    <th>Invoice Date</th>
+    <th>Invoice Status</th>
+    <th>Summary</th>
+    <th>Transaction Date</th>
+    <th>Total Charge</th>    
+    <th>&nbsp;</th>
+  </thead>
+
+  <tbody>
+    <% @orders.each do |order| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td><%= order.invoice_id %></td>
+        <td><%= order.invoice.try(:invoice_date).try(:strftime, "%d %b %Y") %></td>
+        <td><%= order.invoice.try(:status).try(:titleize) %></td>
+        <td><%= order.try(:summary_with_delivery) %></td> 
+        <td><%= order.transaction_date.try(:strftime, "%d %b %Y") %></td>
+        <td><%= order.invoice.try(:total_charge_summary)  %></td>
+        <td>&nbsp;</td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+<%= will_paginate @orders %>

@@ -1,0 +1,1255 @@
+countries:
+  AD:
+    country_name: Andorra
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  AE:
+    country_name: United Arab Emirates
+    currency_code: AED
+    continentName: Asia
+    subunit: Fils
+  AF:
+    country_name: Afghanistan
+    currency_code: AFN
+    continentName: Asia
+    subunit: Pul
+  AG:
+    country_name: Antigua and Barbuda
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  AI:
+    country_name: Anguilla
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  AL:
+    country_name: Albania
+    currency_code: ALL
+    continentName: Europe
+    subunit: Qintar
+  AM:
+    country_name: Armenia
+    currency_code: AMD
+    continentName: Asia
+    subunit: Luma
+  AO:
+    country_name: Angola
+    currency_code: AOA
+    continentName: Africa
+    subunit: Cêntimo
+  AQ:
+    country_name: Antarctica
+    currency_code: ''
+    continentName: Antarctica
+    subunit: ''
+  AR:
+    country_name: Argentina
+    currency_code: ARS
+    continentName: South America
+    subunit: Centavo
+  AS:
+    country_name: American Samoa
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+
+  AT:
+    country_name: Austria
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  AU:
+    country_name: Australia
+    currency_code: AUD
+    continentName: Oceania
+    subunit: Cents
+  AW:
+    country_name: Aruba
+    currency_code: AWG
+    continentName: North America
+    subunit: Cents
+  AX:
+    country_name: Åland
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  AZ:
+    country_name: Azerbaijan
+    currency_code: AZN
+    continentName: Asia
+    subunit: Qəpik
+  BA:
+    country_name: Bosnia and Herzegovina
+    currency_code: BAM
+    continentName: Europe
+    subunit: Cents
+  BB:
+    country_name: Barbados
+    currency_code: BBD
+    continentName: North America
+    subunit: Cents
+  BD:
+    country_name: Bangladesh
+    currency_code: BDT
+    continentName: Asia
+    subunit: Paise
+  BE:
+    country_name: Belgium
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  BF:
+    country_name: Burkina Faso
+    currency_code: XOF
+    continentName: Africa
+    subunit: centime
+  BG:
+    country_name: Bulgaria
+    currency_code: BGN
+    continentName: Europe
+    subunit: Stotinka
+  BH:
+    country_name: Bahrain
+    currency_code: BHD
+    continentName: Asia
+    subunit: Fils
+  BI:
+    country_name: Burundi
+    currency_code: BIF
+    continentName: Africa
+    subunit: Centime
+  BJ:
+    country_name: Benin
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  BL:
+    country_name: Saint Barthélemy
+    currency_code: EUR
+    continentName: North America
+    subunit: Cents
+  BM:
+    country_name: Bermuda
+    currency_code: BMD
+    continentName: North America
+    subunit: Cents
+  BN:
+    country_name: Brunei
+    currency_code: BND
+    continentName: Asia
+    subunit: Sen
+  BO:
+    country_name: Bolivia
+    currency_code: BOB
+    capital: Sucre
+    continentName: South America
+    subunit: Centavo
+  BQ:
+    country_name: Bonaire
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  BR:
+    country_name: Brazil
+    currency_code: BRL
+    continentName: South America
+    subunit: Centavo
+  BS:
+    country_name: Bahamas
+    currency_code: BSD
+    continentName: North America
+    subunit: Cents
+  BT:
+    country_name: Bhutan
+    currency_code: BTN
+    continentName: Asia
+    subunit: Chertrum
+  BV:
+    country_name: Bouvet Island
+    currency_code: NOK
+    capital: ''
+    continentName: Antarctica
+    subunit: Øre
+  BW:
+    country_name: Botswana
+    currency_code: BWP
+    continentName: Africa
+    subunit: Thebe
+  BY:
+    country_name: Belarus
+    currency_code: BYR
+    continentName: Europe
+    subunit: Cents
+  BZ:
+    country_name: Belize
+    currency_code: BZD
+    continentName: North America
+    subunit: Cents
+  CA:
+    country_name: Canada
+    currency_code: CAD
+    continentName: North America
+    subunit: Cents
+  CC:
+    country_name: 'Cocos [Keeling] Islands'
+    currency_code: AUD
+    continentName: Asia
+    subunit: Cents
+  CD:
+    country_name: Democratic Republic of the Congo
+    currency_code: CDF
+    continentName: Africa
+    subunit: Centime
+  CF:
+    country_name: Central African Republic
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  CG:
+    country_name: Republic of the Congo
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  CH:
+    country_name: Switzerland
+    currency_code: CHF
+    continentName: Europe
+    subunit: Rappen
+  CI:
+    country_name: Ivory Coast
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  CK:
+    country_name: Cook Islands
+    currency_code: NZD
+    continentName: Oceania
+    subunit: Cents
+  CL:
+    country_name: Chile
+    currency_code: CLP
+    continentName: South America
+    subunit: Peso
+  CM:
+    country_name: Cameroon
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  CN:
+    country_name: China
+    currency_code: CNY
+    continentName: Asia
+    subunit: Fen
+  CO:
+    country_name: Colombia
+    currency_code: COP
+    continentName: South America
+    subunit: Centavo
+  CR:
+    country_name: Costa Rica
+    currency_code: CRC
+    continentName: North America
+    subunit: Centimo
+  CU:
+    country_name: Cuba
+    currency_code: CUP
+    continentName: North America
+    subunit: Centavo
+  CV:
+    country_name: Cape Verde
+    currency_code: CVE
+    continentName: Africa
+    subunit: Centavo
+  CW:
+    country_name: Curacao
+    currency_code: ANG
+    continentName: North America
+    subunit: Cents
+  CX:
+    country_name: Christmas Island
+    currency_code: AUD
+    continentName: Asia
+    subunit: Cents
+  CY:
+    country_name: Cyprus
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  CZ:
+    country_name: Czechia
+    currency_code: CZK
+    continentName: Europe
+    subunit: Haléř
+  DE:
+    country_name: Germany
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  DJ:
+    country_name: Djibouti
+    currency_code: DJF
+    continentName: Africa
+    subunit: Centime
+  DK:
+    country_name: Denmark
+    currency_code: DKK
+    continentName: Europe
+    subunit: Øre
+  DM:
+    country_name: Dominica
+    currency_code: XCD
+    capital: Roseau
+    continentName: North America
+    subunit: Cents
+  DO:
+    country_name: Dominican Republic
+    currency_code: DOP
+    continentName: North America
+    subunit: Centavo
+  DZ:
+    country_name: Algeria
+    currency_code: DZD
+    continentName: Africa
+    subunit: Centime
+  EC:
+    country_name: Ecuador
+    currency_code: USD
+    continentName: South America
+    subunit: Cents
+  EE:
+    country_name: Estonia
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  EG:
+    country_name: Egypt
+    currency_code: EGP
+    continentName: Africa
+    subunit: Piastre
+  EH:
+    country_name: Western Sahara
+    currency_code: MAD
+    continentName: Africa
+    subunit: Centime
+  ER:
+    country_name: Eritrea
+    currency_code: ERN
+    continentName: Africa
+    subunit: Cents
+  ES:
+    country_name: Spain
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  ET:
+    country_name: Ethiopia
+    currency_code: ETB
+    continentName: Africa
+    subunit: Santim
+  FI:
+    country_name: Finland
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  FJ:
+    country_name: Fiji
+    currency_code: FJD
+    continentName: Oceania
+    subunit: Cents
+  FK:
+    country_name: Falkland Islands
+    currency_code: FKP
+    continentName: South America
+    subunit: Penny
+  FM:
+    country_name: Micronesia
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  FO:
+    country_name: Faroe Islands
+    currency_code: DKK
+    continentName: Europe
+    subunit: Øre
+  FR:
+    country_name: France
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  GA:
+    country_name: Gabon
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  GB:
+    country_name: United Kingdom
+    currency_code: GBP
+    continentName: Europe
+    subunit: Penny
+  GD:
+    country_name: Grenada
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  GE:
+    country_name: Georgia
+    currency_code: GEL
+    continentName: Asia
+    subunit: Tetri
+  GF:
+    country_name: French Guiana
+    currency_code: EUR
+    continentName: South America
+    subunit: Cents
+  GG:
+    country_name: Guernsey
+    currency_code: GBP
+    continentName: Europe
+    subunit: Penny
+  GH:
+    country_name: Ghana
+    currency_code: GHS
+    continentName: Africa
+    subunit: Pesewa
+  GI:
+    country_name: Gibraltar
+    currency_code: GIP
+    continentName: Europe
+    subunit: Penny
+  GL:
+    country_name: Greenland
+    currency_code: DKK
+    continentName: North America
+    subunit: Øre
+  GM:
+    country_name: Gambia
+    currency_code: GMD
+    continentName: Africa
+    subunit: Butut
+  GN:
+    country_name: Guinea
+    currency_code: GNF
+    continentName: Africa
+    subunit: Centime
+  GP:
+    country_name: Guadeloupe
+    currency_code: EUR
+    continentName: North America
+    subunit: Cents
+  GQ:
+    country_name: Equatorial Guinea
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  GR:
+    country_name: Greece
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  GS:
+    country_name: South Georgia and the South Sandwich Islands
+    currency_code: GBP
+    continentName: Antarctica
+    subunit: Penny
+  GT:
+    country_name: Guatemala
+    currency_code: GTQ
+    continentName: North America
+    subunit: Centavo
+  GU:
+    country_name: Guam
+    currency_code: 
+    continentName: Oceania
+    subunit: 
+  GW:
+    country_name: Guinea-Bissau
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  GY:
+    country_name: Guyana
+    currency_code: GYD
+    continentName: South America
+    subunit: Cents
+  HK:
+    country_name: Hong Kong
+    currency_code: HKD
+    continentName: Asia
+    subunit: Cents
+  HM:
+    country_name: Heard Island and McDonald Islands
+    currency_code: AUD
+    continentName: Antarctica
+    subunit: Cents
+  HN:
+    country_name: Honduras
+    currency_code: HNL
+    continentName: North America
+    subunit: Centavo
+  HR:
+    country_name: Croatia
+    currency_code: HRK
+    continentName: Europe
+    subunit: Lipa
+  HT:
+    country_name: Haiti
+    currency_code: HTG
+    continentName: North America
+    subunit: Centime
+  HU:
+    country_name: Hungary
+    currency_code: HUF
+    continentName: Europe
+    subunit: fillér
+  ID:
+    country_name: Indonesia
+    currency_code: IDR
+    continentName: Asia
+    subunit: Sen
+  IE:
+    country_name: Ireland
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  IL:
+    country_name: Israel
+    currency_code: ILS
+    continentName: Asia
+    subunit: Agora
+  IM:
+    country_name: Isle of Man
+    currency_code: GBP
+    continentName: Europe
+    subunit: Penny
+  IN:
+    country_name: India
+    currency_code: INR
+    continentName: Asia
+    subunit: Paise
+  IO:
+    country_name: British Indian Ocean Territory
+    currency_code: USD
+    continentName: Asia
+    subunit: Cents
+  IQ:
+    country_name: Iraq
+    currency_code: IQD
+    continentName: Asia
+    subunit: Fils
+  IR:
+    country_name: Iran
+    currency_code: IRR
+    continentName: Asia
+    subunit: Dinar
+  IS:
+    country_name: Iceland
+    currency_code: ISK
+    continentName: Europe
+    subunit: 
+  IT:
+    country_name: Italy
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  JE:
+    country_name: Jersey
+    currency_code: GBP
+    continentName: Europe
+    subunit: Penny
+  JM:
+    country_name: Jamaica
+    currency_code: JMD
+    continentName: North America
+    subunit: Cents
+  JO:
+    country_name: Jordan
+    currency_code: JOD
+    continentName: Asia
+    subunit: Fils
+  JP:
+    country_name: Japan
+    currency_code: JPY
+    continentName: Asia
+    subunit: Sen
+  KE:
+    country_name: Kenya
+    currency_code: KES
+    continentName: Africa
+    subunit: Cents
+  KG:
+    country_name: Kyrgyzstan
+    currency_code: KGS
+    continentName: Asia
+    subunit: Tyiyn
+  KH:
+    country_name: Cambodia
+    currency_code: KHR
+    continentName: Asia
+    subunit: Sen
+  KI:
+    country_name: Kiribati
+    currency_code: AUD
+    continentName: Oceania
+    subunit: Cents
+  KM:
+    country_name: Comoros
+    currency_code: KMF
+    continentName: Africa
+    subunit: Centime
+  KN:
+    country_name: Saint Kitts and Nevis
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  KP:
+    country_name: North Korea
+    currency_code: KPW
+    continentName: Asia
+    subunit: Chŏn
+  KR:
+    country_name: South Korea
+    currency_code: KRW
+    continentName: Asia
+    subunit: Jeon
+  KW:
+    country_name: Kuwait
+    currency_code: KWD
+    continentName: Asia
+    subunit: Fils
+  KY:
+    country_name: Cayman Islands
+    currency_code: KYD
+    continentName: North America
+    subunit: Cents
+  KZ:
+    country_name: Kazakhstan
+    currency_code: KZT
+    continentName: Asia
+    subunit: Tiyn
+  LA:
+    country_name: Laos
+    currency_code: LAK
+    continentName: Asia
+    subunit: Att
+  LB:
+    country_name: Lebanon
+    currency_code: LBP
+    continentName: Asia
+    subunit: Piastre
+  LC:
+    country_name: Saint Lucia
+    currency_code: XCDth America
+    subunit: 
+  LI:
+    country_name: Liechtenstein
+    currency_code: CHF
+    continentName: Europe
+    subunit: Rappen
+  LK:
+    country_name: Sri Lanka
+    currency_code: LKR
+    continentName: Asia
+    subunit: Cents
+  LR:
+    country_name: Liberia
+    currency_code: LRD
+    continentName: Africa
+    subunit: Cents
+  LS:
+    country_name: Lesotho
+    currency_code: LSL
+    continentName: Africa
+    subunit: Sente
+  LT:
+    country_name: Lithuania
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  LU:
+    country_name: Luxembourg
+    currency_code: EUR
+    capital: Luxembourg
+    continentName: Europe
+    subunit: Cents
+  LV:
+    country_name: Latvia
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  LY:
+    country_name: Libya
+    currency_code: LYD
+    continentName: Africa
+    subunit: Dirham
+  MA:
+    country_name: Morocco
+    currency_code: MAD
+    continentName: Africa
+    subunit: Centime
+  MC:
+    country_name: Monaco
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  MD:
+    country_name: Moldova
+    currency_code: MDL
+    continentName: Europe
+    subunit: Ban
+  ME:
+    country_name: Montenegro
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  MF:
+    country_name: Saint Martin
+    currency_code: EUR
+    continentName: North America
+    subunit: Cents
+  MG:
+    country_name: Madagascar
+    currency_code: MGA
+    continentName: Africa
+    subunit: Iraimbilanja
+  MH:
+    country_name: Marshall Islands
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  MK:
+    country_name: Macedonia
+    currency_code: MKD
+    continentName: Europe
+    subunit: Deni
+  ML:
+    country_name: Mali
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  MM:
+    country_name: 'Myanmar [Burma]'
+    currency_code: MMK
+    continentName: Asia
+    subunit: Pya
+  MN:
+    country_name: Mongolia
+    currency_code: MNT
+    continentName: Asia
+    subunit: Möngö
+  MO:
+    country_name: Macao
+    currency_code: MOP
+    continentName: Asia
+    subunit: Avo
+  MP:
+    country_name: Northern Mariana Islands
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  MQ:
+    country_name: Martinique
+    currency_code: EUR
+    continentName: North America
+    subunit: Cents
+  MR:
+    country_name: Mauritania
+    currency_code: MRO
+    continentName: Africa
+    subunit: 
+  MS:
+    country_name: Montserrat
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  MT:
+    country_name: Malta
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  MU:
+    country_name: Mauritius
+    currency_code: MUR
+    continentName: Africa
+    subunit: Cents
+  MV:
+    country_name: Maldives
+    currency_code: MVR
+    continentName: Asia
+    subunit: Laari
+  MW:
+    country_name: Malawi
+    currency_code: MWK
+    continentName: Africa
+    subunit: Tambala
+  MX:
+    country_name: Mexico
+    currency_code: MXN
+    continentName: North America
+    subunit: Centavo
+  MY:
+    country_name: Malaysia
+    currency_code: MYR
+    continentName: Asia
+    subunit: Sen
+  MZ:
+    country_name: Mozambique
+    currency_code: MZN
+    continentName: Africa
+    subunit: Centavo
+  NA:
+    country_name: Namibia
+    currency_code: NAD
+    continentName: Africa
+    subunit: Cents
+  NC:
+    country_name: New Caledonia
+    currency_code: XPF
+    continentName: Oceania
+    subunit: Centime
+  NE:
+    country_name: Niger
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  NF:
+    country_name: Norfolk Island
+    currency_code: AUD
+    continentName: Oceania
+    subunit: Cents
+  NG:
+    country_name: Nigeria
+    currency_code: NGN
+    continentName: Africa
+    subunit: kobo
+  NI:
+    country_name: Nicaragua
+    currency_code: NIO
+    continentName: North America
+    subunit: Centav
+  NL:
+    country_name: Netherlands
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  'NO':
+    country_name: Norway
+    currency_code: NOK
+    continentName: Europe
+    subunit: Øre
+  NP:
+    country_name: Nepal
+    currency_code: NPR
+    continentName: Asia
+    subunit: Paise
+  NR:
+    country_name: Nauru
+    currency_code: AUD
+    continentName: Oceania
+    subunit: Cents
+  NU:
+    country_name: Niue
+    currency_code: NZD
+    continentName: Oceania
+    subunit: Cents
+  NZ:
+    country_name: New Zealand
+    currency_code: NZD
+    continentName: Oceania
+    subunit: Cents
+  OM:
+    country_name: Oman
+    currency_code: OMR
+    continentName: Asia
+    subunit: Baisa
+  PA:
+    country_name: Panama
+    currency_code: PAB
+    continentName: North America
+    subunit: Centésimo
+  PE:
+    country_name: Peru
+    currency_code: PEN
+    continentName: South America
+    subunit: Céntimo
+  PF:
+    country_name: French Polynesia
+    currency_code: XPF
+    continentName: Oceania
+    subunit: Centime
+  PG:
+    country_name: Papua New Guinea
+    currency_code: PGK
+    continentName: Oceania
+    subunit: Toea
+  PH:
+    country_name: Philippines
+    currency_code: PHP
+    continentName: Asia
+    subunit: Centavo
+  PK:
+    country_name: Pakistan
+    currency_code: PKR
+    continentName: Asia
+    subunit: Paise
+  PL:
+    country_name: Poland
+    currency_code: PLN
+    continentName: Europe
+    subunit: Grosz
+  PM:
+    country_name: Saint Pierre and Miquelon
+    currency_code: EUR
+    continentName: North America
+    subunit: Cents
+  PN:
+    country_name: Pitcairn Islands
+    currency_code: NZD
+    continentName: Oceania
+    subunit: Cents
+  PR:
+    country_name: Puerto Rico
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  PS:
+    country_name: Palestine
+    currency_code: ILS
+    continentName: Asia
+    subunit: Agora
+  PT:
+    country_name: Portugal
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  PW:
+    country_name: Palau
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  PY:
+    country_name: Paraguay
+    currency_code: PYG
+    continentName: South America
+    subunit: Céntimo
+  QA:
+    country_name: Qatar
+    currency_code: QAR
+    continentName: Asia
+    subunit: Dirham
+  RE:
+    country_name: Réunion
+    currency_code: EUR
+    continentName: Africa
+    subunit: Cents
+  RO:
+    country_name: Romania
+    currency_code: RON
+    continentName: Europe
+    subunit: Bani
+  RS:
+    country_name: Serbia
+    currency_code: RSD
+    continentName: Europe
+    subunit: Para
+  RU:
+    country_name: Russia
+    currency_code: RUB
+    continentName: Europe
+    subunit: Kopeck
+  RW:
+    country_name: Rwanda
+    currency_code: RWF
+    continentName: Africa
+    subunit: Centime
+  SA:
+    country_name: Saudi Arabia
+    currency_code: SAR
+    continentName: Asia
+    subunit: Hallallah
+  SB:
+    country_name: Solomon Islands
+    currency_code: SBD
+    continentName: Oceania
+    subunit: Cents
+  SC:
+    country_name: Seychelles
+    currency_code: SCR
+    continentName: Africa
+    subunit: Cents
+  SD:
+    country_name: Sudan
+    currency_code: SDG
+    continentName: Africa
+    subunit: Piastre
+  SE:
+    country_name: Sweden
+    currency_code: SEK
+    continentName: Europe
+    subunit: Öre
+  SG:
+    country_name: Singapore
+    currency_code: SGD
+    continentName: Asia
+    subunit: Cents
+  SH:
+    country_name: Saint Helena
+    currency_code: SHP
+    continentName: Africa
+    subunit: Penny
+  SI:
+    country_name: Slovenia
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  SJ:
+    country_name: Svalbard and Jan Mayen
+    currency_code: NOK
+    continentName: Europe
+    subunit: Øre
+  SK:
+    country_name: Slovakia
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  SL:
+    country_name: Sierra Leone
+    currency_code: SLL
+    continentName: Africa
+    subunit: Cents
+  SM:
+    country_name: San Marino
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  SN:
+    country_name: Senegal
+    currency_code: XOF
+    continentName: Africa
+    subunit: Centime
+  SO:
+    country_name: Somalia
+    currency_code: SOS
+    continentName: Africa
+    subunit: Cents
+  SR:
+    country_name: Suriname
+    currency_code: SRD
+    continentName: South America
+    subunit: Cents
+  SS:
+    country_name: South Sudan
+    currency_code: SSP
+    continentName: Africa
+    subunit: piaster
+  ST:
+    country_name: São Tomé and Príncipe
+    currency_code: STD
+    continentName: Africa
+    subunit: Cêntimo
+  SV:
+    country_name: El Salvador
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  SX:
+    country_name: Sint Maarten
+    currency_code: ANG
+    continentName: North America
+    subunit: Cents
+  SY:
+    country_name: Syria
+    currency_code: SYP
+    continentName: Asia
+    subunit: Piastre
+  SZ:
+    country_name: Swaziland
+    currency_code: SZL
+    continentName: Africa
+    subunit: Cents
+  TC:
+    country_name: Turks and Caicos Islands
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  TD:
+    country_name: Chad
+    currency_code: XAF
+    continentName: Africa
+    subunit: Centime
+  TF:
+    country_name: French Southern Territories
+    currency_code: EUR
+    continentName: Antarctica
+    subunit: Cents
+  TG:
+    country_name: Togo
+    currency_code: XOF
+    continentName: 
+    subunit: Centime 
+  TH:
+    country_name: Thailand
+    currency_code: THB
+    continentName: Asia
+    subunit: Satang
+  TJ:
+    country_name: Tajikistan
+    currency_code: TJS
+    continentName: Asia
+    subunit: Diram
+  TK:
+    country_name: Tokelau
+    currency_code: NZD
+    continentName: Oceania
+    subunit: Cents
+  TL:
+    country_name: East Timor
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  TM:
+    country_name: Turkmenistan
+    currency_code: TMT
+    continentName: Asia
+    subunit: Tenge
+  TN:
+    country_name: Tunisia
+    currency_code: TND
+    continentName: Africa
+    subunit: Millime
+  TO:
+    country_name: Tonga
+    currency_code: TOP
+    continentName: Oceania
+    subunit: Seniti
+  TR:
+    country_name: Turkey
+    currency_code: TRY
+    continentName: Asia
+    subunit: kuruş
+  TT:
+    country_name: Trinidad and Tobago
+    currency_code: TTD
+    continentName: North America
+    subunit: Cents
+  TV:
+    country_name: Tuvalu
+    currency_code: AUD
+    continentName: Oceania
+    subunit: Cents
+  TW:
+    country_name: Taiwan
+    currency_code: TWD
+    continentName: Asia
+    subunit: Cents
+  TZ:
+    country_name: Tanzania
+    currency_code: TZS
+    continentName: Africa
+    subunit: Cents
+  UA:
+    country_name: Ukraine
+    currency_code: UAH
+    continentName: Europe
+    subunit: Kopiyka
+  UG:
+    country_name: Uganda
+    currency_code: UGX
+    continentName: Africa
+    subunit: Cents
+  UM:
+    country_name: U.S. Minor Outlying Islands
+    currency_code: USD
+    continentName: Oceania
+    subunit: Cents
+  US:
+    country_name: United States
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  UY:
+    country_name: Uruguay
+    currency_code: UYU
+    continentName: South America
+    subunit: Centésimo
+  UZ:
+    country_name: Uzbekistan
+    currency_code: UZS
+    continentName: Asia
+    subunit: Tiyin
+  VA:
+    country_name: Vatican City
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  VC:
+    country_name: Saint Vincent and the Grenadines
+    currency_code: XCD
+    continentName: North America
+    subunit: Cents
+  VE:
+    country_name: Venezuela
+    currency_code: VEF
+    continentName: South America
+    subunit: céntimo
+  VG:
+    country_name: British Virgin Islands
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  VI:
+    country_name: U.S. Virgin Islands
+    currency_code: USD
+    continentName: North America
+    subunit: Cents
+  VN:
+    country_name: Vietnam
+    currency_code: VND
+    continentName: Asia
+    subunit: Hào
+  VU:
+    country_name: Vanuatu
+    currency_code: VUV
+    continentName: Oceania
+    subunit: 
+  WF:
+    country_name: Wallis and Futuna
+    currency_code: XPF
+    continentName: Oceania
+    subunit: Centime
+  WS:
+    country_name: Samoa
+    currency_code: WST
+    continentName: Oceania
+    subunit: Sene
+  XK:
+    country_name: Kosovo
+    currency_code: EUR
+    continentName: Europe
+    subunit: Cents
+  YE:
+    country_name: Yemen
+    currency_code: YER
+    continentName: Asia
+    subunit: Fils
+  YT:
+    country_name: Mayotte
+    currency_code: EUR
+    continentName: Africa
+    subunit: Cents
+  ZA:
+    country_name: South Africa
+    currency_code: ZAR
+    continentName: Africa
+    subunit: Cents
+  ZM:
+    country_name: Zambia
+    currency_code: ZMW
+    continentName: Africa
+    subunit: Ngwee
+  ZW:
+    country_name: Zimbabwe
+    currency_code: ZWD
+    continentName: Africa
+    subunit: Cents

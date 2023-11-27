@@ -1,0 +1,24 @@
+<style>.small_border_form {width: 96%;}</style>
+<% rm = @quote.number_of_packages - @quote.lrs.sum {|lr| lr.number_of_packages.to_i } %>
+<h2>Complete Creating Consignment</h2>
+<p>Reference: <%= reference_number(@quote.id) %>
+<p><%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+<%= remote_form_with_spinner_for :request, :url => complete_consignments_creation_quote_path(@quote), :html => {:class => 'small_border_form'  } do |f| -%>
+<table class="data zebra invisible_table">
+<tr><td>Total Units :</td><td><%= @quote.number_of_packages %></td></tr>
+<tr><td>Units Assigned for Consignments :</td><td><%= @quote.lrs.sum {|lr| lr.number_of_packages.to_i } %></td></tr>
+<tr>
+<td>Remaining Units for Reference <%= reference_number(@quote.id) %> : </td>
+<% if rm <= 0 %>
+	<td><%= rm %></td>
+<% else %>
+	<td><%= rm %>
+	<%= image_tag('exclamation.png', :alt => 'Units Remaining', :title => "#{rm} Units Remaining to Assign", :class => 'tipsy_tag', size: '16x16') %>
+	</td>
+<% end %>
+</tr>
+</table>
+<span class="button"><button type="submit">Confirm</button></span>
+<% end %>
+</div>
+

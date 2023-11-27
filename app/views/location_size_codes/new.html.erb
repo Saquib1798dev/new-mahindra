@@ -1,0 +1,4 @@
+<%= form_for @location_size_code, :url => location_size_codes_path(:facility_id => @facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= render partial: 'form', locals: { f: f, new: true} %>
+<% end -%>
+<div class="clear"></div>

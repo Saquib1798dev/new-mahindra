@@ -1,0 +1,135 @@
+
+<h3> Automatic Charge Revision <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %></h3>
+<%= form_for @contract, :url => create_new_revision_rating_rules_contract_path(@contract, :type => @contract_type), :html => {:class => "twoCol", :id => 'auto_revise'} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table data">
+  	<tr>
+      <%= %>
+      <td><strong>Revise</strong></td>
+      <td><%= f.radio_button :revision_charge_type, 'freight_charge' %> 
+          <%= f.label :freight_charge, 'Freight Charge' %>
+          <%= f.radio_button :revision_charge_type , 'additional_charge', :checked => (f.object.revision_charge_type.present? && f.object.revision_charge_type != 'freight_charge')%>
+          <%= f.label :additional_charge, 'Additional Charge' %>
+      </td>
+    </tr>
+    <% if f.object.revision_charge_type.present?  && f.object.revision_charge_type != 'freight_charge'%>
+    <tr id="row2">
+      <td><strong>Charge Type</strong></td>
+      <td><%= f.select :revision_charge_type, options_for_select(@contract.additional_charge_types_list, f.object.revision_charge_type), :prompt => "Select"%>
+      </td>
+    </tr>
+    <% end %>
+
+    <tr id="row2" style="display: none">
+    	<td><strong>Charge Type</strong></td>
+    	<td><%= f.select :revision_charge_type, options_for_select(@contract.additional_charge_types_list), :prompt => "Select"%>
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+
+    <tr>
+      <td><strong>Slab Type</strong></td>
+      <td><%= f.select :increment_slab_type, ['Percentage', 'Absolute'], :prompt => "Select"%></td>
+    </tr>
+
+    <tr>
+      <td><strong>Base DPI Increment</strong></td>
+      <td><%= f.number_field :base_dpi_increment, :size => '5', :value => f.object.base_dpi_increment.presence || "0.0" %></td>
+    </tr>
+    <tr>
+      <td><strong>Base DPI Decrement</strong></td>
+      <td><%= f.number_field :base_dpi_decrement, :size => '5' , :value => f.object.base_dpi_decrement.presence ||'0.0'%></td>
+    </tr>
+
+    <tr>
+      <td><strong>Slab Increments By</strong></td>
+      <td><%= f.number_field :increment_slab_value %> <p id="type" style="display:inline"></p></td>
+    </tr>
+
+    <tr>
+      <td><strong>Slab Rounding Type</strong></td>
+      <td>
+        <%= f.radio_button :increment_slab_roundoff_type, Contract::ROUND_UP %>
+        <%= f.label :increment_slab_roundoff_type, "Round Up" %>
+        <%= f.radio_button :increment_slab_roundoff_type, Contract::ROUND_DOWN %>
+        <%= f.label :increment_slab_roundoff_type, "Round Down" %>
+        <%= f.radio_button :increment_slab_roundoff_type, Contract::ROUND_OFF %>
+        <%= f.label :increment_slab_roundoff_type, "Round Off" %>
+        <%= f.radio_button :increment_slab_roundoff_type, "" %>
+        <%= f.label :increment_slab_roundoff_type, "None" %>
+      </td>
+    </tr>
+    <tr><td>&nbsp;</td></tr>
+
+    <tr>
+      <td><strong>Rate Per Slab</strong></td>
+      <td><%= f.number_field :rate_per_slab, :size => '5' %></td>
+    </tr>
+   <% if f.object.revision_charge_type.present?  && f.object.revision_charge_type == 'freight_charge'%>
+      <tr id="row3">
+      <td><strong>Rate Change Type</strong></td>
+      <td><%= f.select :rate_change_type, ['Percentage', 'Absolute'], :prompt => "Select" %></td>
+    </tr> 
+   <% end %>
+   <tr id="row3" style="display: none">
+      <td><strong>Rate Change Type</strong></td>
+      <td><%= f.select :rate_change_type, ['Percentage', 'Absolute'], :prompt => "Select" %></td>
+    </tr> 
+
+
+</table>
+	<span class="button"><button type="submit">Submit</button></span>
+	<br /> <br />
+<% end %>
+
+<script type="text/javascript">
+$(document).ready(function(){        
+
+ $("#contract_revision_charge_type" ).change(function() {
+ 	 if( $(this).is(":checked") ){ // check if the radio is checked
+          var val = $(this).val(); // retrieve the value
+          if ( val== "additional_charge" ){
+          	$("#row2").show();
+          	$("#row3").hide();
+
+          }  
+        }
+ });
+
+  $("#contract_revision_charge_type_freight_charge" ).click(function() {
+ 	 if( $(this).is(":checked") ){ // check if the radio is checked
+          var val = $(this).val(); // retrieve the value
+          if ( val== "freight_charge" ){
+          	$("#row2").hide();
+          	$("#row3").show();
+          } 
+        }
+ });
+
+ $("#contract_increment_slab_type").change(function() {
+        var val = $('option:selected', this).text();
+        if (val == "Percentage"){
+           $("#type").text('%');
+        }else if (val == "Absolute"){
+        	$("#type").text('Rs.');
+        }else{
+        	$("#type").text('');
+        }
+    });
+
+
+});
+
+$("#auto_revise").submit(function(){
+  var val ='';
+  if($('#contract_revision_charge_type_freight_charge').is(':checked')) { var val = "freight_charge" };
+  if($('#contract_revision_charge_type_additional_charge').is(':checked')) { var val = $("#contract_revision_charge_type").val() };
+
+            var input = $("<input>")
+               .attr("type", "hidden")
+               .attr("name", "contract[revision_charge_type]").val(val);
+            $('#auto_revise').append(input);
+});
+
+
+</script>

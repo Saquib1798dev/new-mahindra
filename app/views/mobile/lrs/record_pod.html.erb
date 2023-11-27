@@ -1,0 +1,12 @@
+<p><strong>Record POD</strong></p>
+<%= form_for @lr, :url => mobile_update_pod_lrs_path(@lr), :method => :put, :html => {:class => 'twoCol lr_form'} do |f| %>
+<%= f.error_messages  %>
+  <strong>LR</strong><br/>
+  <% unless @lr.number.blank? || @lr.draft? then %>
+      <%= f.text_field :number , :readonly=>"readonly" ,:value=>@lr.number, style: "width: 150px" %>
+  <% else %> 
+      <%= f.text_field :number, style: "width: 150px" %>
+  <% end %>
+<input type="submit" value="Submit" />
+<% end %>
+

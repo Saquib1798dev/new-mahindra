@@ -1,0 +1,540 @@
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <% if @contract_type == MEDIATOR -%>
+      <%= f.hidden_field :vendor_id, :value => @contract.vendor_id %> 
+    <% elsif @contract_type == VENDOR -%>
+      <tr>
+        <td><%= f.label :vendor_id, "Vendor" %></td>
+        <%if @is_edit_action == true -%>
+          <td><%= @contract.try(:vendor).try(:name) %></td>
+        <% else -%>
+          <td>
+            <%= f.autocomplete_field :vendor_name,  
+                                     '/auto_completes/vendor_name',
+                                     update_elements: { id: '#vendor_id' },
+                                     onblur: "update_invoice_from();load_customer_facility();" %>
+              <%= f.hidden_field :customer_id, :value => @current_company.id %> 
+          </td>
+        <% end -%>
+        <%= f.hidden_field :vendor_id, :id => 'vendor_id' %>
+      </tr>
+      <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <% elsif @contract_type ==  CUSTOMER -%>
+      <tr>
+        <td><%= f.label :customer_id, "Customer" %></td>
+        <%if @is_edit_action == true -%>
+          <td><%= @contract.try(:customer).try(:name)%></td>
+        <% else -%>
+          <td>
+            <%= f.autocomplete_field :customer_name,  
+                                     '/auto_completes/customer_name',
+                                     update_elements: { id: '#customer_id' },
+                                     onblur: "update_invoice_to();load_vendor_facility();" %>
+              <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+          </td>
+        <% end-%>
+        <%= f.hidden_field :customer_id, :id => 'customer_id' %>
+      </tr>
+      <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <% else -%>
+      <%= f.hidden_field :vendor_id, :value => @current_company.id %> 
+    <% end -%>
+
+    <%= f.hidden_field :creator_company_id, :value => @current_company.id %>
+
+    <tr>
+      <td><%= f.label :name, "Contract Name" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+      <td><%= f.text_field :name %></td>
+    </tr>
+
+    <% if @contract_type ==  CUSTOMER && ![Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.try(:defined_by))-%>
+      <tr id="contract_internal_order">
+        <td><%= f.label :internal_order_id, "Internal Order" %></td>
+        <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-cost_center": _io.cost_center, "data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
+      </tr>
+    <% end %>
+    <tr id="contract_category">
+      <td><%= f.label :category, "Category" %></td>
+      <td><%= f.select :category, CategoryCode.list_for(CategoryCode::CONTRACT, true, @current_company.id,false),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+    </tr>
+    <tr id="contract_priority">
+      <td><%= f.label :priority, 'Priority' %></td>
+      <td><%= f.number_field :priority, min: 1, max: 9999, :value => @contract.try(:priority).presence || 10 %></td>
+    </tr>
+    <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td colspan="2"><h3>Criteria for Contract Selection :</h3></td>
+    </tr>
+    <tr>
+      <td><%= f.label :start_date %></td>
+      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime"  %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :end_date %></td>
+      <td><%= f.text_field :end_date, :value => formatted_date2(f.object.end_date), :class => "datetime"  %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :provided_service_option_id, "Service" %></td>
+      <%if @is_edit_action == true -%>
+        <td><%=my_h @contract.provided_service_option.try(:name) %></td>
+        <%= f.hidden_field :is_edit_action, :value => @is_edit_action%>
+      <% else -%>
+        <td><%= f.select :service_option , @provided_service_options, :id => 'contract_service_option' %></td>
+       <% end -%>
+    </tr>
+    <% if @contract_type ==  CUSTOMER -%>
+    <tr>
+      <td><%= f.label :payment_mode,"Billing Type" %></td>
+      <td><%= f.select :payment_mode,Lr::PAYMENT_MODE.map{ |pay| [ pay.titleize,pay ] }.selectify %></td>
+    </tr>
+    <% end %>
+    <% if @contract_type == VENDOR -%>
+      <tr>
+        <td>&nbsp;</td>
+        <td>
+          <div class='row'>
+            <div class="col-6">
+              <%= radio_button_tag :original_shipper, true %>
+              Shipper
+            </div>
+            <div class="col-6">
+              <%= radio_button_tag :company_group, false %>
+              Company Group
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+          <td><strong>Original Customer</strong></td>
+          <td>
+            <%= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
+            <%= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
+          </td>
+      </tr>
+    <% end %>
+    <% unless [Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.defined_by) %>
+      <tr>
+        <td><%= f.label :lane_id, 'Lane' %></td>
+        <td>
+            <%= autocomplete_field_tag :lane,f.object.lane.try(:name),
+                                     '/auto_completes/contract_lane_list',
+                                     fields: { service_provider_id: "#creator_company_id"},
+                                     update_elements: { id: '#contract_lane_id' },:oninput=>"$('#contract_lane_id').val('')",:size=>30 %>
+            <%= f.hidden_field :lane_id %>
+          </td>
+        </tr>
+     <% end %>
+    <% if f.object.new_record? || @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+      <tr>
+        <td><%= f.label :is_adhoc, 'Daily Adhoc Vehicle' %></td>
+        <td><%= f.check_box :is_adhoc, {:id => 'is_adhoc'}, "true", "false" %></td>
+      </tr>
+    <% end %>
+    <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td colspan="2"><h3>Rating Considerations :</h3></td>
+    </tr>
+    <% if @is_edit_action -%> 
+      <% if @contract.is_for_full_load? -%>
+        <tr>
+          <td><%= f.label :defined_by, 'Defined by' %></td>
+          <td><%= defined_by_humanized(@contract, @contract_type) %></td>
+        </tr>
+      <% end -%>
+    <% else -%>
+      <tr id="is_by_consignment_field" style="display:none;">
+        <td><%= f.label :defined_by, "Defined by" %></td>
+        <td>
+          <%= f.radio_button :defined_by, Contract::DEFINED_BY_CONSIGNMENT %>
+          <%= f.label :defined_by, "Consignment" %>
+          <%= f.radio_button :defined_by, Contract::DEFINED_BY_TRUCK %>
+          <%= f.label :defined_by, "Truck Category" %>
+          <%= f.radio_button :defined_by, Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+          <%= f.label :defined_by, "#{@contract_type.eql?(VENDOR) ? 'Leased' : 'Provided'} Vehicle" %>
+        </td>
+      </tr>
+     <% end %>
+    <% 
+      if @contract.defined_by_supplementary_service? 
+        inheritable_freight_contracts = []
+        label_for_addnl_charge = "Charges inherited from"
+        freight_display = "style=display:none;"
+      else
+        inheritable_freight_contracts = current_company.inheritable_contract_list(@contract, {contract_type: params[:type], rate_type: :freight}) 
+        label_for_addnl_charge = "Additional Charges inherited from"
+        freight_display = "style=display:table-row;"
+      end
+    %>
+    <tr class="freight_inherited_from_contract" <%=freight_display%> >
+        <td><%= f.label :inherited_from_contract_id, "Freight charges inherited from" %></td>
+        <td><%= f.select :inherited_from_contract_id, inheritable_freight_contracts ,{}, {class: "chosen"} %></td>
+      </tr>
+
+    <tr class="additional_inherited_from_contract">
+      <td><%= f.label :additional_charge_inherited_from_contract_id, label_for_addnl_charge %></td>
+      <td><%= f.select :additional_charge_inherited_from_contract_id, current_company.inheritable_contract_list(@contract, {contract_type: params[:type], rate_type: :additional}),{}, {class: "chosen"} %></td>
+    </tr>
+    <tr id="rounding_logic_hide_or_show">
+      <td><%= f.label :rounding_logic, "Rounding" %></td>
+      <td>
+        <%= f.radio_button :rounding_logic, Contract::ROUND_UP %>
+        <%= f.label :rounding_logic, "Round Up" %>
+        <%= f.radio_button :rounding_logic, Contract::ROUND_DOWN %>
+        <%= f.label :rounding_logic, "Round Down" %>
+        <%= f.radio_button :rounding_logic, Contract::ROUND_OFF %>
+        <%= f.label :rounding_logic, "Round Off" %>
+        <%= f.radio_button :rounding_logic, "" %>
+        <%= f.label :rounding_logic, "None" %>
+      </td>
+    </tr>
+    <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+      <tr>
+        <td><%= f.label :is_cost_plus_model, 'Cost Plus Model' %></td>
+        <td><%= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
+          [In cost plus model, procurement charges would be visible to customer]
+        </td>
+      </tr>
+    <% end %>
+    <tr id="cost_plus_percentage" style="display:none">
+      <td><%= f.label :cost_plus_percentage, 'Cost Plus %' %></td>
+      <td><%= f.text_field :cost_plus_percentage, :size => 3 %>&nbsp; % &nbsp;(applies to freight charge)</td>
+    </tr>
+    <% unless @is_edit_action && [Contract::DEFINED_BY_ATTACHED_VEHICLE].include?(@contract.defined_by) %>
+      <tr id="hide_or_show_weight_per_cft">
+        <td><%= f.label :weight_per_cft, 'Weight Per CFT' %></td>
+        <td><%= f.text_field :weight_per_cft, :class => 'w1'%> Kgs</td>
+      </tr>
+    <% end -%>
+    <tr>
+      <td><%= f.label :is_taxable, "Tax Applicable" %></td>
+      <td><%= f.check_box :is_taxable, {}, 'true', 'false' %>
+    </tr>
+    <% if !f.object.new_record? && [Contract::DEFINED_BY_CONSIGNMENT, Contract::DEFINED_BY_TRUCK].include?(f.object.try(:defined_by)) %>
+      <tr>
+        <td><%= f.label :rate_by_heaviest_load, "Rate by Heaviest Load" %></td>
+        <td><%= f.check_box :rate_by_heaviest_load, {}, 'true', 'false' %>
+      </tr>
+    <% end %>
+    <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td colspan="2"><h3>Invoice Considerations :</h3></td>
+    </tr>
+    <% unless @is_edit_action && [Contract::DEFINED_BY_ATTACHED_VEHICLE, Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.defined_by) %>
+      <tr>
+        <td><%= f.label :when_to_invoice %></td>
+        <td><%= f.select :when_to_invoice, Contract::ALL_WHEN_TO_INVOICE_OPTIONS.map { |opt| [opt.humanize, opt] }, {}, {:class => 'chosen'} %></td>
+      </tr>
+    <% end %>
+
+    <tr>
+        <td><%= f.label :when_to_provision %></td>
+        <td><%= f.select :when_to_provision, Contract::WHEN_TO_PROVISION_OPTIONS.map { |opt| [opt.humanize, opt] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
+      </tr>
+
+    <tr>
+      <td><%= f.label :payment_terms, "Payment Terms" %></td>
+      <td><%= f.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+    </tr>
+    
+    <% if @contract_type == CUSTOMER %>
+      <tr >
+        <td><%= f.label :invoice_from_id, "Invoice From" %></td>
+        <td><%= f.select :invoice_from_id , current_company.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :invoice_to_id, "Invoice To" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+        <td>
+          <%if @contract.customer.present? -%>
+            <%= f.select :invoice_to_id , @contract.customer.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :invoice_to_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+    <% elsif @contract_type == VENDOR %>
+      <tr id="trip_level_charge_required">
+        <td><%= f.label :trip_level_charge_required, 'Allow trip level charges' %></td>
+        <td><%= f.check_box :trip_level_charge_required,{}, "true", "false" %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :invoice_from_id, "Invoice From" %><span class="red tipsy_tag"  title="required field"> *</span></td>
+        <td>
+          <%if @contract.vendor.present? -%>
+            <%= f.select :invoice_from_id , @contract.vendor.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :invoice_from_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %>
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= f.label :invoice_to_id, "Invoice To" %></td>
+        <td><%= f.select :invoice_to_id , current_company.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %></td>
+      </tr>
+    <% end %>
+
+    <tr>
+      <td><%= f.label :invoice_group %></td>
+      <td><%= f.text_field :invoice_group %></td>
+    </tr>
+
+    <tr>
+      <td><%= f.label :invoice_print_group, "Invoice Print Layout" %></td>
+      <td id="invoice_print_layout" >
+        <%= f.select :invoice_print_group, @references.presence || [], {}, {:class => 'chosen', :style=>"width:100px"} %>
+      </td>
+    </tr>
+    <style>
+      .chosen-container.chosen-container-single {width:250px !important;} 
+    </style>
+    <tr>
+      <td><%= f.label :billing_cycle_period %></td>
+      <td>
+        <% if @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+          <%= f.select :billing_cycle_period, Contract::ATTACHED_VEHICLE_BILLING_CYCLE_PERIODS.map { |opt| [opt.humanize, opt] } %>
+        <% else %>
+          <%= f.select :billing_cycle_period, Contract::BILLING_CYCLE_PERIODS.map { |opt| [opt.humanize, opt] } %>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <%= f.label :billing_cycle_number_of_invoices_in_the_period, "Number of invoices in the period" %>
+      </td>
+      <td><%= f.number_field :billing_cycle_number_of_invoices_in_the_period %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :billing_cycle_starting_day, "Starting day" %></td>
+      <td>
+        <%= f.select :billing_cycle_starting_day, Contract::BILLING_CYCLE_STARTING_DAY %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :billing_cycle_starting_day_or_date, "Starting date" %></td>
+      <td>
+        <%= f.number_field :billing_cycle_starting_date %>
+      </td>
+    </tr>
+    <% if f.object.new_record? || @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+      <tr>
+        <td><b>Attachment Period</b></td>
+        <td><%= f.select :attached_vehicle_period, Contract::ATTACHMENT_PERIOD.map { |opt| [opt.humanize, opt] }.unshift(['As per Billing Cycle Period', nil]), {}, {class: 'chosen'} %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Free Kms Period</b></td>
+        <td><%= f.select :free_km_period, Contract::FREE_KM_PERIOD.map { |opt| [opt.humanize, opt] }.unshift(['As per Billing Cycle Period', nil]), {}, {class: 'chosen'} %>
+        </td>
+      </tr>
+    <% end %>
+    <% if f.object.new_record? || [Contract::DEFINED_BY_ATTACHED_VEHICLE, Contract::DEFINED_BY_TRUCK].include?(@contract.defined_by) %>
+      <tr>
+        <td><b>Calendar</b></td>
+        <td><%= f.select :calendar_id, current_company.calendars.map { |c| [c.name.try(:humanize), c.id] }.unshift(['Select Calendar', nil]), {}, {class: 'chosen'} %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Free Hours</b></td>
+        <td><%= f.number_field :free_hours_per_day, placeholder: "As per Calendar Hours" %> Hours
+        </td>
+      </tr>
+    <% end %>
+    <tr style="border-bottom: 1px solid;">
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+    <tr>
+      <td colspan="2"><h3>Additional Information :</h3></td>
+    </tr>
+    <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
+      <tr>
+        <td><%= f.label :is_shipper_risk, "Risk" %></td>
+        <td>
+          <%= f.radio_button :is_shipper_risk, true %>
+          <%= f.label :is_shipper_risk, "Shipper Risk" %>
+          <%= f.radio_button :is_shipper_risk, false %>
+          <%= f.label :is_shipper_risk, "Carrier Risk" %>
+        </td>
+      </tr>
+    <% end %>
+    <% if @contract_type == CUSTOMER %>
+      <tr >
+        <td><%= f.label :pod_destination_facility_id, "POD Destination Facility" %></td>
+        <td>
+          <%if @contract.customer.present? -%>
+            <%= f.select :pod_destination_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.pod_destination_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :pod_destination_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+      <tr >
+        <td><%= f.label :bill_processing_facility_id, "Bill Processing Facility" %></td>
+        <td>
+          <%if @contract.customer.present? -%>
+            <%= f.select :bill_processing_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.bill_processing_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :bill_processing_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+      <tr >
+        <td><%= f.label :accounting_facility_id, "Accounting Facility" %></td>
+        <td>
+          <%if @contract.customer.present? -%>
+            <%= f.select :accounting_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.accounting_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :accounting_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+    <% elsif @contract_type == VENDOR %>
+      <tr >
+        <td><%= f.label :pod_destination_facility_id, "POD Destination Facility" %></td>
+        <td>
+          <%if @contract.vendor.present? -%>
+            <%= f.select :pod_destination_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.pod_destination_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :pod_destination_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+      <tr >
+        <td><%= f.label :bill_processing_facility_id, "Bill Processing Facility" %></td>
+        <td>
+          <%if @contract.vendor.present? -%>
+            <%= f.select :bill_processing_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.bill_processing_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :bill_processing_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+      <tr >
+        <td><%= f.label :accounting_facility_id, "Accounting Facility" %></td>
+        <td>
+          <%if @contract.vendor.present? -%>
+            <%= f.select :accounting_facility_id , options_for_select(@contract.customer_and_vendor_branch_list, :selected => @contract.accounting_facility_id), {:include_blank => 'Select'}, {:class => 'chosen'} %>
+          <% else %>
+            <%= f.select :accounting_facility_id , ['----- Select facility-----'], {}, {:class => 'chosen'} %> 
+            <img alt="Spinner" class="redbox_spinner" src="<%= asset_path 'spinner.gif' %>" style="display: none;">
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+      <tr>
+        <td><%= f.label :cost_center %></td>
+        <td><%= f.select "cost_center",CategoryCode.list_for(COST_CENTER, true, @current_company.id,false) , {}, {:class => 'chosen' , style: 'width:250px;'} %><td>
+      </tr>
+    <tr>
+      <td><%= f.label :profit_center, "Profit Center" %></td>
+      <td>
+        <%= f.text_field :profit_center %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :business_area, "Business Area" %></td>
+      <td>
+        <%= f.text_field :business_area %>
+      </td>
+    </tr> 
+    <tr>
+      <td><%= f.label :credit_days, 'Credit Days' %></td>
+      <td><%= f.text_field :credit_days %></td>
+    </tr>           
+    <tr>
+      <td><%= %></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><%= f.label :notes %></td>
+      <td><%= f.text_area :notes, :rows => 5, :cols => 80 %></td>
+    </tr>
+
+    <tr>
+      <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+      <td>&nbsp;</td>
+      <td><span class="button"><button type="submit">Submit</button></span></td>
+    </tr>
+
+  </table>
+
+  <% if @contract.new_record? -%>
+    <% if @contract_type ==  VENDOR -%>
+      <%= f.hidden_field :is_vendor_contract %>
+    <% elsif @contract_type ==  CUSTOMER -%>
+      <%= f.hidden_field :is_customer_contract %>
+    <% end -%>
+  <% end -%>
+
+  <% content_for(:jq) do %>
+    $("#invoice_print_layout").find('select').chosen({allow_single_deselect: true, disable_search_threshold: 1, search_contains: true});
+  <% end %>
+    <script type="text/javascript">
+$('#contract_inherited_from_contract_id').change(function(){
+    hide_and_show();
+ });
+ hide_and_show();
+ function hide_and_show(){
+  if ($('#contract_inherited_from_contract_id').val() == "" || $('#contract_inherited_from_contract_id').val() == null)
+  {
+    $('#hide_or_show_weight_per_cft').show();
+    $('#rounding_logic_hide_or_show').show();
+  }
+  else
+  {
+    $('#hide_or_show_weight_per_cft').hide();
+    $('#rounding_logic_hide_or_show').hide();
+  }
+ }
+
+   $(document).ready(function() {
+    if ( <%= @contract.original_shipper_group_id.present? %> ){
+        $("#original_shipper_true").prop("checked", false);
+        $("#company_group_false").prop("checked", true);
+        $("#original_shipper_group_id_chosen").css("display", "block");
+        setTimeout(function(){
+          $("#original_shipper_id_chosen").css("display","none");
+        }, 100);
+      } else {
+        $("#original_shipper_true").prop("checked", true);
+        $("#original_shipper_id_chosen").css("display", "block");
+        $("#company_group_false").prop("checked", false);
+        setTimeout(function(){
+          $("#original_shipper_group_id_chosen").css("display","none");
+        }, 100);
+      }
+  });
+
+
+   $("#original_shipper_true").change(function(){
+    $("#original_shipper_true").prop("checked", true);
+    $("#company_group_false").prop("checked", false);
+    $("#original_shipper_id_chosen").css("display", "block");
+    $("#original_shipper_group_id_chosen").css("display", "none");
+  });
+
+  $("#company_group_false").change(function(){
+    $("#original_shipper_true").prop("checked", false);
+    $("#company_group_false").prop("checked", true);
+    $("#original_shipper_id_chosen").css("display", "none");
+    $("#original_shipper_group_id_chosen").css("display", "block");
+  })
+
+
+</script>

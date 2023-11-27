@@ -1,0 +1,5 @@
+<%= form_tag tracking_path(:company_id => @company_id), :method => :post, :id => "track_shipment" do -%>
+  <h2>Please enter your tracking code</h2>
+  <%= text_field_tag :tracking_code, params[:tracking_code], :id => "search_text_field" %>
+  <%= submit_tag 'search', :id => "search_submit" %>
+<% end %>

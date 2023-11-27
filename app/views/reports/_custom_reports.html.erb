@@ -1,0 +1,22 @@
+<% if @custom_reports.present? %>
+  <br/>
+  <h3>Custom Reports</h3>
+  <table class="zebra data" cellspacing="0">
+    <tr>
+      <th class="first">Name</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% @custom_reports.each do |report| -%>
+      <tr id="custom_report_<%=report.id%>" class="<%=cycle('odd', 'even')%>">
+        <td width="30%" class="first">
+          <%= report.try(:name) %>
+        </td>
+        <td width="15%">
+          <span class="dashboard_links">
+            <%= link_to(image_tag("run_small.png", alt: "Run", title: "Run", class: "tipsy"), report.url(current_user), target: "_blank") %>
+          </span>
+        </td>
+      </tr>
+    <% end -%>
+  </table>
+<% end -%>

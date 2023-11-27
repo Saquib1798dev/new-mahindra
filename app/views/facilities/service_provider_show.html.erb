@@ -1,0 +1,103 @@
+<div>
+  <div class="box">
+    <h2> 
+      <%= @facility.name %> 
+      <% if @facility.holds.present? %>
+        <%= common_hold_status_icon(@facility) %>
+      <% end %>
+    </h2>
+    <% if @facility.code.present? %>
+      (<%= @facility.code %>)
+    <% end -%>
+    <%= print_facility_update_address_alert_message(@facility) %>
+
+    <p class="bigger_font">
+      <%= print_if_not_blank(@facility.address_line1) %>
+      <%= print_if_not_blank(@facility.address_line2) %>
+      <%= print_if_not_blank(@facility.address_line3) %>
+      <%= print_if_not_blank(@facility.city) %>
+      State: <%=@facility.state %> <br />
+      Pin: <%= @facility.pin %> <br />
+      Phone: <%= @facility.phone_number %>
+    </p>
+    <p>Lat/Lng: <%= "#{my_h @facility.coordinate.try(:lat)} / #{my_h @facility.coordinate.try(:lng)}" %></p>
+    <% if @facility.geo_fence_radius.present? %>
+      <p>Geofence: <%= "#{my_h @facility.geo_fence_radius}" %> meters</p>
+    <% end -%>
+    <p class="bigger_font">
+      <% if current_company.vendors.select {|v| v.shipx_customer? }.present? %>
+        Service Provider Facility: <%= @facility.inventory_facility_show_name(current_company.id) %>
+        -<br/>
+      <% end %>
+      Parent Facility: <%= @facility.parent_facility&.facility_name_and_code %>
+      <br/>
+      Area Office: <%= @facility.area_office&.facility_name_and_code %>
+      <br/>
+      Regional Office: <%= @facility.regional_office&.facility_name_and_code %>
+      <br/>
+      Managed by company: <%= Company.find_by_id(@facility.managed_by_company_id).try(:name) %>
+      <br/>
+      Inherited Invoice Range From: <%= current_user.employed_by.facilities.find(@facility.invoice_range_inherited_from_facility_id).name if @facility.invoice_range_inherited_from_facility_id.present?%>
+      <br/>
+      <%# Parent Branch: -- %>
+      Payment Terms: <%= @facility.payment_terms %>
+    </p>
+
+    <p>
+      <%= link_to content_tag(:span, 'Edit'), edit_facility_path(@facility), :class => 'button' %>
+      <% if !@facility.is_primary -%>
+        <%= link_to content_tag(:span, 'Delete'), facility_path(@facility), :method => :delete, :confirm => "Delete this facility?", :class => 'button' %>
+      <% end -%>
+      <% if !@facility.invoice_range_inherited_from_facility_id -%>
+        <%= link_to content_tag(:span,'Cust. Invoice Number Range'), facility_invoice_reference_ranges_path(facility_id: @facility.id , type: "invoice_range"), :class => "button" , type: "invoice_range"%>
+        <%= link_to content_tag(:span,'Vend. Invoice Reference Range'), facility_invoice_reference_ranges_path(facility_id: @facility.id, type: "invoice_ref_range"), :class => "button" , type: "invoice_ref_range" %>
+      <% end -%>
+      <%= link_to content_tag(:span, 'Schedule'), schedules_path(:facility_id => @facility.id), :class => 'button' %>
+      <%= link_to content_tag(:span, 'LR Ranges'), lr_ranges_path(:facility_id => @facility.id), :class => 'button' %>
+      <%= link_to content_tag(:span, 'Pickup Request Ranges'), pickup_request_ranges_path(:facility_id => @facility.id), :class => 'button' %>
+      <% if @facility.track_inventory_by_location? %>
+        <%= link_to content_tag(:span, 'Warehouse'), locations_path(:facility_id => @facility.id), :class => 'button' %>
+      <% else -%>
+        <%= link_to content_tag(:span, 'Docks'), locations_path(:facility_id => @facility.id, is_dock: true), :class => 'button' %>
+      <% end -%>
+      <%= link_to content_tag(:span, 'Monthly Targets'), monthly_targets_path(:facility_id => @facility.id), :class => 'button' %>
+      <% if true || @facility.is_ship_from_address %>
+        <%= link_to content_tag(:span, 'Calendars'), edit_calendar_facility_path(@facility), :class => 'button' %>
+      <% end %>
+      <%= link_to content_tag(:span, 'Lanes'), lanes_facility_path(@facility), :class => 'button' %>
+      <%= link_to_manifest_range(@facility) %>
+      <%= link_to content_tag(:span, 'Seal Number Range'), seal_ranges_path(:facility_id => @facility), :class => 'button' %>
+      <%= link_to content_tag(:span, 'Custom Range'), custom_ranges_path(:facility_id => @facility), :class => 'button' %>
+      <%= link_to content_tag(:span, 'Distance'), distances_path(:facility_id => @facility.id), :class => 'button' %>
+      <%= link_to content_tag(:span, 'Checklists'), checklists_path(:facility_id => @facility.id), :class => 'button' %>
+      <%= link_to content_tag(:span, 'SLA'), activity_slas_path(:facility_id => @facility.id), :class=> 'button' %>
+      <%= link_to content_tag(:span, 'Gates'), gates_path(:facility_id => @facility.id), :class=> 'button' %>
+      <% if current_user.has_privilege?(:manage_payment_accounts) %>
+      <%= link_to content_tag(:span, 'Payment TIDs'), payment_tid_relationships_path(:facility_id => @facility.id), :class=> 'button'%>
+      <% end %>
+    </p>
+  </div>
+  <div>
+    <%= render '/tag_relationships/tags', entity: @facility %>
+  </div>
+
+
+</div>
+
+<!--div class="secondary">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 650) %>
+</div-->
+
+<div class="clear"> </div>
+<% if current_user.is_management? || current_user.is_tt? || has_privilege?(:manage_users) %>
+  <%= render(:partial => "users" , :locals => {:users => @facility.users}) %>
+<% end %>
+
+<p class="bigger_font"> <%= link_to "Associate users with this branch", "#" %></p>
+
+<%= render '/common_partials/facility_audits' %>
+
+<hr />
+&laquo; <%= link_to 'back to branch list', facilities_path %>

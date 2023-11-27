@@ -1,0 +1,23 @@
+<% render_tabnav :bookings, :generate_css => false do
+    add_tab do |t|
+      t.named 'Payment Accounts'
+      t.titled 'Manage Payment Accounts'
+      t.links_to payment_accounts_path(entity_type: PaymentAccount::ENTITY_TYPE_COMPANY)
+      t.highlights_on controller: "payment_accounts"
+    end if has_privilege?(:manage_payment_accounts)
+
+    add_tab do |t|
+      t.named 'Wallets'
+      t.titled 'Manage Wallets'
+      t.links_to ledgers_path(entity_type: Ledger::ENTITY_TYPE_VENDOR)
+      t.highlights_on controller: "ledgers" 
+    end if has_privilege?(:manage_ledgers)
+
+    add_tab do |t|
+      t.named 'Payment TIDs'
+      t.titled 'Payment TIDs'
+      t.links_to payment_tids_path
+      t.highlights_on :controller => 'payment_tids'
+    end if has_privilege?(:manage_payment_accounts)
+
+end %>

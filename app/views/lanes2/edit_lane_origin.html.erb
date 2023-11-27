@@ -1,0 +1,6 @@
+<h3>Edit Origin</h3>
+<%= form_for @lane, :url => service_provider_lanes2_path(:service_provider_id => @service_provider.id, :id => @lane.id, lane_type: @lane_type), :html => {:class=>"laneForm lane_settings_form "}, :method => :put do |f| %>
+  <%= render 'edit_lane_origin', :f => f %>
+  <%= f.hidden_field_tag :udpate_orig_or_dest, true %>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>

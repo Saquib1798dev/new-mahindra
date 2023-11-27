@@ -1,0 +1,15 @@
+# Set up cache_store as required. Some of valid values may be
+# Some common example are below
+#
+# development:
+#   - :file_store
+#   - tmp/cache
+#   - :namespace: development
+#     :expires_in: 172800
+#     :compressed: false
+# production:
+#   - :null_store
+# testing:
+#   - :mem_cache_store
+#   - memcache1.shipx.com
+#   - memcache2.shipx.com

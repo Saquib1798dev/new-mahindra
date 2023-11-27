@@ -1,0 +1,22 @@
+<% if quote.already_consolidated_with_other_requests? || quote.is_consolidated_request? %>
+<div id="summary" class="consolidation_summary">
+<hr />
+<table class="invisible_table data"><tbody><tr class="odd">
+  <% if quote.is_consolidated_request? -%>
+    <td>
+      This request was consolidated with following requests: 
+      <% quote.child_requests.each do |child_request| -%>
+        <%= booked_response_link(child_request) %>
+      <% end -%>
+    </td>
+  <% elsif quote.parent_request_id.present? -%>
+    <td>
+      This request is now part of 
+      <%= booked_response_link(quote.consolidated_parent_request) %>
+    </td>
+  <% end -%>
+</table>
+<div class="clear"></div>
+<br />
+</div>
+<% end -%>

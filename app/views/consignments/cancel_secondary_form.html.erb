@@ -1,0 +1,14 @@
+<h2> Cancel Outsourced Consignment </h2>
+<%= form_tag cancel_secondary_consignment_path(@consignment), :class => "twoCol" do -%>
+  <p><strong>Consignment:  <%= @consignment.number %></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+  <p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+
+
+  <p class="bigger_font">
+    <strong>Notes</strong><br/>
+    <%= text_field_tag "reason_for_reject_additional_text", @reason_for_reject_additional_text, {:size => 68} %>
+  </p>
+
+   <span class="button" style="float:left"> <button type="submit">Save</button> </span>
+<% end -%>
+<div class="clear"></div>

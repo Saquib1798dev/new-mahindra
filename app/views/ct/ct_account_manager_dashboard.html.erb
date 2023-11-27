@@ -1,0 +1,17 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+<% if @groups.present? %> 
+<%= react_component('CtDashboard', shift_id: @shift.try(:id), 
+      shifts: @shifts.map{ |s| {label: s.try(:name), value: s.id} },
+      data_list: @data_list,
+      date: Date.today(),
+      start_time: @start_time,
+      end_time: @end_time,
+      user: "ct_account_manager"
+      ) %>
+<% else %>
+	<p>
+    	You are not a Account Manager for any Group.
+  	</p>	
+<% end%>

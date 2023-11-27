@@ -1,0 +1,553 @@
+<div class="primary">
+  <% hide_icon = @document.try(:service_provider_id) != current_company.try(:id)%>
+  <% if service_provider? -%>
+    <% if @requestable.is_a?(VehicleOrder) %>
+       <h3><%= "Vehicle Order: #{@requestable.number}"%> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Consignment ', :class => 'tipsy_tag'), procurement_challan_path(@requestable.response.id, @requestable.id) if  hide_icon %> </h3>
+    <% elsif manifest? -%>
+      <h3> <%= "Trip: #{@requestable.number}" %> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to trip', :class => 'tipsy_tag'), manifest_path(@requestable) if  hide_icon %> </h3>
+    <% elsif lr? -%>
+      <h3> <%= "Consignment: #{@requestable.number}" %> <%= hold_status_icon(@document) if @document.is_a?(Lr) %><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@requestable) if  hide_icon %> </h3>
+    <% end %>
+  <% else -%>
+    <h3> <%= "PR: #{@procurement_request.id}" %> <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to procurement', :class => 'tipsy_tag'), consignments_shipper_procurement_path(@procurement_request.id) if  hide_icon%> </h3>
+  <% end -%>
+</div>
+<% currency_code = currency_code(current_user) %>
+<div class="secondary float_right" id="vhc_icons">
+  <span style="float:right;">
+    <% unless @document.is_a?(VehicleOrder) || (@document.requestable.is_a?(Manifest) && @document.requestable.try(:trip_order).try(:attached_vehicle).present?)  %>
+      <% if permitted_to?(:revision_consignment_charge, :revision) -%>
+        <%= consignment_show_revision_charge(@document,"Charge",2) %>
+      <% end -%>
+      <% if has_privilege?(:can_add_additional_vendor_charge) -%>
+        <%= show_additional_charge_icon(@document) %>
+      <% end -%>
+      <%= show_challans_create_lr_link(@response, @document) if @document.service_provider_id != current_company_id %>
+      <%= show_challans_add_lr_link(@response, @document) if @document.service_provider_id != current_company_id %>
+      <%= show_add_attached_vehicle_link(@response, @document) %>
+    <% end %>
+    <%= show_challans_charges_link(@document) %>
+    <%= show_challans_payments_link(@document) %>
+    <% if @document.is_a?(VehicleOrder) && @current_company_id == @document.service_provider_id %>
+      <% if !@document.is_procured? %>
+        <%= link_to(image_tag('create_challan_now.png', :alt => 'Create Challan', :title => 'Create Challan Now', :class => 'tipsy_tag'), new_challan_now_path(requestable_params(@document))) %>
+        <%= link_to(image_tag('procure.png', :alt => 'Procure', :title => 'Procure', :class => 'tipsy_tag'), procurements_path(requestable_params(@document)),{:class=>"hide_link",:id=>'procure_link'} ) %>
+      <% elsif @document.secondary_transport_orders.present? %>
+        <%= link_to(image_tag('document.png', :alt => 'LR/VHC/VO', :title => 'See LR/VHC/VO Generated', :class => 'tipsy_tag'),
+                                   procurement_challan_path(@document.procurement_request.booked_response, @document.secondary_transport_orders.last)) %>
+      <% elsif @document.booked_procurement_response %>
+        <%= link_to(image_tag('document.png', :alt => 'LR/VHC/VO', :title => 'Generate LR/VHC/VO', :class => 'tipsy_tag'),
+                                                        new_procurement_challan_path(@document.booked_procurement_response)) %>
+      <% end %>
+      <% if permitted_to?(:service_provider_reassignment, :consignments) && @document.can_reassign_procurement?(current_user) && !@document.try(:payment_recorded?) %>
+        <%= facebox_link_to(image_tag('reassign.png', :alt => 'Reject', :title => 'Reject booking', :class => 'tipsy_tag'),
+                                                    :url => reject_booked_response_quote_path(@document.procurement_request), :method => :get)%>
+      <% end %>
+    <% end %>
+    <%= common_hold_link(@document, "Challan") if current_user.has_privilege?(:add_challan_hold) %>
+    <%= common_unlock_link(@document,"Challan")if current_user.has_privilege?(:remove_challan_hold) %>
+    <% if has_privilege?(:view_service_provider_challan) && @document.try(:service_provider_id) == current_company_id %>
+      <% if @consignments.detect{|lr| lr.can_be_delivered? } %>
+        <% if @consignments.size > 1 %>
+          <%= link_to image_tag('record_delivery.png'), list_lrs_procurement_challan_path(@response,@document) %>
+        <% elsif @consignments.present? %>
+          <%= link_to image_tag('record_delivery.png'), challan_based_record_delivery_consignment_path(@consignments.try(:last),:challan_id=> @document) %>
+        <% end %>
+      <% elsif @document.requestable.is_a?(VehicleOrder) && !@document.delivered? %>
+        <%= link_to image_tag('record_delivery.png'), challan_based_record_delivery_consignment_path(@document.requestable,:challan_id=> @document) %>
+      <% end %>
+    <% end %>
+    <% unless @document.is_a?(VehicleOrder) %>
+      <%= link_to image_tag('weighing_scale.png', :alt => 'Record Weight', :title => 'Record Weight', :class => 'tipsy_tag'), record_weights_path(:transport_order_id => @document.id) if hide_icon%>
+    <% end %>
+  <% _requestable = @document.respond_to?(:requestable_for_billing) ? @document.requestable_for_billing : @document.requestable if current_company == @document.service_provider %>
+  <% if current_company == @document.shipper %>
+    <% _requestable = @document.respond_to?(:requestable_for_billing) ? @document.requestable_for_billing : @document.requestable %>
+    <% if current_user.has_privilege?(:can_dispatch_challan) && !@document.is_a?(VehicleOrder) %>
+      <%if _requestable.is_a?(Lr) &&
+               service_provider? && _requestable.can_be_dispatched? && check_for_dispatch(_requestable) %>
+        <%if _requestable.is_full_load? && has_privilege?(:can_dispatch_ftl_consignments)%>
+          <%= dispatch_events_link(_requestable) %>
+        <%elsif !_requestable.is_full_load? && has_privilege?(:can_dispatch_part_load_consignments)%>
+          <%= dispatch_events_link(_requestable) %>
+        <%end%>
+      <%elsif _requestable.is_a?(Manifest) && (_requestable.can_be_dispatched?(current_user.facility_ids)) -%>
+          <% if _requestable.invalid_lr_present? && !_requestable.draft_consignments_present? || _requestable.vehicle_is_on_hold? || _requestable.holds.present? || @document.holds.present? || (_requestable.gate_check_in_required?(current_user) && _requestable.gate_check_in_not_recorded?) %>
+            <% _title = _requestable.first_step_trip_errors(current_user).present? ? _requestable.first_step_trip_errors(current_user) : "Invalid LR present" %>
+            <%= image_tag('right.png', :alt => 'Dispatch', :title => _title , :class => 'tipsy_tag') %>
+          <% else %>
+            <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(_requestable), :method => :get %>
+          <% end %>
+      <%end%>
+    <%end%>
+  <% elsif @document.can_be_dispatched_by_ba?(current_company) && !@requestable.is_a?(Quote) %>
+      <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_path(:id => @document.try(:id)), :method => :get %>
+  <% end -%>
+
+    <%= facebox_link_to image_tag('write.png', :alt => 'Record Event', :title => 'Record Event', :class => 'tipsy_tag') , :url => new_event_path(:eventable_type => 'challan', :eventable_id => @document.id), :method => :get %>
+    <% if @document.is_a?(VehicleOrder) && @requestable.is_a?(Manifest)%>
+      <%= show_schedule_icon(@response, @document) if hide_icon %>
+    <% end %>
+    <% if has_privilege?(:view_service_provider_challan) && @document.try(:service_provider_id) == current_company_id && lr? && @requestable.try(:delivered_at).present? %>
+      <%if @document.is_a?(VehicleOrder) %>
+        <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Challan', :attachable_id => @document.id), :method => :get %>
+      <% else %>
+        <%= facebox_link_to image_tag("attach.png", :alt => 'Attach POD', :title => 'Attach POD', :id => 'btn_attach', :class => 'tipsy_tag'), :url => sp_new_attachments_path(:attachable_type => 'lr', :attachable_id => @requestable.id, :challan_id => @document), :method => :get %>
+      <% end %>
+    <% elsif !has_privilege?(:view_service_provider_challan) && @document.try(:service_provider_id) != current_company_id %>
+      <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => 'Challan', :attachable_id => @document.id), :method => :get %>
+    <% end %>
+    <%= show_trip_details_icon(@response, @document) unless @document.is_a?(VehicleOrder)%>
+
+    <% if @document.type == "Challan" && @document.dispatched? && current_user.has_privilege?(:can_edit_avo) %>
+      <% if @document.can_add_avo? %>
+        <%= link_to image_tag('add_order.png', :alt => 'Add AVO', :title => 'Add to Dedicated Vehicle', :class => 'tipsy_tag'), modify_avo_challan_path(@document, type: 'add')%>
+      <% end %>
+      <% if @document.can_remove_avo? %>
+        <%= facebox_link_to image_tag('remove_order.png', :alt => 'Remove AVO', :title => 'Remove from Dedicated Vehicle', :class => 'tipsy_tag'), url: modify_avo_challan_path(@document, type: 'remove'), method: :get%>
+      <% end %>
+    <% end %>
+
+    <% if service_provider? -%>
+      <% if @document.is_a?(Lr) -%>
+        <% if permitted_to?(:generate_package_labels, :consignments) %>
+          <% if labels_print_list(@document).size == 1 %>
+            <%= generate_package_labels_directly(@document) %>
+          <% elsif labels_print_list(@document).present? %>
+            <% if @document.display_package_items.present? && @document.display_package_items.size != @document.number_of_packages %>
+              <%= generate_package_labels_directly(@document) %>
+            <% else %>
+              <div class="dropdown">
+                <%= image_tag('package_labels.png', :alt => 'Generate Package Labels') %>
+                <%= content_tag :li, nil, :class => "dropdown-content" do %>
+                <% labels_print_list(@document).each do |p| %>
+                  <%= link_to p.values.first, "/consignments/#{p.keys.first}/#{@document.id}", 'data-popup' => true, :target => "_blank" %>
+                  <% end %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= link_to image_tag('printer.png', :alt => 'Print Lr', :title => 'Print Lr', :class => 'tipsy_tag') , print_consignment_path(@document.id), 'data-popup'=> true, :target => "_blank" %>
+      <% elsif !@document.is_a?(VehicleOrder) && @document.extn_can_print -%>
+        <%= link_to image_tag('printer.png', :alt => 'Print VHC', :title => 'Print Vehicle Hire Challan', :class => 'tipsy_tag') , print_procurement_challan_path(@response.id,@document.id), 'data-popup'=> true  %>
+      <% end -%>
+      <%= email_challan_link(@document) %>
+    <% end -%>
+  </span>
+</div>
+<div class="clear"></div>
+
+<% if manifest? %>
+  <%= render 'manifests/summary', :manifest => @requestable %>
+  <div class="clear"></div>
+  <br />
+<% elsif lr? %>
+  <p class="bigger_font"><strong>Summary: </strong> <%= challan_consignment_summary(@document, @requestable) %></p>
+<% end %>
+
+<% if @document.is_a?(Lr) -%>
+  <table class="invisible_table data box">
+    <% if ShipxConfig::DEMO -%>
+      <tr><td><strong>Docket#: </strong></td><td> <%= @document.number %></td></tr>
+    <% else -%>
+      <% if @document.is_secondary? && @document.service_provider.shipx_customer? -%>
+        <tr> <td><strong>LR#: </strong></td> <td><%= link_to(@document.number , '#', :class => "popover-history", :"data-trigger" => "hover" ,  :rel => "popover", :"data-toggle" => "popover", :"data-placement" => "right", :"data-container"=> "#wrapper" , :title => "Lr details", :"data-content" => "#{render 'secondary_lr_details'}") %></td></tr>
+      <% else -%>
+        <tr><td><strong>LR#: </strong></td><td> <%= @document.number %></td></tr>
+      <%end -%>
+    <% end -%>
+    <tr><td><strong>Hired by: </strong></td><td> <%= @procurement_request.requester.try(:name) %></td> </tr>
+    <tr><td><strong>Service Option: </strong></td><td> <%= TransportOrder.service_option_name_for(@document.requestable_for_billing.presence || @document.requestable, current_company) %></td> </tr>
+    <tr><td><strong>Hired from: </strong></td><td> <%= @response.service_provider.try(:name) %>(<%= @response.service_provider.try(:code) %>)/ <%= contact_details(@response) %>
+
+      <%if (current_user.is_management? || current_user.has_privilege?(:edit_vendor_on_challan)) && @document.can_edit_ba? && !@document.try(:payment_recorded?) && @response.service_provider_id != current_company_id %>
+        <%= facebox_link_to image_tag('edit_small.png', alt: 'edit', title:  'Edit BA', class: 'tipsy_tag'), url: edit_ba_procurement_challan_path(@response.id, @document.id), method: :get %></td> </tr>
+      <%end%>
+    <tr><td><strong>Service Lane: </strong></td><td> <%= @document.service_lane_name %></td> </tr>
+    <tr><td><strong>Vehicle/Flight #: </strong></td><td> <%= @document.pickup_vehicle_number %></td> </tr>
+    <tr><td><strong>Invoice #: </strong></td><td> <%= link_to_invoice(@document, current_company.id, check_permission=true) %></td> </tr>
+    <% if current_company.shipx_customer? && @document.service_provider_id != current_company.try(:id) && @document.can_track_ptl_lr? %>
+      <tr>
+        <td><strong>Tracking Mobile Number: </strong></td>
+        <td><%= @document.requestable.tracking_mobile_number %>
+          <% if !@document.closed?  && can_edit_consignment?(@document) -%>
+          <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Driver Mobile Number', :title => 'Edit Mobile Number', :class => 'tipsy_tag'), :url => edit_tracking_mobile_number_consignment_path(@document), :method => :get %>
+        <% end -%>
+        </tr>
+    <% end %>
+    <% if can_view_challan_charge? %>
+      <tr>
+        <td><strong>Payment Mode</strong></td>
+        <td>
+          <%= TransportOrder.payment_mode_display(@document.payment_mode)  %>
+          <% if @document.can_change_payment_mode?(_payment_mode=nil,current_user) && can_edit_challan_charge?(@document) %>
+            <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment Mode', :title => 'Edit Payment Mode', :class => 'tipsy_tag'), :url => edit_payment_mode_procurement_challan_path(@response.id, @document.id), :method => :get %>
+          <% end %>
+        </td>
+      </tr>
+      <% if @document.charge_line_items.present? -%>
+        <tr><td><strong>Charges:</strong></td><td> &nbsp; </td></tr>
+        <% @document.get_charge_line_items.each do | c| %>
+          <% if c.total_charge != 0 -%>
+            <tr><td><%=display_charge_description(c.description)%></td><td><%= currency_code %> <%= two_digit_precision(c.total_charge, false, true) %></td></tr>
+          <% end -%>
+        <% end -%>
+      <% end -%>
+      <tr><td><strong>Total Charge:</strong></td><td ><strong><%= currency_code %> <%= two_digit_precision(@document.total_charge) %></strong> </td></tr>
+   <% end %>
+  </table>
+  <br/>
+  <% if can_view_challan_charge? %>
+    <%= render 'consignments/payment_info', :consignment => @document %>
+    <div class="clear"/>
+  <% end %>
+<% else -%>
+  <% if @document.is_a?(VehicleOrder) %>
+    <h3>Vehicle Order <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Vehicle Orders', :class => 'tipsy_tag'), vehicle_orders_manifests_path %> </h3>
+  <% else %>
+    <h3> Vehicle Hire Challan 
+      <% if quote? %>
+        <%= go_back_link %>
+      <% end %>
+    </h3>
+  <% end %>
+
+  <form class="full_width">
+
+ <% if _requestable.is_a?(Lr) %>
+    <p class="bigger_font"><strong>LR #: </strong>
+    <% if _requestable.service_provider_id != @current_company.try(:id) %>
+      <%= _requestable.number %>
+    <% else %>
+      <%= link_to(_requestable.number, consignment_path(_requestable) ) %>
+    <% end %>
+ <% elsif _requestable.is_a?(Manifest) %>
+    <p class="bigger_font"><strong>Trip #: </strong>
+    <% if _requestable.service_provider_id != @current_company.try(:id) %>
+      <%= _requestable.number %>
+    <% else %>
+      <%= link_to(_requestable.number, manifest_path(_requestable)) %>
+    <% end %>
+ <% end %>
+
+  <p class="bigger_font"><strong>Hired by: </strong> <%= @procurement_request.requester.try(:name) %> </p>
+  <p class="bigger_font"><strong>Service Option: </strong><%= TransportOrder.service_option_name_for(@document.requestable_for_billing.presence || @document.requestable, current_company) %></p>
+  <p class="bigger_font"><strong>Hired from: </strong> <%= @response.service_provider.try(:name) %> (<%= @response.service_provider.try(:code) %>)/ <%= contact_details(@response) %>
+    <%if !@document.is_a?(VehicleOrder) &&  !@document.try(:payment_recorded?) &&
+           (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege) || current_user.has_privilege?(:edit_vendor_on_challan)) && @document.can_edit_ba? && @response.service_provider_id != current_company_id %>
+      <%= facebox_link_to image_tag('edit_small.png', alt: 'edit', title:  'Edit BA', class: 'tipsy_tag'), url: edit_ba_procurement_challan_path(@response.id, @document.id), method: :get %>
+    <%end%>
+  </p>
+  <% if !@document.is_a?(VehicleOrder) %>
+    <p class="bigger_font"><strong>Fleet owner: </strong> <%= @document.fleet_owner%>/ <%= @document.fleet_owner_contact %></p>
+  <% end %>
+  <div class="primary">
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td><%= @document.is_a?(VehicleOrder) ? 'Vehicle Order#' : 'VHC/LR#' %></td>
+          <td> <%= @document.number %> <%= common_hold_status_icon(@document) %></td>
+        </tr>
+        <% unless @document.is_a?(VehicleOrder) %>
+          <% if @document.requestable.is_a?(Request) %>
+           <% if !@document.requestable.is_a?(Quote) || can_view_request?(@document.requestable, current_company_id) %>
+            <tr><td>Pickup Request # </td>
+                <td><%= link_to reference_number(@document.requestable), pickup_request_path(@document.requestable,:date_criteria => params[:date_criteria],:system_request_type => params[:system_request_type],:type => params[:type]) %>
+                    <%= @document.requestable.invoice_number.blank? ? "" : " ( #{@document.requestable.invoice_number} )" %></td>
+            </tr>
+          <% else %>
+           <tr><td>Pickup Request # </td>
+                <td><%= @document.requestable.try(:number) %></td>
+            </tr>
+           <% end %>
+          <% end %>
+          <tr>
+            <td> Vehicle </td>
+            <td>
+              <%=   facebox_link_to("#{@document.vehicle_number}",
+              alt: "Vehicle",
+              title: "Vehicle",
+              class: 'tipsy_tag',
+              method: :get,
+              url: details_vehicle_path(Vehicle.find_by_id_or_number(@document.vehicle_number)))%>
+               <%= truck_details(@document) %>
+              <%= attached_vehicle_icon_if_present(@document) %>
+              <% if (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege)|| (current_user.has_privilege?(:edit_vehicle_info) && @document.created?)) && @document.can_edit_vehicle_number? %>
+                <%= link_to image_tag('edit_small.png', alt: 'edit', title: "Edit vehicle info", class: "tipsy_tag"), edit_vehicle_procurement_challan_path(@response.id, @document.id) %>
+              <% end %>
+            </td>
+          </tr>
+          <tr>
+            <td> GPS Device ID </td>
+            <td> 
+              <%= @document.gps_device_display_name %> 
+              <% if !@document.delivered? && @document.consent_implemented? %>
+                <%= link_to image_tag('consent.png', :alt => 'consent', :title => 'Check Consent', :class => 'tipsy_tag'), check_consent_procurement_challan_path(@response.id, @document),  confirm: "Are you Sure?"%>
+              <% end %>
+              <% if @document.can_edit_gps_id? %>
+                <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit GPS Device ID', :class => 'tipsy_tag'), :url => edit_gps_id_procurement_challan_path(@response.id, @document.id), :method => :get %> 
+              <% end -%>
+            </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Engine# </td>
+            <td> <%= @document.engine_number %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Chasis# </td>
+            <td> <%= @document.chasis_number %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Permit# </td>
+            <td> <%= @document.permit_number %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Insurance# </td>
+            <td> <%= @document.insurance_number %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Insurance with </td>
+            <td> <%= @document.insurance_with %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> &nbsp; </td>
+            <td> &nbsp; </td>
+          </tr>
+          <tr>
+            <td> Driver Name </td>
+            <td> <%= @document.driver1_name %> </td>
+          </tr>
+          <tr>
+            <td> License#</td>
+            <td> <%= @document.driver1_license_number %> </td>
+          </tr>
+          <% if @document.service_provider.try(:is_broker?) %>
+           <tr>
+            <td> Vendor PAN#</td>
+            <td> <%= @document.transport_order_extension.try(:vendor_pan_number) %> <%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit PAN Number', :class => 'tipsy_tag'), :url => edit_pan_number_procurement_challan_path(@response.id, @document.id), :method => :get if can_edit_pan_number?(@document) %> </td>
+          </tr>
+          <% end %>
+          <tr>
+            <td> Phone# </td>
+            <% if ShipxConfig::DEMO %>
+              <td> <%= link_to(@document.driver1_mobile_number,show_phone_procurement_challan_phone_geolocations_path(@procurement_request.id,@document.id) ) %> </td>
+            <% else %>
+              <td> <%= @document.driver1_mobile_number %> </td>
+            <% end %>
+          </tr>
+          <tr>
+            <td> &nbsp; </td>
+            <td>
+              <span style="float:right" class="small">
+                <span class='mimic_link' id='show_fields'>show more..</span>
+                <span class='mimic_link' id='hide_fields' style="display:none;">hide..</span>
+              </span>
+            </td>
+          </tr>
+        <% else %>
+          <tr><td>Status</td><td><%= @document.status.humanize %></td></tr>
+          <tr>
+            <td>Consignor</td>
+            <td><%= @document.consignor_company_name %> </td>
+          </tr>
+          <tr><td>&nbsp;</td><td><%= @document.consignor_short_address %></td></tr>
+          <tr>
+            <td>Consignee</td>
+            <td><%= @document.consignee_company_name %> </td>
+          <tr><td>&nbsp;</td><td><%= @document.consignee_short_address %></td></tr>
+          </tr>
+        <% end %>
+
+    </tbody>
+  </table>
+  </div>
+
+  <div class="secondary">
+    <table class="invisible_table">
+      <tbody>
+        <% if lr? %>
+          <%= render_table_value(formatted_date(@requestable.original_eta, true), "Orig ETA", false, "consignment_eta") %>
+          <%= render_table_value(formatted_date(@requestable.current_eta, true), "Current ETA", false, "consignment_eta") %>
+        <% end -%>
+        <tr>
+          <td> Payment Mode </td>
+          <td>
+            <%= TransportOrder.payment_mode_display(@document.payment_mode)  %>
+            <% if @document.can_change_payment_mode?(_payment_mode=nil,current_user) && can_edit_challan_charge?(@document) && !@document.attached_vehicle.present? %>
+              <%= facebox_link_to image_tag('edit_small.png', :alt => 'Edit Payment Mode', :title => 'Edit Payment Mode', :class => 'tipsy_tag'), :url => edit_payment_mode_procurement_challan_path(@response.id, @document.id), :method => :get %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td> Origin </td>
+          <td> <%= @document.consignor_city %> </td>
+        </tr>
+        <tr>
+          <td> Destination </td>
+          <td> <%= @document.consignee_city %> </td>
+        </tr>
+        <tr>
+          <td>Invoice #</td>
+          <td> <%= link_to_invoice(@document, current_company.id, check_permission=true) %></td>
+        </tr>
+        <% if false %>
+          <tr>
+            <td> Weight </td>
+            <td> <%= @document.weight %> <%= @document.weight_measure %> </td>
+          </tr>
+          <tr>
+            <td> Packages </td>
+            <td> <%= @document.number_of_packages %> </td>
+          </tr>
+          <tr>
+            <td> Stops </td>
+            <td> <%= @document.number_of_stops %> </td>
+          </tr>
+        <% end -%>
+        <% if can_view_challan_charge?  && !@document.canceled? %>
+        <% if challan_charge_is_aplicable(@document) %>
+          <tr>
+            <td> &nbsp; </td>
+            <td>
+              <span style="float:right" class="small">
+                <span class='mimic_link' id='show_charge'>show charges..</span>
+                <span class='mimic_link' id='hide_charge' style="display:none;">hide..</span>
+              </span>
+            </td>
+          </tr>
+          <% end %>
+          <% @document.get_charge_line_items.each do | c| %>
+            <% if c.total_charge.present? && c.total_charge != 0 -%>
+              <tr class='charge' style='display:none;'><td><%= display_charge_description(c.description) %></td><td><%= currency_code %> <%= two_digit_precision(c.total_charge, false, true) %></td></tr>
+            <% end -%>
+          <% end -%>
+          <tr class='charge'>
+            <td style="padding-left:10px">
+              <strong>Total</strong>
+            </td>
+            <td style="float:right;">
+              <% if !challan_charge_is_aplicable(@document) %>
+               <strong> Not Applicable</strong>
+              <% elsif @document.total_charge.present? && @document.total_charge > 0 %>
+                <strong> <%= currency_code %> <%= two_digit_precision @document.total_charge %> </strong>
+              <% else %>
+                &mdash;
+              <% end %>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2">
+              <%= render 'consignments/payment_info_table', :consignment => @document, :currency_code => currency_code %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @document.driver2.present? -%>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> &nbsp; </td>
+            <td> &nbsp; </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> &nbsp; </td>
+            <td> &nbsp; </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Driver2/Escort Name </td>
+            <td> <%= @document.driver2.try(:name) %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> License#</td>
+            <td> <%= @document.driver2.try(:license) %> </td>
+          </tr>
+          <tr class='vehicle_and_driver_field' style='display:none'>
+            <td> Phone# </td>
+            <td> <%= @document.driver2.try(:mobile_number) %> </td>
+          </tr>
+        <% end -%>
+ 
+      </tbody>
+    </table>
+  </div>
+  </form>
+<% end -%>
+<div class="clear"></div>
+
+<% if has_privilege?(:view_supplementary_service_orders) && @document.supplementary_service_orders.present? %>
+     <div class="card-group" style="padding-top: 15px;">
+         <%= render '/common_partials/service_orders' %>
+      </div>
+<% end %>
+
+<% if has_privilege?(:can_view_debit_notes) && @document.credit_or_debit_notes.present?%>
+  <div class="card-group" style="padding-top: 15px;">
+    <%= render '/common_partials/credit_or_debit_notes',  :id => @document.id %>
+  </div>
+<% end %>
+
+
+<%= render 'common_partials/events', {:events => @document.all_events(current_user) } %>
+
+<%= render '/messages/transaction_messages', :messageable_type => 'challan', :messageable_id => @document.id, :messages => @messages %>
+
+<%= render 'weights/recorded_weights', :recorded_weights => @document.vehicle_weight_records %>
+<%= render 'common_partials/attachments', {:attachments => @document.is_a?(VehicleOrder) ? @document.all_attachments : @document.attachments } %>
+
+<% tasks = @document.ct_tasks %>
+<% if tasks.present? %>
+<div class="card">
+  <div class="card-header">Tasks :
+    <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-messages" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-messages"><i class="fa fa-chevron-down " id="show_tasks"></i></a>
+  </div>
+  <div id="collapse-messages" class="collapse" aria-labelledby="heading-messages">
+    <div class="card-body" id="tasks">
+      <%= render 'common_partials/tasks', {:tasks => tasks, :show_more => tasks.count >= 10,  _controller: params["controller"], obj: @document } %>
+    </div>
+  </div>
+</div><br/>
+<% end %>
+
+<% content_for(:jq) do %>
+  $(".datetime").datetimeselect();
+  $('#show_charge').click(function(){
+    $('.charge').show();
+    $('#hide_charge').show();
+    $('#show_charge').hide(); });
+  $('#hide_charge').click(function(){
+    $('.charge').hide();
+    $('#hide_charge').hide();
+    $('#show_charge').show(); });
+
+  $('#show_fields').click(function(){
+    $('.vehicle_and_driver_field').show();
+    $('#hide_fields').show();
+    $('#show_fields').hide(); });
+  $('#hide_fields').click(function(){
+    $('.vehicle_and_driver_field').hide();
+    $('#hide_fields').hide();
+    $('#show_fields').show(); });
+<% end -%>
+<script type="text/javascript">
+$(function () {
+
+    $.fn.popover.Constructor.Default.whiteList.table = [];
+    $.fn.popover.Constructor.Default.whiteList.tr = [];
+    $.fn.popover.Constructor.Default.whiteList.td = [];
+    $.fn.popover.Constructor.Default.whiteList.div = [];
+    $.fn.popover.Constructor.Default.whiteList.tbody = [];
+    $.fn.popover.Constructor.Default.whiteList.thead = [];
+
+$('.popover-history').popover({ html :true,
+    content: function() {
+      var content = $(this).attr("data-popover-content");
+      return $(content).children(".popover-body").html();
+    }});
+
+});
+</script>
+
+<style type="text/css">
+    .popover{
+    max-width:700px;
+    max-height:1000px;
+    }
+</style>

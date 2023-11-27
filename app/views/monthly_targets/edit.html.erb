@@ -1,0 +1,11 @@
+<%= form_for @monthly_target, :url => monthly_target_path(:facility_id => @monthly_target.facility.id), :html => { :class => "twoCol" } do |f| %>
+  <%= f.error_messages %>
+  <p class="bigger_font"><strong><%= @monthly_target.facility.try(:full_name) %></strong></p>
+  <p>&nbsp;</p>
+  <hr />
+  <p class="bigger_font"><strong><%= @monthly_target.display_month %></strong></p>
+  <p><strong>Revenue :</strong>&nbsp; <%= currency_code(current_user) %> <%= f.text_field :revenue %></p>
+  <p><strong>Tonnage :</strong>&nbsp; &nbsp; <%= f.text_field :tonnage %> tons</p>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end -%>
+<div class="clear"></div>

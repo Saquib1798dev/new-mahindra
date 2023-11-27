@@ -1,0 +1,121 @@
+
+<h1> Consignment Content Report</h1>
+<%= form_tag consignment_content_report_path, :class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'consignment_content_report_form' %>
+
+  <div class="primary">
+    <table class="invisible_table data">
+      <tr>
+         <td><b>Shipper</b></td>
+         <td>
+           <%= collection_select('consignment_content_report_form', :shipper_id, current_company.primary_customer_list, :last, :first, {:selected => @form.try(:shipper_id).try(:to_i)}, {:id => 'shipper_id', :style => "width:320px", :class => "chosen"}) %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Consignor</b></td>
+        <td>
+          <%= autocomplete_field 'consignment_content_report_form', :consignor_facility_name,
+                                 '/auto_completes/consignment_company_name?type=ship_from',
+                                 update_elements: { id: '#consignor_address_id',
+                                                    label: '#consignor_facility_name',
+                                                    company_id: '#consignor_company_id' },
+                                 value: @form.try(:consignor_facility_name),
+                                 id: 'consignor_facility_name', :style => "width:300px"%>
+          <%= hidden_field 'consignment_content_report_form', 'consignor_address_id', :id => 'consignor_address_id', :value => @form.try(:consignor_address_id)%>
+          <%= hidden_field 'consignment_content_report_form', 'consignor_company_id', :id => 'consignor_company_id', :value => @form.try(:consignor_company_id)%>
+          <%= hidden_field 'consignment_content_report_form', 'current_company_id', :value => current_company.id %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Consignee</b></td>
+        <td>
+          <%= autocomplete_field 'consignment_content_report_form', :consignee_facility_name,
+                                 '/auto_completes/consignment_company_name?type=ship_to',
+                                 update_elements: { id: '#consignee_address_id',
+                                                    label: '#consignee_facility_name',
+                                                    company_id: '#consignee_company_id' },
+                                 value: @form.try(:consignee_facility_name),
+                                 id: 'consignee_facility_name', :style => "width:300px"%>
+          <%= hidden_field 'consignment_content_report_form', 'consignee_address_id', :id => 'consignee_address_id', :value => @form.try(:consignee_address_id)%>
+          <%= hidden_field 'consignment_content_report_form', 'consignee_company_id', :id => 'consignee_company_id', :value => @form.try(:consignee_company_id)%>
+        </td>
+      </tr>
+
+    </table>
+  </div>
+
+
+  <div class="clear"></div>
+
+  <hr/>
+
+
+  <div>
+    <table class="invisible_table">
+      <tr>
+        <td><b>Date Type</b></td>
+        <td>
+          <%= collection_select('consignment_content_report_form', :date_type, DeliveryReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>
+        </td>
+      </tr>
+      <tr>
+        <td><b>Date</b></td>
+        <td>
+           <%= collection_select('consignment_content_report_form', :date_range_type, DATE_RANGE_OPTIONS, :to_s, :titleize, {:selected => selected_date_range(@form)}, {:id => 'date_range_type', :onchange => "protect_date_range('date_range_type', 'start_datetime' ,'end_datetime')"})%>
+           <%= text_field 'consignment_content_report_form', 'start_date', :value => @form.try(:start_date), :class => "datetime", :id => 'start_datetime', :style => "width:83px"%> to 
+           <%= text_field 'consignment_content_report_form',  'end_date', :value => @form.try(:end_date), :class => "datetime", :id => 'end_datetime', :style => "width:83px"%>
+         </td>
+      </tr>
+    </table>
+  </div>
+
+
+ <div class="clear"></div>
+
+  <hr/>
+
+
+  <div>
+    <table class="invisible_table">
+      <tr>
+        <td><b>Consignment Status</b></td>
+        <td>
+          <%= check_box 'consignment_content_report_form', 'created_consignments', {:checked => (@form.try(:created_consignments) == 'true')}, true, false %> Created
+          <%= check_box 'consignment_content_report_form', 'dispatched_consignments', {:checked => (@form.try(:dispatched_consignments) == 'true')}, true, false %> Dispatched
+          <%= check_box 'consignment_content_report_form', 'delivered_consignments', {:checked => (@form.try(:delivered_consignments) == 'true'), id: "delivered"}, true, false %> Delivered
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <hr/>
+
+  <table class="invisible_table">
+    <%= render "report_format", form_name: 'consignment_content_report_form', curr_form: @form %>
+  </table>
+  <div class="clear"></div>
+  <hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('consignment_content_report_form', @form, ConsignmentContentReport::ALL_ATTRIBUTES.sort)%>
+  <%#= enable_sort('consignment_content_report_form', @form, ConsignmentContentReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'consignment_content_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  protect_date_range('date_range_type', 'start_datetime', 'end_datetime');
+
+  $(".datetime").datetimeselect();
+
+  $('form').submit(function() {
+    $("#consignment_content_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+  });
+
+<% end %>

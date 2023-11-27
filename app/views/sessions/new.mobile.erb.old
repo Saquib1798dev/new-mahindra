@@ -1,0 +1,32 @@
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1.0"/>
+<%= form_tag url_for_logging_in, :id => 'login', :class => 'small_border_form' do -%>
+    <h3>Login</h3>
+  <fieldset>
+    <label>Username</label>
+    <%= text_field_tag  'login', "", :id => "login_tag" %><br/>
+    <label>Password</label>
+    <%= password_field_tag 'password', "", id: "password_tag", required: true, autocomplete: 'off' %><br/>
+    <label for="remember_me">Remember me:</label>
+    <%= check_box_tag 'remember_me' %></p>
+    <input type="submit" value="Go"></input>
+  </fieldset>
+  <fieldset>
+    <% if tracking_apk_exists? %>
+      <%= link_to tracking_apk_image_tag, tracking_apk_url %>
+      <br/>
+      <%= link_to 'Consignment Tracking App', tracking_apk_url %>
+    <%- end %>
+    <br/>
+    <% if caa_apk_exists? %>
+      <%= link_to caa_apk_image_tag, caa_apk_url %>
+      <br/>
+      <%= link_to 'Consignee Appointment App', caa_apk_url %>
+    <% end %>
+    <br/>
+    <% if vt_apk_exists? %>
+      <%= link_to vt_apk_image_tag, vt_apk_url %>
+      <br/>
+      <%= link_to 'Vehicle Tracking App', vt_apk_url %>
+    <% end %>
+  </fieldset>
+<% end %>

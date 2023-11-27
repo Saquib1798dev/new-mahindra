@@ -1,0 +1,15 @@
+<h3>Edit VendorNote Range</h3>
+<% url = params[:service_provider_id].present? ? service_provider_vendor_note_range_url(@service_provider, @vendor_note_range, :type => params[:type]) : facility_vendor_note_range_url(@facility, @vendor_note_range, :type => params[:type]) %>
+<%= form_for(@vendor_note_range, :url => url, :html => { :class => 'form threeCol' }) do |f| %>
+  <%= f.hidden_field :id %>
+  <%= render :partial => 'form', :locals => {:f => f, :new => false} %>
+  <% if params[:service_provider_id].present? %>
+    <%= link_to content_tag(:span, 'Cancel'), service_provider_vendor_note_ranges_path(@service_provider, disabled: @vendor_note_range.is_disabled), :class => 'button' %>
+    <%= link_to content_tag(:span, 'Delete'), service_provider_vendor_note_range_path(@service_provider, @vendor_note_range, :type => params[:type]), :method => :delete, :class => 'button', :confirm => 'Do you want to delete the range?' %>
+  <% else %>
+    <%= link_to content_tag(:span, 'Cancel'), facility_path(@facility), :class => 'button' %>
+    <%= link_to content_tag(:span, 'Delete'), facility_vendor_note_range_path(@facility, @vendor_note_range, :type => params[:type]), :method => :delete, :class => 'button', :confirm => 'Do you want to delete the range?' %>
+  <% end %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end -%>
+<div class="clear"></div>

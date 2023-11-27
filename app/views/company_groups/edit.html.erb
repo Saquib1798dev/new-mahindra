@@ -1,0 +1,20 @@
+<h2>Edit Company Group</h2>
+<%= form_for @company_group, :url => company_group_path(@company_group, holder_id: current_company.id,  :type => @type), :method => :put, :html => {:class => 'small_border_form twoCol'} do |f| %>
+	<p id="alert_tag", style="color: #ff0000a6; margin-left: 14px; display: none">Please Enter Group Name</p>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+  	<tbody>
+	    <tr>
+	      <td><%= f.label  :name, "Group Name" %><td>
+	      <td><%= f.text_field :name, readonly: true %></td>
+	    </tr>
+	    <tr>
+	    	<td><%= f.label  :description %></td><td></td>
+	      <td><%= f.text_field :description, maxlength: 225, size: 30 %></td>
+	    </tr>
+	    <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+	  </table>
+	</tbody>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end %>

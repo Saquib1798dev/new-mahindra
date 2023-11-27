@@ -1,0 +1,1251 @@
+--- 
+coordinates_068: 
+  city: Coimbatore
+  address_line3: ""
+  district: ""
+  lng: "76.98406000"
+  id: "399"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "11.01167000"
+  address_line1: ""
+  coordinatable_id: "7"
+  pin: ""
+  state: Tamilnadu
+  address_line2: ""
+coordinates_005: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.41050000"
+  id: "16"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.61120000"
+  address_line1: 40/8
+  coordinatable_id: "47"
+  pin: "700055"
+  state: West Bengal
+  address_line2: Ballygunge circular road
+coordinates_026: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.60482000"
+  id: "247"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97092000"
+  address_line1: ""
+  coordinatable_id: "351"
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+coordinates_070: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.37171900"
+  id: "401"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.61685000"
+  address_line1: 5, 5th Cross
+  coordinatable_id: "468"
+  pin: "700002"
+  state: West Bengal
+  address_line2: ""
+coordinates_069: 
+  city: Mysore
+  address_line3: 
+  district: 
+  lng: "76.66770200"
+  id: "400"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.30835000"
+  address_line1: 5, 5th Cross
+  coordinatable_id: "467"
+  pin: "570008"
+  state: Karnataka
+  address_line2: Nanjumolige
+coordinates_006: 
+  city: Mumbai
+  address_line3: ""
+  district: 
+  lng: "72.87093000"
+  id: "55"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.11105000"
+  address_line1: ""
+  coordinatable_id: "101"
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+coordinates_027: 
+  city: Pune
+  address_line3: ""
+  district: 
+  lng: "73.86160000"
+  id: "291"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "18.52671000"
+  address_line1: ""
+  coordinatable_id: "407"
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+coordinates_071: 
+  city: Mysore
+  address_line3: ""
+  district: 
+  lng: "76.66770200"
+  id: "412"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.30835000"
+  address_line1: 5, 5th Cross
+  coordinatable_id: "469"
+  pin: "570008"
+  state: Karnataka
+  address_line2: Vidyaranyapuram
+coordinates_007: 
+  city: Mumbai
+  address_line3: ""
+  district: 
+  lng: "72.87587700"
+  id: "56"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.07619100"
+  address_line1: Virwani Industrial estate
+  coordinatable_id: "102"
+  pin: 400 063
+  state: Maharashtra
+  address_line2: Goregoan
+coordinates_028: 
+  city: Ahmedabad
+  address_line3: ""
+  district: 
+  lng: "72.61038000"
+  id: "293"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "23.02357000"
+  address_line1: ""
+  coordinatable_id: "409"
+  pin: ""
+  state: Gujrat
+  address_line2: ""
+coordinates_072: 
+  city: Mumbai
+  address_line3: 
+  district: 
+  lng: "72.87093000"
+  id: "414"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.11105000"
+  address_line1: 5, Park street
+  coordinatable_id: "470"
+  pin: ""
+  state: 
+  address_line2: 
+coordinates_029: 
+  city: Hubli
+  address_line3: ""
+  district: 
+  lng: "74.69702000"
+  id: "294"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "15.71380000"
+  address_line1: 13, 5th Main
+  coordinatable_id: "410"
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+coordinates_051: 
+  city: Kolkata
+  address_line3: 
+  district: 
+  lng: "88.37158200"
+  id: "352"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.54994000"
+  address_line1: Park Street
+  coordinatable_id: "457"
+  pin: "77246"
+  state: 
+  address_line2: 
+coordinates_008: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.37158200"
+  id: "57"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.54994000"
+  address_line1: 1/7, Fakir Ghosh Lane
+  coordinatable_id: "103"
+  pin: 700 108
+  state: West Bengal
+  address_line2: NEar 34B bus stop,Dunlop
+coordinates_030: 
+  city: Ahmedabad
+  address_line3: ""
+  district: 
+  lng: "72.61359000"
+  id: "302"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "23.01632000"
+  address_line1: ""
+  coordinatable_id: "418"
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+coordinates_073: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.64504200"
+  id: "417"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97375000"
+  address_line1: 3, 5th cross
+  coordinatable_id: "472"
+  pin: "560038"
+  state: Karnataka
+  address_line2: Peenay 1st stage
+coordinates_010: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.57747800"
+  id: "59"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.95644500"
+  address_line1: ""
+  coordinatable_id: "105"
+  pin: "560002"
+  state: Karnataka
+  address_line2: Kalasipalyam
+coordinates_009: 
+  city: Navi Mumbai
+  address_line3: Dronagiri Road
+  district: 
+  lng: "72.94481700"
+  id: "58"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "18.90704000"
+  address_line1: BLR House
+  coordinatable_id: "104"
+  pin: "400702"
+  state: Maharashtra
+  address_line2: 25, Secor 2
+coordinates_031: 
+  city: Barmer
+  address_line3: ""
+  district: 
+  lng: "71.38720700"
+  id: "320"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "25.73827900"
+  address_line1: 3, 5th main
+  coordinatable_id: "437"
+  pin: ""
+  state: Rajasthan
+  address_line2: ""
+coordinates_074: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.63090000"
+  id: "418"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.91742000"
+  address_line1: 5, 5th Avenue
+  coordinatable_id: "473"
+  pin: "560002"
+  state: Karnataka
+  address_line2: ""
+coordinates_011: 
+  city: Mumbai
+  address_line3: 
+  district: 
+  lng: "72.94049000"
+  id: "60"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.05502000"
+  address_line1: G-2 ARIHANT BUILDING,
+  coordinatable_id: "107"
+  pin: ""
+  state: Maharashtra
+  address_line2: " AHEMDABAD STREET,MASJID (EAST) "
+coordinates_032: 
+  city: Mumbai
+  address_line3: ""
+  district: 
+  lng: "72.87587700"
+  id: "330"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.07619100"
+  address_line1: ""
+  coordinatable_id: "449"
+  pin: ""
+  state: Maharshtra
+  address_line2: ""
+coordinates_075: 
+  city: Hyderabad
+  address_line3: ""
+  district: 
+  lng: "78.37547000"
+  id: "419"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "17.63641000"
+  address_line1: 4, 5th Avenue
+  coordinatable_id: "474"
+  pin: "500002"
+  state: Andhra Pradesh
+  address_line2: ""
+coordinates_012: 
+  city: Mumbai
+  address_line3: ""
+  district: 
+  lng: "72.87093000"
+  id: "61"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.11105000"
+  address_line1: ""
+  coordinatable_id: "108"
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+coordinates_033: 
+  city: Bangalore
+  address_line3: ""
+  district: ""
+  lng: "77.60024300"
+  id: "331"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "12.97060000"
+  address_line1: ""
+  coordinatable_id: "1"
+  pin: "560001"
+  state: Karnataka
+  address_line2: ""
+coordinates_076: 
+  city: Hospet
+  address_line3: 
+  district: 
+#  lng: "76.37568700"
+  lng: "76.422546"
+  id: "426"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+#  lat: "15.27129000"
+  lat: "15.24445"
+  address_line1: 
+  coordinatable_id: "1289"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_013: 
+  city: Gurgaon
+  address_line3: ""
+  district: 
+  lng: "77.01783800"
+  id: "64"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "28.46385000"
+  address_line1: 5, Park street
+  coordinatable_id: "111"
+  pin: ""
+  state: Haryana
+  address_line2: ""
+coordinates_034: 
+  city: Mumbai
+  address_line3: ""
+  district: ""
+  lng: "72.87093000"
+  id: "332"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "19.11105000"
+  address_line1: ""
+  coordinatable_id: "2"
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+coordinates_055: 
+  city: Mumbai
+  address_line3: 
+  district: 
+  lng: "72.85617800"
+  id: "358"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "19.01765600"
+  address_line1: 
+  coordinatable_id: "79"
+  pin: 
+  state: Maharashtra
+  address_line2: 
+coordinates_077: 
+  city: Nanjangud
+  address_line3: 
+  district: 
+  lng: "76.68171700"
+  id: "427"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "12.11887000"
+  address_line1: 
+  coordinatable_id: "135"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_014: 
+  city: Mumbai
+  address_line3: 
+  district: 
+  lng: "72.87587700"
+  id: "67"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.07619100"
+  address_line1: Plot No 5 , Navre Apartment,
+  coordinatable_id: "114"
+  pin: 400 022.
+  state: Maharashtra
+  address_line2: Swami Vallabhdas Marg,
+coordinates_035: 
+  city: Chennai
+  address_line3: ""
+  district: ""
+  lng: "80.24311000"
+  id: "333"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "13.06397000"
+  address_line1: ""
+  coordinatable_id: "3"
+  pin: ""
+  state: Tamil Nadu
+  address_line2: ""
+coordinates_056: 
+  city: Bangalore
+  address_line3: Lalbagh Road
+  district: 
+  lng: "77.59837300"
+  id: "359"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.95703000"
+  address_line1: 37/2, 4th Cross
+  coordinatable_id: "458"
+  pin: "560027"
+  state: Karnataka
+  address_line2: KS Garden
+coordinates_078: 
+  city: Hosur
+  address_line3: 
+  district: 
+  lng: "77.82563000"
+  id: "428"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "12.73287000"
+  address_line1: 
+  coordinatable_id: "136"
+  pin: 
+  state: Tamil Nadu
+  address_line2: 
+coordinates_015: 
+  city: Delhi
+  address_line3: ""
+  district: 
+  lng: "77.22928000"
+  id: "68"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "28.53888000"
+  address_line1: ""
+  coordinatable_id: "115"
+  pin: ""
+  state: Delhi
+  address_line2: ""
+coordinates_036: 
+  city: Delhi
+  address_line3: ""
+  district: ""
+  lng: "77.22496000"
+  id: "334"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "28.63530800"
+  address_line1: ""
+  coordinatable_id: "4"
+  pin: ""
+  state: ""
+  address_line2: ""
+coordinates_057: 
+  city: Mumbai
+  address_line3: ""
+  district: 
+  lng: "72.99745900"
+  id: "360"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.06950000"
+  address_line1: 2, Sector KWC
+  coordinatable_id: "459"
+  pin: "400705"
+  state: Maharashtra
+  address_line2: CIDCO Truck Terminal
+coordinates_080: 
+  city: Kanyakumari
+  address_line3: 
+  district: 
+  lng: "77.54187000"
+  id: "442"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "8.08403300"
+  address_line1: 
+  coordinatable_id: "442"
+  pin: 
+  state: Tamil Nadu
+  address_line2: 
+coordinates_079: 
+  city: Chennapatna
+  address_line3: 
+  district: 
+  lng: "77.19805900"
+  id: "429"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "12.65402000"
+  address_line1: 
+  coordinatable_id: "137"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_016: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.60482000"
+  id: "70"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97092000"
+  address_line1: 5, vialikaval
+  coordinatable_id: "117"
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+coordinates_037: 
+  city: Kolkata
+  address_line3: ""
+  district: ""
+  lng: "88.34616000"
+  id: "335"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "22.52667000"
+  address_line1: ""
+  coordinatable_id: "5"
+  pin: ""
+  state: West Bengal
+  address_line2: ""
+coordinates_058: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.33332800"
+  id: "361"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.59575100"
+  address_line1: RTC, 30, Belilious Road
+  coordinatable_id: "460"
+  pin: "711101"
+  state: West Bengal
+  address_line2: Howrah
+coordinates_081: 
+  city: Suryapet
+  address_line3: 
+  district: 
+  lng: "79.62373400"
+  id: "445"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "17.13956100"
+  address_line1: 
+  coordinatable_id: "3026"
+  pin: 
+  state: Andhra Pradesh
+  address_line2: 
+coordinates_017: 
+  city: Delhi
+  address_line3: ""
+  district: 
+  lng: "77.22496000"
+  id: "71"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "28.63530800"
+  address_line1: 23, MG Road
+  coordinatable_id: "118"
+  pin: ""
+  state: 
+  address_line2: ""
+coordinates_038: 
+  city: Hyderabad
+  address_line3: ""
+  district: ""
+  lng: "78.47060000"
+  id: "336"
+  coordinatable_sub_type: 
+  coordinatable_type: Hub
+  lat: "17.43760000"
+  address_line1: ""
+  coordinatable_id: "6"
+  pin: ""
+  state: Andhra Pradesh
+  address_line2: ""
+coordinates_060: 
+  city: Pune
+  address_line3: 
+  district: 
+  lng: "73.85662100"
+  id: "363"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "18.52046900"
+  address_line1: 
+  coordinatable_id: "85"
+  pin: 
+  state: Maharashtra
+  address_line2: 
+coordinates_059: 
+  city: Ramanagar
+  address_line3: 
+  district: 
+  lng: "74.51959550"
+  id: "362"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "15.87580030"
+  address_line1: 
+  coordinatable_id: "57"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_082: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.60571300"
+  id: "446"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "13.02182000"
+  address_line1: 5, 5th Cross
+  coordinatable_id: "477"
+  pin: "560032"
+  state: Karnataka
+  address_line2: Peenya Industrial Area
+coordinates_018: 
+  city: Mumbai
+  address_line3: 
+  district: 
+  lng: "72.87093000"
+  id: "72"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.11105000"
+  address_line1: ""
+  coordinatable_id: "119"
+  pin: ""
+  state: Maharashtra
+  address_line2: ""
+coordinates_061: 
+  city: Bhopal
+  address_line3: ""
+  district: 
+  lng: "77.37564800"
+  id: "364"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "23.25919900"
+  address_line1: 249, C Sector
+  coordinatable_id: "461"
+  pin: "462022"
+  state: Madhya Pradesh
+  address_line2: Indrapuri BHEL
+coordinates_062: 
+  city: Indore
+  address_line3: ""
+  district: 
+  lng: "75.74310300"
+  id: "365"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.38890100"
+  address_line1: 7/2, AB Road
+  coordinatable_id: "462"
+  pin: "453771"
+  state: Madhya Pradesh
+  address_line2: Lasudia Mori Dewas Naka
+coordinates_020: 
+  city: Vadodara
+  address_line3: ""
+  district: 
+  lng: "72.55271000"
+  id: "137"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.66755000"
+  address_line1: ""
+  coordinatable_id: "196"
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+coordinates_019: 
+  city: Jaipur
+  address_line3: ""
+  district: 
+  lng: "75.79636000"
+  id: "109"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "26.89876000"
+  address_line1: ""
+  coordinatable_id: "161"
+  pin: ""
+  state: Rajasthan
+  address_line2: ""
+coordinates_084: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.59437600"
+  id: "448"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "12.97160600"
+  address_line1: 
+  coordinatable_id: "328"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_021: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.60482000"
+  id: "140"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97092000"
+  address_line1: 4th Cross
+  coordinatable_id: "202"
+  pin: ""
+  state: Karnataka
+  address_line2: Kalasipalyam
+coordinates_063: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.58946500"
+  id: "366"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.96295000"
+  address_line1: 5, Mission Road
+  coordinatable_id: "463"
+  pin: "560027"
+  state: Karnataka
+  address_line2: ""
+coordinates_085: 
+  city: Delhi
+  address_line3: Karolbagh
+  district: 
+  lng: "77.26418300"
+  id: "449"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "28.57325400"
+  address_line1: 5, Park street
+  coordinatable_id: "478"
+  pin: "110005"
+  state: Haryana
+  address_line2: ""
+coordinates_001: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.60024300"
+  id: "1"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97060000"
+  address_line1: Jayanagar
+  coordinatable_id: "1"
+  pin: "560001"
+  state: Karnataka
+  address_line2: 
+coordinates_022: 
+  city: Vadodara
+  address_line3: ""
+  district: 
+  lng: "72.55271000"
+  id: "147"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.66755000"
+  address_line1: ""
+  coordinatable_id: "212"
+  pin: ""
+  state: Gujarat
+  address_line2: ""
+coordinates_043: 
+  city: Bangalore
+  address_line3: 
+  district: 
+  lng: "77.60482000"
+  id: "343"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97092000"
+  address_line1: ""
+  coordinatable_id: "452"
+  pin: ""
+  state: 
+  address_line2: 
+coordinates_064: 
+  city: Tumkur
+  address_line3: 
+  district: 
+  lng: "77.10121900"
+  id: "367"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: "13.33858100"
+  address_line1: 
+  coordinatable_id: "59"
+  pin: 
+  state: Karnataka
+  address_line2: 
+coordinates_086: 
+  city: Bangalore
+  address_line3: Jigani
+  district: 
+  lng: "77.63484200"
+  id: "450"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.77846000"
+  address_line1: ""
+  coordinatable_id: "479"
+  pin: "560038"
+  state: Karnataka
+  address_line2: ""
+coordinates_002: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.36389500"
+  id: "10"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.57264600"
+  address_line1: 3, Salt lake drive
+  coordinatable_id: "33"
+  pin: ""
+  state: 
+  address_line2: ""
+coordinates_023: 
+  city: Gurgaon
+  address_line3: ""
+  district: 
+  lng: "77.03924000"
+  id: "162"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "28.45438000"
+  address_line1: ""
+  coordinatable_id: "234"
+  pin: ""
+  state: Haryana
+  address_line2: ""
+coordinates_044: 
+  city: Kolkata
+  address_line3: 
+  district: 
+  lng: "88.34616000"
+  id: "344"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.52667000"
+  address_line1: ""
+  coordinatable_id: "453"
+  pin: ""
+  state: 
+  address_line2: 
+coordinates_065: 
+  city: Mumbai
+  address_line3: Andheri East
+  district: 
+  lng: "72.87484700"
+  id: "378"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "19.10827100"
+  address_line1: Kantilal Compound
+  coordinatable_id: "464"
+  pin: "400072"
+  state: Maharashtra
+  address_line2: Sakinaka
+coordinates_087: 
+  city: Bangalore
+  address_line3: Whitefield
+  district: 
+  lng: "77.68136500"
+  id: "451"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "13.00042000"
+  address_line1: ""
+  coordinatable_id: "480"
+  pin: "560038"
+  state: Karnataka
+  address_line2: ""
+coordinates_003: 
+  city: Kolkata
+  address_line3: ""
+  district: 
+  lng: "88.34616000"
+  id: "14"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.52667000"
+  address_line1: P221/2
+  coordinatable_id: "45"
+  pin: ""
+  state: West Bengal
+  address_line2: Strand Bank Road
+coordinates_024: 
+  city: Gurgaon
+  address_line3: ""
+  district: 
+  lng: "87.85969000"
+  id: "179"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "26.31300000"
+  address_line1: ""
+  coordinatable_id: "254"
+  pin: "333023"
+  state: Haryana
+  address_line2: ""
+coordinates_045: 
+  city: Kolkata
+  address_line3: 
+  district: 
+  lng: "88.36530500"
+  id: "345"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.54394500"
+  address_line1: park street
+  coordinatable_id: "454"
+  pin: ""
+  state: 
+  address_line2: 
+coordinates_066: 
+  city: Erode
+  address_line3: 
+  district: 
+  lng: "77.56030300"
+  id: "397"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "11.28470000"
+  address_line1: 3, 5th Cross
+  coordinatable_id: "465"
+  pin: "638052"
+  state: Tamilnadu
+  address_line2: ""
+coordinates_067: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.57761400"
+  id: "398"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.95646500"
+  address_line1: 5, Kalasipalyam
+  coordinatable_id: "466"
+  pin: "560002"
+  state: Karnataka
+  address_line2: ""
+coordinates_004: 
+  city: Bangalore
+  address_line3: ""
+  district: 
+  lng: "77.60482000"
+  id: "15"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "12.97092000"
+  address_line1: ""
+  coordinatable_id: "46"
+  pin: ""
+  state: Karnataka
+  address_line2: ""
+coordinates_025: 
+  city: Chennai
+  address_line3: ""
+  district: 
+  lng: "80.24311000"
+  id: "219"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "13.06397000"
+  address_line1: ""
+  coordinatable_id: "312"
+  pin: ""
+  state: Tamil Nadu
+  address_line2: ""
+coordinates_046: 
+  city: Kolkata
+  address_line3: 
+  district: 
+  lng: "88.34616000"
+  id: "346"
+  coordinatable_sub_type: 
+  coordinatable_type: Facility
+  lat: "22.52667000"
+  address_line1: 15, Park Street
+  coordinatable_id: "455"
+  pin: ""
+  state: 
+  address_line2: 
+
+# Manually Added
+coordinates_mysore:
+  city: Mysore
+  address_line3: 
+  district: 
+  id: 675
+  lng: 76.645866
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 12.3033
+  address_line1: 
+  coordinatable_id: 2151
+  pin: 
+  state: Karnataka
+  address_line2: 
+
+coordinates_mumbai:
+  city: Mumbai
+  address_line3: 
+  district: 
+  id: 677
+  lng: 72.856178
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 19.017656
+  address_line1: 
+  coordinatable_id: 2123
+  pin: 
+  state: Maharashtra
+  address_line2: 
+
+coordinates_pune:
+  city: Pune
+  address_line3: 
+  district: 
+  id: 678
+  lng: 73.856621
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 18.520469
+  address_line1: 
+  coordinatable_id: 2562
+  pin: 
+  state: Maharashtra
+  address_line2: 
+
+coordinates_ramanagara:
+  city: Ramanagara
+  address_line3: 
+  district: 
+  id: 679
+  lng: 77.276718
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 12.71454
+  address_line1: 
+  coordinatable_id: 2643
+  pin: 
+  state: Karnataka
+  address_line2: 
+
+coordinates_hyderabad:
+  city: Hyderabad
+  address_line3: 
+  district: 
+  id: 681
+  #lng: 78.486671
+  lng: "78.37547"
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  #lat: 17.385044
+  lat: "17.63641"
+  address_line1: 
+  coordinatable_id: 1305
+  pin: 
+  state: Andhra Pradesh
+  address_line2: 
+
+coordinates_delhi:
+  city: Delhi
+  address_line3: 
+  district: 
+  id: 683
+  lng: 77.22496
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 28.635308
+  address_line1: 
+  coordinatable_id: 911
+  pin: 
+  state: Delhi
+  address_line2: 
+
+coordinates_chennai:
+  city: Chennai
+  address_line3: 
+  district: 
+  id: 686
+  lng: 80.249634
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 13.060416
+  address_line1: 
+  coordinatable_id: 748
+  pin: 
+  state: Tamil Nadu
+  address_line2: 
+
+coordinates_lucknow:
+  city: Lucknow
+  address_line3: 
+  district: 
+  id: 691
+  lng: 80.919724
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 26.84943
+  address_line1: 
+  coordinatable_id: 1870
+  pin: 
+  state: Uttar Pradesh
+  address_line2: 
+
+coordinates_vellore:
+  city: Vellore
+  address_line3: 
+  district: 
+  id: 692
+  lng: 79.136627
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 12.91177
+  address_line1: 
+  coordinatable_id: 3250
+  pin: 
+  state: Tamil Nadu
+  address_line2: 
+
+coordinates_hosur:
+  city: Hosur
+  address_line3: 
+  district: 
+  id: 694
+  lng: 77.82563
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 12.73287
+  address_line1: 
+  coordinatable_id: 1290
+  pin: 
+  state: Tamil Nadu
+  address_line2: 
+
+coordinates_chennapatna:
+  city: Chennapatna
+  address_line3: 
+  district: 
+  id: 696
+  lng: 77.198059
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 12.65402
+  address_line1: 
+  coordinatable_id: 749
+  pin: 
+  state: Karnataka
+  address_line2: 
+
+coordinates_hubli:
+  city: Hubli
+  address_line3: 
+  district: 
+  id: 697
+  lng: 75.135277
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 15.34453
+  address_line1: 
+  coordinatable_id: 1293
+  pin: 
+  state: Karnataka
+  address_line2: 
+
+coordinates_kolkata:
+  city: Kolkata
+  address_line3: 
+  district: 
+  id: 707
+  lng: 88.363895
+  coordinatable_sub_type: 
+  coordinatable_type: City
+  lat: 22.572646
+  address_line1: 
+  coordinatable_id: 1730
+  pin: 
+  state: West Bengal
+  address_line2: 

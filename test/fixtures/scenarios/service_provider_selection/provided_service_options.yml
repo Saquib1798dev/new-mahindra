@@ -1,0 +1,31 @@
+--- 
+provided_service_options_001: 
+  created_at: 2009-12-03 10:04:55
+  updated_at: 2009-12-03 10:04:55
+  service_option_id: "1"
+  provided_service_id: "4"
+  id: "1"
+provided_service_options_002: 
+  created_at: 2009-12-03 10:04:55
+  updated_at: 2009-12-03 10:04:55
+  service_option_id: "2"
+  provided_service_id: "4"
+  id: "2"
+provided_service_options_003: 
+  created_at: 2009-12-03 10:04:55
+  updated_at: 2009-12-03 10:04:55
+  service_option_id: "3"
+  provided_service_id: "4"
+  id: "3"
+provided_service_options_004: 
+  created_at: 2009-12-22 11:40:30
+  updated_at: 2009-12-22 11:40:30
+  service_option_id: "5"
+  provided_service_id: "2"
+  id: "4"
+provided_service_options_005: 
+  created_at: 2009-12-22 11:40:45
+  updated_at: 2009-12-22 11:40:45
+  service_option_id: "4"
+  provided_service_id: "3"
+  id: "5"

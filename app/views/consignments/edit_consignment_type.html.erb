@@ -1,0 +1,14 @@
+<h3>Select Consignment Type</h3>
+<%= form_for @consignment, :url => update_consignment_type_consignment_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+    <table class="invisible_table">
+        <tr>
+        <td> <strong> Consignment Type : </strong></td>
+        <td>
+            <% @list = current_user.list_with_name_for_consignment_type(@consignment.internal?, false) %>
+            <%= select("toe", "consignment_type", @list, :selected => @consignment.transport_order_extension.consignment_type,  class: 'chosen', style: "width: 30%", data: {placeholder: "Select Option"}) %>
+        </td>
+        </tr>
+    </table>
+   <span class="button"><button type="submit">Submit</button></span>
+<% end -%>

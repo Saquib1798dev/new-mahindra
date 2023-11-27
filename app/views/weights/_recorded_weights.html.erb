@@ -1,0 +1,42 @@
+<% if recorded_weights.present? -%>
+  <div class="clear"></div>
+  <h3>Weights Recorded</h3>
+  <div class="table-responsive"><table class="data zebra invisible_table">
+    <tr>
+      <th>Location</th>
+      <th>Vehicle#</th>
+      <th>Gross Weight</th>
+      <th>Tare Weight</th>
+      <th>Net Weight</th>
+      <th>&nbsp;</th>
+    </tr>
+    <% recorded_weights.each do |recorded_weight| -%>
+      <tr class="<%= cycle('', 'odd')%>" id="vehicle_weight_record_<%=recorded_weight.id%>">
+        <td><%= my_h recorded_weight.location %></td>
+        <td><%= my_h recorded_weight.vehicle_number %></td>
+        <td>
+          <span id="gross_weight_<%=recorded_weight.id%>"><%= my_h recorded_weight.gross_weight %> <%= my_h recorded_weight.gross_weight_measure %></span>
+          <% if recorded_weight.has_gross_weight_recorded? %>
+            <br />
+            <span class="grey">(<%= recorded_weight.gross_weight_reported_by %>/ <%= formatted_date2(recorded_weight.gross_weight_time, true) %>)</span>
+          <% end -%>
+        </td>
+        <td>
+          <span id="tare_weight_<%=recorded_weight.id%>"><%= my_h recorded_weight.tare_weight %> <%= my_h recorded_weight.tare_weight_measure %></span>
+          <% if recorded_weight.has_tare_weight_recorded? %>
+            <br />
+            <span class="grey">(<%= recorded_weight.tare_weight_reported_by %>/<%= formatted_date2(recorded_weight.tare_weight_time, true) %>)</span>
+          <% end -%>
+        </td>
+        <td><%= my_h recorded_weight.net_weight_string %> </td>
+        <td>
+          <% if current_user.present? -%>
+            <%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete Weight", :class => "tipsy_tag"), :url => weight_path(recorded_weight),
+                :method => :delete, :html => {:id => "remove_weight_#{recorded_weight.id}", :title => "Click here delete weight"}, :confirm => 'Do you really want to delete this weight?' %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end -%>
+  </table></div>
+  <br />
+<% end -%>

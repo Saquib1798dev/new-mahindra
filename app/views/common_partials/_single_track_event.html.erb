@@ -1,0 +1,7 @@
+<tr class="<%= cycle('', 'odd') %> event">
+  <td><%= formatted_date2(event.occurred_at, true) %> </td>
+  <td><%= event.description %></td>
+  <% if defined?(show_temp) && show_temp %>
+    <td><%= event.show_temperature %></td>
+  <% end -%>
+</tr>

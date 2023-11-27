@@ -1,0 +1,33 @@
+<h1><%= display_assign_task_name(@task) %><h1>
+<hr style = "margin-bottom: 15px;">
+<div class = "clearfix" style = "min-width: 500px;">
+  <h6>Approval Users:</h6>
+  <% if @users.present? %>
+    <%= form_for @task, :html => {:class => 'small_border_form approval_user'} do |f| -%>
+      <table class = "data zebra text_align">
+      <tr>
+      <th class = "grey1">User Name</th>
+      <th class = "grey1">Primary Branch</th>
+      <th class = "grey1">Mobile Number</th>
+      </tr>
+        <% @users.each do |user| %>
+          <tr class="<%= cycle('odd', 'even') %>">
+            <td><%= user.name%></td>
+            <td><%= user&.primary_facility&.name %> ( <%= user&.primary_facility&.code %> ) </td>
+            <td><%= user.mobile_number%>
+          </tr>
+        <% end %>
+      </table>
+    <% end %>
+  <% end %>
+</div>
+
+<style>
+.approval_user {
+  min-width: 550px;
+  max-width: 100%
+}
+ .text_align {
+  text-align: center;
+}
+</style>

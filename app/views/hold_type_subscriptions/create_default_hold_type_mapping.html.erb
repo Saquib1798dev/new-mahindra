@@ -1,0 +1,46 @@
+<h3>
+  <%= "Edit " if params[:id].present? %>Default Hold Type
+</h3>
+<form onsubmit="return false;" class="small_border_form twoCol">
+	<table style="width:100%;border: 0px;">
+		<tr><td colspan="2" style="border-bottom: 0px;">
+		<tr>
+			<td style="border-bottom: 0px;"><p><strong>Hold Type</strong></p></td>
+			<td style="border-bottom: 0px;"><div id="hold_type_div"><%= collection_select(:hold_type, :id, HoldType.all,:id, :hold_type_entity_type) %></div><span id="error_hold_type" style="color:red;display:none;"></span></td>
+		</tr>
+		<tr>
+			<td colspan="2" style="border-bottom: 0px;">
+			<span class="button"><button id="create_list_detail" class="text medium" onclick="postDefaultHoldType(event)"><%= params[:id].present? ? "Edit" : "Save" %></button></span></td>
+		</tr>
+	</table>
+</form>
+<script type="text/javascript">
+	if ("<%= params[:hold_type_id] %>" != ""){
+		$("#hold_type_id").val(<%= params[:hold_type_id] %>);
+	}
+	function postDefaultHoldType(e){
+		e.preventDefault();
+		$("#error_hold_type").hide();
+		$(".flash").hide();
+		form_submit();
+		$.ajax({
+		  method: "POST",
+		  url: "/hold_type_subscriptions/create_default_hold_type",
+		  data: { "default_hold[hold_type_id]": $("#hold_type_id").val(),"default_hold[id]":"<%= params[:id] %>"}
+		})
+		.done(function( msg ) {
+			if (typeof msg.id != "undefined"){
+				$("#facebox").hide();
+				location.reload();
+			} else{
+				if (typeof msg.hold_type_id !== "undefined"){
+					$("#error_hold_type").text(" Hold Type " + msg.hold_type_id[0].replace("^","").replace("Hold Type",""));
+					$("#error_hold_type").show();
+				}
+			}
+	    })
+		.fail(function( jqXHR, textStatus, status, res ) {
+			alert(textStatus);
+		});	
+	}
+</script>

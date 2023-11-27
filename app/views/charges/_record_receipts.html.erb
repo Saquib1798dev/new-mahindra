@@ -1,0 +1,73 @@
+<% if can_record_receipts?(chargeable, current_company) -%>
+  <% if current_user.has_privilege?(:record_receipts) || current_user.has_privilege?(:manage_receipts)  %>
+    <h3> Record Receipts ( <%= payor_name_for_receipt(chargeable, current_company) %> to <%= payee_name_for_receipt(chargeable, current_company)%>)  <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag'), chargeable_path(params[:type]).presence || request.referer)  %></h3> 
+    <div>
+      <%= render "advance_paid_entry_form"  %>
+    </div>
+  <% else %>
+    <h3> Receipts ( <%= payor_name_for_receipt(chargeable, current_company) %> to <%= payee_name_for_receipt(chargeable, current_company)%>)  <%= link_to(image_tag('back.png', :alt => safe_back_image, :title => "go back", :class => 'tipsy_tag'), chargeable_path.presence || request.referer) %></h3> 
+    <h3><%= payment_entity_detail(@chargeable) %> </h3>
+  <% end %>
+  <%= form_for chargeable, :url => update_advance_paid_charges_path(chargeable_params(chargeable)), :html => {:class => "full_width"} do |f| -%>
+  <div>
+    <table class="invisible_table data zebra box">
+      <tr>
+        <th>Reference</th>
+        <th>Type</th>
+        <th>Payment Mode</th>
+        <th>Amount</th>
+        <th>Payment Date</th>
+        <th>Status</th>
+        <% if chargeable.is_a?(Invoice)%>
+          <th>Payment by</th>
+        <% end %>
+        <th>Actions</th>
+      </tr>
+
+      <% existing_receipts(chargeable, current_company).each do |c| -%>
+        <% if c.active %>
+          <tr class="<%=cycle('odd', 'even')%>" id=<%="payment_#{c.id}"%>>
+        <% else %>
+          <tr class="<%=cycle('odd', 'even')%>" id=<%="payment_#{c.id}"%> style="color: #AAAAAA" >
+        <% end %>
+          <td><%= link_to (c.shipx_payment_reference.presence || c.id), show_advance_paid_entry_charges_path(chargeable_params(chargeable).merge(:advance_paid_line_item_id => c.id)) %></td>
+          <td><%= c.payment_type.try(:humanize) %></td>
+          <td><%= c.payment_mode %></td>
+          <td><%= currency_code(current_user) %> <%= my_h c.amount %></td>
+          <td><%= formatted_date2(c.payment_date, true) %></td>
+          <td id=<%="payment_#{c.id}_status" %> ><%= c.display_status&.titleize %> <%= bool_to_img( c.is_completed? ) if c.is_completed?%></td>
+	  <% if chargeable.is_a?(Invoice) %>
+	    <td>
+		<%if c.payment_entity_type == 'TransportOrder'%>
+		  <%= transport_order_reference_with_link(TransportOrder.find_by_id(c.payment_entity_id)) %>
+		<% end %>
+            </td>
+	  <%end%>
+          <td style="width:125px" id=<%="payment_#{c.id}_action" %> >
+            <% if c.active %>
+                <%= link_to image_tag('printer.png', :alt => 'Print Receipt', :title => 'Print Receipt', :class => 'tipsy_tag'), print_advance_paid_charges_path(chargeable_params(chargeable).merge(:advance_paid_line_item_id => c.id))%>
+                <% if current_user.has_privilege?(:manage_receipts) %>
+                  <% if  c.edit_payment_entry_allowed? %>
+                    <%= facebox_link_to image_tag('approve.png', :alt => 'Pay', :title => 'Mark this payment entry paid', :class => 'tipsy_tag' ), :url => mark_as_paid_charges_path(chargeable_params(c.payment_entity).merge(:advance_paid_line_item_id => c.id)), :html => {:id => "mark_paid_#{c.id}"}, :method => 'get' %>
+                    <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this payment entry', :class => 'tipsy_tag' ), edit_advance_paid_entry_charges_path(chargeable_params(c.payment_entity).merge(:advance_paid_line_item_id => c.id).merge(:type => params[:type].present? ? params[:type] : "")), :html => {:id => "edit_advance_paid_#{c.id}"} %>
+                  <% end %>
+                  <% if  c.cancel_payment_entry_allowed? %>
+                    <%= link_to_with_remote_and_spinner image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this payment entry', :class => 'tipsy_tag' ), :url => deactivate_advance_paid_charges_path(chargeable_params(chargeable).merge(:advance_paid_line_item_id => c.id)), :html => {:id => "advance_paid_#{c.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+                  <% elsif c.can_user_cancel_paid_payment(current_company,current_user) %>
+                     <%= link_to_with_remote_and_spinner image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this paid payment entry', :class => 'tipsy_tag' ), :url => cancel_paid_payment_charges_path(chargeable_params(chargeable).merge(:advance_paid_line_item_id => c.id)), :html => {:id => "advance_paid_#{c.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+                  <% end %>
+                <% end %>
+
+            <% end %>
+          </td>
+        </tr>
+      <% end -%>
+    </table>
+</div>
+  <% end -%>
+  <% content_for(:jq) do -%>
+    $(".datetime").datetimeselect({time: true});
+    advance_received_calculator();
+    $(document).on('change', '#advance_received', advance_received_calculator);
+  <% end -%>
+<% end -%>

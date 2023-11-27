@@ -1,0 +1,18 @@
+  <%  
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do
+   if service_provider?
+  add_tab do |t|
+    t.named 'Sell Side Rate Inquiry'
+    t.titled 'Sell Side Rate Inquiry'
+    t.links_to rate_inquiry_form_consignments_path
+    t.highlights_on :controller => 'consignments', :action => 'rate_inquiry_form'
+  end if current_user.has_privilege?(:can_inquire_rate)
+  add_tab do |t|
+    t.named 'Buy Side Rate Inquiry'
+    t.titled 'Buy Side Rate Inquiry'
+    t.links_to buy_side_rate_inquiry_form_consignments_path
+    t.highlights_on :controller => 'consignments' if ['buy_side_rate_inquiry_form', 'buy_side_rate_inquiry'].include?(params[:action])
+  end if current_user.has_privilege?(:can_inquire_buy_side_rate)
+  end
+end %>

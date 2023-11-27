@@ -1,0 +1,62 @@
+<style type="text/css">
+  span#saved_query {
+    color: red;
+    font-size: 13px;
+    text-decoration: underline;
+    pointer-events: stroke;
+    cursor: pointer;
+    font-weight: normal;
+}
+</style>
+<% if @dashboard_searches.present? %>
+  <p><h3>My Saved Queries <span id="saved_query">Show</span></h3></p>
+  <table id="saved_query_head" class="data zebra">
+    <tr>
+      <th>Type</th>
+      <th>Name</th>
+      <th>Count</th>
+      <th>&nbsp;</th>
+    </tr>
+  </table>
+  <table style="display:none;" id="saved_query_table" class="data zebra">
+    <tr>
+      <th>Type</th>
+      <th>Name</th>
+      <th>Count</th>
+      <th>&nbsp;</th>
+    </tr>
+
+    <% @dashboard_searches.each do |dashboard_search| -%>
+      <tr id="saved_search_<%=dashboard_search.id%>" class="<%=cycle('odd', 'even')%>">
+        <td><%= dashboard_search.try(:entity) %></td>
+        <td><%= dashboard_search.try(:name) %></td>
+        <td id="saved_search_count_<%=dashboard_search.id%>"><%= image_tag 'spinner.gif', id: 'spinner' %></td>
+        <td><%= link_to_with_remote_and_spinner image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy"), :url => saved_search_path(dashboard_search.id), :method => :delete,
+                :html => {:id => "remove_saved_search_#{dashboard_search.id}"}, :confirm => 'Do you really want to cancel this saved query?' %>
+      </tr>
+    <% end -%>
+  </table>
+
+  <% content_for(:jq) do -%>
+    var ids = <%= @dashboard_searches.map(&:id) %>
+    
+    $('#saved_query').on('click',function(){
+    $("#saved_query_head").hide();
+    $("#saved_query_table").fadeIn('slow');
+      $('#saved_query').fadeOut('slow');
+      update_content();
+    });  
+
+    var update_content = function(i) {
+      var num = i || 0;
+      console.log(123);
+      var id  = ids[num];
+      if(num < ids.length){
+        $.ajax({url: "/saved_searches/"+ids[num]+"/search_count",
+        dataType: 'script',
+        success: function(data){ update_content(num+1)}
+        });
+      }
+    };
+  <% end -%>
+<% end -%>

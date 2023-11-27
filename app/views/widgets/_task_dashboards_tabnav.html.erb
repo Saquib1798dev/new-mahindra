@@ -1,0 +1,36 @@
+<%
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+
+      add_tab do |t|
+        t.named 'Summary'
+        t.titled "Summary"
+        t.links_to tasks_summary_task_dashboards_path
+        t.highlights_on :controller => 'task_dashboards', :action => 'tasks_summary'
+      end
+
+      add_tab do |t|
+        t.named 'Open'
+        t.titled "Open"
+        t.links_to inbox_task_dashboards_path
+        t.highlights_on :controller => 'task_dashboards', :action => 'inbox'
+        t.highlights_on :controller => 'task_dashboards', :action => 'inbox_search'
+      end if current_user&.has_privilege?(:view_group_task)
+
+      add_tab do |t|
+        t.named 'Assigned'
+        t.titled "Assigned"
+        t.links_to assigned_tasks_task_dashboards_path
+        t.highlights_on :controller => 'task_dashboards', :action => 'assigned_tasks'
+        t.highlights_on :controller => 'task_dashboards', :action => 'assigned_tasks_search'
+      end
+
+      add_tab do |t|
+        t.named 'Sent'
+        t.titled "Sent"
+        t.links_to outbox_task_dashboards_path
+        t.highlights_on :controller => 'task_dashboards', :action => 'outbox'
+        t.highlights_on :controller => 'task_dashboards', :action => 'outbox_search'
+      end
+    end
+%>

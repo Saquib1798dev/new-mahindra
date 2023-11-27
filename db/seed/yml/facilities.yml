@@ -1,0 +1,28 @@
+---
+facilities_001:
+    id: 1
+    name: Hub primary facility
+    phone_number: '919876543210'
+    company_id: 1
+    address_line1: Jayanagar
+    address_line2: 
+    address_line3: 
+    city: Bangalore
+    state: Karnataka
+    pin: '560001'
+    fax_number: 
+    is_primary: true
+    is_address_book: 
+    is_ship_to_address: false
+    is_ship_from_address: false
+    primary_user_id: 13706
+    is_booking_address: false
+    district: 
+    facility_category_id: 
+    provides_weighing_service: false
+    tin: 
+    track_inventory: 
+    is_trans_shipment_facility: false
+    inventory_facility_id: 
+    track_inventory_by_location: 
+    country_code: 

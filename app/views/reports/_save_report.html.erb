@@ -1,0 +1,19 @@
+<% if params[:saved_report].present? && @saved_report.present? && (current_user.is_management? || @saved_report.creator_id == current_user.id) %>
+  <input type="hidden" name="saved_report_id" value="<%= params[:saved_report] %>">
+  <input type="hidden" name="report_type" value="<%= type %>">
+
+  <span style="margin: 12px 20px 0 0;" class="button">
+    <input type ="button" id="save_the_report" value="Save">
+ </span>
+
+
+ <% content_for(:jq) do %>
+  
+  $("#save_the_report").click(function(){
+  var form = $('form.small_border_form');
+  form.attr('action','/saved_reports/update_report');
+    form.submit();
+  });
+
+ <% end %>
+ <% end %>

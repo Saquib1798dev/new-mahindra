@@ -1,0 +1,37 @@
+<tr class="lr_content odd" id='lr_content_<%="#{cf.object.id}"%>'>
+  <td class="first">
+    <%= cf.object.product_name  %>
+  </td>
+  <td>
+    <%= cf.object.units  %>
+    <%= cf.object.unit_type  %>
+  </td>
+  <td>
+    <%= cf.object.inventory_reference  %>
+  </td>
+  <td>
+    <% pick_table_id = "pick_detail_table_#{cf.object.id}" %>
+    <% add_link_id   = "add_link_#{cf.object.id}" %>
+    <table id='<%= pick_table_id %>' class="invisible_table pick_detail_table" style='width:100%'>
+      <% _lr_pick_details = cf.object.lr_pick_details.present? ? cf.object.lr_pick_details : [cf.object.lr_pick_details.build] %>
+      <%= cf.fields_for :lr_pick_details, _lr_pick_details do |pf| -%>
+        <tr class="pick_detail_row odd" >
+          <td class="first"><%= pf.select :inventory_id, stringify_list(cf.object.available_inventory_list) %></td>
+          <td style='text-align:right'><%= pf.text_field :units, :class => 'number populate w30' %></td>
+        </tr>
+      <% end -%>
+    </table>
+  </td>
+  <td><span class="pick_detail_add_link" id=<%= add_link_id %>>&nbsp;&nbsp;<%= add_pick_detail_link(cf, pick_table_id) %></span></td>
+</tr>
+<%content_for(:jq) do -%>
+  $(".pick_detail_add_link").click( function(event) {
+    var new_id = new Date().getTime();
+  
+    var content_id = this.id.split("_").reverse()[0]
+    var pick_details = $('#pick_detail_table_' + content_id).children('.pick_detail_row');
+    var length = pick_details.length;
+    var html_content = pick_details[length-1].innerHTML.replace(/NEW_RECORD/g, new_id);
+    pick_details[length-1].innerHTML = html_content;
+  });
+<% end %>

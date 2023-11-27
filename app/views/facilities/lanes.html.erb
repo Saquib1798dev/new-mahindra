@@ -1,0 +1,71 @@
+<div class="primary">
+  <div class="primary_border box">
+    <h2> 
+      <%= @facility.name %> 
+    </h2>
+    <% if @facility.code.present? %>
+      (<%= @facility.code %>)
+    <% end -%>
+    <%= print_facility_update_address_alert_message(@facility) %>
+
+    <p class="bigger_font">
+      <%= print_if_not_blank(@facility.address_line1) %>
+      <%= print_if_not_blank(@facility.address_line2) %>
+      <%= print_if_not_blank(@facility.address_line3) %>
+      <%= print_if_not_blank(@facility.city) %>
+      State: <%=@facility.state %> <br />
+      Pin: <%= @facility.pin %> <br />
+      Phone: <%= @facility.phone_number %>
+    </p>
+    <p>Lat/Lng: <%= "#{my_h @facility.coordinate.try(:lat)} / #{my_h @facility.coordinate.try(:lng)}" %></p>
+    <% if @facility.geo_fence_radius.present? %>
+      <p>Geofence: <%= "#{my_h @facility.geo_fence_radius}" %> meters</p>
+    <% end -%>
+    <p class="bigger_font">
+      Service Provider Facility: <%= @facility.inventory_facility_show_name(current_company.id) %>
+      <br/>
+      <br/>
+      Parent Branch: --
+    </p>
+  </div>
+  
+  <% if @lanes.empty? -%>
+    <p class="bigger_font"><span class="highlight">No lanes</span> from this branch</p>
+
+  <% else -%>
+    <div class="primary_border box">
+      <h2>Operational lanes</h2>
+      <table class="zebra invisible_table">
+        <% for lane in @lanes %>
+          <tr class="<%= cycle('odd', 'even')%>">
+            <td><%= my_h lane.name %> </td>
+            <td> <%= link_to image_tag(get_image_for_lane(lane, @facility), :alt => 'link', :title => 'See detail', :class => 'tipsy_tag'), service_provider_lanes2_path(@service_provider.id, lane.id, lane_type: Lane::OPERATION) %></td>
+          </tr>
+        <% end %>
+      </table>
+    </div>
+  <% end -%>
+<%= will_paginate @lanes %>
+</div>
+
+<div class="secondary">
+  <%#= GMap.header :key => GoogleDirection.get_google_api_key(current_company.id, client_side=true) %>
+  <%#= @map.to_html %>
+    <div class="map" style="height:650px;width:450px"></div>
+  <%#= @map.div(:width => 450, :height => 650) %>
+</div>
+<script src="https://maps.googleapis.com/maps/api/js?key=<%= GoogleDirection.get_google_api_key(current_company.id, client_side=true)%>&libraries=places"></script>
+<script src="https://cdn.jsdelivr.net/gmap3/7.2.0/gmap3.min.js"></script>
+<script>
+  var address = '<%= @facility.full_name %>'
+  <% stop = [{title: @facility.try(:full_name).presence || @facility.try(:area_and_city), 
+                position: @facility.try(:latlng),
+                icon: "http://maps.google.com/mapfiles/ms/icons/red-dot.png"}] %>
+  $('.map')
+    .gmap3({
+          address: address.toString(),
+          zoom: 11,
+          map: Map,
+    })
+    .marker(JSON.parse('<%= stop.flatten.to_json.html_safe %>'));
+</script>

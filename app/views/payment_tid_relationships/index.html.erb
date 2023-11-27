@@ -1,0 +1,28 @@
+<p class="bigger_font">Payment TIDs for <strong><%= @facility.full_name %></strong><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), "facilities/#{@facility.id}" %></p>
+<div class="table-responsive">
+<div class="clear"></div>
+<div>
+  <div class="box">
+    <table class="zebra data invisible_table tablesorter" id="payment_tid_table">
+      <thead>
+      <tr>
+        <th>Payment TID</th>
+        <th>Action</th>
+      </tr>
+      </thead>
+      <% if @payment_tid_relationships.empty? %>
+        <tr><td>No Payment TIDs</td><td>&nbsp;</td></tr>
+      <% else %> 
+        <% @payment_tid_relationships.each do |payment_tid_relationship| %>
+          <tr class="<%= cycle('odd', 'even') %>">
+            <td><%=h payment_tid_relationship.payment_tid_name %> </td>
+            <td><%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), payment_tid_relationship_path(:id => payment_tid_relationship.id, :facility_id => @facility.id), :confirm => 'Are you sure?', :method => :delete %></td>
+        <% end %>
+      <% end %>
+    </table>
+    <% content_for(:jq) do %>
+      $("#payment_tid_table").tablesorter();
+    <%  end %>
+    <p><%= link_to content_tag(:span, 'Add Payment TID'), new_payment_tid_relationship_path(:facility_id => @facility.id), :class => 'button' %>
+  </div>
+</div>

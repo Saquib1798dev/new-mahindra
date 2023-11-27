@@ -1,0 +1,151 @@
+<%= tabnav :bookings %>
+<div class="primary">
+  <h2>Assigned Indents</h2>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag booking_responses_search_quotes_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%=  hidden_field_tag :referer, "quotes#bookings" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to quotes', :class => 'tipsy_tag back_link'), booked_responses_quotes_path %>
+    <% end %>
+  </div>
+</div>
+
+<br /><br />
+
+<table id= "dashboard_quotes" class="tablesorter zebra data" cellspacing="0" class="threeCol">
+ <thead>
+  <tr>
+    <th class="first">Request #</th>
+    <th>Procured for</th>
+    <th class="quotes_hidden_created_date hidden-default">Created Date</th>
+    <th>Pickup Date</th>
+    <% if show_names? %>
+      <th>Shipper</th>
+    <% end %>
+    <th>Service</th>
+    <th class="quotes_vehicle_category">Vehicle Category</th>
+    <th>Consignor</th>
+    <th>Consignee</th>
+    <!-- <th>Summary</th> -->
+    <th>Response</th>
+    <th colspan="6">&nbsp;</th>
+  </tr>
+ </thead>
+
+ <tbody>
+  <% if @search_result && @dashboard_quotes.blank? -%>
+    <tr>
+      <td colspan="5" style="text-align: center">
+        No relevant quote found
+      </td>
+      <%if show_names? -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% elsif !@dashboard_quotes || @dashboard_quotes.blank? %>
+    <tr>
+      <td colspan="5" style="text-align: center">
+        You do not have any quote.
+      </td>
+      <%if show_names? -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% else -%>
+    <% @quote_responses.each do |response| -%>
+      <% quote = response.try(:quote) %>
+      <tr class="<%= cycle('odd', 'even') %>" >
+        <td class="first">
+            <%= reference_number(quote)%>
+        </td>
+         <% if quote.requestable.is_a?(Manifest)%>
+            <td><%=  quote.requestable_number %>(<%=quote.requestable_reference_number %>)(<%= quote.requestable.procurement_notes %>)</td>
+          <% elsif quote.requestable.is_a?(Lr)%>
+            <td><%=  quote.requestable_number %>(<%= quote.requestable_reference_number.try(:wrap, 6)%>)</td>
+          <% elsif quote.requestable.is_a?(Quote)%>
+            <td><%= quote.requestable_number  %>(<%= quote.requestable_reference_number %>)</td>
+          <% else %>
+            <td></td>
+          <% end %>
+        <td> <%= pickup_ready_time(quote) %> </td>
+         <td class="quotes_hidden_created_date hidden-default"> <%= TranstechHelper.notify_date_without_time(quote.created_at) %> </td>
+
+        <% if show_names? %>
+          <td> <%= quote.shipper.name %> </td>
+        <% end %>
+        <% _requestable = quote.requestable %>
+        <% service_name = _requestable.is_a?(Manifest) || _requestable.is_a?(Lr) ? _requestable.provided_service_option.try(:name) : quote.service.try(:name) %>
+        <td><%= service_name %></td>
+        <td class="quotes_vehicle_category">
+          <% if quote.requestable.is_a?(Quote)%>
+            <%= quote.truck_category&.name %>
+          <% else %>
+            <%= quote.requestable&.truck_category_name %>
+          <% end %>
+        </td>
+        <!-- <td> <%= shipment_summary(quote) %> </td> -->
+        <td><%= quote.consignor_company_name %>, <%= quote.origin %></td>
+        <td><%= quote.consignee_company_name %>, <%= quote.destination %></td>
+        <td> <%= print_service_provider_response(quote).presence || link_to('Un-Rated', correct_request_response_path(quote, response)) %> </td>
+        <td colspan="6"> <%= service_provider_action(quote) %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+ </tbody>
+</table>
+<%= will_paginate(@quote_responses) %>
+
+<!-- We can delete this later (by Senthil 12/02/2018)-->
+
+<!-- <br />
+<%# unless @rejected_quotes.blank? -%>
+  <h2> Closed Quotes </h2>
+  <table id="rejected_quotes" class="tablesorter" cellspacing="0" class="threeCol">
+   <thead>
+    <tr>
+      <th class="first">Ref</th>
+      <th>Pickup Date</th>
+      <th>Consignment</th>
+      <th>Response</th>
+      <th>Reason</th>
+    </tr>
+   </thead>
+
+   <tbody>
+    <%# @rejected_quotes.each do |quote| -%>
+      <tr class="<%#= cycle('odd', 'even') %>" >
+        <td>
+          <%# if current_company.show_names -%>
+            <%#= link_to reference_number(quote), quote_path(quote) %>
+          <%# else -%>
+            <%#= reference_number(quote)%>
+          <%# end -%>
+        </td>
+        <td width='110'> <%#= pickup_ready_time(quote) %> </td>
+        <td> <%#= shipment_summary(quote) %> </td>
+        <td> <%#= print_service_provider_response(quote) %> </td>
+        <td> <%#= print_quote_closing_reason(quote) %> </td>
+      </tr>
+     <%# end -%>
+   </tbody>
+  </table>
+<%# end -%>
+<%#= will_paginate(@responses) %>
+ -->
+<% content_for(:jq) do -%>
+  $("#dashboard_quotes").tablesorter(
+  {
+    headers: {
+      1 : {sorter: 'shipx-dd-month-yyyy-parser'}
+    }
+  });
+
+  $("#rejected_quotes").tablesorter(
+  {
+    headers: {
+      1 : {sorter: 'shipx-dd-month-yyyy-parser'}
+    }
+  });
+<% end -%>

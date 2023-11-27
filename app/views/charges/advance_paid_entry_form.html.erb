@@ -1,0 +1,7 @@
+<% if can_record_receipts?(@chargeable, current_company) %>
+  <h2>Record Receipt </h2>
+<% else %>
+  <h2>Record Payment </h2>
+<% end %>
+
+<%= render '/charges/advance_paid_entry_form' %>

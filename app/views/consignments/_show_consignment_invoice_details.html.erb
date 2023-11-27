@@ -1,0 +1,35 @@
+<table class="invisible_table"><tbody>
+  <table class="data zebra invisible_table">
+    <tr class="odd">
+      <td><strong>Delivery Order #</strong></td>
+      <td><strong>Invoice #</strong></td>
+      <td><strong>Invoice Date</strong></td>
+      <td><strong>Invoice Value</strong></td>
+      <td><strong>COD Amount</strong></td>
+      <td class="lr_invoice_pickable_hidden_fields"><strong>Pickable Units</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Consolidate Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Expiry Date</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Status</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Owner</strong></td>
+    </tr>
+    <% n = 0 %>
+    <% @consignment.consignment_invoice.each do |i| -%>
+     <tr id=<%="#{i.delivery_order_number}"%> class="<%= cycle('even', '')%>">
+       <td><%= i.delivery_order_number %></td>
+       <td><%= i.invoice_number %></td>
+       <td><%= formatted_date2(i.invoice_date, false) %></td>
+       <td><%= i.invoice_value %></td>
+       <td><%= i.cod_amount %></td>
+       <td class="lr_invoice_pickable_hidden_fields"><%= i.pickable_units %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.consolidate_eway_bill_number %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_bill_number %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= formatted_date2(i.eway_bill_expiry_date, false) %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.eway_status_humanized %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.ewb_owner_name %></td>
+     </tr>
+     <% n = n + 1 %>
+    <% end %>
+  <br/>
+  </table>
+</table></tbody>

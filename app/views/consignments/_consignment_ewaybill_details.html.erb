@@ -1,0 +1,71 @@
+
+<% if can_user_edit_invoice_number? %>
+  <table id="invoice_edit_table" class="data zebra invisible_table">
+    <tr class="odd">
+      <td><strong>Delivery Order #</strong></td>
+      <td><strong>Invoice #</strong></td>
+      <td><strong>Invoice Date</strong></td>
+      <td><strong>Invoice Value</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Consolidate Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Number</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Expiry Date</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Status</strong></td>
+      <td class="lr_invoice_eway_hidden_fields"><strong>Eway Bill Owner</strong></td>
+      <td><strong>Actions</strong></td>
+      <td>&nbsp;</td>
+    </tr>
+    <% n = 0 %>
+    <% do_number = '' %>
+    <% lc_do_nos = @consignment.lr_contents.map(&:delivery_order_number).compact.uniq %>
+    <% @consignment.consignment_invoice.sort_by{|ci| ci.delivery_order_number.to_s }.each do |i| -%>
+    <% delivery_order = i.delivery_order_number.present? ? i.delivery_order_number : "#{type}_#{i.id}" %>
+     <tr id=<%="#{delivery_order}"%> class="<%= cycle('even', '')%>">
+       <td><%= i.delivery_order_number %></td>
+       
+        <td><%= i.invoice_number %></td>
+        <td><%= formatted_date2(i.invoice_date, false) %></td>
+        <td><%= (number_with_precision(i.invoice_value, :precision => 2) || 0) %></td>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_number]", :value => i.invoice_number %></span>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_date]", :value => formatted_date2(i.invoice_date, false), class: 'db_date' %></span>
+        <span><%= f.hidden_field "#{delivery_order}[#{n}][invoice_value]", :value => (number_with_precision(i.invoice_value, :precision => 2) || 0) %></span>
+
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][consolidate_eway_bill_number]", :value => i.consolidate_eway_bill_number, :size => 12, :style => "text-align: Right", readonly: true %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_number]", :value => i.eway_bill_number, :size => 12, :style => "text-align: Right", readonly: i.exempt_eway_bill_process %></td>
+
+       <td class="lr_invoice_eway_hidden_fields"><%= f.text_field "#{delivery_order}[#{n}][eway_bill_expiry_date]", :value => formatted_date2(i.eway_bill_expiry_date, false), readonly: true , :size => 9 %>
+
+         <%= f.hidden_field "#{delivery_order}[#{n}][added_by]", :value => i.added_by %>
+       </td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.exempt_eway_bill_process ? "Exempted" : i.eway_status_humanized %></td>
+       <td class="lr_invoice_eway_hidden_fields"><%= i.ewb_owner_name %></td>
+       <td class="lr_invoice_eway_hidden_fields">
+       <% if i.can_override_eway_bill? && current_user.has_privilege?(:can_record_eway_bill_exemption) &&  !i.exempt_eway_bill_process %>
+          <%= facebox_link_to image_tag('check.png', :alt => 'exempt eway bill', :title => 'Exempt Eway Bill', :class => 'tipsy_tag', size: '17x17'), url:consignment_invoice_exempt_eway_bill_consignment_path(@consignment, ci: i), :method => :get%>
+      <% end %>
+      <% if i.exempt_eway_bill_process %>
+          <%= facebox_link_to image_tag('reassign.png', :alt => 'undo exempt eway bill', :title => 'Undo Exempt Eway Bill', :class => 'tipsy_tag', size: '17x17'), url:consignment_invoice_undo_exempt_eway_bill_consignment_path(@consignment, ci: i), :method => :get%>
+      <% end %>&nbsp;&nbsp;
+      <% if i.eway_bill_verified? &&  !i.exempt_eway_bill_process%>
+        <%= link_to image_tag('confirm_doc.png', :alt => 'Re Validate Eway Bills', :title => 'Re Validate Eway Bills', :class => 'tipsy_tag', size: '17x17'), trigger_eway_bill_for_single_ci_consignment_path(id: @consignment, ci: i) %>
+      <% end %>
+          </td>
+       <%= f.hidden_field "#{delivery_order}[#{n}][eway_bill_status]", :value => i.eway_bill_status %>
+       <%= f.hidden_field "#{delivery_order}[#{n}][exempt_eway_bill_process]", :value => i.exempt_eway_bill_process %>
+     </tr>
+    <% end %>
+  </table>
+<% end %>
+<% unless flash[:error].present? %>
+<script type="text/javascript">
+  <%= render 'consignment_invoice_js' %>
+</script>
+<% else %>
+<% content_for(:jq) do -%>
+  $('.db_date').datepicker({
+      dateFormat: 'dd-M-yy'
+    });
+  <%= render 'consignment_invoice_js' %>
+<% end %>
+<% end %>

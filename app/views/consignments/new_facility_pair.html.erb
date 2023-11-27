@@ -1,0 +1,43 @@
+<h2>Update Distance</h2>
+<hr />
+<% setup_facility_pair(@facility_pair, @consignment) -%>
+<div id="flash_notice" style="width:400px;">
+  <p>Please confirm the distance between <%= @facility_pair.origin.name %> and <%= @facility_pair.destination.name %></p>
+</div>
+<div class="primary">
+  <%= form_for @facility_pair, :url => create_facility_pair_consignment_path(@consignment), :html => {:class => 'no_border_form', :style => "width:300px" } do |f| %>
+    <%= hidden_field_tag "form_type", params[:form_type] %>
+    <table class="invisible_table">
+      <tr>
+        <td><strong>Origin</strong></td>
+        <td><%=my_h @facility_pair.origin.name %></td>
+      </tr>
+      <tr>
+        <td><strong>Destination</strong></td>
+        <td><%=my_h @facility_pair.destination.name %></td>
+      </tr>
+      <tr>
+        <td><strong>Approx Distance</strong></td>
+        <td><%= f.text_field :map_distance, :size => 6, :id => "distance" %> km </td>
+      </tr>
+    </table>
+    <%= f.hidden_field :origin_coordinate_id %>
+    <%= f.hidden_field :destination_coordinate_id %>
+    <%= f.hidden_field :service_provider_id %>
+    <%= hidden_field '', :type, :value => @type %>
+    <span class="button"><button type="submit">Confirm</button></span>
+  <% end %>
+
+</div>
+
+<div class="secondary" style="align:center;">
+  <%= # GMap.header % >
+  # <%= @map.to_html % >
+  # <%= @map.div(:width => 450, :height => 650) % >
+  %>
+    <div id="directions" style="display:none;"></div>
+    <div id="map_div" style="width: 450px; height: 650px"></div>
+    <%= render "/lanes/map_directions_js", :pair => @facility_pair %>
+</div>
+
+

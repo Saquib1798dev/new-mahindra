@@ -1,0 +1,12 @@
+<% if @service_list.present? %>
+	$('#lr_provided_service_option_id').html('<%= escape_javascript(options_for_select(@service_list.selectify("an Option"))) %>').attr("data-placeholder", "Select Service category").trigger("chosen:updated");
+	<% if @service_list.size != 1 %>
+		$('#lr_provided_service_option_id').val('<%= params[:provided_service_option_id] %>').trigger("chosen:updated");
+	<% else %>
+		<% if @service_list[0].last["data-is_partial_load"] %>
+			$('#ftl_div').hide();
+		<% else %>
+			$('#ftl_div').show();
+		<% end %>
+	<% end %>
+<% end %>

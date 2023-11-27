@@ -1,0 +1,6 @@
+---
+    :address: smtp.mycompany.com
+    :port: 587
+    :user_name: "support@mycompany.com"
+    :password: "mycompany"
+    :authentication: :plain

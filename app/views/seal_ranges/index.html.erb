@@ -1,0 +1,100 @@
+<%= tabnav :customer_facility unless @is_self || @partner_type == :vendor%>
+<%= tabnav :seal_ranges %>
+
+<h3>
+  <% if @facility.present? %>
+    <%= @facility.show_name(current_company.id) %>
+  <% elsif @company.present? %>
+    <%= @company.name %>
+  <% end %>
+  
+<% if @is_self -%>
+  <% if @facility.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), facility_path(@facility))%>
+  <% elsif @company.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), service_provider_path(@company))%>
+  <% end %>
+<% end %>
+</h3>
+
+<% if @seal_ranges.empty? %>
+  <% if @facility.present? %>
+    <p class="bigger_font">No Seal Number Ranges defined, <%= link_to "create one", new_seal_range_path(:facility_id => @facility.id), :class => "highlight" unless params["disabled"].to_s == "true"%>
+    </p>
+  <% elsif @company.present? && params["disabled"].to_s != "true"%>
+    <p class="bigger_font">No Seal Number Ranges defined, <%= params[:customer_id].present? ? 
+        (link_to "create one", new_seal_range_path(company_id: params[:company_id], customer_id: params[:customer_id]), :class => "highlight") :
+        (link_to "create one", new_seal_range_path(company_id: params[:company_id]), :class => "highlight")%>
+    </p>
+  <% end %>
+  <div class="clearfix" style="padding-top:20px;"></div>
+<% else %>
+  <% if @facility.present? %>
+    <%= link_to content_tag(:span, 'New Seal Number Range'), new_seal_range_path(:facility_id => @facility.id), :class => "button" %>
+  <% elsif @company.present? %>
+    <%= params[:customer_id].present? ? 
+        (link_to content_tag(:span, 'New Seal Number Range'), new_seal_range_path(company_id: params[:company_id], customer_id: params[:customer_id]), :class => "button") : 
+        (link_to content_tag(:span, 'New Seal Range'), new_seal_range_path(company_id: params[:company_id]), :class => "button") %>
+  <% end %>
+  <div class="clearfix" style="padding-top:20px;"></div>
+  <table class="data zebra tablesorter" style="width: 100%;" id="ranges">
+    <thead>
+    <tr>
+        <th style="width: 15%;">Service Provider</th>
+        <th style="width: 17%;">Facility/Customer</th>
+        <th style="width: 16%;">Range 1</th>
+        <th style="width: 9%;">Range 2</th>
+        <th style="width: %;" id="prio">Priority</th>
+        <th style="width: 8%;">&nbsp;&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% for seal_range in @seal_ranges %>
+        <tr class="<%= cycle('odd', 'even')%>">
+          <td><%= my_h(seal_range.company.name)%></td>
+          <% if seal_range.customer_id.present? %>
+            <td><%= Company.find_by_id(seal_range.customer_id).try(:name).presence || ""%></td>
+          <% else %>
+            <td><%= seal_range.facility.try(:show_name,current_company.id).presence || ""%></td>
+          <% end %>
+          <td><%= seal_range.range_prefix_1 %><%= seal_range.range_1_start %><%= seal_range.range_suffix_1 %> - <%= seal_range.range_prefix_1 %><%= seal_range.range_1_end %><%= seal_range.range_suffix_1 %>
+            <% if !seal_range.range_1_current.nil? %>
+              &nbsp;(<%= seal_range.range_prefix_1 %><%= seal_range.range_1_current %><%= seal_range.range_suffix_1 %>)
+            <% else %>
+              &nbsp;()
+            <% end %>
+          </td>
+          <td><%= seal_range.range_prefix_2 %><%= seal_range.range_2_start %><%= seal_range.range_suffix_2 %> - <%= seal_range.range_prefix_2 %><%= seal_range.range_2_end %><%= seal_range.range_suffix_2 %>
+            <% if !seal_range.range_2_current.nil? %>
+              &nbsp;(<%= seal_range.range_prefix_2 %><%= seal_range.range_2_current %><%= seal_range.range_suffix_2 %>)
+            <% else %>
+              &nbsp;()
+            <% end %>
+          </td>
+          <td><%= seal_range.priority %></td>
+          <% if @facility.present? %>
+            <td>
+              <%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => seal_range.id, :facility_id=>@facility.id}, :method => :get %>
+              <%#= facebox_link_to image_tag("run_small.png", :alt => "Seal Utilization Report", :title => "Seal Utilization Report", :class => "tipsy_tag"), :url => generate_utilization_report_for_seal_range_form_path(facility_id: @facility.id,id: seal_range.id), :method => :get %>
+                <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), seal_range_path(:id => seal_range.id, :facility_id=>@facility.id), :method => :delete %>
+                <%= link_to image_tag(seal_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => seal_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_seal_range_path(:id => seal_range.id, :facility_id=>@facility.id) %>
+                </td>
+          <% elsif @company.present? %>
+            <td>
+              <%= params[:customer_id].present? ?
+                 (link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => seal_range.id, :company_id=>@company.id, customer_id: params[:customer_id]}, :method => :get) :
+                 (link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => seal_range.id, :company_id=>@company.id}, :method => :get)%>
+                 <%#= facebox_link_to image_tag("run_small.png", :alt => "Seal Utilization Report", :title => "Seal Utilization Report", :class => "tipsy_tag"), :url => generate_utilization_report_for_seal_range_form_path(company_id: @company.id,id: seal_range.id), :method => :get %>
+                <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'),seal_range_path(:id => seal_range.id, :company_id=>@company.id), :method => :delete %>
+                <%= link_to image_tag(seal_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => seal_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_seal_range_path(:id => seal_range.id, :company_id=>@company.id)%>
+                </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+   </table>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>  

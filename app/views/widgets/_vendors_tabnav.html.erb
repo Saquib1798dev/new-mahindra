@@ -1,0 +1,26 @@
+<%
+    render_tabnav :bookings, # for now, still calling it bookings.
+      :generate_css => false do 
+      
+    add_tab do |t|
+      t.named 'Vendor'
+      t.titled "Vendor Customers"
+      t.links_to partners_path(:partner => VENDOR)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:entity] != FACILITY && params[:entity] != SUBSCRIBED_VENDORS  }
+    end if current_user.is_management? || has_privilege?(:manage_vendors) || has_privilege?(:can_view_vendors)
+
+    add_tab do |t|
+      t.named 'Vendor Facilities'
+      t.titled "Vendor Facilities"
+      t.links_to partners_path(:partner => VENDOR, entity: FACILITY)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['index', 'search'].include?(params[:action]) && params[:entity] == FACILITY }
+    end if current_user.is_management? || has_privilege?(:can_manage_vendor_facilities) || has_privilege?(:can_view_vendors)
+
+    add_tab do |t|
+      t.named 'Subscribed Vendors'
+      t.titled "Subscribed Vendors"
+      t.links_to subscribed_vendors_partners_path(:partner => VENDOR, entity: SUBSCRIBED_VENDORS)
+      t.highlights_on Proc.new { params[:controller] == 'partners/partners' && ['subscribed_vendors', 'search'].include?(params[:action]) && params[:entity] == SUBSCRIBED_VENDORS }
+    end if current_user.is_management? || has_privilege?(:can_manage_vendor_subscription) || has_privilege?(:can_view_vendor_subscription)
+  end
+%>

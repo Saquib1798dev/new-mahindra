@@ -1,0 +1,172 @@
+<% content_for :title do %>CheckList- <%= @list_details.first.check_list_header.try(:name).try(:first, 20).presence %><% end %>
+<% content_for :description do %>Inspecting the vehicle based on checklist<% end %>
+<%= form_tag create_data_entry_mobile2_inspect_vehicles_path(challan_id: params[:challan_id]), :id => 'inspect_vehicle_form', :multipart => true do -%>
+
+	<div class="row">
+		<div class="col-3">
+			<p>Vehicle#</p>
+		</div>
+		<div class="col-9">
+			<%= text_field_tag 'vehicle[registration_number]', '', class: 'form-control textbox_alias edit_driver', id: 'driver1_name', style: '',placeholder: 'Registration number',value: params[:registration_number], readonly: true %>
+		</div>
+	</div>
+	<div class="row" style="margin-top: 2%;">
+		<div class="col-3">
+			<p>Category</p>
+		</div>
+		<div class="col-9">
+			<% truck_category_lists = current_company.truck_category_list %>
+			<% truck_category_lists.unshift(["Select", nil]) if !truck_category_lists.map(&:first).include?('Select') %>
+			<%= select_tag "vehicle[truck_category_id]", options_for_select(truck_category_lists,params[:existing_truck_category_id]), class: 'selectpicker', "data-live-search" => true, 'data-width' => "100%", :id => 'truck_category_id',required: true %>				
+		</div>
+	</div>
+
+	 <div class="row" style="margin-top: 2%;">
+		<div class="col-3">
+			<p>Service Provider </p>
+		</div>
+		<div class="col-6">
+			<%= select_tag "service_provider_id", options_for_select(@current_company.self_and_vendor_list, @default_service_provider), class: 'selectpicker', "data-live-search" => true, 'data-width' => "95%", :id => 'service_provider_id',required: true %>
+			<span class="crimson tipsy_tag" title="Required" style="color:red;">*</span>
+		</div>
+	 </div>
+
+<!-- <hr /> -->
+
+<div>
+	<h2><%#= show_header_detail({"response_type" => params[:type],"response_type_id" => params[:common_id]}) %></h2>
+</div>
+<div class="row">
+	<div class="col-12">
+	<table class="table table-hover table-bordered table-striped" style="width: 100%;">
+		<% if !@list_details.nil? %>
+		<% @list_details.each do |list_detail| %>
+		<tr class="checklist_entries">
+			<td class="acceptable_values" style="display:none">
+				<%= hidden_field "acceptable_values", list_detail.id, :value => list_detail.acceptable_values %>
+			</td >
+			<td class="questions"><%= list_detail.question %></td>
+			<td class="option_types">
+			<% case list_detail.response_type %>
+				<% when "Radio" %>
+					<% list_detail.type_option.split(",").each do |value| %>
+						<%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+					<% end %>
+				<% when "Ok" %>
+					<%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+				<% when "Number" %>
+					<%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+				<% when "Attachment" %>
+           <div class="col-6" id="images_for_dock_in">
+             <label for="fileToUpload">
+              <img src="<%= asset_path 'mobile2/photo-camera.png' %>" class="" style="", placeholder: "camera" />
+            </label>
+           <%= file_field "data_entry", list_detail.id, :capture=>"camera", :id => 'fileToUpload', :onchange=>"taken_fc()" %> 
+         </div>
+         <div class="col-1">
+            <img src="<%= asset_path 'mobile2/check.png' %>" class="user-icon" style="display: none;" id="show-img"></span>
+            <img src="<%= asset_path 'mobile2/close.png' %>" class="user-icon" style="display: none; height: 15px; margin-top: 5px;" id="hide-asterisk" data-toggle="tooltip" data-placement="bottom" title="Please attach/t`ake POD"></span>
+        </div>
+				<% else %>
+					<%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '',class: 'form-control' %>
+			<% end %>
+			</td>
+		</tr>
+		<% end %>
+		<% end %>
+	</table>   
+	</div>
+</div>	
+	<%= hidden_field_tag :check_list_header_id, params[:id] %>
+	<%= hidden_field_tag :response_type_id, params[:common_id] %>
+	<%= hidden_field_tag :response_type, 'SubscribedVehicle' %>
+	<%= hidden_field_tag 'subscribed_vehicle[last_inspected_by]', current_user.try(:id) %>
+	<%= hidden_field_tag 'subscribed_vehicle[last_inspected_at]', Time.now %>
+	<div class="row" style="margin-top: 5%;margin-bottom: 5%;">
+		<div class="col-1">
+		</div>
+		<div class="col-5">
+			<button type="submit" class="btn button-color" style="width: 120px;", id="accept_button">Accept</button>
+		</div>
+		<div class="col-5">
+			<button type="submit" class="btn button-color" style="width: 120px;", id="reject_button">Reject</button>
+		</div>	
+	</div>
+<% end %>
+<script type="text/javascript">
+
+$(document).ready(function(){
+	getting_lat_lang();
+})
+
+function isNumberKey(evt)
+{
+	var charCode = (evt.which) ? evt.which : event.keyCode
+	if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+		return false;
+	}
+		return true;
+}
+
+$('#accept_button').click(function(){
+	let unacceptable_values = find_unacceptable_values($('tr.checklist_entries'));
+	if (unacceptable_values.length > 0) {
+		let error_mesaages = "Response unacceptable for the following:\n";
+		error_mesaages += unacceptable_values.filter(q => q && q.question).map(q => q.question).join("\n");
+		alert(error_mesaages);
+		return false;
+	}	
+	var f = document.getElementById('inspect_vehicle_form');
+  var last_inspected_status = document.createElement("input");
+  last_inspected_status.type  = 'hidden';
+  last_inspected_status.id    = 'last_inspected_status_id';
+  last_inspected_status.name =  'subscribed_vehicle[last_inspected_status]';
+  last_inspected_status.value = 'Accepted';
+  f.appendChild(last_inspected_status);
+  // getting_lat_lang(); 
+});
+
+$('#reject_button').click(function(){
+	var f = document.getElementById('inspect_vehicle_form');
+      var last_inspected_status = document.createElement("input");
+      last_inspected_status.type  = 'hidden';
+      last_inspected_status.id    = 'last_inspected_status_id';
+      last_inspected_status.name =  'subscribed_vehicle[last_inspected_status]';
+      last_inspected_status.value = 'Rejected';
+      f.appendChild(last_inspected_status); 
+      // getting_lat_lang();  
+
+});
+
+function getting_lat_lang(){
+
+      var options = {
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 0
+      };
+
+      function success(pos) {
+        var crd = pos.coords;
+        var f = document.getElementById('inspect_vehicle_form');
+          var lat = document.createElement("input");
+          lat.type  = 'hidden';
+          lat.id    = 'last_inspected_lat';
+          lat.name =  'subscribed_vehicle[last_inspected_lat]';
+          lat.value = crd.latitude;
+          f.appendChild(lat);
+          var lng = document.createElement("input");
+          lng.type  = 'hidden';
+          lng.id    = 'last_inspected_lng';
+          lng.name =  'subscribed_vehicle[last_inspected_lng]';
+          lng.value = crd.longitude;
+          f.appendChild(lng); 
+      };
+
+      function error(err) {
+        console.warn(`ERROR(${err.code}): ${err.message}`);
+      };
+
+      navigator.geolocation.getCurrentPosition(success, error, options)
+}
+</script>

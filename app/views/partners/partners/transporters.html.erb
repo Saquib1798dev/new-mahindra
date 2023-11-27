@@ -1,0 +1,32 @@
+<%= tabnav :customer  %>
+
+<h2>Manage Transporters for <%= @partner.name %></h2>
+<% if current_user.is_management || has_privilege?(:can_manage_lane ) %>
+  <%= link_to content_tag(:span, 'New Transit Time'), new_service_provider_lanes2_path(current_company, :lane_type => Lane::SERVICE, :shipper_id => @partner.id, from_customer: true), :class => "button" %>  
+  <%= link_to content_tag(:span, 'New Route'), new_service_provider_lanes2_path(current_company, :lane_type => Lane::OPERATION, :shipper_id => @partner.id, from_customer: true), :class => "button" %>  
+<% end %>
+<div class="box">
+<table class="data zebra invisible_data">
+  <tr>
+    <th>Lane</th>
+    <th>Services</th>
+    <th>Transporters</th>
+    <th>Lane Type </th>
+  </tr>
+<% @shipper_lanes.each do  |lane| %>
+  <tr> 
+    <td>
+      <% if current_user.is_management || has_privilege?(:can_manage_lane ) %>
+        <% lane_type = lane.is_service_lane? ? Lane::SERVICE : Lane::OPERATION %>
+        <%= link_to lane.try(&:name), service_provider_lanes2_path(current_company.id, lane, lane_type: lane_type, from_customer: true) %>
+      <% else %>
+        <%= lane.name %>
+      <% end %>
+    </td>
+    <td><%= lane.provided_service_options.compact.map(&:name).join(", ") %></td>
+    <td><%= lane.lane_service_providers.order(:priority).map{|ls| "#{ls.try(:service_provider).try(:name)}#{ls.priority == 1 ? '*' : ''}"}.compact.join(', ') %></td>
+    <td><%= lane.display_lane_type_for_transporter %></td>
+  </tr>
+<% end %>
+</table>
+</div>

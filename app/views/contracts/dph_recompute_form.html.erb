@@ -1,0 +1,69 @@
+<h3>Recompute DPH</h3>
+
+<%= form_tag url_for(:action => 'dph_recompute', :type => @contract_type, :method => :post), :html => {:class => "twoCol", :id=> "fuel_location"} do -%>
+<p style="color: red"><%= flash[:notice] %></p>
+  <table class="invisible_table data">
+    <tr>
+    <td>
+      <strong>Contract Name:</strong>
+      <%=my_h @contract.name %>
+      <%= image_tag("warning.png", :alt => @contract.hold_indicator,  :title  => @contract.hold_indicator, :class => 'tipsy_tag') if @contract.hold_indicator.present?%>
+    </td>
+      <% if @contract_type == CUSTOMER -%>
+      <td>
+        <strong>Customer Name:</strong> 
+        <%=my_h @contract.customer.try(:name) %>
+      </td>
+    <% elsif @contract_type == VENDOR -%>
+      <td>
+        <strong>Vendor Name:</strong>
+        <%=my_h @contract.vendor.try(:name) %>
+      </td>
+    <% end -%>
+
+  </tr>
+  <tr>
+    <td>
+      <strong>Start Date:</strong> 
+      <%=my_h formatted_date2(@contract.start_date) %>
+    </td>
+
+    <td>
+      <strong>End Date:</strong>
+      <%=my_h formatted_date2(@contract.end_date) %>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <strong>Fuel Effective Date:</strong> 
+      <%=my_h formatted_date2(@contract.fuel_effective_date) %>
+    </td>
+    <td>
+      <strong>Last Revision Date:</strong> 
+      <%revision_date = @contract.rating_rules.select{|c| c.charge_type == @contract.revision_charge_type}.last.start_date if @contract.rating_rules.present? && @contract.rating_rules.select{|c| c.charge_type == @contract.revision_charge_type}.present?%>
+      <%=my_h formatted_date2(revision_date) %>
+    </td>
+  </tr>
+  <tr><td><hr><br></td><td><hr><br></td></tr>
+    <tr style="padding-top: 20px;">
+      <td><strong>Revision From Date</strong></td>
+      <td><%= text_field_tag 'from_date', formatted_date2(@contract.dph_recompute_default_from_date,false), class: 'date', style: "width: 150px", required: true %></td>
+    </tr>
+    <tr>
+      <td><strong>Revision To Date</strong></td>
+      <td><%= text_field_tag "to_date", formatted_date2(@contract.dph_recompute_default_to_date ,false), class: "date", style: "width: 150px"  , required: true%></td>
+    </tr>
+    <tr>
+      <td><strong> Invalidate Existing Revisions</strong></td>
+      <td><%= check_box_tag 'delete_old_revisions', true, false%>
+    </tr>
+</table>
+
+  <span class="button"><button type="submit">Recompute</button></span>
+
+<% end %>
+<script type="text/javascript">
+	$('.db_date').datepicker({
+       dateFormat: 'dd-M-yy'
+   });
+</script>

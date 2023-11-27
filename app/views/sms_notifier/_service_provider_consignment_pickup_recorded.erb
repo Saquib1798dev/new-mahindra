@@ -1,0 +1,4 @@
+Consignment# <%=eventable.number%> pickup recorded:
+Vehicle# <%= eventable.pickup_vehicle_number %>
+<%= eventable.try(:driver1).try(:contact_info)%>.
+<%=eventable.origin_full_name%> to <%=eventable.destination_full_name%>.

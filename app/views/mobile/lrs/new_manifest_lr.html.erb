@@ -1,0 +1,33 @@
+<p><strong>Create Consignment</strong></p>
+<%= form_for @lr, :url => mobile_create_manifest_lr_path(@lr, :manifest_id=>@manifest.id), :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+<%= f.error_messages  %>
+<table class="invisible_table">
+<%= f.hidden_field :should_generate_lr_number, :value => true %>
+<%= f.hidden_field :provided_service_option_id, :value => @manifest.lane.provided_service_options.select{|pso| !pso.is_full_load_service?}.first.id %>
+<tr>
+  <td>LR#</td><td><%= f.text_field :number, size: 10 %></td>
+</tr>
+<tr><%= f.hidden_field :consignor_company_id, id: 'lr_consignor_company_id' %>
+    <%= f.hidden_field :consignee_company_id, id: 'lr_consignee_company_id' %>
+  <td>Consignor</td>
+  <td><%= f.select :consignor_address_id, @manifest.visible_pickup_points_list, {:id => 'lr_consignor_address_id'}, {:style => "width:150px"} %></td>
+</tr>
+<tr>
+  <td>Consignee</td>
+  <td><%= f.select :consignee_address_id, @manifest.visible_drop_points_list, {:id => 'lr_consignee_address_id'}, {:style => "width:150px"} %></td>
+</tr>
+<tr><td>Product Invoice</td><td><%= f.text_field :invoice_number, size: 10  %></td></tr>
+<tr><td># of Cartons</td><td><%= text_field :units, '', size: 3 %></td></tr>
+<tr>
+  <td>Weight</td>
+  <td><%= f.text_field :weight, size: 3 %>&nbsp;&nbsp;<%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, {selected: current_company.default_weight_measure}, style: "width: 50px" %>
+</td>            
+<% if true || @manifest.temperature_controlled? %>
+  <tr>
+    <td>Temperature</td>
+    <td><%= f.text_field :temperature, size: 2 %>&nbsp;&nbsp;<%= f.label :degree, safe_degree_c %></td>
+  </tr>
+<% end %>
+<tr><td><span class='button'><button class='text medium'>Create</button></span></td></tr>
+</table><br/>
+<% end %>

@@ -1,0 +1,181 @@
+--- 
+lanes_011: 
+  origin_coordinate_id: "67"
+  service_provider_id: "91"
+  name: Corporate office to Chennai
+  created_at: 2009-12-07 06:40:22
+  updated_at: 2009-12-07 06:40:22
+  id: "11"
+  destination_coordinate_id: "333"
+  type: "Lane"
+lanes_012: 
+  origin_coordinate_id: "67"
+  service_provider_id: "91"
+  name: Corporate office to Delhi
+  created_at: 2009-12-07 06:40:28
+  updated_at: 2009-12-07 06:40:28
+  id: "12"
+  destination_coordinate_id: "334"
+  type: "Lane"
+lanes_001: 
+  origin_coordinate_id: "247"
+  service_provider_id: "82"
+  name: Bangalore Branch to Mumbai
+  created_at: 2009-12-02 05:45:01
+  updated_at: 2009-12-02 05:45:01
+  id: "1"
+  destination_coordinate_id: "332"
+  type: "Lane"
+lanes_013: 
+  origin_coordinate_id: "67"
+  service_provider_id: "91"
+  name: Corporate office to Hyderabad
+  created_at: 2009-12-07 06:40:33
+  updated_at: 2009-12-07 06:40:33
+  id: "13"
+  destination_coordinate_id: "336"
+  type: "Lane"
+lanes_002: 
+  origin_coordinate_id: "247"
+  service_provider_id: "82"
+  name: Bangalore Branch to Chennai
+  created_at: 2009-12-02 05:46:56
+  updated_at: 2009-12-02 05:46:56
+  id: "2"
+  destination_coordinate_id: "333"
+  type: "Lane"
+lanes_014: 
+  origin_coordinate_id: "67"
+  service_provider_id: "91"
+  name: Corporate office to Kolkata
+  created_at: 2009-12-07 06:40:39
+  updated_at: 2009-12-07 06:40:39
+  id: "14"
+  destination_coordinate_id: "335"
+  type: "Lane"
+lanes_003: 
+  origin_coordinate_id: "247"
+  service_provider_id: "82"
+  name: Bangalore Branch to Delhi
+  created_at: 2009-12-02 05:47:21
+  updated_at: 2009-12-02 05:47:21
+  id: "3"
+  destination_coordinate_id: "334"
+  type: "Lane"
+lanes_015: 
+  origin_coordinate_id: "359"
+  service_provider_id: "91"
+  name: Bangalore to Chennai
+  created_at: 2009-12-15 10:29:52
+  updated_at: 2009-12-15 10:29:52
+  id: "15"
+  destination_coordinate_id: "333"
+  type: "Lane"
+lanes_004: 
+  origin_coordinate_id: "247"
+  service_provider_id: "82"
+  name: Bangalore Branch to Kolkata
+  created_at: 2009-12-02 07:38:26
+  updated_at: 2009-12-02 07:38:26
+  id: "4"
+  destination_coordinate_id: "335"
+  type: "Lane"
+lanes_016: 
+  origin_coordinate_id: "398"
+  service_provider_id: "402"
+  name: Bangalore to Coimbatore
+  created_at: 2009-12-15 12:18:52
+  updated_at: 2009-12-15 12:18:52
+  id: "17"
+  destination_coordinate_id: "399"
+  type: "Lane"
+lanes_005: 
+  origin_coordinate_id: "320"
+  service_provider_id: "389"
+  name: Barmer office to Delhi
+  created_at: 2009-12-03 10:49:17
+  updated_at: 2009-12-03 10:49:17
+  id: "5"
+  destination_coordinate_id: "334"
+  type: "Lane"
+lanes_017: 
+  origin_coordinate_id: "401"
+  service_provider_id: "403"
+  name: Kolkata to Bangalore
+  created_at: 2009-12-16 04:40:55
+  updated_at: 2009-12-16 04:40:55
+  id: "18"
+  destination_coordinate_id: "331"
+  type: "Lane"
+lanes_006: 
+  origin_coordinate_id: "71"
+  service_provider_id: "82"
+  name: Delhi Branch to Bangalore
+  created_at: 2009-12-04 05:52:38
+  updated_at: 2009-12-04 05:52:38
+  id: "6"
+  destination_coordinate_id: "331"
+  type: "Lane"
+lanes_018: 
+  origin_coordinate_id: "57"
+  service_provider_id: "82"
+  name: KOLKATA Branch to Hyderabad
+  created_at: 2009-12-17 08:44:48
+  updated_at: 2009-12-17 08:44:48
+  id: "19"
+  destination_coordinate_id: "336"
+  type: "Lane"
+lanes_007: 
+  origin_coordinate_id: "71"
+  service_provider_id: "82"
+  name: Delhi Branch to Mumbai
+  created_at: 2009-12-04 05:52:45
+  updated_at: 2009-12-04 05:52:45
+  id: "7"
+  destination_coordinate_id: "332"
+  type: "Lane"
+lanes_020: 
+  origin_coordinate_id: "418"
+  service_provider_id: "404"
+  name: Corporate Office to Hyderabad
+  created_at: 2009-12-23 05:43:02
+  updated_at: 2009-12-23 05:43:02
+  id: "21"
+  destination_coordinate_id: "336"
+  type: "Lane"
+lanes_019: 
+  origin_coordinate_id: "419"
+  service_provider_id: "404"
+  name: Hyderabad to Bangalore
+  created_at: 2009-12-23 05:42:40
+  updated_at: 2009-12-23 05:42:40
+  id: "20"
+  destination_coordinate_id: "331"
+  type: "Lane"
+lanes_008: 
+  origin_coordinate_id: "71"
+  service_provider_id: "82"
+  name: Delhi Branch to Hyderabad
+  created_at: 2009-12-04 05:52:59
+  updated_at: 2009-12-04 05:52:59
+  id: "8"
+  destination_coordinate_id: "336"
+  type: "Lane"
+lanes_010: 
+  origin_coordinate_id: "67"
+  service_provider_id: "91"
+  name: Corporate office to Bangalore
+  created_at: 2009-12-07 06:40:13
+  updated_at: 2009-12-07 06:40:13
+  id: "10"
+  destination_coordinate_id: "331"
+  type: "Lane"
+lanes_009: 
+  origin_coordinate_id: "71"
+  service_provider_id: "82"
+  name: Delhi Branch to Kolkata
+  created_at: 2009-12-04 05:53:03
+  updated_at: 2009-12-04 05:53:03
+  id: "9"
+  destination_coordinate_id: "335"
+  type: "Lane"

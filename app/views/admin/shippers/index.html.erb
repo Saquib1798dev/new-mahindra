@@ -1,0 +1,56 @@
+<div>
+  <h3>Following Shippers are present in the system:</h3>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <%= link_to content_tag(:button, 'Add a new Shipper'), new_admin_shipper_path %>
+  <% if @search_result -%>
+    <p><%= link_to "go back", admin_shippers_path %></p>
+  <% end -%>
+</div>
+
+<div class="secondary">
+  <div style="float: right;">
+    <%= form_tag search_admin_shippers_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+  </div>
+</div>
+
+<div class="clear"></div>
+<br/>
+<table class="data zebra">
+  <tr>
+    <th>Name</th><th>Status</th><th>City</th>
+    <th>Phone Number</th><th>Primary Contact</th><th>Mobile</th>
+  </tr>
+  <% if @search_result && @shippers.empty? -%>
+    <tr class="odd">
+      <td colspan="6" style="text-align: center">
+        No relevant shipper found
+      </td>
+      <td> &nbsp; </td>
+      <td> &nbsp; </td>
+      <td> &nbsp; </td>
+      <td> &nbsp; </td>
+    </tr>
+  <% else -%>
+    <% @shippers.each do |shipper| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= link_to shipper.name, admin_shipper_path(shipper) %></td> 
+        <td><%= shipper.state.humanize %></td>
+        <td><%= shipper.try(:primary_facility).try(:city) %></td>
+        <td><%= shipper.try(:primary_facility).try(:phone_number) %></td>
+        <td><%= shipper.try(:primary_user).try(:name) %></td>
+        <td><%= shipper.try(:primary_user).try(:mobile_number) %></td>
+      </tr>
+   <% end %>
+ <% end -%>
+</table>
+
+<%= will_paginate @shippers %>
+
+<div class="primary">
+  <%= link_to content_tag(:button, 'Add a new Shipper'), new_admin_shipper_path %>
+</div>

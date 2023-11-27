@@ -1,0 +1,33 @@
+<div class="primary">
+  <div class="box">
+    <h3>List of all <%= current_user.employed_by.name %> companies</h3>
+    <table class="zebra data invisible_table">
+      <tr>
+        <th style="width: 25px"></th> <th>Name</th> <th>Location</th><th>Ship-from</th><th>Ship-to</th>
+      </tr>
+      <% @facilities.each do |facility| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <% if facility.is_address_book %>
+              <%= image_tag('book_addresses.png') %>
+            <% end %>
+          <td><%= link_to my_h(facility.print_name), facility_path(facility) %></td>
+          <td><%= my_h facility.city_name %></td>
+          <td><%= bool_to_img(facility.is_ship_from_address) %></td>
+          <td><%= bool_to_img(facility.is_ship_to_address) %></td>
+        </tr>
+      <% end %>
+    </table>
+
+    <%= will_paginate @facilities %>
+    <%= link_to content_tag(:span, 'Add a new Address'), {:action => 'new', :is_address_book => true}, :class => 'button' %>
+  </div>
+</div>
+
+<div class="secondary">
+  <%= GMap.header  :key => GoogleDirection.get_google_api_key(current_company.id, client_side=true)  %>
+  <%= @map.to_html %>
+  <%= @map.div(:width => 450, :height => 640) %>
+</div>
+
+<div class="clear"></div>

@@ -1,0 +1,8 @@
+<% available_vehicles_count = @count_list.map{|tc, v_count| "<tr>
+                                                              <td>#{tc.last}</td>
+                                                              <td>#{link_to_if !(v_count[VehicleAvailability::AVAILABLE].presence || []).map(&:id).size.zero?, (v_count[VehicleAvailability::AVAILABLE] || []).map(&:id).size, procure_attached_vehicle_lane_path(@lane, status: VehicleAvailability::AVAILABLE, tc_id: tc.first), remote: true}</td>
+                                                              <td>#{link_to_if !(v_count[VehicleAvailability::BOOKED].presence || []).map(&:id).size.zero?, (v_count[VehicleAvailability::BOOKED] || []).map(&:id).size, procure_attached_vehicle_lane_path(@lane, status: VehicleAvailability::BOOKED, tc_id: tc.first), remote: true}</td>
+                                                            </tr>"}.join('  ').gsub("\"", "'") %>
+var a = $.trim("<%= escape_javascript(available_vehicles_count).html_safe %>");
+$("#lane_attached_vehicles").html(a);
+$('#spinner_for_lane_attached_vehicles').hide();

@@ -1,0 +1,169 @@
+<%= f.error_messages %>
+
+<table class="invisible_table data">
+  <% if @payment_account.new_record? %>
+    <% if @entity_type == PaymentAccount::ENTITY_TYPE_DRIVER %>
+      <tr>
+      <td> <strong>Driver</strong></td>
+      <td><%= f.select :payment_account_entity_id, @drivers_list, {}, {class: 'chosen', style: 'width: 260px'} %></td>
+      <%= f.hidden_field :payment_account_entity_type, value: 'Driver' %>
+      </tr>
+    <% elsif @entity_type == PaymentAccount::ENTITY_TYPE_VENDOR %>
+      <tr>
+      <td> <strong> Vendor </strong> </td>
+      <td><%= select_tag :vendor_id, options_for_select(@vendors_list), class: 'chosen', style: 'width: 260px'  %></td>
+      </tr>
+      <td> <strong> Facility </strong> </td>
+      <td><%= select_tag :facility_id, options_for_select(@facilities_list), class: 'chosen', style: 'width: 260px' %> </td>
+      </tr>
+      <script>
+        $(document).ready(function() {
+          
+          $('#vendor_id').on('change', function(e) {
+            var vendor_id_val = $(this).val();
+            var vendor_facility_json = <%= raw @vendors_facilities_json %> ;
+            var facilities = vendor_facility_json[vendor_id_val]['facilities'];
+            var htmloption = '';
+            $.each(facilities, function(key, value) {
+              htmloption += '<option value="' + value[1] + '">' +value[0] + '</option>';
+            });
+            $('#facility_id').html(htmloption);
+            $('#facility_id').trigger("chosen:updated");
+
+          });
+        });
+      </script>
+    <% elsif @entity_type == PaymentAccount::ENTITY_TYPE_CUSTOMER %>
+      <tr>
+      <td> <strong> Customer </strong></td>
+      <td> <%= select_tag :customer_id, options_for_select(@customers_list), class: 'chosen', style: 'width: 260px' %></td>
+      </tr>
+      <tr>
+      <td> <strong> Facility </strong> </td>
+      <td><%= select_tag :facility_id, options_for_select(@facilities_list), class: 'chosen', style: 'width: 260px' %> </td>
+      </tr>
+      <script>
+        $(document).ready(function() {
+          
+          $('#customer_id').on('change', function(e) {
+            var customer_id_val = $(this).val();
+            var customer_facility_json = <%= raw @customers_facilities_json %> ;
+            var facilities = customer_facility_json[customer_id_val]['facilities'];
+            var htmloption = '';
+            $.each(facilities, function(key, value) {
+              htmloption += '<option value="' + value[1] + '">' +value[0] + '</option>';
+            });
+            $('#facility_id').html(htmloption);
+            $('#facility_id').trigger("chosen:updated");
+
+          });
+        });
+      </script>
+ 
+    <% else %>
+      <tr>
+      <td> <strong> Company </strong> </td>
+      <td> <%= @current_company.name %> </td>
+      </tr>
+      <tr>
+      <td> <strong> Facility </strong> </td>
+      <td> <%= select_tag :facility_id, options_for_select(@facilities_list), class: 'chosen', style: 'width: 260px' %>  </td>
+      </tr>
+    <% end %>
+  <% else %>
+    <% if @payment_account.payment_account_entity_type == 'Driver' %>
+      <tr>
+      <td><strong> Driver </strong></td> 
+      <td><%= "#{@payment_account.payment_account_entity.name} (#{@payment_account.payment_account_entity.mobile_number})"%></td>
+      </tr>
+    <% elsif @payment_account.payment_account_entity_type == 'Company' %>
+      <tr>
+      <% if @payment_account.payment_account_entity_id == @current_company.id %>
+        <td><strong> Company </strong></td>
+      <% elsif @current_company.customer_ids.include?(@payment_account.payment_account_entity_id)  %> 
+        <td><strong> Customer </strong></td>
+      <% else %>
+        <td><strong> Vendor </strong></td>
+      <% end %>
+      <td><%= @payment_account.payment_account_entity.name %></td>
+      </tr>
+    <% else %>
+      <tr>
+      <% if @payment_account.payment_account_entity.company.id == @current_company.id %>
+        <td><strong> Company </strong></td>
+      <% elsif @current_company.customer_ids.include?(@payment_account.payment_account_entity.company.id) %>
+        <td><strong> Customer </strong></td>
+      <% else %>
+        <td><strong> Vendor </strong></td>
+      <% end %>
+      <td><%= @payment_account.payment_account_entity.company.name %> </td>
+      </tr>
+      <tr>
+      <td><strong> Facility </strong></td>
+      <td><%= @payment_account.payment_account_entity.facility_name_and_code %></td>
+    <% end %>
+  <% end %>
+  <tr>
+  <td><strong> Account Type </strong></td>
+  <td><%= f.select :payment_account_type, PaymentAccount::PAYMENT_ACCOUNT_TYPES, {}, {class: 'chosen', style: 'width: 260px'} %> </td>
+  </tr>
+  <tr>
+  <td><strong> Account Holder Name </strong></td>
+  <td><%= f.text_field :account_name %></td>
+  </tr>
+  <tr>
+  <td><strong> Account Number </strong></td>
+  <td><%= f.text_field :account_number %></td>
+  </tr>
+  <tr>
+  <td><strong> Account Provider Identifier/ IFSC Code </strong> </td>
+  <td><%= f.select :account_provider_identifier,CategoryCode.code_objects_for("Account Provider Code", current_company.id).map{ |a| [a.name , {"details" => [a.reference_1, a.reference_2].join(", ") } ] }, {:prompt => 'Select'}, {:class => 'chosen',style: 'width: 260px'} %></td>
+  </tr>
+  <tr>
+  <td><strong> Account Provider/ Bank </strong></td>
+  <td><%= f.text_field :account_provider_name,readonly: true %></td>
+  </tr>
+  <tr>
+  <td><strong> Account Provider Description / Branch </strong> </td>
+  <td><%= f.text_field :account_provider_description, readonly: true %></td>
+  </tr>
+  <tr>
+  <td><strong> Phone Linked to Account</strong></td>
+  <td><%= f.select :country_code, options_for_select(State.country_with_prefix, :selected => current_user.country_code_for(f.object.try(:phone_no)))  %>
+  <%= f.text_field :phone_no ,:value=>TranstechHelper.parse_mobile_number(f.object.try(:phone_no))%></td>
+  </tr>
+  <tr>
+  <td><strong> Account For </strong></td>
+  <% if @payment_account.new_record? %> 
+    <td>
+      <%= f.check_box :can_pay_from, {checked: 'checked'} %>Payment&nbsp;&nbsp;
+      <%= f.check_box :can_receive_into, {checked: 'checked'} %>Receipt&nbsp;&nbsp;
+    </td>
+  <% else %>
+    <td>
+      <%= f.check_box :can_pay_from %>Payment&nbsp;&nbsp;
+      <%= f.check_box :can_receive_into %>Receipt&nbsp;&nbsp;
+    </td>
+  <% end %> 
+  </tr>
+  <tr>
+  <td><strong> Active </strong></td>
+  <% if @payment_account.new_record? %> 
+    <td><%= f.check_box :active, {checked: 'checked'} %></td>
+  <% else %>
+    <td><%= f.check_box :active %></td>
+  <% end %>
+  </tr>
+
+
+</table> 
+<div class="clear"></div>
+<span class="button"><button type="submit">Submit</button></span>
+
+<script type = "text/javascript">
+$("#payment_account_account_provider_identifier").change(function(){
+  let details = $("#payment_account_account_provider_identifier option:selected").attr("details").split(",")
+  $("#payment_account_account_provider_description").val(details[1].trim())
+  $("#payment_account_account_provider_name").val(details[0].trim())
+});
+</script>

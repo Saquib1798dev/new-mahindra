@@ -1,0 +1,110 @@
+<%= show_vendor_tabnav_if_required(@vendor) %>
+<%= show_title(@service_provider, 'Update serviced states', @vendor) %>
+
+<%= form_for @service_provider, :url => update_serviced_states_service_provider_path(@service_provider), :method => :put, :html => {:class => 'sp_form full_width no_border_form'} do |f| %>
+  <%= f.error_messages %>
+
+  <table class="zebra data invisible_table">
+    <tr>
+      <th>
+        State <br /> <hr />
+        Select all
+      </th>
+       <th>
+        Previous Value <br /> <hr />
+      </th>
+      <th>
+        Pickup And Delivery <br /> <hr />
+        &nbsp; &nbsp; &nbsp; <input type="checkbox" id="any_location_check_all"/>
+      </th>
+       <th>
+        Pickup <br /> <hr />
+        &nbsp; &nbsp; &nbsp; <input type="checkbox" id="only_pickup_check_all"/>
+      </th>
+       <th>
+        Delivery <br /> <hr />
+        &nbsp; &nbsp; &nbsp; <input type="checkbox" id="only_delivery_check_all"/>
+      </th>
+      <th>
+        No service <br /> <hr />
+        &nbsp; &nbsp; &nbsp; <input type="checkbox" id="no_service_check_all"/>
+      </th>
+      <th>Action</th>
+    </tr>
+
+    <%= f.fields_for :serviced_states do |state| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= state.object.name %></td>
+        <td><%= state.object.displayable_service_type %></td>
+        <td>&nbsp; &nbsp; &nbsp; <%= state.radio_button :service_type, ServicedState::SERVICE_TYPE_FULL, :class => "any_location" %></td>
+        <td>&nbsp; &nbsp; &nbsp; <%= state.radio_button :service_type, ServicedState::SERVICE_TYPE_ONLY_PICKUP, :class => "only_pickup" %></td>
+        <td>&nbsp; &nbsp; &nbsp; <%= state.radio_button :service_type, ServicedState::SERVICE_TYPE_ONLY_DELIVERY, :class => "only_delivery" %></td>
+        <td>&nbsp; &nbsp; &nbsp; <%= state.radio_button :service_type, ServicedState::SERVICE_TYPE_NA, :class => "no_service" %></td>
+        <td>
+          &nbsp;<%= state.hidden_field :state_id %>
+          <% if @service_provider == current_company && state.object.try(:id).present? %>
+            <%= link_to image_tag('calendar.png', :alt => 'Calendar', :title => 'Calendar', :class => 'tipsy_tag'), edit_calendar_service_provider_serviced_state_path(@service_provider.try(:id), state.object.try(:id)) %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+<% end %>
+
+<% content_for (:jq) do %>
+  $("#any_location_check_all").click(function() {
+    if ($(this).prop('checked')) {
+      $("#only_lane_check_all").prop("checked",false);
+      $("#only_pickup_check_all").prop("checked",false);
+      $("#only_delivery_check_all").prop("checked",false);
+      $("#no_service_check_all").prop("checked",false);
+      $(".any_location").prop("checked", true);
+      }
+    else
+       $(".any_location").prop("checked",false);
+  });
+  $("#only_lane_check_all").click(function() {
+    if ($(this).prop('checked')) {
+      $("#any_location_check_all").prop("checked",false);
+      $("#only_pickup_check_all").prop("checked",false);
+      $("#only_delivery_check_all").prop("checked",false);
+      $("#no_service_check_all").prop("checked",false);
+      $(".only_lane").prop("checked", true);
+      }
+    else
+       $(".only_lane").prop("checked",false);
+  });
+  $("#only_pickup_check_all").click(function() {
+    if ($(this).prop('checked')) {
+      $("#any_location_check_all").prop("checked",false);
+      $("#only_delivery_check_all").prop("checked",false);
+      $("#no_service_check_all").prop("checked",false);
+      $(".only_pickup").prop("checked", true);
+      }
+    else
+       $(".only_pickup").prop("checked",false);
+  });
+  $("#only_delivery_check_all").click(function() {
+    if ($(this).prop('checked')) {
+      $("#any_location_check_all").prop("checked",false);
+      $("#only_pickup_check_all").prop("checked",false);
+      $("#no_service_check_all").prop("checked",false);
+      $(".only_delivery").prop("checked", true);
+      }
+    else
+       $(".only_delivery").prop("checked",false);
+  });
+  $("#no_service_check_all").click(function() {
+    if ($(this).prop('checked')) {
+      $("#any_location_check_all").prop("checked",false);
+      $("#only_lane_check_all").prop("checked",false);
+      $("#only_pickup_check_all").prop("checked",false);
+      $("#only_delivery_check_all").prop("checked",false);
+      $(".no_service").prop("checked", true);
+      }
+    else
+       $(".no_service").prop("checked",false);
+  });
+<% end %>

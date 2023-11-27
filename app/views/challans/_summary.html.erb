@@ -1,0 +1,49 @@
+<div id="summary">
+  <table class="invisible_table data" style="background: #F5F5F5;" ><tbody>
+  <tr class="odd">
+    <% hide_icon = challan.try(:service_provider_id) != current_company.try(:id)%>
+    <% if challan.present? && challan.requestable.is_a?(Request) %>
+      <% _req = challan.requestable %>
+      <td><b>Pickup Request #: </b><br /><%= link_to reference_number(_req), pickup_request_path(_req)%>
+                                              <%= _req.invoice_number.present? ? " ( #{_req.invoice_number} )" : "" %></td>
+    <% end %>
+    <% if challan.service_lane -%>
+      <td>
+        <b>Lane:</b><br />
+        <% if hide_icon  %>
+        <%= challan.service_lane.try(:name) %>
+        <% else %>
+        <%=link_to h(challan.service_lane.try(:name)), service_provider_lanes2_path(current_company, challan.service_lane_id, lane_type: Lane::OPERATION) %>
+        <% end %>
+      </td>
+	  <% end -%>
+    <% if challan.service_option.present? %>
+      <td>
+        <b>Service Option:</b><br />
+        <%=h challan.provided_service_option.try(:name) %>
+      </td>
+    <% end %>
+
+    <% if challan.pickup_vehicle_number %>
+      <td>
+        <b>Vehicle:</b><br />
+        <%=h challan.pickup_vehicle_number %>
+      </td>
+    <% end %>
+
+    <% if challan.truck_category_id.present? %>
+      <td>
+        <b>Vehicle Category:</b><br />
+        <%=h challan.truck_category.try(:name) %>
+      </td>
+    <% end %>
+
+    <td><b>Status:</b><br/> <%= challan.status.capitalize %> </td>
+  </tr>
+  <tr class="odd">
+    <td><b>Shipper:</b><br/><%= _req.shipper.try(:name) %></td>
+  </tr>
+  </tbody></table>
+
+  <div class="clear"></div>
+</div>

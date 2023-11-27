@@ -1,0 +1,60 @@
+<div class="primary">
+  <h2>Delivery Summary Report</h2>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<p class="bigger_font"> <%= print_criteria(@criteria)%> </p>
+<div class="primary">
+  <h3>By revenue </h3>
+  <img src="<%=Gchart.pie(
+                            :data => @report.graph_data_for_total_freight_charge,
+                            :legend => @report.legend_for_total_freight_charge,
+                            :title => @report.title_for_total_freight_charge,
+                            :size => '365x225',
+                            #:size => '600x370', #for report layout
+                            :encoding => 'text',
+                            #:theme => :thirty7signals
+                            :theme => :keynote
+                            #:theme => :pastel
+                            )%>">
+</div>
+<div class="secondary">
+  <h3>By number of shipments</h3>
+  <img src="<%=Gchart.pie(
+                            :data => @report.graph_data_for_number_of_shipments,
+                            :legend => @report.legend_for_number_of_shipments,
+                            :title => @report.title_for_number_of_shipments,
+                            :size => '365x225',
+                            #:size => '600x370', #for report layout
+                            :encoding => 'text',
+                            #:theme => :thirty7signals
+                            :theme => :keynote
+                            )%>">
+</div>
+<div class="clear"></div>
+<br /> <br />
+
+<table class="zebra data invisible_table">
+  <thead>
+    <tr>
+      <th>Customer</th>
+      <th># Shipments</th>
+      <th># Items</th>
+      <th>Freight Charges</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @report.stats.each do |stat| %>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= my_h stat[:shipper_name] %> </td>
+        <td><%= my_h stat[:number_of_shipments] %></td>
+        <td><%= my_h stat[:total_number_of_items]  %> </td>
+        <td><%= currency_code(current_user) %> <%= my_h stat[:total_freight_charge]  %> </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

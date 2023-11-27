@@ -1,0 +1,342 @@
+module ManifestImportHelper
+
+	CHALLAN_ATTRIBUTES = [:challan_service_provider_id, :vehicle_number, :driver_name, :driver_mobile_number, :dispatch_date]
+
+	class << self
+
+		def create_manifest_and_lrs(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
+			current_company = current_user.company
+			Rails.logger.info "Trip Import - Done validation : PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]}  ----> #{DateTime.now}"
+		  Manifest.transaction do
+		  	@manifest = current_company.manifests.create!(trip_attrs)
+		  	Rails.logger.info "Trip Import - Create Trip-Success : PID : #{$$} Trip# - #{@manifest.number}  ----> #{DateTime.now}"
+		  	unless @lane.vehicle_request_only?
+		  		lrs_attrs.each_with_index do |lr_attrs, index|
+		  			lr_attrs.delete_if{|k,v| ['consignor_facility_name', 'consignee_facility_name'].include?(k.to_s)}
+			  		lr = current_company.lrs.new(lr_attrs)
+			  		if lr.consignor_address_id.blank? || lr.consignee_address_id.blank?
+			  			_orig, _dest = (lrs_attrs.size > 1 && (lrs_attrs.size - 1) == index) ? [@manifest.final_destination_facility, @manifest.origin_facility] : [@manifest.origin_facility, @manifest.final_destination_facility] 
+			  			lr.consignor_address_id = lr.consignor_address_id.presence || _orig.try(:id)
+			  			lr.consignor_company_id = lr.consignor_company_id.presence || _orig.try(:company_id)
+			  			lr.consignee_address_id = lr.consignee_address_id.presence || _dest.try(:id)
+			  			lr.consignee_company_id = lr.consignee_company_id.presence || _dest.try(:company_id)
+			  		end
+			  		raise APIError.new(message: "Origin and Destination can't be same", status: APIError::RecordInvalid) if lr.consignor_address_id == lr.consignee_address_id
+			  		flag = lr.save!
+			  		@manifest.add_lrs_with_exception([lr.id], lr.consignor_address_id) if flag
+			  	end
+			  else
+			  	@manifest.generate_manifest_stops
+			  	@manifest.manifest_stops.update_all(is_predefined_stop: true) if @manifest.manifest_stops.present?
+			  	m_stops_attrs.each{|attrs| @manifest.create_manifest_stops_with_attrs({stops: attrs})}
+		  	end
+			end
+		end
+
+		def fetch_or_create_manifest_and_add_lrs(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
+			current_company = current_user.company
+			Rails.logger.info "Planner Import - Done validation : PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]}  ----> #{DateTime.now}"
+		  Manifest.transaction do
+		  	@manifest = current_company.manifests.where(id: trip_attrs[:id]).try(:last)	
+		  	@manifest = current_company.manifests.where(trip_attrs.try(:slice, 'reference_number','truck_category_id','lane_id','schedule_code', 'procurement_type', 'service_provider_id').map{|k,v| {k => v.presence || [nil, ""]}}.reduce({}, :merge)).try(:last) unless @manifest.present?
+		  	unless @manifest.blank? || lrs_attrs.map{|k| k[:lr_id]}.flatten.uniq.reject(&:blank?).present?
+		  		raise APIError.new(message: "Trip Already created but passed Lr info is invalid")
+		  	end
+		  	@manifest = current_company.manifests.create!(trip_attrs) unless @manifest.present?
+		  	Rails.logger.info "Planner Import - Create Trip-Success : PID : #{$$} Trip# - #{@manifest.number}  ----> #{DateTime.now}"
+		  	unless @lane.vehicle_request_only?
+		  		lrs_attrs.each_with_index do |lr_attrs, index|
+		  			next if lr_attrs[:lr_id].blank?
+		  			if @manifest.manifest_lrs.where(lr_id: lr_attrs[:lr_id]).present? 
+		  				raise APIError.new(message: "Already Added to the trip")
+		  			end
+		  			lr = Lr.find_by_id(lr_attrs[:lr_id])
+		  			unless lr.can_add_to_manifest?(@manifest)
+		  				raise APIError.new(message: "Unable to add this consignment to trip, check for hold status")
+		  			end
+			  		@manifest.add_lrs_with_exception([lr.id], lr.consignor_address_id) if lr.present?
+			  	end
+			  else
+			  	@manifest.generate_manifest_stops
+			  	@manifest.manifest_stops.update_all(is_predefined_stop: true) if @manifest.manifest_stops.present?
+			  	m_stops_attrs.each{|attrs| @manifest.create_manifest_stops_with_attrs({stops: attrs})}
+		  	end
+			end
+		end
+
+		def create_challan(attrs, current_user)
+			current_company = current_user.company
+			Challan.transaction do
+				raise APIError.new(message: "Can't Procure", status: APIError::RecordInvalid) unless @manifest.can_procure?
+				procurement_request = @manifest.procurement_request.presence || @manifest.build_new_procurement_request
+				procurement_request.can_request_create_responses = false
+    		procurement_request.current_user = current_user
+    		procurement_request.save
+				service_provider    = current_company.valid_vendors_for_procure(procurement_request).find_by_id(attrs[:service_provider_id])
+				raise APIError.new(message: "Invalid BA", status: APIError::RecordInvalid) if service_provider.blank?
+				response = procurement_request.book_response_now(service_provider)
+			      if attrs[:attr_vehicle_number].present? && attrs[:driver1_id].present?
+				@challan  = current_company.build_document_from_procurement_response(response)
+				@challan.assign_attributes(attrs)
+				@challan.create_and_propagate!
+			      end
+			end
+		end
+
+		def dispatch_trip(occurred_at, current_user)
+			Manifest.transaction do
+				facility_ids = current_user.facility_ids
+				event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
+				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
+				compute_rates(current_user) if @manifest.invalid_lr_present?
+				raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid) if @manifest.invalid_lr_present?
+		    event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
+		    							event_type: "DISPATCHED", event_location_facility_id: event_location_facility_id, occurred_at: occurred_at,
+		                  reported_by: current_user.try(:name), description: @manifest.notes}
+		    event_hash[:seal_number] = rand(1..10000) if @manifest.seal_number_required?
+		    @manifest.dispatch(event_hash)
+			end
+		end
+
+		def compute_rates(current_user)
+			Manifest.transaction do
+				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
+					@manifest.confirm_before_dispatch(current_user)
+				else
+					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
+					@manifest.lrs.each do |lr|
+						lr.compute_rate_and_save if lr.contract_id.blank? && lr.automatic_charge_computation_required?
+					end
+				end
+				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
+				@manifest.reload
+			end
+		end
+
+                def is_trip_type_valid?(trip_type, company)
+                  return true unless trip_type.present?
+                  company.get_trip_types.detect{|tt| tt.downcase == trip_type.downcase}.present?
+                end
+
+        def is_schedule_code_valid?(code, lane)
+           return true unless code.present?
+           lane.stop_schedules.where(schedule_code: code).present? || code.downcase == Manifest::ADHOC
+        end
+
+		def validate_for_create(trip_attrs, m_stops_attrs, lrs_attrs, challan_attrs, current_user)
+                  current_company = current_user.company
+			errors = []
+			raise APIError.new(message: 'Lane input is blank or invalid!', status: APIError::RecordInvalid) if @lane.blank?
+			errors << "Trip Service input is blank or invalid!" if trip_attrs[:provided_service_option_id].blank?
+			errors << "Trip Vehicle Type input is blank or invalid!" if trip_attrs[:truck_category_id].blank?
+			errors << "Trip Type input is blank or invalid!" unless is_trip_type_valid?(trip_attrs[:trip_type], current_company)
+			errors << "Trip Schedule invalid" unless is_schedule_code_valid?(trip_attrs[:schedule_code], @lane)
+			if @lane.vehicle_request_only?
+				if m_stops_attrs.blank?
+					errors << "Stops mandatory"
+				else
+					errors << "Invalid Stops" if m_stops_attrs.detect{|_h| _h[:facility_id].blank?}.present?
+				end
+			else
+				lrs_attrs.each do |lr_attrs, index|
+					errors << "Lr Number is mandatory" if lr_attrs[:number].blank?
+					errors << "Lr Invoice Number is mandatory" if challan_attrs[:dispatch_date].present? && (lr_attrs[:consignment_invoice_attributes].blank? || lr_attrs[:consignment_invoice_attributes].detect{|k,v| v[:invoice_number].blank?}.present?)
+					errors << "Invalid Consignor Address" if lr_attrs[:consignor_address_id].blank? && lr_attrs[:consignor_facility_name].present?
+					errors << "Invalid Consignee Address" if lr_attrs[:consignee_address_id].blank? && lr_attrs[:consignee_facility_name].present?
+					errors << "Invalid Product #{lr_attrs[:lr_contents_attributes].to_a.map{|k,v| v[:product_name] if v[:product_id].blank?}.join(", ")}" if lr_attrs[:lr_contents_attributes].blank? || lr_attrs[:lr_contents_attributes].detect{|k,v| v[:product_id].blank?}.present?
+					errors << "At least one item must be present #{lr_attrs[:lr_contents_attributes].to_a.map{|k,v| v[:product_name] if v[:units].to_i < 1}.join(", ")}" if lr_attrs[:lr_contents_attributes].blank? || lr_attrs[:lr_contents_attributes].detect{|k,v| v[:units].to_i < 1}.present?
+					errors << "Unable to determine Service" if lr_attrs[:provided_service_option_id].blank?
+					errors << "Origin and Destination can't be same" if @lane.is_round_trip? && lr_attrs[:consignor_address_id] == lr_attrs[:consignee_address_id]
+				end
+				errors = errors.uniq
+			end
+
+			if challan_attrs.values.uniq.reject(&:blank?).present?
+          errors << "BA is mandatory" if challan_attrs[:service_provider_id].blank?
+        if challan_attrs.reject { |k, v| k.to_s == "service_provider_id" }.values.uniq.reject(&:blank?).present?
+          #errors << 'Vehicle Number input is blank or invalid!' if challan_attrs[:attr_vehicle_number].blank? || challan_attrs[:attr_vehicle_number].to_s.match(Vehicle::VEHICLE_NUMBER_FORMAT).blank?
+          errors << 'Driver input is blank or invalid!' if challan_attrs[:driver1_id].blank?
+        end
+      end
+
+			raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
+		end
+
+		def create_trip_from_import(attrs, m_stops_attrs=[], lrs_attrs=[], shipper, current_user)
+			Rails.logger.info "Trip Import - START : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+			get_lane_and_facilities(attrs[:lane_id])
+			trip_attrs, m_stops_attrs, challan_attrs = get_attributes_trip_and_challan_for_create(attrs, m_stops_attrs)
+			lrs_attrs = lrs_attrs.map{|lr_attrs| get_attributes_lr_create(lr_attrs, trip_attrs, shipper, current_user)}.select(&:present?) if @lane.present? && !@lane.vehicle_request_only?
+		  Rails.logger.info "Trip Import - Got all attrs(create) : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  Manifest.transaction do
+		  	Rails.logger.info "Trip Import - Validation started : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+				validate_for_create(trip_attrs, m_stops_attrs, lrs_attrs, challan_attrs, current_user)
+				Rails.logger.info "Trip Import - Validation ended : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  	create_manifest_and_lrs(trip_attrs, m_stops_attrs, lrs_attrs, current_user)
+		  	Rails.logger.info "Trip Import - Manifest and Lr creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# #{attrs[:reference_number]}----> #{DateTime.now}"
+		  	create_challan(challan_attrs, current_user) if @manifest.present? && challan_attrs.values.uniq.reject(&:blank?).present?
+		  	Rails.logger.info "Trip Import - Challan creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# - #{attrs[:reference_number]} Challan# #{@challan.try(:number)}----> #{DateTime.now}"
+		  	if @challan.present? && @challan.dispatch_date.present?
+		  		dispatch_date = @challan.dispatch_date
+		  		@challan.update_attributes!(dispatch_date: nil)
+		  		dispatch_trip(dispatch_date, current_user)
+		  		Rails.logger.info "Trip Import - Dispatch Done : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  	end
+		  end
+		  Rails.logger.info "Trip Import - END : PID : #{$$} : Trip# - #{@manifest.try(:number)} ----> #{DateTime.now}"
+		end
+
+		def create_trip_from_planner_import(attrs, m_stops_attrs=[], lrs_attrs=[], shipper, current_user)
+			Rails.logger.info "Planner Import - START : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+			get_lane_and_facilities(attrs[:lane_id])
+			trip_attrs, m_stops_attrs, challan_attrs = get_attributes_trip_and_challan_for_create(attrs, m_stops_attrs)
+		  Rails.logger.info "Planner Import - Got all attrs(create) : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  Manifest.transaction do
+		  	Rails.logger.info "Planner Import - Validation started : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+				validate_for_create(trip_attrs, m_stops_attrs, [], challan_attrs, current_user)
+				Rails.logger.info "Planner Import - Validation ended : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  	fetch_or_create_manifest_and_add_lrs(trip_attrs, m_stops_attrs, lrs_attrs, current_user)
+		  	Rails.logger.info "Planner Import - Manifest and Lr creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# #{attrs[:reference_number]}----> #{DateTime.now}"
+		  	@challan = @manifest.try(:challan)
+		  	create_challan(challan_attrs, current_user) if @manifest.present? && @challan.blank? && challan_attrs.values.uniq.reject(&:blank?).present?
+		  	Rails.logger.info "Planner Import - Challan creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# - #{attrs[:reference_number]} Challan# #{@challan.try(:number)}----> #{DateTime.now}"
+		  	if @challan.present? && !@challan.dispatched? && challan_attrs[:dispatch_date].present?
+		  		dispatch_date = challan_attrs[:dispatch_date]
+		  		dispatch_trip(dispatch_date, current_user)
+		  		Rails.logger.info "Planner Import - Dispatch Done : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+		  	end
+		  end
+		  Rails.logger.info "Planner Import - END : PID : #{$$} : Trip# - #{@manifest.try(:number)} ----> #{DateTime.now}"
+		end
+
+		def get_attributes_lr_create(attrs, trip_attrs, shipper, current_user)
+			lr_attributes = {}.with_indifferent_access
+			return lr_attributes if @lane.blank? || attrs.values.uniq.reject{|r| [nil, true].include?(r)}.blank?
+			[:number, :weight, :weight_measure].each{|k|lr_attributes[k] = TranstechHelper.sanitize_xlsx_str(attrs[k])}
+			
+			_orig = attrs[:consignor_facility_name].present? ? get_facility_for_lane(attrs[:consignor_facility_name]) : attrs[:is_return_lr].present? ? @lane.destination_facility : @lane.origin_facility
+			if _orig.present?
+				lr_attributes[:consignor_address_id] = _orig.id
+				lr_attributes[:consignor_facility_name] = _orig.name
+				lr_attributes[:consignor_company_id] = _orig.company_id
+				lr_attributes[:consignor_company_name] = _orig.company_name
+			else
+				lr_attributes[:consignor_facility_name] = attrs[:consignor_facility_name]
+			end
+			_dest = attrs[:consignee_facility_name].present? ? get_facility_for_lane(attrs[:consignee_facility_name]) : attrs[:is_return_lr].present? ? @lane.origin_facility : @lane.destination_facility
+			if _dest.present?
+				lr_attributes[:consignee_address_id] = _dest.id
+				lr_attributes[:consignee_facility_name] = _dest.name
+				lr_attributes[:consignee_company_id] = _dest.company_id
+				lr_attributes[:consignee_company_name] = _dest.company_name
+			else
+				lr_attributes[:consignee_facility_name] = attrs[:consignee_facility_name]
+			end
+
+			pso = @lane.provided_service_options.detect{|pso| pso.name.try(:downcase) == TranstechHelper.sanitize_xlsx_str(attrs[:provided_service_option_id]).try(:downcase)}.presence || @lane.provided_service_options.detect(&:is_part_load_service?)
+			lr_attributes[:provided_service_option_id] = pso.try(:id)
+			lr_attributes[:service_id] = pso.present? ? pso.try(:service_option).try(:service_id) : nil
+			lr_attributes[:truck_category_id] = trip_attrs[:truck_category_id] if pso.present? && pso.is_full_load_service?
+			lr_attributes[:shipper_id] = shipper.try(:id)
+			lr_attributes[:service_provider_id] = current_user.try(:company_id)
+			lr_attributes[:ready_for_pickup_at] = Time.zone.parse("#{trip_attrs['manifest_date']}")
+			lr_attributes[:creator_id] = current_user.try(:id)
+		  lr_attributes[:updater_id] = current_user.try(:id)
+		  lr_attributes[:created_through_message] = trip_attrs[:notes]
+
+			lr_attributes[:consignment_invoice_attributes] = {}.with_indifferent_access
+			attrs[:invoice_number].to_s.split(',').each_with_index{ |inv_number, index| lr_attributes[:consignment_invoice_attributes]["#{index}"] = {invoice_number: TranstechHelper.sanitize_xlsx_str(inv_number), invoice_date: Date.today}}
+
+			lr_attributes[:lr_contents_attributes] = get_product_attributes_for(attrs, shipper, pso, current_user)
+			return lr_attributes
+		end
+
+		def get_product_attributes_for(attrs, shipper, pso, user)
+			product_name, product_attrs = TranstechHelper.sanitize_xlsx_str(attrs[:product_id]).to_s.strip.downcase, {}.with_indifferent_access
+			if product_name.present?
+	    	products = Product.find_products_like([shipper], product_name)
+	    	products = Product.find_products_like([user.try(:company), Company.transtech], product_name) if products.blank?
+	    	product = products.size == 1 ? products.first : products.size > 1 ? products.detect { |c| c.name.to_s.downcase == product_name } : nil
+	    	if product.present?
+	    		product_attrs["0"] = {product_id: product.try(:id),
+															  product_name: attrs[:product_display_name].presence || product.try(:display_name),
+															  unit_type: product.try(:unit_type),
+															  units:  attrs[:units],
+	                              length: product.length,
+	                              width:  product.width,
+	                              height: product.height,
+	                              uom:    product.uom}
+	    	else
+	    		product_attrs["0"] = {product_id: nil, product_name: product_name}
+	    	end
+	    elsif pso.present?
+	    	pso.service_products.map(&:product).each_with_index do |product, index|
+	    		product_attrs["#{index}"] = { product_id: product.try(:id),
+	    																  product_name: product.try(:display_name),
+	    																  unit_type: product.try(:unit_type),
+	    																  units:  attrs[:units].presence || 1,
+		                                    length: product.length,
+		                                    width:  product.width,
+		                                    height: product.height,
+		                                    uom:    product.uom}
+	    	end
+	    else
+	    	product_attrs["0"] = {}
+	    end
+	    return product_attrs
+		end
+
+		def get_attributes_trip_and_challan_for_create(attrs, m_stops_attrs=[])
+			challan_attrs, trip_attrs = attrs.partition{|k,v| CHALLAN_ATTRIBUTES.map(&:to_s).include?(k)}.map{|_rec|_rec.to_h.with_indifferent_access}
+
+			if challan_attrs[:vehicle_number].present?
+				challan_attrs[:attr_vehicle_number] = TranstechHelper.sanitize_xlsx_str(challan_attrs[:vehicle_number].try(:upcase))
+			end
+
+			if challan_attrs[:challan_service_provider_id].present?
+				challan_attrs[:service_provider_id] = challan_attrs[:challan_service_provider_id]
+			end
+
+			if challan_attrs[:driver_mobile_number].present?
+				mobile_number, driver_name = TranstechHelper.normalize_phone(TranstechHelper.sanitize_xlsx_str(challan_attrs[:driver_mobile_number]), false), TranstechHelper.sanitize_xlsx_str(challan_attrs[:driver_name])
+				d = Driver.where("company_id is null AND mobile_number = ?", mobile_number).last
+				d = Driver.create(name: driver_name, mobile_number: mobile_number) if d.blank? && TranstechHelper.valid_mobile_number?(mobile_number) && driver_name.present?
+				challan_attrs[:driver1_id] = d.try(:id)
+			end
+			challan_attrs.delete_if{|k,v| ['vehicle_number', 'driver_mobile_number', 'driver_name', 'challan_service_provider_id'].include?(k)}
+			stops_attrs = []
+			if @lane.present? && @lane.vehicle_request_only? && m_stops_attrs.present?
+				m_stops_attrs.each do |attrs|
+					f = get_facility_for_lane(attrs[:facility_id])
+					l_ss = @lane_stop_sequences.detect{|ss| ss.facility_id == f.try(:id)}
+					attrs[:facility_id]   = f.try(:id)
+					attrs[:stop_type] 		= l_ss.try(:is_drop_point?) ? ManifestStop::DROP : ManifestStop::PICKUP
+          attrs[:is_predefined] =  false
+          stops_attrs << attrs
+				end
+			end
+			return trip_attrs, stops_attrs, challan_attrs
+		end
+
+		def get_lane_and_facilities(lane_id)
+			@lane = Lane.find_by_id(lane_id)
+			@lane_stop_sequences = @lane.try(:stop_sequences)
+			@lane_facilities = @lane_stop_sequences.try(:map){|ls| ls.facility}.try(:to_a)
+
+			if @lane.present? && (@lane.single_pick? || @lane.circular_route?)
+	      @lane_facilities << @lane.origin_facility
+	    end
+
+	    if @lane.present? && (@lane.single_drop? || @lane.circular_route?)
+	      @lane_facilities << @lane.destination_facility
+	    end
+	    @lane_facilities = @lane_facilities.try(:uniq).try(:compact)
+		end
+
+		def get_facility_for_lane(name)
+			return nil if name.blank?
+			@lane_facilities.detect{|f| [f.code.try(:strip).try(:downcase), f.name.try(:strip).try(:downcase)].include?(TranstechHelper.sanitize_xlsx_str(name.downcase))}
+		end
+	end
+
+end

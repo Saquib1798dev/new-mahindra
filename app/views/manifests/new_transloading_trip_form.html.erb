@@ -1,0 +1,210 @@
+
+<h2>Transloading Trip</h2>
+<%= form_for @manifest,:url => create_transloading_trip_manifest_path, :method => :put, :html => {:class => 'settings_form small_border_form twoCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table"><tbody>
+    <tr>
+      <td><%= f.label :lane_id, "Lane" %></td>
+      <td>&nbsp;</td>
+      <td><%= f.select :lane_id, (current_user.lane_list(@manifest.lane)), {selected: @manifest.lane_id}, { onchange:'trigger_actions(); get_schedule_list();', class: 'chosen', style: 'width:250px;' } %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+    <tr id="lane_shipper_list_div">
+      <td><%= f.label :shipper_id, "Shipper" %></td>
+      <td>&nbsp;</td>
+      <td><%= f.select :shipper_id, [], {}, {class: 'selectpicker', 'data-width' => "100%", style: 'width: 250px; ', :id => 'lane_shipper_list_id'} %><span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :manifest_date %></td>
+      <td>&nbsp;</td>
+      <%= @manifest.manifest_date = nil %>
+      <td><%= f.date_select :manifest_date, :order => [:day, :month, :year] %></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :service_option_id, "Service Options" %></td>
+      <td>&nbsp;</td>
+      <td><%= f.select :provided_service_option_id, @service_provider.provided_service_option_list_with_attrs %></td>
+    </tr>
+    <tr>
+      <td><%= f.label  :truck_category_id, "Vehicle Category" %></td>
+      <td>&nbsp;</td>
+      <td>
+       <%= f.select :truck_category_id, (@truck_lists.presence || []).selectify, {}, { class: 'chosen', style: 'width:250px;', prompt: "select" } %>
+        <span class="crimson tipsy_tag" title="Required">*</span>
+      </td>
+    </tr>
+    <tr id='schedule_drop_down'>
+      <td>
+          <%= f.hidden_field :schedule_code %>
+      </td>
+    </tr>
+
+    <tr id='truck_type_drop_down'>
+      <td>
+        <%= f.hidden_field :procurement_type %>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Transloading location :</strong></td>
+       <td>&nbsp;</td>
+      <td>
+        <%= f.autocomplete_field :transloading_location,
+                                           '/auto_completes/city_with_state',
+                                           update_elements: { city: '#trip_origin_city',
+                                                              state: '#trip_origin_state'}
+                                            %>
+      </td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><%= f.hidden_field :reference_number%></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><%= f.hidden_field :notes %></td>
+    </tr>
+    <tr>
+      <td colspan="10">&nbsp;</td>
+      <td>
+        <div class="clearfix">
+          <span class="button right"><button type="submit" onclick="enableService();" >Create</button></span>
+        </div>
+      </td>
+    </tr>
+  </table></tbody>
+  <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
+<% end %>
+<div class="clear"></div>
+
+<script type="text/javascript">
+  var toggle_vehicle_category = function(){
+    $("#manifest_provided_service_option_id").attr("disabled", true);
+    if($("#manifest_provided_service_option_id option:selected").data("is_partial_load")){
+       $("#manifest_truck_category_id").parent().parent().hide();
+    } else {
+       $("#manifest_truck_category_id").parent().parent().show();
+       $("#manifest_truck_category_id").chosen();
+    }
+  };
+
+  pso_list();
+
+  $("#manifest_provided_service_option_id").change(function(){
+     toggle_vehicle_category();
+  });
+  $(document).bind('afterReveal.facebox', toggle_vehicle_category);
+
+  function enableService() {
+    $("#manifest_provided_service_option_id").attr("disabled", false);
+    $("#manifest_lane_id").attr("disabled", false);
+    $("#manifest_truck_category_id").attr("disabled", false);
+  }
+  $("#manifest_lane_id").attr("disabled", true);
+  $("#manifest_truck_category_id").attr("disabled", true);
+  
+  function trigger_actions(){
+   
+    // get_truck_category_lists();
+    // var lane_id = $("#manifest_lane_id").val();
+    // var options = "<option>Select</option>";
+    // $.ajax({
+    //   data:{lane_id: lane_id},
+    //   type:"POST",
+    //   url:'<%= load_truck_lists_for_lane_manifests_path%>',
+    //   beforeSend: function() {
+    //     $("#invoice_spinner").css("display","block");
+    //   },
+    //   success: function(result){
+    //     var json_data = result.data;
+    //     if(json_data){
+    //       $.each(json_data,function(id,value){
+    //         options += "<option value='"+value[1]+"'>"+value[0]+"</option>";
+    //       });
+    //       $("#manifest_truck_category_id").html(options);
+    //       $("#manifest_truck_category_id").trigger("chosen:updated");
+    //     }
+    //     $("#invoice_spinner").css("display","none");
+    //   }
+      
+    // });
+  }
+    function pso_list()
+    {
+      var selected_lane_id = $('#manifest_lane_id').val();
+      var authenticity_token = $('#authenticity_token').val();
+    $.ajax({
+            url : "/manifests/get_manifest_service_option",
+            type : "get",
+            data : { lane_id: selected_lane_id, authenticity_token: authenticity_token },
+          success: function(data) {
+            pso_list_option(data);
+          },
+          error: function() {
+           error_action();
+          }
+        });
+    }
+
+    function pso_list_option(data)
+    {
+      var pso_list = data['pso_list'];
+      var shipper_list = data['shipper_list'];
+      $('#manifest_provided_service_option_id').find('option').remove();
+      $('#manifest_provided_service_option_id').append($('<option>', {value: pso_list[1] , text:  pso_list[0], data: {is_partial_load: pso_list[2] }}));
+
+      if (shipper_list.length > 0){
+        $('#lane_shipper_list_div').show();
+        $('#lane_shipper_list_id').attr("required", true);
+        $('#lane_shipper_list_id').find('option').remove();
+      } else{
+        $('#lane_shipper_list_div').hide();
+        $('#lane_shipper_list_id').attr("required", false);
+        $('#lane_shipper_list_id').find('option').remove();
+        //$("#lane_service_list_id").selectpicker('refresh');
+      }
+
+      if (shipper_list.length > 0){
+        if (shipper_list[0].constructor === Array){
+          for (var i = 0, len = shipper_list.length; i < len; ++i) {
+            $('#lane_shipper_list_id').append($('<option>', {value: shipper_list[i][1] , text:  shipper_list[i][0] }));
+          }
+        } else{
+          $('#lane_shipper_list_id').append($('<option>', {value: shipper_list[1] , text:  shipper_list[0] }));
+        }
+        $("#lane_shipper_list_id").selectpicker('refresh');
+      }
+      //$("#manifest_provided_service_option_id").selectpicker('refresh');
+      toggle_vehicle_category();
+    }
+
+  function get_schedule_list(){
+    var selected_lane_id = $("#manifest_lane_id").val();
+    var authenticity_token = $('#authenticity_token').val();
+    $.ajax({
+       url:"/lanes2/get_schedule_list",
+       type: "get",
+       data: {lane_id: selected_lane_id, authenticity_token: authenticity_token},
+       success: function(data) { schedule_list_option(data); },
+       error: function(data){ error_action(); }
+    });
+  }
+
+  function schedule_list_option(data){
+    $('#manifest_schedule_code').find('option').remove(); 
+    for (i=0; i < data["data"].length; i++){
+       $('#manifest_schedule_code').append($('<option>', {value: data["data"][i][1], text: data["data"][i][0] }));
+    }
+    $("#manifest_schedule_code").val(data["selected"]);
+    $("#manifest_schedule_code").trigger('chosen:updated');
+  }
+
+  function error_action()
+  {
+    $('#manifest_schedule_code').find('option').remove();
+    $("#manifest_schedule_code").trigger('chosen:updated');
+  }
+
+  get_schedule_list();
+</script>

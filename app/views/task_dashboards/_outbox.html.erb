@@ -1,0 +1,40 @@
+<%= show_search_note_if_required(@tasks) %>
+<div class="table-responsive">
+  <table class="data zebra tablesorter", cellspacing="0", id="outbox_tasks">
+    <thead>
+      <tr>
+        <th width="75px">Task #</th>
+        <th>Task Type</th>
+        <th>Task Reference</th>
+        <th>Requested By</th>
+        <th>Priority</th>
+        <th>Requested At</th>
+        <th>Status</th>
+        <th>Group</th>
+        <th>Assigned to</th>
+        <th>Location</th>
+        <th>Notes</th>
+        <th width="35%"><span class="float_right">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if @tasks.present? %>
+        <% @tasks.each do |received_task| %>
+          <tr class="<%=cycle('odd', 'even')%>" id="received_task_<%=received_task.id%>">
+            <%= render '/task_dashboards/outbox_message', :received_task => received_task %>
+          </tr>
+        <% end -%>
+      <% else -%>
+        <tr class="odd"><td colspan='11' style="text-align: center">You have no new tasks.</td></tr>
+      <% end -%>
+    </tbody>
+  </table>
+</div>
+
+<% if !@search_result && @tasks.present? %>
+  <%= will_paginate @tasks %>
+<% end %>
+
+<% content_for(:jq) do -%>
+  $('#outbox_tasks').tablesorter();
+<% end -%>

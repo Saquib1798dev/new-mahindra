@@ -1,0 +1,44 @@
+<%= tabnav set_tabnav_task_or_default_setting %>
+<br />
+<div class="clear"></div>
+
+<h2>
+  Groups
+  <span class="right"><%= link_to [safe_laquo, 'Back to settings'].safe_join_for_html(' '), set_task_setting_action(ct_settings_path,settings_hold_type_subscriptions_path) %></span>
+</h2>
+<div class="">
+  <table class="data zebra">
+    <tr>
+      <th>Name</th>
+      <th>Customers</th>
+      <th>Tags</th>
+      <th>Seq. no</th>
+      <th>Actions</th>
+    </tr>
+    <% @groups.each do |group| %>
+      <tr>
+        <td>
+          <%= group.name %>
+          <% if group.id.eql?(@default_group.try(:id)) %>
+            <em>(default)</em>
+          <% end %>
+        </td>
+        <td><%= group.customers_names %></td>
+        <td><%= group.customer_classification_tags.map(&:tag).join(', ')%></td>
+        <td><%= group.sequence_number  %></td>
+        <td>
+          <%= link_to set_task_setting_action(edit_ct_settings_group_path(group)) do -%>
+            <%= image_tag("edit_small.png", alt: "Edit", title: "Edit", class: "tipsy_tag") %>
+          <% end %>
+          <%= link_to set_task_setting_action(ct_settings_group_path(group)), method: :delete, confirm: "Delete this group?" do -%>
+            <%= image_tag("cross.png", alt: "Delete", title: "Delete", class: "tipsy_tag") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <p>
+    <%= link_to "+ Add a Group", set_task_setting_action(new_ct_settings_group_path) %>
+  </p>
+</div>
+<div class="clear"></div>

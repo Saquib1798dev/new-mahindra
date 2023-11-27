@@ -1,0 +1,11 @@
+<%= render 'rostering_tab_nav' %>
+
+<style type="text/css">
+  .tui-full-calendar-week-container {
+    min-height: <%= "#{@shifts.present? ? ((@shifts.size + 2) * 30) : 375;}px" %>;
+  }
+</style>
+
+<div id="root">
+  <%= react_component('RosteringSummary', company_id: @company_id, groups: @groups.map{ |g| {label: g.name, value: g.id} }, shift_wise_count: @shift_wise_count, shifts: @shifts, group: @group) %>
+</div>

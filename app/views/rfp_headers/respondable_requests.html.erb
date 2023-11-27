@@ -1,0 +1,121 @@
+<%= tabnav :proposal_requests %>
+
+<%= render "rfp_header_brief", rfp_header: @rfp_header %>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+    <%= form_tag search_respondable_proposal_requests_path, :method => :get, :id => "search" do -%>
+      <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+    <% end %>
+    <% if @search_result %>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Proposal Requests', :class => 'tipsy_tag back_link'), proposal_requests_path %>
+    <% end %>
+  </div>
+</div>
+
+<br /><br />
+
+<table id= "proposals" class="tablesorter zebra data" cellspacing="0" class="threeCol">
+ <thead>
+  <tr>
+    <th>Consignment</th>
+    <th class='rfp_requests_contents'>Contents</th>
+    <th class='rfp_requests_weight'>Weight</th>
+    <th class='rfp_requests_weight_measure'>Weight Measure</th>
+    <th id="h_target_price">Target Price</th>
+    <th id="h_target_price">Round Trip</th>
+    <th class="hidden-default" id="h_total_value">Total Value</th>
+    <th>Response</th>
+    <% if @rfp_header.show_lowest_quote -%>
+      <th>Lowest Response</th>
+    <% end -%>
+    <th>Freight Charge</th>
+    <th>&nbsp;</th>
+  </tr>
+ </thead>
+
+ <tbody>
+  <% if @search_result && @proposal_requests.blank? -%>
+    <tr>
+      <td colspan="4" style="text-align: center">
+        No relevant RFP found
+      </td>
+      <% if @rfp_header.show_lowest_quote -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% elsif @proposal_requests.blank? %>
+    <tr>
+      <td colspan="4" style="text-align: center">
+        You have not received any RFP.
+      </td>
+      <% if @rfp_header.show_lowest_quote -%><td>&nbsp;</td><%end -%>
+    </tr>
+  <% else -%>
+  <% submit_button_check = false %>
+  <%= form_tag multi_freight_charge_entry_proposal_request_responses_path(@rfp_header), :method => :post do |form| %>
+    <% @proposal_requests.each do |proposal| -%>
+      <tr class="<%= cycle('odd', 'even') %>" >
+	      <td class="first">
+          <%= shipment_summary(proposal) %>
+        </td>
+        <td class="rfp_requests_contents">
+          <%= proposal_content_summary(proposal) %>
+        </td>
+        <td class="rfp_requests_weight">
+          <%= proposal.weight %>
+        </td>
+        <td class="rfp_requests_weight_measure">
+          <%= proposal.weight_measure %>
+        </td>
+        <td id="h_target_price">
+          <%= proposal_request_target_price(proposal) %>
+        </td>
+        <td id="h_target_price">
+          <%= proposal.is_roundtrip ? "Yes" : "No" %>
+        </td>
+        <td class="hidden-default" id="h_total_value">
+          <%= proposal.try(:consignment_value) %>
+        </td>
+	      <td>
+          <%= print_service_provider_response(proposal) %>
+        </td>
+        <% if @rfp_header.show_lowest_quote -%>
+          <td><%= print_lowest_base_unit_charge(proposal) %></td>
+        <% end -%>
+        <td>
+         <% freight_check = freight_charge_text_action(proposal)
+            if freight_check.include?("input")
+              submit_button_check = true
+            end 
+          %>
+         <%= freight_check unless rfp_service_provider_declined?(proposal) %>
+         </td>
+      	<td>
+          <% if rfp_service_provider_declined?(proposal) %>
+            Declined
+          <% else %>
+            <%= service_provider_action(proposal) %>
+            <%= rfp_service_provider_decline_link(proposal) %>
+          <% end %>
+        </td>
+      </tr>
+    <% end -%>
+  <% if submit_button_check %>
+  <tr>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td><span class="button"><button type="submit">Submit</button></span></td>
+  </tr>
+  <% end %>
+  <% end -%>
+  <% end -%>
+ </tbody>
+</table>
+
+<% content_for(:jq) do -%>
+  $(document).ready(function() {
+    $("#proposals").tablesorter();
+  });
+<% end -%>

@@ -1,0 +1,98 @@
+<%= tabnav :attached_vehicles %>
+<%#= tabnav :vehicles %>
+
+<div class="primary">
+  <h2><%= @type.eql?('provided') ? 'Provided' : 'Attached' %> Vehicles</h2>
+  <% unless @type.eql?('provided') -%>
+    <%= link_to new_attached_vehicle_path(type: @type), :class => 'button' do -%>
+      <span>Record a Attached Vehicle</span>
+    <% end -%>
+  <% end -%>
+</div>
+
+<div class="secondary float_right">
+  <div style="float:right;">
+
+    <%= form_tag search_attached_vehicles_path, method: :get, id: "search" do -%>
+      <%= hidden_field_tag :type, @type %>
+      <%= hidden_field_tag :expired, params[:expired]  %>
+      <%=  text_field_tag :q, params[:q], id: "search_text_field" %>
+      <%= submit_tag 'search', id: "search_submit"%>
+    <% end %>
+    <% if @search_result -%>
+      <%= facebox_link_to image_tag('save.png', alt: 'save', title: 'save this search query', class: 'tipsy_tag back_link'), url: new_saved_search_path(model_name: 'AttachedVehicle', display_query: @display_query, referer: @referer), method: :get %>
+      <%= link_to attached_vehicles_path(expired: params[:expired], type: @type) do -%>
+        <%= image_tag('back.png', alt: 'go back', title: 'go back', class: 'tipsy_tag') %>
+      <% end -%>
+    <% end -%>
+  </div>
+</div>
+<div class="clear"></div>
+<br />
+<div class="table-responsive">
+<table class="data zebra">
+  <thead>
+    <th style="width:120px">Vehicle #</th>
+    <th>&nbsp;</th>
+    <th>Vehicle Category</th>
+    <th>Trip Type</th>
+    <th>Provider</th>
+    <th>Receiver</th>
+    <th>Start date</th>
+    <th>End date</th>
+    <th>Contract</th>
+    <th>Driver</th>
+    <th>Billing &amp; Kms run status</th>
+    <th>Attached to</th>
+    <th>&nbsp;</th>
+  </thead>
+
+  <tbody>
+    <% @attached_vehicles.each do |attached_vehicle| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <% if attached_vehicle.vehicle.present? %>
+            <%= link_to image_tag('truck_small.png'), vehicle_path(attached_vehicle.vehicle), title: "Vehicle details", class: "tipsy_tag" %>
+          <% end %>
+            <%= facebox_link_to attached_vehicle.vehicle.try(:registration_number).presence || attached_vehicle.name, :url => attached_vehicle_path(attached_vehicle), :method => :get %>
+        </td>
+        <td>
+          <% vehicle_availability = attached_vehicle.try(:vehicle).try(:vehicle_availability) %>
+          <%= vehicle_availability_status_icon(vehicle_availability) if vehicle_availability.present? %>
+        </td>
+        <td><%= attached_vehicle.try(:truck_category_name) %>
+        <td><%= attached_vehicle.try(:trip_type) %>
+        <td><%= attached_vehicle.service_provider&.name %><%= "(#{attached_vehicle.service_provider.code})" if attached_vehicle.service_provider&.code.present? %></td>
+        <td><%= attached_vehicle.service_receiver&.name %><%= "(#{attached_vehicle.service_receiver.code})" if attached_vehicle.service_receiver&.code.present? %></td>
+        <td><%= attached_vehicle.starts_at.try(:strftime, "%d %b %Y") %></td>
+        <td><%= attached_vehicle.ends_at.try(:strftime, "%d %b %Y") %></td>
+        <td><%= attached_vehicle.contract.try(:name) %></td>
+        <td><%= attached_vehicle.driver.try(:contact_info) %></td>
+        <td><%= attached_vehicle_order_run_status(attached_vehicle) %></td>
+        <td><%= attached_vehicle.facility.try(:name) %></td>
+        <td width="10%">
+          <% if has_privilege?(:can_edit_attached_vehicle) %>
+            <% unless @type.eql?('provided') %>
+              <%= link_to image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit', :class => 'tipsy_tag'), edit_attached_vehicle_path(attached_vehicle, type: @type) %>
+              <% if attached_vehicle.vehicle_id.present? %>
+                <%= link_to image_tag('vehicle_replace.png', :alt => 'Replace', :title => 'Replacements', :class => 'tipsy_tag'), attached_vehicle_replacements_path(attached_vehicle_id: attached_vehicle.id, type: @type) %>
+              <% end %>
+              <%= dynamic_attached_vehicles_link(attached_vehicle) %>
+            <% end %>
+            <%= attached_vehicle_charges_link(attached_vehicle, @type.eql?('provided')) %>
+            <%= attached_vehicle_orders_link(attached_vehicle) %>
+            <% if permitted_to?(:recompute_form, :attached_vehicles) %>
+              <%= facebox_link_to image_tag('av_recompute.png', alt: "Re-compute Attached Vehicle", title: "Re-compute", class: "tipsy_tag"), :url => recompute_form_attached_vehicle_path(attached_vehicle, type: @type), :method => :get %>
+            <% end %>
+            <%= link_to image_tag('cross.png', :alt => 'Delete', :title => 'Delete', :class => 'tipsy_tag'), attached_vehicle_path(attached_vehicle), method: :delete, confirm: "Remove this attached vehicle?" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end -%>
+  </tbody>
+</table>
+</div>
+
+<% unless @search_result %>
+  <%= will_paginate @attached_vehicles %>
+<% end %>

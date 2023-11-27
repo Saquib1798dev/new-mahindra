@@ -1,0 +1,25 @@
+<h3>Report Statistics</h3>
+<table class='data zebra invisible-table'>
+<b>Name:</b> <%=@saved_report.try(:name)%><br />
+<b>Type:</b> <%= @saved_report.base_report_name%><br/>
+  <thead>
+    <tr>
+	  <th style="padding:0 15px 0 15px;"> Periodicity </th>
+	  <th style="padding:0 15px 0 15px;"> Status </th>
+      <th style="padding:0 15px 0 60px;"> Start Time </th>
+      <th style="padding:0 15px 0 60px;"> End Time </th>
+      <th style="padding:0 15px 0 40px;">Time Taken(secs) </th>
+    </tr>
+  </thead>
+  <tbody>	
+  	<% @statistics.each do |s| %>
+      <tr>
+		<td style="padding:0 15px 0 15px;"><%= s.periodicity %></td>
+		<td style="padding:0 15px 0 15px;"><%= s.status %></td>
+	 	<td style="padding:0 15px 0 15px;"><%= s.start_time.try(:strftime,'%d-%b-%Y %H:%M:%S')%></td>
+		<td style="padding:0 15px 0 15px;"><%= s.end_time.try(:strftime,'%d-%b-%Y %H:%M:%S')%></td>
+		<td style="padding:0 15px 0 40px;"><%= s.time_taken %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

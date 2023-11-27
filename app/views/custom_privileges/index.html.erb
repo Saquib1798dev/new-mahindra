@@ -1,0 +1,38 @@
+<%= show_users_tabnav_if_required(service_provider? && current_user.is_management?) %>
+<div id = "privilege_templates" >
+  <p> 
+  <% if current_user.is_tt?  %>
+    <%= link_to content_tag(:span, 'New Custom Privilege'), new_custom_privilege_path(company_id: @company.id), :class => "button" %> 
+  <% else %>
+    <%= link_to content_tag(:span, 'New Custom Privilege'), new_custom_privilege_path, :class => "button" %> 
+  <% end %>
+  </p>
+<table class="data zebra datatable">
+  <thead>
+  <tr>
+    <th>Name</th> <th>Description</th> <th>Actions</th>
+  </tr>
+  </thead>
+  <% @custom_privileges.each do |custom_privilege| %>
+    <tr clash="<%= cycle('odd', 'even')%>" >
+    <td> <%= custom_privilege.name.starts_with?(CustomPrivilege::PREFIX) ? custom_privilege.name.sub(CustomPrivilege::PREFIX, '') : custom_privilege.name + " *" %></td>
+    <td> <%= custom_privilege.description %></td>
+    <td>
+       <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag'), custom_privilege, :confirm => 'Are you sure?', :method=> :delete %>
+    </td>
+    </tr>
+  <% end %>
+  </table>
+  <p> 
+  <% if current_user.is_tt?  %>
+    <%= link_to content_tag(:span, 'New Custom Privilege'), new_custom_privilege_path(company_id: @company.id), :class => "button" %> 
+  <% else %>
+    <%= link_to content_tag(:span, 'New Custom Privilege'), new_custom_privilege_path, :class => "button" %> 
+  <% end %>
+  </p>
+</div>
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp'} );
+<% end -%>
+
+

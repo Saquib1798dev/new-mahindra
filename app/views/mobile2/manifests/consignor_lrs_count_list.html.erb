@@ -1,0 +1,86 @@
+<div class="btn-group btn-group-justified" style="margin-top: -15px;">
+  <%= link_to 'Summary', consignor_lrs_count_list_mobile2_manifest_path(@manifest), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/manifests' ? 'background: #d4d4d4' : ''}" %>
+  <%= link_to 'Scan', scan_record_pickup_mobile2_lrs_path(manifest_id: @manifest.try(:id)), class: "btn  button-color", style: "font-weight: bold; #{params[:controller] != 'mobile2/lrs' ? 'background: #d4d4d4' : ''}" %>
+</div>
+<br/>
+<% trip_no = @manifest.try(:number) %>
+<% trip_no += "-" + @manifest.try(:reference_number) if @manifest.try(:reference_number).present? %> 
+<div class="row">
+	<div class="col-3">
+		<p>Trip#</p>
+	</div>
+	<div class="col-7">
+		<strong><%= link_to trip_no, trip_details_mobile2_manifest_path(@manifest) %></strong>&nbsp;&nbsp;&nbsp;<%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to Trip List', :class => 'tipsy_tag'), mobile2_manifests_path(name: 'deliveries') %>
+	</div>	
+</div>
+
+<div class="row"> 
+	<div class="col-12"> 
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Consignor</th>
+        <th>To Pick</th>
+        <th>Picked</th>
+        <th>Attempted</th>
+      </tr>
+    </thead>
+    <tbody>
+    <div class="col-12">
+    <% @lrs_list.each do |consignor, count_list| %>	
+      <tr>
+        <td>
+          <% if consignor[:consignor_address_id].present? %>
+            <% facility = Facility.find_by_id(consignor[:consignor_address_id]) %>
+            <span style="font-size:13px"><b>MR. <%= facility.try(:contact_user_name) %></b></span><br/>
+            <span style="font-size:10px">
+              <a href="tel:<%=facility.try(:contact_user_phone)%>">
+                <%= image_tag 'mobile2/phone-call.png', class: "user-icon", style: "width:16px;height:16px;" %>
+              </a>&nbsp;<%= facility.try(:contact_user_phone) %>
+            </span><br/>
+            <span style="font-size:10px">
+              <b><%= facility.try(:company_name) %></b>
+                <img src="<%= asset_path 'blue-dot.png' %>" class="map user-icon" style="width:16px;height:16px;" data-toggle="modal" data-target="#myModal" data-location=<%= facility.try(:latlng).try(:join, ',')%>>
+            </span><br/>
+            <span style="font-size:10px"><%= facility.try(:address_lines) %></span>
+          <%else %>
+            <span style="font-size:10px"><%= consignor[:consignor_company_name] %></span> / 
+            <span style="font-size:14px"><%= consignor[:consignor_address_name] %></span> /
+            <span style="font-size:10px"><%= consignor[:consignor_city] %></span> /
+            <span style="font-size:10px"><%= consignor[:consignor_state] %></span>
+          <% end %>
+        </td>        
+        <td><%= link_to_if !count_list[2].zero?,  count_list[2], lrs_list_mobile2_manifest_path(@manifest, consignor.merge({picked: false})) %></td>
+        <td><%= link_to_if !count_list[0].zero?, count_list[0], lrs_list_mobile2_manifest_path(@manifest, consignor.merge({picked: true})) %></td>
+        <td><%= link_to_if !count_list[1].zero?,  count_list[1], lrs_list_mobile2_manifest_path(@manifest, consignor.merge({picked: false, attempted: true})) %></td>
+      </tr>
+     <% end %> 
+     </div> 
+    </tbody>
+  </table>
+</div>  
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="myModal" role="dialog">
+  <div class="modal-dialog">
+    <!-- Modal content-->
+    <div class="modal-content">
+      <div class="modal-header" style="height: 10px;">
+      <button type="button" class="close" data-dismiss="modal">×</button>
+      <!-- <h4 class="modal-title">Modal Header</h4> -->
+    </div>
+      <div class="modal-body" style="height: 350px;">
+        <object id="entry-map1">
+        </object>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script type="text/javascript">
+  $(document).on("click", ".map", function () {
+     var location = $(this).data('location');
+     $("#entry-map1").html("<iframe src='https://maps.googleapis.com/maps/api/js?q=" + location + "&hl=es;z=14&amp;output=embed' style='height: 330px;width: 100%;' > </iframe>");
+  });
+</script>

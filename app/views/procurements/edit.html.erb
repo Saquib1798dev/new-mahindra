@@ -1,0 +1,21 @@
+<% if service_provider? -%>
+  <h3> <%= requestable_type(@requestable) %>: <%= @requestable.number %> </h3>
+  <% if manifest? %>
+    <%= render 'manifests/summary', :manifest => @requestable %>
+    <div class="clear"></div>
+    <br />
+  <% elsif lr? %>
+    <p class="bigger_font"><strong>Summary: </strong> <%= consignment_summary(@requestable) %></p>
+  <% end %>
+<% else -%>
+  <h3> Request: <%= @procurement_request.reference_number %> </h3>
+<% end -%>
+
+<p class="bigger_font"><strong>Transporter: </strong> <%= @response.service_provider.try(:name) %>/ <%= contact_details(@response) %> </p>
+
+<%= form_for @response, :url => procurement_path(@response, requestable_params(@requestable)), :html => {:class => 'response_form sp_form'} do |f| %>
+  <%= render '/responses/form', :f => f %>
+<% end -%>
+
+<%= render '/responses/road_shipment_details' %>
+<%= render '/charges/multi_edit_js', :charges => @charges %>

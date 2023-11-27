@@ -1,0 +1,21 @@
+<%
+render_tabnav :bookings, # for now, still calling it bookings.
+              :generate_css => false do 
+
+  add_tab do |t|
+    t.named 'By Vehicle'
+    t.titled "Indents of type Vehicle"
+    t.links_to dashboard_quotes_path(:system_request_type => "VEHICLE")
+    t.highlights_on Proc.new { @system_request_type==nil && action_name != "booked_responses"}
+    t.highlights_on Proc.new { @system_request_type == "VEHICLE" }
+  end  if has_privilege?(:view_pickup_requests)
+
+  add_tab do |t|
+    t.named 'By Request'
+    t.titled "Indents of type Consignment and Vehicle"
+    t.links_to bookings_quotes_path(:system_request_type => "CONSIGNMENT",:date_criteria => "all" ,:type => "all")
+    t.highlights_on Proc.new { @system_request_type == "CONSIGNMENT" }
+  end  if has_privilege?(:view_pickup_requests)
+
+end
+%>

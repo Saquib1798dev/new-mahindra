@@ -1,0 +1,74 @@
+<div id="message_box" style="display:none"></div>
+<h2>Get Quote</h2>
+
+<p><strong>Reference:</strong> Quote <%= link_to @quote.id, @quote %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %> / <%= shipment_summary(@quote)%>/<span id="distance"></span></p>
+
+<%= form_for @quote, :url => confirm_quote_path(@quote),
+  :html => {:class => "addons_form sp_form"} do |form| -%>
+
+  <h3 class="bigger_font"><img src="/images/i/Icon-Plus.png" alt="" width="14" height="14" /> Add On </h3>
+
+  <div class="primary">
+      <% if @quote.belongs_to_partial_load_category? -%>
+        <p class="bigger_font"><strong>Door Pickup</strong></p>
+        <p>
+            <%= form.radio_button :is_pickup_from_door, true, :checked => true %>
+            <%= "I need pickup from #{@quote.pickup_area}" %>
+        </p>
+        <p>
+          <%= form.radio_button :is_pickup_from_door, false, :checked => false %>
+          I will drop off to transporter terminal
+        </p>
+
+
+        <p class="bigger_font"><strong>Door Delivery</strong></p>
+        <p>
+          <%= form.radio_button :is_drop_to_door, true, :checked => true %>
+          <%= "I need delivery to #{@quote.delivery_area}" %>
+        </p>
+        <p>
+          <%= form.radio_button :is_drop_to_door, false, :checked => false %>
+          I will pickup from transporter terminal
+        </p>
+      <% end -%>
+
+      <p>
+      <strong>Ready for pickup on</strong>
+      <%= # form.calendar_date_select :ready_for_pickup_at, :time => true, :text => true, :value => Time.current.strftime("%d %b %Y"), :size => 15 
+      %>
+          <%= form.text_field :ready_for_pickup_at, :value => Time.current.strftime("%d-%m-%Y"), :size => 15 %>
+          <i>(DD-MM-YYYY)</i>
+      </p>
+  </div>
+
+  <div style="float:right">
+    <div id="map_div" style="width: 300px; height: 350px"></div>
+    <div id="directions" style="display:none;"></div>
+    <%= render "/responses/map_directions_js", :request => @quote %>
+  </div>
+
+  <% if @quote.is_ftl?-%>
+    <br class="clear"/>
+  <% end -%>
+  <hr /><br />
+
+  <p class="clear bigger_font"><strong>Additional Notes:</strong></p>
+  <%= form.text_area :additional_notes, :class => 'prompt', :rows => 2, :cols => 100 %>
+  <p class="bigger_font"><strong>Contact Details</strong></p>
+  <p>You will be updated about replies on the following email/phone:
+    <strong><%= email %> / <%= phone_number %></strong>
+  </p>
+  <p>You can also provide <b>additional</b> contact details.</p>
+  <table class="invisible_table">
+    <tr>
+      <td><strong>Mobile:</strong></td> <td><%= form.text_field :additional_mobile, :size => 30 %></td>
+      <td><strong>Email:</strong></td> <td><%= form.text_field :additional_email, :size => 30 %></td>
+    </tr>
+  </table>
+
+  <div class="clear">
+    <span class="button"><button type="submit">Confirm</button></span>
+  </div>
+<% end -%>

@@ -1,0 +1,47 @@
+<%= f.error_messages %>
+<% if current_company.present? && current_company.is_a?(ServiceProvider) %>
+    <% current_company = @shipper %>
+<% end %>
+<p>
+  <%= f.label :service_id %>
+  <% if current_company.present?  && current_company.id == @shipper.id %>
+  <%= f.select :service_id, Service.name_and_id_list(@service_category), :id => "service_id" %>
+  <% else %>
+    <% if current_company.blank? %>
+      <% current_company  = @shipper %>
+    <% end %>
+   <%= f.select :service_id, current_company.subscribed_services_for(@service_category).map{|ps| ["#{ps.name} (#{ps.service_opts})", ps.service_id]}, :id => "service_id" %>
+  <% end %>
+</p>
+
+<p>
+  <%= f.label :outsourced, style: "float: left;" %>
+  <%= f.check_box :outsourced, style: "float: left; margin-top: 3px; margin-left: 4px;" %>
+</p>
+
+<div class="clear"></div><br />
+
+<p>
+  <%= f.label :service_tax_exempts, "Tax Exempt" , style: "float: left;" %>
+  <%= f.check_box :service_tax_exempt, style: "float: left; margin-top: 3px; margin-left: 4px;" %>
+</p>
+
+<div class="clear"></div><br />
+
+<p>
+  <%= f.label :min_units, "Minimum Units" %>
+  <%= f.text_field :min_units %>
+</p>
+<p>
+  <%= f.label :max_units, "Maximum Units" %>
+  <%= f.text_field :max_units %>
+</p>
+<p>
+  <%= f.label :uom, "Unit of Measure" %>
+  <%= f.select :uom, ServiceCategory::UOMS[@service_category.name] %>
+</p>
+
+
+<div class="clear"></div>
+<br />
+<span class="button"><button type="submit">Submit</button></span>

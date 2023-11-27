@@ -1,0 +1,47 @@
+<%= tabnav :invoices %>
+<%= tabnav :provision %>
+
+<div class="primary" >
+  <h3> <%= "#{@type&.titleize.split(' ')[0..1].join(' ')}" %> <%= " - #{@batch.batch_id}" if @batch.batch_id.present? %>  </h3>
+</div>
+
+<div class="secondary w410">
+  <div style="float:right;">
+    <%= go_back_link %>
+  </div>
+</div>
+
+<div id="summary">
+  <table class="invisible_table data" style="background: #F5F5F5;" >
+  <tbody>
+    <tr class="odd">
+       <td>Submitted at : <%= formatted_date(@batch.submitted_at, false) %> </td>
+       <td>Completed at : <%= formatted_date(@batch.completed_at, false) %></td>
+    </tr>   
+  </tbody></table>
+</div>
+<br/>
+<h3>Provision Details</h3>
+<table class="data zebra invisible_table datatable">
+  <thead><tr>
+    <th>Transport Order Number</th>
+    <th>Status</th>
+  </tr></thead>
+  <tbody>
+    <% if @provision_details.empty? %>
+      <tr><td>No Provision details </td><td>&nbsp;</td>  </tr>
+    <% else %>
+       <% for provision_detail in @provision_details %>            
+            <tr class="<%=cycle('odd', 'even')%>" >
+                <td><%= provision_detail.transport_order.number %></td>                
+                <td><%= provision_detail.status.capitalize %></td>
+            </tr>
+        <% end %>  
+    <% end %>
+  </tbody>
+</table>
+
+<% content_for(:jq) do -%>
+  $('.datatable').DataTable( {"dom":'lfrtp', "order": [[1, "asc"]],  "pageLength": 25, stateSave: true} );
+<% end -%>
+<%= render 'common_partials/events', {:events => @batch.events } %>

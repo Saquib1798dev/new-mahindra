@@ -1,0 +1,163 @@
+<div class="span-20 last">
+  <h3>Create a new Shipper:</h3>
+  <%= form_for @shipper, :url => admin_shippers_path do |f| -%>
+    <table class='invisible_table'>
+      <tbody>
+        <legend>Enter details about the Shipper</legend>
+        <p><%= f.error_messages %></p>
+        <tr>
+          <td>
+            <%= f.label :name %>
+          </td>
+          <td>
+            <%= f.text_field :name, :class => 'text' %>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <%= f.label :accepted_term_required, "Term acceptance required" %>
+          </td>
+          <td>
+            <%= f.check_box :accepted_term_required, {}, "true","false" %>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <strong>How frequently does shipper ships?</strong>
+          </td>
+          <td>
+            <% Shipper::FREQUENCY_OF_SHIPPING.each do |freq_choice| %>
+              <%= f.radio_button( :frequency_of_shipping, freq_choice) %><%= freq_choice %>
+            <% end -%>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <%= f.label :eway_bill_process_required, "Eway Bill Process Required" %><br />
+          </td>
+          <td>
+            <%= f.select :eway_bill_process_requirement, EwayApi::EWAY_BILL_PROCESS, :include_blank => false%>
+          </td>
+        </tr>
+        <tr>
+          <td><%= f.label :e_invoice_integration_class %></td>
+          <td><%= f.text_field :e_invoice_integration_class %></td>
+        </tr>
+        <%= f.fields_for :facilities do |facility| %>
+          <tr><td colspan='2'>
+            <h4>Main address of this Shipper</h4>
+          </td></tr>
+          <tr>
+            <td>
+              <%= facility.label :name %>
+            </td>
+            <td>
+              <%= facility.text_field :name, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= facility.label :address_line1 %>
+            </td>
+            <td>
+              <%= facility.text_field :address_line1, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= facility.label :address_line2 %>
+            </td>
+            <td>
+              <%= facility.text_field :address_line2, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= facility.label :city %>
+            </td>
+            <td>
+              <%= facility.text_field :city, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= facility.label :state %>
+            </td>
+            <td>
+              <%= facility.select :state,State.selection_list, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= facility.label :pin %>
+            </td>
+            <td>
+              <%= facility.text_field :pin, :class => 'text' %>
+            </td>
+          </tr>
+          <tr>
+            <td>
+                <%= facility.label :phone_number %>
+            </td>
+            <td>
+                <%= facility.select :ph_country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user))%>
+                <%= facility.text_field :phone_number, :class => 'text',:value => TranstechHelper.parse_mobile_number(facility.object.try(:phone_number)) %>
+            </td>
+          </tr>
+          <%= facility.hidden_field :is_primary, :value => true %>
+          <tr><td colspan='2'><h4>Primary User for this Shipper</h4></td></tr>
+          <%= facility.fields_for :users do |user| %>
+            <tr>
+              <td>
+                <%= user.label :name %>
+              </td>
+              <td>
+                <%= user.text_field :name, :class => 'text' %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= user.label :email %>
+              </td>
+              <td>
+                <%= user.text_field :email, :class => 'text' %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= user.label :login %>
+              </td>
+              <td>
+                <%= user.text_field :login, :class => 'text' %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= user.label :mobile_number %>
+              </td>
+              <td>
+                 <%= user.select :country_code, options_for_select(State.country_with_prefix, :selected =>  user.object.default_country_code(current_user))%>
+                <%= user.text_field :mobile_number, :class => 'text', :value => TranstechHelper.parse_mobile_number(user.object.try(:mobile_number))  %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= user.label :designation %>
+              </td>
+              <td>
+                <%= user.text_field :designation, :class => 'text' %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+              </td>
+              <td>
+                <button class="text medium">Create</button>
+              </td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  <% end -%>
+</div>

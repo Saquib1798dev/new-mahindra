@@ -1,0 +1,66 @@
+<% if @freight_revision.try(:id).blank? %>
+  <h2>Contract Base Fuel Price :-</h2><br/>
+  <% if @contract.set_by_fuel %>
+    <table class="invisible_table data">
+      <tr>
+        <td><b>Base fuel price</b></td>
+        <td><%= @contract.base_fuel_price.try(:to_f)%> (per ltr)</td>
+        <td>&nbsp;</td>
+        <td><b>Tolerance Limit</b></td>
+        <td><%= "(-#{@contract.lower_rate_revision_point}/+#{@contract.upper_rate_revision_point}) #{@contract.revision_unit}" %></td>
+      </tr>
+      <tr>
+        <td><b>Fuel Effective Date</b></td>
+        <td><%= formatted_date2(@contract.fuel_effective_date) %></td>
+        <td>&nbsp;</td>
+        <td><b>Fuel Location</b></td>
+        <td><%= @contract.fuel_location.try(:name)%></td>
+      </tr>
+      <tr><td colspan="8"><hr/><br/></td></tr>
+
+    <%= f.fields_for :contract do |c_form| -%>
+      <tr>
+        <td><strong>Revised Base fuel price</strong></td>
+        <td>&nbsp;&nbsp;<%= c_form.number_field :base_fuel_price, :style => "width:50px;", step: :any %><%= ' (per ltr) ' %> </td>
+        <td>&nbsp;</td>
+        <td><strong>Revised Fuel Effective Date</strong></td>
+        <td><%= c_form.text_field :fuel_effective_date, :value => formatted_date2(Date.today, with_time=false), :class => "date", :size => '12' %></td>
+        <%= c_form.hidden_field :upper_rate_revision_val %>
+        <%= c_form.hidden_field :lower_rate_revision_val %>
+      </tr>
+      <tr><td>&nbsp;</td></tr>
+      <% if request.referer.present? %>
+        <%= hidden_field_tag "return_url", params[:return_url].presence || request.referer %>
+      <% end %>
+      <% if params[:task_id].present? %>
+        <%= hidden_field_tag "task_id", params[:task_id] %>
+      <% end %>
+    <% end %>
+    </table>
+  <% end %>
+  <hr/>
+<% end %>
+<h2>Contract Revise :-</h2><br/>
+<table class="invisible_table data">
+  <tr>
+    <td style="width:75px"><strong>Reference</strong></td>
+    <td><%= f.text_field :name, :value => @freight_revision.name, :size => '15' %> </td>
+    <td>&nbsp;</td>
+    <td><strong>Effective Date</strong></td>
+    <td><%= f.text_field :effective_date, :value => formatted_date2(@freight_revision.effective_date.presence || Date.today, with_time=false), :class => "date", :size => '12' %></td>
+  </tr>
+  <tr>
+    <td><strong>Uom</strong></td>
+    <td><%#= f.select :uom, [ABSOLUTE, PERCENTAGE]%><%= f.select :uom, [PERCENTAGE]%></td>
+    <td>&nbsp;</td>
+    <td><strong>Charge</strong></td>
+    <td><%= f.select :charge_sign, ['+', '-']%>&nbsp;<%= f.number_field :charge, :style => "width:75px;", step: :any %></td>
+  </tr>
+  <tr>
+    <td><strong>Notes</strong></td>
+    <td colspan="8"><%= f.text_area :notes, :rows => 2, :cols => 30 %></td>
+  </tr>
+
+<% content_for(:jq) do %>
+  $(".date").datetimeselect({time: false});
+<% end %>

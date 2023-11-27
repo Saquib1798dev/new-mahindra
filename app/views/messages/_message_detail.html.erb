@@ -1,0 +1,44 @@
+<div class="grey_box">
+  <div class="primary">
+    <h3><%= message_detail.subject %></h3>
+  </div>
+  <div class="secondary float_right">
+    <p class="float_right">
+      <%= formatted_date2(message_detail.created_at, true) %>
+      <%= task_status(message_detail) %>
+      <%#= show_task_icon(message_detail.is_task) %>
+      <% unless params[:action] == 'show2' -%>
+        <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'hide',
+                                       :title => 'Hide', :class => 'tipsy'), "$(this).parents('#message_detail').slideUp('slow');" %>
+      <% end -%>
+    </p>
+  </div>
+  <div class="clear"></div>
+  <table class="invisible_table">
+  <tr><td><strong>From</strong></td><td> <%= h(message_detail.sender.try(:name)) %>/ <%= message_detail.sender.employed_by.name %></td></tr>
+    <tr><td><strong>To </strong></td><td>  <%= message_detail.recipient_names(current_company.id) %></td></tr>
+    <tr><td><strong>Type</strong></td><td> <%= h(message_detail.message_type.humanize)%></td></tr>
+    <tr><td colspan="2"><%= simple_format(message_detail.display_body, {}, sanitize: message_detail.sanitize?) %></td></tr>
+    <%= yanked_by(message_detail) %>
+  </table>
+  <br />
+
+  <div class="links">
+    <ul>
+      <%= yank_and_archive_link(message_detail, "li") %>
+      <%= task_links(message_detail, "li") %>
+    </ul>
+  </div>
+  <% if message_detail.is_task -%>
+    <p class="blue_border"> Last updated by <strong><%= message_detail.last_updated_by %></strong> at <strong><%= formatted_date2(message_detail.last_updated_at, true) %></strong></p>
+  <% end -%>
+</div>
+<script type="text/javascript">
+  if ( "undefined" !== typeof add_ajax_spinner) {
+    add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+  }
+</script>
+
+<% content_for(:jq) do %>
+  add_ajax_spinner('.link_to_yank, .link_to_release, .link_to_start, .link_to_finish, .link_to_archive', true);
+<% end %>

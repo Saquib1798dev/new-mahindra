@@ -1,0 +1,99 @@
+<% if true || current_company.invoices_tabnav_required? -%>
+  <%= tabnav :invoices %>
+<% end -%>
+
+<div>
+  <h3><%= "#{@invoice_type.titleize} #{@invoice_type == CUSTOMER ? 'Receipts' : 'Payments'}" %></h3>
+    <div class="float-right" style="display: inline-flex;">
+  <%= form_tag dashboard_payments_path(tab: @tab),  :id => "search" do %>
+      Start Date
+      <%= text_field_tag :start_date, formatted_date2(@start_date, false), class: 'date', size: 12 %>
+      End Date
+      <%= text_field_tag :end_date, formatted_date2(@end_date, false), class: 'date', size: 12 %>
+      <%= text_field_tag :q, @query, {id: "search_text_field"} %>
+      <%=  hidden_field_tag :referer, "#{params[:controller]}##{params[:action]}" %>
+      <%= submit_tag 'search', :id => "search_submit" %>
+      <% if @search_result -%>
+        <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Payment', :display_query => @query, :referer => @referer), :method => :get %>
+        <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to payments', :class => 'tipsy_tag'), dashboard_payments_path(:tab => @tab) %>
+      <% end -%>
+
+    </div>
+    <br/> &nbsp;
+  <% end %>
+  <div class="table-responsive">
+    <table class="invisible_table data zebra box">
+      <tr>
+        <th>Reference</th>
+        <th>Payment Date</th>
+        <th>Payor</th>
+        <th>Payee</th>
+        <th>Paid For</th>
+        <th>Type</th>
+        <th>Mode</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+      <% @payments.each do |p| %>
+        <% if p.active %>
+          <tr class="<%=cycle('odd', 'even')%>" id=<%="payment_#{p.id}"%>>
+        <% else %>
+          <tr class="<%=cycle('odd', 'even')%>" id=<%="payment_#{p.id}" %> style="color: #AAAAAA;" >
+        <% end %>
+        <td><%= link_to (p.shipx_payment_reference.presence || p.id), show_advance_paid_entry_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)) %></td>
+        <td style="width:100px"><%= formatted_date2(p.payment_date) %></td>
+        <td><%= p.payor&.name %></td>
+        <td><%= p.payee&.name %></td>
+        <td><%= p.payment_entity_detail %></td>
+        <td style="width:100px" ><%= p.payment_type.try(:humanize) %></td>
+        <td><%= p.payment_mode %></td>
+        <td style="width:75px" ><%= currency_code(current_user) %> <%= my_h p.amount %></td>
+        <td style="width:75px" id=<%="payment_#{p.id}_status"%> > <%= p.display_status&.titleize %> </td>
+        <td style="width:125px" id=<%="payment_#{p.id}_action" %> >
+          <% if p.active %>
+            <%= link_to image_tag('printer.png', :alt => 'Print Payment', :title => 'Print Payment', :class => 'tipsy_tag'), print_advance_paid_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)) %>
+            <% unless p.status == Payment::STATUS_PAID %>
+              <% if (current_company == p.payor && current_user.has_privilege?(:manage_payments)) || (current_company == p.payee && current_user.has_privilege?(:manage_receipts)) %>
+                <% if p.edit_payment_entry_allowed? %>
+                  <%= facebox_link_to image_tag('approve.png', :alt => 'Pay', :title => 'Mark this payment entry paid', :class => 'tipsy_tag' ), :url => mark_as_paid_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "mark_paid_#{p.id}"}, :method => 'get' %>
+                  <%= link_to image_tag('edit.png', :alt => 'Edit', :title => 'Edit this payment entry', :class => 'tipsy_tag' ), edit_advance_paid_entry_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "edit_advance_paid_#{p.id}"} %> 
+                <% end %>
+                <% if p.cancel_payment_entry_allowed? %>
+                  <%= link_to_with_remote_and_spinner image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this payment entry', :class => 'tipsy_tag' ), :url => deactivate_advance_paid_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "advance_paid_#{p.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %> 
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <% if p.can_user_cancel_paid_payment(current_company, current_user) %>
+            <%= link_to_with_remote_and_spinner image_tag('cross.png', :alt => 'cancel', :title => 'Cancel this payment entry', :class => 'tipsy_tag' ), :url => cancel_paid_payment_charges_path(chargeable_params(p.payment_entity).merge(:advance_paid_line_item_id => p.id)), :html => {:id => "advance_paid_#{p.id}"}, :confirm => 'Do you really want to cancel this payment entry?' %>
+          <% end %>
+        </td> </tr>
+      <% end %>
+    </table>
+  </div>
+</div>
+
+<%unless @payments.blank?%>
+  <%= will_paginate @payments %>
+<%end%>
+
+<script>
+  $('.payment_details_lock').on('click', function(event) {        
+  console.log("clicking lock " + event.target.id);
+    elemClicked = '#' +  event.target.id;
+    console.log("elemClicked " + elemClicked);
+    toggleElem1 = elemClicked.replace("_lock", "");
+    toggleElem2 = elemClicked.replace("_lock", "_um");
+    console.log("toggleElems: " + toggleElem1 + " " + toggleElem2);
+    $(toggleElem1).toggle();
+    $(toggleElem2).toggle();
+    if ($(elemClicked).attr('src').includes("/assets/unlock-blue")) {
+      $(elemClicked).attr('src','<%= asset_path 'lock-blue.png' %>');
+    } else { 
+      $(elemClicked).attr('src','<%= asset_path 'unlock-blue.png' %>');
+    }
+  });
+
+</script>
+ 

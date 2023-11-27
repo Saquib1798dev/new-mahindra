@@ -1,0 +1,178 @@
+<h3>Revision for Consignment <%= params[:type] %> </h3>
+<div class="primary">
+<h3>Consignment:  <%= @chargeable.number %></h3>
+</div>
+<div class="clear"></div>
+<%= form_tag update_weight_revision_path(:chargeable_id => params[:chargeable_id],:chargeable_type => params[:chargeable_type], :type_id => params[:type_id], :type => params[:type]), :class => "threeCol" do -%>
+<table class="invisible_table data zebra box">
+    <tr>
+      <th rowspan="2"> &nbsp;&nbsp;&nbsp;<%= check_box :checked, :all, {}, true, false %></th>
+      <th rowspan="2"><%= params[:type] %> Type</th>
+      <th rowspan="2">Units</th>
+      <th rowspan="2">Unit Measure</th>
+      <th colspan="2" style="text-align: center;">Units Charge</th>
+      <th rowspan="2">Fixed Charge</th>
+      <th colspan="2" style="text-align: center;">Total</th>
+    </tr>
+    <tr>    
+      <th>Current</th>
+      <th>New</th>
+      <th>Current</th>
+      <th>New</th>
+    </tr>
+    <% current_total = 0 %>
+    <% new_total = 0 %>
+    <% @charges.each_with_index do |c,ind| %>
+        <% common_id = (c.id.present? ? c.id : ind)%>
+        <% if !c.is_tax_line? %>
+          <% object = @field_ids.find{|v| v[c.id.to_s]} %>
+          <% apply_style = !object.blank? %>
+          <tr style="<%= apply_style ? 'background: lightblue;' : '' %>">
+            <td align="center">
+                <%= check_box_tag "revision_check[]", "#{common_id}", false, {:class => "revision-check-box"}%>
+            </td>
+            <td>
+              <%= hidden_field "revision[#{common_id}]","field_name", :value => c.description %>
+              <%= hidden_field "revision[#{common_id}]","field_id", :value => c.id %>
+              <%= display_charge_description(c.description) %>
+            </td>
+            <%= hidden_field "revision[#{common_id}]", "current_unit", :value => c.units.to_f %><% if c.unit_measure != RatingRule::ABSOLUTE %> <% end %>
+            <td>
+                <% if c.unit_measure != RatingRule::ABSOLUTE %>                  
+                      <%= text_field "revision[#{common_id}]", "requested_unit", :value => c.units.to_f, :size => 6, :class=>"edit_text_value", "data-changed" => c.units.to_f,:readonly => true %>                  
+                <% end -%>
+            </td>
+            <td><% if !c.fixed %><%= display_units(c.unit_measure) %><% end %><%= hidden_field "revision[#{common_id}]", "current_unit_measure", :value => c.unit_measure %></td>
+            <td><%= hidden_field "revision[#{common_id}]", "current_value", :value => c.unit_charge.to_f %><%= c.unit_charge.to_f %></td>  
+            <td>
+                <%if apply_style %>
+                  <%= text_field "revision[#{common_id}]", "requested_value", :value => object[c.id.to_s][0].to_f, :size => 6, :disabled => true, :class=>"edit_text_value", "data-changed" =>object[c.id.to_s][0].to_f %>
+                <% else %>
+                    <%= text_field "revision[#{common_id}]", "requested_value", :value => (@is_default ? c.unit_charge.to_f : 0), :size => 6, :disabled => true, :class=>"edit_text_value", "data-changed" => (@is_default ? c.unit_charge.to_f : 0.0) %>
+                <% end %>&nbsp;&nbsp;&nbsp;
+            </td>
+             <td style="text-align: center;">
+              <%= hidden_field "revision[#{common_id}]", "fixed_charge", :value => c.fixed_charge.to_f %>
+              <%= c.fixed_charge.to_f%>
+             </td>
+            <td style="text-align: right;" class="current-row-total">
+            <%unless RatingRule.percentage_unit_types.map(&:singularize).include?(c.unit_measure) %>
+              <% if c.is_minimum_charge == true %>
+                <% current_total +=  c.rating_rule.try(:min_charges).to_f %><%= two_digit_precision(c.rating_rule.try(:min_charges).to_f) %>
+                <%= image_tag("star_small.png", :alt => 'minimum', :title => 'Minimum Charge', :class => 'tipsy_tag') %>
+              <% elsif c.is_maximum_charge? %>
+                <% current_total +=  c.rating_rule.try(:max_charges).to_f %><%= two_digit_precision(c.rating_rule.try(:max_charges).to_f) %>
+                <%= image_tag("star_small.png", :alt => 'maximum', :title => 'Maximum Charge', :class => 'tipsy_tag') %>
+              <% else %>
+                 <% current_total +=  (c.units.to_f * c.unit_charge.to_f) + c.fixed_charge.to_f%><%= two_digit_precision((c.units.to_f * c.unit_charge.to_f)+ c.fixed_charge.to_f) %>
+              <% end -%>
+            <% else%>
+              <% if c.is_minimum_charge == true %>
+                  <% current_total +=  c.rating_rule.try(:min_charges).to_f %><%= two_digit_precision(c.rating_rule.try(:min_charges).to_f) %>
+                  <%= image_tag("star_small.png", :alt => 'minimum', :title => 'Minimum Charge', :class => 'tipsy_tag') %>
+              <% elsif c.is_maximum_charge? %>
+                <% current_total +=  c.rating_rule.try(:max_charges).to_f %><%= two_digit_precision(c.rating_rule.try(:max_charges).to_f) %>
+                <%= image_tag("star_small.png", :alt => 'maximum', :title => 'Maximum Charge', :class => 'tipsy_tag') %>
+                <% else %>
+                    <% current_total +=  ((c.units.to_f * c.unit_charge.to_f) / 100) + c.fixed_charge.to_f%><%= two_digit_precision(((c.units.to_f * c.unit_charge.to_f) /100.0)+c.fixed_charge.to_f) %>
+                <% end%>
+            <% end %>&nbsp;&nbsp;&nbsp;
+            </td>
+            <td style="text-align: right;" class="new-row-total">
+                <%if apply_style %>
+                  <%unless RatingRule.percentage_unit_types.map(&:singularize).include?(c.unit_measure) %>
+                    <% new_total += (object[c.id.to_s][0].to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object[c.id.to_s][2].to_f : 1)+ c.fixed_charge.to_f) %>
+                    <%= two_digit_precision((object[c.id.to_s][0].to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object[c.id.to_s][2].to_f : 1))+ c.fixed_charge.to_f) %>
+                  <% else%>
+                       <% new_total += ((object[c.id.to_s][0].to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object[c.id.to_s][2].to_f : 1)) / 100) +c.fixed_charge.to_f %>
+                       <%= two_digit_precision(((object[c.id.to_s][0].to_f * (c.unit_measure != RatingRule::ABSOLUTE ? object[c.id.to_s][2].to_f : 1))/ 100)+c.fixed_charge.to_f) %>
+                  <% end %>                 
+                <% else %>
+                <%= two_digit_precision(0) %>  
+                <% end -%>&nbsp;&nbsp;&nbsp;
+            </td>
+          </tr>
+      <% end -%>
+    <% end -%>
+    <tr>
+      <td colspan="7" style="text-align: right;"><b>Total</b></td>
+      <td style="text-align: right;" id="current_total_td"><%= two_digit_precision(current_total) %></td>
+      <td style="text-align: right;" id="new_total_td"><%= two_digit_precision(new_total) %></td>
+    </tr>
+</table>
+<div class="clearfix"></div>
+<ol class="clearfix">
+<li><strong>Reason</strong></li>
+<li>
+  <%= text_area :revision, :notes, :rows => 2, :cols => 86, :value => "" %>
+</li>
+</ol>
+<div class="clear"></div>
+<span class="button"><button type="submit" id="revision_button_id">Submit</button></span>
+<br />
+<% end -%>
+<script type="text/javascript">
+$("#checked_all").click(function(){
+  $(".revision-check-box").prop("checked",$(this).prop("checked"));
+  if ($(this).prop("checked")){
+    $(".revision-check-box").parent().parent().find("input[type='text']").removeAttr("disabled");
+  } else {
+    $(".revision-check-box").parent().parent().find("input[type='text']").attr("disabled","disabled");
+  }
+});
+$("#revision_button_id").click(function(e){
+  if ($(".revision-check-box:checked").length == 0){
+    if (!confirm("Please select aleast one checkbox for revision")){
+      $("#facebox").hide();
+    }
+    return false;
+  }
+});
+var percentage_unit_types = "<%= RatingRule::percentage_unit_types.map(&:singularize)%>";
+$(".edit_text_value").change(function(){
+  $(this).attr("data-changed",$(this).val());
+  var parent_row = $(this).parent().parent(),
+      text_box_el = parent_row.find("input[type='text']"),
+      total;
+      hidden = parent_row.find("input[type='hidden']");
+      unit_measure = hidden[3].getAttribute("value");
+      fixed_charge = hidden[5].getAttribute("value");
+      if (text_box_el.length == 2){
+        if(percentage_unit_types.includes(unit_measure)){
+          total = (parseFloat(text_box_el[0].getAttribute("data-changed")) * parseFloat(text_box_el[1].getAttribute("data-changed"))).toFixed(2) / 100.0;
+          total = (parseFloat(fixed_charge) + parseFloat(total)).toFixed(2);
+        }else{
+          total = (parseFloat(text_box_el[0].getAttribute("data-changed")) * parseFloat(text_box_el[1].getAttribute("data-changed"))).toFixed(2);
+          total = (parseFloat(fixed_charge) + parseFloat(total)).toFixed(2);
+        }        
+     } else {
+        total = (parseFloat(text_box_el[0].getAttribute("data-changed"))).toFixed(2) ;
+        total = (parseFloat(fixed_charge) + parseFloat(total)).toFixed(2);
+
+      }
+  parent_row.find("td:nth-child(10)").text(total);
+  var new_total = $.map($(".new-row-total"),function(el,i){ if($(el).parent().find("input[type='checkbox']").prop("checked")){return parseFloat($(el).text());}else{return parseFloat($(el).parent().find(".new-row-total").text());}}).reduce(function(tot,num){return tot + num;});
+  var current_total = $.map($(".current-row-total"),function(el,i){return parseFloat($(el).text());}).reduce(function(tot,num){return tot + num;});
+  $("#current_total_td").text(parseFloat(current_total).toFixed(2));
+  $("#new_total_td").text(parseFloat(new_total).toFixed(2));
+});
+
+$(".revision-check-box").click(function(){
+  if ($(this).prop("checked")){
+    $(this).parent().parent().find("input[type='text']").removeAttr("disabled");
+  } else{      
+    $(this).parent().parent().find("input[type='text']").attr("disabled","disabled");
+  }
+});
+
+$("img.plus-image").click(function(event){
+    event.preventDefault();
+    var tr_id = $(this).parent().attr('id').replace("add_","");
+    $('tr#'+tr_id).toggle();
+    if ($(this).attr('src').includes("/assets/vehicle_orders")){
+      $(this).attr({ src: "<%= asset_path 'document.png' %>", title: 'Add Note'});
+    } else {
+      $(this).attr({ src: "<%= asset_path 'vehicle_orders.png' %>", title: 'Hide Note'});
+    }
+});
+</script>

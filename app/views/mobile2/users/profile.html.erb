@@ -1,0 +1,71 @@
+<div class="primary container">
+  <h4 style="margin-top: 0%" class = "row">Change personal details</h4>
+  <hr style="margin-top: 0%" class = "row"/>
+  <%= form_for @user, :url =>  change_profile_mobile2_user_url(@user) do |f| %>
+
+  <div class="row" style="margin-top: 0%">
+    <div class="col-4">
+      <p> Name </p>
+    </div>
+    <div class="col-8">
+      <p> <%= f.text_field :name, :class => 'form-control textbox_alias',:required => true %></p>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p>Login ID </p>
+    </div>
+    <div class="col-8">
+      <p><strong> <%= @user.login %> </strong></p>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Primary Facility </p>
+    </div>
+    <div class="col-8">
+      <strong> <%= @user.primary_facility.try(:name) %> </strong>
+    </div>    
+  </div>
+  <div class="row">
+    <div class="col-4">
+      <p> Privilege Group </p>
+    </div>
+    <div class="col-8">
+      <strong><%= @user.privilege_group_name %></strong>
+    </div>    
+  </div>
+   <div class="row">
+    <div class="col-4">
+      <p> Designation </p>
+    </div>
+    <div class="col-8">
+      <p> <%= f.text_field :designation, :class => 'form-control textbox_alias',:required => true%> </p>
+    </div>    
+  </div>
+   <div class="row">
+    <div class="col-4">
+      <p> Email </p>
+    </div>
+    <div class="col-8">
+      <p> <%= f.text_field :email, :class => 'form-control textbox_alias',:required => true %> </p>
+    </div>    
+  </div>
+   <div class="row">
+    <div class="col-4">
+      <p> Mobile </p>
+    </div>
+    <div class="col-8  ">
+      <p> <%= f.text_field :mobile_number, :class => 'form-control textbox_alias',:required => true %> </p>
+    </div>    
+  </div>     
+    <p><%= f.check_box :notify_by_email %> Notify by Email </p>
+    <p><%= f.check_box :notify_by_sms %> Notify by SMS </p>
+    <% if current_user.is_management -%>
+      <p><%= f.check_box :is_management %> Management</p>
+    <% end -%>
+    <div>
+      <span><button type="submit" value="Update" class="btn  attempt-button button-color" style="margin-bottom: 40px;">Submit</button></span>
+    </div>
+  <% end %>
+</div>

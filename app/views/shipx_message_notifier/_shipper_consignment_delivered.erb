@@ -1,0 +1,13 @@
+Hello,
+
+Consignment# <%=eventable.number%> has been delivered. This consignment was created for request <%=eventable.try(:quote).try(:reference_number)%>.
+
+Details of delivery as below.
+
+Delivered by      : <%= eventable.service_provider.try(:name)%>
+Delivered at      : <%= eventable.delivered_at_location %>
+Delivered to      : <%= eventable.delivered_to_contact_name%>
+# Items Delivered : <%= eventable.number_of_items_delivered %>
+# Items damaged   : <%= eventable.number_of_items_damaged%>
+# items shortage  : <%= eventable.number_of_items_short%>
+Delivered on      : <%= eventable.delivered_at.try(:strftime, '%B %d, %Y %I:%M %p') %>

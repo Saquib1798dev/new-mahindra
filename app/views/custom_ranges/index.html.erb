@@ -1,0 +1,85 @@
+<%= tabnav :custom_ranges %>
+
+<h3>
+  <% if @facility.present? %>
+    <%= @facility.show_name(current_company.id) %>
+  <% elsif @company.present? %>
+    <%= @company.name %>
+  <% end %>
+
+  <% if @facility.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), facility_path(@facility))%>
+  <% elsif @company.present? %> 
+    <% if @company.id != @current_company.try(:id) %>
+      <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), edit_partner_path(@company, {partner: @company.is_a?(ServiceProvider) ? VENDOR : CUSTOMER})) %>
+    <% else %>
+      <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), service_provider_path(@company)) %>
+    <% end %>
+  <% end %>
+
+</h3>
+
+<% if  @custom_ranges.nil? || @custom_ranges.empty? %>
+  <% if @facility.present? %>
+    <p class="bigger_font">No Custom Ranges defined, <%= link_to "create one", new_custom_range_path(:facility_id => @facility.id), :class => "highlight" unless params["disabled"]%>
+    </p>
+  <% elsif @company.present? %>
+    <p class="bigger_font">No Custom Ranges defined, <%= link_to "create one", new_custom_range_path(company_id: params[:company_id]), :class => "highlight" unless params["disabled"].to_s == "true"%>
+    </p>
+  <% end %>
+<% else %>
+  <% if @facility.present? %>
+    <%= link_to content_tag(:span, 'New Custom Range'), new_custom_range_path(:facility_id => @facility.id), :class => "button" %>
+  <% elsif @company.present? %>
+    <%= link_to content_tag(:span, 'New Custom Range'), new_custom_range_path(company_id: params[:company_id]), :class => "button" %>
+  <% end %>
+  <table class="data zebra invisible_table tablesorter" style="width: 100%;" id="ranges">
+    <thead>
+    <tr>
+      <th style="width: 10%;">Service Provider</th>
+      <th style="width: 20%;">Facility Name</th>
+      <th style="width: 20%;">Range 1</th>
+      <th style="width: 10%;">Range 2</th>
+      <th style="width: 10%;">Priority</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% for custom_range in @custom_ranges %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h(custom_range.company.name)%></td>
+        <td><%= custom_range.facility.try(:show_name,current_company.id).presence || ""%></td>
+        <td><%= custom_range.range_prefix_1 %><%= custom_range.range_1_start %><%= custom_range.range_suffix_1 %> - <%= custom_range.range_prefix_1 %><%= custom_range.range_1_end %><%= custom_range.range_suffix_1 %>
+          <% if !custom_range.range_1_current.nil? %>
+            &nbsp;(<%= custom_range.range_prefix_1 %><%= custom_range.range_1_current %><%= custom_range.range_suffix_1 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= custom_range.range_prefix_2 %><%= custom_range.range_2_start %><%= custom_range.range_suffix_2 %> - <%= custom_range.range_prefix_2 %><%= custom_range.range_2_end %><%= custom_range.range_suffix_2 %>
+          <% if !custom_range.range_2_current.nil? %>
+            &nbsp;(<%= custom_range.range_prefix_2 %><%= custom_range.range_2_current %><%= custom_range.range_suffix_2 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td> <%= custom_range.try(:priority) %></td>
+        <% if @facility.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => custom_range.id, :facility_id=>@facility.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), custom_range_path(:id => custom_range.id, :facility_id=>@facility.id), :method => :delete %>
+              <%= link_to image_tag(custom_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => custom_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_custom_range_path(:id => custom_range.id, :facility_id=>@facility.id) %>
+              </td>
+        <% elsif @company.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => custom_range.id, :company_id=>@company.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'),custom_range_path(:id => custom_range.id, :company_id=>@company.id), :method => :delete %>
+              <%= link_to image_tag(custom_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => custom_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_custom_range_path(:id => custom_range.id, :company_id=>@company.id)%>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+ </table>
+<% end %>
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

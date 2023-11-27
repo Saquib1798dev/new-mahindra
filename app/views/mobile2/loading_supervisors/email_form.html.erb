@@ -1,0 +1,16 @@
+<%= content_for :title,"Email LR" %> 
+<p>  	
+  <strong>LR Number #:</strong> <%= @document.number %> 
+  <%= link_to(image_tag('back.png', :title => 'Go back', :class => 'tipsy'), 'javascript:history.back()') %><br/>
+  <strong>Current Status:</strong> <%= @document.tracking_status %><br/>
+  <strong>Summary #:</strong> <%= consignment_summary(@document) %><br/>
+  <strong>Requested By:</strong> <%= @document.shipper_name  %></br/>
+</p>
+
+<%= form_for @document, url: email_mobile2_loading_supervisors_path(@document) ,method: :post, :html => {:class => ''} do |f| -%>
+<%= label :emails, 'Email Ids (comma separated)' %>
+<%= text_field_tag :email_ids,  @email_ids,  :size => 30, :pattern => VALIDATE_COMMA_SEPARATED_EMAIL_IDS  %>
+<%= hidden_field_tag(:id, @document.id) %><br>
+<span class="button"><button tabindex="90" class="btn  button-color">Email</button></span>
+<% end %>
+

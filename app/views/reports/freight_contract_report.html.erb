@@ -1,0 +1,69 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:freight_contract_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:freight_contract_report_form]), :referer => 'reports#freight_contract_report_form', :base_report_name => 'Freight Contract Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font"><strong>
+    Print Date: </strong><%= get_datetime(Time.current) %><br />
+
+    <%if @report.expired == 'true' -%>
+      <b>Expired only : </b> yes<br/>
+    <% elsif @report.revision_required == 'true' %>
+      <b>Revision Required only : </b>Yes<br />
+    <% elsif @report.date_type == FreightContractReportForm::EFFECTIVE_DATE %>
+      <b>Effective Date : </b><%= get_date_for_criteria(Date.today + @report.number_of_days.to_i.days) %><br />
+    <% elsif @report.date_type == FreightContractReportForm::END_DATE %>
+      <b>End Date : </b>From past to <%= get_date_for_criteria(Date.today + @report.number_of_days.to_i.days) %><br />
+    <% end -%>
+
+    <% if @report.only_current_rating_rule == 'true' %>
+      <b>Only Current Rating Rule? : </b> yes<br/>
+    <% end %>
+
+    <% if @report.customer_id.present?-%>
+      <b>Customer : </b><%= Company.find_by_id(@report.customer_id).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.provided_service_option_id.present?-%>
+      <b>Service Option: </b><%= ProvidedServiceOption.find_by_id(@report.provided_service_option_id).try(:name) %><br />
+    <% end -%>
+
+  </p>
+</div>
+<div class="secondary"> 
+  <%states = []
+    states << Contract::CREATED if @report.created_status == 'true'
+    states << Contract::SUSPENDED if @report.suspended_status == 'true'
+    states << Contract::CLOSED if @report.closed_status == 'true'
+
+    states_str = states.map { |state| "#{state}" }.join(', ')%>
+  <b>Contract Status: </b><%= states_str.try(:titleize) %><br/>
+
+  <% if @report.vendor_id.present?-%>
+    <b>Vendor: </b><%= Company.find_by_id(@report.vendor_id).try(:name) %><br />
+  <% end -%>
+
+  <% if @report.contract_name.present?-%>
+    <b>Contract Name: </b><%= @report.contract_name %><br />
+  <% end -%>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, "", "", "")-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

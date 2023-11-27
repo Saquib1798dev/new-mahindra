@@ -1,0 +1,69 @@
+<h2> Close DEPS Incident </h2>
+<p class="bigger_font"><strong>DEPS#: </strong> <%= link_to @deps_incident.id, deps_incident_path(@deps_incident.id)%>  </p>
+<p class="bigger_font"><strong>Facility:</strong>  <%= @deps_incident.facility_name_and_code%> </p>
+<p class="bigger_font"><strong>Incident Type: </strong>  <%= @deps_incident.incident_type %></p>
+<p class="bigger_font"><strong>LR#: </strong>  
+  <% if @deps_incident.lr.present? %>
+    <%= link_to @deps_incident.lr_number, consignment_path(@deps_incident.lr)%>
+    <% if @deps_incident.lr.on_hold?.present?%>
+      <%= image_tag('lock-orange.png', alt: 'On Hold', title: "On Hold", class: 'tipsy_tag_html')%>
+    <% end %>
+  <% end %>
+</p>
+<p class="bigger_font"><strong>Manifest# :</strong>  
+  <% if @deps_incident.manifest.present? %>
+    <%= link_to @deps_incident.manifest_number, manifest_path(@deps_incident.manifest.id) %>- (<%= @deps_incident.manifest.try(:status)%>)
+  <% end %>
+</p>
+<p><strong>Assigned User: </strong>  <%= @deps_incident.assigned_user_name %></p>
+
+
+<%= remote_or_normal_form_for @deps_incident, :use_remote_form => @use_remote_form, :url => close_deps_deps_incidents_path(id: @deps_incident.id), :html => {:class => 'small_border_form1'} do |f| -%>
+  <table class="invisible_table">
+    <tr>
+      <td><%= f.label :lr_id, 'LR#' %><td>
+      <%if @deps_incident.lr.present?%>
+      <td> <%= @deps_incident.lr_number%></td>
+      <%= f.hidden_field :lr_id, :value => @deps_incident.lr_number %>
+      <% else %>
+      <td><%= f.text_field :lr_id  %></td>
+      <% end %>
+    </tr>
+    <%if @deps_incident.lr.present? && !@deps_incident.lr.delivered?%>
+    <tr>
+      <td><%= f.label :current_location, 'LR Current Location' %><td>
+      <td> 
+        <%= select_tag 'current_location_facility_id', options_for_select(associated_lr_location_list,location_selected),class: 'chosen' %>        
+      </td>
+    </tr>
+    <% end %>
+
+    <tr>
+      <td><%= f.label :closed_date, 'Close At' %><td>
+      <td><%= f.text_field :closed_date, value: formatted_date(Time.current, true), class: "date", size: 14  %></td>
+      <%= f.hidden_field :status, value: DepsIncident::STATUS_CLOSED %>
+    </tr>
+    <tr>
+      <td><b> Reason for closing</b></td>
+      <td colspan="8"><%= f.select :reason_for_closing,  DepsIncident.reason_for_closing_list(@current_user.company_id), {}, class: 'chosen' %></td>
+    </tr>
+    <tr>
+      <td><b>Additional Closing Notes</b><td>
+      <td><%= f.text_area :closing_notes,  :rows => 2, :cols => 30 %></td>
+    </tr>
+    <tr><td colspan="8"><span class="button"><button tabindex="90" class="text medium" float="right">Submit</button></span></td></tr>
+  </table>
+
+<% end %>
+
+<script type="text/javascript">
+  $(".date").datetimeselect();
+  $('.small_border_form1').submit(function() {
+    var date = new Date(Date.now());
+    var new_date = new Date($('.date').val());
+    if(new_date > date){
+      alert("Closed At cannot be in Future.")
+      return false;
+    }
+  });
+</script>

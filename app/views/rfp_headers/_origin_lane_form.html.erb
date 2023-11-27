@@ -1,0 +1,37 @@
+<tr class="lane odd">
+  <td class="first">
+    <%= form.hidden_field :o_city_id, id: 'o_city_id' %>
+    <%= form.autocomplete_field :origin_input,
+        '/auto_completes/origin_input',
+        fields: { },
+        update_elements: { id: '#o_city_id' },
+        class: "populate prompt",
+        size: 20,
+        title: "City, State" %>
+    <%= form.autocomplete_field :pickup_area,
+        '/auto_completes/pin',
+        fields: { },
+        update_elements: { area: '#pickup_area' },
+        class: 'pickup_area prompt',
+        id: 'pickup_area',
+        size: 20,
+        title: 'Enter pincode or area' %>
+  </td>
+  <td class="ftl">
+    <%= form.select("truck_category_id", current_company.truck_category_list) %>
+    <%= form.hidden_field :number_of_trucks_required, value: 1 %>
+  </td>
+  <td>
+    <%= form.text_field :weight, id: 'weight', size: 4 %>
+    <%= form.select("weight_measure", ProposalRequest::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure) %>
+  </td>
+  <td>
+    <%= form.text_field :consignment_value, size: 4 %>
+  </td>
+  <td>
+    <%= form.text_field :target_price, size: 4, value: '' %>
+  </td>
+  <td>
+    <%= link_to_function image_tag('i/Icon-Delete.png', alt: 'Remove', title: 'Remove this item'), "$(this).parents('.lane').remove();" %>
+  </td>
+</tr>

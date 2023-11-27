@@ -1,0 +1,33 @@
+<div style="border:thin; width;" class="response_recorded">
+<p style="text-align: center;"><%= link_to image_tag("response_recorded.png", :alt => "", :title => "", :class => "tipsy_tag") %></p>
+<p style="text-align: center;"><b>Already Responded!.</p></b>
+</div>
+<% if mobile? %>
+<style type="text/css">
+	.response_recorded{
+    width: 100%;
+    padding: 10px 20px 20px 10px;
+    float: left;
+    background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid  #A0A0A0 !important;
+}
+body#body-index #content {
+}
+</style>
+<% else %>
+<style type="text/css">
+	.response_recorded{
+    width: 100%;
+    padding: 10px 20px 20px 10px;
+    float: left;
+    background-image : linear-gradient(to right,#E0E0E0
+ , #F8F8F8);
+     border : 15px solid  #A0A0A0 !important;
+}
+
+body#body-index #content {
+	width: 1100px;
+}
+</style>
+<% end %>

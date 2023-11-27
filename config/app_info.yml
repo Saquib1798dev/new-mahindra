@@ -1,0 +1,14 @@
+---
+    :delivery_partner_app: 
+      :current_version: "2.2.2"
+      :minimum_version: "2.2.0"
+      :download_url: "something.s3.amazon.com/apps/app.apk"
+      :fcm_server_key: "AAAANaQzRfU:APA91bEDBFJA8TDpejK7xUNetE9fRtss94cHlcXbO_JScHt9_xCogVSMdiUg5E6EMseYVKxz0VSSuDSJgdAih8tgqUIMuFPtWhPBXjOcwR3Q135P6Uv6y7c1twbif604SZQDe3lBh6mz"
+    :vehicle_tracking_app:
+      :current_version: "1.7.2"
+      :minimum_version: "1.7.0"
+      :download_url: "https://manualqa.shipx.co.in/mobile2/download_apks?name=VehicleTrackingApp.apk"
+    :consignment_tracking_app:
+      :current_version: "1.7.5"
+      :minimum_version: "1.7.3"
+      :download_url: "https://manualqa.shipx.co.in/mobile2/download_apks?name=ConsignmentTracking.apk"

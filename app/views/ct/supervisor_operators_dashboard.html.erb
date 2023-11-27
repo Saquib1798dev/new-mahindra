@@ -1,0 +1,29 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<% if @shift_groups.present? %>
+  <%= form_tag ct_supervisor_operators_dashboard_path, method: :get, id: 'ct-dashboard-filter-form', class: "thinForm", remote: true do %>
+    <div>
+      <%= select_tag "shift_group", options_for_select(@shift_groups.map { |sg| ["#{sg.first.name}, #{sg.last.name}", "#{sg.first.id}_#{sg.last.id}"]}, "#{@shift.id}_#{@group.id}"), class: "chosen-simple" %>
+      <div class="float_right">
+        <a href="#" id="refresh-button">
+          <%= image_tag 'ct-refresh.png', id: 'refresh-icon', class: 'visible' %>
+        </a>
+        <%= image_tag 'spinner.gif', id: 'spinner', class: 'hidden' %>
+      </div>
+    </div>
+    <div class="clear"></div>
+  <% end %>
+<% else %>
+  <p>
+    You are not a supervisor for any group in any shift.
+  </p>
+<% end %>
+<div class="clear"></div>
+
+<div id="content-table">
+</div>
+<div class="clear"></div>
+
+<%= render "ct/dashboards/common_js" %>

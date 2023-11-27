@@ -1,0 +1,63 @@
+<div class="primary">
+  <h3>Truck Category</h3>
+  <hr />
+  <p class="bigger_font">
+    <strong>Name:</strong>
+    <%=h @truck_category.name %>
+  </p>
+  <p class="bigger_font">
+    <strong>Truck Size:</strong>
+    <%=h @truck_category.truck_size.try(:name) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Truck Type:</strong>
+    <%=h @truck_category.truck_type.try(:name) %>
+  </p>
+  <p class="bigger_font">
+    <strong>Temperature?:</strong>
+    <%= bool_to_img(@truck_category.temperature_controlled?) %>
+  </p>
+</div>
+
+<div class="secondary">
+  <h3> Additional Details </h3>
+  <hr />
+  <p class="bigger_font">
+    <strong>Max Weight:</strong>
+    <%=h @truck_category.max_weight %>
+  </p>
+  <p class="bigger_font">
+    <strong>Weight Tolerance:</strong>
+    <%=h @truck_category.pct_weight_tolerance %>
+  </p>
+  <p class="bigger_font">
+    <strong>Max Volume:</strong>
+    <%=h @truck_category.max_volume %>
+  </p>
+  <p class="bigger_font">
+    <strong>Volume Tolerance:</strong>
+    <%=h @truck_category.pct_volume_tolerance %>
+  </p>
+  <p class="bigger_font">
+    <strong>Max Length:</strong>
+    <%=h @truck_category.max_length %>
+  </p>
+  <p class="bigger_font">
+    <strong>Max Width:</strong>
+    <%=h @truck_category.max_width %>
+  </p>
+  <p class="bigger_font">
+    <strong>Max Height:</strong>
+    <%=h @truck_category.max_height %>
+  </p>
+  <p class="bigger_font">
+    <strong>Average kms per day:</strong>
+    <%=h @truck_category.average_kms_per_day %>
+  </p>
+</div>
+<div class="clear"/>
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_truck_category_path(@truck_category) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_truck_category_path(@truck_category), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_truck_categories_path %>
+</p>

@@ -1,0 +1,36 @@
+<%= tabnav :corporate %>
+
+<div>
+  <div class="box">
+    <h2> <%= h @shipper.name %></h2>
+    <% if @shipper.code.present? %>
+      (<%= @shipper.code %>)
+    <% end -%>
+    <%= print_update_address_alert_message_if_required %>
+
+    <p class="bigger_font"> 
+      <%= print_if_not_blank(@corporate_office.address_line1) %>
+      <%= print_if_not_blank(@corporate_office.address_line2) %>
+      <%= print_if_not_blank(@corporate_office.address_line3) %>
+      <%= print_if_not_blank(@corporate_office.city) %>
+      State: <%= @corporate_office.state %> <br />
+      Pin: <%= @corporate_office.pin %> <br />
+      Phone: <%= @corporate_office.phone_number %> <br />
+      Website: <%= @shipper.website %>
+    <p>
+    <%= link_to content_tag(:span, 'Edit'), edit_shipper_path(@shipper), :class => "button" %>
+    </p>
+  </div>
+</div>
+
+<!--div class="secondary">
+  <%#= GMap.header %>
+  <%#= @map.to_html %>
+  <%#= @map.div(:width => 450, :height => 350) %>
+</div-->
+<% if has_privilege?(:manage_users) || current_user.is_management? %>
+<div class="clear"> </div>
+<h3>Corporate Users</h3>
+<%= render '/common_partials/show_users', :users => @corporate_office.users -%>
+<%= render 'common_partials/attachments', {:attachments => @shipper.attachments } %>
+<% end %>

@@ -1,0 +1,61 @@
+---
+service_options_001:
+    id: 1
+    service_id: 1
+    name: Express
+service_options_002:
+    id: 2
+    service_id: 2
+    name: Normal
+service_options_003:
+    id: 4
+    service_id: 1
+    name: NFO
+service_options_004:
+    id: 5
+    service_id: 4
+    name: Normal
+service_options_005:
+    id: 35
+    service_id: 16
+    name: Normal
+service_options_006:
+    id: 36
+    service_id: 16
+    name: Express
+service_options_007:
+    id: 37
+    service_id: 16
+    name: Courier
+service_options_008:
+    id: 40
+    service_id: 4
+    name: Express
+service_options_009:
+    id: 42
+    service_id: 18
+    name: Normal
+service_options_010:
+    id: 44
+    service_id: 20
+    name: Normal
+service_options_011:
+    id: 46
+    service_id: 4
+    name: B2C Delivery
+service_options_012:
+    id: 48
+    service_id: 22
+    name: Normal
+service_options_013:
+    id: 50
+    service_id: 24
+    name: Normal
+service_options_014:
+    id: 52
+    service_id: 24
+    name: Express
+service_options_015:
+    id: 54
+    service_id: 2
+    name: Vehicle Placement

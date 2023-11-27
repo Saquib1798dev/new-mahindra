@@ -1,0 +1,89 @@
+<h3>Challan <%= link_to image_tag('back.png'), procurement_challan_path(@response,@document) %></h3>
+<%= show_search_note_if_required(@consignments) %>
+<table class="zebra data tablesorter" cellspacing="0" id="consignment_table">
+  <thead><tr>
+      <th class="first">LR#</th>
+      <th class="noprint">&nbsp;</th>
+      <th>Invoice#</th>
+      <th>Ref1#</th>
+      <th>Consignee</th>
+      <th>Origin</th>
+      <th>Destination</th>
+      <th>Weight</th>
+      <th>Status</th>
+      <th>ETA</th>
+      <th class="noprint" width='60'>Actions</th>
+  </tr></thead>
+  <tbody>
+  <% if @search_result && @consignments.empty? -%>
+    <tr>
+      <td colspan="<%= consignment_index_column_width %>" style="text-align: center">
+        No relevant consignment found
+      </td>
+    </tr>
+  <% elsif !@consignments || @consignments.empty? %>
+    <tr>
+      <td colspan="<%= consignment_index_column_width %>" style="text-align: center">
+        You do not have any consignment.
+      </td>
+    </tr>
+  <% else -%>
+    <% @consignments.each do |consignment| -%>
+      <% if consignment.present? %>
+        <tr id="lr_<%=consignment.id%>" class="<%= cycle('odd', 'even') %>" >
+          <td class="first">
+            <%= my_h(consignment.try(:number)) %>
+          </td>
+          <td class="noprint">
+            <%= hold_status_icon(consignment) %>
+          </td>
+          <td> <%= consignment.invoice_number.try(:wrap, 6) %> </td>
+          <td> <%= consignment.try(:ref1).try(:wrap, 6) %> </td>
+          <td> 
+            <%= my_h consignment.consignee_company_name.present? ? consignment.consignee_company_name.try(:wrap, 12) : consignment.consignee_company.try(:name).try(:wrap, 12) %> /
+            <%= my_h consignment.consignee_address.try(:name).try(:wrap, 12) %>
+          </td>
+
+            <td> <%= my_h consignment.try(:serving_facility_at_origin).try(:city).presence.to_s+' / '+ consignment.try(:serving_facility_at_origin).try(:state).presence.to_s%> </td>
+            <td> <%= my_h consignment.area_and_city(Lr::CONSIGNEE)%> </td>
+            <td> 
+              <%= my_h consignment.weight %> <%= my_h consignment.weight_measure %>
+              <%= truck_details(consignment) %>
+            </td>
+
+          <td>
+              <%= consignment.tracking_status %>
+          </td>
+          <% if !consignment.delivered? && (deliveries_action?) -%>
+            <td><%= formatted_date(consignment.eta, true)%></td>
+          <% else -%>
+            <td><%= formatted_date(consignment.lr_date, true)%></td>
+          <% end -%>
+          <td class="noprint">
+            <% if @document.try(:service_provider_id) == current_company_id && consignment.can_be_delivered? %>
+              <%= link_to image_tag('record_delivery.png', :alt => 'Record Delivery', :title => 'Record Delivery', :class => 'tipsy_tag'), challan_based_record_delivery_consignment_path(consignment, :challan_id => @document) %>
+            <% end %>
+            <% if !consignment.delivered_at.blank? %>
+            <%= facebox_link_to image_tag("attach.png", :alt => 'Attach POD', :title => 'Attach POD', :id => 'btn_attach', :class => 'tipsy_tag'), :url => sp_new_attachments_path(:attachable_type => 'lr', :attachable_id => consignment.id, :challan_id => @document), :method => :get %>
+            <% end %>
+
+            </td>          
+        </tr>
+      <% end -%>
+    <% end -%>
+  <% end -%>
+</tbody>
+</table>
+<%#= will_paginate(@consignments) if @consignments.present? %>
+<% content_for(:jq) do -%>
+  $("#consignment_table").tablesorter(
+  {
+    headers: {
+    <% if shipper? -%>
+      8 : {sorter: 'shipx-dd-mm-yyyy-parser'}
+    <% else -%>
+      9 : {sorter: 'shipx-dd-mm-yyyy-parser'}
+    <% end -%>
+    }
+  });
+<% end -%>

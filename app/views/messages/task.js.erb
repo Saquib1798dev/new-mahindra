@@ -1,0 +1,3 @@
+$("#message_detail").html("<%= escape_javascript(render(:partial => 'message_detail', :object => @message))%>");
+$("#message_detail_status_<%=@message.id%>").text(<%=@message.state.humanize%>);
+$("#message_detail").show();

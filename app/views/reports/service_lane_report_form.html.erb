@@ -1,0 +1,230 @@
+<h1> Service Lane Report</h1>
+<%= form_tag service_lane_report_path, :class => 'small_border_form settings_form twoCol service_lane_report', :style => 'margin-bottom: 5px;' do %>
+  <%= error_messages_for 'service_lane_report_form' %>
+
+<table class="invisible_table data">
+
+  <tr>
+    <td style="width:150px"><b>Service Provider</b></td>
+    <td>
+      <%= select 'service_lane_report_form', 'service_provider', options_from_collection_for_select(current_company.self_and_vendor_list, :last, :first, @form.try(:service_provider)), {include_blank: true}, {:class => 'chosen'}%>
+      <%= hidden_field 'service_lane_report_form', 'current_company_id', :value => current_company.id %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><b>Service Option</b></td>
+    <td>
+      <%= select 'service_lane_report_form', 'provided_service_option_id', options_from_collection_for_select(current_company.provided_service_options, :id, :name, @form.try(:provided_service_option_id)), {include_blank: true}, {:class => 'chosen'}%>
+    </td>
+  </tr>
+  <tr id="shipper_and_company_group" style="display:none;">
+    <td>&nbsp;</td>
+    <td>
+      <div class='row'>
+        <div class="col-6">
+          <%= radio_button_tag :single_shipper, true %>
+          Shipper
+        </div>
+        <div class="col-6">
+          <%= radio_button_tag :company_group, false %>
+          Company Group
+        </div>
+      </div>
+    </td>
+  </tr>
+  <tr id="service_or_operation_lane_setting_id" style="display:none;">
+    <td><strong>Customer</strong></td>
+    <td><%= select "service_lane_report_form", "shipper_id", current_company.shippers_and_shipx_customers_list,{include_blank: true}, {:class => 'chosen',:id => 'single_shipper_id'} %>
+      <%= select "service_lane_report_form", "company_group_id", current_company.company_group_and_shipx_customers_company_group_list, {include_blank: true}, {:class => 'chosen', :id => 'company_group_id'} %>
+    </td>
+  </tr>
+
+</table>
+<br/><br/><br/><br/>
+<table class="invisible_table data">
+
+  <tr>
+    <td style="width:150px"><b>Origin :</b></td>
+    <td>
+      <input  checked="checked" id="service_lane_report_form_origin_facility" name="origin" type="radio" onclick="$('#o_facility').prop('disabled', false).trigger('chosen:updated'); $('.origin_in_city').prop('disabled', true); $('.origin_in_state').prop('disabled', true); $('.origin_in_region').prop('disabled', true); $('#origin_by_facility').show(); $('#origin_by_city').hide(); $('#origin_by_state').hide(); $('#origin_by_region').hide();"/>Facility&nbsp;&nbsp;
+      <input id="service_lane_report_form_origin_city" name="origin" onclick="$('.origin_in_city').prop('disabled', false); $('#o_facility').prop('disabled', true).trigger('chosen:updated'); $('.origin_in_state').prop('disabled', true); $('.origin_in_region').prop('disabled', true); $('#origin_by_city').show(); $('#origin_by_facility').hide(); $('#origin_by_state').hide(); $('#origin_by_region').hide();" type="radio"/>City&nbsp;&nbsp;
+      <input id="service_lane_report_form_origin_state" name="origin" onclick="$('.origin_in_state').prop('disabled', false); $('#o_facility').prop('disabled', true).trigger('chosen:updated'); $('.origin_in_city').prop('disabled', true); $('.origin_in_region').prop('disabled', true); $('#origin_by_state').show(); $('#origin_by_facility').hide(); $('#origin_by_city').hide(); $('#origin_by_region').hide();" type="radio"/>State&nbsp;&nbsp;
+      <input id="service_lane_report_form_origin_region" name="origin" onclick="$('.origin_in_state').prop('disabled', true); $('#o_facility').prop('disabled', true).trigger('chosen:updated'); $('.origin_in_city').prop('disabled', true); $('.origin_in_region').prop('disabled', false); $('#origin_by_state').hide(); $('#origin_by_facility').hide(); $('#origin_by_city').hide(); $('#origin_by_region').show();" type="radio"/>Region
+    </td>
+  </tr>
+
+  <tr id="origin_by_facility">
+    <td>&nbsp;&nbsp;Facility</td>
+    <td>
+        <%= autocomplete_field 'service_lane_report_form', 'origin_facility', 
+                                                              '/auto_completes/facility_name',
+                                                              update_elements: {  id: '#o_facility_id',
+                                                                                  label: '#o_facility'},
+                                                                                  id: 'o_facility' %>
+                  <%= hidden_field 'service_lane_report_form', 'origin_facility', id: 'o_facility_id' %>
+    </td>
+  </tr>
+
+  <tr id="origin_by_city" style="display: none;">
+    <td>&nbsp;&nbsp;City</td>
+    <td>
+      <%= autocomplete_field 'service_lane_report_form', 'origin_city', '/auto_completes/city', value: @form.try(:origin_city), :style => "width:330px", class: "origin_in_city"%>
+    </td>
+  </tr>
+
+  <tr id="origin_by_state" style="display: none;">
+    <td>&nbsp;&nbsp;State</td>
+    <td>
+       <%= select 'service_lane_report_form', 'origin_state', State.selection_list(current_company.country_codes), {:selected => @form.try(:origin_state), include_blank: true}, {:style => "width:350px", class: "origin_in_state"} %>
+    </td>
+  </tr>
+  <tr id="origin_by_region" style="display: none;">
+    <td>Region</td>
+    <%#= hidden_field_tag :any_location_in_origin_state, :id => 'origin_any_location_in_state', :value => 'false' %>
+    <td><%= select 'service_lane_report_form', 'origin_region', current_company.region_coordinate_list(current_company), {include_blank: true}, {:style=>"width:350px", class: "origin_in_region"}%></td>
+  </tr>
+
+</table>
+<br/><br/><br/><br/>
+<table class="invisible_table data">
+
+  <tr>
+    <td style="width:150px"><b>Destination :</b></td>
+    <td>      
+      <input  checked="checked" id="service_lane_report_form_destination_facility" name="destination" type="radio" onclick="$('#d_facility').prop('disabled', false).trigger('chosen:updated'); $('.d_in_city').prop('disabled', true); $('.d_in_state').prop('disabled', true); $('#d_in_region').prop('disabled',true); $('#destination_by_facility').show(); $('#destination_by_city').hide(); $('#destination_by_state').hide(); $('#destination_by_region').hide();"/>Facility&nbsp;&nbsp;
+      <input id="service_lane_report_form_destination_city" name="destination" onclick="$('.d_in_city').prop('disabled', false); $('#d_facility').prop('disabled', true).trigger('chosen:updated'); $('.d_in_state').prop('disabled', true); $('#d_in_region').prop('disabled',true); $('#destination_by_city').show(); $('#destination_by_facility').hide(); $('#destination_by_state').hide(); $('#destination_by_region').hide();" type="radio"/>City&nbsp;&nbsp;
+      <input id="service_lane_report_form_destination_state" name="destination" onclick="$('.d_in_state').prop('disabled', false); $('#d_facility').prop('disabled', true).trigger('chosen:updated'); $('.d_in_city').prop('disabled', true); $('#d_in_region').prop('disabled',true); $('#destination_by_state').show(); $('#destination_by_facility').hide(); $('#destination_by_city').hide(); $('#destination_by_region').hide();" type="radio"/>State&nbsp;&nbsp;
+      <input id="service_lane_report_form_destination_region" name="destination" onclick="$('.d_in_state').prop('disabled', false); $('#d_facility').prop('disabled', true).trigger('chosen:updated'); $('.d_in_city').prop('disabled', true); $('#d_in_region').prop('disabled',false); $('#destination_by_state').hide(); $('#destination_by_facility').hide(); $('#destination_by_city').hide(); $('#destination_by_region').show();" type="radio"/>Region
+    </td>
+  </tr>
+
+  <tr id="destination_by_facility">
+    <td>&nbsp;&nbsp;Facility</td>
+    <td>
+      <%= autocomplete_field 'service_lane_report_form', 'destination_facility', 
+                                                          '/auto_completes/facility_name', 
+                                                          update_elements: {  id: '#d_facility_id',
+                                                                              label: '#d_facility'},
+                                                                              id: 'd_facility' %>
+        <%= hidden_field 'service_lane_report_form', 'destination_facility',  id: 'd_facility_id' %>
+    </td>
+  </tr>
+
+  <tr id="destination_by_city" style="display: none;">
+    <td>&nbsp;&nbsp;City</td>
+    <td>
+      <%= autocomplete_field 'service_lane_report_form', 'destination_city', '/auto_completes/city?type=ship_from', value: @form.try(:destination_city), disabled: false , :style => "width:330px", class: "d_in_city"%>
+    </td>
+  </tr>
+
+  <tr id="destination_by_state" style="display: none;">
+    <td>&nbsp;&nbsp;State</td>
+    <td>
+       <%= select 'service_lane_report_form', 'destination_state', State.selection_list(current_company.country_codes), {:selected => @form.try(:destination_state), include_blank: true}, {disabled: false, :style => "width:350px", class: "d_in_state"} %>
+    </td>
+  </tr>
+  <tr id="destination_by_region" style="display: none;">
+    <td>Region</td>
+    <td>
+      <%= select 'service_lane_report_form', 'destination_region', current_company.region_coordinate_list(current_company), {include_blank: true}, {:style=>"width:350px", id: "d_in_region"}%>
+    </td>
+  </tr>
+
+</table>
+<br/><br/><br/><br/>
+<table class="invisible_table data">
+
+  <tr>
+    <td style="width:150px"><b>Include Stops ? </b></td>
+    <td>
+      <%= check_box 'service_lane_report_form', 'include_stops', {:checked => (@form.try(:include_stops) == 'true')}, "true", "false" %>Yes
+    </td>
+  </tr>
+
+  <%= render "report_format", form_name: 'service_lane_report_form', curr_form: @form %>
+
+</table>
+
+<div class="clear"></div>
+
+<hr/>
+
+  <p><h2>Display Preferences</h2></p>
+  <%= enable_field_selector('service_lane_report_form', @form, ServiceLaneReport::ALL_ATTRIBUTES.sort)%>
+  <%= enable_sort('service_lane_report_form', @form, ServiceLaneReport::ALL_ATTRIBUTES.sort)%>
+
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'service_lane_report_form' %>
+<% end %>
+
+<%= render 'reports/report_helper_js' %>
+
+<% content_for(:jq) do %>
+
+  $('form').submit(function() {
+    $("#service_lane_report_form_selected_columns option").prop("selected","selected");
+    setTimeout($.unblockUI, 4000); 
+    if ($("#service_lane_report_form_destination_facility:checked").val() == 'on')
+    {
+      if ($("#d_facility_id").val().length > 0)
+      { 
+        $("#d_facility_id").val("Facility|" +$("#d_facility_id").val());
+      }
+    }
+    if ($("#service_lane_report_form_origin_facility:checked").val() == 'on')
+    {
+      if ($("#o_facility_id").val().length > 0)
+      { 
+        $("#o_facility_id").val("Facility|" +$("#o_facility_id").val());
+      }
+    }
+
+  });
+
+  function show_hide_shipper(){
+    var current_company_id = <%= current_company_id %>
+    var cahnge_company_id = $("#service_lane_report_form_service_provider").val();
+    if(current_company_id == cahnge_company_id){
+      $("#shipper_and_company_group").show();
+      $("#service_or_operation_lane_setting_id").show();
+    }else{
+      $("#shipper_and_company_group").hide();
+      $("#service_or_operation_lane_setting_id").hide();
+    }
+  }
+
+  $("#service_lane_report_form_service_provider").change(function () {show_hide_shipper(); });
+
+  show_hide_shipper();
+<% end %>
+
+<script type="text/javascript">
+
+$(window).on("unload", function() {
+  $('select option').remove();
+});
+$(document).ready(function() {
+  $("#single_shipper_true").prop("checked", true);
+  $("#single_shipper_id_chosen").css("display", "block");
+  $("#company_group_false").prop("checked", false);
+  setTimeout(function(){
+    $("#company_group_id_chosen").css("display","none");
+  }, 100);
+
+  $("#single_shipper_true").change(function(){
+    $("#single_shipper_true").prop("checked", true);
+    $("#company_group_false").prop("checked", false);
+    $("#single_shipper_id_chosen").css("display", "block");
+    $("#company_group_id_chosen").css("display", "none");
+  });
+
+  $("#company_group_false").change(function(){
+    $("#single_shipper_true").prop("checked", false);
+    $("#company_group_false").prop("checked", true);
+    $("#single_shipper_id_chosen").css("display", "none");
+    $("#company_group_id_chosen").css("display", "block");
+  })
+});
+</script>

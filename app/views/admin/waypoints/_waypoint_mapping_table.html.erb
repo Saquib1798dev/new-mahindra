@@ -1,0 +1,34 @@
+  <span style="float:right;">
+    <%= link_to content_tag(:span, 'Add Waypoint'), add_mapping_admin_waypoints_path(city_pair_id: city_pair.id, origin_city_id: city_pair.try(:origin_city_id), destination_city_id: city_pair.try(:destination_city_id)), :class => 'button' %>
+  </span>
+<%= form_for city_pair, :url => update_mapping_admin_waypoints_path(city_pair_id: city_pair.id) , :html => {:class => 'no_border_form full_width'} do |f| -%>
+  <%= f.hidden_field :id, value: city_pair.id, id: 'city_pair_id' %>
+	<table class="zebra data sort_table" id="waypoint_mapping_table">
+    <thead>
+      <tr>
+        <th>Waypoint</th>
+        <th>Time from Origin</th>
+        <th>&nbsp;<th>
+      </tr>
+    </thead>
+	  <tbody>
+      <% waypoint_mappings = city_pair.try(:waypoints).presence || [] %>
+      <% waypoint_mappings.each do |waypoint_mapping| %>
+        <%= f.fields_for :waypoint_mappings,  waypoint_mapping do |wp| -%>
+          <tr class="<%= cycle 'odd', 'even' %>" id="waypoint_mapping-<%=wp.object.id %>">
+            <td><%= wp.object.display_name %></td>
+            <td>
+                <%= wp.text_field :hours_from_origin, value: wp.object.display_hours_from_origin, size: 1 %>
+                <strong>:</strong>
+                <%= wp.text_field :minutes_from_origin, value: wp.object.display_minutes_from_origin, size: 1 %>
+             <td>
+            <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this waypoint', :class => 'tipsy_tag' ), delete_mapping_admin_waypoints_path(city_pair_id: city_pair.id, waypoint_mapping_id: wp.object.id ), {:confirm => 'Are you sure?'} %></td>
+          </tr>
+        <% end -%>
+      <% end -%>
+	  </tbody>
+  </table>
+  <% if waypoint_mappings.size > 0 %>
+    <span class="button"><button type="submit">Save</button></span>
+  <% end %>
+<% end -%>

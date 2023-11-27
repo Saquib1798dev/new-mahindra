@@ -1,0 +1,23 @@
+<%= tabnav :ct %>
+<br />
+<div class="clear"></div>
+
+<div>
+  <%= form_tag ct_ct_head_dashboard_path, method: :get, id: "ct-dashboard-filter-form", class: "thinForm", remote: true do %>
+    <b>Shift</b>:
+    <%= select_tag "shift_id", options_for_select(@shifts.map { |s| [s.try(:name), s.try(:id)] }, @shift.try(:id)), id: "shifts", class: "chosen-simple" %>
+    <div class="float_right">
+      <a href="#" id="refresh-button">
+        <%= image_tag 'ct-refresh.png', id: 'refresh-icon', class: 'visible' %>
+      </a>
+      <%= image_tag 'spinner.gif', id: 'spinner', class: 'hidden' %>
+    </div>
+  <% end %>
+</div>
+<div class="clear"></div>
+
+<div id="content-table">
+</div>
+<div class="clear"></div>
+
+<%= render "ct/dashboards/common_js" %>

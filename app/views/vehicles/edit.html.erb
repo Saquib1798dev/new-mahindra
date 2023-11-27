@@ -1,0 +1,28 @@
+<%#= tabnav :vehicles %>
+
+<div class="primary">
+  <h2>Edit Vehicle</h2>
+</div>
+<div class="secondary">
+  <div class="float_right">
+    <%= facebox_link_to image_tag("attach.png", :alt => 'Attach Documents', :title => 'Attach Documents', :id => 'btn_attach', :class => 'tipsy_tag'), :url => new_attachment_path(:attachable_type => @vehicle.class.name, :attachable_id => @vehicle.id), :method => :get %>
+    <%= go_back_or_to_default(vehicles_path) %>
+  </div>
+</div>
+<div class="clear"></div>
+
+<%= form_for @vehicle, :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+    <div class="row mb-3">
+    </div>
+    <%= render "form", f: f %>
+    <div class="row mb-1">
+      <div class="col order-last" >
+        <span class="button" ><button type="submit">Save</button></span>
+      </div>
+    </div>
+<% end -%>
+
+<% if @vehicle.attachments.present? %>
+<%= render 'common_partials/attachments', {:attachments => @vehicle.attachments } %>
+<% end %>

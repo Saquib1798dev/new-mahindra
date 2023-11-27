@@ -1,0 +1,63 @@
+<div class="card">
+  <div class="card-header">
+    <table class="invisible_table" style="width:100%"><tbody>
+      <tr>
+        <td><b>Billable Weight : </b></td>
+        <td style="width:30%">
+          <%= (@quote.weight.to_f > @quote.volumetric_weight.to_f) ? "#{@quote.weight} #{@quote.weight_measure}" : "#{@quote.volumetric_weight} Kgs" %>
+        </td>
+        <td>&nbsp;</td>
+        <td><b>Total Units : </b></td>
+        <td style="width:12%"><%= @quote.number_of_packages %></td>
+        <td><a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-request-weight" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-weight"><i class="fa fa-chevron-down "></i></a></td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div id="collapse-request-weight" class="collapse" aria-labelledby="heading-weight">
+    <div class="card-body">
+      <div class="pull-right">
+        <% if @quote.created? && can_be_editable_by_ba(@quote, current_company) -%>
+          <%= link_to image_tag('edit_small.png', :alt => 'Edit Consignment Contents', :title => 'edit consignment contents', :class => 'tipsy_tag'), correct_edit_contents_request_path(@quote)%>
+        <% end -%>
+      </div>
+      <table class="invisible_table"><tbody>
+        <tr>
+          <td><b>Weight:</b></td>
+          <td><%= @quote.weight %> <%= @quote.weight_measure %></td>
+          <% if @quote.volumetric_weight.present? %>
+            <td>&nbsp;</td>
+            <td><b>Volumetric Weight:</b></td>
+            <td><%= @quote.volumetric_weight %> Kgs</td>
+          <% end -%>
+        </tr>
+        <% if @quote.volume.to_f > 0 %>
+          <tr>
+            <td><b>Volume:</b></td>
+            <td><%= "#{@quote.volume.to_f} #{@quote.volume_measure}" %></td>
+          </tr>
+        <% end %>
+      </tbody></table><hr/><br/>
+      <table class="invisible_table" style="width:100%;">
+      <thead>
+        <th>Product Name</th>
+        <th>Reference</th>
+        <th>Units</th>
+        <th>Dimensions</th>
+      </thead>
+      <tbody>
+        <%if @quote.consignment_contents.present? %>
+        <% @quote.consignment_contents.each do |consignment_content| -%>
+          <% if consignment_content.product_id.present? %>
+          <tr>
+            <td><%= consignment_content.product_name%></td>
+            <td><%= inventory_reference_str(consignment_content)%></td>
+            <td><%= "#{consignment_content.units} #{consignment_content.try(&:unit_type).try(&:downcase)}"%></td>
+            <td><%= "#{consignment_content.length} x #{consignment_content.width} x #{consignment_content.height} #{consignment_content.dimensional_uom}"%></td>
+          </tr>
+          <% end %>
+        <% end %>
+        <% end %>
+      </tbody></table>
+    </div>
+  </div>
+</div>

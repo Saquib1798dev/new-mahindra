@@ -1,0 +1,31 @@
+<h2><strong>File Uploads</strong>
+  <% if request.referer.present? %>
+  <%= link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), request.referer %>
+  <% else %>
+  <%= link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), new_file_upload_path %>
+  <% end %>
+</h2><br/>
+<% if @file_uploads.empty? %>
+  <p class="bigger_font"> No file upload found</p>
+<% else %>
+  <table class="data zebra invisible_table">
+    <tr><th>File Name</th><th>Action</th><th>Shipper</th><th>Created At</th><th>Status</th><th>Status Time</th><th>Error File</th><th>Events</th></tr>
+    <% for file_upload in @file_uploads %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h file_upload.document_file_name.chomp('.done') %></td>
+        <td><%= my_h file_upload.action.try(:titleize) %></td>
+        <td><%= my_h file_upload.shipper.try(:name) %></td>
+        <td><%= my_h file_upload.created_at.try(:strftime,'%d %b %Y, %I %M %p') %></td>
+        <td><%= my_h file_upload.status.try(:titleize) %></td>
+        <td><%= my_h file_upload.updated_at.try(:strftime,'%d %b %Y, %I %M %p') %></td>
+        <td>
+          <% error_file = file_upload.get_error_file_name(file_upload) %>
+          <% if file_upload.error_file_path.present? %>
+            <a href="<%= file_upload.error_file_path %>"><%=file_upload.error_file_path.split('/').last.try(:titleize) %></a>
+          <% end %>
+        </td>
+        <td><%= facebox_link_to image_tag('events.png', :alt => 'Events', :size => '25x25' , :title => 'Events', :class => 'tipsy_tag'), :url => event_details_file_uploads_path(id: file_upload.id), :method => :get %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

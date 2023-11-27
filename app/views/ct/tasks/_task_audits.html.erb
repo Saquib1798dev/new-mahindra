@@ -1,0 +1,21 @@
+<div id="tasks-audit-table">
+  <table class="data zebra">
+    <tr>
+      <th class="grey1">Event</th>
+      <th class="grey1">At time</th>
+      <th class="grey1">Activity</th>
+    </tr>
+    <% task.task_audits.each do |task_audit| %>
+      <tr>
+        <td><%= task_audit.event %></td>
+        <td><%= formatted_date2(task_audit.created_at, true) %></td>
+        <td>
+          <%= task_audit.activity %>
+          <% if task_audit.user_id.present? %>
+            (by <%= task_audit.user.name %>)
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+</div>

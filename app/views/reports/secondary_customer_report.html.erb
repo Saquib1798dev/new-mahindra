@@ -1,0 +1,50 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:secondary_customer_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:secondary_customer_report_form]), :referer => 'reports#secondary_customer_report_form', :base_report_name => 'Customer Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+<div class="primary">
+  <p class="bigger_font"><strong>
+    Report For: <%= @report.type.try(:humanize) %><br>
+    Print Date: <%= get_datetime(Time.current) %><br />
+
+    <%# From <%= get_date_for_criteria(@report.start_date) %>
+    <%# to <%= get_date_for_criteria(@report.end_date) %>
+    
+    <% if @report.primary_customer.present? && @report.primary_customer != current_company.id.to_s  -%>
+      <%= "Primary" if @report.type == 'secondary_customer'%> Customer: <%= Company.find_by_id(@report.primary_customer).try(:name) %><br />
+    <% end -%>
+
+    <% if @report.city.present? || @report.state.present?-%>
+      Filter By : 
+    <% end -%></strong>
+
+    <% if @report.city.present? -%>
+      &nbsp;&nbsp;<b>City - <%= @report.city %></b><br />
+    <% end -%>
+
+    <% if @report.state.present? -%>
+      &nbsp;&nbsp;State: <b><%= @report.state %></b><br />
+    <% end -%><strong>
+
+  </strong></p>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each do |e| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <td><%= e.send k %> </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>

@@ -1,0 +1,57 @@
+<%= form_tag correct_compare_request_responses_path(quote), :id => "quote-table" do -%>
+  <h4>Matching Service Providers</h4>
+  <div class="table-responsive"><table cellspacing="0" id="response_table" class="zebra data">
+    <tr>
+      <% if has_privilege?(:display_response_price) %>
+        <th width='80'><button id="quote-compare" type="submit"><img src="/images/i/Button-Compare.png" alt="Compare Selected Items" title="Compare Selected Items" width="50" height="16"/></button></th>
+      <% end %>
+      <th width="10">&nbsp;</th>
+      <% if show_names? %>
+        <th width="200">Service Provider</th>
+      <% end %>
+      <% if has_privilege?(:display_response_price) || has_privilege?(:view_procurement_charges) || has_privilege?(:edit_procurement_charges) %>
+        <th width='150'>Price</th>
+        <th width="100">Transit</th>
+      <% end %>
+      <th width="80">Service Option</th>
+      <th width="80">Rating</th>
+      <th width="80">&nbsp;</th>
+      <th class="last" width="90">&nbsp;</th>
+      <% if quote.is_a?(ProposalRequest) -%><th class="last" width="10">&nbsp;</th><% end -%>
+    </tr>
+
+    <% if show_names? || number_of_filled_responses(quote) > 0 -%>
+      <% if quote.is_a?(Quote) && (quote.requestable.blank? || quote.requestable.is_a?(Quote)) && responses.present? %>
+        <% responses = responses.sort_by{|r| r.updated_at || 1.year.ago}.reverse %>
+        <% responses = responses.select{|r| r.total.to_f > 0.0} + responses.select{|r| r.total.to_f <= 0.0} %>
+      <% end %>
+      <% responses.each do |response| -%>
+        <% if show_names? || response.displayable? -%>
+          <tr class="<%=cycle('odd', 'even')-%>" id='<%= "response_#{response.id}" %>'>
+            <%= render "/responses/response" , :response => response, :quote => quote, :requestable => requestable %>
+         </tr>
+        <% end -%>
+      <% end -%>
+    <% else -%>
+      <%= show_blank_responses_table %>
+    <% end -%>
+  </table></div>
+<% end -%>
+
+<% if quote.is_a?(ProposalRequest) && quote.proposal_request_header.present? %>
+  <% excluded_service_providers = proposal_request_excluded_service_providers(quote) %>
+  <% if excluded_service_providers.present? %>
+    <p>
+      <%= form_tag add_service_provider_proposal_request_responses_path(quote), method: :post, style: "border:none;" do %>
+        Add service provider:
+        <%= select_tag(:service_provider_id,
+                       options_for_select(proposal_request_excluded_service_providers(quote).
+                                          map { |service_provider|
+                                            [service_provider.name, service_provider.id]
+                                          }),
+                       include_blank: true, class: 'chosen') %>
+        <button type="submit"> + Add </button>
+      <% end %>
+    </p>
+  <% end %>
+<% end %>

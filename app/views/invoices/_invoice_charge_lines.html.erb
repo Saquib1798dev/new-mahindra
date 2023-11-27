@@ -1,0 +1,27 @@
+<div class="primary"/>
+  <h3>Invoice level charges</h3>
+  <table class="data zebra">
+    <tr>
+      <th>Charge Type</th><th>Additional Charge</th><th>Service Tax (w/ Cess)</th><th>&nbsp;</th>
+    </tr>
+    <% invoice.invoice_charge_line_items.each do |cl| -%>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td><%=display_charge_description(cl.charge_type)%></td>
+        <td><%= currency_code(current_user) %> <%= "#{two_digit_precision(cl.additional_charge)}" %></td>
+        <td><%= currency_code(current_user) %> <%= "#{two_digit_precision(cl.tax_amount)}" %></td>
+        <% if invoice.edit_charges? -%>
+          <td><%= facebox_link_to image_tag("edit.png", :alt => 'Edit', :title => 'Edit Invoice Charge', :class => 'tipsy_tag'), :url => edit_invoice_charge_invoice_path(invoice, :type => invoice_type, :invoice_charge_line_item_id => cl.id), :method => :get, :html => {} %></td>
+        <% else %>
+          <td>&nbsp;</td>
+        <% end -%>
+      </tr>
+    <% end -%>
+    <tr>
+    </tr>
+  </table>
+  <% if invoice.edit_charges? -%>
+    <span style="float:right"><%= facebox_link_to content_tag(:span, 'Add New Charge'), :url => new_invoice_charge_invoice_path(invoice, :type => invoice_type), :method => :get, :html => {:class => 'button'} %></span>
+  <% else %>
+    <br/>
+  <% end %>
+</div>

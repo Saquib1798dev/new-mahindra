@@ -1,0 +1,55 @@
+<% if @consignment.state == Lr::DELIVERED %>
+<h3>Edit Delivery Date</h3>
+<% elsif @consignment.state == Lr::DISPATCHED %>
+<h3>Edit Dispatch Date</h3>
+<% end %>
+
+<p><strong>Consignment: </strong> <%= @consignment.number%></strong> <span class="highlight"><%= @consignment.state.humanize %></span> </p>
+<p><strong>Summary: </strong> <%= consignment_summary(@consignment) %></p>
+<%= form_for @consignment, :url => update_delivery_or_dispatch_date_consignment_path, :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <%= f.error_messages %>
+    <table class="invisible_table"><tbody>
+      <tr>
+        <td><%= f.label :created_date %></td>
+        <td><%= f.text_field :created_at, value: formatted_date(@consignment.created_at, true), readonly: true%></td>
+      </tr>
+       <tr>
+         <td><%= f.label :dispatch_date %></td>
+         <td>
+           <% if params[:type] == "dispatch" %>
+             <%= f.text_field :dispatch_date, value: formatted_date(@consignment.dispatch_time, true), :class => 'datetime' %>
+             <%= hidden_field :change_type, "dispatch", value: formatted_date(@consignment.dispatch_time, true) %>
+           <% else %>
+             <%= f.text_field :dispatch_date, value: formatted_date(@consignment.dispatch_time, true), readonly: true %>
+           <% end %>
+         </td>
+       </tr>
+      <% if @consignment.state == Lr::DELIVERED %>
+        <tr>
+          <td><%= f.label :delivered_date %></td>
+          <td>
+            <% if params[:type] == "delivery" %>
+              <%= f.text_field :delivered_at, value: formatted_date(@consignment.delivered_at, true), :class => 'datetime' %>
+              <%= hidden_field :change_type, "delivery", value: formatted_date(@consignment.delivered_at, true) %>
+            <% else %>
+              <%= f.text_field :delivered_at, value: formatted_date(@consignment.delivered_at, true), readonly: true%>
+            <% end %>
+          </td>
+        </tr>
+        <% if params[:type] == "delivery" && service_provider? && has_privilege?(:skip_dispatch_date_validation)-%>
+        <tr>
+          <td>
+            <%= f.check_box(:skip_dispatch_date_validation, {}, true, false)%>
+            <%= f.label :skip_dispatch_date_validation, "Skip Dispatch Date Validation", :style => 'display:inline' %>
+          </td>
+        </tr>
+      <% end -%>
+      <% end %>
+    </table></tbody>
+    <div class="clear"></div>
+    <span class="button"><button type="submit">Submit</button></span> 
+<%end%>
+
+<% content_for(:jq) do -%>
+  $('.datetime').datetimeselect();
+<% end -%>

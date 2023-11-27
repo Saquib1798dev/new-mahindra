@@ -1,0 +1,10 @@
+<ul>
+<% unless @suggested_facilities.blank? -%>
+  <% @suggested_facilities.each do |f| -%>
+    <li>
+      <div class="element_name"><%= h f.full_name %></div>
+      <div class="element_id" style="display: none;"><%= h f.id %></div>
+    </li>
+  <% end -%>
+<% end -%>
+</ul>

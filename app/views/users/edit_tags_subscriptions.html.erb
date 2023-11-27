@@ -1,0 +1,21 @@
+<%= show_vendor_or_customer_tabnav(@is_partner, @is_sp) %>
+<h3>Subscribed Tags: <%= @user.name %></h3>
+
+
+<%= form_for @user, :url => update_tags_subscriptions_user_path(:company_id => @company.id, :user_id => @user.id), :method => :put, :html => {:class => 'twoCol'} do |f| -%>
+  <% f.error_messages %>
+  <table style="width:100%"> 
+    <tr><th>&nbsp;</th><th>Tag</th></tr>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><b>Lane Classification Tags:</b></td>
+        <td><%= select_tag :lane_classification_tags, options_for_select(@tags.map{|t| [t.tag, t.id]}, @user.lane_classification_tag_ids), {class: 'chosen', multiple: true, style: "width: 350px"} %>
+      </tr>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><b>Customer/Vendor Tags:</b></td>
+        <td><%= select_tag :company_classification_tags, options_for_select(@tags.map{|t| [t.tag, t.id]}, @user.company_classification_tag_ids), {class: 'chosen', multiple: true, style: "width: 350px"} %>
+      </tr>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+
+<% end -%>

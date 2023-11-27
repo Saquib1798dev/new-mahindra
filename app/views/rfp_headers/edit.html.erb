@@ -1,0 +1,6 @@
+<h2>Edit RFP</h2>
+
+<%= form_for @rfp_header, as: :rfp_header, url: rfp_header_path(@rfp_header), method: :put, html: {class: 'full_width sp_form'} do |form| -%>
+  <%= render "form", form: form %>
+  <span class="button"><button type="submit">Save</button></span>
+<% end %>

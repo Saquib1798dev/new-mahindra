@@ -1,0 +1,51 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'Requests'
+    t.titled 'Requests'
+    t.links_to quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'index'
+    t.highlights_on :controller => 'quotes', :action => 'search'
+  end if has_privilege?(:view_initiated_quotes)
+
+  add_tab do |t|
+    t.named 'Responses'
+    t.titled 'Responses'
+    t.links_to responses_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'responses'
+  end  if current_company.show_names && has_privilege?(:view_initiated_quotes)
+
+  add_tab do |t|
+    t.named 'Confirmed Requests'
+    t.titled 'Confirmed Requests'
+    t.links_to bookings_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'bookings'
+    t.highlights_on :controller => 'quotes', :action => 'bookings_search'
+  end if has_privilege?(:view_pickup_requests)
+
+  add_tab do |t|
+    t.named 'Consignments'
+    t.titled 'Consignments'
+    t.links_to consignments_path
+    t.highlights_on :controller => 'consignments'
+    t.highlights_on :controller => 'weights', :action => 'record'
+    t.highlights_on :controller => 'weights', :action => 'update_weight'
+  end if has_privilege?(:view_consignments)
+
+  add_tab do |t|
+    t.named 'Request Pods Zip'
+    t.titled 'Request Pods Zip'
+    t.links_to pods_zip_async_request_form_async_requests_path
+    t.highlights_on :controller => 'async_requests', :action=>'pods_zip_async_request_form'
+  end if has_privilege?(:can_generate_pods_zip)
+
+  add_tab do |t|
+    t.named 'Procurements'
+    t.titled 'Procurements'
+    t.links_to shipper_procurements_path
+    t.highlights_on :controller => 'shipper_procurements'
+  end if permitted_to?(:manage, :shipper_procurements)
+end if has_privilege?(:view_initiated_quotes) || has_privilege?(:view_pickup_requests) || permitted_to?(:manage, :shipper_procurements)
+%>

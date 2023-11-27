@@ -1,0 +1,214 @@
+<% if shipper? -%>
+  <%= tabnav :quotes %>
+<% else -%>
+  <%= tabnav :bookings %>
+<% end -%>
+<div class="primary" style="width:100%">
+  <% active_manifest_lr = @consignment.manifest_lrs.where(status: [ManifestLr::STATUS_BEING_LOADED, ManifestLr::STATUS_LOADED, ManifestLr::STATUS_BEING_UNLOADED]) %>
+  <h3>Package Labels for <%= link_to @consignment.number, consignment_path(@consignment) %>
+  <span style="float:right;">
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %>
+  </span></h3>
+ <% if @consignment.display_package_items.size != @consignment.number_of_package_labels && active_manifest_lr.blank? && !@consignment.delivered?%>
+    <%= facebox_link_to content_tag(:span, 'Add Package Label'), url: add_package_item_consignment_path(@consignment), method: :get, html: {:class => "button"} %>&nbsp;&nbsp;&nbsp;
+    <%= facebox_link_to content_tag(:span, 'Add Multiple Package Labels'), url: add_multiple_package_items_consignment_path(@consignment), method: :get, html: {:class => "button"} %>&nbsp;&nbsp;&nbsp;
+  <% end %>
+  <% if @package_items.present? && active_manifest_lr.blank? && !@consignment.delivered?%>
+
+    <%= link_to content_tag(:span, 'Delete All'), delete_all_package_items_consignment_path(@consignment), confirm: 'Are you sure to Delete ' + @package_items.count.to_s + ' Package Labels?', :method => :delete, :class => "button" %>&nbsp;&nbsp;&nbsp;
+  <% end %>
+  <% if @package_items.present? && @package_items.map(&:master_package_label).compact.count > 0  && !@consignment.delivered? %>
+    <%= link_to content_tag(:span, 'Delete Master Package Labels'), nullify_master_package_labels_for_all_package_items_consignment_path(@consignment), confirm: 'Are you sure?', :method => :delete, :class => "button" %>&nbsp;&nbsp;&nbsp;
+  <% end %>
+
+<div style="background: none repeat scroll 0 0 #fafafa; border-style: groove; border-width: 2px;">
+ 
+<strong>&nbsp;Filter Criteria:</strong>
+<br>
+<% if @package_items.present? %>
+  <table class="invisible_table">
+    <tr>
+      <td style="width:50%;">
+        <label for="pkg_range">Packages Range:  <%= text_field_tag 'pkg_range', @package_items.first.label + ' --- ' + @package_items.last.label, readonly: true, style: "border:0; font-weight:bold; background: none repeat scroll 0 0 #fafafa; width: 50%"%></label>
+    <div id="slider-range" style=""></div>
+  </td></tr></table>
+<% else %>
+No Packages present
+<% end %>
+  <br>
+</div>
+</div>
+<br><br>
+  <strong>Total:</strong> <span class="h2_size highlight" id="item_count"><%=@package_items.to_a.size %></span> / <span class="h2_size highlight"> <%= @consignment.number_of_package_labels%></span>
+
+  <div style="width: 1000px;">
+
+  </div>
+<div class="clear"></div>
+<% if @consignment.package_label_print_formats.present? %>
+<%= form_tag get_package_label_print_layout_consignment_path(@consignment), :id => '', :class => 'no_border_form full_width', remote: true do %>
+<table class="data" id="package_items_table">
+ <% if @consignment.display_package_items.size != @consignment.number_of_package_labels && @consignment.display_package_items.size != @consignment.display_lr_contents.sum(&:no_of_packages) &&  !@consignment.delivered?%>
+      <span class="button" style="float:left" title="All Package Labels not Generated."><button class="no-click" >Print Labels</button></span>
+    <% else %>
+     <span class="button" style="float:left"><button id="pkg_form">Print Labels</button></span>
+    <% end%>
+  <tr><th>All&nbsp;<br /><%= check_box_tag :select_all_check_box %></th>
+<th>Label</th><th>Items</th><th>Master Package Label</th><th>System Generated</th><th></th></tr>
+  <% if @package_items.blank? %>
+    <tr><td colspan="5"><center>No relevant package items present</center></td>
+  <% else %>
+    <% show_scan_dtl = @consignment.delivered? && @package_items.detect { |_pi| _pi.is_delivered? || _pi.is_damaged?}.present? %>
+    <%= hidden_field_tag :package_items,  [@package_items.map(&:label).join(',')] %>
+    <%= hidden_field_tag :consignment,  @consignment %>
+
+    <% index = 1%>
+    <% @package_items.each do |_pi| %>
+      <tr>
+        <td><%= check_box_tag "packages[]", _pi.label, false, :id => "package_#{_pi.label}", :dataindex => "#{index}" %>
+        </td>
+        <td><%= _pi.label %></td>
+        <td><%= _pi.product_name %></td>
+        <td><%= _pi.master_package_label %></td>
+        <td><%= _pi.is_system_recorded.to_s.try(:humanize) %></td>
+        <td>
+          <% if show_scan_dtl.present? %>
+            <% if (_pi.is_delivered? || _pi.is_damaged?) %>
+              <%= link_to image_tag('mobile2/check.png', size: "15x15") %>
+            <% else %>
+              <%= link_to image_tag('mobile2/close.png', size: "12x12") %>
+            <% end %>
+          <% end %>
+          <% if active_manifest_lr.blank? && !@consignment.delivered? %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), delete_package_item_consignment_path(@consignment, pacakage_item_id: _pi), :confirm => 'Are you sure?', :method => :delete %>
+          <% end %>
+        </td>
+      </tr>
+      <% index += 1 %>
+    <% end %>
+  <% end %>
+</table>
+<%end%>
+<% else %>
+<%= form_tag print_partial_package_labels_consignment_path, :id => 'without_print_format', :class => 'no_border_form full_width',  :target => "_blank"  do %>
+<table class="data" id="package_items_table">
+ <% if @consignment.display_package_items.size != @consignment.number_of_package_labels && @consignment.display_package_items.size != @consignment.display_lr_contents.sum(&:no_of_packages) &&  !@consignment.delivered?%>
+      <span class="button" style="float:left" title="All Package Labels not Generated."><button class="no-click" >Print Labels</button></span>
+    <% else %>
+     <span class="button" style="float:left"><button id="pkg_form">Print Labels</button></span>
+    <% end%>
+  <tr><th>All&nbsp;<br /><%= check_box_tag :select_all_check_box %></th>
+<th>Label</th><th>Items</th><th>Master Package Label</th><th>System Generated</th><th></th></tr>
+  <% if @package_items.blank? %>
+    <tr><td colspan="5"><center>No relevant package items present</center></td>
+  <% else %>
+    <% show_scan_dtl = @consignment.delivered? && @package_items.detect { |_pi| _pi.is_delivered? || _pi.is_damaged?}.present? %>
+    <%= hidden_field_tag :package_items,  [@package_items.map(&:label).join(',')] %>
+    <%= hidden_field_tag :consignment,  @consignment %>
+
+    <% index = 1%>
+    <% @package_items.each do |_pi| %>
+      <tr>
+        <td><%= check_box_tag "packages[]", _pi.label, false, :id => "package_#{_pi.label}", :dataindex => "#{index}" %>
+        </td>
+        <td><%= _pi.label %></td>
+        <td><%= _pi.product_name %></td>
+        <td><%= _pi.master_package_label %></td>
+        <td><%= _pi.is_system_recorded.to_s.try(:humanize) %></td>
+        <td>
+          <% if show_scan_dtl.present? %>
+            <% if (_pi.is_delivered? || _pi.is_damaged?) %>
+              <%= link_to image_tag('mobile2/check.png', size: "15x15") %>
+            <% else %>
+              <%= link_to image_tag('mobile2/close.png', size: "12x12") %>
+            <% end %>
+          <% end %>
+          <% if active_manifest_lr.blank? && !@consignment.delivered? %>
+            <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete', :class => 'tipsy_tag' ), delete_package_item_consignment_path(@consignment, pacakage_item_id: _pi), :confirm => 'Are you sure?', :method => :delete %>
+          <% end %>
+        </td>
+      </tr>
+      <% index += 1 %>
+    <% end %>
+  <% end %>
+</table>
+<%end%>
+<% end %>
+<style type="text/css">
+  .no-click {pointer-events: none;}
+</style>
+
+<script type="text/javascript">
+$("#pkg_form").click(function(){
+    if ($('input:checkbox[name="packages[]"]:checked').length == 0){
+     alertify.alert('Please select Package Labels to Print.');
+      return false;
+    }
+    else{
+      return true;
+    }
+  });
+
+// function printPartialLabels(){
+//   var consignment = $("#consignment").val();
+//   var package_items = $('input:checkbox[name="packages[]"]:checked').map(function(){return $(this).val()}).toArray();
+//     var myWindow;
+//      $.ajax({
+//        url: '<%= print_partial_package_labels_consignment_path %>',
+//        type: 'post',
+//        data: {consignment: consignment, packages: package_items},
+//        beforeSend: function(request){
+//         $.blockUI({ message: '<img src="/images/facebox/loading.gif"/>'})},
+//        success: function(data){
+//           myWindow = window.open(window.location.href,"_blank");
+//           myWindow.document.title = window.location.href;
+//           myWindow.document.open();
+//           myWindow.document.write(data);
+//           myWindow.document.close();
+//           $('.blockUI').hide();
+//      }
+//      })
+//  }
+
+
+$("#select_all_check_box").click(function(){
+  $('table tr:visible :checkbox').prop('checked', this.checked)
+});
+
+var p ={};
+var package_items =  $("#package_items").val();
+var i = 1;
+  package_items.split(',').forEach(function (pkg) {
+        p[i] = pkg;
+        i++;
+  });
+$(function() {
+  var options = {
+                range: true,
+                min: 1,
+                max: Object.values(p).length,
+                values: [1, Object.values(p).length],
+                slide: function(event){
+                  $('table :checkbox').prop('checked', false);
+                },
+                change: function( event, ui ) {
+                          $( "#pkg_range" ).val( p[ui.values[0]] + ' --- ' +  p[ui.values[1]]  );
+                          $('input[name="packages[]"]').map(function() {
+                          var value = $(this).attr('dataindex');
+                          var from =  ui.values[0];
+                          var to =  ui.values[1] ;
+                          if ((value > (from-1)) && (value < (to+1))){
+                              $(this).closest('tr').show();
+                          }else{
+                              $(this).closest('tr').hide();
+                                            }
+                        });
+
+                var rowCount = $('#package_items_table  tr:visible').length;
+                $('#item_count').text(rowCount-1);
+                }
+               };    
+  $( "#slider-range" ).slider(options);
+});
+$("form#without_print_format").submit(function() { location.reload(); });
+</script>

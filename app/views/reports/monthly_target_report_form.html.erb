@@ -1,0 +1,39 @@
+<h1>Monthly Target Report</h1>
+<%= form_for @form, :url => monthly_target_report_path, :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+  <%= f.hidden_field :current_company_id, :value => current_company.id %>
+  <table class="invisible_table data">
+    <tr> 
+      <td>Facility</td>
+      <td><%= f.select :facility_id, current_company.serving_facility_at_origin_selection_list, {}, {:class => 'chosen'} %></td>
+    </tr>
+    <tr>
+      <td>Date Type</td>
+      <td>
+        <%= collection_select('monthly_target_report_form', :date_type, MonthlyTargetReportForm::DATE_TYPE_OPTIONS, :to_s, :titleize, {:selected => selected_date_type(@form)}, {:id => 'date_type'}) %>
+      </td>
+    </tr>
+    <tr>
+      <td>For Month</td>
+      <td><%= f.select :month, stringify_list(TranstechHelper.month_list) %><%= f.select :year, stringify_list(TranstechHelper.year_list) %></td>
+    <tr>
+    <tr>
+      <td>Revenue/Tonnage</td>
+      <td>
+        <%= f.radio_button 'revenue_or_tonnage', MonthlyTargetReportForm::REVENUE, :checked => (@form.try(:revenue_or_tonnage) == MonthlyTargetReportForm::REVENUE) %> Revenue
+        <%= f.radio_button 'revenue_or_tonnage', MonthlyTargetReportForm::TONNAGE, :checked => (@form.try(:revenue_or_tonnage) == MonthlyTargetReportForm::TONNAGE) %> Tonnage
+        <%= f.radio_button 'revenue_or_tonnage', MonthlyTargetReportForm::BOTH, :checked => (@form.try(:revenue_or_tonnage) == MonthlyTargetReportForm::BOTH) %> Both
+      </td>
+    </tr>
+      <%= render :partial => "report_format", locals: { form_name: 'monthly_target_report_form', curr_form: @form, hide_report_delivery_row: true }  %>
+  </table>
+  <div class="clear"></div>
+  <span class="button"><button type="submit">Submit</button></span>
+  <%= render 'reports/save_report', type:'monthly_target_report_form' %>
+<% end -%>
+
+<% content_for(:jq) do %>
+  $('form').submit(function() {
+    setTimeout($.unblockUI, 4000); 
+  });
+  $('#report_delivery_row').hide();
+<% end %>

@@ -1,0 +1,81 @@
+<%= tabnav :vendor_code_ranges %>
+
+<h3>
+  <% if @facility.present? %>
+    <%= @facility.show_name(current_company.id) %>
+  <% elsif @company.present? %>
+    <%= @company.name %>
+  <% end %>
+
+  <% if @facility.present? %>
+    <%= link_to(image_tag('back.png', :alt => 'cancel', :title => 'Go back', :class => 'tipsy'), facility_path(@facility))%>
+  <% elsif @company.present? %>
+  <% elsif @company.present? %>
+  <% end %>
+
+</h3>
+
+<% if  @vendor_code_ranges.nil? || @vendor_code_ranges.empty? %>
+  <% if @facility.present? %>
+    <p class="bigger_font">No Vendor Code Ranges Defined, <%= link_to "create one", new_vendor_code_range_path(:facility_id => @facility.id), :class => "highlight" unless params["disabled"]%>
+    </p>
+  <% elsif @company.present? %>
+     <p class="bigger_font">No Vendor Code Ranges Defined, <%= link_to "create one", new_vendor_code_range_path(company_id: params[:company_id]), :class => "highlight" if (params["disabled"].nil? || params["disabled"] == "false")%>
+    </p>
+  <% end %>
+<% else %>
+  <% if @facility.present? %>
+    <%= link_to content_tag(:span, 'New Vendor Code Range'), new_vendor_code_range_path(:facility_id => @facility.id), :class => "button" %>
+  <% elsif @company.present? %>
+    <%= link_to content_tag(:span, 'New Vendor Code Range'), new_vendor_code_range_path(company_id: params[:company_id]), :class => "button" %>
+  <% end %>
+  <table class="data zebra invisible_table tablesorter" style="width: 100%;" id="ranges">
+    <thead>
+    <tr>
+      <th style="width: 20%;">Service Provider</th>
+      <th style="width: 20%;">Range 1</th>
+      <th style="width: 10%;">Range 2</th>
+      <th style="width: 20%;">Validation Only</th>
+      <th style="width: 10%;">Priority</th>
+      <th>&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% for vendor_code_range in @vendor_code_ranges %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= my_h(vendor_code_range.company.name)%></td>
+        <td><%= vendor_code_range.range_prefix_1 %><%= vendor_code_range.range_1_start %><%= vendor_code_range.range_suffix_1 %> - <%= vendor_code_range.range_prefix_1 %><%= vendor_code_range.range_1_end %><%= vendor_code_range.range_suffix_1 %>
+          <% if !vendor_code_range.range_1_current.nil? %>
+            &nbsp;(<%= vendor_code_range.range_prefix_1 %><%= vendor_code_range.range_1_current %><%= vendor_code_range.range_suffix_1 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= vendor_code_range.range_prefix_2 %><%= vendor_code_range.range_2_start %><%= vendor_code_range.range_suffix_2 %> - <%= vendor_code_range.range_prefix_2 %><%= vendor_code_range.range_2_end %><%= vendor_code_range.range_suffix_2 %>
+          <% if !vendor_code_range.range_2_current.nil? %>
+            &nbsp;(<%= vendor_code_range.range_prefix_2 %><%= vendor_code_range.range_2_current %><%= vendor_code_range.range_suffix_2 %>)
+          <% else %>
+            &nbsp;()
+          <% end %>
+        </td>
+        <td><%= bool_to_img(!vendor_code_range.auto_generate) %> </td>
+        <td> <%= vendor_code_range.try(:priority) %></td>
+        <% if @facility.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => vendor_code_range.id, :facility_id=>@facility.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'), vendor_code_range_path(:id => vendor_code_range.id, :facility_id=>@facility.id), :method => :delete %>
+              <%= link_to image_tag(vendor_code_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => vendor_code_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_vendor_code_range_path(:id => vendor_code_range.id, :facility_id=>@facility.id) %>
+              </td>
+        <% elsif @company.present? %>
+          <td><%= link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), {:action => 'edit', :id => vendor_code_range.id, :company_id=>@company.id}, :method => :get %>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this range', :class => 'tipsy_tag'),vendor_code_range_path(:id => vendor_code_range.id, :company_id=>@company.id), :method => :delete %>
+              <%= link_to image_tag(vendor_code_range.is_disabled? ? 'enable.png' : 'disable.png', :alt => 'disable', :title => vendor_code_range.is_disabled? ? "Enable" : "Disable", :class => 'tipsy_tag'), disable_or_enable_vendor_code_range_path(:id => vendor_code_range.id, :company_id=>@company.id)%>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+ </table>
+<% end %>
+<% content_for(:jq) do -%>
+  $("#ranges").tablesorter();
+<% end -%>

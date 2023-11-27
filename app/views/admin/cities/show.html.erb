@@ -1,0 +1,23 @@
+<h3>City</h3>
+<p class="bigger_font">
+  <strong>Name:</strong>
+  <%=h @city.name %>
+</p>
+<p class="bigger_font">
+  <strong>State:</strong>
+  <%=h @city.state %>
+</p>
+<p class="bigger_font">
+  <strong>Latitude:</strong>
+  <%=h @city.coordinate.try(:lat_f) %>
+</p>
+<p class="bigger_font">
+  <strong>Longitude:</strong>
+  <%=h @city.coordinate.try(:lng_f) %>
+</p>
+
+<p class="bigger_font">
+  <%= link_to content_tag(:button, 'Edit'), edit_admin_city_path(@city) %>
+  <%= link_to content_tag(:button, 'Destroy'), admin_city_path(@city), :confirm => 'Are you sure?', :method => :delete %>
+  <%= link_to content_tag(:button, 'View All'), admin_cities_path %>
+</p>

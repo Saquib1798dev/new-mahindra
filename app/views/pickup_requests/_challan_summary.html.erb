@@ -1,0 +1,54 @@
+<% if @quote.procurement_requests.map(&:challans).present? -%>
+<div class="card">
+<div class="card-header"><B>Challans :</B>
+<a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-challans" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-challans"><i class="fa fa-chevron-down " id="icon_show_events"></i></a>
+</div>
+<div id="collapse-challans" class="collapse" aria-labelledby="heading-challans">
+<div class="card-body" id="challans">
+
+<table class="invisible_table data"><tbody>
+	<tr>
+		 <th>Challan#</th>
+		 <th>Hired From</th>
+		 <th>Vehicle Type</th>
+		 <th>Vehicle#</th>
+     <th>Driver </th>
+     <th>Status</th>
+
+</tr>
+
+  <% @quote.procurement_requests.map(&:challans).flatten.each do |transport_order| -%>
+    <tr class="<%=cycle('odd','even')%>">
+        <td><%= link_to transport_order.number, procurement_challan_path(transport_order.response, transport_order) %>
+        </td>
+        <td><%= transport_order.service_provider.try(:name)%></td>
+        <td>
+        	<%= transport_order.truck_category.try(:name)%>
+        </td>
+        <td><%= transport_order.vehicle.try(:registration_number)%></td>
+        <td>
+        	<%= transport_order.try(:driver_name)%> /
+        	<%= transport_order.try(:driver_mobile_number)%>
+        </td>
+        <td>
+          <%= transport_order.try(:status) %>
+        </td>
+  	</tr>
+<% end%>
+</tbody></table>
+
+</div>
+</div>
+</div><br/>
+<% end %>
+
+
+<script type="text/javascript">
+
+$('#icon_show_events').click();
+$('#consignment_event').children('br:first').remove();
+$('#consignment_event').children('h4:first').remove();  
+$('#messages').children('br:first').remove();
+$('#messages').children('h3:first').remove();
+$('#recorded_weight').children('h3:first').remove();
+</script>

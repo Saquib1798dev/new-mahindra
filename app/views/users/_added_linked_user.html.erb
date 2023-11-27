@@ -1,0 +1,7 @@
+<tr class="linked_user">
+  <td><%= select_tag :company_id, options_for_select([]), {class: "chosen company_id", style: 'width:200px;', :onchange => "get_users(event)"} %></td>
+  <td><%= select_tag :linked_user, options_for_select([]), {class: "chosen user_id", style: 'width:200px;', required: true} %></td>
+  <td>
+    <%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',:title => 'Remove this item'), "row_remove(this)" %>
+  </td>
+</tr>

@@ -1,0 +1,735 @@
+class Integration::TripsController < Integration::IntegrationsController
+  before_filter :authenticate_api_user
+  before_filter :get_driver, only: [:for_driver, :end_tracking, :dispatch_trip]
+  #ssl_required :find, :confirm, :detail, :close
+  before_filter :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
+  before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
+  before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
+
+  def find
+    if params[:version].present? && params[:version] == "2"
+      findv2
+      return
+    end
+    identifier = params[:trip][:identifier]
+    manifest =  @current_user.find_manifest_by_identifier(identifier) if identifier.present?
+    validate_manifest(manifest, false)
+
+    manifest_methods = [:number, :vehicle_no, :description, :number_of_packages_to_deliver, :number_of_consignments_to_deliver]
+    respond_to do |format|
+      format.xml  { render :xml => manifest.to_xml(only: [:id], methods: manifest_methods, root: :trip) }
+      format.json { render :json => manifest.as_json(only: [:id], methods: manifest_methods, root: :trip) }
+    end
+  end
+
+  def findv2
+    identifier = params[:trip][:identifier]
+    is_branch_user = !current_user.is_driver && current_user.has_privilege?(:can_manage_trip_list)
+    manifests = identifier.present? || current_user.is_driver || is_branch_user ? current_user.find_manifests_by_identifier_v2(identifier, is_branch_user) : []
+ 
+    manifests_methods = [:number, :vehicle_no, :description, :number_of_packages_to_deliver, :number_of_consignments_to_deliver, :number_of_consignments_to_pickup, :manifest_date, :pickup?, :delivery?, :outsourced_delivery?]
+    
+    lr_methods = [:consignor_company_name, :consignor_name, :consignor_address_line1, :consignor_address_line2, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone, :consignor_facility_code]
+    lr_methods += [:last_active_manifest_lr_purpose, :last_active_manifest_lr_status]
+    
+    respond_to do |format|
+     format.xml { render xml: manifests.to_xml(only: [:id], methods: manifests_methods, root: :trips, include: { added_lrs: { only:[:id, :number, :state], methods:  lr_methods } }) }
+     format.json { render json: {trips: manifests.as_json(only: [:id], methods: manifests_methods, root: :trip, include: { added_lrs: { only: [:id, :number, :state], methods:  lr_methods } }) } }
+    end
+    
+  end
+
+  def find_all_active_trips_for_driver
+    
+    unless @current_user.subscribed_drivers.blank?
+      manifests = @current_user.all_active_dispatched_manifests 
+
+      manifest_methods = [:number, :vehicle_no, :description, :number_of_packages_to_deliver, :number_of_consignments_to_deliver]
+      if manifests.present? && manifests.size == 1
+          manifest = manifests.first
+          validate_manifest(manifest,false)
+          respond_to do |format|
+              format.xml  { render :xml => manifest.to_xml(only: [:id], methods: manifest_methods, root: :trip) }
+              format.json { render :json => manifest.as_json(only: [:id], methods: manifest_methods, root: :trip) }
+          end
+      else
+        if manifests.blank?
+          respond_to do |format|
+            format.json { render json: {message: "No active dispatched trips for user. "} }
+          end
+      
+        else 
+          respond_to do |format|
+            format.json { render json: {message: "More than one active trip found. "} }
+          end
+        end
+      end
+    else
+     
+     respond_to do |format|
+        format.json { render json: {message: "#{@current_user.try(:name).to_s} is not a driver user. "}}
+      end
+    end
+
+  end
+
+  def confirm
+    manifest = get_manifest(params[:id], false, false, params[:version])
+    raise APIError.new(message: "Could not confirm trip", status: APIError::RecordInvalid, code: "API00006") unless manifest&.delivery_assign!(@current_user.id)
+    manifest.save_device_token!(params[:device_token]) if params[:device_token].present?
+    respond_to do |format|
+      format.xml  { render xml: details_xml(manifest, params[:version]) }
+      format.json { render json: details_json(manifest, params[:version]) }
+    end
+  end
+
+  def detail
+    only_confirmed = !["y", "true"].include?(params[:unconfirmed].to_s.downcase)
+    manifest = get_manifest(params[:id], only_confirmed, false, params[:version])
+    raise APIError.new(message: "Manifest not available", status: APIError::RecordInvalid, code: "API00006") if !manifest.present? and params[:version] == "2"
+    respond_to do |format|
+      format.xml  { render xml: details_xml(manifest, params[:version]) }
+      format.json { render json: details_json(manifest, params[:version]) }
+    end
+  end
+
+  def consignment_details 
+    manifest =  get_manifest(params[:id], true, false, params[:version])
+    consignment = manifest.added_lrs.where(id: params[:lr_id]) if manifest.present?
+    raise APIError.new(message: "Lr not available", status: APIError::RecordInvalid, code: "API00006") if consignment.blank?
+    respond_to do |format|
+      format.xml {render xml: consignment_xml(consignment, params[:version])}
+      format.json {render json: consignment_json(consignment, params[:version])}
+    end
+  end
+
+  def detail2
+    manifest = current_company.manifests.find_by_id(params[:id])
+    raise APIError.new(message: "Invalid trip", status: APIError::RecordInvalid, code: "API00050") if manifest.blank?
+    respond_to do |format|
+      format.xml  { render xml: details2_xml(manifest) }
+      format.json  { render json: TranstechHelper.convert_xml_to_json(details2_xml(manifest)) }
+    end
+  end
+
+  def close
+    only_confirmed = !["y", "true"].include?(params[:unconfirmed].to_s.downcase)
+    manifest = get_manifest(params[:id], only_confirmed, include_closed=true, params[:version])
+    manifest.complete_trip!(manifest.final_destination_facility, @current_user) unless manifest.closed?
+    manifest.delete_device_token!(params[:device_token]) if params[:device_token].present?
+    respond_to do |format|
+      format.xml  { render :xml => manifest.to_xml(only: [:id, :number], root: :trip) }
+      format.json { render :json => manifest.as_json(only: [:id, :number], root: :trip) }
+    end
+  end
+
+  def for_driver
+    respond_to do |format|
+      format.json { render json: get_trips(@driver).as_json }
+      format.xml  { render xml: get_trips(@driver).to_xml }
+    end
+  end
+
+  def end_tracking
+    challan = Challan.where(id: params[:id]).where('driver1_id = ? or driver2_id = ?', @driver.id, @driver.id).first if params[:id].present?
+    raise APIError.new(message: "No trip found", status: APIError::RecordInvalid, code: "API00040") if challan.blank?
+
+    challan.close_driver_tracking_status_records!
+
+    respond_to do |format|
+      format.xml  { render :xml => challan.to_xml(only: [:id, :number]) }
+      format.json { render :json => challan.as_json(only: [:id, :number]) }
+    end
+  end
+
+  def dispatch_trip
+    challan = Challan.where(id: params[:id]).where('driver1_id = ? or driver2_id = ?', @driver.id, @driver.id).first if params[:id].present?
+    raise APIError.new(message: "No trip found", status: APIError::RecordInvalid, code: "API00040") if challan.blank?
+     requestable = challan.requestable_for_billing
+     if requestable.is_a?(Manifest)
+      dispatch_manifest(requestable, challan)
+    elsif requestable.is_a?(Lr)
+      dispatch_lr(requestable, challan)
+    else
+      raise APIError.new(message: "Can't dispatch", status: APIError::RecordInvalid, code: "API00002")
+    end
+  end
+
+  def metadata
+    manifest = current_company.manifests.find_by_id(params[:id])
+    raise APIError.new(message: "No trip found", status: APIError::RecordInvalid, code: "API00040") if manifest.blank?
+    retrn = {id: manifest.id, number: manifest.number, shippers: []}
+    if manifest.pickup?
+      if manifest.can_add_new_pickup_consignments
+        shipper_ids = manifest.lane.shipper_ids_for_lane(current_user)
+      else
+        shipper_ids = manifest.lr_shipper_ids if manifest.lrs.present?
+      end
+      service_provider_products = (manifest.service_provider_products.presence || []).select{|p| p.active?}.map{|p| {id: p.id, name: p.display_name, unit_type: p.unit_type}}
+      retrn[:shippers] = Shipper.preload(facilities: :company).preload(:products).where(id: shipper_ids).limit(150).map{|s| { id: s.id,
+                                                                                                                              name: s.name_with_code,
+                                                                                                                              driver_app_label_print_template: s.driver_app_label_print_template,
+                                                                                                                              facilities: s.facilities.select{|b| b.is_ship_from_address? || b.is_ship_to_address?}.map{|b| {id: b.id, name: b.full_name, ship_from_address: b.is_ship_from_address, ship_to_address: b.is_ship_to_address, city: b.city, state: b.state, code: b.code, pincode: b.pin} }, eway_process_required: s.eway_process_required?, products: s.products.select{|p| p.active?}.map{|p| {id: p.id, name: p.display_name, unit_type: p.unit_type}} } } if shipper_ids.present?
+      retrn[:service_provider_products] = service_provider_products
+    end
+    retrn[:provided_service_options] = manifest.lane.provided_service_options.preload({service_option: {service: :special_services}}).reject{|pso| pso.is_full_load_service? || pso.is_disabled? }.map{|pso| {provided_service_option_id: pso.id, name: pso.name, special_services: pso.special_service_names}}
+    retrn[:weight_measures] = Quote::ROAD_WEIGHT_MEASURES
+    retrn[:default_weight_measure] = current_company.default_weight_measure
+    retrn[:product_dimension_unit] = manifest.product_dimension_unit
+    retrn[:product_dimension_mandatory] =  manifest.product_dimension_mandatory
+    retrn[:can_change_payment_mode_for_draft_and_copied_consignments] = manifest.can_change_payment_mode_for_draft_and_copied_consignments
+    retrn[:can_enter_payment_mode_for_new_consignments] = manifest.can_enter_payment_mode_for_new_consignments
+    retrn[:payment_mode] = Lr::PAYMENT_MODE - [Lr::FOC]
+    retrn[:uoms] = ConsignmentContent::ROAD_DIMENSIONAL_UOM_TYPES
+    default_pickup_branch = current_user&.default_pickup_branch(manifest&.lane)
+    retrn[:default_pickup_branch_code] = default_pickup_branch&.code
+    retrn[:default_pickup_branch_name] = default_pickup_branch&.name
+    retrn[:default_pickup_branch_id] = default_pickup_branch&.id
+    retrn[:default_pickup_branch_city] = default_pickup_branch&.city
+    respond_to do |format|
+      format.xml { render xml: retrn.to_xml(root: :trip) }
+      format.json { render json: {trip: retrn.as_json } }
+    end
+  end
+
+  def secondary_customer_facilities_for_shippers
+
+    manifest = current_company.manifests.find_by_id(params[:id])
+    raise APIError.new(message: "No trip found", status: APIError::RecordInvalid, code: "API00040") if manifest.blank?
+    retrn = {id: manifest.id, number: manifest.number, shipper_with_secondary_customer_facilities: []}
+    if manifest.pickup? 
+      shipper_ids = manifest.draft_consignments_shipper_ids
+      retrn[:shipper_with_secondary_customer_facilities] = Shipper.includes(customer_facilities: :company).where(id: shipper_ids).limit(150).map{|s| {shipper_id: s.id, shipper_name: s.name_with_code, secondary_customer_facilities: s.customer_facilities.preload(:company).where(:is_ship_to_address => true).limit(100).map{|f| { id: f.id, ship_to_address: f.is_ship_to_address, ship_from_address: f.is_ship_from_address,  name: f.full_name, code: f.code, city: f.city, state: f.state, pincode: f.pin }}} if s.customer_facilities.present? }.compact.uniq if shipper_ids.present?
+    end
+    respond_to do |format|
+      format.xml { render xml: retrn.to_xml(root: :trip) }
+      format.json { render json: {trip: retrn.as_json } }
+    end
+  end
+
+  def create_lr
+    manifest = current_company.manifests.find_by_id(params[:id])
+    raise APIError.new(message: "No trip found or consignment cannot be added to trip",  status: APIError::RecordInvalid, code: "API00040") if manifest.blank? || !manifest&.allow_lr_creation?
+    from_lr = Lr.where(id: params[:from_lr_id] ).where("shipper_id = ? OR service_provider_id = ? OR consignor_company_id = ? OR consignee_company_id = ?", current_company_id, current_company_id, current_company_id, current_company_id).last if params[:from_lr_id].present?
+    raise APIError.new(message: "Could not find Lr to copy information from", status: APIError::RecordInvalid, code: "API00040") if params[:from_lr_id].present? && ( !from_lr.present? || !from_lr.manifest_ids.include?(manifest.id) )
+    raise APIError.new(message: "Invalid API Input", status: APIError::RecordInvalid, code: "API00040") unless params[:lr].present?
+    params_lr = params[:lr]
+    consignment_contents =  params_lr.delete(:consignment_contents)
+    consignment_invoices = params_lr.delete(:consignment_invoices)
+    consignment_type = params_lr.delete(:consignment_type) if params_lr[:consignment_type].present?
+    consignment_risk = params_lr.delete(:risk) if params_lr[:risk].present?
+    special_services = params_lr.delete(:special_services)
+    lr = from_lr.present? ? from_lr.dup : current_company.lrs.build(params_lr)
+    if from_lr.present?
+      [:number, :consignee_address_id, :consignee_company_id, :consignee_name, :consignee_company_name, :consignee_pin, :ref_1, :weight, :unit, :provided_service_option_id, :consignee_address_line1].each do |k| 
+        lr.send("#{k}=", params_lr[k]) if params_lr[k].present?
+      end
+      unless consignment_contents.present?
+        from_lr.display_lr_contents.each{ |lc| lr.lr_contents.new( {product_id: lc.product_id, product_name: lc.product_name, unit_type: lc.unit_type, length: lc.length, width: lc.width, height: lc.height, weight_input: lc.weight_input, weight_measure: lc.weight_measure, uom: lc.uom, units: lc.units }) }
+      end
+      lr.consignment_invoice=[]
+    end
+
+    if consignment_contents.present?
+      consignment_contents.each{|lc| lr.lr_contents.new({product_id: lc[:product_id], product_name: lc[:product_name], unit_type: lc[:unit_type], length: lc[:length], width: lc[:width], height: lc[:height], weight_input: lc[:weight_input], weight_measure: lc[:weight_measure], uom: lc[:uom], units: lc[:units] }) }
+    end
+
+    if special_services.present?
+      special_services = [special_services].flatten.uniq
+      eligible_ss = lr.provided_service_option&.special_services.presence || []
+      raise APIError.new(message: "Invalid special service(s)", status: APIError::RecordInvalid, code:"API0080") if (special_services - eligible_ss.map(&:name)).present?
+      special_services.each do |ss_name|
+        ss = eligible_ss.detect { |ess| ess.name == ss_name }
+        lr.special_service_lines.build(special_service_id: ss.id) if ss.present?
+      end
+      is_cod = special_services.include?(SpecialService::COD_SPECIAL_SERVICE)
+    end
+
+    if consignment_invoices.present?
+      consignment_invoices.each do |ci|
+        ci[:cod_amount] = ci[:invoice_value] if ci[:cod_amount].to_f == 0 && is_cod
+        lr.consignment_invoice.new(invoice_number: ci[:invoice_number],
+                                   invoice_value: ci[:invoice_value],
+                                   invoice_date: ci[:invoice_date],
+                                   cod_amount: ci[:cod_amount],
+                                   eway_bill_number: ci[:eway_bill_number],
+                                   eway_bill_expiry_date: ci[:eway_bill_expiry_date])
+      end
+    end
+    if lr.consignor_address_id.blank? && lr.consignor_pin.present? && lr.consignor_city.blank? && lr.consignor_state.blank?
+       lr.consignor_city, lr.consignor_state = PinCode.get_city_state_for(lr.consignor_pin)
+       raise APIError.new(message: "Unable to find consignor city and state with pincode", status: APIError::RecordInvalid, code: "API00040") if lr.consignor_city.blank? || lr.consignor_state.blank?
+    end
+    if lr.consignee_address_id.blank? && lr.consignee_pin.present? && lr.consignee_city.blank? && lr.consignee_state.blank?
+       lr.consignee_city, lr.consignee_state = PinCode.get_city_state_for(lr.consignee_pin)
+       raise APIError.new(message: "Unable to find consignee city and state with pincode", status: APIError::RecordInvalid, code: "API00040") if lr.consignee_city.blank? || lr.consignee_state.blank?
+    end
+    if lr.consignor_address_id.present? && lr.consignor_company_id.blank?
+      consignor_facility_company_id = Facility.find_by_id(lr.consignor_address_id)&.company_id
+      lr.consignor_company_id =  consignor_facility_company_id if [current_company_id, current_company.primary_customer_ids, current_company.secondary_customer_ids].flatten.include?(consignor_facility_company_id)
+      raise APIError.new(message: "Unable to create consignor address", status: APIError::RecordInvalid, code:"API0040") unless lr.consignor_company_id.present?
+    end
+    if lr.consignee_address_id.present? && lr.consignee_company_id.blank?
+      consignee_facility_company_id = Facility.find_by_id(lr.consignee_address_id)&.company_id
+      lr.consignee_company_id = consignee_facility_company_id if [current_company_id, current_company.primary_customer_ids, current_company.secondary_customer_ids, lr&.shipper&.secondary_customer_ids].flatten.include?(consignee_facility_company_id)
+      raise APIError.new(message: "Unable to create consignee address", status: APIError::RecordInvalid, code:"API0040") unless lr.consignee_company_id.present?
+    end
+    should_gen_lr_number = ((manifest&.lr_number_generation_type&.downcase == Lr::LR_NUMBER_GENERATION_TYPE_SYSTEM.downcase || manifest&.lr_number_generation_type&.downcase == Lr::LR_NUMBER_GENERATION_TYPE_BOTH.downcase) && params_lr[:number].blank?) ? true : false
+    lr.assign_attributes(:should_generate_lr_number => should_gen_lr_number)
+    lr.is_drop_to_door = true unless params_lr[:is_drop_to_door].to_s.present?
+    lr.is_pickup_from_door = true unless params_lr[:is_pickup_from_door].to_s.present?
+    lr.number_generated_from_lr_range_id = params_lr[:number_generated_from_lr_range_id] if params_lr[:number_generated_from_lr_range_id].present?
+
+
+    begin
+      Lr.transaction do
+        lr.create_or_update_transport_order_extension!({consignment_type: consignment_type, risk_at: consignment_risk.to_s.downcase}) if consignment_type.present? || consignment_risk.present?
+        lr.save!
+        manifest.add_lrs([lr.id], manifest.origin_facility)
+      end
+      lr.reload
+      respond_to do |format|
+        format.xml { render xml: create_lr_response_xml(lr) }
+        format.json { render json: create_lr_response_json(lr) }
+      end
+    rescue Exception => e
+      raise APIError.new(message: "#{e.to_s}", status: APIError::RecordInvalid, code: "API00040")
+    end
+  end
+
+  private
+
+  def get_driver
+    raise APIError.new(message: "Mobile number blank!", status: APIError::RecordInvalid, code: "API00039") if params[:mobile_number].blank?
+    mobile_number = TranstechHelper.normalize_phone(params[:mobile_number])
+    @driver = Driver.get_driver(mobile_number)
+    raise APIError.new(message: "Driver not found", status: APIError::RecordInvalid, code: "API00040") if @driver.blank?
+  end
+
+  def get_trips(driver)
+    Hash.new.tap do |oh|
+      oh['trips'] = {}
+      oh['trips']['completed_trips'] = non_active_trip_hash(driver.completed_trip)
+      oh['trips']['active_trips'] = active_trip_hash(driver.active_trip)
+      oh['trips']['planned_trips'] = non_active_trip_hash(driver.planned_trip)
+      oh['tracking_interval'] = get_tracking_interval(driver.active_trip)
+      oh['emergency_contact'] = Rails.application.config.shipx_emergency_contact
+    end
+  end
+
+  def get_tracking_interval(challan)
+    challan&.tracking_interval_in_mins.presence || "30"
+  end
+
+  def non_active_trip_hash(challan)
+    return [] if challan.blank?
+
+    [{'id' => challan.id, 'number' => challan.requestable.number,
+      "service_provider_name" => challan.service_provider_name,
+      "origin" => challan.get_origin_city_state, "destination" => challan.get_destination_city_state,
+      "complete_origin_address" => challan.consignor_address.try(:address), "complete_destination_address" => challan.consignee_address.try(:address),
+      "vehicle_number" => challan.vehicle_number}]
+  end
+
+  def active_trip_hash(challan)
+    return [] if challan.blank? 
+    lr_dtl_reqd = lr_dtl_required?(challan)
+    manifest = challan.requestable_for_billing
+    manifest_events = []
+    type = nil
+    if manifest.present?
+      type = manifest.class.try(:name)
+      manifest_events = get_events_for_challan(manifest.events.where(event_type: Event::DISPATCHED))
+    end
+       
+    can_be_dispatched = find_if_trip_can_be_dispatched?(challan)
+    origin_location = challan.consignor_address.try(:latlng)
+    destination_location = challan.consignee_address.try(:latlng)
+    trip_details = {'id' => challan.id, 'number' => challan.requestable.number, "service_provider_name" => challan.service_provider_name,
+                    "origin" => challan.get_origin_city_state, "destination" => challan.get_destination_city_state,
+                    "complete_origin_address" => challan.consignor_address.try(:address), "complete_destination_address" => challan.consignee_address.try(:address),
+                    "origin_location" => origin_location,
+                    "destination_location" => destination_location,
+                    "gps_unit_id" => 'Default', "lr_level_info_required" => lr_dtl_reqd,
+                    "vehicle_number" => challan.vehicle_number, 
+                    "vehicle_type" =>challan.vehicle_type, 
+                    "events" => manifest_events,
+                    "can_be_dispatched" => can_be_dispatched,
+                    "type" => type,
+                    "can_add_lrs" => lr_dtl_reqd && !challan.dispatched?, 
+                    "is_dispatched" => challan.dispatched?,
+                    "is_trip_tracked" => challan.can_track_driver_location,
+                    "pod_verification_tries" => manifest&.pod_verification_tries
+                  }
+
+    trip_details['lrs'] = lr_details(challan) if lr_dtl_reqd
+    trip_details['stops'] = stop_details(challan)
+    [trip_details]
+  end
+
+  def display_stop_type(stop_type)
+    case stop_type
+    when 'O' then 'Origin'
+    when 'D' then 'Destination'
+    when 'W' then 'Waypoint'
+    else 'In-Transit'
+    end
+  end
+
+  def lr_dtl_required?(challan)
+    requestable = challan.try(:requestable)
+    return false unless requestable.present?
+    requestable.is_a?(Lr) || requestable.is_a?(Quote) || (requestable.is_a?(Manifest) && requestable.delivery?)
+  end
+
+  def lr_details(challan)
+    return [] if challan.blank?
+    lr_details = []
+    fetch_lrs(challan).compact.each do |lr|
+      lr_details << { "id" => lr.id, "number" => lr.number, "summary" => lr.summary,
+           "consignor_company_name" => lr.consignor_company_name, "consignor_address_line1" => lr.consignor_address_line1,
+           "consignor_address_line2" => lr.consignor_address_line2,
+           "consignor_city" => lr.consignor_city, "consignor_state" => lr.consignor_state, "consignor_pin" => lr.consignor_pin,
+           "consignee_company_name" => lr.consignee_company_name, "consignee_address_line1" => lr.consignee_address_line1,
+           "consignee_address_line2" => lr.consignee_address_line2,
+           "consignee_city" => lr.consignee_city, "consignee_state" => lr.consignee_state, "consignee_pin" => lr.consignee_pin,
+           "number_of_packages" => lr.number_of_packages, "is_delivered" => lr.delivered?,
+           "contents" => get_product_details_for_lr(lr.contents),
+           "events" => get_events_for_challan(lr.events.where(event_type: Event::REACHED_DESTINATION))}
+    end
+    lr_details
+  end
+
+  def get_events_for_challan(lr_events)
+    return [] if lr_events.blank?
+    events = []
+    lr_events.each do |event|
+      events << {"event_type" => event.try(:event_type),
+                 "occurred_at" => event.try(:occurred_at)}
+    end
+    events
+  end
+
+  def get_product_details_for_lr(lr_contents)
+    return [] if lr_contents.blank?
+    product_details = []
+    lr_contents.each do |content|
+      product_details << { "product_desc" => content.product_name,
+        "inventory_reference" =>content.inventory_reference,
+        "content_id" => content.id ,
+        "product_owner" => content.product.try(:shipper_name),
+        "qty" => content.try(:units)}
+    end
+    product_details
+  end
+
+  def find_if_trip_can_be_dispatched?(challan)
+
+    requestable = challan.requestable_for_billing
+    return false if requestable.blank?
+    if requestable.is_a?(Manifest)
+      return requestable.can_be_dispatched?([challan.requestable_for_billing.origin_facility_id]) && !requestable.invalid_lr_present?
+    elsif requestable.is_a?(Lr)
+      return requestable.first_step_lr_errors.blank?
+    else
+      return false
+    end
+  end
+
+  def fetch_lrs(challan)
+    return [] unless challan.present?
+    requestable = challan.requestable
+
+    case requestable
+    when Manifest
+      requestable.lrs
+    when Lr
+      [requestable]
+    when Quote
+      m = Manifest.where(from_challan_id: challan.id).first
+      (m.present? && m.lrs).presence ||
+         Lr.where(from_challan_id: challan.id).presence ||
+         []
+    else
+      []
+    end
+  end
+
+  def stop_details(challan)
+    sequence, stop_details = 0, []
+    challan.tracking_stops.each do |ts|
+      sequence += 1
+      stop_details << {"location" => ts[:location_id],
+                     "stop_type" => display_stop_type(ts[:stop_type]), "sequence" => sequence,
+                     "latitude" => ts[:coordinate].try(:lat), "longitude" => ts[:coordinate].try(:lng),
+                     "geo_fence_radius" => ts[:geo_fence_radius].presence || '500'}
+    end
+    stop_details
+  end
+
+  def get_manifest(id, only_confirmed=true, include_closed=false, version=nil)
+    if id.present?
+      query = @current_user.employed_by.manifests
+      query = query.where(status: Manifest::ACTIVE) unless include_closed.present?
+      manifest = query.preload(:lane, added_lrs: [:shipper, :outsourced_from_lr, :provided_service, { consignee_address: :coordinate }]).
+                    find_by_id(id)
+    end
+    validate_manifest(manifest, only_confirmed, version) if manifest.present?
+    manifest
+  end
+
+  def validate_manifest(manifest, only_confirmed=true, version=nil)
+    if version != "2" &&  (manifest.blank? || !manifest.delivery?)
+      raise APIError.new(message: "Invalid delivery trip", status: APIError::RecordInvalid, code: "API00003")
+    elsif !manifest.dispatched?
+      raise APIError.new(message: "Trip is not dispatched", status: APIError::RecordInvalid, code: "API00007")
+    elsif !manifest.can_be_delivered_by?(@current_user.id)
+      raise APIError.new(message: "Trip being delivered by another user", status: APIError::RecordInvalid, code: "API00004")
+    elsif only_confirmed && !manifest.delivery_assigned?
+      raise APIError.new(message: "Trip not confirmed", status: APIError::RecordInvalid, code: "API00005")
+    end
+  end
+
+  def create_lr_response_xml(lr)
+    return  unless lr.present?
+    lr_methods = [:number, :consignor_company_name, :shipper_name, :consignee_company_name, :consignee_name,
+                   :consignee_address_line1, :consignee_address_line2, :consignee_city, :consignee_state,
+                   :consignee_pin, :consignee_phone, :original_eta, :number_of_packages, :cod_amount,
+                   :balance_to_pay_amount, :balance_prepaid_amount,  :consignee_lat, :consignee_lng,
+                   :temperature_required, :invoice_number, :ref1, :shipper_name_with_code, :otp_mandatory,
+                   :signature_mandatory, :consignment_type, :consignor_name, :consignor_address_line1,
+                   :consignor_address_line2, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone,
+                   :consignor_facility_code, :consignee_facility_code, :consignor_address_id, :consignee_address_id,
+                   :consignor_lat, :consignor_lng, :weight, :weight_measure, :provided_service_option_id,
+                   :provided_service_name, :state, :pickup_branch_code, :pickup_branch_facility_name,
+                   :serving_facility_code, :serving_facility_name, :payment_mode,:confirmation_status,
+                   :balance_customer_amount_in_process, :consignment_value_in_float, :chargable_weight, :total_charges,
+                   :risk_at, :shipper_driver_app_print_template]
+
+    lr_proc = Proc.new do |op, rec|
+      rec.special_service_names.to_xml(builder: op[:builder], skip_instruct: true, methods: [:to_s], root: 'special_services')
+      ([ManifestLr::PURPOSE_FLAG_DELIVERY, ManifestLr::PURPOSE_FLAG_PICKUP_AND_DELIVERY, nil].include?(rec.last_active_manifest_lr&.purpose) ? rec.delivery_mandatory_documents :  rec.pickup_mandatory_documents).to_xml(builder: op[:builder],  skip_instruct: true, indent: 0, root: :mandatory_documents )
+      ([ManifestLr::PURPOSE_FLAG_DELIVERY, ManifestLr::PURPOSE_FLAG_PICKUP_AND_DELIVERY, nil].include?(rec.last_active_manifest_lr&.purpose) ? rec.delivery_optional_documents : rec.pickup_optional_documents).to_xml(builder: op[:builder], skip_instruct: true, indent: 0, root: :optional_documents)
+    end
+
+    consignment_invoices_fields = [:id, :invoice_date, :invoice_number, :invoice_value, :cod_amount]
+    consignment_invoices_fields += [:eway_bill_number, :eway_bill_expiry_date, :eway_bill_status]
+
+    lr.to_xml(only: [:id], methods: lr_methods, procs: lr_proc, root: :lr, include: {consignment_invoice: { only: consignment_invoices_fields } })
+  end
+
+  def create_lr_response_json(lr)
+    return unless lr.present?
+    _str_json = Hash.from_xml(create_lr_response_xml(lr)).to_json
+    JSON.parse(_str_json,:symbolize_names => true)
+  end
+
+  def details_xml(manifest, version)
+    return unless manifest.present?
+    manifest.to_xml(manifest_details_params(version))
+  end
+
+  def consignment_xml(consignment, version)
+    return unless consignment.present?
+    consignment.to_xml(consignment_details_params(version))
+  end
+
+  def details_json(manifest, version)
+    return unless manifest.present?
+    _str_json = Hash.from_xml(details_xml(manifest, version)).to_json
+    alter_json(JSON.parse(_str_json,:symbolize_names => true))
+  end
+
+  def consignment_json(consignment, version)
+    return unless consignment.present?
+    _str_json = Hash.from_xml(consignment_xml(consignment, version)).to_json
+    alter_json(JSON.parse(_str_json,:symbolize_names => true))
+  end
+
+  def consignment_details_params(version=nil)
+    lr_content_proc = Proc.new do |op, rec|
+      to_uom = rec&.lr&.lr_content_first_line_uom 
+      op[:builder].tag!(:length, rec.convert_length_to_new_uom(to_uom))
+      op[:builder].tag!(:width, rec.convert_width_to_new_uom(to_uom))
+      op[:builder].tag!(:height, rec.convert_height_to_new_uom(to_uom))
+      op[:builder].tag!(:uom, to_uom) 
+      op[:builder].tag!(:id, rec.id)
+      op[:builder].tag!(:product_id, rec.product_id)
+      op[:builder].tag!(:units, rec.units)
+      op[:builder].tag!(:unit_type, rec.unit_type)
+      op[:builder].tag!(:product_name, rec.product_name)
+    end
+    package_item_fields = [:id, :label, :lr_content_id, :product_id]
+    lr_contents_fields = [:id, :product_id, :units, :unit_type, :uom, :length, :width, :height, :product_name]
+    lr_methods = [:number, :consignor_company_name, :shipper_name, :consignee_company_name, :consignee_name, 
+                   :consignee_address_line1, :consignee_address_line2, :consignee_city, :consignee_state, :consignee_pin, :consignee_phone, :original_eta,
+                   :number_of_packages, :cod_amount, :balance_to_pay_amount, :balance_prepaid_amount,  :consignee_lat,
+                   :consignee_lng, :temperature_required, :invoice_number, :ref1]
+    if version == "2"
+      lr_methods += [:shipper_name_with_code]
+      lr_methods += [:otp_mandatory, :signature_mandatory, :consignment_type]
+      lr_methods += [:consignor_name, :consignor_address_line1, :consignor_address_line2,
+                     :consignor_city, :consignor_state, :consignor_pin, :consignor_phone,
+                     :consignor_facility_code, :consignor_address_id, :consignor_lat, :consignor_lng]
+      lr_methods += [:consignee_facility_code, :consignee_address_id]
+      lr_methods += [:provided_service_option_id, :provided_service_name, :state, :weight, :weight_measure, :credit_ledger_name, :billed_weight_in_kgs]
+      lr_methods += [:pickup_branch_code, :pickup_branch_facility_name, :serving_facility_code, :serving_facility_name]
+      lr_methods += [:balance_customer_amount_in_process, :consignment_value_in_float, :chargable_weight, :total_charges]
+      lr_methods += [:confirmation_status, :created_at_in_24hr_format]
+      lr_methods += [:risk_at, :shipper_driver_app_print_template]
+    end
+
+    lr_proc = Proc.new do |op, rec|
+      op[:builder].tag!(:primary_lr_id, rec.primary_lr_value_of(:id))
+      op[:builder].tag!(:delivery_by_package_scan, rec.delivery_by_package_scan? ? "Y" : "N")
+      if version == "2"
+        rec.special_service_names.to_xml(builder: op[:builder], skip_instruct: true, methods: [:to_s], root: 'special_services')
+        op[:builder].tag!(:otp, rec.last_active_manifest_lr&.hashed_otp)
+        op[:builder].tag!(:manifest_lr_status, rec.last_active_manifest_lr&.status)
+        op[:builder].tag!(:eway_process_required, rec.eway_process_required?)
+        op[:builder].tag!(:draft_lr_uom, rec.lr_content_first_line_uom ) if rec.is_draft?
+        op[:builder].tag!(:pickup_branch_city, rec.pickup_branch&.city)
+        op[:builder].tag!(:serving_facility_city, rec.serving_facility_at_destination&.city)
+        op[:builder].tag!(:payment_mode, rec&.payment_mode)
+        op[:builder].tag!(:created_at, TranstechHelper.notify_date_24hr_Clock(rec&.created_at))
+        op[:builder].tag!(:purpose, rec.last_active_manifest.present? ? rec.last_active_manifest_lr&.purpose.presence || ManifestLr::PURPOSE_FLAG_DELIVERY : nil ) # We are considering blank as delivery for now. Bad.
+        op[:builder].tag!(:consignee_pin_region_name, rec.consignee_pin_region_name(current_company_id))
+        op[:builder].tag!(:can_deliver_to_pay_without_payment, @current_user.can_deliver_to_pay_without_payment?(rec) )
+        op[:builder].tag!(:pod_verification_tries, rec&.pod_verification_attempts )
+        rec&.reference_type1_list(false).to_xml(builder: op[:builder], root: :reference_type1_list, skip_instruct: true, indent: 0)
+        rec&.reference_type2_list(false).to_xml(builder: op[:builder], root: :reference_type2_list, skip_instruct: true, indent: 0)
+        rec.active_slots.to_xml(builder: op[:builder], root: :delivery_slots, skip_instruct: true, indent: 0) if [ManifestLr::PURPOSE_FLAG_DELIVERY, ManifestLr::PURPOSE_FLAG_PICKUP_AND_DELIVERY, nil].include?(rec.last_active_manifest_lr&.purpose)
+        
+        ([ManifestLr::PURPOSE_FLAG_DELIVERY, ManifestLr::PURPOSE_FLAG_PICKUP_AND_DELIVERY, nil].include?(rec.last_active_manifest_lr&.purpose) ? rec.delivery_mandatory_documents :  rec.pickup_mandatory_documents).to_xml(builder: op[:builder],  skip_instruct: true, indent: 0, root: :mandatory_documents )
+        ([ManifestLr::PURPOSE_FLAG_DELIVERY, ManifestLr::PURPOSE_FLAG_PICKUP_AND_DELIVERY, nil].include?(rec.last_active_manifest_lr&.purpose) ? rec.delivery_optional_documents : rec.pickup_optional_documents).to_xml(builder: op[:builder], skip_instruct: true, indent: 0, root: :optional_documents)
+        if rec.is_draft? && rec.display_lr_contents&.size > 1
+          rec&.display_lr_contents&.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs: [lr_content_proc],root: 'lr_contents')
+        else
+          rec&.display_lr_contents&.to_xml(builder: op[:builder], skip_instruct: true, only: lr_contents_fields, root: 'lr_contents')
+        end
+      end
+      rec.display_package_items.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:label, :product_name, :lr_content_id, :is_delivered, :is_damaged], root: 'labels')
+      rec&.display_package_items&.to_xml(builder: op[:builder], skip_instruct: true, only: package_item_fields, root: 'package_items')
+    end
+    consignment_invoices_fields = [:id, :invoice_date, :invoice_number, :invoice_value, :cod_amount]
+    consignment_invoices_fields += [:eway_bill_number, :eway_bill_expiry_date, :eway_bill_status] if version == "2"
+
+    retVal =  { only: [:id], methods: lr_methods, procs: lr_proc }
+    retVal[:include] = { consignment_invoice: { only: consignment_invoices_fields } } if version == "2"
+    retVal
+  end
+
+  def manifest_details_params(version=nil)
+ 
+    manifest_methods = [:number, :driver_name, :driver_mobile_number, :vehicle_no, :description, :number_of_packages_to_deliver, :number_of_consignments_to_deliver]
+    if version == "2"
+      manifest_methods += [:package_scan_mandatory, :manifest_date]
+      manifest_methods += [:product_dimension_unit, :product_dimension_mandatory]
+      manifest_methods += [:can_change_payment_mode_for_draft_and_copied_consignments, :can_enter_payment_mode_for_new_consignments]
+    end
+
+    manifest_proc = Proc.new do |op, rec|
+      op[:builder].tag!(:outsourced_delivery, rec.requires_outsourced_delivery_lr? ? "Y" : "N")
+      op[:builder].tag!(:secondary_service_provider_id, rec.challan_service_provider_id, {type: 'integer'})
+      op[:builder].tag!(:secondary_service_provider_name, rec.challan_service_provider_name)
+      op[:builder].tag!(:secondary_service_provider_code, rec.challan_service_provider_code)
+      op[:builder].tag!(:can_add_new_pickup_consignments, (rec.can_add_lrs?(current_user) || (rec.pickup? && rec.is_out_for_pickup?)) && rec.can_add_new_pickup_consignments) if version == "2"
+      op[:builder].tag!(:can_add_new_pickup_consignments_from_draft, (rec.can_add_lrs?(current_user) || (rec.pickup? && rec.is_out_for_pickup?)) && rec.can_add_new_pickup_consignments_from_draft) if version == "2"
+      op[:builder].tag!(:lr_number_generation_type, (rec&.lr_number_generation_type)) if version == "2"
+      op[:builder].tag!(:leading_zeros, rec&.leading_zeros_for_lr_package_labels)
+      op[:builder].tag!(:pod_verification_tries, rec&.pod_verification_tries)
+      rec.trip_mandatory_documents.to_xml(builder: op[:builder],  skip_instruct: true, indent: 0, root: :trip_mandatory_documents ) if version == "2"
+      rec.trip_optional_documents.to_xml(builder: op[:builder],  skip_instruct: true, indent: 0, root: :trip_optional_documents ) if version == "2"
+    end
+
+    return { only: [:id], methods: manifest_methods, procs: manifest_proc, root: :trip, include: { added_lrs: consignment_details_params(version) } }
+  end
+
+  def alter_json(hash)
+    return hash unless hash.present? && hash[:trip].present? && hash[:trip][:added_lrs].present?
+    hash[:trip][:lrs] = hash[:trip].delete(:added_lrs)
+    hash
+  end
+
+  def details2_xml(manifest)
+    manifest_methods = [:id, :number, :manifest_date, :lane_id, :lane_name, :total_chargable_weight_in_kgs, :status, :dispatch_time]
+    #lr_methods = [:id, :number, :invoice_number, :chargable_weight_in_kgs]
+    lr_methods = [:id, :number, :invoice_number, :chargable_weight_in_kgs, :consignor_company_name, :shipper_name,
+                  :consignee_company_name, :consignee_name, :consignee_address_line1, :consignee_address_line2, :consignee_city, :consignee_state, :consignee_pin, :consignee_phone,
+                  :number_of_packages, :cod_amount, :consignee_lat, :consignee_lng, :temperature_required]
+    challan_methods = [:id, :number, :service_provider_name, :vehicle_number, 
+                       :driver1_name, :driver1_mobile_number, :driver2_name, :driver2_mobile_number, 
+                       :odometer_start, :odometer_end, :total_charge, :total_advance_paid]
+    _challan_proc = Proc.new do |op, rec|
+                      op[:builder].tag!(:vehicle_type, rec.truck_category.try(:name))
+                      charges = rec.charge_line_items.where('total_charge <> 0')
+                      charges.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:description, :total_charge, :is_tax_line], root: :charges)
+                    end
+
+    manifest.to_xml(only: [], methods: manifest_methods, root: :trip, include: { challan: { only: [], methods: challan_methods, procs: _challan_proc}, lrs: { only: [], methods: lr_methods } })
+  end
+
+  def dispatch_manifest(manifest, challan)
+    if manifest.present?
+          location_type = manifest.default_event_location(@current_user) if manifest.is_a?(Manifest)
+          if params[:event][:event_location].present?
+            event_location = params[:event][:event_location]
+          else
+            event_location = challan.consignor_address_text
+          end
+          event_location_facility_id =  challan.consignor_address_id
+          
+          event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(manifest.class.name, Event::DISPATCHED).try(:id),
+                        event_location_facility_id: event_location_facility_id, event_location: event_location,
+                        occurred_at: params[:occurred_at].try(:to_datetime) || Time.now, reported_by: @current_user.try(:name), location_type: location_type, description: 'Mobile dispatch'}
+          begin
+            event_hash[:seal_number] = params[:event][:seal_number] if manifest.seal_number_required? 
+            manifest.dispatch(event_hash)
+            respond_to do |format|
+              format.xml  { render :xml => manifest.to_xml(only: [:id]) }
+              format.json { render :json => manifest.as_json(only: [:id]) }
+            end
+          rescue Exception => e
+            raise APIError.new(message: "#{e.to_s}", status: APIError::RecordInvalid, code: "API00040") 
+          end
+          
+     else
+       raise APIError.new(message: "Manifest not found for this trip to dispatch", status: APIError::RecordInvalid, code: "API00040") 
+    end
+  end
+  
+  def dispatch_lr(lr,challan)
+    
+    if lr.present?
+      if params[:event][:event_location].present?
+          event_location = params[:event][:event_location]
+      else
+          event_location = challan.consignor_address_text
+      end
+
+      event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(lr.class.name, Event::DISPATCHED).try(:id),
+                    event_location_facility_id:challan.consignor_address_id,
+                    event_location: event_location,
+                    occurred_at: params[:occurred_at].try(:to_datetime) || Time.now,
+                    reported_by: @current_user.try(:name), 
+                    location_type: lr.default_event_city(Event::DISPATCHED),
+                    description: 'Mobile dispatch'
+
+      }
+      
+        begin 
+          lr.dispatch!(event_hash)
+          respond_to do |format|
+            format.xml  { render :xml => lr.to_xml(only: [:id]) }
+            format.json { render :json => lr.as_json(only: [:id]) }
+          end
+        rescue Exception => e
+          raise APIError.new(message: "#{e.to_s}", status: APIError::RecordInvalid, code: "API00040") 
+        end
+    else
+      raise APIError.new(message: "Lr not found to dispatch", status: APIError::RecordInvalid, code: "API00040")
+    end
+  end
+end
+   
+       

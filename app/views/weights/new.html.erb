@@ -1,0 +1,75 @@
+<h2>Record Weight</h2>
+
+<%= form_for @weight_record, :url => weights_path, :html => {:class =>'full_width'} do |f| -%>
+  <%= f.error_messages %>
+
+  <table class="invisible_table data">
+    <tr>
+      <td><%= f.label :is_gross_weight, 'Weight Type' %></td>
+      <td><%= f.radio_button :is_gross_weight, true %> Gross Weight
+          &nbsp;&nbsp;
+          <%= f.radio_button :is_gross_weight, false %> Tare Weight
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :vehicle_number %></td>
+      <td><%= f.text_field :vehicle_number, :id => 'vehicle_number' %> </td>
+    </tr>
+    <tr>
+      <td><%= f.label :weight_time, "Date/Time" %></td>
+      <td><%= f.text_field :weight_time, :id => 'weight_time',
+        :class => 'datetime', :value => formatted_date2(f.object.weight_time, true) %> </td>
+    </tr>
+    <tr>
+      <td><%= f.label :transport_order_id, "Consignment/VHC#" %></td>
+      <td id="transport_orders"><%= render 'transport_orders', :transport_orders => @transport_orders %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :weight_recorded_at_facility_id, "Location" %></td>
+      <td id="weight_recorded_at_facilities"><%= render 'weight_recorded_at_facilities', :weight_recorded_at_facilities => @weight_recorded_at_facilities %></td>
+    </tr>
+    <tr>
+      <td><%= f.label :weight, "Weight" %></td>
+      <td>
+         <%= f.text_field :weight %>
+         <%= f.select :weight_measure, Quote::ROAD_WEIGHT_MEASURES, selected: current_company.default_weight_measure %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :reported_by, "Reported By" %></td>
+      <td>
+         <%= f.text_field :reported_by %>
+         <%= f.hidden_field :current_user_id, :value => current_user.id %>
+      </td>
+    </tr>
+
+  </table>
+
+ <span class="button"><button type="submit">Save</button></span>
+
+
+<% end -%>
+
+ <div id="recorded_weights">
+ </div>
+
+<% content_for(:jq) do -%>
+  
+  $(".datetime").datetimeselect({time: true});
+
+  vehicle_and_time_function = function() {
+    $.ajax({
+      beforeSend:function(request){$('#redbox_spinner').show();},
+      data:'vehicle_number=' + $('#vehicle_number')[0].value + '&' +
+      'weight_time=' + $('#weight_time')[0].value,
+      dataType:'script', success:function(request){$('#redbox_spinner').hide()},
+      url:'/weights/update_transport_orders'})
+  };
+
+  $(document).on('change', '#vehicle_number', vehicle_and_time_function);
+  $(document).on('change', '#weight_time', vehicle_and_time_function);
+
+  if($('#vehicle_number')[0].value.length > 0) {
+    vehicle_and_time_function();
+  }
+<% end -%>

@@ -1,0 +1,19 @@
+<h2> Email LR </h2>
+<p>
+    <strong>Consignment #:</strong> <%= @consignment.number %><br/>
+    <strong>Current Status:</strong> <%= @consignment.tracking_status %><br/>
+    <strong>Summary #:</strong> <%= consignment_summary(@consignment) %><br/>
+    <strong>Requested By:</strong> <%= @consignment.shipper_name  %></br/>
+    <% if @consignment.shipper_id != @consignment.service_provider_id -%>
+      <strong>Service Provider:</strong> <%= display_service_provider_name(@consignment)  %></br/>
+    <% end %> 
+</p>
+
+<%= form_for @consignment, url: email_consignment_path(@consignment), html: {:class => 'small_border_form'} do |f| -%>
+  <ol class="clearfix">
+    <li><%= label :emails, 'Email Ids (comma separated)' %></li>
+    <li><%= text_field_tag :email_ids,  @email_ids,  :size => 50 %></li>
+  </ol>
+
+  <span class="button"><button tabindex="90" class="text medium">Email</button></span>
+<% end %>

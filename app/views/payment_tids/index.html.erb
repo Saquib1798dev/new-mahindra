@@ -1,0 +1,42 @@
+<%= tabnav :root_payment_account %>
+<p> <%= link_to content_tag(:span, "New Payment TID"), new_payment_tid_path, :class => "button" %></p> 
+<div class="table-responsive">
+<div class="clear"></div>
+<div>
+  <div class="box">
+    <table class="data zebra datatable">
+      <thead>
+      <tr>
+        <th>Name</th>
+        <th>Payment Account Details</th>
+        <th>Impl Class</th>
+        <th>Active?</th>
+        <th>Action</th>
+      </tr>
+      </thead>
+      <% if @payment_tids.empty? %>
+        <tr><td>No Payment TIDs</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+      <% else %> 
+        <% @payment_tids.each do |payment_tid| %>
+          <tr class="<%= cycle('odd', 'even') %>">
+            <td><%=h payment_tid.name %> </td>
+            <td><%=h payment_tid.payment_account&.display_payment_account %></td>
+            <td><%=h payment_tid.impl_class %></td>
+            <td><%= bool_to_img(payment_tid.is_active) %></td>
+            <td><%= facebox_link_to image_tag('edit_small.png', :alt => 'edit', :title => 'Edit', :class => 'tipsy_tag'), :url => edit_payment_tid_path(:id => payment_tid.id), :method => :get %>
+                <% if payment_tid.is_active %>
+                  <%= link_to image_tag('short.png', :alt => 'deactivate', :title => 'Deactivate', :class => 'tipsy_tag'), deactivate_payment_tid_path(payment_tid.id), :confirm => 'Are you sure?' %>
+                <% else %>
+                  <%= link_to image_tag('approve.png', :alt => 'activate', :title => 'Activate', :class => 'tipsy_tag'), activate_payment_tid_path(payment_tid.id), :confirm => 'Are you sure?' %>
+                <% end %>
+                <%= link_to image_tag("i/Icon-Delete.png", :alt => "Delete", :title => "Delete", :class => "tipsy_tag"), payment_tid_path(:id => payment_tid.id), :confirm => 'Are you sure?', :method => :delete %>
+            </td>
+        <% end %>
+      <% end %>
+    </table>
+    <p> <%= link_to content_tag(:span, "New Payment TID"), new_payment_tid_path, :class => "button" %></p>
+    <% content_for(:jq) do %>
+       $('.datatable').DataTable( {"dom":'lfrtp'} );
+    <%  end %>
+  </div>
+</div>

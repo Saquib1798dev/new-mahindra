@@ -1,0 +1,107 @@
+<application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:apigee="http://api.apigee.com/wadl/2010/07/" 
+  xmlns="http://wadl.dev.java.net/2009/02"
+  xsi:schemaLocation="http://wadl.dev.java.net/2009/02 http://apigee.com/schemas/wadl-schema.xsd http://api.apigee.com/wadl/2010/07/ http://apigee.com/schemas/apigee-wadl-extensions.xsd">
+
+  <!-- Base defines the domain and base path of the endpoint -->
+  <resources base="https://apps.transtechindia.com/integration">
+
+    <resource path="requests/initiated">
+      <!-- Resources that are the same but have multiple verbs can have multiple method items in the WADL. -->
+      <!-- Methods should each have a unique id. -->
+      <!-- The attribute displayName can be used to control the name that appears in the list in the Console. -->
+
+      <!-- A "query" style denotes a query parameter. "header" is a common alternative. -->
+      <param name="count" required="false" type="xsd:string" style="query" default="5">
+        <!-- Docs are optional, but recommended. -->
+        <doc>Specifies the number of records to retrieve. Must be less than or equal to 200.</doc>
+      </param>
+
+      <!-- If a param is required, specify so. Default values can also be supplied. -->
+      <param name="page" required="false" type="xsd:string" style="query" default="2">
+        <doc>Specifies the page of results to retrieve.</doc>
+      </param>
+
+      <param name="max_id" required="false" type="xsd:string" style="query" default="54321">
+        <doc>Returns results with an ID less than (that is, older than) or equal to the specified ID.</doc>
+      </param>
+
+      <param name="since_id" required="false" type="xsd:string" style="query" default="12345">
+        <doc>
+          Returns results with an ID greater than (that is, more recent than) the specified ID.
+          There are limits to the number of Tweets which can be accessed through the API.
+          If the limit of Tweets has occured since the since_id, the since_id will be forced to the oldest ID available.			
+        </doc>
+      </param>
+
+
+      <method id="requests_initiated" name="GET" apigee:displayName="InitiatedRequests">
+
+        <!-- Tags are used to organize the list of methods. Primary tag will list the default placement. -->
+        <apigee:tags>
+          <apigee:tag primary="true">Request</apigee:tag>
+          <apigee:tag>Status</apigee:tag>
+        </apigee:tags>
+
+        <!-- Is authentication required for this method? -->
+        <apigee:authentication required="true" />
+
+        <!-- Example element is used to specify the sample URL to display in the Console's request URL field. -->
+        <apigee:example url="/requests/initiated" />
+
+        <!-- The content of the doc element is shown as a tooltip in the Console's method list. -->
+      <doc title="" apigee:url="http://apps.transtechindia.com/shipx_documents/shipX_Integration__v12.pdf">
+		  Returns the 20 most recent initiated requests from current company.
+	    </doc>
+      </method>
+    </resource>
+
+    <resource path="requests/status/{request_id}">
+      <method id="requests_status" name="GET" apigee:displayName="RequestStatus">
+        <apigee:tags>
+          <apigee:tag primary="true">Request</apigee:tag>
+            <apigee:tag>Status</apigee:tag>
+          </apigee:tags>
+        <apigee:authentication required="true" />
+        <apigee:example url="/requests/status/500" />
+
+        <doc title="" apigee:url="http://apps.transtechindia.com/shipx_documents/shipX_Integration__v12.pdf">
+          Returns the status of request
+        </doc>
+      </method>
+    </resource>
+
+    <resource path="requests/create">
+      <method id="requests_create" name="POST" apigee:displayName="RequestCreate">
+        <apigee:tags>
+          <apigee:tag primary="true">Request</apigee:tag>
+            <apigee:tag>Create</apigee:tag>
+          </apigee:tags>
+        <apigee:authentication required="true" />
+        <apigee:example url="/requests/create" />
+
+        <doc title="" apigee:url="http://apps.transtechindia.com/shipx_documents/shipX_Integration__v12.pdf">
+          Creates a new request
+        </doc>
+      </method>
+    </resource>
+
+    <resource path="requests/cancel/{request_id}">
+      <method id="requests_cancel" name="POST" apigee:displayName="RequestCancel">
+        <apigee:tags>
+          <apigee:tag primary="true">Request</apigee:tag>
+            <apigee:tag>Cancel</apigee:tag>
+          </apigee:tags>
+        <apigee:authentication required="true" />
+        <apigee:example url="/requests/cancel/500" />
+
+        <doc title="" apigee:url="http://apps.transtechindia.com/shipx_documents/shipX_Integration__v12.pdf">
+          Cancels a request
+        </doc>
+      </method>
+    </resource>
+
+
+  </resources>
+</application>

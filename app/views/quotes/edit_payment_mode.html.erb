@@ -1,0 +1,16 @@
+<h3>Select Payment Mode</h3>
+<%= form_for @quote, :url => update_payment_mode_quote_path(response_id: @response.try(:id)), :html => {:class => 'small_border_form settings_form twoCol', :style => 'margin-bottom: 5px;'} do |f| %>
+
+  <table class="invisible_table data">
+    <tr>
+      <td>Payment Mode :</td>
+      <td>
+        <span id='lr_payment_mode_prepaid'><%= f.radio_button :payment_mode, Lr::PREPAID %><label style="display :inline">Prepaid</label><br /></span>
+        <span id='lr_payment_mode_to_pay'><%= f.radio_button :payment_mode, Lr::TO_PAY %><label style="display :inline">To Pay</label><br /></span>
+        <span id='lr_payment_mode_to_bill'><%= f.radio_button :payment_mode, Lr::TO_BILL, :id => 'lr_payment_mode_to_bill_consignor' %><label style="display :inline">To Bill</label><br /></span>
+      </td>
+    </tr>
+  </table>
+  <span class="button"><button type="submit">Submit</button></span>
+<% end -%>
+<div class="clear"></div>

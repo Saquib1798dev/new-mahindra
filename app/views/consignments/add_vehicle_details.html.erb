@@ -1,0 +1,44 @@
+<h3> Assign Vehicle</h3>
+
+<%= form_for @consignment, :url => update_vehicle_details_consignment_path , :html => {:class => 'small_border_form twoCol'} do |f| %>
+<span  style="float:right"><%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to consignment', :class => 'tipsy_tag'), consignment_path(@consignment) %></span>
+  <table id="add_vehicle_table" class="invisible_table">
+    <tr>
+      <td>
+      <p class="bigger_font"><strong>Consignment#: </strong> <%= @consignment.number %> </p>
+      </td>
+    </tr>
+    <tr>
+      <td><%= f.label :vehicle, "Vehicle# :"%></td>
+      <td><%= f.text_field_tag("vehicle", @consignment.try(&:vehicle_number), :value=> @consignment.try(:pickup_vehicle_number)) %></td>
+    </tr>
+
+   <tr>
+
+      <% driver1 = @consignment.try(:driver1).presence || @vehicle.try(:driver) %>
+          <td><%= f.label:driver_number, "Driver Number: " %><span class="red">*</span></td>
+          <td>
+            <%= f.autocomplete_field :driver_mobile_number, '/auto_completes/driver', update_elements: {id: '#driver_id'},
+                value: driver1.try(:mobile_number), id: 'driver_number', 'min-length' => 3, size: 20 %>
+            <%= f.hidden_field :driver1_id, {value: driver1.try(:id), id: 'driver_id'} %>
+            <%= link_to_function image_tag('plus_small.png', :alt => 'Create Driver', :title => 'Create Driver', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_drivers_path}', dataType: 'script', data: {mobile_number: $('#driver_number').val()},type: 'POST'})})" %>
+          </td>
+    </tr>
+    <tr class="<%= driver1.present? ? '' : 'hidden-default'%>">
+          <td></td><td id="driver_detail"><%= driver1.try(:name_and_license) %></td>
+    </tr>
+
+  </table>
+  <div class="clear"></div>
+  <span class="button" style="float:right"><button type="submit">Submit</button></span>
+  <br /><br />
+<%end%>
+
+<script>
+    $("#driver_number").on("autocompleteselect", function(event,ui) {
+    if(ui.item.id){
+      $("#driver_detail").html(ui.item.name_and_license);
+      $("#driver_detail").closest('tr').show();
+    }
+  }).change();
+</script>

@@ -1,0 +1,99 @@
+<h3>Details about this user:</h3>
+
+<% unless flash[:generated_password].blank? %>
+  <div class="success button-19 last">
+    <%= flash[:generated_password] %>
+  </div>
+<% end %>
+
+<hr />
+<p>
+  Management: <%= bool_to_img(@user.is_management?) %>
+</p>
+
+<p>
+Primary user for the <b><%= @user.facility.print_name %></b> facility: <%= bool_to_img(@user.facility.primary_user_id == @user.id) %>
+</p>
+
+<p>
+  Name: <%= @user.name %>
+</p>
+
+<p>
+  Email: <%= @user.email %>
+</p>
+
+<p>
+  Login: <%= @user.login %>
+</p>
+
+<p>
+  Mobile number: <%= @user.mobile_number %>
+</p>
+
+<p>
+  <span class="user_reference_1_text">Reference:</span><%= @user.reference_1 %>
+</p>
+
+<p>
+  <span class="user_vertical_text">Vertical:</span> <%= @user.vertical %>
+</p>
+
+<p>
+  Designation: <%= @user.designation %>
+</p>
+
+<% if @user.employed_by.instance_of?(ServiceProvider) %>
+<p>
+  Service provider: <%= link_to @user.employed_by.name, admin_service_provider_path(@user.employed_by) %>
+</p>
+<% else %>
+<p>
+  Shipper: <%= link_to @user.employed_by.name, admin_shipper_path(@user.employed_by) %>
+</p>
+<% end %>
+<% if @user.is_disabled?%>
+  <p>
+   Suspension Reason: <%= @user.disable_reason&.titleize %>
+  </p>
+  <% if @user.disable_reason.present? &&  @user.disable_reason != User::DISABLE_LOCKED_DUE_TO_MULTIPLE_LOGIN_FAILURES %>
+  <p>
+    Suspended by : <%= @user.updater.try(:name)%>
+  </p>
+  <% end %>
+  <p>
+    Suspended at : <%= formatted_date(@user.disabled_at, true)%>
+  </p>
+<% end %>
+
+
+<p>
+  <%= link_to(content_tag(:button, 'Reset Password'),
+        @user.employed_by.instance_of?(ServiceProvider) ? 
+        admin_service_provider_user_path(:service_provider_id => @user.employed_by.id, :id => @user.id, :password => 'reset') : 
+        admin_shipper_user_path(:shipper_id => @user.employed_by.id, :id => @user.id, :password => 'reset'),
+        :method => :put, :confirm => "Reset Password for this user?") %>
+  <%= link_to(content_tag(:button, 'Edit'),
+              @user.employed_by.instance_of?(ServiceProvider) ? 
+                edit_admin_service_provider_user_path(@user.employed_by, @user) : 
+                edit_admin_shipper_user_path(@user.employed_by, @user)) %>
+  <%= link_to(content_tag(:button, 'Delete'),
+              @user.employed_by.instance_of?(ServiceProvider) ? 
+                admin_service_provider_user_path(@user.employed_by, @user) : 
+                admin_shipper_user_path(@user.employed_by, @user),
+              :method => :delete, :confirm => "Delete this user?") %>
+  <% if @user.is_disabled?%>
+    <%= link_to(content_tag(:button, 'Enable User'),
+              @user.employed_by.instance_of?(ServiceProvider) ?
+                admin_service_provider_user_path(:service_provider_id => @user.employed_by.id, :id => @user.id, :action_on_user => 'enable') :
+                admin_shipper_user_path(:service_provider_id => @user.employed_by.id, :id => @user.id, :action_on_user => 'enable'),
+                :method => :put) %>
+  <% else %>
+    <%= link_to(content_tag(:button, 'Suspend User'),
+              @user.employed_by.instance_of?(ServiceProvider) ?
+                admin_service_provider_user_path(:service_provider_id => @user.employed_by.id, :id => @user.id, :action_on_user => 'disable') :
+                admin_shipper_user_path(:service_provider_id => @user.employed_by.id, :id => @user.id, :action_on_user => 'disable'),
+                :method => :put) %>
+  <% end %>
+</p>
+

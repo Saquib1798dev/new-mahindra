@@ -1,0 +1,28 @@
+<h3>Save your search query </h3>
+<%= remote_form_with_spinner_for @saved_search, :url => saved_searches_path, :html => {:class => 'twoCol'} do |f| -%>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <tbody>
+      <tr>
+        <td><%= f.label :name %></td>
+        <td><%= f.text_field :name %></td>
+      </tr>
+      <tr>
+        <td><%= f.label :query, "Query" %></td>
+        <td><%= f.text_field :query %></td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td>
+        <td>
+          <%= f.hidden_field :model_name %>
+          <%= f.hidden_field :engine_type %>
+          <%= f.hidden_field :creator_company_id %>
+          <%= f.hidden_field :referer %>
+          <span class="button"><button tabindex="90" class="text medium">Save</button></span>
+        </td>
+      </tr>
+
+    </tbody>
+  </table>
+
+<% end -%>

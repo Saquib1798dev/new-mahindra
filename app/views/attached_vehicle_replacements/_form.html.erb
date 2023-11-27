@@ -1,0 +1,48 @@
+<tr>
+  <td><b><%= @type.eql?('provided') ? 'Provided' : 'Attached' %> Vehicle # &nbsp;</b></td>
+  <td><%= @attached_vehicle.try(:vehicle_number) %></td>
+    <%= f.hidden_field :view_type, value: @type.eql?('provided') ? AttachedVehicleReplacement::PROVIDED : AttachedVehicleReplacement::ATTACHED %>
+    <%= hidden_field_tag "type", @type %>
+</tr>
+<tr>
+  <td><b>Truck Category</b></td>
+  <td><%= @attached_vehicle.try(:truck_category_name) %></td>
+</tr>
+<tr>
+  <td>
+    <%= f.label :vehicle_number %>
+  </td>
+  <td>
+    <%= f.hidden_field :vehicle_id %>
+    <%= f.autocomplete_field :vehicle_number,
+                             '/auto_completes/vehicle',
+                             update_elements: { id: "#attached_vehicle_replacement_vehicle_id" },
+                             size: 18, required: true %>
+    <span class="crimson tipsy_tag" title="Required">*</span>
+  </td>
+</tr>
+<tr>
+  <td><b>Type</b></td>
+  <td><%= f.radio_button :is_temporary, true %> Temporary&nbsp;&nbsp;<%= f.radio_button :is_temporary, false %> Permanent</td>
+</tr>
+<tr>
+  <td><b>Date Range</b></td>
+  <td>
+    <%= f.text_field :start_date, {class: 'datetime', size: 8, value: formatted_date(f.object.start_date.presence || Date.today), required: true} %><span class="crimson tipsy_tag" title="Required">*</span>&nbsp;&nbsp;to&nbsp;&nbsp;
+    <%= f.text_field :end_date, {class: 'datetime', size: 8, value: formatted_date(f.object.end_date.presence || Date.today), required: true} %><span class="crimson tipsy_tag" title="Required" id="end_date_span">*</span>
+  </td>
+</tr>
+
+<script type="text/javascript">
+  $(".datetime").datetimeselect();
+  $("input[type='radio']").click(function() {
+    if(this.value == 'true'){
+      $('#attached_vehicle_replacement_end_date').removeAttr("disabled");
+      $('#end_date_span').show();
+    }else{
+      $('#attached_vehicle_replacement_end_date').val("");
+      $('#attached_vehicle_replacement_end_date').attr("disabled", "disabled");
+      $('#end_date_span').hide();
+    }
+  });
+</script>

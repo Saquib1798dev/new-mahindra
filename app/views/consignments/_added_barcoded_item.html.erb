@@ -1,0 +1,24 @@
+<tr class="barcoded_item odd" <%=barcoded_item_id_if_not_new(item_form.object)%>>
+  <% if item_form.object.new_record? -%>
+    <td>
+      <span id="viewable_barcode_NEW_RECORD"><%= item_form.object.barcode %></span>
+      <%= item_form.hidden_field :barcode, :id => "hidden_barcode_NEW_RECORD" %>
+    </td>
+    <td>&nbsp;</td>
+   <td id="number_of_barcodes_NEW_RECORD" class="number_of_barcodes">1</td>
+    <td><%= link_to_function image_tag('i/Icon-Delete.png', :alt => 'Remove',
+      :title => 'Remove this item'), "$(this).parents('.barcoded_item').remove();recount_total();" %></td>
+  <% else -%>
+    <td><%= item_form.object.barcode %></td>
+    <td>
+      <% if item_form.object.received -%>
+        <%= image_tag("check.png", :alt => "received", :title => "received", :class => "tipsy_tag") %>
+      <% end -%>
+    </td>
+ 
+    <td class="number_of_barcodes"><%= number_of_barcodes(item_form.object.try(:barcode)) %></td>
+    <td><%= link_to_with_remote_and_spinner image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this item', :class => 'tipsy_tag' ), :url => delete_barcoded_item_consignment_path(@consignment, :barcoded_item_id => item_form.object.try(:id)),
+      :html => {:id => "bardcoded_item_link_#{item_form.object.id}"}, :confirm => 'Do you really want to delete this item?' %></td>
+  <% end -%>
+  </td>
+</tr>

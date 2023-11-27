@@ -1,0 +1,1 @@
+$("#issued_by_drop_down").html('<%= escape_javascript(options_for_select(current_company.vendor_list_for_service(params[:service_name], current_user))) %>').trigger("chosen:updated");

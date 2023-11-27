@@ -1,0 +1,42 @@
+<h1>Review Quote</h1>
+
+<p><strong>Reference:</strong> Quote <%= @quote.id %></p>
+
+<p><strong>Shipment</strong>: <%= mode_icon(@quote) %>/ <%=  shipment_summary(@quote) %> <a href="#" id="btn_show"><img src="/images/i/Icon-Plus.png" alt="" width="14" height="14" /></a> </p>
+
+<div id="quote_details" style="display:none;">
+  <p><%= link_to "Edit quote #{@quote.id}", edit_admin_quote_path(@quote) %> </p>
+  <%=  render :partial => "quote_details" %>
+  <br />
+</div>
+
+<p>
+  <% if !@quote.is_booked %>
+    <p><strong>Awaiting booking: <%= shipper_contact_details(@quote," -- " ) %></strong> </p>
+  <% else -%>
+    <p><strong>Booked <%= shipper_contact_details(@quote, " -- " ) %></strong>:</p>
+  <% end -%>
+</p>
+<p><strong><%= link_to "Email Shipper", by_email_admin_quote_path(@quote) %></strong></p>
+
+<table cellspacing="0" id="response_table" class="data zebra">
+  <tr>
+    <th width="150" class="first">&nbsp;</th>
+
+    <th width="200">Price <a href="#"><img src="/images/i/Toggle.png" alt="Change Sort Order" title="Change Sort Order" /></a></th>
+    <th width="100">Service Provider</th>
+    <th width="200">Action</th>
+    <th width="100">Email</th>
+  </tr>
+  <%= render(:partial => "response" , :collection => @responses) %>
+</table>
+
+</div>
+
+<% content_for(:jq) do -%>
+  $(document).ready(function(){
+    $('#btn_show').click(function(){
+      $('#quote_details').toggle("slow"); });
+  });
+<% end -%>
+

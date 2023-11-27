@@ -1,0 +1,21 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'Requested'
+    t.titled 'Requested'
+    t.links_to initiated_quotes_quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'initiated_quotes'
+  end if has_privilege?(:view_initiated_quotes)
+
+  add_tab do |t|
+    t.named 'Received'
+    t.titled 'Received'
+    t.links_to quotes_path
+    t.highlights_on :controller => 'quotes', :action => 'index'
+    t.highlights_on :controller => 'quotes', :action => 'search'
+  end if  has_privilege?(:view_received_quotes)
+
+end if has_privilege?(:view_initiated_quotes) && has_privilege?(:view_received_quotes)
+%>

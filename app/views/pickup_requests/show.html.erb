@@ -1,0 +1,59 @@
+<div class="card">
+  <div class="card-header">
+    <%= render 'header_icons' %>
+  </div>
+  <div class="card-body">
+    <div class="card-group">
+      <%= render 'summary' %>
+    </div><br/>
+    <div class="card-group">
+    	<%= render 'address_details' %>
+    </div><br/>
+    <div class="card-group">
+    	<div class="col-sm-6" style="padding-left:0">
+    		<%= render 'weight_and_product' %><br/>
+    		<%= render 'additional_info' %>
+    	</div>
+    	<%= render 'consignments_details' %>
+    </div><br/>
+     <% if (@quote.quote? && @quote.is_booked) -%>
+    <div class="col-sm-6" style="padding-left:0">
+        <div class="card">
+           <div class="card-header" >
+             <div style="height: 27px;">
+               <b style="padding-left:5px;font-size:13px">  Total Charges : <%= @response.total.to_f %></b>
+               <% if @response.total.present? %>
+               <%= facebox_link_to image_tag('file_with_line.png', alt: 'Compare charges', title: 'Compare charges', class: 'tipsy_tag'), url: show_comparison_of_charges_pickup_request_path, method: :get %>
+               <% end %>
+            </div>
+           </div>
+        </div>
+    </div>
+    <br>
+    <% end -%>
+    <% if @quote.additional_ref_with_config.present? %>
+    <br />
+    <%= render '/additional_refs/additional_ref', entity: (@quote) %>
+    <br />
+    <% end %>
+    <% if @quote.system_request_type == "VEHICLE"%>
+    <div class="card-group">
+      <%= render 'challan_summary' %>
+    </div><br/>
+    <% end %>
+    <% if has_privilege?(:view_supplementary_service_orders) && @quote&.supplementary_service_orders.present? %>
+     <div class="card-group">
+       <%= render '/common_partials/service_orders' %>
+      </div><br />
+    <% end %>
+ 
+  </div>
+</div><br/>
+<%= render 'footer_info' %>
+<div class="clear"></div>
+
+<script>
+$(document).ready(function(){
+  $('[data-toggle="popover"]').popover(); 
+});
+</script>

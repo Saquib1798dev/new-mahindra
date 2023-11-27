@@ -1,0 +1,102 @@
+<%  
+# this partial renders a tabnav, you can call it in your views with:
+#   <%= tabnav :consignments % > (just the tabnav) 
+# or, if you want a boxed tabnav:
+#   <% tabnav :consignments do % >
+#     your html here
+#   <% end % >
+# (remove the space between % and >, we don't want to mess up your brand new tabnav :-))
+#
+# you can pass render_tabnav a few options:
+#   :generate_css => true|false #=> generates a default inline css for the tabnav, defaults to false
+#   :html => aHash #=> sets html options for the tabnav's div (es :html => {:class=> 'myCssClass', :id=>'myCssId'}) 
+#     
+  render_tabnav :bookings, # for now, still calling it bookings.
+    :generate_css => false do 
+    
+    add_tab do |t|
+      t.named readable_vendor_name
+      t.titled "Manage #{@partner.try(:name)}"
+      t.links_to edit_partner_path(@partner.id, :partner => VENDOR)
+      t.highlights_on :controller => 'partners/partners', :action => 'edit'
+    end if current_user.is_management? || has_privilege?(:manage_vendors)
+
+    add_tab do |t|
+      t.named 'Users'
+      t.titled "Manage Users for #{@partner.try(:name)}"
+      t.links_to users_path(:company_id => @partner.id)
+      t.highlights_on :controller => 'users'
+    end if current_user.is_management? || has_privilege?(:manage_users)  || has_privilege?(:manage_vendors)
+
+    add_tab do |t|
+      t.named 'Transit Time'
+      t.titled "Manage transit time for #{@partner.try(:name)}"
+      t.links_to service_provider_lanes2_index_path(@partner.id, :lane_type => 'Service')
+      t.highlights_on :controller => 'lanes2', :lane_type => 'Service'
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'Contract Lane'
+      t.titled "Manage contract lanes for #{@partner.try(:name)}"
+      t.links_to service_provider_lanes2_index_path(@partner.id, :lane_type => 'Contract')
+      t.highlights_on :controller => 'lanes2', :lane_type => 'Contract'
+    end if current_user.is_management?
+
+    add_tab do |t|
+       t.named 'Lanes'
+       t.titled "Manage Lanes for #{@partner.try(:name)}"
+       t.links_to service_provider_lanes_path(@partner.id)
+       t.highlights_on :controller => 'lanes'
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'Services'
+      t.titled "Manage Services for #{@partner.try(:name)}"
+      t.links_to fetch_provided_services_service_provider_path(@partner.id, :service_category_id => @partner.service_categories.first.id)
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_provided_services'
+    end if current_user.is_management?  || has_privilege?(:manage_vendors)
+
+    add_tab do |t|
+      t.named 'Service Options'
+      t.titled "Manage Service Options for #{@partner.try(:name)}"
+      t.links_to fetch_provider_service_options_service_provider_path(@partner.id, :service_category_id => @partner.service_categories.first.id)
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_provider_service_options'
+    end if current_user.is_management?  || has_privilege?(:manage_vendors)
+
+     add_tab do |t|
+      t.named 'Supplementary Services'
+      t.titled "Manage Supplementary Services for #{@partner.try(:name)}"
+      t.links_to manage_supplementary_services_path(:company_id => @partner.id, :service_category_id => @partner.service_categories.first.id)
+      t.highlights_on :controller => 'supplementary_services', :action => 'manage_for_service_provider'
+    end if current_user.is_management?  || has_privilege?(:manage_vendors) && has_privilege?(:manage_supplementary_services)
+
+    add_tab do |t|
+      t.named 'Trucks'
+      t.titled "Manage Trucks for #{@partner.try(:name)}"
+      t.links_to fetch_serviced_truck_categories_service_provider_path(@partner.id, :service_category_id => @partner.service_categories.first.id)
+      t.highlights_on :controller => 'service_providers', :action => 'fetch_serviced_truck_categories'
+    end if current_user.is_management?  || has_privilege?(:manage_vendors)
+
+    add_tab do |t|
+      t.named 'States'
+      t.titled "Manage Delivery States for #{@partner.try(:name)}"
+      t.links_to serviced_states_service_provider_path(@partner.id)
+      t.highlights_on :controller => 'service_providers', :action => 'serviced_states'
+    end if current_user.is_management? || has_privilege?(:manage_vendors)
+
+    add_tab do |t|
+      t.named 'Notifications'
+      t.titled "Notification Management"
+      t.links_to multi_edit_notification_subscriptions_path(:company_id => @partner.id, :role_type => EventNotificationSubscription::DEFAULT_ROLE,
+                                                            :company_role_type => EventNotificationSubscription::SERVICE_PROVIDER)
+      t.highlights_on Proc.new { @company_role_type == EventNotificationSubscription::SERVICE_PROVIDER }
+    end if current_user.is_management?
+
+    add_tab do |t|
+      t.named 'GPS Device'
+      t.titled "GPS Device List"
+      t.links_to service_provider_gps_devices_path(@partner.id)
+      t.highlights_on :controller => 'gps_devices', :action => 'index'
+    end if current_user.is_management?
+  end
+%>

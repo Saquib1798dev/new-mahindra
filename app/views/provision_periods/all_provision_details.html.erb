@@ -1,0 +1,4 @@
+<%= tabnav :invoices %>
+<div id="root">
+  <%= react_component('AllProvisionDetails', from_date: @provision_period.start_date.to_date, to_date: @provision_period.end_date.to_date, total_count: params[:total_count], status_list: @status, show_search: params[:status] != "failed" )%>
+</div>

@@ -1,0 +1,174 @@
+<div class="primary">
+  <h3>Create Consignments</h3>
+</div>
+<div class="secondary">
+  <span class="float_right">
+     <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), request.referer %>
+   </span>
+</div>
+<div class="clear"></div>
+
+<%= form_for Quote.new, :url => create_lrs_quote_lrs_path(@quote), :html => {:id => "new_lr_from_quote",:class => 'small_border_form', style: 'width:100%'} do |q_f| %>
+  <div class="card">
+    <div class="card-body" style="padding-bottom:0;padding-top:0;">
+      <table class="invisible_table">
+        <tr>
+          <td><b>Reference:</b></td><td style="width:45%;"><%= @quote.reference_number %><%= " ( #{@quote.invoice_number} )" if @quote.invoice_number.present? %></td>
+          <td style="width:2%;"><b>Shipper:</b></td><td><%= @quote.shipper_name %></td>
+        </tr>
+        <tr>
+          <td><b>Summary:</b></td>
+          <td colspan="4">
+            <a href="#" style="color:#696969;" title="<%= @consignments.first.consignor_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= @consignments.first.consignor_address_text %>"><b><%= @consignments.first.consignor_company_name %></b></a>
+            <%= @consignments.first.consignor_city_and_state %> &raquo; 
+            <a href="#" style="color:#696969;" title="<%= @consignments.first.consignee_company_name %>" data-toggle="popover" data-trigger="hover" data-content="<%= @consignments.first.consignee_address_text %>"><b><%= @consignments.first.consignee_company_name %></b></a>
+            <%= @consignments.first.consignee_city_and_state %>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Notes:</b></td>
+          <td><%= @quote.additional_notes %>
+        </tr>
+      </table>
+    </div>
+  </div><br/>
+  <div class="card-group">    
+    <div class="col-sm-6" style="padding-left:0;">
+      <div class="card">
+        <div class="card-header">
+          <b>Products Details</b> <span class="hidden-default">( <span id="lrs_units"><%= @lr_contents.sum(&:units) %></span> Out of <%= @quote.number_of_pieces %> )</span>
+          <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-product" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-product"><i class="fa fa-chevron-down "></i></a>
+        </div>
+        <div id="collapse-product" class="collapse" aria-labelledby="heading-product">
+          <div class="card-body">
+            <table class="invisible_table" style="width:100%">
+              <tr><th>Product</th><th>Request</th><th>Remaining</th></tr>
+                <% @quote.consignment_contents.each do |cc| %>
+                  <tr>
+                    <td><%= cc.product_name %></td>
+                    <td><%= cc.units %></td>
+                    <td id="<%= cc.product_id%>_rem_units"><%= cc.units %></td>
+                  </tr>
+                <% end %>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6" style="padding-right:0;">
+      <div class="card">
+        <div class="card-header">
+          <b>Weight Details</b>
+          <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-weight" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-weight"><i class="fa fa-chevron-down "></i></a>
+        </div>
+        <div id="collapse-weight" class="collapse" aria-labelledby="heading-weight">
+          <div class="card-body">
+            <table class="invisible_table" style="width:100%">
+              <tr><th>&nbsp;</th><th>Request</th><th>Remaining</th></tr>
+              <tr>
+                <td>Weight</td>
+                <td><%= @quote.weight_in_kgs %> Kgs</td>
+                <td><span id="lrs_rem_weight"><%= @quote.valid_lrs.select(&:id).present? ? (@quote.weight_in_kgs.to_f - @quote.valid_lrs.sum(&:weight_in_kgs).to_f) : @quote.weight.presence || @lr_contents.sum(&:weight_in_kgs) %></span> Kgs</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><br/>
+  <b id="all_draft">Draft ? <%= check_box '', :draft, {}, true, false %></b>&nbsp;&nbsp;&nbsp;
+  <b id="all_lrs_compute_charge_required">Estimate <%= check_box '', :compute_charge, {}, true, false %></b>
+  <table class="data" id="lrs_table">
+    <tr>
+      <th>Service</th>
+      <th>Truck Category</th>
+      <th>Products</th>
+      <th>Dimensions</th>
+      <th>Weight</th>
+      <th>Utilized</th>
+      <th>&nbsp;</th>
+    </tr>
+    <%= q_f.fields_for :lrs, @consignments do |f| -%>
+      <%= render :partial => 'new_lr', :locals => { :f => f } %>
+    <% end -%>
+  </table>
+  <p id="new_consignment_link" style="float:right; padding-top:5px; padding-left: 0px;"><%= add_lr_link(q_f) %></p>
+  <div class="clear"></div>
+  <div class="card">
+    <div class="card-header">
+      <b>Created Lrs Details</b>
+      <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-lrs_list" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-lrs_list"><i class="fa fa-chevron-down "></i></a>
+    </div>
+    <div id="collapse-lrs_list" class="collapse" aria-labelledby="heading-lrs_list">
+      <div class="card-body">
+        <table class="invisible_table" style="width:100%">
+          <tr><th>Number</th><th>Service</th><th>Total Units</th><th>Total Weight</th><th>Total Charge</th><th>&nbsp;</th></tr>
+          <% lrs = @quote.valid_lrs.select(&:id) %>
+          <% lrs.each do |lr| %>
+            <tr>
+              <td><%= link_to lr.number, consignment_path(lr) %></td>
+              <td>
+                <%= lr.provided_service_option.try(:name) %>
+                <%= " (#{lr.truck_category.try(:name)}) " if lr.full_load?%>
+              </td>
+              <td><%= lr.number_of_pieces %></td>
+              <td><%= lr.weight %><%= lr.weight_measure %></td>
+              <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= lr.total_charge.to_f %></td>
+              <td>
+                <% if lr.is_draft? %>
+                  <%= link_to image_tag("cross.png", :alt => "Cancel", :title => "Cancel draft consignment", :class => "tipsy_tag"), cancel_draft_lr_quote_lr_path(@quote, lr), :confirm => 'Do you want to Cancel Draft Lr ?', :id => :destroy_draft_lr %>
+                <% elsif permitted_to?(:cancel, :consignments) && lr.cancelable? %>
+                  <%= facebox_link_to image_tag("cross.png", :alt => "Cancel", :title => "Cancel consignment", :class => "tipsy_tag"), :url => cancel_form_consignment_path(lr, :use_remote_form => 'false'), :method => :get %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <tfoot><tr>
+            <td colspan="2" style="text-align:right;"><b>Total </b></td>
+            <td><%= lrs.sum{|lr| lr.number_of_packages.to_f} %> Units</td>
+            <td><%= lrs.sum{|lr| lr.weight_in_kgs.to_f} %> Kgs</td>
+            <td><% if currency_code(current_user) == "Rs." %>&#8377;<% else %><%= currency_code(current_user) %><% end %> <%= lrs.sum{|lr| lr.total_charge.to_f} %></td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="clear"></div>
+  <span class="button"><button type="submit" id="lrs_create">Create</button></span>
+<% end %>
+
+<%= render 'new_lr_js' %>
+<% content_for(:jq) do %>  
+  $(".datetime").datetimeselect({time: true});
+  $('[data-toggle="popover"]').popover();
+  $('#heading-product').click();
+  $('#heading-weight').click();
+  set_product_wise_lrs_rem_units();
+  set_rem_weight();
+  <% if !@quote.is_ftl? %>
+    $('.lr_truck_category_id').prop('disabled', true);
+  <% else %>
+    set_utilization($('.lr_truck_category_id').last());
+  <% end %>
+
+  $("form").submit(function (e) {
+    var quote_rem_units = <%= @lr_contents.sum{|lc| lc.units.to_i }%>;
+    var new_lrs_units = $('#lrs_units').text();
+    if(new_lrs_units < 0 || new_lrs_units > quote_rem_units){
+      e.preventDefault();
+      alert("Lrs unit should not be greater than Request units");
+      return false;
+    }
+  });
+<% end %>
+
+<style type="text/css">
+  form input[type='number']::-webkit-outer-spin-button,
+  form input[type='number']::-webkit-inner-spin-button {
+     -webkit-appearance: none;
+     margin: 0;
+  }
+  input[type="number"] {
+      -moz-appearance: textfield;
+  }
+</style>

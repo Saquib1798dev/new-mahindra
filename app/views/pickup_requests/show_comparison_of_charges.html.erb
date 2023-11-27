@@ -1,0 +1,92 @@
+<h1>Compare Charges:</h1>
+<form id="compare" class="clearfix threeCol small_border_form">
+  <table width="100%" id="compare-table">
+
+    <tr>
+	    <td class="one" width="240"></td>
+      <% @responses.each_with_index do |response, index| -%>
+      <% if index == 0 %>
+        <td width="100" class=<%= highlight_class(index) %>>
+             Request
+        </td>
+      <% else %>
+        <td width="100" class=<%= highlight_class(index) %>>
+           Procurement Request
+        </td>
+      <% end %>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Service Provider</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %> >
+          <%= response.service_provider.name %>
+        </td>
+      <% end -%>
+    </tr>
+
+  <% @responses.first&.get_charge_line_items.each do | cl_item| %>
+      <tr>
+      <% if cl_item&.total_charge.present? %>
+       <td><strong><%= cl_item&.description&.titleize %></strong></td>
+       <td class="hlight"><strong><%= cl_item&.total_charge.to_f %></strong></td>
+       <% if  @responses.count > 1 %>
+       <% _get_charge_line_items = (@charge_line_items_from_challan.blank? || @responses.last&.get_charge_line_items.present?) ? @responses.last&.get_charge_line_items : @charge_line_items_from_challan %>
+        <% buy_side = _get_charge_line_items.detect { |cl_itm| cl_itm.description == cl_item&.description  } %>
+        <td><strong><%= buy_side&.total_charge.to_f %></strong></td>
+       <% end %>
+      <% end %>
+     </tr>
+    <% end %>
+
+   <!--  <tr>
+      <td><strong>Other charges</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+          <% freight_cl_item = response&.get_charge_line_items.detect{ |cl| cl.description == "freight_charge" } %>
+          <% other_charge = response.total_charge.to_f - freight_cl_item&.total_charge.to_f %>
+          <%= other_charge.to_f %>
+         </td>
+      <% end -%>
+    </tr> -->
+
+    <tr>
+      <td><strong>&nbsp;&nbsp;&nbsp;</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+           &nbsp;&nbsp;&nbsp;
+         </td>
+      <% end -%>
+    </tr>
+
+    <tr>
+      <td><strong>Total Price</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+          <% _total = (response.total.present? || !response&.request&.procurement_request? || @challan.blank?) ? response.total : @challan&.total_charge  %>
+          <%= currency_code(current_user) %> <%= _total.to_f %>
+          <% if response.displayable? && response.overpriced_procurement? -%>
+            <%= image_tag("warning.png", :alt => 'costly',  :title  => 'costly', :class => 'tipsy_tag') %>
+          <% end %>
+         </td>
+      <% end -%>
+    </tr>
+     
+    <% if @margin.present? %>
+     <tr>
+      <td><strong>Margin %</strong></td>
+      <% @responses.each_with_index do |response, index| -%>
+        <td class=<%= highlight_class(index) %>>
+        <% if index == 0 %>
+        <%= "#{@margin.to_f.round(3)}%" %>
+        <% else %>
+        &nbsp;
+        <% end %>
+         </td>
+      <% end -%>
+    </tr>
+    <% end %>
+  </table>
+</form>
+

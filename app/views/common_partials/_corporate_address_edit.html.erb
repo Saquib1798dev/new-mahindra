@@ -1,0 +1,163 @@
+<%= f.error_messages %>
+<table class="invisible_table data table-with-border">
+    <tr>
+      <td> <%= f.label :name %></td>
+      <td><%= f.text_field :name %></td>
+      <td><%= f.label :code %></td>
+      <td><%= f.text_field :code %></td>
+    <tr>
+    <tr>
+      <td><b>CIN Number</b></td>
+      <td><%= f.text_field :cst_number ,:tabindex=>10 %></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <p class="clear bigger_font">
+        <td><%= f.label :logo %></td>
+        <td><%= f.file_field :logo %></td>
+      </p>
+      <td><%= f.label :website %></td>
+      <td><%= f.text_field :website %></td>
+    </tr>
+    <% if @current_company.is_a?(Shipper) %> 
+      <tr>
+        <td><%= f.label :eway_bill_process_required %></td>
+        <td><%= f.select :eway_bill_process_requirement, EwayApi::EWAY_BILL_PROCESS %>
+      </tr>
+    <% elsif @current_company.is_a?(ServiceProvider) %>
+      <tr>
+        <td><%= f.label :eway_api_integration_class_name %></td>
+        <td><%= f.text_field :eway_api_integration_class_name%></td>
+      </tr>
+    <% end %>
+    
+</table>
+<table class="invisible_table data table-with-border">
+  <%= f.fields_for :facilities, @corporate_office do |facility| %>
+    <th>Corporate Address</th>
+    <th></th>
+    <th></th>
+    <th></th>
+    <tr>
+      <td><%= facility.label :name, "Branch Name" %></td>
+      <td><%= facility.text_field :name %></td>
+      <td><%= facility.label :city %></td>
+      <td><%= facility.text_field :city %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label :address_line1 %></td>
+      <td><%= facility.text_field :address_line1 %></td>
+      <td><%= facility.label :state %></td>
+      <td><%= facility.select :state, State.selection_list(current_company.country_codes), :id => 'facility_state' %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label :address_line2 %></td>
+      <td><%= facility.text_field :address_line2 %></td>
+      <td> <%= facility.label :pin %></td>
+      <td><%= facility.text_field :pin %></td>
+    </tr>
+    <tr>
+      <td><%= facility.label :address_line3 %></td>
+      <td><%= facility.text_field :address_line3 %></td>
+      <td><%= facility.label :phone_number %></td>
+      <td><%= facility.select :country_code, options_for_select(State.country_with_prefix, :selected =>  facility.object.default_country_code(current_user)) %>
+      <%= facility.text_field :phone_number,:value => TranstechHelper.parse_mobile_number(facility.object.try(:phone_number)) %></td>
+    </tr>
+  <% end %>
+</table>
+
+<table class="invisible_table data table-with-border">
+  <th>Execution Parameters</th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <tr>
+    <td><%= f.label :ready_for_pickup_interval %></td>
+    <td><%= f.number_field :ready_for_pickup_interval, :in => 1..30 %></td>
+    <td><%= f.label :eta_based_on, "ETA Based On" %></td>
+    <td><%= f.select :eta_based_on, Company::ETA_BASED_ON, {:include_blank => true}, {} %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :validate_vehicle_type, "Validate Vehicle Type" %></td>
+     <td> <%= f.check_box :validate_vehicle_type %></td>
+    <% if @service_provider.present? %>
+      <td><%= f.label :lr_range_inherit_from_company_id, "Lr Range From" %></td>
+      <td><%= f.select :lr_range_inherit_from_company_id, @service_provider.primary_customers.where(type: "ServiceProvider").select("companies.id, companies.name").map{|l| [l.name,l.id.to_i]}.unshift(["Select", nil]), {}, { class: 'chosen', style: 'width:200px;' } %></td>      
+      <td></td>
+    <% else -%> 
+      <td></td>
+      <td></td>
+      <td></td>
+    <% end %>   
+  </tr>
+  <tr>
+   <td> <%= f.label :unloading_hours %></td>
+    <td><%= f.number_field :unloading_hours, :min => 0 %></td>
+    <td> <%= f.label :create_trip_always_for_vehicle_indent %></td>
+    <td><%= f.check_box :create_trip_always_for_vehicle_indent%></td>
+  </tr>
+  <tr>
+    <td> <%= f.label :customer_delivery_feedback_required %></td>
+    <td><%= f.check_box :customer_delivery_feedback_required%></td>
+    <td> <%= f.label :can_request_revise_invoice %></td>
+    <td><%= f.check_box :can_request_revise_invoice%></td>
+  </tr>
+</table>
+
+
+<table class="invisible_table data table-with-border">
+  <th>Provision Information</th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <tr>
+    <td><%= f.label :provision_cycle_period %></td>
+    <td><%= f.select :provision_cycle_period, Company::PROVISION_CYCLE_PERIODS.map { |opt| [opt.humanize, opt] } %></td>
+    <td><%= f.label :provision_cycle_starting_date, "Starting date" %></td>
+    <td><%= f.number_field :provision_cycle_starting_date, max: 31, min: 1 %></td>
+  </tr>
+</table>
+
+<table class="invisible_table data table-with-border">
+  <th>Additional Information</th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <tr>
+    <td><%= f.label :accounting_category %></td>
+    <td><%= f.text_field :accounting_category %></td>
+    <td><%= f.label :vertical %></td>
+    <td><%= f.text_field :vertical %></td>
+  </tr>
+   <tr>
+      <td><%= f.label :company_ref1, "Ref 1" %></td>
+      <td><%= f.text_field :company_ref1 %></td>
+      <td><%= f.label :company_ref2, "Ref 2" %></td>
+      <td><%= f.text_field :company_ref2 %></td>
+      </tr>
+      <tr>
+      <td><%= f.label :company_ref3, "Ref 3" %></td>
+      <td><%= f.text_field :company_ref3 %></td>
+      <td><%= f.label :payment_terms, "Payment Terms" %></td>
+      <td><%= f.select :payment_terms, CategoryCode.list_with_name(CategoryCode::PAYMENT_TERMS, true, @current_company.id),{}, {class: "chosen" , style: "width: 264px;"}%></td>
+      </tr>
+</table>
+
+
+<!--fieldset class="primary">
+  <p>
+    <%#= f.label :cst_number, "CST#", :title => 'Central Sales Tax Number', :class=> 'tipsy_tag' %>
+    <%#= f.text_field :cst_number %>
+  </p>
+  <p>
+    <%#= f.label :st_number, "ST#", :title => 'Service Tax Number', :class=> 'tipsy_tag' %>
+    <%#= f.text_field :st_number %>
+  </p>
+</fieldset-->
+
+
+
+<div class="clear">
+  <span class="button"><button type="submit" value="Update">Update</button></span>
+</div>

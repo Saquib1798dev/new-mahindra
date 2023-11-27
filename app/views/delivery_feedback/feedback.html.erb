@@ -1,0 +1,69 @@
+<h1>Delivery Feedback</h1>
+<div class="table-responsive">
+<div>
+ <h2>
+  <%if @list_details.present?%>
+  	Checklist : <%= @check_list_header.name%>
+  <% end%>
+ </h2>
+</div>
+<div class ="header">
+  <table class="invisible_table"><tbody>
+    <tr><td><strong>Current Status: </strong></td><td class="h2_size"><strong><%= @lr.tracking_status %></strong></td></tr>
+    <tr><td><strong>Summary: </strong></td> <td><%= consignment_summary(@lr) %></td></tr>
+      <tr>
+        <td><strong>Requested By: </strong></td>
+        <td><%= @lr.shipper_name %></td>
+      </tr>
+    <% if @lr.shipper_id != @lr.service_provider_id -%>
+      <tr>
+        <td><strong>Service Provider: </strong></td>
+        <td><%= display_service_provider_name(@lr) %></td>
+      </tr>
+    <% end -%>
+  </tbody></table>
+</div>
+<%= form_tag delivery_feedback_create_feedback_path(header_id: @check_list_header.id, th: params[:th],response_type: params[:type]), :class => "twoCol" do -%>
+<table class="class" style="width: 100%;">
+  <tr>
+    <th>Check</th>
+    <th>Response</th>
+  </tr>
+	<% @list_details.each do |list_detail| %>
+		<tr>
+			<td><%= list_detail.question %></td>
+			<td>
+				<% case list_detail.response_type %>
+				<% when "Radio" %>
+					<% list_detail.type_option.split(",").each do |value| %>
+						<%= radio_button "data_entry", list_detail.id, "#{value}", {checked: value == list_detail.default_type_option} %> <%= value %>
+					<% end %>
+				<% when "Ok" %>
+					<%= check_box "data_entry", list_detail.id, {checked: list_detail.default_type_option == 'Ok'} %>
+				<% when "Number" %>
+					<%= text_field "data_entry", list_detail.id, :onkeypress=> "return isNumberKey(event)", value: list_detail.default_type_option.presence || '' %>
+				<% else %>
+					<%= text_field "data_entry", list_detail.id, value: list_detail.default_type_option.presence || '' %>
+				<% end %>
+			</td>
+		</tr>
+	<% end %>
+</table>
+		<span class="button" style="float:right;"> <button type="submit">Submit</button></span>
+<% end %>
+</div>
+<script type="text/javascript">
+  function isNumberKey(evt)
+  {
+     var charCode = (evt.which) ? evt.which : event.keyCode
+     if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+         return false;
+     }
+
+     return true;
+  }
+$('#reject_button').click(function(){
+	$('#last_inspected_status').val('Rejected')
+});
+</script>
+

@@ -1,0 +1,72 @@
+<h3> Record Dock Event </h3>
+<%= form_for @manifest, :url => record_dock_manifest_path(@manifest), :html => {:class => 'small_border_form twoCol'} do |f| %>
+  <div class="clear"></div>
+  <table class="invisible_table holds">
+  <tbody>
+    <tr>
+      <td><%= f.label_tag :location_tag, "Docked Location" %></td>
+      <td><%= select_tag :facility_id , options_for_select(@manifest.get_dock_locations(@current_user)), { onchange: 'get_dock_list();'}%></td>
+    </tr>
+    <tr>
+      <td><%= f.label_tag :dock_number, "Dock Number" %></strong></td>
+      <td><%= select_tag :dock_number, {}, {class: 'chosen'} %></td>
+    </tr>
+    <% if @manifest.hamali_service.present? %>
+    <tr>
+      <td><strong>Hamali Service</strong></td>
+      <td><%= @manifest.hamali_service&.name %> </td>
+    </tr>
+    <tr>
+      <td><strong>Hamali Vendor</strong></td>
+      <td><%= select_tag :hamali_vendor_id, options_for_select(@manifest.get_hamali_vendors(@current_user)), {:include_blank => "Select", class: 'chosen'} %></td>
+    </tr>
+    <% end %>
+    <tr>
+      <td><%= f.label :act_dock_time, "Date of Occurrence" %><br /></td>
+      <td><%= f.text_field_tag :act_dock_time, {}, :value => formatted_date2(Time.current, true), :class => 'date_with_time datetime' %></td>
+    </tr>
+    <tr>
+      <td><strong>Notes</strong></td>
+      <td>
+        <%= text_area '', :description, :rows => "2", :class => 'notes' %>
+      </td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit"> Submit </button></span></td>
+    </tr>
+  </tbody>
+</table>
+
+<% end %>
+
+<script type="text/javascript">
+  function get_dock_list(){
+    var selected_location_id = $("#facility_id").val();
+    var authenticity_token   = $('#authenticity_token').val(); 
+    var manifest_id          = <%= @manifest.id %>
+      $.ajax({
+       url:"/manifests/get_dock_list",
+       type: "get",
+       data: {location_id: selected_location_id, authenticity_token: authenticity_token, id: manifest_id},
+       success: function(data) { refresh_dock_number(data); },
+       error: function(data){ error_action(); }
+    });
+  }
+
+  function refresh_dock_number(data){
+    $('#dock_number').find('option').remove();
+    $('#dock_number').append($('<option>', {value: "", text: "Select"}));
+    for (i=0; i < data["data"].length; i++){
+       $('#dock_number').append($('<option>', {value: data["data"][i], text: data["data"][i] }));
+    }
+    $("#dock_number").trigger('chosen:updated');
+  }
+
+  function error_action()
+  {
+    $('#dock_number').find('option').remove();
+    $("#dock_number").trigger('chosen:updated');
+  }
+  get_dock_list();
+</script>

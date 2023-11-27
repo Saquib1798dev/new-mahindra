@@ -1,0 +1,64 @@
+<div class="primary">
+  <h1><%= @report_title %></h1>
+</div>
+<div class="secondary">
+  <span class="navigational_links">
+    <% if permitted_to?(:vehicle_time_utilization_report, :reports) %>
+      <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this report', :class => 'tipsy_tag back_link'), :url => new_saved_report_path(:report_template => encoded_template(params[:vehicle_time_utilization_report_form]), :referer => 'reports#vehicle_time_utilization_report_form', :base_report_name => 'Vehicle Time Utilization Report'), :method => :get %>
+    <% end %>
+
+    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </span>
+</div>
+<div class="clear"></div>
+
+<div class="primary">
+  <p class="bigger_font"><strong>Print Date: <%= get_datetime(Time.current) %></strong><br /></p>
+
+  <p>
+    <strong>From: </strong> <%= get_date_for_criteria(@report.start_date) %>
+    <strong>to: </strong> <%= get_date_for_criteria(@report.end_date) %>
+  </p>
+
+  <% if @report.vehicle_number.present? -%>
+    <p><strong>Vehicle Number: </strong> <%= @report.vehicle_number %></p>
+  <% end -%>
+
+  <% if @report.service_provider_id.present? -%>
+    <p><strong>Service Provider: </strong> <%= Company.find(@report.service_provider_id).try(:name) %></p>
+  <% end -%>
+</div>
+<div class="clear"></div>
+
+<table class="data zebra">
+  <% @report_data.each_with_index do |e, index| -%>
+    <tr class="<%=cycle('odd','even')%>" <%=generate_id_for_report_row(e, '', '', '')-%>>
+      <% @report.selected_columns.each do |k| -%>
+        <% value = (VehicleTimeUtilizationReport::HOUR_MIN_ATTRIBUTES.include?(k) && index !=0 && (e.send k).present?) && (@report.totalable_columns.present? ? index != @report_data.size - 1 : true) ? @report.get_time_diff(e.send k) : (e.send k)%>
+        <td>
+          <% if k == VehicleTimeUtilizationReport::NO_OF_RAN_HOURS && index != 0 && index != @report_data.size - 1 && @report.summary_by == VehicleTimeUtilizationReportForm::SUMMARY %>
+            <%= link_to_if value != '00:00', value, vehicle_time_utilization_report_path(list:
+                        { vehicle_number: (e.send VehicleTimeUtilizationReport::VEHICLE_NUMBER), date_range_type: 'date_range', summary_by: VehicleTimeUtilizationReportForm::DETAILS,
+                          include_day: @report.include_day, totalable_columns: @report.totalable_columns,
+                          start_date: @report.start_date, end_date: @report.end_date, service_provider_id: @report.service_provider_id}) %>
+          <% elsif k == VehicleTimeUtilizationReport::NO_OF_RAN_HOURS && index != 0 && index != @report_data.size - 1 %>
+            <%= link_to_if value != '00:00', value, vehicle_time_utilization_report_list_path(list:
+                        { vehicle_number: (e.send VehicleTimeUtilizationReport::VEHICLE_NUMBER),
+                          filter_date: @report.selected_columns.include?(VehicleTimeUtilizationReport::DATE) ? (e.send VehicleTimeUtilizationReport::DATE) : "",
+                          ran_hours: @report.get_time_diff(e.send VehicleTimeUtilizationReport::NO_OF_RAN_HOURS),
+                          idle_hours: @report.get_time_diff(e.send VehicleTimeUtilizationReport::NO_OF_IDLE_HOURS),
+                          start_date: @report.start_date, end_date: @report.end_date, service_provider_id: @report.service_provider_id}) %>
+          <% else %>
+            <%= value %>
+          <% end -%>
+        </td>
+      <% end -%>
+    </tr>
+  <% end -%>
+</table>
+
+<% content_for(:jq) do -%>
+  <% if @report.totalable_columns.present? && @report.totalable_columns.size > 0 %>
+    $("table.data tr:last").css("font-weight", "bold");
+  <% end %>
+<% end -%>

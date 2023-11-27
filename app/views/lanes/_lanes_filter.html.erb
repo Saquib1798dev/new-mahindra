@@ -1,0 +1,53 @@
+<div id="lanes_filter">  
+  <%= link_to content_tag(:span, 'New Lane'), new_service_provider_lane_path(@service_provider), :class => "button" %>  
+
+  <%= form_tag service_provider_lanes_path(@service_provider), method: :get, class: "inline-form" do %>
+    <%= radio_button_tag 'filter_type', 'Service', @filter_type == 'Service', onchange: "this.form.submit()" %> Service
+    <%= radio_button_tag 'filter_type', 'Operation', @filter_type == 'Operation', onchange: "this.form.submit()" %> Operation
+    <%= radio_button_tag 'filter_type', 'Contract', @filter_type == 'Contract', onchange: "this.form.submit()" %> Contract
+  <% end %>
+
+  <table class="data zebra tablesorter">
+    <thead>
+    <tr>
+      <th>Name</th><th>Origin</th><th>Origin Radius</th><th>Destination</th><th>Destination Radius</th><th>En-route locations</th>
+        <th>Permit Hold?</th><th>Round Trip?</th><th>Service</th><th>Operation</th><th>Contract</th>
+    </tr>
+    </thead>
+    <% @lanes.each do |lane| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= link_to my_h(lane.name), {:action => 'show', :id => lane.id, :service_provider_id => @service_provider, :view => 'lane'}, :method => :get %></td>
+        <td><%= my_h lane.get_origin_display(current_company_id) %></td>
+        <td><%= print_radius lane.origin_region_radius %></td>
+        <td><%= my_h lane.get_destination_display(current_company_id) %></td>
+        <td><%= print_radius lane.destination_region_radius %></td>
+        <td><%= lane.enroute_location_type.try(:humanize) %></td>
+        <td><%= lane.consider_permit_hold_readable %></td>
+        <td class="tick">
+          <% if lane.is_round_trip? -%>
+            <%= image_tag("tick.png", :alt => 'Round Trip', :title => 'Round Trip', :class => 'tipsy_tag') %>
+          <% end -%>
+        </td>
+        <td class="tick">
+          <% if lane.is_service_lane -%>
+            <%= image_tag("tick.png", :alt => 'Service Lane', :title => 'Service Lane', :class => 'tipsy_tag') %>
+          <% end -%>
+        </td>
+        <td class="tick">
+          <% if lane.is_operation_lane -%>
+            <%= image_tag("tick.png", :alt => 'Operation Lane', :title => 'Operation Lane', :class => 'tipsy_tag') %>
+          <% end -%>
+        </td>
+        <td class="tick">
+          <% if lane.is_contract_lane -%>
+            <%= image_tag("tick.png", :alt => 'Contract Lane', :title => 'Contract Lane', :class => 'tipsy_tag') %>
+          <% end -%>
+        </td>
+      </tr>
+    <% end %>
+ </table>
+ <%unless @lanes.blank?%>
+  <%= will_paginate @lanes %>
+ <% end -%>
+</div>
+

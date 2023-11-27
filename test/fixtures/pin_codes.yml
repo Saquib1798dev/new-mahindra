@@ -1,0 +1,35 @@
+# == Schema Information
+# Schema version: 20091118122352
+#
+# Table name: pin_codes
+#
+#  id         :integer(4)      not null, primary key
+#  code       :string(255)
+#  name       :string(255)
+#  created_at :datetime
+#  updated_at :datetime
+#  taluk      :string(50)
+#  district   :string(50)
+#  state      :string(35)
+#
+
+blr_airport_road:
+  code: 560017
+  name: NAL PO
+  taluk: Bangalore
+  state: Karnataka
+
+blr_hal_factory:
+  code: 560018
+  name: Vimanpura
+  taluk: Bangalore
+
+blr_jayanagar_5th_block:
+  code: 560025
+  name: Jayanagar 5th Block
+  taluk: Bangalore
+
+bpl_mp_nagar:
+  code: 462001
+  name: MP Nagar
+  taluk: Bhopal

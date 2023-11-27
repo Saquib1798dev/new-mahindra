@@ -1,0 +1,9 @@
+
+<div class="check_for_pending_charge_updates">
+  <% if service_provider_view? || (shipper_view? && permitted_to?(:manage, :shipper_procurements)) -%>
+    <%= render 'challan_summary', :transport_orders => consignment.procurement_challans , :delivery => true if consignment.procurement_challans.present? -%>
+  <% end -%>
+  <%= form.label  :pending_charge_updates, "Procurement charge entry complete? ", :style => 'display:inline' %> 
+  <%= form.select :pending_charge_updates, list_for_pending_charge_updates(consignment) %>
+</div>
+<div class="clear"></div>

@@ -1,0 +1,18 @@
+<% if users && users.size > 0 %> 
+  <h3>Users associated with this branch</h3>
+  <table class="data zebra">
+    <thead>
+      <tr><th>Name</th><th>Designation</th> <th>Email</th><th>Mobile Number</th></tr>
+    </thead>
+    <tbody>
+      <% @facility.users.each do |user| -%>
+        <tr class="<%= cycle('odd', 'even') %> ">
+          <td><%= link_to my_h(user.name), user_path(user) %></td>
+          <td><%= my_h user.designation %></td>
+          <td><%= my_h user.email %></td>
+          <td><%= my_h user.mobile_number %></td>
+        </tr>
+      <% end -%>
+    </tbody>
+  </table>
+<% end -%>

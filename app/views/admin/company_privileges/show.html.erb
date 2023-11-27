@@ -1,0 +1,16 @@
+<h1>Company Privileges</h1>
+
+<p>
+  <strong>Code:</strong>
+  <%=h @company_privilege.name %>
+</p>
+<p>
+  <strong>Description:</strong>
+  <%=h @company_privilege.description %>
+</p>
+
+<p>
+  <%= link_to "Edit", edit_admin_company_privilege_path(@company_privilege) %> |
+  <%= link_to "Destroy", [:admin, @company_privilege], :confirm => 'Are you sure?', :method => :delete %> |
+  <%= link_to "View All", admin_company_privileges_path %>
+</p>

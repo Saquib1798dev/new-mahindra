@@ -1,0 +1,62 @@
+<%= f.error_messages %>
+</br>
+<table class="data invisible_table" >
+
+<% if @category_code.new_record? %>
+  <tr><td>
+    <%= f.label :category %>
+  </td>
+  <td>
+    <%= f.select :category, CategoryCodeType.all.map {|c| [c.category.titleize, c.category]}, {}, {:onchange => "change_category()", :class => "chosen"} %>
+  </td></tr>
+  <tr><td>
+    <%= f.label :company %>
+  </td>
+  <td>
+    <%= f.select :company_id, @shipx_customers_list, {}, {:onchange => "change_category()", :class => "chosen" } %>
+  </td></tr>
+<% else %>
+  <tr> <td>
+    <%= f.label :category %>
+  </td>
+  <td>
+    <strong> <%= @category_code.category.titleize %> </strong>
+  </td>
+  </tr>
+  <tr>
+  <td>
+    <%= f.label :company %> 
+  </td>
+  <td> 
+    <strong><%= @category_code.company.present? ? @category_code.company.name : "SYSTEM"   %></strong>
+<% end %>
+<tr><td>
+  <%= f.label :name %>
+</td>
+<td>
+  <%= f.text_field :name %>
+</td></tr>
+<tbody id="references">
+<%= render 'references' %>
+</tbody>
+</table>
+<span class="button"><button type="submit">Submit</button></span>
+<br /> <br />
+
+<script type="text/javascript">
+
+  function change_category() {
+    <% if @category_code.new_record? %>
+    data_val = "category=" + $('#category_code_category').val() + "&company_id=" + $('#category_code_company_id').val();
+    <% else %>
+      data_val = "category=" + "<%= @category_code.category %>" + "&id=" + "<%= @category_code.id %>" + "&company_id=" + "<%= @category_code.company.present? ? @category_code.company.id : nil  %>"; 
+    <% end %>
+    $.ajax({
+      data: data_val,
+      dataType:"script", 
+      url: "<%= update_references_admin_category_codes_url %>"
+    });
+
+  }
+  change_category();
+</script>

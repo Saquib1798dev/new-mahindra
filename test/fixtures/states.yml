@@ -1,0 +1,115 @@
+# == Schema Information
+# Schema version: 20100108090416
+#
+# Table name: states
+#
+#  id   :integer(4)      not null, primary key
+#  name :string(255)
+#
+
+--- 
+states_032: 
+  name: Tripura
+  id: "32"
+states_021: 
+  name: Maharashtra
+  id: "21"
+states_010: 
+  name: Delhi
+  id: "10"
+states_033: 
+  name: Uttar Pradesh
+  id: "33"
+states_022: 
+  name: Manipur
+  id: "22"
+states_011: 
+  name: Goa
+  id: "11"
+states_034: 
+  name: Uttarakhand
+  id: "34"
+states_023: 
+  name: Meghalaya
+  id: "23"
+states_012: 
+  name: Gujarat
+  id: "12"
+states_001: 
+  name: Andaman and Nicobar Islands
+  id: "1"
+states_035: 
+  name: West Bengal
+  id: "35"
+states_024: 
+  name: Mizoram
+  id: "24"
+states_013: 
+  name: Haryana
+  id: "13"
+states_002: 
+  name: Andhra Pradesh
+  id: "2"
+states_025: 
+  name: Nagaland
+  id: "25"
+states_014: 
+  name: Himachal Pradesh
+  id: "14"
+states_003: 
+  name: Arunachal Pradesh
+  id: "3"
+states_026: 
+  name: Orissa
+  id: "26"
+states_015: 
+  name: Jammu and Kashmir
+  id: "15"
+states_004: 
+  name: Assam
+  id: "4"
+states_027: 
+  name: Pondicherry
+  id: "27"
+states_016: 
+  name: Jharkhand
+  id: "16"
+states_005: 
+  name: Bihar
+  id: "5"
+states_028: 
+  name: Punjab
+  id: "28"
+states_017: 
+  name: Karnataka
+  id: "17"
+states_006: 
+  name: Chandigarh
+  id: "6"
+states_029: 
+  name: Rajasthan
+  id: "29"
+states_018: 
+  name: Kerala
+  id: "18"
+states_007: 
+  name: Chattisgarh
+  id: "7"
+states_030: 
+  name: Sikkim
+  id: "30"
+states_019: 
+  name: Lakshadweep
+  id: "19"
+states_008: 
+  name: Dadar and Nagar Haveli
+  id: "8"
+states_031: 
+  name: Tamil Nadu
+  id: "31"
+states_020: 
+  name: Madhya Pradesh
+  id: "20"
+states_009: 
+  name: Daman and Diu
+  id: "9"

@@ -1,0 +1,68 @@
+<h3>Facility</h3>
+
+<p>
+  <strong>Name:</strong> <%=h @facility.name %>
+</p>
+
+<p>
+  <strong>Address line 1:</strong> <%=h @facility.address_line1 %>
+</p>
+
+<p>
+  <strong>Address line 2:</strong> <%=h @facility.address_line2 %>
+</p>
+
+<p>
+  <strong>City:</strong> <%=h @facility.city %>
+</p>
+
+<p>
+  <strong>State:</strong> <%=h @facility.state %>
+</p>
+
+<p>
+  <strong>PIN:</strong> <%=h @facility.pin %>
+</p>
+
+<p>
+  <strong>Phone Number:</strong> <%=h @facility.phone_number%>
+</p>
+
+<p>
+<%= link_to content_tag(:button, 'Edit'), { :action => 'edit' }%>
+</p>
+
+<h4>Users of this Facility:</h4>
+<div class="prepend-16 span-4 last">
+  <%= link_to content_tag(:button, 'Add a new User'), @facility.company.instance_of?(ServiceProvider) ?
+                                                 new_admin_service_provider_user_path(@facility.company) : 
+                                                 new_admin_shipper_user_path(@facility.company)%>
+</div>
+
+<table class="data zebra">
+  <tr>
+    <th>Name</th> <th>Login</th> <th>Email</th><th>Mobile Number</th><th>Designation</th>
+  </tr>
+  <% if @facility.users.count > 0 -%>
+    <% @facility.users.each do |user| -%>
+      <tr>
+        <td><%= link_to(user.name, user.employed_by.instance_of?(ServiceProvider) ? 
+                        admin_service_provider_user_path(user.employed_by, user):
+                        admin_shipper_user_path(user.employed_by, user)) %></td>
+        <td><%= user.login %></td>
+        <td><%= user.email %></td>
+        <td><%= user.mobile_number %></td>
+        <td><%= user.designation %></td>
+      </tr>
+    <% end -%>
+  <% else -%>
+    <tr>
+      <td>No user associated with this facility </td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+  <% end -%>
+</table>
+

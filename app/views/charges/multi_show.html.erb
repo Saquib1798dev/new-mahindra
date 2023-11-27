@@ -1,0 +1,64 @@
+<div class="primary">
+  <h3>Show Charges
+  <% if has_privilege?(:view_provision_dashboard) %>
+    <% unless @chargeable.service_provider.shipx_customer? && @chargeable.shipper.shipx_customer? %>
+      <%= link_to image_tag("record_pickup.png", :alt => "Provision Details", :title => "Provision Details", :class => 'tipsy_tag'), provision_details_path(transport_order: @chargeable,type: "Cost"),target: :_blank if @chargeable.shipper.shipx_customer? %>
+      <%= link_to image_tag("record_pickup.png", :alt => "Provision Details", :title => "Provision Details", :class => 'tipsy_tag'), provision_details_path(transport_order: @chargeable,type: "Revenue"),target: :_blank if @chargeable.service_provider.shipx_customer? %>
+    <% end %>
+  <% end %>
+  </h3>
+</div>
+<div class="secondary float_right">
+  <p class="float_right">
+   <% if ((@chargeable.is_a?(Lr) && !@chargeable.is_secondary) || @chargeable.is_a?(TripOrder)) && has_privilege?(:can_view_cost_revenue_contributors) %>
+      <%= show_cost_revenue_link(@chargeable) %>
+   <% end %>
+    <%= go_back_or_to_default(chargeable_path) %>
+  </p>
+</div>
+<div class="clear"></div>
+
+<% if @chargeable.is_a?(TransportOrder) -%>
+  <p class="bigger_font">Ref: <%= transport_order_reference_with_link @chargeable %></p>
+  <p class="bigger_font">Summary: <%= consignment_summary(@chargeable) %></p>
+  <% if @chargeable.service_provider_id != current_company_id -%>
+    <p class="bigger_font">Service Provider: <%= @chargeable.service_provider.try(:name) %></p>
+  <% end -%>
+<% end -%>
+<p class="bigger_font">Contract name: <%= @chargeable.contract_name %></p>
+<% unless @chargeable.is_a?(AttachedVehicleOrder) %>
+  <p class="bigger_font">Contract Lane: <%= @chargeable.contract_lane %></p>
+<% end %>
+<p class="bigger_font">Invoice #: <%= @chargeable.try(:invoice_id) %></p>
+<br />
+
+<% currency_code = currency_code(current_user) %>
+<table class="invisible_table data zebra box">
+  <tr>
+    <th>Charge Type</th>
+    <th>Units</th>
+    <th>Unit Charge ( <%= currency_code %> )</th>
+    <th>Unit Measure</th>
+    <th>Total ( <%= currency_code %> )</th>
+  </tr>
+  <% @chargeable.get_charge_line_items.each do |charge_line_item| -%>
+    <% if charge_line_item.total_charge.present? && charge_line_item.total_charge != 0 -%>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td>
+          <%= display_charge_description(charge_line_item.description) %>
+          <%= display_free_and_used_kms_if_available(charge_line_item) %>
+          <%= display_transport_order_reference_if_available(charge_line_item) %>
+        </td>
+        <td><%= show_ok_if_true(charge_line_item.units_verified?) %><%= charge_line_item.units %></td>
+        <td><%= show_ok_if_true(charge_line_item.unit_charge_verified?) %> <%= currency_code %> <%= charge_line_item.unit_charge %></td>
+        <td><%= charge_line_item.unit_measure %></td>
+        <td><%= currency_code %> <%= charge_line_item.total_charge %></td>
+      </tr>
+    <% end -%>
+  <% end -%>
+</table>
+
+
+<% if @messages.size > 0 %>
+  <%= render '/messages/transaction_messages', :messageable_type => @messages.first.messageable_type_value, :messageable_id => @messages.first.messageable_id, :messages => @messages %>
+<% end -%>

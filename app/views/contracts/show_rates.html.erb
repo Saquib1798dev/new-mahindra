@@ -1,0 +1,318 @@
+<%= tabnav :contract%>
+<div>
+  <div style="float:left;">
+    <h3> Rates </h3>
+  </div>
+</div>
+<div class="clear"></div>
+
+<%= render 'summary', :contract => @contract, :contract_type => @contract_type %>
+<br />
+
+<% if @contract.additional_ref_with_config.present? %>
+  <br />
+  <%= render '/additional_refs/additional_ref', entity: (@contract) %>
+  <br />
+<% end %>
+
+<div style="float:right;">
+  <%= form_tag url_for(:action => 'search_rating_rule', :type => @contract_type, :method => :get), :id => "search" do -%>
+    <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
+    <%=  hidden_field_tag :contract_type, @contract_type %>
+    <%= hidden_field_tag :id, @contract.id %>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <% end %>
+  <% if params[:action] == "search_rating_rule" -%>
+     <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to contracts', :class => 'tipsy_tag'), contracts_path(:type => @contract_type) %>
+  <% end -%>
+</div>
+
+<% unless @contract.defined_by_supplementary_service? %>
+  <h3>Freight Charges</h3>
+  <% if @contract.inherited_from_contract.present? %>
+    <span>Inherited From: <b><%= inherited_from_contract_details(@contract.inherited_from_contract, @contract_type)%></b></span>
+    <br/><br/>
+  <% end %>
+<% end %>
+
+<% unless @contract.defined_by_supplementary_service? || @contract.inherited_from_contract_id.present? %>
+  <%= form_for @contract, :html =>{:class => 'full_width', id: 'freight_charges'} do |f| -%>
+    <% if @contract.is_defined_for_consignment -%>
+      <table class="data zebra invisible_table">
+        <tr class="odd">
+          <td><strong>Lane</strong></td>
+          <td><strong>Min</strong></td>
+          <td><strong>Fixed</strong></td>
+          <td><strong>Freight/unit</strong></td>
+          <td><strong>Unit</strong></td>
+          <% if @contract.can_add_child_entities?(@current_company.id)-%>
+            <td>&nbsp;</td>
+          <% end -%>
+        </tr>
+        <% if @rating_rules.blank? -%>
+          <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+        <% else -%>
+          <%= f.fields_for :rating_rules, @rating_rules do |r| -%>
+            <tr class="<%= cycle('even', '')%>">
+              <td><%= link_to r.object.lane.try(&:name), service_provider_lanes2_path(@current_company, r.object.lane, lane_type: Lane::CONTRACT) %></td>
+              <td><%= r.object.min_charges %></td>
+              <td><%= r.object.fixed_charges %></td>
+              <td><%= r.object.forward_transportation_charges_per_unit %></td>
+              <td><%= r.object.unit %></td>
+              <td>
+                <a href="javascript:void(0);" id=<%="add_button_" + "#{r.object.id}"%> class=<%= "add_button" %> title="View Details"><%= image_tag("plus_small.png") %></a>
+                <a href="javascript:void(0);" id=<%="remove_button_" + "#{r.object.id}"%> class=<%= "remove_button" %> title="Remove details"><%= image_tag("minus.png") %></a>
+              <td>
+            </tr>
+            <tr id=<%="details_" + "#{r.object.id}"%> style="display:none">
+              <td>
+                <% if r.object.facility_category.try(:name).present? %>
+                  <%= simple_format("<b> Facility Category    : </b>" + "#{r.object.facility_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.product_category.try(:name).present? %>
+                  <%= simple_format("<b> Product Category     : </b>" + "#{r.object.product_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.lower_unit_limit.present? && r.object.higher_unit_limit.present? %>
+                  <%= simple_format("<b> Weight Limit         : </b>" + "#{r.object.lower_unit_limit.to_f}" + " >> " + "#{r.object.higher_unit_limit.to_f}" + " #{r.object.try(:unit).present? ? r.object.try(:unit) : ''}") %>
+                <% end %>
+                <% if r.object.serviced_truck_category.try(:name).present? %>
+                  <%= simple_format("<b> Vehicle Type         : </b>" + "#{r.object.serviced_truck_category.try(:name)}") %>
+                <% end %>
+                <%= simple_format("<b> Effective Date Range : </b>" + "#{formatted_date2(r.object.start_date)}" + "<b> to </b>" + "#{formatted_date2(r.object.end_date)}") %>
+                <%= simple_format("-------------------------------------------------------------------") %>
+              </td>
+            </tr>
+          <% end -%>
+        <% end  -%>
+      </table>
+    <% elsif @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) -%>
+      <table class="data zebra invisible_table">
+        <tr class="odd">
+          <td><strong>Vehicle Category</strong></td>
+          <td>
+            <strong>
+              <%= @contract.attached_vehicle_attachment_period %> 
+              Min Charge
+            </strong>
+          </td>
+          <td>
+            <strong>
+              <%= @contract.attached_vehicle_free_km_period %> 
+              Free KMs
+            </strong>
+          </td>
+          <td><strong>Unit</strong></td>
+          <% if @contract.can_add_child_entities?(@current_company.id)-%>
+            <td>&nbsp;</td>
+          <% end -%>
+        </tr>
+
+        <% if @rating_rules.blank? -%>
+            <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+        <% else -%>
+          <%= f.fields_for :rating_rules, @rating_rules do |r| -%>
+            <tr class="<%= cycle('even', '')%>">
+              <td><%= r.object.serviced_truck_category.try(:name) %></td>
+              <td class="freight_charge_rating_category" style="display: none;"><%= r.object.rating_category %></td>
+              <td><%= r.object.min_charges %></td>
+              <td><%= r.object.higher_unit_limit %></td>
+              <td><%= r.object.unit %></td>
+              <td>
+                <a href="javascript:void(0);" id=<%="add_button_" + "#{r.object.id}"%> class=<%= "add_button" %> title="View details"><%= image_tag("plus_small.png") %></a>
+                <a href="javascript:void(0);" id=<%="remove_button_" + "#{r.object.id}"%> class=<%= "remove_button" %> title="Remove details"><%= image_tag("minus.png") %></a>
+              </td>
+            </tr>
+            <tr id=<%="details_" + "#{r.object.id}"%> style="display:none">
+              <td>
+                <% if r.object.facility_category.try(:name).present? %>
+                  <%= simple_format("<b> Facility Category : </b>" + "#{r.object.facility_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.product_category.try(:name).present? %>
+                  <%= simple_format("<b> Product Category  : </b>" + "#{r.object.product_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.lower_unit_limit.present? && r.object.higher_unit_limit.present? %>
+                  <%= simple_format("<b> Weight Limit      : </b>" + "#{r.object.lower_unit_limit.to_f}" + " >> " + "#{r.object.higher_unit_limit.to_f}" + " #{r.object.try(:unit).present? ? r.object.try(:unit) : ''}") %>
+                <% end %>
+                <% if r.object.serviced_truck_category.try(:name).present? %>
+                  <%= simple_format("<b> Vehicle Type      : </b>" + "#{r.object.serviced_truck_category.try(:name)}") %>
+                <% end %>
+                <%= simple_format("<b> Effective Date Range : </b>" + "#{formatted_date2(r.object.start_date)}" + "<b> to </b>" + "#{formatted_date2(r.object.end_date)}") %>
+                <%= simple_format("-------------------------------------------------------------------") %>
+              </td>
+            </tr>
+          <% end -%>
+        <% end -%>
+      </table>
+
+    <% else %>
+      <table class="data zebra invisible_table">
+        <tr class="odd">
+          <td><strong>Lane</strong></td>
+          <td><strong>Vehicle Category</strong></td>
+          <td><strong>Min</strong></td>
+          <td><strong>Max</strong></td>
+          <td><strong>Fixed</strong></td>
+          <td><strong>Freight/unit</strong></td>
+          <td><strong>Unit</strong></td>
+          <% if @contract.can_add_child_entities?(@current_company.id)-%>
+            <td>&nbsp;</td>
+          <% end -%>
+          <td>&nbsp;</td>
+        </tr>
+
+        <% if @rating_rules.blank? -%>
+            <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+        <% else -%>
+          <%= f.fields_for :rating_rules, @rating_rules do |r| -%>
+            <tr class="<%= cycle('even', '')%>">
+              <td><%= link_to r.object.lane.try(&:name), service_provider_lanes2_path(@contract.vendor_id, r.object.lane, lane_type: Lane::CONTRACT) %></td>
+              <td><%= r.object.serviced_truck_category.present? ? r.object.serviced_truck_category.try(:name) : ' - ' %></td>
+              <td><%= r.object.min_charges %></td>
+              <td><%= r.object.max_charges.to_f %></td>
+              <td><%= r.object.fixed_charges %></td>
+              <td><%= r.object.forward_transportation_charges_per_unit %></td>
+              <td><%= r.object.unit %></td>
+              <td>
+                <a href="javascript:void(0);" id=<%="add_button_" + "#{r.object.id}"%> class=<%= "add_button" %> title="View details"><%= image_tag("plus_small.png") %></a>
+                <a href="javascript:void(0);" id=<%="remove_button_" + "#{r.object.id}"%> class=<%= "remove_button" %> title="Remove details"><%= image_tag("minus.png") %></a>
+              </td>
+            </tr>
+            <tr id=<%="details_" + "#{r.object.id}"%> style="display:none">
+              <td>
+                <% if r.object.facility_category.try(:name).present? %>
+                  <%= simple_format("<b> Facility Category : </b>" + "#{r.object.facility_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.product_category.try(:name).present? %>
+                  <%= simple_format("<b> Product Category  : </b>" + "#{r.object.product_category.try(:name)}") %>
+                <% end %>
+                <% if r.object.lower_unit_limit.present? && r.object.higher_unit_limit.present? %>
+                  <%= simple_format("<b> Weight Limit      : </b>" + "#{r.object.lower_unit_limit.to_f}" + " >> " + "#{r.object.higher_unit_limit.to_f}" + " #{r.object.try(:unit).present? ? r.object.try(:unit) : ''}") %>
+                <% end %>
+                <% if r.object.serviced_truck_category.try(:name).present? %>
+                  <%= simple_format("<b> Vehicle Type      : </b>" + "#{r.object.serviced_truck_category.try(:name)}") %>
+                <% end %>
+                <%= simple_format("<b> Effective Date Range : </b>" + "#{formatted_date2(r.object.start_date)}" + "<b> to </b>" + "#{formatted_date2(r.object.end_date)}") %>
+                <%= simple_format("-------------------------------------------------------------------") %>
+              </td>
+            </tr>
+          <% end -%>
+        <% end -%>
+      </table>
+  <% end -%>
+    <%= will_paginate @rating_rules, :param_name => 'freight_charge_page' %>
+    <br><br>
+    <% if params[:action] == "search_rating_rule" -%>
+      <%= show_search_note_if_required(@rating_rules) %>
+    <% end -%>
+  <% end -%>
+<% end -%>
+
+<h3> <%= @contract.defined_by_supplementary_service? ? 'Charges' :  'Additional Charges' %> </h3>
+
+<% if @contract.additional_charge_inherited_from_contract.present? %>
+  <span>Inherited From: <b><%= inherited_from_contract_details(@contract.additional_charge_inherited_from_contract, @contract_type) %></b></span>
+  <br/>
+<% end %>
+
+  <%= form_for @contract, :html =>{:class => 'full_width', id: 'additional_charges'} do |f| -%>
+    <div class="clear"></div>
+      <table class="data zebra invisible_table">
+    <tr class="odd">
+      <td><strong>Charge Type</strong></td>
+      <% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service? %>
+        <td><strong>Lane</strong></td>
+      <% end %>
+      <td class="rating_rule_truck_facility_category"><strong><%= truck_facility_header(@contract) %></strong></td>
+      <% if product_header(@contract).present? %>
+        <td class="contract_defined_by_consignment_<%=@contract.defined_by_consignment?%>"><strong><%= product_header(@contract) %></strong></td>
+      <% end %>
+      <td class="additional_charge_rating_category" style="display: none;"><strong>Rating Category</strong></td>
+      <% unless @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) %>
+        <td><strong>Min</strong></td>
+        <td><strong>Max</strong></td>
+        <td><strong>Fixed</strong></td>
+        <td><strong>From Unit</strong></td>
+        <td><strong>&raquo;</strong></td>
+        <td><strong>To Unit</strong></td>
+      <% end %>
+      <td><strong>Charge/unit</strong></td>
+      <td><strong>Unit</strong></td>
+      <% if @contract.can_add_child_entities?(@current_company.id)-%>
+        <td>&nbsp;</td>
+      <% end -%>
+     </tr>
+     <% if @additional_rating_rules.blank? -%>
+       <tr class="even"><td colspan="8" align="center">No rates defined for this contract</td></tr>
+     <% else -%>
+       <%= f.fields_for :rating_rules, @additional_rating_rules do |r| -%>
+         <tr class="<%= cycle('even', '')%>">
+           <td><%= display_charge_description(r.object.charge_type) %></td>
+           <% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service? %>
+             <td><%= link_to r.object.lane.try(:name), service_provider_lanes2_path(@current_company, r.object.lane, lane_type: Lane::CONTRACT) %></td>
+           <% end %>
+           <td class="rating_rule_truck_facility_category"><%= truck_facility_detail(@contract, r.object) %></td>
+           <% if product_header(@contract).present? %>
+             <td class="contract_defined_by_consignment_<%=@contract.defined_by_consignment?%>"><%= product_detail(@contract, r.object) %></td>
+           <% end %>
+           <td class="additional_charge_rating_category" style="display: none;"><%= r.object.rating_category %></td>
+           <%= render rating_rule_display_partial(r.object), :r => r %>
+           </td>
+         </tr>
+       <% end -%>
+     <% end -%>
+  </table>
+  <% end -%>
+  <div id="events">
+    <% events = Hold.all_events(@contract, current_user,nil,nil,10) %>
+    <%= render 'common_partials/events', {:events => events, :show_more => events.count >= 10, _controller: params["controller"], obj: @contract} %>
+  </div>
+
+<%= render 'common_partials/attachments', {:attachments => @contract.attachments } %>
+<%= render '/common_partials/contract_audits', {audits: @audits} %>
+<% content_for (:jq) do %>
+  var x = 1;
+  $(".remove_button").hide();
+
+  $('.add_button').click(function(){
+    add_button_id = this.id;
+    remove_button_id = add_button_id.replace(/add/, 'remove');
+    obj_id = add_button_id.replace(/add_button_/, '');
+    $('#details_' + obj_id).show();
+    $('#' + add_button_id).hide();
+    $('#' + remove_button_id).show();
+  });
+
+  $(document).on('click', '.remove_button', function(){
+    remove_button_id = this.id;
+    add_button_id = remove_button_id.replace(/remove/, 'add');
+    obj_id = remove_button_id.replace(/remove_button_/, '');
+    $('#details_' + obj_id).hide();
+    $('#' + add_button_id).show();
+    $('#' + remove_button_id).hide();
+  })
+<% end %>
+<script type="text/javascript">
+$(function () {
+
+    $.fn.popover.Constructor.Default.whiteList.table = [];
+    $.fn.popover.Constructor.Default.whiteList.tr = [];
+    $.fn.popover.Constructor.Default.whiteList.td = [];
+    $.fn.popover.Constructor.Default.whiteList.div = [];
+    $.fn.popover.Constructor.Default.whiteList.tbody = [];
+    $.fn.popover.Constructor.Default.whiteList.thead = [];
+
+$('.popover-history').popover({ html :true,
+    content: function() {
+      var content = $(this).attr("data-popover-content");
+      return $(content).children(".popover-body").html();
+    }});
+
+});
+</script>
+
+<style type="text/css">
+    .popover{
+        max-width:10000px;
+        max-height: 10000px;
+    }
+</style>

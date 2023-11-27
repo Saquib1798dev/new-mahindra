@@ -1,0 +1,41 @@
+<%
+render_tabnav :bookings,
+              :generate_css => false do
+
+  add_tab do |t|
+    t.named 'All Trips'
+    t.titled 'All Trips'
+    t.links_to  manifests_path(:trip_type => "all_trip")
+    t.highlights_on Proc.new {@trip_type == "all_trip"}
+  end unless has_privilege?(:show_trip_type_tabs)
+
+if has_privilege?(:show_trip_type_tabs)
+  add_tab do |t|
+    t.named 'Pickup'
+    t.titled 'Pickup'
+    t.links_to  manifests_path(:trip_type => "is_pickup_trip")
+    t.highlights_on Proc.new {@trip_type == "is_pickup_trip"}
+  end
+
+  add_tab do |t|
+    t.named 'Inbound'
+    t.titled 'Inbound'
+    t.links_to  manifests_path(:trip_type => "is_inbound_trip")
+    t.highlights_on Proc.new {@trip_type == "is_inbound_trip"}
+  end
+
+  add_tab do |t|
+    t.named 'Outbound'
+    t.titled 'Outbound'
+    t.links_to  manifests_path(:trip_type => "is_outbound_trip")
+    t.highlights_on Proc.new {@trip_type == "is_outbound_trip"}
+  end
+
+  add_tab do |t|
+    t.named 'Delivery'
+    t.titled 'Delivery'
+    t.links_to  manifests_path(:trip_type => "is_delivery_trip")
+    t.highlights_on Proc.new {@trip_type == "is_delivery_trip"}
+  end
+ end
+end %>

@@ -1,0 +1,89 @@
+<% content_for(:jq) do -%>
+  show_by_consignment_field_or_not = function() {
+
+    if ($('#is_by_consignment_field').length < 1) return;
+    var option_str = $('#contract_service_option').val();
+    var arr = option_str.split("|");  // array is [id | service_category_type | ftl_flag]
+    if (arr[1] == "Transportation") {
+      if(arr[arr.length-1] == 'true') {
+        $('#is_by_consignment_field').show();
+      }
+      else {
+        $('#is_by_consignment_field').hide();
+      }
+      toggle_attributes_display_based_on_defined_by();
+    } else {
+      $('#is_by_consignment_field').hide();
+      configure_attributes_display_for_supplementary();
+    }
+  };
+
+  configure_attributes_display_for_supplementary =  function(event) {
+    $("#contract_weight_per_cft").closest("tr").hide();
+    $("#lane").closest("tr").hide();
+    $("#contract_when_to_invoice").closest("tr").hide();
+    $("#contract_attached_vehicle_period").val("");
+    $("#contract_attached_vehicle_period").closest("tr").hide();
+    $("#contract_free_km_period").val("");
+    $("#contract_free_km_period").closest("tr").hide();
+    $("#contract_calendar_id").val("");
+    $("#contract_calendar_id").closest("tr").hide();
+    $("#contract_free_hours_per_day").val("");
+    $("#contract_free_hours_per_day").closest("tr").hide();
+    $('#is_adhoc').prop( "checked", false );
+    $('#is_adhoc').closest("tr").hide();
+    $("#trip_level_charge_required").closest("tr").hide();
+
+
+  }
+
+  toggle_attributes_display_based_on_defined_by = function(event){
+    $("#lane").closest("tr").show();
+
+    if($('#is_by_consignment_field').is(':visible') &&
+       ($("#is_by_consignment_field input:checked").val() == '<%= Contract::DEFINED_BY_ATTACHED_VEHICLE %>')){
+      $("#is_cost_plus_model").closest("tr").hide();
+      $("#contract_when_to_invoice").closest("tr").hide();
+      $("#contract_attached_vehicle_period").closest("tr").show();
+      $("#contract_calendar_id").closest("tr").show();
+      $("#contract_free_hours_per_day").closest("tr").show();
+      $("#contract_free_km_period").closest("tr").show();
+      $("#is_adhoc").closest("tr").show();
+      $("#contract_is_shipper_risk_true").closest("tr").hide();
+      $("#contract_weight_per_cft").closest("tr").hide();
+      $("#contract_billing_cycle_period option[value='<%= Contract::BILLING_CYCLE_PERIOD_NEVER %>']").attr("disabled", "disabled");
+      $("#contract_billing_cycle_period option[value='<%= Contract::BILLING_CYCLE_PERIOD_SINGLE %>']").attr("disabled", "disabled");
+      if ('<%=@contract_type%>' == '<%= VENDOR %>') {
+        $("#trip_level_charge_required").closest("tr").show();
+      }
+    } else {
+      if($('#is_by_consignment_field').is(':visible') &&
+        ($("#is_by_consignment_field input:checked").val() == '<%= Contract::DEFINED_BY_TRUCK %>')){
+        $("#contract_calendar_id").closest("tr").show();
+        $("#contract_free_hours_per_day").closest("tr").show();
+      }else{        
+        $("#contract_calendar_id").val("");
+        $("#contract_calendar_id").closest("tr").hide();
+        $("#contract_free_hours_per_day").val("");
+        $("#contract_free_hours_per_day").closest("tr").hide();
+      }
+      $("#is_cost_plus_model").closest("tr").show();
+      $("#contract_when_to_invoice").closest("tr").show();
+      $("#contract_attached_vehicle_period").val("");
+      $("#contract_attached_vehicle_period").closest("tr").hide();
+      $("#contract_free_km_period").val("");
+      $("#contract_free_km_period").closest("tr").hide();
+      $('#is_adhoc').prop( "checked", false );
+      $('#is_adhoc').closest("tr").hide();
+      $("#contract_is_shipper_risk_true").closest("tr").show();
+      $("#contract_weight_per_cft").closest("tr").show();
+      $("#contract_billing_cycle_period option[value='<%= Contract::BILLING_CYCLE_PERIOD_NEVER %>']").removeAttr("disabled");
+      $("#contract_billing_cycle_period option[value='<%= Contract::BILLING_CYCLE_PERIOD_SINGLE %>']").removeAttr("disabled");
+      $("#trip_level_charge_required").closest("tr").hide();
+    }
+  };
+
+  $(document).on('change', '#contract_service_option', show_by_consignment_field_or_not);
+  $(document).ready(show_by_consignment_field_or_not);
+  $(document).on('change', '#is_by_consignment_field input', toggle_attributes_display_based_on_defined_by);
+<% end -%>

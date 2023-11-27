@@ -1,0 +1,93 @@
+  <div class="card" >
+    <div class = "card-header">
+      <% type = @credit_or_debit_notes&.last&.customer.id == current_company_id ? "vendor" : "customer"%>
+
+      <%if type == "vendor"%>
+      <b>Recent Debit Notes:</b>
+      <% else %>
+      <b>Recent Credit Notes:</b>
+      <% end %>
+      <%= link_to @credit_or_debit_notes&.last.shipx_reference , invoice_path(@credit_or_debit_notes.last.id, type: type, invoice_type: @credit_or_debit_notes.last.invoice_type) %>
+      <a class="collapsed d-block float-right" data-toggle="collapse" href="#collapse-cdn" aria-expanded="true" aria-controls="collapse-collapsed" id="heading-cdn"><i class="fa fa-chevron-down "></i></a>
+     </div>
+     <div id="collapse-cdn" class="collapse" aria-labelledby="heading-cdn">
+       <div class="card-body" id="service_orders">
+         <table class="invisible_table" style="width:100%;">
+        <thead>
+          <tr>
+            <th>ShipX Ref</th>
+            <th>SSO#</th>
+            <%if type == "vendor"%>
+            <th>Debit Amount (<%= currency_code(current_user) %>)</th>
+            <% else %>
+            <th>Credit Amount (<%= currency_code(current_user) %>)</th>
+            <% end %>
+            <th>Invoice Date</th>
+            <th>Reason Code</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+             <% @credit_or_debit_notes.compact.uniq.last(5).each do |invoice| %>
+                <tr>
+                  <% so_bill = invoice.transport_orders.select{|to| to.service_order_provided_for&.id == id}.last%>
+                  <% so_bill = so_bill.service_order_provided_for.trip_order if so_bill.is_a?(Manifest)%>
+                  <% @charges = invoice&.provided_service&.subscribed_charge_types%>
+                  <td><%= link_to invoice&.shipx_reference , invoice_path(invoice.id, type: type, invoice_type: invoice.invoice_type)%> </td>
+                  <td><%= so_bill&.number%></td>
+                  <td><a id= "<%=invoice.id%>" class="popper" href=""><%= so_bill&.total_charge %></a></br>
+                  <div id="pop_<%=invoice.id%>" class="pop">
+                    <% currency_code = currency_code(current_user) %>
+                    <table class="invisible_table data zebra box">
+                      <tr>
+                        <th>Charge Type</th>
+                        <th>Amount ( <%= currency_code %> )</th>
+                      </tr>
+                      <% if so_bill.present?%>
+                      <% so_bill.get_charge_line_items.each do |charge_line_item| -%>
+                         <% if @charges.include? charge_line_item.description%>
+                          <tr class="<%=cycle('odd', 'even')%>">
+                          <td>
+                            <%= display_charge_description(charge_line_item.description) %>
+                          </td>
+                          <td><%= charge_line_item.unit_charge.to_f.abs%></td>
+                        </tr>
+                        <% end %>
+                      <% end -%>
+                      <% end %>
+                    </table>
+                  </div></td>
+                  <td><%= formatted_date2(invoice.invoice_date)  %> </td>
+                  <td><%= invoice.reason_for_credit_debit_notes %> </td>
+                  <td><%= invoice.status.humanize  %> </td>
+                </tr>
+             <% end %>
+        </tbody>
+         </table>
+      </div>
+    </div>
+  </div>
+<style type="text/css">
+  .pop{
+    display              : none;
+    position             : absolute;
+    z-index              : 99999;
+    padding              : 10px;
+    background           : #808080;
+    border               : 1px solid #A2ADBC;
+    -moz-border-radius   : 20px;
+    -webkit-border-radius: 20px;
+    margin               : 0px;
+    -webkit-box-shadow   : 0px 0px 5px 0px rgba(164, 164, 164, 1);
+    box-shadow           : 0px 0px 5px 0px rgba(164, 164, 164, 1);
+}
+
+</style>
+<script type="text/javascript">
+$(function() {
+    $('a.popper').hover(function() {
+        $('#pop_'+this.id).toggle();
+    });
+});
+
+</script>

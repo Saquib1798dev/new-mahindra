@@ -1,0 +1,58 @@
+<table class="invisible_table">
+  <tr><td><strong>LR#</td><td class="bigger_font"><strong> <%= @consignment.number %></strong></td></tr>
+  <% if @consignment.invoice_number.present? -%>
+    <tr><td><strong>Reference #: </strong></td> <td><%= @consignment.invoice_number %></td> </tr>
+  <% end %>
+  <tr><td width="90px"><strong>Consignor: </strong></td><td> <%= @consignment.consignor_company.try(:name) %>: <%= @consignment.consignor_address_text%></td></tr>
+  <tr><td width="90px"><strong>Consignee: </strong></td><td> <%= @consignment.consignee_company.try(:name) %>: <%= @consignment.consignee_address_text%></td></tr>
+</table>
+<div class="clear"></div>
+<div>
+  <h3>Pick Details</h3>
+  <hr />
+    <table id="consignment_table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Units</th>
+          <th>
+            <table style='width:100%' class="invisible_table">
+              <tr>
+                <td class="first" style='width:35%;'>Location</td>
+                <td style='width:45%;'>Inventroy Ref</td>
+                <td style='width:20%; text-align:right'>Units</td>
+              </tr>
+            </table>
+          </th>
+        </tr>
+      </thead>
+      <% @consignment.lr_contents.each do |content| -%>
+        <tr>
+          <td class="first"><%= content.product_name %></td>
+          <td><%= content.units %> <%= content.unit_type %></td>
+          <td>
+            <table style='width:100%' class="invisible_table">
+              <% content.lr_pick_details.each do |pick_detail|%>
+                <tr>
+                  <td class="first" style='width:35%;'><%= pick_detail.location%></td>
+                  <td style='width:45%;'><%= pick_detail.inventory_reference%></td>
+                  <td style='width:20%; text-align:right'><%= pick_detail.units %></td>
+                </tr>
+              <% end -%>
+            </table>
+          </td>
+        </tr>
+      <% end -%>
+    </table>
+</div>
+<div class="primary">
+  <table class="invisible_table">
+    <tr><td>Picked by:</td><td><%= '_' * 20 %></td></tr>
+    <tr><td>Date & Time:</td><td><%= '_' * 20 %></td><td></td></tr>
+  </table>
+  <br/>
+</div>
+<div class="clear"></div>
+<% content_for(:jq) do -%>
+   print();
+<% end -%>

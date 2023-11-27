@@ -1,0 +1,28 @@
+<h2>Cancel Request</h2>
+<p>Reference: <%= reference_number(@quote.id) %>
+<p><%= mode_icon(@quote) %> / <%= shipment_summary(@quote) %></p>
+	  
+<%= remote_form_with_spinner_for :request, :url => cancel_request_path(@quote), :html => {:class => 'small_border_form' } do |f| -%>
+	  <ol class="clearfix">
+	    <li>
+        <%= f.label :reason_for_closing, "Select appropriate reason for closing " %>
+        <%= f.select :reason_for_closing,   Request.reason_for_closing_list(@quote.shipx_customer.id),{}, :onchange=>'selected_f()' %>
+        <%= f.hidden_field :reason_for_closing_text %>
+	    </li>
+	    <li>
+        <%= f.label :reason_for_closing_additional_text, "Enter additional information" %>
+        <%= f.text_area :reason_for_closing_additional_text, :rows => 2, :cols => 65 %>
+	    </li>
+	  </ol>
+    <%= f.hidden_field :status, :value => Request::CANCELED %>
+    <span class="button"><button type="submit">Submit</button></span>
+  <% end -%>
+	</div>
+
+
+	<script type="text/javascript">
+ function selected_f() {
+    var s_val = $("#request_reason_for_closing option:selected").text();
+    $("#request_reason_for_closing_text").val(s_val);
+  }
+</script

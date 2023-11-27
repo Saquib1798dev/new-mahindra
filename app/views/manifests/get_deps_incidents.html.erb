@@ -1,0 +1,16 @@
+<div class="primary">
+  <h3>Trip <%= @manifest.number %> 
+  <% if @manifest.is_delivery_to_customer == true -%>
+    <%= image_tag('home.png', :alt => 'delivery to customer', :title => 'delivery to customer location', :class => 'tipsy_tag noprint') %> 
+  <% end -%>
+  <%= "(#{dispatch_event_status(@manifest, @manifest.last_dispatch_event)})" %>
+  <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), 'javascript:window.history.back();' %>
+  </h3>
+</div>
+<div class="clear"></div>
+
+<%= render :partial => 'summary', :locals => {:manifest => @manifest} %>
+<div class="clear"></div>
+
+<h4> DEPS Incidents:</h4>
+<%= render :partial => 'deps_incidents/get_deps_incidents', :locals => { :deps_incidents => @deps } %>

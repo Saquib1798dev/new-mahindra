@@ -1,0 +1,54 @@
+<div id="lanes_filter">
+<% if current_user.is_management || has_privilege?(:can_manage_lane ) %>
+  <%= link_to content_tag(:span, 'New Lane'), new_service_provider_lanes2_path(@service_provider, :lane_type => @lane_type), :class => "button" %>  
+<% end %>
+  <table class="data zebra tablesorter">
+    <thead>
+    <tr>
+      <th>Name</th>
+      <th>Origin</th>
+      <th>Destination</th>
+      <% if is_operation_type?  %>
+        <th>Round Trip?</th>
+        <th>Planner Lane?</th>
+      <% end %>
+      <th>Shipper</th>
+      <th>Company Group</th>
+      <th>Services</th>
+    </tr>
+    </thead>
+    <% @lanes.each do |lane| %>
+      <tr class="<%= cycle('odd', 'even')%>">
+        <td><%= link_to my_h(lane.name), {:action => 'show', :id => lane.id, :service_provider_id => @service_provider, :lane_type =>@lane_type , :view => 'lane'}, :method => :get %></td>
+        <td><%= my_h lane.get_origin_display(current_company_id) %>
+            <%=" ("+(print_radius lane.origin_region_radius)+")" if lane.origin_region_radius.present?%></td>
+        <td><%= my_h lane.get_destination_display(current_company_id) %>
+            <%= " ("+(print_radius lane.destination_region_radius)+")" if lane.destination_region_radius.present? %></td>
+        <% if is_operation_type?%>
+          <td class="tick">
+            <% if lane.is_round_trip? -%>
+              <%= image_tag("tick.png", :alt => 'Round Trip', :title => 'Round Trip', :class => 'tipsy_tag') %>
+            <% end -%>
+          </td>
+          <td class="tick">
+            <% if lane.is_planner_lane? -%>
+              <%= image_tag("tick.png", :alt => 'Planner Lane', :title => 'Planner Lane', :class => 'tipsy_tag') %>
+            <% end -%>
+          </td>          
+        <% end %>
+        <td class="shipper-name"><%= lane.shipper_name %>
+            <%= "(#{lane.shipper.try(:code)})" if lane.shipper.try(:code).present? %>
+          </td>
+          <td class="shipper-group"><%= lane.company_group_name %></td>
+          <td class="lane-services" style="word-wrap: break-word;min-width: 300px;max-width: 300px;"><%= lane.provided_service_options.compact.map(&:name).join(", ") %></td>
+      </tr>
+    <% end %>
+ </table>
+ <%unless @lanes.blank? %>
+  <%= will_paginate @lanes %>
+ <% end -%>
+ <% if params[:action] == "search" -%>
+  <%= show_search_note_if_required(@lanes) %>
+<% end -%>
+</div>
+

@@ -1,0 +1,57 @@
+  <table class="data zebra invisible_table">
+    <tr class="odd">
+      <td><strong>Charge Type</strong></td>
+      <% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service? %>
+        <td><strong>Lane</strong></td>
+      <% end %>
+      <td class="rating_rule_truck_facility_category"><strong><%= truck_facility_header(@contract) %></strong></td>
+      <% if product_header(@contract).present? %>
+        <td class="contract_defined_by_consignment_<%=@contract.defined_by_consignment?%>"><strong><%= product_header(@contract) %></strong></td>
+      <% end %>
+      <td class="additional_charge_rating_category" style="display: none;"><strong>Rating Category</strong></td>
+      <% unless @contract.defined_by.eql?(Contract::DEFINED_BY_ATTACHED_VEHICLE) %>
+        <td><strong>Min</strong></td>
+        <td><strong>Max</strong></td>
+        <td><strong>Fixed</strong></td>
+        <td><strong>From Unit</strong></td>
+        <td><strong>&raquo;</strong></td>
+        <td><strong>To Unit</strong></td>
+      <% end %>
+      <td><strong>Charge/unit</strong></td>
+      <td><strong>Unit</strong></td>
+      <% if @contract.can_add_child_entities?(@current_company.id)-%>
+        <td>&nbsp;</td>
+      <% end -%>
+     </tr>
+
+     <% if rating_rules.blank? -%>
+       <tr class="even"><td colspan="7" align="center">No rates defined for this contract</td></tr>
+     <% else -%>
+       <%= f.fields_for :rating_rules, rating_rules do |r| -%>
+         <tr class="<%= cycle('even', '')%>">
+           <td><%= display_charge_description(r.object.charge_type) %></td>
+           <% unless @contract.defined_by_attached_vehicle? || @contract.defined_by_supplementary_service? %>
+             <td><%= link_to r.object.lane.try(:name), service_provider_lanes2_path(@current_company, r.object.lane, lane_type: Lane::CONTRACT) %></td>
+           <% end %>
+           <td class="rating_rule_truck_facility_category"><%= truck_facility_detail(@contract, r.object) %></td>
+           <% if product_header(@contract).present? %>
+             <td class="contract_defined_by_consignment_<%=@contract.defined_by_consignment?%>"><%= product_detail(@contract, r.object) %></td>
+           <% end %>
+           <td class="additional_charge_rating_category" style="display: none;"><%= r.object.rating_category %></td>
+           <%= render rating_rule_display_partial(r.object), :r => r %>
+           <td>
+           <% if current_user.is_management? && @contract.can_add_child_entities?(@current_company.id) -%>
+              <%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Delete this rate', :class => 'tipsy_tag' ), contract_rating_rule_path(@contract, r.object, :type => @contract_type), {:confirm => 'Are you sure?', :method => :delete} %>
+           <% end -%>
+           <%= facebox_link_to(image_tag('edit_small.png', :alt => 'Edit', :title => 'Edit this rate', :class => 'tipsy_tag'), :url => edit_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+           <% unless r.object.revised %>
+            <%= facebox_link_to(image_tag('record_receipt.png', :alt => 'Rate Revision', :title => 'Revise Rate', :class => 'tipsy_tag'), :url => revise_rate_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+           <% end %>
+           <%= facebox_link_to(image_tag('run_small.png', :alt => 'View Revisions', :title => 'View Revisions', :class => 'tipsy_tag'), :url => related_rules_contract_rating_rule_path(@contract, r.object, :type => @contract_type), :method => :get) %>
+           <%= link_to image_tag('Clock.png', :alt => 'Audits', :title => 'Audits', :class => 'tipsy_tag'),  contract_audits_contract_path(@contract, :rating_rule => r.object, :type => @contract_type) %>
+           </td>
+         </tr>
+       <% end -%>
+     <% end -%>
+  </table>
+  <%= will_paginate @additional_rating_rules, :param_name => 'additional_charge_page' %>

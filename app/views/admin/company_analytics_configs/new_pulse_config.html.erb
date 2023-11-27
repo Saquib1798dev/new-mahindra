@@ -1,0 +1,52 @@
+<h1>Advanced Reports<%= link_to image_tag('back.png', alt: 'Go back', title: 'Go back', class: 'tipsy'), :back %></h1>
+
+<%= form_for @pulse_config, :url => create_pulse_config_admin_company_analytics_config_path(@company_analytics_config), :html => { :class => "" } do |f| %>
+  <%= f.error_messages %>
+  <div>
+    <table class='invisible_table'>
+      <% {"Name": "name", "Metabase Report ID": "metabase_id", "Locked Parameters (Comma separated)": "locked_parameters"}.each do |_label, _column_name| %>
+        <tr>
+          <td><strong><%= _label %></strong></td>
+          <td><%= f.text_field _column_name.to_sym, value: "#{_column_name == 'locked_parameters' ? 'company_id,facility_id' : ''}", id: "pulse_config_#{_column_name}"%></td>
+        </tr>
+      <% end %>
+      <tr>
+        <td> <strong>Pulse Type: </strong> </td>
+        <td> <%= f.select :pulse_type, PulseConfig::PULSE_TYPES %> </td>
+      </tr>
+      <tr> <td colspan=2> <hr/> </td> </tr>
+      <tr> <td> <h2> <i> Base Criterias </i> </h2> </td> </tr>
+      <% (1..5).each do |e| %>
+        <tr>
+          <td><strong><%= "Criteria #{e}" %></strong></td>
+          <td><%= f.text_field_tag :"criteria_#{e}_name", nil, placeholder: "Criteria Display Name", id: "pulse_config_criteria_#{e}_name" %>&nbsp;&nbsp;&nbsp;
+            <%= f.select_tag     :"criteria_#{e}_type", options_for_select(["Numeric", "String", "Datetime", "Dropdown"]), {onchange: "toggle_visibility_of_related_fields()" ,id: "pulse_config_criteria_#{e}_type"} %>&nbsp;&nbsp;&nbsp;
+            <%= f.text_field_tag :"criteria_#{e}_possible_values", nil, placeholder: "Possible values comma separated", id: "pulse_config_criteria_#{e}_values" %></td>
+        </tr>
+      <% end %>
+    </table>
+  <p><span class="button"><button type="submit">Submit</button></span></p>
+<% end -%>
+
+<script>
+  var ids = document.querySelectorAll('[id^="pulse_config_criteria_"]'.concat('[id$="_type"]'))
+  for (let i=0; i<ids.length; i++)
+  {
+    var row_count = parseInt(ids[i]["id"].split("pulse_config_criteria_")[1].split("_type")[0])
+    $('#pulse_config_criteria_'.concat(row_count).concat('_values')).prop('disabled', true);
+    $('#pulse_config_criteria_'.concat(row_count).concat('_values')).hide();
+  }
+
+  function toggle_visibility_of_related_fields(){
+    clicked_elem = event.target
+    clicked_row_number = clicked_elem.id.split("pulse_config_criteria_")[1].split("_type")[0]
+    if ( clicked_elem.value == 'Dropdown' )
+    {
+      $('#pulse_config_criteria_'.concat(clicked_row_number).concat('_values')).show();
+      $('#pulse_config_criteria_'.concat(clicked_row_number).concat('_values')).prop('disabled', false);
+    } else {
+      $('#pulse_config_criteria_'.concat(clicked_row_number).concat('_values')).prop('disabled', true);
+      $('#pulse_config_criteria_'.concat(clicked_row_number).concat('_values')).hide();
+    }
+  }
+</script>

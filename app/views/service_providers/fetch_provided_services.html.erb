@@ -1,0 +1,120 @@
+<% if @vendor %>
+  <%= show_vendor_tabnav_if_required(@vendor) %>
+<% else %>
+  <%= tabnav :service if current_user.is_management? || has_privilege?(:manage_transportation_services) %>
+<% end %>
+<div style="float:left; width:80%">
+  <h3>Subscribed Services <%= " : #{@service_provider.try(:name)}" if @vendor %></h3>
+  <div class="row">
+    <div class="box primary" style="width: 100%;margin-left: 30px;">
+      <table class="data zebra">
+        <tr>
+          <th style='width:200px'>Service</th>
+          <th>Minimum</th>
+          <th>Maximum</th>
+          <th>Service Options</th>
+          <th>&nbsp;</th>
+          <th>&nbsp;</th>
+        </tr>
+        <% for provided_service in @service_provider.provided_services %>
+          <% if provided_service.try(:id).present? %>
+            <tr class="<%= cycle('odd', 'even') %>" >
+              <td>
+                <%= my_h(provided_service.name) %>
+                <% if service_annotations(provided_service).size > 0 -%> <br/> <em>(<%= service_annotations(provided_service).join(",") %>)</em><% end -%>
+              </td>
+              <td><%= my_h provided_service.min_weight %> <%= provided_service.uom %></td>
+              <td><%= my_h provided_service.max_weight %> <%= provided_service.uom %></td>
+              <td><%= my_h services_pso_name(provided_service, current_company) %></td>
+              <% if current_user.is_management? &&  current_user.company.id == params[:id].to_i %>
+                <td><%= link_to "Charges", subscribed_charges_path(:service => provided_service.id,:service_type => "provided_service" ) %></td> 
+              <% end %>
+              <td id="sample"><%= link_to "Edit", edit_service_provider_provided_service_path(@service_provider, provided_service, :service_category_id => @service_category.id ) %></td>
+            </tr>
+          <% end -%>
+        <% end %>
+      </table>
+    </div>
+  </div><br>
+  <h3>Available Services</h3>
+  <% i = 0 %>
+  <div class="row">
+    <%= form_for @service_provider, :url => create_available_provided_services_service_provider_path(@service_provider), :method => :put, :html =>
+      {class: 'box primary', style: "width: 100%;margin-left: 30px;", id: "post_form"} do |f| %>
+      <%= f.error_messages %>
+      <table class="data zebra" id="form_table">
+        <tr>
+          <th>&nbsp;</th>
+          <th>Available Services</th>
+          <th>&nbsp;</th>
+          <th>Outsourced</th>
+          <th>Tax Exempt</th>
+          <th>Minimum Units</th>
+          <th>Maximum Units</th>
+          <th>Unit of Measure</th>
+        </tr>
+        <%= f.fields_for :provided_services do |provided_service| %>
+          <% if !provided_service.object.should_be_saved_in_db %>
+            <% if @vendor %>
+              <% if current_company.is_a?(ServiceProvider) %>
+                <% service = current_company.provided_services.find_by_service_id(provided_service.object.service_id).try(:provided_service_options).to_a.map(&:is_disabled).uniq %>
+              <% else %>
+                <% service = current_company.subscribed_services.find_by_service_id(provided_service.object.service_id).try(:provided_service_options).to_a.map(&:is_disabled).uniq %>
+              <% end %>
+              <% if ((service.size == 1 && !service.include?(true)) || service.size > 1) %>
+                <% i += 1 %>
+                <tr class="<%= cycle('odd', 'even')%>">
+                  <td id="form_checkbox"><%= provided_service.check_box :should_be_saved_in_db, {},"true","false" %></td>
+                  <td><%= my_h provided_service.object.name %></td>
+                  <td><%= provided_service.hidden_field :service_id%></td>
+                  <td><%= provided_service.check_box :outsourced, style: "float: left; margin-top: 3px; margin-left: 4px;" %></td>
+                  <td><%= provided_service.check_box :service_tax_exempt, style: "float: left; margin-top: 3px; margin-left: 4px;" %></td>
+                  <td><%= provided_service.text_field :min_units, style: "max-width: 156px !important;" %></td>
+                  <td><%= provided_service.text_field :max_units, style: "max-width: 156px !important;" %></td>
+                  <td><%= provided_service.select :uom, ServiceCategory::UOMS[@service_category.name] %></td>
+                </tr>
+              <% end %>
+            <% else %>
+              <% i += 1 %>
+              <tr class="<%= cycle('odd', 'even')%>">
+                <td id="form_checkbox"><%= provided_service.check_box :should_be_saved_in_db, {},"true","false" %></td>
+                <td><%= my_h provided_service.object.name %></td>
+                <td><%= provided_service.hidden_field :service_id%></td>
+                <td><%= provided_service.check_box :outsourced, style: "float: left; margin-top: 3px; margin-left: 4px;" %></td>
+                <td><%= provided_service.check_box :service_tax_exempt, style: "float: left; margin-top: 3px; margin-left: 4px;" %></td>
+                <td><%= provided_service.text_field :min_units, style: "max-width: 156px !important;" %></td>
+                <td><%= provided_service.text_field :max_units, style: "max-width: 156px !important;" %></td>
+                <td><%= provided_service.select :uom, ServiceCategory::UOMS[@service_category.name] %></td>
+              </tr>
+            <% end %>
+          <% end %>
+        <% end %>
+      </table>
+      <% if i > 0 %>
+        <span class="button"><button type="submit" value="Subscribe">Subscribe</button></span>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<% content_for(:jq) do %>
+  $('#post_form').submit(function() {
+    var checked = check();
+    if (checked == ""){
+      return false;
+    } else {
+      return true;
+    }
+  });
+
+  function check() {
+    var selectedVal = "";
+    $('#form_table td:first-child').each(function () {
+        if ($(this).find('input[type=checkbox]').prop('checked') == true) {
+            selectedVal = $(this).find('input[type=checkbox]').val();
+        }
+    });
+    return selectedVal;
+  }
+
+<% end %>

@@ -1,0 +1,145 @@
+<%= tabnav :rate_inquiry %>
+<table class="invisible_table_1" style="width: 70%;" >
+  <tr>
+    <td colspan="2" style="padding-top: 2%;"><h3>Buy Side Rate Inquiry <%=link_to(image_tag('back.png', :alt => safe_back_image, :title => 'go back', :class => 'tipsy_tag'), buy_side_rate_inquiry_form_consignments_path(@document))%></h3></td>
+    <td colspan="5" style="padding-top: 3.5%; padding-left: 15%;"><h6><strong>Date: </strong><%= formatted_date2(@date)%></td></h6>
+  </tr>
+</table>
+
+<table class="invisible_table" style="width: 70%">
+ <tr>
+    <td><strong>Vendor: </strong>
+    <%= @document.service_provider_name %>(<%= @document.service_provider_code %>)</td>
+    <td width="50px"></td>
+    <td><strong>Weight: </strong>
+    <%= @document.weight.to_f %><%= @document.weight_measure%></td>
+  </tr>
+  <tr>
+    <td><strong>Service: </strong>
+    <%= @document&.provided_service_option&.name %></td>
+    <td width="50px"></td>
+    <% uom = @document&.weight_measure&.downcase %>
+    <td><b>Billable Weight :</b><%= @document.send("chargable_weight_in_#{uom}") %> <%= @document&.weight_measure %></td>
+  </tr>
+  <tr>
+    <td><strong>Truck Category: </strong>
+    <%= @document&.truck_category&.name %></td>
+    <td width="50px"></td>
+    <td><strong>Volume: </strong>
+    <%= "#{@document.volume}  #{@document.volume_measure}" %></td>
+  </tr>
+  <tr>
+     <td><strong>Origin:</strong>
+      <%= @document.consignor_pin %>
+      to 
+      <strong>Destination:</strong>
+      <%= @document.consignee_pin %></td>
+      <td width="50px"></td>
+      <td><strong>Bill Type: </strong>
+     <%= "#{TransportOrder.payment_mode_display(@document.payment_mode)}" %></td>
+  </tr>
+  <tr>
+    <td><strong>City/state:</strong>
+    <%= "#{@document.consignor_city}, #{@document.consignor_state} to #{@document.consignee_city}, #{@document.consignee_state}" %></td>
+    <td width="50px"></td>
+  </tr>
+</table>
+<br>
+
+<div class="clear"></div>
+
+<div class="table-responsive"><table class=" zebra inquiry_data" id="inquiry_table">
+  <thead>
+    <tr style="background-color: #F5F5F5;">
+     <td colspan="7"><strong>Contract: </strong>&nbsp;&nbsp;&nbsp;<%= @document.contract_name %>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+     <strong>Lane: </strong><%= @document.contract_lane %></td>
+    <tr>
+    <tr>
+      <th>Charge Type</th>
+      <th>Charge (INR)</th>
+      <th>Min</th>
+      <th>Max</th>
+      <th>Fixed Charge</th>
+      <th>Rate/Unit</th>
+      <th>Unit Measure</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <% if @charge_line_items.present? %>
+    <% for @cl_item in @charge_line_items %>
+      <tr class="<%=cycle('odd', 'even')%>">
+        <td><%= display_charge_description(@cl_item.description) %></td>
+        <td><%= two_digit_precision(@cl_item.total_charge, false, true) %></td>
+        <td><%= @cl_item&.rating_rule&.min_charges.to_f %></td>
+        <td><%= @cl_item&.rating_rule&.max_charges.to_f %></td>
+        <td><%= @cl_item&.rating_rule&.fixed_charges.to_f %></td>
+        <td><%= @cl_item&.unit_charge.to_f %></td>
+        <td><%= @cl_item&.unit_measure %></td>
+    </tr>
+    <% end %>
+     <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr>
+       <td><strong>Total Charge</strong></td>
+       <td><strong><%= @document.total_charge.to_f %></strong></td>
+       <td></td>
+       <td></td>
+    </tr>
+   <%else%>
+    <tr>
+       <td colspan="1"></td>
+       <td><strong>Charges not available</strong></td>
+    </tr>
+  <% end %>
+</tbody></table></div>
+<br>
+<% if @document&.contract&.is_taxable? && @document&.tax_line_item_required? %>
+<table class="inquiry_data invisible_table" id="inquiry_table_01">
+   <tbody>
+     <tr>
+       <td class="4"><%= "Note: Rates mentioned above is excluding #{@gst}% GST charges, applicable." %></td>
+     </tr>
+   </tbody>
+</table>
+<% end %>
+<style type="text/css">
+  .invisible_table {
+    border: 1px solid black; 
+    background-color: #F5F5F5; 
+    border-collapse: collapse;
+ }
+
+ .invisible_table_1 {
+  border: 1px solid black;
+  border-collapse: collapse;
+  border:none;
+  margin:0;
+  padding:0;
+  vertical-align:bottom;
+ }
+
+ table.invisible_table_1 td {
+  /*color:#999999;*/
+  /*font-size:14px;*/
+  /*font-size:1.1em;*/
+  /*font-size:13px;*/
+  /* padding:0 0 5px 0px; */
+  border-bottom:none;
+  border-top:none;
+}
+
+table.inquiry_data { width: 70%; }
+ul#ttmenu li {
+  display: inline;
+  background: #fecd6b;
+  padding: 1px;
+}
+</style>

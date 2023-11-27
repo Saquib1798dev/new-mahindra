@@ -1,0 +1,8 @@
+Consignment# <%=eventable.number%>
+created for Request# <%= eventable.quote.try(:reference_number) %>:
+<%=eventable.origin_full_name%> to <%=eventable.destination_full_name%>
+<% if eventable.is_full_load -%>
+<%= eventable.truck_category.try(:name) %>
+<% end -%>
+<%= eventable.weight %> <%= eventable.weight_measure %>
+<%= eventable.ready_for_pickup_at.try(:strftime, '%b %d, %I:%M %p') %>

@@ -1,0 +1,22 @@
+<div id="summary">
+  <% if response.present? -%>
+    <div class="clear"></div>
+    <hr />
+    <table class="invisible_table data"><tbody><tr class="odd">
+
+      <td>
+        <strong>Created by:</strong>
+        <%=h "#{response.updater.try(:name)}/ #{response.updater.try(:facility).try(:company).try(:name)}" %> 
+      </td>
+
+      <td> 
+        <strong>Created at:</strong>
+        <%= h formatted_date(response.created_at, true)  %>
+      </td>
+
+    </tr></tbody></table>
+
+    <div class="clear"></div>
+    <br />
+  <% end -%>
+</div>

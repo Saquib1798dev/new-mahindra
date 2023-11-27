@@ -1,0 +1,10 @@
+<% content_for(:jq) do %>
+  var show_or_hide_check_in_time = function show_or_hide_check_in_time() {
+    console.log( $('#vehicle_availability_status').val());
+    if ( "<%=VehicleAvailability::AVAILABLE%>" === $('#vehicle_availability_status').val() ) {
+      $('#checkin_time').show();
+    } else {
+      $('#checkin_time').hide();
+    }
+  }
+<% end %>

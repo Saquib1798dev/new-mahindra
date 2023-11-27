@@ -1,0 +1,95 @@
+<div class="primary">
+<h3>Add to Dedicated Vehicle <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back', :class => 'tipsy_tag'), procurement_challan_path(@document.response, @document.id)%></h3>
+
+<%= form_for @document, :url => search_avo_challan_path(), :html => {:class => 'no_border_form'} do |f| %>
+  <%= hidden_field_tag :type, params[:type]%>
+  <% _disable_buy_side = @document.has_sell_side_avo? ||
+                           (@document.requestable.is_a?(Manifest) && @document.requestable.lrs.map(&:shipper_id).flatten.compact.uniq.count != 1 ) %>
+
+  <% buy_side_selected  = (params[:action_side].present? && params[:action_side] == Challan::BUY_SIDE) || !@document.has_buy_side_avo? %>
+  <% sell_side_selected = (params[:action_side].present? && params[:action_side] == Challan::SELL_SIDE) ||
+                             !_disable_buy_side && !@document.has_sell_side_avo? && @document.has_buy_side_avo? %>
+
+  <table class='invisible_table twoCol'>
+    <tr>
+      <td><strong>Apply changes to</strong></td>
+      <td>
+        <%= f.radio_button_tag :action_side, Challan::BUY_SIDE, buy_side_selected,  {disabled: @document.has_buy_side_avo?} %> Buy Side
+        <%= f.radio_button_tag :action_side, Challan::SELL_SIDE, sell_side_selected, {disabled: _disable_buy_side } %> Sell Side
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Attached/Dynamic Vehicle </strong></td>
+      <td><%= text_field_tag :vehicle_number%> <button type="submit">Search</button></td>
+    </tr>
+    </tr>
+  </table>
+  
+<% end %>
+</div>
+<div class="secondary">
+  <h3>Challan Details :-</h3>
+  <table class="invisible_table">
+    <tr>
+      <td><b>VHC/LR#</b></td>
+      <% if @document.response.present? %>
+        <td><%= link_to @document.number, procurement_challan_path(@document.response, @document) %></td>
+      <% else %>
+        <td><%= link_to @document.number, consignment_path(@document, :tab => 'challans') %></td>
+      <% end %>
+      <td>&nbsp;</td>
+      <% if @document.requestable.is_a?(Lr) %>
+        <td><strong>LR #: </strong></td>
+        <td><%= link_to(@document.requestable.number, consignment_path(@document.requestable) ) %></td>
+      <% elsif @document.requestable.is_a?(Manifest) %>
+        <td><strong>Trip #: </strong></td>
+        <td><%= link_to(@document.requestable.number, manifest_path(@document.requestable)) %></td>
+      <% end %>
+    </tr>
+    <tr>
+      <td><strong>Hired from: </strong></td>
+      <td><%= @document.response.try(:service_provider).try(:name) %></td>
+      <td>&nbsp;</td>
+      <td><strong>Vehicle: </strong></td>
+      <td><%= @document.vehicle_number %> <%= truck_details(@document) %> <%= attached_vehicle_icon_if_present(@document) %></td>
+    </tr>
+  </table>
+</div>
+
+<div class="clear"></div>
+
+<h3>Available Dedicated Vehicle</h3>
+<br/>
+<table id='use_avo_table' style='width:100%'>
+  <thead>
+    <th>Invoice #</th>
+    <th>Vehicle #</th>
+    <th>Invoice Date</th>
+    <th>Invoice Due Date</th>
+    <th>Billing Cycle Code</th>
+    <th>Customer</th>
+    <th>Vendor</th>
+    <th>Status</th>
+    <th>Action</th>
+  </thead>
+  <tbody>
+    <% if @avos.present? %>
+      <% @avos.each do |_avo| %>
+        <% i = _avo.invoice %>
+        <tr>
+          <td><%= i.id %></td>
+          <td><%= _avo.vehicle_number%></td>
+          <td><%= formatted_date2(i.invoice_date) %></td>
+          <td><%= formatted_date2(i.due_date) %></td>
+          <td><%= billing_cycle_name(i.billing_cycle_code) %> (<%= billing_period(i.billing_cycle_code)%>)</td>
+          <td><%= i.customer_name %>
+          <td><%= i.vendor_name %>
+          <td><%= i.status %></td>
+          <td><%= facebox_link_to content_tag(:span, 'Apply'), :url => modify_avo_challan_path(@document, type: 'confirm', action_side: @action_side, avo_id: _avo.id), :method => :get, :html => {:class => 'button'} %>
+        </tr>
+      <% end %>
+    <% else %>
+      <tr><td colspan=15><center>No Valid Dedicated Vehicle Orders Found for given Vehicle Number</center></td></tr>
+    <% end %>
+  </tbody>
+</table>

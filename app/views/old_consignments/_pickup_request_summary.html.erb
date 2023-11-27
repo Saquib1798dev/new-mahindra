@@ -1,0 +1,52 @@
+<div id="summary">
+  <% if request.present? -%>
+    <div class="clear"></div>
+    <hr />
+    <table class="invisible_table data"><tbody><tr class="odd">
+      <td>
+        <% if request.is_booked && request.is_a?(Quote) -%>
+          <strong>Pickup Request:</strong>
+          <% if current_user -%>
+            <%= link_to reference_number(request), quote_response_path(request.id, request.booked_service_provider_response) %>
+          <% else -%>
+            <%= reference_number(request) %>
+          <% end -%>
+        <% else -%>
+         <strong>Request:</strong>
+         <%= reference_number(request) %>
+        <% end -%>
+      </td>
+      <% if request.invoice_number.present? -%>
+        <td>
+          <strong>Reference#:</strong>
+          <%= request.invoice_number %>
+        </td>
+      <% end -%>
+
+      <td>
+        <strong>Ready for Pickup Date:</strong>
+        <%= formatted_date2(request.ready_for_pickup_at, true) %>
+      </td>
+
+      <% if request.show_requester? %>
+        <td>
+          <strong>Requested By:</strong>
+          <%= request.requester.try(:name) %>
+        </td>
+      <% end -%>
+      <td>
+        <strong>Created by:</strong>
+        <%=h "#{request.creator.try(:name)}/ #{request.creator.try(:facility).try(:company).try(:name)} on #{formatted_date2(request.created_at, true)}"  %>
+      </td>
+
+      <td>
+        <strong>Status:</strong>
+        <%=h request.readable_status %>
+      </td>
+
+    </tr></tbody></table>
+
+    <div class="clear"></div>
+    <br />
+  <% end -%>
+</div>

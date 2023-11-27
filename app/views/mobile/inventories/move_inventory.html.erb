@@ -1,0 +1,82 @@
+<p><strong>Move Inventory</strong></p>
+
+<div class="error mobile_error" style="display: none; color:red"></div>
+
+<%= form_for @inv_upd_que, :url => mobile_move_inventories_path, :method => :put, :html => {:class => 'small_border_form lr_form'} do |f| %>
+  <%= f.error_messages  %>
+
+  <div id="inventory-from-entry" class="visible">
+    <p>
+      <strong>From Location</strong><br/>
+      <%= text_field :inventory, :location, value: @location, id: "inventory-from-location"%><br/>
+      <strong>SKU</strong><br/>
+      <%= text_field :inventory, :product_name, value: @product_name %><br/>
+      <strong>Qty</strong><br/>
+      <%= number_field :inventory, :tran_quantity, value: @tran_quantity %><br/>
+    </p>
+    <p>
+      <%= link_to ["deposit", safe_raquo].safe_join_for_html(' '), "#", id: "inventory-submit" %>
+    </p>
+  </div>
+
+  <div id="inventory-to-entry" class="hidden-default">
+    <p>
+      <strong>To Location</strong>&nbsp;&nbsp;&nbsp;<%= label :to, current_user.facility.locations.where('not exists (select 1 from inventories where facility_id = ? and location = locations.name)', current_user.facility.id).first.try(:name) %><br/>
+      <%= text_field :inventory, :to_location, value: @to_location , id: "inventory-to-location"%><br/>
+    </p>
+    <span class="button"><input type="submit" value="Submit" /></span>
+  </div>
+
+<% end %>
+
+
+<% content_for(:jq) do %>
+  var form = $("form.lr_form");
+
+  var inventory_submit_and_handle_result = function(){
+    $.ajax({
+      type: form.attr('method'),
+      url: form.attr('action'),
+      data: form.serialize(),
+      cache: false,
+      success: function(data){
+        if(data["message"] != undefined && data["message"] != ''){
+           setMobileError(data["message"]);
+        } else {
+           $("#inventory-from-entry").hide();
+           $("#inventory-to-entry").show();
+        }
+      }
+    });
+  };
+
+  var package_submit_and_handle_result = function(){
+
+    $.ajax({
+      type: form.attr('method'),
+      url: form.attr('action'),
+      data: form.serialize(),
+      cache: false,
+      success: function(data){
+        if(data["message"] != undefined && data["message"] != ''){
+           setMobileError(data["message"]);
+           $("#inventory-to-location").val('').focus();
+        } else {
+           $("#inventory-to-location").val('').focus();
+        }
+      }
+    });
+  };
+
+  $("#inventory-submit").click(function(event){
+    clearMobileError();
+    event.preventDefault();
+    inventory_submit_and_handle_result();
+  });
+
+  form.submit(function(event){
+    clearMobileError();
+    event.preventDefault();
+    package_submit_and_handle_result();
+  });
+<% end -%>

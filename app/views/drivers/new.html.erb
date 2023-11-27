@@ -1,0 +1,31 @@
+<div class="primary"><h2>Add Driver</h2></div>
+<div class="secondary"></div>
+<div class="clear"></div>
+
+<%= form_for @driver, :html => {:class => 'threeCol'} do |f| %>
+  <%= f.error_messages %>
+  <table class="invisible_table">
+    <%= render "form", f: f %>
+    <tr>
+      <td colspan="4">&nbsp;</td>
+      <td><span class="button" style="float:right"><button type="submit" id="add_or_subscribe">Add</button></span></td>
+    </tr>
+  </table>
+<% end -%>
+
+
+<script type="text/javascript">
+  $("#driver_mobile_number").on("autocompleteselect", function(event,ui) {
+      var is_readonly = ui.item.id != '';
+      $("#driver_name").prop("readonly", is_readonly);
+      $("#driver_mobile_number").prop("readonly", is_readonly);
+      $("#driver_license").prop("readonly", is_readonly);
+      $("#driver_pan_number").prop("readonly", is_readonly);
+      $("#driver_aadhar_number").prop("readonly", is_readonly);
+      $("#driver_licence_expiring_at").prop("readonly", is_readonly);
+      if(is_readonly){
+        $('#add_or_subscribe').html("Subscribe");
+        $('form#new_driver').attr('action', '/subscribed_drivers?subscribed_driver[driver_id]='+ui.item.id+'&subscribed_driver[company_id]=<%=current_company.try(:id)%>');
+      }
+    }).change();
+</script>

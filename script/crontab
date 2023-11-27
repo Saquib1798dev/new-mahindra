@@ -1,0 +1,4 @@
+#
+# MIN(0-59) HOUR(0-23) Day-of-month(1-31) MONTH(1-12) DOW(0-6)  COMMAND
+#
+0,30 * * * * (cd /home/rails/apps/transtechindia_shipx/current; rake xapian:update_index RAILS_ENV=production)
