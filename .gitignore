@@ -5,7 +5,7 @@ public/stylesheets/cache/
 public/system
 public/logos
 public/barcodes
-public/custom_templates
+#public/custom_templates
 public/documents
 public/file_upload_error
 public/shipx_documents
@@ -31,9 +31,9 @@ config/cache.yml
 config/extended
 config/keys
 config/digital_signature.yml
-app/custom_templates
-app/custom_extensions
-app/views/custom_template_views
+#app/custom_templates
+#app/custom_extensions
+#app/views/custom_template_views
 tmp/
 .ruby-version
 public/theme

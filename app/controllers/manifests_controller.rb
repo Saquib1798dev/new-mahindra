@@ -916,16 +916,9 @@ class ManifestsController < DesktopController
     # raise dispatch event, update VHC with seal#
     begin
       if @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
-        event_ocr_date = params[:event][:occurred_at]
-        validate_date, max_lr_date = validate_manifest_and_lr_dates?(@manifest,event_ocr_date)
-        if validate_date
-          flash[:error] = "Dispatch date should not be less than: #{formatted_date2(max_lr_date, true)}"
-          redirect_back_or_default(params[:return_url])
-        else
-	  @manifest.dispatch(params[:event])
-          flash[:notice] = "Successfully recorded dispatch"
-          redirect_to(redirect_path_after_dispatch_challan(@manifest))
-	end
+        @manifest.dispatch(params[:event])
+        flash[:notice] = "Successfully recorded dispatch"
+        redirect_to(redirect_path_after_dispatch_challan(@manifest))
       else
         error_message = @manifest.closed? ? "Trip already closed" : "Trip already Dispatched"
         flash[:error] = error_message
