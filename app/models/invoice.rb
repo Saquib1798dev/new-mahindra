@@ -2307,6 +2307,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def charges_summary_array(company)
+    Rails.logger.info("KostyInvoice:::: => company #{company.id}")
     company_is_vendor = company == vendor
     charges_summary_array = []
     currency_code = company.shipx_customer.currency_code

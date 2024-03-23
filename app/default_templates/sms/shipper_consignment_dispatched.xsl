@@ -2,7 +2,9 @@
 xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
 <xsl:output method="text"/>
 <xsl:template match="/eventable">
-Consignment# <xsl:value-of select="number"/> dispatched:
-<xsl:value-of select="origin-full-name"/> to <xsl:value-of select="destination-full-name"/>
+<xsl:text>Dear valued customer,&#xA;</xsl:text>
+Your shipment <xsl:value-of select="number"/>. has been dispatched on <xsl:value-of select="dispatch-date"/>. ETA :<xsl:value-of select="original-eta"/>.&#xA;
+Regards,
+Mahindra Logistics
 </xsl:template>
 </xsl:stylesheet>

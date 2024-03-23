@@ -195,6 +195,7 @@ class QuotesController < RequestsController
 def bookings
   if params[:type].present? && params[:date_criteria].present?
     ql = Quote.where(id: dashboard_query.uniq)
+    ql = ql.order("id DESC")
     ql_ids = []
     @system_request_type = params[:system_request_type]
     type = params[:type]

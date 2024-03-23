@@ -1,0 +1,31 @@
+body {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+p.nav-link, p.nav-link a { color:#485e88; }
+#mini-nav ul li a{color:#FFFFFF;background:none -91px 0 no-repeat;}
+#mini-nav ul li.active a, #mini-nav li a:hover, #mini-nav li a:focus {color:#FFFFFF;background:none 0 0 no-repeat;background-color:#485e88}
+ul#main-nav #search input[type=text] { background-color:#FFFFFF; }
+ul#main-nav #search_submit { border: 1px solid #CCCCCC; color: #000000; background-color: #90B8DC; }
+ul#main-nav #search_submit:hover { border: 1px solid #000; color: #FFFFFF; background-color: #666666;}
+/*
+#consignment_entry_payment_mode { display:none }
+#consignment_entry_door_pickup { display:none }
+form#new_quote div#ltl_or_ftl { display:none }
+form#new_quote div#additional_data { display:none }
+form#new_lr .consignment_number_on_creation { display: none }
+form#new_lr_from_manifest #consignment_table { display: none }
+form#new_lr_from_manifest #new_consignment_link { display: none }
+form#new_lr_from_manifest #notes { display: none }
+*/
+
+/* for the edit charge screen */
+/*
+.charge_line_item.hide_or_show { display:none }
+.charge_line_item.miscellaneous_charge { display:table-row }
+.charge_line_item.loading_charge { display:table-row }
+.charge_line_item.unloading_charge { display:table-row }
+.charge_line_item.mamool_charge { display:table-row }
+.charge_line_item.service_tax { display:table-row }
+.charge_line_item.handling_charge { display:table-row }
+.charge_line_item.secondary_transport_order.loading_charge { display:none }
+.charge_line_item.secondary_transport_order.unloading_charge { display:none }
+.charge_line_item.secondary_transport_order.detention_charge { display:none }
+*/

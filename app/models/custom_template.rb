@@ -15,7 +15,7 @@ class CustomTemplate < ActiveRecord::Base
   validate               :validate_type_and_template, if: proc { |x| x.template_name.present? && x.template_type.present? }
   validate               :validate_template_uniqueness
   validate               :validate_custom_file_name_or_template_master_id
-  validates_presence_of  :content_template_id, if: proc { |x| x.template_type == SMS }
+  validates_presence_of  :content_template_id, if: proc { |x| x.company.try(:type)!="Shipper" && x.template_type == SMS }
 
   CUSTOMER_INVOICE_EXPORT = 'customer_invoice_export'
   VENDOR_PAYMENT_EXPORT   = 'vendor_payment_export'

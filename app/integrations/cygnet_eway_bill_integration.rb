@@ -539,7 +539,7 @@ class CygnetMasterCode
           reason:                  CygnetEwayBillIntegration::ENUM_REASON_OTHERS,
           transportDocumentNumber: get_transport_document_number,
           transportDocumentDate:   get_document_date,
-          distance:                actual_distance, #old_value get_remaining_distance  actual_distance
+          distance:                get_remaining_distance, #old_value get_remaining_distance  actual_distance
           remarks:                 get_remarks,
           criterias:               [ base_details_hash ]
         }
@@ -565,20 +565,20 @@ class CygnetMasterCode
 
   def transit_address_line_1
     return "" unless get_vehicle_number.blank?
-    requestable.consignor_address_line1.presence || "_"
-    #last_location_details[:address_line1].presence || "_"
+    #requestable.consignor_address_line1.presence || "_"
+    last_location_details[:address_line1].presence || "_"
   end
 
   def transit_address_line_2
     return "" unless get_vehicle_number.blank?
-    requestable.consignor_address_line2.presence || "_"
-    #last_location_details[:address_line2].presence || "_"
+    #requestable.consignor_address_line2.presence || "_"
+    last_location_details[:address_line2].presence || "_"
   end
 
   def transit_address_line_3
     return "" unless get_vehicle_number.blank?
-    requestable.consignor_address_line3.presence || "_"
-    #last_location_details[:address_line3].presence || "_"
+    #requestable.consignor_address_line3.presence || "_"
+    last_location_details[:address_line3].presence || "_"
   end
 
   def get_new_location_details(attr)
@@ -791,18 +791,18 @@ class CygnetMasterCode
   end
 
   def get_current_city
-    requestable.consignor_city
-    #get_remaining_distance == actual_distance ? requestable.consignor_city : last_location_details[:city]
+    #requestable.consignor_city
+    get_remaining_distance == actual_distance ? requestable.consignor_city : last_location_details[:city]
   end
 
   def get_current_state
-    requestable.consignor_state
-    #get_remaining_distance == actual_distance ? requestable.consignor_state : last_location_details[:state]
+    #requestable.consignor_state
+    get_remaining_distance == actual_distance ? requestable.consignor_state : last_location_details[:state]
   end
 
   def get_current_pincode
-    requestable.consignor_pin
-    #get_remaining_distance == actual_distance ? requestable.consignor_pin : last_location_details[:pin]
+    #requestable.consignor_pin
+    get_remaining_distance == actual_distance ? requestable.consignor_pin : last_location_details[:pin]
   end
 
   def get_owner_gstin

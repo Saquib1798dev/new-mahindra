@@ -67,6 +67,7 @@ class ContractsController < DesktopController
   before_filter :set_second_level_menu_to_service_provider, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search] # this uses vendor flag
   before_filter :check_if_customer_contract, :only => [:new_customer_lane, :create_customer_lane, :customer_lanes, :destroy_customer_lane, :edit_minimum_charges]
   before_filter :get_contract_rate_info , :only => [:show_rates, :edit_rates ]
+  before_filter :set_and_get_request , :only => [:edit, :update , :create ]
 
   def index
     @contracts = @current_company.active_contracts(@contract_type, params[:page])
@@ -576,6 +577,12 @@ class ContractsController < DesktopController
     @rating_rules = @contract.display_rating_rules(params[:freight_charge_page])
     @additional_rating_rules = @contract.additional_rating_rules(params[:additional_charge_page])
     @is_edit_rates_action = true
+  end
+
+  def set_and_get_request
+    $request = request["type"]  if request["type"].present?
+    puts "set_and_get_request method: #{$request}"
+    logger.info("set_and_get_request method: #{$request}")
   end
 
   def check_privilege

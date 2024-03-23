@@ -2704,13 +2704,7 @@ class Lr < TransportOrder
       op[:builder].tag!('creator-name', rec.creator&.name)
       op[:builder].tag!('trip-number', rec.manifests.first.try(:number))
       op[:builder].tag!('trip-challan-number', rec.manifests.blank? ? "" : rec.manifests.first.challan.try(:number))
-      #op[:builder].tag!('trip-number-lr-print', rec.manifests.first.try(:number))
-      #op[:builder].tag!('trip-challan-number-lr-print', rec.manifests.blank? ? "" : rec.manifests.first.challan.try(:number))
-      #if manifests.present?
-        #op[:builder].tag!('vehicle-number-lr-print', manifests.last.try(:vehicle_number))
-        #op[:builder].tag!('vehicle-category-lr-print', TruckCategory.find(rec.manifests.last.try(:truck_category_id)).try(:name))
 
-      #end
       supplementary_service_orders.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[service_orders_proc])
       rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_to_charges], root: 'charges')
       master_lr.consignment_invoice.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_consignment_invoices], root: 'consignment_invoices')
@@ -2723,7 +2717,7 @@ class Lr < TransportOrder
       end
     end
     methods = [ :number, :summary, :barcode_url, :weight, :weight_measure, :service_provider_name,
-                :delivered_to_contact_name, :delivery_notes, :number_of_items_damaged, :number_of_items_delivered,
+                :delivered_to_contact_name, :delivery_notes, :number_of_items_damaged, :number_of_items_delivered, 
                 :shipper_id, :shipper_name, :original_shipper_name, :notes,
                 :number_of_pieces, :consignment_value, :ref1, :ref2, :vehicle_number_display, :volume_in_cft, :chargable_weight,
                 :consignor_address_code, :consignee_address_code, :serving_facility_name, :serving_facility_code, :pickup_branch_facility_name,
@@ -2856,108 +2850,6 @@ class Lr < TransportOrder
   def vehicle_number_display
     is_full_load ? pickup_vehicle_number.presence || challan.try(:pickup_vehicle_number).presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s : vehicle_number
   end
-
-  #def vehicle_number_lr_print
-  #  if (manifests.nil? || manifests.empty?) && challan.present? && self.service_name == 'PTL' && truck_category_id.nil? && self.challan.try(:state) == "created"
-  #    if $lr.present?
-  #      service_provider_id = $lr[:service_provider_id]
-  #      vehicle_registration_number = $lr[:vehicle_number]
-  #      challan_number = $lr[:number]
-  #      service_provider = ServiceProvider.find_by_id(service_provider_id).try(:name)
-  #      Vehicle.create!(registration_number: vehicle_registration_number, owners_name: service_provider, permit_number: "", chasis_number: "", insurance_number: "", insurancecopy_file_name: nil, insurancecopy_content_type: nil, insurancecopy_file_size: nil, rcbookcopy_file_name: nil, rcbookcopy_content_type: nil, rcbookcopy_file_size: nil, vehicle_category: nil, creator_id: 1022951, updater_id: 1022951, created_at: Time.now, updated_at: Time.now, insurance_with: "", engine_number: "", truck_category_id: 762, manufacturer_name: nil, manufactured_on: nil, manufacturer_model: nil, np_available: nil, permit_expiring_at: nil, fc_status: nil, is_blacklisted: nil, blacklist_reason_code: nil, notes: nil, gps_device_id: nil, managed_by_company_id: nil, owned_by_company_id: nil, insurance_expiring_at: nil, fc_expiring_at: nil, manufactured_year: nil, fastag_number: nil, pollution_control_number: nil, pollution_control_expiring_at: nil)
-   #     vehicle_id = Vehicle.find_by_registration_number(vehicle_registration_number).try(:id)
-   #     challan_numb = Challan.find_by_number(challan_number)
-   #     if self.challan.vehicle_id.nil? || self.challan.vehicle_id == 624556 || self.challan.number == challan_numb
-   #       self.challan.vehicle_id = vehicle_id
-   #       self.vehicle_id = self.vehicle_id
-   #       self.save
-   #     end
-   #	vehicle_num = Vehicle.where(id: self.challan.try(:vehicle_id)).first
-   #     return vehicle_num.registration_number if vehicle_num
-   #   end
-   # elsif (manifests.nil? || manifests.empty?) && challan.nil?
-   #   if $lr.present?
-   #     if self.vehicle_id.nil?
-   #       self.vehicle_id = $lr[:vehicle_number]
-   #       self.save
-   #     end
-   #	vehicle_num_last_trip = Vehicle.where(id: self.try(:vehicle_id)).first
-   #     return vehicle_num_last_trip.registration_number if vehicle_num_last_trip
-   #   end
-   # elsif (manifests.nil? || manifests.empty?)
-   #   vehicle_num_last_trip = Vehicle.where(id: self.try(:vehicle_id)).first
-   #   return vehicle_num_last_trip.registration_number if vehicle_num_last_trip
-   # elsif (manifests.present? && manifests.last.challan.present? && self.service.name == "PTL" &&  manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED")
-   #   vehicle_num_last_trip = Vehicle.where(registration_number: manifests.try(:last).try(:vehicle_number)).first
-   #   return vehicle_num_last_trip.registration_number  if vehicle_num_last_trip
-    #elsif manifests.present? && challan.present? && self.service.name == "PTL" &&  manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED"
-      #vehicle_num_last_trip = Vehicle.where(self.manifests.last.try(:vehicle_id)).first
-      #return vehicle_num_last_trip.registration_number if vehicle_num_last_trip
-    #elsif manifests.present? && manifests.count > 1 && self.service_name == "PTL" && manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED"
-     # vehicle_num_last_trip = Vehicle.where(id: self.manifests.last.try(:vehicle_id)).first
-     # return vehicle_num_last_trip.registration_number if vehicle_num_last_trip
-    #else
-    #  return manifests.last.try(:vehicle_number)
-    #end
-  #end
-
-  #def vehicle_category_lr_print
-  #  if manifests.last.present?
-  #    new_truck_category_id = manifests.last.try(:truck_category_id)
-
-  #    if (self.service_name == 'FTL' || self.service_name == 'PTL') && new_truck_category_id.present?
-  #      if self.truck_category_id.nil? || self.truck_category_id != new_truck_category_id
-  #        if manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED"
-  #          self.truck_category_id = new_truck_category_id
-  #          self.save
-  #        end
-  #      end
-  #    elsif (manifests.present? && manifests.try(:last).challan.present? && self.service.name == "PTL" &&  manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED") 
-  #       truck_category_last_trip = TruckCategory.where(id: manifests.last.try(:truck_category_id)).first
-  #       return truck_category_last_trip.try(:name) if truck_category_last_trip
- 
-  #    elsif self.service_name == 'PTL' && manifests.count > 1
-  #      if manifests.last.events.where(event_type: "DISPATCHED").last.try(:event_type) == "DISPATCHED"
-  #        if self.truck_category_id.nil?
-  #          self.truck_category_id = new_truck_category_id
-  #          self.save
-  #        end
-  #	  truck_category_last_trip = TruckCategory.where(id: manifests.last.try(:truck_category_id)).first
-  #        return truck_category_last_trip.try(:name) if truck_category_last_trip
-  #      end
-  #    end
-  #  elsif (manifests.nil? || manifests.empty?) && challan.present? && self.service_name == 'PTL' && truck_category_id.nil? && self.challan.try(:state) == "created"
-  #    return truck_category.try(:name)
-  #  elsif (manifests.nil? || manifests.empty?) && challan.nil?
-  #    return truck_category.try(:name)
-  #  else
-  #    if (manifests.nil? || manifests.empty?)
-  #	truck_category_last_trip = TruckCategory.where(id: self.try(:truck_category_id)).first
-  #      return truck_category_last_trip.try(:name) if truck_category_last_trip
-  #    end
-  #  end
-
-   # truck_category = TruckCategory.where(id: manifests.last.truck_category_id).first
-   # truck_category.try(:name)
-  #end
-
-  #def trip_number_lr_print
-  #  if manifests.count > 1 && self.service == "PTL" && manifests.present?
-  #    manifests.last.try(:number)
-  #  else
-  #    self.manifests.last.try(:number)
-  #  end
-  #end
-
-  #def trip_challan_number_lr_print
-  #  if manifests.nil? || manifests.empty?
-  #    self.challan.try(:number)
-  #  elsif manifests.count > 1 && self.service == "PTL" && manifests.present?
-  #    manifests.last.challan.try(:number)
-  #  else
-  #    self.manifests.last.challan.try(:number)
-   # end
-  #end
 
   def last_vehicle_number
     pickup_vehicle_number.presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s
@@ -10036,6 +9928,7 @@ end
 
   def product_ids_selected_if_inventory_tracking
     missing_products, static_uom_products = [], []
+    Rails.logger.info("RUSHI123:: lr_contents::::#{lr_contents}")
     lr_contents.each do |content|
       if content.product.blank?
         missing_products << content.product_name.presence || '""'

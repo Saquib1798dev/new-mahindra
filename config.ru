@@ -9,3 +9,9 @@ if defined?(PhusionPassenger)
     end
   end
 end
+if Rails.env.production?
+  DelayedJobWeb.use Rack::Auth::Basic do |username, password|
+    ActiveSupport::SecurityUtils.secure_compare('Mll_user', username) &&
+    ActiveSupport::SecurityUtils.secure_compare('Pass@123', password)
+  end
+end

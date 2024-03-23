@@ -13,7 +13,7 @@
     <%= content_form.hidden_field :unit_weight_measure %>
   </td>
   <% unless record_internal%>
-  <td class="hide_for_phone">
+  <td>
     <%= content_form.text_field :inventory_reference, :size => 9, :class => 'inventory_reference content_form prompt'%>
   </td>
   <% end %>
@@ -28,10 +28,10 @@
     <% end %>
   </td>
   <% unless record_internal%>
-    <td class="hide_for_phone"><%= content_form.text_field :weight, :size => 4, :class => 'weight content_form' %></td>
-    <td class="hide_for_phone billable_weight_field"><%= content_form.text_field :b_weight, :size => 4, :class => 'b_weight content_form' %></td>
+    <td><%= content_form.text_field :weight_input, :size => 4, :class => 'weight content_form' %></td>
+    <td class="billable_weight_field"><%= content_form.text_field :volumetric_weight_input, :size => 4, :class => 'b_weight content_form' %></td>
   <%end%>
-    <td class="hide_for_phone">
+    <td>
       <%= content_form.text_field :length, :class => 'length populate w30 content_form', :title => 'L' %>
       <%= content_form.text_field :width, :class => 'width populate w30 content_form', :title => 'W' %>
       <%= content_form.text_field :height, :class => 'height populate w30 content_form', :title => 'H' %>

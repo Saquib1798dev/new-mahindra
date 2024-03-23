@@ -1,0 +1,7 @@
+:wsdl: '/data/shipx/shared/wsdl/SI_CCA_LRDetails_Sen_Sync.wsdl'
+:basic_auth_user: 'CCA_USER'
+:basic_auth_password: 'Google@321'
+:skip_ssl_verify: true
+:dispatch_method: :si_cca_lr_details_sen_sync
+:dispatch_response: :mt_cca_lr_details_sen_res
+:valid_facility_codes: ['SBU-Kanhe', 'SBU-Vadgaon']

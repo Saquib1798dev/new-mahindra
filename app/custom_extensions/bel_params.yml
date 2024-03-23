@@ -1,0 +1,6 @@
+:bel:
+  :url: "https://mll-live-integration-instance-bmxvqvas8l57-bo.integration.ocp.oraclecloud.com/ic/api/integration/v1/flows/rest/MLL19_LR_SYNC_JSON/1.0/API/MLLApi/SyncLR"
+  :api_key: "wgujlWl/r4ga9RN+NPTWyOyyer91xtIe05MK/05r4h0h4BAYr+n+th4G0nV5FBemdtNYmIXV6PccowCQurVE6ry++nldgRzGmQkS25hivLx3+BkDea9SuWBPhpQdUDzBI/GTmOH2xsj1sPXayzt/C8kOTQKolIkZFh9WFla2//E="
+  :transportercode: "C.20.M999"
+  :base_auth_user: "mll_oic_prod"
+  :base_auth_password: "Mkhbalan@2796"

@@ -454,6 +454,20 @@ namespace :cron do
     log_end_time "Auto Delete old Async Requests POD zips"
   end
 
+  desc "Generate and upload the excel file to SFTP Server"
+  task :generate_and_upload do
+    log_time "running Generate and upload the excel file to SFTP Server script"
+    SCRIPT = Rails.root.to_s + '/lib/cron_jobs/excel_tasks.rb'
+    system "ruby #{SCRIPT}"
+  end
+
+  desc "Push data to Sangti API"
+  task :push_data_to_sangti do
+    log_start_time "Start Sangti API call : #{Time.now}"
+    SCRIPT = Rails.root.to_s + '/lib/cron_jobs/push_data_sangti.rb'
+    system "ruby #{SCRIPT}"
+    log_end_time "END Sangti API call: #{Time.now}"
+  end
 end
 
 

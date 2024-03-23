@@ -1,0 +1,88 @@
+.login-box
+{
+	background-color: rgb(255, 255, 255);
+	border-radius: 10px;
+	box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
+	margin-top: 20px;
+	padding: 40px 0 20px;
+}
+
+.logo
+{
+	display: block;
+	margin: -10px 42px 10px 40px;
+	background-color: rgb(248, 248, 248);
+	border-radius: 20px;
+}
+.username-textbox
+{
+	background: rgb(241, 241, 242) url("images/username.png" ) no-repeat scroll 8px 8px / 25px 25px;
+	margin: 25px 20px 5px;
+	width: 430px;
+	border-radius: 10px 10px 0 0;
+}
+
+.tracking-textbox
+{
+	background: rgb(241, 241, 242) url("images/tracking.png" ) no-repeat scroll 8px 8px / 25px 25px;
+	color: rgb(119, 120, 123);
+	margin: 3px 3px 20px 20px;
+	width: 310px;
+	border-radius: 10px;
+}
+
+.form-box input
+{
+	font-size: 16px;
+	padding: 10px;
+	height: 40px;
+	display: block;
+	text-indent: 40px;
+	border: 1px solid rgb(241, 241, 242); /*transition: 0.2s ease-in-out;*/
+	color: rgb(119, 120, 123);
+}
+
+.form-box input:focus
+{
+	outline: 0;
+}
+
+.form-box input[type="password"]
+{
+	background: rgb(241, 241, 242) url("images/password.png") no-repeat scroll 8px 8px / 25px 25px;
+    border-radius: 0 0 10px 10px;
+    border-top: 0 none;
+    margin: -3px 20px 5px;
+    width: 430px;
+}
+.form-box button.login
+{
+	background-color: rgb(119, 120, 123);
+	border: 1px solid rgb(119, 120, 123);
+	border-radius: 10px;
+	font-size: 34px;
+	margin-bottom: 10px;
+	margin-left: 53px;
+	margin-top: 20px;
+	padding: 0 20px;
+	width: 360px;
+}
+
+.form-box button.tracking
+{
+	background-color: rgb(119, 120, 123);
+	border: 1px solid rgb(119, 120, 123);
+	border-radius: 10px;
+	-moz-border-radius: 10px;
+	font-size: 22px;
+	padding: 0 20px;
+	width: 115px;
+	margin-bottom: 15px;
+}
+.forgot-password, .forgot-password a
+{
+	color: rgb(213, 128, 25);
+	text-align: center;
+	margin-bottom: 10px;
+}
+

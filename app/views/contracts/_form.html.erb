@@ -49,7 +49,7 @@
 
     <% if @contract_type ==  CUSTOMER && ![Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.try(:defined_by))-%>
       <tr id="contract_internal_order">
-        <td><%= f.label :internal_order_id, "Internal Order" %></td>
+        <td><%= f.label :internal_order_id, "Internal Order" %><span class="red tipsy_tag"  title="required field"> *</span></td>
         <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-cost_center": _io.cost_center, "data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
       </tr>
     <% end %>
@@ -247,7 +247,7 @@
     
     <% if @contract_type == CUSTOMER %>
       <tr >
-        <td><%= f.label :invoice_from_id, "Invoice From" %></td>
+        <td><%= f.label :invoice_from_id, "Invoice From" %><span class="red tipsy_tag"  title="required field"> *</span></td>
         <td><%= f.select :invoice_from_id , current_company.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %></td>
       </tr>
       <tr>
@@ -278,7 +278,7 @@
         </td>
       </tr>
       <tr>
-        <td><%= f.label :invoice_to_id, "Invoice To" %></td>
+        <td><%= f.label :invoice_to_id, "Invoice To" %><span class="red tipsy_tag"  title="required field"> *</span></td>
         <td><%= f.select :invoice_to_id , current_company.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %></td>
       </tr>
     <% end %>

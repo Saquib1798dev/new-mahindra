@@ -1,0 +1,106 @@
+:location_names:
+  :"ANDHRA PRADESH":
+    :gstin: "37AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ANDHRAPRADESH"
+  :"ARUNACHAL PRADESH":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"ASSAM":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"BIHAR":
+    :gstin: "10AAFCM2530H1Z3"
+    :location_name: "Mahindra Logistics Limited-BIHAR"
+  :"CHANDIGARH":
+    :gstin: "04AAFCM2530H1ZW"
+    :location_name: "Mahindra Logistics Limited-CHANDIGARH"
+  :"CHHATTISGARH":
+    :gstin: "22AAFCM2530H1ZY"
+    :location_name: "Mahindra Logistics Limited-CHHATTISGARH"
+  :"DAMAN AND DIU":
+    :gstin: "24AAFCM2530H1ZU"
+    :location_name: "Mahindra Logistics Limited-GUJARAT"
+  :"DADRA AND NAGAR HAVELI":
+    :gstin: "24AAFCM2530H1ZU"
+    :location_name: "Mahindra Logistics Limited-GUJARAT"
+  :"DELHI":
+    :gstin: "07AAFCM2530H1ZQ"
+    :location_name: "Mahindra Logistics Limited-DELHI"
+  :"GOA":
+    :gstin: "30AAFCM2530H1Z1"
+    :location_name: "Mahindra Logistics Limited-GOA"
+  :"GUJARAT":
+    :gstin: "24AAFCM2530H1ZU"
+    :location_name: "Mahindra Logistics Limited-GUJARAT"
+  :"HARYANA":
+    :gstin: "06AAFCM2530H1ZS"
+    :location_name: "Mahindra Logistics Limited-HARYANA"
+  :"HIMACHAL PRADESH":
+    :gstin: "02AAFCM2530H1Z0"
+    :location_name: "Mahindra Logistics Limited-HIMACHALPRADESH"
+  :"JAMMU AND KASHMIR":
+    :gstin: "01AAFCM2530H1Z2"
+    :location_name: "Mahindra Logistics Limited-JAMMU AND KASHMIR"
+  :"JHARKHAND":
+    :gstin: "20AAFCM2530H1Z2"
+    :location_name: "Mahindra Logistics Limited-JHARKHAND"
+  :"KARNATAKA":
+    :gstin: "29AAFCM2530H1ZK"
+    :location_name: "Mahindra Logistics Limited-KARNATAKA"
+  :"KERALA":
+    :gstin: "32AAFCM2530H1ZX"
+    :location_name: "Mahindra Logistics Limited-KERALA"
+  :"MADHYA PRADESH":
+    :gstin: "23AAFCM2530H1ZW"
+    :location_name: "Mahindra Logistics Limited-MADHYAPRADESH"
+  :"MAHARASHTRA":
+    :gstin: "27AAFCM2530H1ZO"
+    :location_name: "Mahindra Logistics Limited-MAHARASHTRA"
+  :"MANIPUR":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"MEGHALAYA":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"MIZORAM":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"NAGALAND":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"ODISHA":
+    :gstin: "21AAFCM2530H1Z0"
+    :location_name: "Mahindra Logistics Limited-ORISSA"
+  :"PUDUCHERRY":
+    :gstin: "34AAFCM2530H1ZT"
+    :location_name: "Mahindra Logistics Limited-PUDUCHERRY"
+  :"PUNJAB":
+    :gstin: "03AAFCM2530H1ZY"
+    :location_name: "Mahindra Logistics Limited-PUNJAB"
+  :"RAJASTHAN":
+    :gstin: "08AAFCM2530H1ZO"
+    :location_name: "Mahindra Logistics Limited-RAJASTHAN"
+  :"SIKKIM":
+    :gstin: "19AAFCM2530H1ZL"
+    :location_name: "Mahindra Logistics Limited-WESTBENGAL"
+  :"TAMIL NADU":
+    :gstin: "33AAFCM2530H1ZV"
+    :location_name: "Mahindra Logistics Limited-TAMILNADU"
+  :"TELANGANA":
+    :gstin: "36AAFCM2530H1ZP"
+    :location_name: "Mahindra Logistics Limited-TELANGANA"
+  :"TRIPURA":
+    :gstin: "18AAFCM2530H1ZN"
+    :location_name: "Mahindra Logistics Limited-ASSAM"
+  :"UTTAR PRADESH":
+    :gstin: "09AAFCM2530H1ZM"
+    :location_name: "Mahindra Logistics Limited-UTTARPRADESH"
+  :"UTTARAKHAND":
+    :gstin: "05AAFCM2530H1ZU"
+    :location_name: "Mahindra Logistics Limited-UTTARAKHAND"
+  :"WEST BENGAL":
+    :gstin: "19AAFCM2530H1ZL"
+    :location_name: "Mahindra Logistics Limited-WESTBENGAL"
+  :"DEFAULT":
+    :gstin: "27AAFCM2530H1ZO"
+    :location_name: "Mahindra Logistics Limited-MAHARASHTRA"

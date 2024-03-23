@@ -29,7 +29,7 @@ id: 'product_name_0' %>
 <span class="crimson tipsy_tag" title="Required">*</span>
 </td>
 <% unless record_internal %>
-<td class="hide_for_phone">
+<td>
 <%= content_form.text_field :inventory_reference, :size => 9, :class => 'consignment_form prompt', :id => 'inventory_reference_0' %>
 </td>
 <% end %>
@@ -46,10 +46,10 @@ id: 'product_name_0' %>
 <% end %>
 </td>
 <% unless record_internal %>
-<td class="hide_for_phone"><%= content_form.text_field :weight, :size => 4, :class => 'consignment_form', :id => 'weight_0' %></td>
-<td class="hide_for_phone billable_weight_field"><%= content_form.text_field :b_weight, :size => 4, :class => 'consignment_form', :id => 'b_weight_0' %></td>
+<td><%= content_form.text_field :weight_input, :size => 4, :class => 'consignment_form', :id => 'weight_0' %></td>
+<td class="billable_weight_field"><%= content_form.text_field :volumetric_weight_input, :size => 4, :class => 'consignment_form', :id => 'b_weight_0' %></td>
 <% end %>
-<td class="hide_for_phone">
+<td>
 <%= content_form.text_field :length, :class => 'length w30 populate consignment_form', :title => 'L', :id => 'length_0'  %>
 <%= content_form.text_field :width, :class => 'width populate w30 consignment_form', :title => 'W', :id => 'width_0'  %>
 <%= content_form.text_field :height, :class => 'height populate w30 consignment_form', :title => 'H', :id => 'height_0'  %>

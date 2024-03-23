@@ -1,0 +1,417 @@
+.login-box
+{
+	background-color: rgb(255, 255, 255);
+	border-radius: 10px;
+	box-shadow: 0 2px 2px rgba(255, 255, 255, 0.3);
+	margin-top: 20px;
+	padding: 40px 0 20px;
+}
+
+.logo
+{
+	display: block;
+	margin: -10px 42px 10px 40px;
+	background-color: rgb(248, 248, 248);
+	border-radius: 20px;
+}
+.username-textbox
+{
+	background: rgb(241, 241, 242) url("images/username.png" ) no-repeat scroll 8px 8px / 25px 25px;
+	margin: 25px 20px 5px;
+	width: 430px;
+	border-radius: 10px 10px 0 0;
+}
+
+.tracking-textbox
+{
+	background: rgb(241, 241, 242) url("images/tracking.png" ) no-repeat scroll 8px 8px / 25px 25px;
+	color: rgb(119, 120, 123);
+	margin: 3px 3px 20px 20px;
+	width: 310px;
+	border-radius: 10px;
+}
+
+.form-box input
+{
+	font-size: 16px;
+	padding: 10px;
+	height: 40px;
+	display: block;
+	text-indent: 40px;
+	border: 1px solid rgb(241, 241, 242); /*transition: 0.2s ease-in-out;*/
+	color: rgb(119, 120, 123);
+}
+
+.form-box input:focus
+{
+	outline: 0;
+}
+
+.form-box input[type="password"]
+{
+	background: rgb(241, 241, 242) url("images/password.png") no-repeat scroll 8px 8px / 25px 25px;
+    border-radius: 0 0 10px 10px;
+    border-top: 0 none;
+    margin: -3px 20px 5px;
+    width: 430px;
+}
+.form-box button.login
+{
+	background-color: rgb(119, 120, 123);
+	border: 1px solid rgb(119, 120, 123);
+	border-radius: 10px;
+	font-size: 22px;
+	margin-bottom: 12px;
+	margin-left: 53px;
+	margin-top: 20px;
+	padding: 8px 20px;
+	width: 360px;
+}
+
+.form-box button.tracking
+{
+	background-color: rgb(119, 120, 123);
+	border: 1px solid rgb(119, 120, 123);
+	border-radius: 10px;
+	-moz-border-radius: 10px;
+	font-size: 22px;
+	padding: 0 20px;
+	width: 115px;
+	margin-bottom: 15px;
+}
+.forgot-password, .forgot-password a
+{
+	color: rgb(51, 122, 183);
+	text-align: center;
+	margin-bottom: 10px;
+}
+
+
+/*LogiFreight changes starts*/
+
+body{font-family: 'Roboto', sans-serif;}
+.d_flex{display: flex;align-items: center;}
+.men_out_cont{position: relative;height: 100vh;background: #FAFAFC 0% 0% no-repeat padding-box;background-image: url(./images/log_img.gif);    background-attachment: fixed;
+  background-position: -10px;
+  background-size: contain;}
+.cent_cont{ position: fixed;top: 45%;left: 50%;transform: translate(-50%, -50%);z-index: 9;}
+.cent_cont_login{top:50%}
+
+
+
+
+/*login*/
+.login_cont{
+    /* border: 1px solid #ccc; */
+    padding-left: 40px;
+    padding-right: 40px;
+    border-radius: 20px;
+   /* box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);*/
+    padding-bottom: 20px;
+    background-color: #fff;
+    position: relative;
+    width: 95%;
+    float: right;
+    }
+    .login_intext{
+      color: #000;
+      font-weight: 500;
+    }
+.login_logo_sef{display: block;/* width: 82%; */ text-align: left;}
+.login_logo_sef img {width: 70%;margin: 0px auto;padding-top: 25px;padding-bottom: 10px;}
+
+
+/*s*/
+.box .inputBox {
+    position: relative;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 20px;
+  }
+  .box .inputBox:focus
+  {
+    border: 1px solid rgb(45, 16, 83);
+  }
+  
+  .box .inputBox input {
+    width: 100%;
+    padding: 0.625rem 0;
+    font-size: 1.5rem;
+    color: #615b5b;
+    letter-spacing: 0.062rem;
+    margin-top: 0.0rem;
+    border: none !important;
+    border: 0.065rem solid transparent !important;
+    outline: none;
+    background: transparent;
+    height: 45px;
+    padding-left: 15px;
+  }
+  
+  .box .inputBox label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 1.425rem 14px;
+    font-size: 1.250rem;
+    color: #999;
+    pointer-events: none;
+    transition: 0.5s;
+    font-weight: 300;
+  }
+  
+  .box .inputBox input:focus ~ label,
+  .box .inputBox input:valid ~ label,
+  .box .inputBox input:not([value=""]) ~ label {
+    top: -1.325rem;
+    left: 0;
+    color: #03a9f4;
+    font-size: 1.2rem;
+    background-color: #fff;
+    padding: 6px;
+    left: 10px;
+  }
+  
+ 
+  .box input[type="submit"] {
+    border: none;
+    outline: none;
+    color: #fff;
+    background-color: #03a9f4;
+    padding: 0.625rem 1.25rem;
+    cursor: pointer;
+    border-radius: 0.312rem;
+    font-size: 1rem;
+  }
+  
+  .box input[type="submit"]:hover {
+    background-color: #1cb1f5;
+  }
+  
+/*e*/
+
+
+
+/*s*/
+/*basic styling */
+.contactForm {
+    text-align: center;
+    margin: auto;
+    /* width: 300px; */
+    padding-top: 15px;
+    box-sizing: border-box;
+    width: 100%;
+    display: block;
+  }
+  .contactForm > div.incont {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
+    margin-bottom: 20px;
+  }
+  .contactForm > div.incont input,
+  .contactForm > div.incont select,
+  .contactForm > div.incont textarea {
+    width: 100%;
+    /* margin: 10px; */
+    border: none;
+    border: 1px solid rgba(0, 0, 0, 0.32);
+    padding: 0px 18px;
+    transition: all .3s ease;
+    outline: none !important;
+    border-radius: 5px;
+    font-weight: 400;
+  }
+  .contactForm > div.incont input {
+    height: 58px;
+    position: relative;
+    z-index: 9;
+    background: transparent;
+  }
+  .contactForm > div.incont select {
+    height: 42px;
+    z-index: 9;
+    position: relative;
+    background: transparent;
+  }
+  .contactForm > div.incont textarea {
+    height: 120px;
+    padding-top: 20px;
+  }
+  .contactForm > div.incont label {
+    position: absolute;
+    top: 0px;
+    left: 0;
+    margin: 17px;
+    transition: all .3s ease;
+    /* height: 25px; */
+    font-weight: 300;
+    margin-left: 8px;
+    padding-left: 12px;
+    z-index: -0;
+    box-sizing: border-box;
+    line-height: 25px;
+  }
+  .contactForm > div.incont input:focus {
+    border-color: rgba(0, 0, 0, 0.32);
+    padding-top: 16px;
+  }
+  .contactForm > div.incont input:not(:placeholder-shown),
+  .contactForm > div.incont select:not([value=""]),
+  .contactForm > div.incont textarea:not(:placeholder-shown) {
+    border-color: rgba(0, 0, 0, 0.32);
+    padding-top: 16px;
+  }
+
+
+  .contactForm > div.incont input:focus ~ label,
+.contactForm > div.incont input:not(:placeholder-shown) ~ label,
+.contactForm > div.incont select:not([value=""]):valid ~ label,
+.contactForm > div.incont textarea:focus ~ label,
+.contactForm > div.incont textarea:not(:placeholder-shown) ~ label{
+    font-size: 13px;
+    -ms-transform: translateY(-11px);
+    -webkit-transform: translateY(-11px);
+    -moz-transform: translateY(-11px);
+    -o-transform: translateY(-11px);
+    transform: translateY(-11px);
+    /* background-color: #fff; */
+    padding-left: 10px;
+    padding-right: 10px;
+    z-index: 9;
+  }
+  
+  /* label color on focused state */
+  .contactForm > div.incont input:focus ~ label,
+  .contactForm > div.incont select:focus ~ label,
+  .contactForm > div.incont textarea:focus ~ label{
+    color: #ff6291;
+  }
+  
+  /* label color on filled state */
+  .contactForm > div.incont input:not(:placeholder-shown) ~ label,
+  .contactForm > div.incont select:not([value=""]):valid ~ label,
+  .contactForm > div.incont textarea:not(:placeholder-shown) ~ label{
+    /* color: #1664d7; */
+    color: #CED2D7;
+    font-weight: bold;
+
+  }
+  
+/*e*/
+
+/*s*/
+.check_cont
+{
+  display: flex;
+  justify-content: space-between;
+  flex-direction: row;
+}
+
+.form-group-check {
+    display: block;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  
+  .form-group-check input {
+    padding: 0;
+    height: initial;
+    width: initial;
+    margin-bottom: 0;
+    display: none;
+    cursor: pointer;
+  }
+  
+  .form-group-check label {
+    position: relative;
+    cursor: pointer;
+    font-weight: 400;
+    font-size: 1.3rem;
+    margin-bottom: 0;
+    padding-left: 2px;
+  }
+  
+  .form-group-check label:before {
+    content:'';
+    -webkit-appearance: none;
+    background-color: transparent;
+    border: 2px solid #425970;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0px -15px 10px -12px rgba(0, 0, 0, 0.05);
+    padding: 7px;
+    display: inline-block;
+    position: relative;
+    vertical-align: middle;
+    cursor: pointer;
+    margin-right: 7px;
+    border-radius: 3px;
+  }
+  
+  .form-group-check input:checked + label:after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 2px;
+    left: 8px;
+    width: 6px;
+    height: 12px;
+    border: solid #425970;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+/*e*/
+
+.view_ticket
+{
+    display: block;
+    width: 100%;
+    background: #D6223A 0% 0% no-repeat padding-box;
+    border: 1px solid #EAEAEA;
+    color: #fff;
+    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 12px;
+    border-radius: 5px;
+    padding-top: 15px;
+    padding-bottom: 15px;
+    letter-spacing: normal;
+    margin-bottom: 30px;
+}
+.login_foot_in{color: #77787B;font-size: 1.4rem;margin-bottom: 15px;letter-spacing: 0.0100rem;}
+.login_foot_in a{
+    color: #000;
+    font-weight: 600;
+    text-decoration: underline;
+}
+.check_ticke_title{color: #f6000b;font-size: 6rem;line-height: 5.8rem;font-weight: 100;text-transform: uppercase;margin-bottom: 20px;}
+.check_ticke_title_sub{color: #001835;font-size: 1.6rem;font-weight: 400;margin-bottom: 10%;}
+.bg-color {
+      background-color:#F8F7FB;
+          }
+/*login end*/
+
+
+@media screen and (-ms-high-contrast: active), (-ms-high-contrast: none) {  
+/* IE10+ specific styles go here */  
+.contactForm > div.incont label 
+{
+  background-color:#fff;
+  z-index:9;
+  padding-right:10px;
+  top:-23px;
+  text-align:left;
+}
+}
+@media screen and (min-color-index:0) and(-webkit-min-device-pixel-ratio:0)
+{ @media {
+    .contactForm > div.incont label 
+{
+  background-color:#fff;
+  z-index:9;
+  padding-right:10px;
+  top:-23px;
+  text-align:left;
+}
+}}
+/*ends*/

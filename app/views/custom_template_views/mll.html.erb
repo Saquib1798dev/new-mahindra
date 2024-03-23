@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<!--[if IE 9]> <html lang="en" class="ie9"> <![endif]-->
+<!--[if !IE]><!-->
+<html lang="en">
+    <!--<![endif]-->
+    <head>
+        <meta charset="utf-8">
+        <title>LogiFreight</title>
+        <!-- Mobile Meta -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <!-- Favicon -->
+        <!-- Web Fonts -->
+        <!-- Bootstrap core CSS -->
+	<link rel="address bar icon" type="image/ico" href="/theme/default/frontpage/images/fav_logo.png">
+  	<link href="https://fonts.googleapis.com/css?family=Georama" rel="stylesheet">
+	 <link href="/stylesheets/frontpage/bootstrap.min.css" rel="stylesheet">
+        <!-- Login CSS -->
+      <link href="/theme/default/frontpage/front_page.css" rel="stylesheet"> 
+        <!-- Font Awesome CSS -->
+        <!--<link href="themes/bootstrap.min.css" rel="theme" />
+        <link href="themes/login.css" rel="theme" />-->
+    
+</head>
+    <!-- body classes:  -->
+    <!-- "boxed": boxed layout mode e.g. <body class="boxed"> -->
+    <!-- "pattern-1 ... pattern-9": background patterns for boxed layout mode e.g. <body class="boxed pattern-1"> -->
+    <!-- "transparent-header": makes the header transparent and pulls the banner to top -->
+
+<!--Logifreight changes starts-->
+<body style="font-family: Georama !important; font-stretch: semi-expanded;">
+<!--header-->
+  <div class="men_out_cont bg-color">
+<!--header end-->
+
+<div class="container cent_cont cent_cont_login">
+  <div class="row d_flex">
+    <div class="col-xs-7">
+    </div>
+    <div class="col-xs-5">
+      <div class="login_cont text-center box">
+        <div class="login_logo_sef">
+          <img src="../theme/default/frontpage/images/logifreightnew.PNG">
+        </div>
+     <div class="login_intext text-left">
+          <p><strong>Login with your Credentials</strong></p>
+        </div>
+
+            <form action="<%= url_for_logging_in %>" id="login" class = "contactForm" method="post">   
+            <div class="incont">
+                <input id="login_tag" name="login" type="text"  placeholder=" " required="" autocomplete="off">
+                <label for="contactName">Username</label> 
+            </div>
+            <div class="incont">
+                <input id="password_tag" name="password" type="password" placeholder=" " required="" autocomplete="off">
+                <label for="contactCompany">Password </label>   
+            </div>
+           
+            <div class="check_cont">
+              <div class="form-group-check">
+        <!--        <input type="checkbox" id="html">
+                <label for="html">Remember me</label>   -->
+              </div>
+      
+              <div class="forgot-password">
+                 <%= link_to 'Forgot password?', forgot_password_users_path %>
+              </div>
+            </div>
+          <div>
+      <button id="button" name="button" class="view_ticket" type="submit">Login</button>
+      </div>
+        
+    
+      </form>
+      <div class="login_foot_in" style="margin: 0; float:left;">
+      <form accept-charset="UTF-8" action="/tracking?company_id=2,6600,461511,485033" id="track_shipment" class = "contactForm" style="margin: 0px;padding: 0px;" method="post">
+        <table style="width: 354.2px;">
+          <td>
+          <span id="radio_button_1"><input checked="checked" id="radio_button_lr" name="search_text_field" type="radio" value="lr_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Consignment Numbers</text></span></td>
+          <td><span style="" id="radio_button_2"><input id="radio_button_in" name="search_text_field" type="radio" value="in_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Invoice Numbers</text>
+          </span></td>
+        </table>
+        <br>
+        <center class="contactForm">
+        <div class="incont" style="margin: 8px;width:69%;float:left;">
+           <input id="contactCompany" name="tracking_code" type="text" style="margin: 0px;" required="" placeholder = " " autocomplete="off">
+           <label for="contactCompany" style="color:grey; font-size:18px;" >Tracking Number</label>
+        </div>
+        <div style="margin: 9.8px; width: 20%; float:right;">
+           <button id="search_submit" name="commit" class="view_ticket" style="margin: 0px;" type="submit" value="search">
+              Go</button>
+        </div>
+        </center>
+      </form>
+       <br> 
+       </div>
+          <center><a href="https://iprism.mahindralogistics.com/" class="pt-0 tipsy_tag" id="iprism" target="blank" title="For application support and queries submit ticket"><img src="/theme/default/iPrismlogo.png" alt="" style="height:50px"/></a><br/><span style="font-size: 12px; color: #485e88;"><b>Log Support Ticket</b></span></center>
+       </div>
+     </div>
+    </div>
+  </div>
+</div>
+
+</body>
+
+<!--
+</div>body class=""> 
+  <div class="container">
+          <div class="row">
+              <div class="col-sm-6 col-md-6 col-md-offset-3">
+                  <div class="form-box login-box">
+                    <div class="logo">
+                          <form action="<%= url_for_logging_in %>" id="login" method="post">
+                              <img src="../theme/default/frontpage/images/logifreight.png" alt="" />
+                              <input id="login_tag" name="login" type="text" class="input-md username-textbox" placeholder="Username" required="" autocomplete="off">
+                              <input id="password_tag" name="password" type="password" placeholder="Password" class="input-md" required="" autocomplete="off">
+                              <button id="button" name="button" class="btn btn-info btn-block login" type="submit">
+                              Login</button>
+                              <div class="forgot-password">
+                                  <%= link_to 'Forgot password?', forgot_password_users_path %>
+                              </div>
+                          </form>
+                            <form accept-charset="UTF-8" action="/tracking?company_id=2,6600,461511" id="track_shipment" method="post">
+                                <div class="form-inline">
+                                    <div class="form-group">
+                                        <input id="search_text_field" name="tracking_code" type="text" class="tracking-textbox" placeholder="Tracking Number" required="" value="" autocomplete="off">
+                                    </div>
+                                    <button id="search_submit" name="commit" class="btn btn-primary tracking" type="submit" value="search">
+                                    Go</button>
+                                </div>
+                            </form>
+                            <center><a href="https://iprism.mahindralogistics.com/" class="pt-0 tipsy_tag" id="iprism" target="blank" title="For application support and queries submit ticket"><img src="/theme/default/iPrismlogo.png" alt="" style="height:50px"/></a><br/><span style="font-size: 12px; color: #485e88;"><b>Log Support Ticket</b></span></center>
+                            <div class="control-group error">
+                                <p class="has-error">
+                                    <label class="control-label">
+                                        <%= flash[:error].presence || flash[:notice].presence %>
+                                    </label>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+   </body> -->
+
+<!--ends--!>
+</html>
+<!-- JavaScript -->
+<script src="//cdn.jsdelivr.net/npm/alertifyjs@1.13.1/build/alertify.min.js"></script>
+<!-- CSS -->
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/alertifyjs@1.13.1/build/css/alertify.min.css"/>
+<!-- Default theme -->
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/alertifyjs@1.13.1/build/css/themes/default.min.css"/>
+<!-- Default theme -->
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/alertifyjs@1.13.1/build/css/themes/default.rtl.min.css"/>
+<script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+
+<script>
+
+// tipsy, facebook style tooltips for jquery
+// version 1.0.0a
+// (c) 2008-2010 jason frame [jason@onehackoranother.com]
+// releated under the MIT license
+
+(function ($) {
+
+  function fixTitle($ele) {
+    if ($ele.attr('title') || typeof ($ele.attr('original-title')) != 'string') {
+      $ele.attr('original-title', $ele.attr('title') || '').removeAttr('title');
+    }
+  }
+
+  function Tipsy(element, options) {
+    this.$element = $(element);
+    this.options = options;
+    this.enabled = true;
+    fixTitle(this.$element);
+  }
+
+  Tipsy.prototype = {
+    show: function () {
+      var title = this.getTitle();
+      if (title && this.enabled) {
+        var $tip = this.tip();
+
+        $tip.find('.tipsy-inner')[this.options.html ? 'html' : 'text'](title);
+        $tip[0].className = 'tipsy'; // reset classname in case of dynamic gravity
+        $tip.remove().css({
+          top: 0,
+          left: 0,
+          visibility: 'hidden',
+          display: 'block'
+        }).appendTo(document.body);
+
+        var pos = $.extend({}, this.$element.offset(), {
+          width: this.$element[0].offsetWidth,
+          height: this.$element[0].offsetHeight
+        });
+
+        var actualWidth = $tip[0].offsetWidth,
+          actualHeight = $tip[0].offsetHeight;
+        var gravity = (typeof this.options.gravity == 'function') ? this.options.gravity.call(this.$element[0]) : this.options.gravity;
+
+        var tp;
+        switch (gravity.charAt(0)) {
+          case 'n':
+            tp = {
+              top: pos.top + pos.height + this.options.offset,
+              left: pos.left + pos.width / 2 - actualWidth / 2
+            };
+            break;
+          case 's':
+            tp = {
+              top: pos.top - actualHeight - this.options.offset,
+              left: pos.left + pos.width / 2 - actualWidth / 2
+            };
+            break;
+          case 'e':
+            tp = {
+              top: pos.top + pos.height / 2 - actualHeight / 2,
+              left: pos.left - actualWidth - this.options.offset
+            };
+            break;
+          case 'w':
+            tp = {
+              top: pos.top + pos.height / 2 - actualHeight / 2,
+              left: pos.left + pos.width + this.options.offset
+            };
+            break;
+        }
+
+        if (gravity.length == 2) {
+          if (gravity.charAt(1) == 'w') {
+            tp.left = pos.left + pos.width / 2 - 15;
+          } else {
+            tp.left = pos.left + pos.width / 2 - actualWidth + 15;
+          }
+        }
+
+        $tip.css(tp).addClass('tipsy-' + gravity);
+
+        if (this.options.fade) {
+          $tip.stop().css({
+            opacity: 0,
+            display: 'block',
+            visibility: 'visible'
+          }).animate({
+            opacity: this.options.opacity
+          });
+        } else {
+          $tip.css({
+            visibility: 'visible',
+            opacity: this.options.opacity
+          });
+        }
+      }
+    },
+
+    hide: function () {
+      if (this.options.fade) {
+        this.tip().stop().fadeOut(function () {
+          $(this).remove();
+        });
+      } else {
+        this.tip().remove();
+      }
+    },
+
+    getTitle: function () {
+      var title, $e = this.$element,
+        o = this.options;
+      fixTitle($e);
+      if (typeof o.title == 'string') {
+        title = $e.attr(o.title == 'title' ? 'original-title' : o.title);
+      } else if (typeof o.title == 'function') {
+        title = o.title.call($e[0]);
+      }
+      title = ('' + title).replace(/(^\s*|\s*$)/, "");
+      return title || o.fallback;
+    },
+
+    tip: function () {
+      if (!this.$tip) {
+        this.$tip = $('<div class="tipsy"></div>').html('<div class="tipsy-arrow"></div><div class="tipsy-inner"/></div>');
+      }
+      return this.$tip;
+    },
+
+    validate: function () {
+      if (!this.$element[0].parentNode) {
+        this.hide();
+        this.$element = null;
+        this.options = null;
+      }
+    },
+
+    enable: function () {
+      this.enabled = true;
+    },
+    disable: function () {
+      this.enabled = false;
+    },
+    toggleEnabled: function () {
+      this.enabled = !this.enabled;
+    }
+  };
+
+  $.fn.tipsy = function (options) {
+
+    if (options === true) {
+      return this.data('tipsy');
+    } else if (typeof options == 'string') {
+      return this.data('tipsy')[options]();
+    }
+
+    options = $.extend({}, $.fn.tipsy.defaults, options);
+
+    function get(ele) {
+      var tipsy = $.data(ele, 'tipsy');
+      if (!tipsy) {
+        tipsy = new Tipsy(ele, $.fn.tipsy.elementOptions(ele, options));
+        $.data(ele, 'tipsy', tipsy);
+      }
+      return tipsy;
+    }
+
+    function enter() {
+      var tipsy = get(this);
+      tipsy.hoverState = 'in';
+      if (options.delayIn === 0) {
+        tipsy.show();
+      } else {
+        setTimeout(function () {
+          if (tipsy.hoverState == 'in') tipsy.show();
+        }, options.delayIn);
+      }
+    }
+
+    function leave() {
+      var tipsy = get(this);
+      tipsy.hoverState = 'out';
+      if (options.delayOut === 0) {
+        tipsy.hide();
+      } else {
+        setTimeout(function () {
+          if (tipsy.hoverState == 'out') tipsy.hide();
+        }, options.delayOut);
+      }
+    }
+
+    if (!options.live) this.each(function () {
+      get(this);
+    });
+
+    if (options.trigger != 'manual') {
+      var binder = options.live ? 'live' : 'bind',
+        eventIn = options.trigger == 'hover' ? 'mouseenter' : 'focus',
+        eventOut = options.trigger == 'hover' ? 'mouseleave' : 'blur';
+      this[binder](eventIn, enter)[binder](eventOut, leave);
+    }
+
+    return this;
+
+  };
+
+  $.fn.tipsy.defaults = {
+    delayIn: 0,
+    delayOut: 0,
+    fade: false,
+    fallback: '',
+    gravity: 'n',
+    html: false,
+    live: false,
+    offset: 0,
+    opacity: 0.8,
+    title: 'title',
+    trigger: 'hover'
+  };
+
+  // Overwrite this method to provide options on a per-element basis.
+  // For example, you could store the gravity in a 'tipsy-gravity' attribute:
+  // return $.extend({}, options, {gravity: $(ele).attr('tipsy-gravity') || 'n' });
+  // (remember - do not modify 'options' in place!)
+  $.fn.tipsy.elementOptions = function (ele, options) {
+    return $.metadata ? $.extend({}, options, $(ele).metadata()) : options;
+  };
+
+  $.fn.tipsy.autoNS = function () {
+    return $(this).offset().top > ($(document).scrollTop() + $(window).height() / 2) ? 's' : 'n';
+  };
+
+  $.fn.tipsy.autoWE = function () {
+    return $(this).offset().left > ($(document).scrollLeft() + $(window).width() / 2) ? 'e' : 'w';
+  };
+
+})(jQuery);
+
+
+$('#iprism').tipsy({
+  gravity: $.fn.tipsy.autoWE
+});
+
+</script>
+
+<style>
+.tipsy {
+  padding: 5px;
+  font-size: 10px;
+  position: absolute;
+  z-index: 100000;
+}
+.tipsy-inner {
+  padding: 5px 8px 4px 8px;
+  background-color: black;
+  color: white;
+  max-width: 200px;
+  text-align: center;
+}
+.tipsy-inner {
+  border-radius: 3px;
+  -moz-border-radius:3px;
+  -webkit-border-radius:3px;
+}
+.tipsy-arrow {
+  position: absolute;
+  background: url('http://onehackoranother.com/projects/jquery/tipsy/images/tipsy.gif') no-repeat top left;
+  width: 9px;
+  height: 5px;
+}
+.tipsy-n .tipsy-arrow {
+  top: 0;
+  left: 50%;
+  margin-left: -4px;
+}
+.tipsy-nw .tipsy-arrow {
+  top: 0;
+  left: 10px;
+}
+.tipsy-ne .tipsy-arrow {
+  top: 0;
+  right: 10px;
+}
+.tipsy-s .tipsy-arrow {
+  bottom: 0;
+  left: 50%;
+  margin-left: -4px;
+  background-position: bottom left;
+}
+.tipsy-sw .tipsy-arrow {
+  bottom: 0;
+  left: 10px;
+  background-position: bottom left;
+}
+.tipsy-se .tipsy-arrow {
+  bottom: 0;
+  right: 10px;
+  background-position: bottom left;
+}
+.tipsy-e .tipsy-arrow {
+  top: 50%;
+  margin-top: -4px;
+  right: 0;
+  width: 5px;
+  height: 9px;
+  background-position: top right;
+}
+.tipsy-w .tipsy-arrow {
+  top: 50%;
+  margin-top: -4px;
+  left: 0;
+  width: 5px;
+  height: 9px;
+}
+</style>

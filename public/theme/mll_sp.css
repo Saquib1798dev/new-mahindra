@@ -1,0 +1,9 @@
+//body {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+//body#body-logged-out {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+//body#body-logged-out #content { margin-top: 40px }
+p.nav-link, p.nav-link a { color:#485e88; }
+#mini-nav ul li a{color:#FFFFFF;background:none -91px 0 no-repeat;}
+#mini-nav ul li.active a, #mini-nav li a:hover, #mini-nav li a:focus {color:#FFFFFF;background:none 0 0 no-repeat;background-color:#485e88}
+ul#main-nav #search input[type=text] { background-color:#FFFFFF; }
+ul#main-nav #search_submit { border: 1px solid #CCCCCC; color: #000000; background-color: #90B8DC; }
+ul#main-nav #search_submit:hover { border: 1px solid #000; color: #FFFFFF; background-color: #666666;}

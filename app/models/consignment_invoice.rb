@@ -22,6 +22,7 @@ class ConsignmentInvoice < ActiveRecord::Base
   validate :validate_eway_bill_status
   validate :has_valid_eway_bill_details
   before_save :set_eway_bill_status
+  after_update  :extended_validation_on_update  
   after_save  :verify_eway_eligibility_and_trigger, :if => Proc.new { |x| x.eway_bill_status == EwayApi::EWAY_REQ_VERIFICATION_PENDING }
   after_save  :auto_remove_eway_holds,    unless: Proc.new { |x| x.skip_ewb_hold_removal.present? }
   after_save  :trigger_analytics_job
@@ -286,6 +287,10 @@ class ConsignmentInvoice < ActiveRecord::Base
 
   def participants
     return lr.participants
+  end
+
+  def extended_validation_on_update
+    ExtensionManager.call_extension(:validate_consignment_invoice_on_update, participants, consignment_invoice: self, user: self.try(:lr).send(:get_current_user))
   end
 
   private

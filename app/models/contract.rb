@@ -95,6 +95,7 @@ class Contract < ActiveRecord::Base
                                                   :if => Proc.new { |c| c.is_customer_contract.present? }
   validate                      :vendor_provides_service_option
   validate                      :validate_invoice_from_to
+  validate			:validate_internal_order
   validate                      :fuel_effective_date_validation
   validate                      :start_date_end_date_is_within_inherited_contract_validity, if: Proc.new { |c| c.try(:start_date).present? && c.try(:end_date).present? }
   validate                      :start_date_end_date_is_within_internal_order, if: Proc.new { |c| c.internal_order_id.present? && c.start_date.present? && c.end_date.present? }
@@ -1303,13 +1304,19 @@ class Contract < ActiveRecord::Base
   def validate_invoice_from_to
     if (new_record? && (is_customer_contract.present? || is_vendor_contract.present?)) || 
       invoice_from_id_changed? || invoice_to_id_changed?
-      if invoice_to_id.blank? && !customer.try(:shipx_customer?)
-         errors.add(:base, "Invoice To can't be blank")
-      elsif invoice_from_id.blank? && !vendor.try(:shipx_customer?)
-        errors.add(:base, "Invoice From can't be blank")
-      end
+      #if invoice_to_id.blank? && !customer.try(:shipx_customer?)
+      #   errors.add(:base, "Invoice To can't be blank")
+      #elsif invoice_from_id.blank? && !vendor.try(:shipx_customer?)
+      #  errors.add(:base, "Invoice From can't be blank")
+      #end
+      errors.add(:base, "Invoice To can't be blank") if invoice_to_id.blank?
+      errors.add(:base, "Invoice From can't be blank") if invoice_from_id.blank?
     end
   end
+
+  def validate_internal_order
+    errors.add(:base, "Internal Order Number can't be blank") if !customer.try(:shipx_customer?) && internal_order_id.blank?
+  end  
 
   def fuel_effective_date_validation
     if fuel_effective_date.present? && fuel_effective_date > Date.tomorrow.to_time
@@ -1336,8 +1343,10 @@ class Contract < ActiveRecord::Base
 
   def get_contract_type
     contract_type = nil
-    contract_type = CUSTOMER if is_customer_contract
-    contract_type = VENDOR if is_vendor_contract
+    logger.info "get_contract_type return before: #{$request}"
+    contract_type = CUSTOMER if $request == "customer"
+    contract_type = VENDOR   if $request == "vendor" or self.is_vendor_contract
+    logger.info "get_contract_type return later: #{contract_type}"
     return contract_type
   end
 

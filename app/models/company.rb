@@ -3534,7 +3534,7 @@ class Company < ActiveRecord::Base
   #--- Email Multiple Lrs starts ----#
 
   def find_eligible_lrs_to_email(lr_numbers, user )
-    _lrs = TransportOrder.where(number: lr_numbers).where('consignor_company_id = ? OR consignee_company_id = ? OR shipper_id = ? OR service_provider_id = ?',user&.company&.id, user&.company&.id,user&.company&.id, user&.company&.id).uncanceled
+    _lrs = TransportOrder.where(number: lr_numbers, type: "Lr").where('consignor_company_id = ? OR consignee_company_id = ? OR shipper_id = ? OR service_provider_id = ?',user&.company&.id, user&.company&.id,user&.company&.id, user&.company&.id).uncanceled
   end
 
   def generate_pdf_and_send_email(email_ids, current_company, current_user, file_type="ZIP", attachment_as_link=false, lr_numbers)
@@ -3549,10 +3549,10 @@ class Company < ActiveRecord::Base
     attachments = Hash.new
 
     lrs = find_eligible_lrs_to_email(lr_numbers, current_user)
-
     stringio = Zip::OutputStream.write_buffer do |zio|
       Naturally.sort_by(lrs, :number).each do |lr|
-        next if lr.unconfirmed? || lr.canceled? || !lr.can_print_lr? || lr.first_step_common_errors(true).present?
+	Rails.logger.info("LP908:: inside loop lr: #{lr.inspect}")
+	next if lr.unconfirmed? || lr.canceled? || !lr.can_print_lr? || lr.first_step_common_errors(true).present?
         lr.generate_barcode
         print_template_name = lr.print_template(current_company)
         file_name ="#{lr.number}.pdf"

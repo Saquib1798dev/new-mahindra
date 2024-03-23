@@ -1,0 +1,89 @@
+/* LogiFreight changes starts*/
+.menu-active {
+    background-color: #D6223A !important;
+}
+
+.menu-link, .navbar-nav>li>.dropdown-menu {
+    background-color: #FFFFFF !important;
+}
+
+.navbar-dark .navbar-nav > li > a:not(.menu-active), .navbar-dark .navbar-nav > .show > .dropdown-menu > li > a:not(.menu-active) {
+    color: #6C6C6C !important;
+}
+
+div.nav-link, div.nav-link a {
+    color: #000000 !important;
+}
+
+.bookings_tabnav a.active, .action_links a:hover, .bookings_tabnav a:hover, .buttons button:hover, .links button:hover, .links a:hover {
+    background: #D6223A;
+    color: #FFF;
+}
+
+table th {
+    background: #B7B8B8;
+}
+
+#company-name-full{
+    color: #000000 !important;
+    position: relative;
+    top: 2px;
+
+}
+
+#search:hover #search_submit:hover{
+    background-color: #D6223A;
+}
+
+.action_links a, .bookings_tabnav a{
+    text-decoration: none;
+}
+
+.button-color, .home-icon, .hvr-radial-in, .user-name-highlight {
+    background: #D6223A !important;
+  }
+
+.navbar-dark {
+    background: #D6223A !important;
+}
+
+.navbar-expand-md>.container, .navbar-expand-md>.container-fluid{
+    background-color: #fff !important;
+}
+
+.container-fluid .login-panel{
+    background-color: #D6223A !important;
+}
+
+#login-button {
+    background: #D6223A !important;
+}
+
+.forgot_password, .download_apks{
+    color: #D6223A !important;
+}
+
+#search:hover #search_submit:hover{
+    background-color: #D6223A;
+    text-decoration: none;
+}
+
+.ul_powered_by{
+    content: url("/theme/default/frontpage/images/poweredby.png");
+}
+#search input {
+   padding: 2px 12px 2px 10px;
+}
+.navbar-brand {
+         margin-right: 0.2rem;
+}
+
+#logo {
+    float: left;
+    margin-left: 5px;
+    position: relative;
+    top: -2px;
+}
+
+/*ends*/
+

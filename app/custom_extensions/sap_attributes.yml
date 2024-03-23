@@ -1,0 +1,182 @@
+---
+:internal_order:
+      :INTRNL_ORDR: :number
+      :INTRNL_ORDR_DESCR: :description
+      :CONTRL_AREA: :controlling_area
+      :CO_CODE: :vendor_id
+      :CO_CODE: :company_code
+      :PRFT_CNTR: :profit_center
+      :PRSN_RESPNSBL: :project_manager_name
+      :WRK_STRT: :start_date
+      :WRK_END: :end_date
+      :STATUS: :status
+      :ORDR_TYPE: :order_type
+      :ORDR_CTGRY: :order_category
+      :PLANT: :plant
+      :STATISTICAL: :statistical
+      :COST_CNTR: :cost_center
+      :BUSNS_SEGMNT: :business_area
+      :GROUP_INT: :group
+      :GROUP_EXT: :group_extension
+      :PCG3_VERTICAL: :primary_vertical
+      :LOCATION: :location_name
+      :CLUSTER: :cluster
+      :BRANCH: :branch_name
+      :ACVTY: :service_category_name
+      :SUB_ACVTY: :provided_service_name
+      :SUB_ACVTY: :sub_activity
+      :CUSTOMER_ENTITY: :customer_city
+      :CUSTOMER_STATE: :customer_name
+      :CUSTOMER: :invoice_facility_code
+      :PCG1_INDUSTRY: :industry
+      :OPPORTUNITY_ID: :opportunity
+      :SCD_VERTICAL: :secondary_vertical
+      :TAX_CLASSIFICATION: :tax_classification_for_output_services
+      :NETWORK_IND: :network_vertical
+      :DELVR_ADDRS: :delivery_address 
+:customer_master:
+      :company:
+            :INDUSTRY: :vertical
+            # :GRP_BP: :company_ref1
+            :GRP_KEY: :code
+            #:CARE_OF: :company_ref2
+            :NAME: :name
+            :NAME_2: :name
+      :facilities_attributes:
+            :NAME: :name
+            :NAME_2: :name
+            :CUST_CODE: :code
+            :STREET: :address_line1
+            :STREET_4: :address_line2
+            :STREET_5: :address_line3
+            :DIST: :district
+            :REGION: :state 
+            :PO_CODE: :pin 
+            :CITY: :city 
+            :TAX_NUM: :gst_no
+            :PAN: :tin
+            :CUST_CLS: :facility_ref2
+            #:TAX_CAT: :facility_ref1
+            #:EXTR_BP: :facility_ref3
+            :PYMT_TRM: :payment_terms
+            #:CUST_BLK: :hold_type
+      :users_attributes:
+            :MOB_NO: :mobile_number
+            :CONTCT_PRSN: :name
+            :EMAIL: email
+:region_master:
+      :01:  
+            :state: "Jammu and Kashmir"
+            :code: "JK22"
+      :02:  
+            :state: "Himachal Pradesh"
+            :code: "HP22"
+      :03:  
+            :state: "Punjab"
+            :code: "PB22"
+      :04:  
+            :state: "Chandigarh"
+            :code: ""
+      :05:  
+            :state: "Uttarakhand"
+            :code: "UK22"
+      :06:  
+            :state: "Haryana"
+            :code: "HR22"
+      :07:  
+            :state: "Delhi"
+            :code: "DL22"
+      :08:  
+            :state: "Rajasthan"
+            :code: "RJ22"
+      :09:  
+            :state: "Uttar Pradesh"
+            :code: "UP22"
+      :10:  
+            :state: "Bihar"
+            :code: "BR22"
+      :11:  
+            :state: "Sikkim"
+            :code: ""
+      :12:  
+            :state: "Arunachal Pradesh"
+            :code: ""
+      :13:  
+            :state: "Nagaland"
+            :code: ""
+      :14:  
+            :state: "Manipur"
+            :code: ""
+      :15:  
+            :state: "Mizoram"
+            :code: ""
+      :16:  
+            :state: "Tripura"
+            :code: ""
+      :17:  
+            :state: "Meghalaya"
+            :code: ""
+      :18:  
+            :state: "Assam"
+            :code: "AS22"
+      :19:  
+            :state: "West Bengal"
+            :code: "WB22"
+      :20:  
+            :state: "Jharkhand"
+            :code: "JH22"
+      :21:  
+            :state: "Odisha"
+            :code: "OR22"
+      :22:  
+            :state: "Chhattisgarh"
+            :code: "CG22"
+      :23:  
+            :state: "Madhya Pradesh"
+            :code: "MP22"
+      :24:  
+            :state: "Gujarat"
+            :code: "GJ22"
+      :25:  
+            :state: "Daman and Diu"
+            :code: ""
+      :26:  
+            :state: "Dadra and Nagar Haveli"
+            :code: "DH22"
+      :27:  
+            :state: "Maharashtra"
+            :code: "MH22"
+      :28:  
+            :state: "Andhra Pradesh"
+            :code: "AP22"
+      :29:  
+            :state: "Karnataka"
+            :code: "KA22"
+      :30:  
+            :state: "Goa"
+            :code: "GA22"
+      :31:  
+            :state: "Lakshadweep"
+            :code: ""
+      :32:  
+            :state: "Kerala"
+            :code: "KL22"
+      :33:  
+            :state: "Tamil Nadu"
+            :code: "TN22"
+      :34:  
+            :state: "Puducherry"
+            :code: "PY22"
+      :35:  
+            :state: "Andaman and Nicobar Islands"
+            :code: ""
+      :36:  
+            :state: "Telangana"
+            :code: "TL22"
+      :37:  
+            :state: "Andhra Pradesh"
+            :code: "AP22"
+#:customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
+:customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
+:revise_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
+:provision_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"

@@ -1,0 +1,4 @@
+span#consignee_address_text { display: block }
+span#consignor_address_text { display: block }
+tr.consignor_address_detail { display: none }
+tr.consignee_address_detail { display: none }

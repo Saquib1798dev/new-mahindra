@@ -1,0 +1,10 @@
+user_name: "CHAWLA.PUSHAP@mahindra.com"
+password: "Admin@123"
+auth_header:
+  client-id: "LBAd2ahyqZaSvSqgxfSE7Egv9/COd3A3s4Bsonm3azU="
+  client-secret: "unq2Ce+aItFH2KzIAX9+FRF/OMwPC0FklkpHjZvMsnhCQWYJ/ABb9dAPg9RKxeeRFjI/p3Z8yCkeD1ywsAMHkQ=="
+authenticate_url: "https://api-asp.cygnettaxtech.com/enriched/v0.1/authenticate/token"
+submit_url: "https://api-asp.cygnettaxtech.com/enriched/v0.1/document/save"
+status_url: "https://api-asp.cygnettaxtech.com/enriched/v0.1/document/status"
+cancel_url: "https://api-asp.cygnettaxtech.com/enriched/v0.1/document/cancel"
+ 

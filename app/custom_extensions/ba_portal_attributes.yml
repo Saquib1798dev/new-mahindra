@@ -1,0 +1,141 @@
+---
+:ba_portal:
+      :company:
+            :NAME: :name
+            #:GRP_BP: :company_ref1
+            :GROUP_FEATURE: :code
+      :facilities_attributes:
+            :NAME: :name
+            :VEN_CODE: :code
+            :STREET: :address_line1
+            :STREET_4: :address_line2
+            :STREET_5: :address_line3
+            :PO_CODE: :pin 
+            :CITY: :city 
+            :TAX_NUM: :gst_no
+            :PAN: :tin
+            :CUST_CLS: :facility_ref2
+            #:TAX_CAT: :facility_ref1
+            :TAX_NUM: :gst_no
+            #:EXTR_BP: :facility_ref3
+            :PYMT_TRM: :payment_terms
+      :users_attributes:
+            :MOB_NO: 
+                  :MobileNumber: :mobile_number
+            :CONTCT_PRSN: 
+                  :ContactPerson: :name
+            :EMAIL: 
+                  :EmailId: :email
+:region_master:
+      :01:  
+            :state: "Jammu and Kashmir"
+            :code: "JK22"
+      :02:  
+            :state: "Himachal Pradesh"
+            :code: "HP22"
+      :03:  
+            :state: "Punjab"
+            :code: "PB22"
+      :04:  
+            :state: "Chandigarh"
+            :code: ""
+      :05:  
+            :state: "Uttarakhand"
+            :code: "UK22"
+      :06:  
+            :state: "Haryana"
+            :code: "HR22"
+      :07:  
+            :state: "Delhi"
+            :code: "DL22"
+      :08:  
+            :state: "Rajasthan"
+            :code: "RJ22"
+      :09:  
+            :state: "Uttar Pradesh"
+            :code: "UP22"
+      :10:  
+            :state: "Bihar"
+            :code: "BR22"
+      :11:  
+            :state: "Sikkim"
+            :code: ""
+      :12:  
+            :state: "Arunachal Pradesh"
+            :code: ""
+      :13:  
+            :state: "Nagaland"
+            :code: ""
+      :14:  
+            :state: "Manipur"
+            :code: ""
+      :15:  
+            :state: "Mizoram"
+            :code: ""
+      :16:  
+            :state: "Tripura"
+            :code: ""
+      :17:  
+            :state: "Meghalaya"
+            :code: ""
+      :18:  
+            :state: "Assam"
+            :code: "AS22"
+      :19:  
+            :state: "West Bengal"
+            :code: "WB22"
+      :20:  
+            :state: "Jharkhand"
+            :code: "JH22"
+      :21:  
+            :state: "Odisha"
+            :code: "OR22"
+      :22:  
+            :state: "Chhattisgarh"
+            :code: "CG22"
+      :23:  
+            :state: "Madhya Pradesh"
+            :code: "MP22"
+      :24:  
+            :state: "Gujarat"
+            :code: "GJ22"
+      :25:  
+            :state: "Daman and Diu"
+            :code: ""
+      :26:  
+            :state: "Dadra and Nagar Haveli"
+            :code: "DH22"
+      :27:  
+            :state: "Maharashtra"
+            :code: "MH22"
+      :28:  
+            :state: "Andhra Pradesh"
+            :code: "AP22"
+      :29:  
+            :state: "Karnataka"
+            :code: "KA22"
+      :30:  
+            :state: "Goa"
+            :code: "GA22"
+      :31:  
+            :state: "Lakshadweep"
+            :code: ""
+      :32:  
+            :state: "Kerala"
+            :code: "KL22"
+      :33:  
+            :state: "Tamil Nadu"
+            :code: "TN22"
+      :34:  
+            :state: "Puducherry"
+            :code: "PY22"
+      :35:  
+            :state: "Andaman and Nicobar Islands"
+            :code: ""
+      :36:  
+            :state: "Telangana"
+            :code: "TL22"
+      :37:  
+            :state: "Andhra Pradesh"
+            :code: "AP22"
+

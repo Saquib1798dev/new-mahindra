@@ -303,7 +303,8 @@ class M360unifiedGpsIntegration::Dispatch
             xml.Stops {
               stops.compact.each do |stop|
                 _lrs = drop_lrs(stop)
-                xml.Stop {
+                _lrs = Lr.where(number: requestable.try(:number)) if _lrs.blank? && requestable.is_a?(Lr)
+		xml.Stop {
                   xml.Location_Id stop["StopType"]!="W" ? (stop["Location_db_Id"].present? ? stop["Location_db_Id"] : stop["city_state"]) : stop["city_state"]
                   xml.StopType stop["StopType"]
                   xml.StopSequence stop["Sequence"]

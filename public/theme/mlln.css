@@ -1,0 +1,153 @@
+select#contract_payment_mode option[value=foc] { display:none; }
+/*body {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}*/
+body#body-logged-out {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+body#body-logged-out #content { margin-top: 40px }
+p.nav-link, p.nav-link a { color:#485e88; }
+#mini-nav ul li a{color:#FFFFFF;background:none -91px 0 no-repeat;}
+#mini-nav ul li.active a, #mini-nav li a:hover, #mini-nav li a:focus {color:#FFFFFF;background:none 0 0 no-repeat;background-color:#485e88}
+ul#main-nav #search input[type=text] { background-color:#FFFFFF; }
+ul#main-nav #search_submit { border: 1px solid #CCCCCC; color: #000000; background-color: #90B8DC; }
+ul#main-nav #search_submit:hover { border: 1px solid #000; color: #FFFFFF; background-color: #666666;}
+
+table strong[for="vehicle_availability_ref1"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref1"]:before { content: "D. O. No"; font-size: 13px; }
+table strong[for="vehicle_availability_ref2"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref2"]:before { content: "Party Name"; font-size: 13px; }
+table strong[for="vehicle_availability_ref3"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref3"]:before { content: "Destination"; font-size: 13px; }
+table strong[for="vehicle_availability_ref4"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref4"]:before { content: "Material"; font-size: 13px; }
+table strong[for="vehicle_availability_ref5"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref5"]:before { content: "Weight"; font-size: 13px; }
+
+label[for="manifest_reference_number"] { font-size: 0px; }
+label[for="manifest_reference_number"]:before {content: "Customer Trip Reference#"; font-size: 13px;}
+
+#Waiting_for_Permits_hold_status_form {font-size: 0px;}
+#Waiting_for_Permits_hold_status_form:before { content: "Permit Received Date:"; font-size: 13px; }
+
+/*
+span#consignee_address_text { display: block }
+span#consignor_address_text { display: block }
+tr.consignor_address_detail { display: none }
+tr.consignee_address_detail { display: none }
+*/
+
+.lr_invoice_weight_hidden_fields { display: none }
+.user_reference_1_text{ position: absolute; visibility: hidden; }
+.user_reference_1_text:before { content: "Token # :"; visibility: visible; }
+
+#contract_internal_order { display: none }
+/* LogiFreight changes starts*/
+.menu-active {
+    background-color: #D6223A !important;
+}
+
+.menu-link, .navbar-nav>li>.dropdown-menu {
+    background-color: #FFFFFF !important;
+}
+
+.navbar-dark .navbar-nav > li > a:not(.menu-active), .navbar-dark .navbar-nav > .show > .dropdown-menu > li > a:not(.menu-active) {
+    color: #6C6C6C !important;
+}
+
+div.nav-link, div.nav-link a {
+    color: #000000 !important;
+}
+
+.bookings_tabnav a.active, .action_links a:hover, .bookings_tabnav a:hover, .buttons button:hover, .links button:hover, .links a:hover {
+    background: #D6223A;
+    color: #FFF;
+}
+
+table th {
+    background: #B7B8B8;
+}
+
+#company-name-full{
+    color: #000000 !important;
+    position: relative;
+    top: 2px;
+
+}
+
+#search:hover #search_submit:hover{
+    background-color: #D6223A;
+}
+
+.action_links a, .bookings_tabnav a{
+    text-decoration: none;
+}
+
+.button-color, .home-icon, .hvr-radial-in, .user-name-highlight {
+    background: #D6223A !important;
+  }
+
+.navbar-dark {
+    background: #D6223A !important;
+}
+
+.navbar-expand-md>.container, .navbar-expand-md>.container-fluid{
+    background-color: #fff !important;
+}
+
+.container-fluid .login-panel{
+    background-color: #D6223A !important;
+}
+
+#login-button {
+    background: #D6223A !important;
+}
+
+.forgot_password, .download_apks{
+    color: #D6223A !important;
+}
+
+#search:hover #search_submit:hover{
+    background-color: #D6223A;
+    text-decoration: none;
+}
+
+.ul_powered_by{
+    content: url("/theme/default/frontpage/images/poweredby.png");
+}
+#search input{
+    background: url(/images/i/Icon-Search.png) no-repeat 148px 2px;
+    padding: 2px 12px 2px 10px;
+}
+
+.navbar-brand {
+         margin-right: 0.2rem;
+}
+
+#logo {
+    float: left;
+    margin-left: 5px;
+    position: relative;
+    top: -2px;
+}
+
+/*ends*/
+
+/*alignment changes*/
+
+.col-sm-11 {
+    width: 310px;
+}
+
+input#search_text_field {
+    width: 214px;
+    background-position: 190px 2px;
+}
+
+button.fa.fa-search.btn.btn-link {
+    width: 37px;
+}
+
+/*Customer invoice header*/
+a.button {
+    margin-right: 10px;
+}
+
+/*ends*/
+

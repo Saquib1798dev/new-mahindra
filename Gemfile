@@ -81,6 +81,9 @@ gem 'origami'
 gem 'ruby-saml'
 gem "naturally" #Sorting number and string in order
 gem 'fcm', '~> 0.0.1'
+gem "delayed_job_web"
+gem 'bcrypt_pbkdf', '~> 1.1.0'
+gem 'write_xlsx'
 
 group :development do
   # bundler requires these gems in development

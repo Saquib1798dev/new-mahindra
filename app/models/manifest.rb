@@ -2008,47 +2008,143 @@ class Manifest < ActiveRecord::Base
                   :serving_facility_at_destination_name, :serving_facility_at_origin_code, :serving_facility_at_destination_code, :display_original_eta, :total_charge]
 
     
-    lr_content_methods = [:product_name, :units, :unit_type, :units_delivered, :product_id, :length, :width, :height, :actual_product_name, :product_description, :uom, :inventory_reference, :delivery_order_number]
-    _lr_proc = Proc.new do |op, rec|
-      delivered_time = rec.events.detect{|e| e.event_type == Event::DELIVERED}.try(:occurred_at)
-      reached_dest_time = rec.events.detect{|e| e.event_type == Event::REACHED_DESTINATION}.try(:occurred_at)
-      if delivered_time.present?
-        op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
-        op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
-        op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
-      end
-      if reached_dest_time.present?
-        op[:builder].tag!('reached-dest-date', TranstechHelper.notify_date_without_time(reached_dest_time))
-        op[:builder].tag!('reached-dest-time', (reached_dest_time&.strftime("%H:%M:%S")))
-      end
-      op[:builder].tag!('products-count', rec.try(:display_lr_contents)&.count)
-      rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
+    lr_content_methods = [:product_name, :units, :unit_type, :units_delivered, :product_id, :length, :width, :height, :actual_product_name, :product_description, :uom, :inventory_reference, :delivery_order_number, :secondary_service_provider]
+
+#    _lr_proc = Proc.new do |op, rec|
+#      delivered_time = rec.events.detect{|e| e.event_type == Event::DELIVERED}.try(:occurred_at)
+#      reached_dest_time = rec.events.detect{|e| e.event_type == Event::REACHED_DESTINATION}.try(:occurred_at)
+#      #company = company = Company.where(code: "FESOB").last || company = Company.where(code: "MGTL").last
+#      #last_facility_with_category = company&.facilities&.joins(:facility_category).where(category_codes: { name: "FES_RSY" }).order('facilities.created_at DESC').first || company&.facilities&.joins(:facility_category).where(category_codes: { name: "MGTL_RSY" }).order('facilities.created_at DESC').first
+#      company_codes = ["FESOB", "MGTL", "DEALER_FESOB", "DEALER_MGTL"]
+#      company = Company.where(code: company_codes)
+#      consignor_facility = Facility.where(address_line1: rec.consignor_address_line1).last if company.present?
+#      consignee_facility = Facility.where(address_line1: rec.consignee_address_line1).last if company.present?
+#      consignor_facility_code = consignor_facility&.try(:code)
+#      consignee_facility_code = consignee_facility&.try(:code)
+#      consignor_facility_code_split = consignor_facility_code.split("_").last
+#      consignee_facility_code_split = consignee_facility_code.split("_").last
+#      consignor_facility_category = Facility.where(code: consignor_facility_code_split).last.facility_category
+#      consignee_facility_category = Facility.where(code: consignee_facility_code_split).last.facility_category
+#      if consignor_facility.present? && consignor_facility_code.present? && consignor_facility_category.present?
+#        facility_code = consignor_facility_category&.try(:name)
+#      elsif consignee_facility.present? && consignee_facility_code.present? && consignee_facility_category.present?
+#        facility_code = consignee_facility_category&.try(:name)
+#      else
+#        facility_code = nil
+#      end
+#      op[:builder].tag!('logo-small',service_provider.try(:logo, :small))
+#      if delivered_time.present? && rec&.try(:state) == "delivered" && %w[FES_RSY MGTL_RSY].include?(facility_code)           # last_facility_with_category.present? && manifest_lrs&.try(:last)&.try(:status) == "delivered"
+#        op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
+#        op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
+#        op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
+#        op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
+#        op[:builder].tag!('vehicle-number',vehicle_number)
+#        op[:builder].tag!('truck-category-name', truck_category_name)
+#        #op[:builder].tag!('logo-small',service_provider.try(:logo, :small))
+#      else
+#        if delivered_time.present? && rec.original_shipper_name != ("FARM EQUIPMENT SECTOR" || "GROMAX AGRI EQUIPMENT LTD" || "DEALER_FESOB" || "DEALER_MGTL")
+#          op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
+#          op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
+#          op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
+#          op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
+#          op[:builder].tag!('vehicle-number',vehicle_number)
+#          op[:builder].tag!('truck-category-name', truck_category_name)
+#        end
+#      end
+#      if reached_dest_time.present? && rec&.try(:state) == "delivered" && %w[FES_RSY MGTL_RSY].include?(facility_code)        # && last_facility_with_category.present? && manifest_lrs&.try(:last)&.try(:status) == "delivered"
+#        op[:builder].tag!('reached-dest-date', TranstechHelper.notify_date_without_time(reached_dest_time))
+#        op[:builder].tag!('reached-dest-time', (reached_dest_time&.strftime("%H:%M:%S")))
+#      else
+#        if reached_dest_time.present? && rec.original_shipper_name != ("FARM EQUIPMENT SECTOR" || "GROMAX AGRI EQUIPMENT LTD" || "DEALER_FESOB" || "DEALER_MGTL")
+#          op[:builder].tag!('reached-dest-date', TranstechHelper.notify_date_without_time(reached_dest_time))
+#          op[:builder].tag!('reached-dest-time', (reached_dest_time&.strftime("%H:%M:%S")))
+#        end
+#      end
+#      op[:builder].tag!('products-count', rec.try(:display_lr_contents)&.count)
+#      rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
+#    end
+#    _mnf_proc = Proc.new do |op, rec|
+#      op[:builder].tag!('manifest-date',TranstechHelper.notify_date_without_time(manifest_date))
+#      op[:builder].tag!('date',TranstechHelper.notify_date(Time.current))
+#      op[:builder].tag!('date-ts',Time.current&.iso8601)
+#      op[:builder].tag!('manifest-date-format', manifest_date&.strftime("%d%m%y"))
+#      op[:builder].tag!('lane',lane.try(:name))
+#      op[:builder].tag!('VHC',challan.try(:number))
+#      op[:builder].tag!('VHC-date',TranstechHelper.notify_date(challan.try(:created_at)))
+#      op[:builder].tag!('driver-name',challan.try(:driver_name))
+#      op[:builder].tag!('fleet-owner-name',challan.try(:fleet_owner))
+#      op[:builder].tag!('fleet-owner-contact',challan.try(:fleet_owner_contact))
+#      op[:builder].tag!('driver-mobile-number',challan.try(:driver_mobile_number))
+#      op[:builder].tag!('odometer-start',challan.try(:odometer_start))
+#      op[:builder].tag!('odometer-end',challan.try(:odometer_end))
+#      op[:builder].tag!('service-provider-name',service_provider.try(:name))
+#      op[:builder].tag!('service-provider-code',service_provider.try(:code))
+#      op[:builder].tag!('service-provider-address-text',service_provider.try(:address_text))
+#      op[:builder].tag!('is-ecom-out-for-text',is_out_for_pickup?)
+#      op[:builder].tag!('logo-small',service_provider.try(:logo, :small))
+#      op[:builder].tag!('logo-thumb',service_provider.try(:logo, :thumb))
+#      op[:builder].tag!('scheduled-arrival-date',TranstechHelper.notify_date(planned_stops&.find_by_facility_id(current_user&.facility)&.exp_departure_time))
+#      op[:builder].tag!('actual-arrival-date', TranstechHelper.notify_date_without_time(planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time))
+#      op[:builder].tag!('actual-arrival-time', (planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time)&.strftime("%H:%M:%S"))
+#    end
+
+   _lr_proc = Proc.new do |op, rec|
+     delivered_time = rec.events.detect{|e| e.event_type == Event::DELIVERED}.try(:occurred_at)
+     reached_dest_time = rec.events.detect{|e| e.event_type == Event::REACHED_DESTINATION}.try(:occurred_at)
+     category_codes = CategoryCode.where("category = 'Facility' and  reference_1='SYIR' ").map(&:id)
+     consignor_facility_code = rec&.consignor_company&.branches.where('name like ? or code like ?', "%#{ rec&.consignor_address.try(:name)}%", "%#{rec&.consignor_company_name}%").pluck(:facility_category_id)
+     consignee_facility_code = rec&.consignee_company&.branches.where('name like ? or code like ?', "%#{ rec&.consignee_address.try(:name)}%", "%#{rec&.consignee_company_name}%").pluck(:facility_category_id)
+    if (category_codes.any? { |element| consignor_facility_code.include?(element) || consignee_facility_code.include?(element) }) && delivered_time.present?
+	op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
+	op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
+	op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
+	op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
+	op[:builder].tag!('vehicle-number',vehicle_number)
+	op[:builder].tag!('truck-category-name', truck_category_name)
     end
 
-    _mnf_proc = Proc.new do |op, rec|
-      op[:builder].tag!('manifest-date',TranstechHelper.notify_date_without_time(manifest_date))
-      op[:builder].tag!('date',TranstechHelper.notify_date(Time.current))
-      op[:builder].tag!('date-ts',Time.current&.iso8601)
-      op[:builder].tag!('manifest-date-format', manifest_date&.strftime("%d%m%y"))
-      op[:builder].tag!('lane',lane.try(:name))
-      op[:builder].tag!('VHC',challan.try(:number))
-      op[:builder].tag!('VHC-date',TranstechHelper.notify_date(challan.try(:created_at)))
-      op[:builder].tag!('driver-name',challan.try(:driver_name))
-      op[:builder].tag!('fleet-owner-name',challan.try(:fleet_owner))
-      op[:builder].tag!('fleet-owner-contact',challan.try(:fleet_owner_contact))
-      op[:builder].tag!('driver-mobile-number',challan.try(:driver_mobile_number))
-      op[:builder].tag!('odometer-start',challan.try(:odometer_start))
-      op[:builder].tag!('odometer-end',challan.try(:odometer_end))      
-      op[:builder].tag!('service-provider-name',service_provider.try(:name))
-      op[:builder].tag!('service-provider-code',service_provider.try(:code))
-      op[:builder].tag!('service-provider-address-text',service_provider.try(:address_text))
-      op[:builder].tag!('is-ecom-out-for-text',is_out_for_pickup?)
-      op[:builder].tag!('logo-small',service_provider.try(:logo, :small))
-      op[:builder].tag!('logo-thumb',service_provider.try(:logo, :thumb))
-      op[:builder].tag!('scheduled-arrival-date',TranstechHelper.notify_date(planned_stops&.find_by_facility_id(current_user&.facility)&.exp_departure_time))
-      op[:builder].tag!('actual-arrival-date', TranstechHelper.notify_date_without_time(planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time))
-      op[:builder].tag!('actual-arrival-time', (planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time)&.strftime("%H:%M:%S"))
-    end
+     #if delivered_time.present?
+       #op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
+       #op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
+       #op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
+     #end
+     #if reached_dest_time.present?
+       #op[:builder].tag!('reached-dest-date', TranstechHelper.notify_date_without_time(reached_dest_time))
+       #op[:builder].tag!('reached-dest-time', (reached_dest_time&.strftime("%H:%M:%S")))
+     #end
+     if reached_dest_time.present?
+       op[:builder].tag!('reached-dest-date', TranstechHelper.notify_date_without_time(reached_dest_time))
+      op[:builder].tag!('reached-dest-time', (reached_dest_time&.strftime("%H:%M:%S")))
+     end
+
+     op[:builder].tag!('products-count', rec.try(:display_lr_contents)&.count)
+     rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
+   end
+
+   _mnf_proc = Proc.new do |op, rec|
+     op[:builder].tag!('manifest-date',TranstechHelper.notify_date_without_time(manifest_date))
+     op[:builder].tag!('date',TranstechHelper.notify_date(Time.current))
+     op[:builder].tag!('date-ts',Time.current&.iso8601)
+     op[:builder].tag!('manifest-date-format', manifest_date&.strftime("%d%m%y"))
+     op[:builder].tag!('lane',lane.try(:name))
+     op[:builder].tag!('VHC',challan.try(:number))
+     op[:builder].tag!('VHC-date',TranstechHelper.notify_date(challan.try(:created_at)))
+     op[:builder].tag!('driver-name',challan.try(:driver_name))
+     op[:builder].tag!('fleet-owner-name',challan.try(:fleet_owner))
+     op[:builder].tag!('fleet-owner-contact',challan.try(:fleet_owner_contact))
+     op[:builder].tag!('driver-mobile-number',challan.try(:driver_mobile_number))
+     op[:builder].tag!('odometer-start',challan.try(:odometer_start))
+     op[:builder].tag!('odometer-end',challan.try(:odometer_end))      
+     op[:builder].tag!('service-provider-name',service_provider.try(:name))
+     op[:builder].tag!('service-provider-code',service_provider.try(:code))
+     op[:builder].tag!('service-provider-address-text',service_provider.try(:address_text))
+     op[:builder].tag!('is-ecom-out-for-text',is_out_for_pickup?)
+     op[:builder].tag!('logo-small',service_provider.try(:logo, :small))
+     op[:builder].tag!('logo-thumb',service_provider.try(:logo, :thumb))
+     op[:builder].tag!('scheduled-arrival-date',TranstechHelper.notify_date(planned_stops&.find_by_facility_id(current_user&.facility)&.exp_departure_time))
+     op[:builder].tag!('actual-arrival-date', TranstechHelper.notify_date_without_time(planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time))
+     op[:builder].tag!('actual-arrival-time', (planned_stops&.find_by_facility_id(current_user&.facility)&.act_arrival_time)&.strftime("%H:%M:%S"))
+   end
 
     methods = [:number, :barcode_url, :secondary_service_provider_name, :secondary_service_provider_code, :pickup_vehicle_number, :dispatch_event_status, :dispatch_event_description, :contents_count,
                :reference_number, :cod_amount, :balance_to_pay_amount, :operation_type, :vehicle_number, :truck_category_name]
@@ -2433,7 +2529,8 @@ class Manifest < ActiveRecord::Base
   end
 
   def can_print_product_details?(user)
-    user.has_privilege?(:can_print_product_details) && manifest_lrs&.size == 1
+    user.has_privilege?(:can_print_product_details) && manifest_lrs&.size > 0
+    #user.has_privilege?(:can_print_product_details) && manifest_lrs&.size == 1
   end
 
   def can_print_pickup_list?(user)
@@ -3916,7 +4013,7 @@ class Manifest < ActiveRecord::Base
           delta = distance.to_f * curvature / avg_speed
           delta = delta.ceil()
 	  new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
-          _hash[:lrs].each do |lr| 
+	  _hash[:lrs].each do |lr| 
             next if lr.manifests.size > 1
             lr.update_eta_from_intransit(new_eta, current_time)
           end 
@@ -6357,19 +6454,14 @@ end
     gdirection = MultiDirectionCoder.directions(origin, destination, stop_points, service_provider.try(:id))
     order_list = gdirection[:waypoint_order]
     res = {}
-    Rails.logger.info("Pakistan-------------------> #{origin}")
-    Rails.logger.info("Pakistan-------------------> #{destination}")
-    Rails.logger.info("Pakistan-------------------> #{stop_points}")
-    Rails.logger.info("Pakistan-------------------> #{service_provider}")
-    Rails.logger.info("Pakistan-------------------> #{lrs}")
-    Rails.logger.info("Pakistan-------------------> #{_origin}")
-    Rails.logger.info("Pakistan-------------------> #{_destination}")
     lrs.each_with_index {|(k,v),index| res.store(order_list[index], v)}
     sorted_lrs = res.sort_by{ |k,v| k}.to_h.values.flatten
   end
 
   def check_for_existing_active_challans
     return unless challan.present?
+    #return if service_option.try(:service).try(:name).in?("Convoy-Rail")
+    return if service_option.try(:service).try(:name).in?("Convoy-Rail","Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE")
     if challan.is_a?(Challan)
     active_challans = challan.active_challans_for_vehicle unless outsourced_delivery? 
     end

@@ -1989,6 +1989,7 @@ class TransportOrder < ActiveRecord::Base
       a.push Proc.new { |op, rec| op[:builder].tag!('invoice-number', rec.try(:invoice_number))}
       a.push Proc.new { |op, rec| op[:builder].tag!('total-packages', rec.try(:number_of_pieces))}
       a.push Proc.new { |op, rec| op[:builder].tag!('consignment-type', rec.try(:consignment_type))}
+      a.push Proc.new { |op, rec| op[:builder].tag!('delivered-at', TranstechHelper.notify_date(rec.try(:delivered_at)))}
     end
     methods = [:number, :delivered_at_location, :delivered_to_contact_name, :destination_full_name, :origin_full_name, :is_full_load, 
                :weight, :weight_measure, :invoice_number, :origin_facility_full_name, :destination_facility_full_name, :requestable_number, :ref1, :ref2, :delivery_feedback_url, :consignee_company_name, :consignor_company_name, :number_of_packages]

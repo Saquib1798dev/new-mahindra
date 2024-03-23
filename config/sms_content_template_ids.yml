@@ -1,8 +1,8 @@
 ---
 "1060":
-    shipper_consignment_dispatched: 1107159981469513181
-    service_provider_consignment_dispatched: 1107159981469513181
-    service_provider_consignment_delivered: 1107159981475079750
+    shipper_consignment_dispatched: 1107169683675599594
+    service_provider_consignment_dispatched: 1107169683675599594
+    service_provider_consignment_delivered: 1107169683688387426
     otp_template: 1107161228846515148
     driver_approval_otp_template: 1107161228853728480
     reset_password_otp_template: 1107161228863587962
@@ -26,7 +26,7 @@ default:
     shipper_consignment_out_for_pickup: 1107159981475079750
     shipper_consignment_out_for_delivery: 1107159981475079750
     shipper_consignment_eta_modified: 1107159981475079750
-    shipper_consignment_dispatched: 1107159981469513181
+    shipper_consignment_dispatched: 1107169683675599594
     shipper_consignment_delivery_appointment: 1107159981475079750
     shipper_consignment_created: 1107159981475079750
     shipper_consignment_confirmed: 1107159981475079750
@@ -52,7 +52,7 @@ default:
     service_provider_consignment_out_for_pickup: 1107159981475079750
     service_provider_consignment_out_for_delivery: 1107159981475079750
     service_provider_consignment_eta_modified: 1107159981475079750
-    service_provider_consignment_dispatched: 1107159981469513181
+    service_provider_consignment_dispatched: 1107169683675599594
     service_provider_consignment_delivery_appointment: 1107159981475079750
     service_provider_consignment_created: 1107159981475079750
     service_provider_consignment_confirmed: 1107159981475079750
@@ -116,12 +116,12 @@ default:
     shipper_manifest_created: 1107159981475079750
     shipper_invoice_revise: 1107159981475079750
     shipper_invoice_prepare: 1107159981475079750
-    shipper_consignment_delivered: 1107159981475079750
+    shipper_consignment_delivered: 1107169683688387426
     service_provider_provision_header_uploading: 1107159981475079750
     service_provider_manifest_created: 1107159981475079750
     service_provider_invoice_revise: 1107159981475079750
     service_provider_invoice_prepare: 1107159981475079750
-    service_provider_consignment_delivered: 1107159981475079750
+    service_provider_consignment_delivered: 1107169683688387426
 InfobipSmsIntegration:
     shipper_quote_default_sms: 1107159981475079750
     service_provider_quote_default_sms: 1107159981475079750

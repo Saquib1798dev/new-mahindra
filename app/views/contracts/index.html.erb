@@ -51,6 +51,7 @@
 
       <th>Payment Mode</th>
       <th>Priority</th>
+      <th class="contract_index_taxable">Tax</th>
       <th class="contract_index_category">Category</th>
       <th>Freight From</th>
       <th class="contract_index_addnl_charges_from">Addnl Charges From</th>
@@ -64,7 +65,7 @@
       <td><%= contract.customer.try(:name) %> <%= common_hold_status_icon(contract) %></td>
       <td class="contract_index_customer_code"><%= contract.customer_code %>
 
-      <td class="contract_index_internal_order", style="display: none;"><%=my_h contract.try(:internal_order_id) %></td>
+      <td class="contract_index_internal_order", style="display: none;"><%=my_h contract.try(:internal_order).try(:number) %></td>
     <% end -%>
     <% if @contract_type == VENDOR  || @contract_type == MEDIATOR -%>
       <td><%= contract.vendor.try(:name) %> <%= common_hold_status_icon(contract) %></td>
@@ -109,6 +110,9 @@
     <td>
       <%= contract.priority%>
     </td>
+    <td class="contract_index_taxable">
+      <%= contract.try(:is_taxable) ? "Yes" : "No" %>
+    </td>    
     <td class="contract_index_category">
       <%= contract.category %>
     </td>

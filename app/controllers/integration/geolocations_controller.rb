@@ -12,7 +12,9 @@ class Integration::GeolocationsController < Integration::IntegrationsController
       if tracking_impl_klass.to_s == "InfotrackGpsIntegration"
         format.json { render json: { success: success_message }.as_json }
       else
+	format.json { render json: { success: success_message }.as_json }
         format.xml  { render xml: success_message.to_xml(root: :success) }
+	format.any  { render json: { success: success_message }.as_json }
       end
     end
   end

@@ -1,0 +1,10 @@
+:mespl:
+  :authentication: "https://client-integration-api.rivigo.com/oauth/token" 
+  :booking: "https://client-integration-api.rivigo.com/operations/booking" 
+  :skip_ssl_validation: false 
+  :auth_header: "Basic M2ZlYWJiZWItMjJjNi00ODJkLWJkMzEtZDY3NjVhZTZiNjIzOjg4ajZQdjZZQVFsUzRQc3VSSzF1bkZ3YjVVcXA5NGYxZkpkMHUxdEFSYVpBZTJJejhT" 
+  :services: ["HNS-Normal", "HNS-Premium"]
+  :remote_url: "mllsftp.mahindralogistics.com"
+  :remote_user_name: "logifreight"
+  :remote_password: "P@$$w0rd@2023"
+  :remote_path: "./MESPL/Prod"

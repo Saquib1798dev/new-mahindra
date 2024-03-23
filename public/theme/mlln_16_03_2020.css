@@ -1,0 +1,34 @@
+body {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+body#body-logged-out {background:url(/theme/mll/Box.png) repeat-x #FAFAFA;}
+body#body-logged-out #content { margin-top: 40px }
+p.nav-link, p.nav-link a { color:#485e88; }
+#mini-nav ul li a{color:#FFFFFF;background:none -91px 0 no-repeat;}
+#mini-nav ul li.active a, #mini-nav li a:hover, #mini-nav li a:focus {color:#FFFFFF;background:none 0 0 no-repeat;background-color:#485e88}
+ul#main-nav #search input[type=text] { background-color:#FFFFFF; }
+ul#main-nav #search_submit { border: 1px solid #CCCCCC; color: #000000; background-color: #90B8DC; }
+ul#main-nav #search_submit:hover { border: 1px solid #000; color: #FFFFFF; background-color: #666666;}
+
+table strong[for="vehicle_availability_ref1"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref1"]:before { content: "D. O. No"; font-size: 13px; }
+table strong[for="vehicle_availability_ref2"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref2"]:before { content: "Party Name"; font-size: 13px; }
+table strong[for="vehicle_availability_ref3"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref3"]:before { content: "Destination"; font-size: 13px; }
+table strong[for="vehicle_availability_ref4"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref4"]:before { content: "Material"; font-size: 13px; }
+table strong[for="vehicle_availability_ref5"] { font-size: 0px; }
+table strong[for="vehicle_availability_ref5"]:before { content: "Weight"; font-size: 13px; }
+
+.consignment_form.length {display: none}
+.consignment_form.width {display: none}
+.consignment_form.height {display: none}
+.consignment_form.uom {display: none}
+.content_form.length {display: none}
+.content_form.width {display: none}
+.content_form.height {display: none}
+.content_form.uom {display: none}
+
+#Waiting_for_Permits_hold_status_form {font-size: 0px;}
+#Waiting_for_Permits_hold_status_form:before { content: "Permit Received Date:"; font-size: 13px; }
+
+#contract_internal_order { display: none }

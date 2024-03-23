@@ -1,0 +1,163 @@
+/*LogiFreight changes starts*/
+
+.menu-active {
+    background-color: #D6223A !important;
+}
+
+.menu-link, .navbar-nav>li>.dropdown-menu {
+    background-color: #FFFFFF !important;
+}
+
+.navbar-dark .navbar-nav > li > a:not(.menu-active), .navbar-dark .navbar-nav > .show > .dropdown-menu > li > a:not(.menu-active) {
+    color: #6C6C6C !important;
+}
+
+div.nav-link, div.nav-link a {
+    color: #000000 !important;
+}
+
+.bookings_tabnav a.active, .action_links a:hover, .bookings_tabnav a:hover, .buttons button:hover, .links button:hover, .links a:hover {
+    background: #D6223A;
+    color: #FFF;
+}
+
+table th { 
+    padding: 7px 22px 10px 10px;
+    vertical-align: middle;
+    background: #B7B8B8;
+}
+
+
+#company-name-full{
+    color: #000000 !important;
+}
+
+#search:hover #search_submit:hover{
+    background-color: #D6223A;
+    text-decoration: none;
+}
+
+.action_links a, .bookings_tabnav a{
+    text-decoration: none;
+}
+
+.button-color, .home-icon, .hvr-radial-in, .user-name-highlight {
+    background: #D6223A !important;
+  }
+
+.navbar-dark {
+    background: #D6223A !important;
+}
+
+.navbar-expand-md>.container, .navbar-expand-md>.container-fluid{
+    background-color: #fff !important;
+}
+
+.container-fluid .login-panel{
+    background-color: #D6223A !important;
+}
+
+#login-button {
+    background: #D6223A !important;
+}
+
+.forgot_password, .download_apks{
+    color: #D6223A !important;
+}
+
+a.button, span.button, del.button, a.button span, span.button button, span.button input, del.button span {
+    background-image: none;
+    background-color: #EAEAE8;
+    color: #555;
+}
+
+a.button:hover, span.button:hover, del.button, a.button span:hover, span.button button:hover, span.button input:hover, del.button:hover span:hover{
+    background: #D6223A;
+    color: #FFF;
+}
+
+#search input{
+    padding: 2px 12px 2px 10px;
+}
+
+#dashboard_elements{
+    position: absolute;
+    left: 45px;
+}
+/*ends*/
+/*start georam*/
+html,body,a.button span, span.button button,#search_submit, text, button, input,svg text{
+  font-family: Georama;
+}
+/*ends*/
+/*start alignment*/
+#search input{
+    background: url(/images/i/Icon-Search.png) no-repeat 170px 2px;
+    padding: 2px 12px 2px 10px;
+}
+
+.table-responsive> .table> tbody>tr>:nth-child(1){
+  text-align-last: left;
+  width: 14% !important ;
+}
+
+.primary> .invisible_table> tbody>tr>:nth-child(1){
+    width: 19% !important;
+}
+
+.settings_form input[type=text] {
+  width: 139px;
+}
+
+.form-control{
+  display: initial;
+  width: 40%;
+}
+table tr td {
+  vertical-align: middle;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+  background: url(/images/i/Icon-Search.png) no-repeat 135px 2.5px;
+}
+
+.text-right{
+  position: relative;
+  bottom: 15px;
+}
+
+/*ends*/
+
+/*alignment changes*/
+
+.col-sm-11 {
+    width: 310px;
+}
+
+input#search_text_field {
+    width: 214px;
+    background-position: 190px 2px;
+}
+
+button.fa.fa-search.btn.btn-link {
+    width: 37px;
+}
+
+/*Customer invoice header*/
+a.button {
+    margin-right: 10px;
+}
+
+.col-sm-8 {
+    padding-inline-end: 0px;
+}
+
+/*shipment and delivery report */
+
+.chosen-container-multi .chosen-choices li.search-field input[type="text"]{
+  width: 125px
+}
+/*ends*/
+
+#lr_print_format_name_chosen{display: none;}
+#manifest_procurement_notes_edit { width: 150px;}

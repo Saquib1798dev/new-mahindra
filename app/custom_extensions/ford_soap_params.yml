@@ -1,0 +1,17 @@
+:wsdl: '/shared/shipx2/app/current/app/custom_extensions/ford_transportation_manager_service.wsdl'
+:basic_auth_user: 'MAHL'
+:basic_auth_password: 'MAHL'
+:skip_ssl_verify: true
+:carrier_code: 'MAHL'
+:find_trips: :find_entities
+:create_trip: :process_load_retrieve
+:check_in_check_out_notify: :process_load_status_update
+:intransit_notify: :process_set_stop_eta
+:gate_in_gate_out_notify: :process_load_update_progress
+:update_ref_num_notify: :process_maintain_entity_reference_number
+:user_id: 351234
+:ford_company_id: 107228
+:gate_in_code: 'X4'
+:gate_out_code: 'P1'
+:facility_category_name: 'Plant'
+:pdc_category_name: "PDC"

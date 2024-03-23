@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--[if IE 9]> <html lang="en" class="ie9"> <![endif]-->
+<!--[if !IE]><!-->
+<html lang="en">
+<!--<![endif]-->
+
+<head>
+    <meta charset="utf-8">
+    <title>shipx</title>
+    <!-- Mobile Meta -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon -->
+
+    <!-- Web Fonts -->
+
+    <!-- Bootstrap core CSS -->
+    <link href="/stylesheets/frontpage/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome CSS -->
+
+</head>
+
+<!-- body classes:  -->
+<!-- "boxed": boxed layout mode e.g. <body class="boxed"> -->
+<!-- "pattern-1 ... pattern-9": background patterns for boxed layout mode e.g. <body class="boxed pattern-1"> -->
+<!-- "transparent-header": makes the header transparent and pulls the banner to top -->
+<body class="" background="/images/frontpage/slider4.jpg">
+  <div style="height: 150px;"></div>
+  <div class="container">
+    <div class="col-md-6 col-md-offset-3" style="background-color: white; box-shadow: 10px 10px 5px 10px #888888">
+      
+      <div style="height: 25px;"></div>
+      <div class="text-center"><img src="/theme/mll/company_logo.jpg" /></div><br/>
+
+      <div style="width:60%; float: left; border-right:medium #CC0000 solid; height:170px;">
+        <form class="form-horizontal" action="<%= url_for_logging_in %>" id="login" method="post">
+          <fieldset>
+            <label>Login</label>
+
+            <!-- Text input-->
+            <div class="form-group">
+              <label class="col-md-4 control-label" for="username">Username</label>
+              <div class="col-md-7">
+                <input id="login_tag" name="login" type="text" placeholder="username" class="form-control input-md" required="">
+              </div>
+            </div>
+
+            <!-- Password input-->
+            <div class="form-group">
+              <label class="col-md-4 control-label" for="password">Password</label>
+              <div class="col-md-7">
+                <input id="password_tag" name="password" type="password" placeholder="password" class="form-control input-md" required="">
+              </div>
+            </div>
+  					<!--<input type="hidden" name="logout_url" value=""> -->
+            <!-- Button -->
+            <div class="form-group">
+              <label class="col-md-4 control-label" for="button" style="width:250px;" ><%= link_to 'Forgot password?', forgot_password_users_path %></label>
+              <div>
+                <button id="button" name="button" class="btn btn-success" type="submit" style="float: left;">Login</button>
+              </div>
+            </div>
+
+            <!-- <p class="text-center" style="margin:20px;">&copy;2015&nbsp;<a href="http://shipx.in">shipx.</a> All Rights Reserved</p> -->
+          </fieldset>
+        </form>
+      </div>
+      <div style="width:40%; float: right; height:170px;">
+      <form class="form-horizontal" accept-charset="UTF-8" action="/tracking?company_id=2" id="track_shipment" method="post">
+          <fieldset>
+            <label class="col-md-2">Tracking</label><br/><div style="height: 8px;"></div>
+
+            <div class="form-group">
+              <div class="col-md-9" style="padding-left: 42px;">
+                <input id="search_text_field" name="tracking_code" type="text" placeholder="tracking number" class="form-control input-md" required="" value="" />
+              </div>
+              <button id="search_submit" name="commit" class="btn btn-success col-md-2" type="submit" value="search">Go</button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+
+      <div class="control-group error">
+        <p class="has-error">
+          <label class="control-label"><%= flash[:error].presence || flash[:notice].presence %></label>
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

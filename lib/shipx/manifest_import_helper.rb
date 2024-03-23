@@ -51,8 +51,8 @@ module ManifestImportHelper
 		  				raise APIError.new(message: "Already Added to the trip")
 		  			end
 		  			lr = Lr.find_by_id(lr_attrs[:lr_id])
-		  			unless lr.can_add_to_manifest?(@manifest)
-		  				raise APIError.new(message: "Unable to add this consignment to trip, check for hold status")
+		  			unless can_add_to_manifest?(lr, @manifest)
+		  				raise APIError.new(message: "Unable to add this consignment to trip, Lr Invalid")
 		  			end
 			  		@manifest.add_lrs_with_exception([lr.id], lr.consignor_address_id) if lr.present?
 			  	end
@@ -337,6 +337,10 @@ module ManifestImportHelper
 			return nil if name.blank?
 			@lane_facilities.detect{|f| [f.code.try(:strip).try(:downcase), f.name.try(:strip).try(:downcase)].include?(TranstechHelper.sanitize_xlsx_str(name.downcase))}
 		end
+
+                def can_add_to_manifest?(lr, manifest)
+                        lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
+                end		
 	end
 
 end
