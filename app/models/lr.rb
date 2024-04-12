@@ -370,6 +370,22 @@ class Lr < TransportOrder
     outsourced_lr_number.presence || read_attribute(:number).presence || DRAFT
   end
 
+  def ils_lr_create_date
+    self.try(:created_at).strftime("%Y-%m-%d") if self.try(:created_at).present?
+  end
+
+  def high_date
+    Date.today.strftime("%Y-%m-%d")
+  end
+
+  def low_date
+    (Date.today - 170.days).strftime("%Y-%m-%d")
+  end
+
+  def consignee_facility_code
+    self.consignee_address.try(:code) if self.consignee_address.present?
+  end
+
   def volumetric_weight_input_attr
     self.read_attribute(:volumetric_weight_input)
   end

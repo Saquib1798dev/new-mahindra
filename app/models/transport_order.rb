@@ -1920,6 +1920,13 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
+  def ils_provided_service_name
+    if self.provided_service_name.present?
+      service_name = self.provided_service_name.split("-").first.try(:strip)
+      return (["FTL"].include?(service_name)) ? "FTL" : "PTL"
+    end
+  end
+
   def service_code
     provided_service_option.try(:service).try(:code)
   end
