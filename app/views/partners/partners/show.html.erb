@@ -24,7 +24,8 @@
     </tr>
     <tr>
       <td><strong>Company Group</strong></td>
-      <td> <%= @partner.try(:company_group).try(:name) %> </td>
+      td> <%#= @partner.try(:company_group).try(:name) %> <%# old code%> </td>
+      <td> <%= @partner.try(:company_groups).pluck(:name) %> </td>
 
       <td><strong>Primary Facility</strong></td>
       <td> <%= @partner.try(:primary_facility).try(:name) %> </td>

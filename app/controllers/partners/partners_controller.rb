@@ -258,6 +258,42 @@ class Partners::PartnersController < Partners::RelationshipsController
             @facility = @partner.facilities[0]
             @facility_user = @facility.facility_users[0]
             @facility_primary_user=@facility_user.user
+            #start create the multiple groups
+            parent_company_id = params['service_provider']['parent_company']
+            service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+            existing_groups = CompanyGroupCompany.where(
+              parent_id: parent_company_id.to_i,
+              company_id: params[:id].to_i
+            ).pluck(:company_group_id)
+
+            # Collect unique group_ids to avoid multiple updates for the same group_id
+            unique_group_ids = service_provider_company_group_ids.uniq
+
+            # Identify group_ids to delete
+            groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
+
+            # Delete records with group_ids to delete
+            CompanyGroupCompany.where(
+              parent_id: parent_company_id.to_i,
+              company_id: params[:id].to_i,
+              company_group_id: groups_to_delete
+            ).destroy_all
+
+            # Iterate over the unique group_ids
+            unique_group_ids.each do |group_id|
+              company_group_company = CompanyGroupCompany.where(
+                company_group_id: group_id.to_i,
+                parent_id: parent_company_id.to_i,
+                company_id: params[:id].to_i
+              ).first_or_initialize
+
+              # Update any additional attributes if needed
+              # company_group_company.some_attribute = some_value
+
+              # Save the record
+              company_group_company.save
+            end
+            # end multiple group
             flag = @partner.save
             @current_company.create_hub_company_relationships_for(@partner) if flag && hub_company?
             flag = @partner.create_partner_service_option(params[:service_id], @current_company) if @partner.present? && vendor? && params[:service_id].present?
@@ -302,29 +338,122 @@ class Partners::PartnersController < Partners::RelationshipsController
     @branches = branches.paginate(:page=>params[:page],:per_page=>30) #.reject{|f| f.is_primary }
     @audits = @partner.audits.descending.limit(5)
     @is_primary_customer = current_company.primary_customers.where(id: @partner.id).present?
+    @parent_company_group_company = @partner.company_group_companies.where(parent_id: current_company_id)
+    c_type = vendor? ? "vendor" : "customer"
+    if @parent_company_group_company.present?
+      # Display existing data if @parent_company_group_company is present
+      @company_groups = CompanyGroup.where(id: @parent_company_group_company.map(&:company_group_id))
+    else
+      @company_groups = CompanyGroup.where(company_type: [c_type, "", nil], holder_id: current_company_id)
+    end
   end
+
+    # def update
+  #   company_params = params[:service_provider].present? ? params[:service_provider] :  params[:hub_company].present? ?  params[:hub_company] : params[:shipper]
+  #   if (company_params[:vendor_relationships_attributes] && company_params[:vendor_relationships_attributes]&.values&.first[:is_primary_customer] == "false") &&
+  #       current_company.primary_customers.where(id: params[:id]).present? &&
+  #       current_company.active_lr_exists_for_company?(params[:id])
+  #     flash[:error] = "Primary Customer has active Lr"
+  #     @audits = @partner.audits.descending.limit(5)
+  #     @branches = @partner.branches.paginate(:page=>params[:page],:per_page=>30)
+  #     render :action => "edit", :partner => @partner_type
+  #   else
+  #     company_params[:is_secondary] = params[:service_provider].present? ? false :
+  #                             (company_params[:vendor_relationships_attributes] && company_params[:vendor_relationships_attributes].values.first[:is_primary_customer] == "false") ? true : false
+  #     company_params.merge("parent_id" => current_company_id)
+  #     @partner.primary_facility_id = (company_params.delete(:primary_facility_id)).to_i
+  #     # if @partner.update_attributes(company_params) #remove for now
+  #       parent_company_id = params['service_provider']['parent_company']
+  #       # # # Update parent_company_id for associated CompanyGroupCompany instances
+  #       # # @partner.company_group_companies.each do |company_group_company|
+  #       # #   company_group_company.update_attributes(parent_company_id: parent_company_id)
+  #       # # end
+  #     if @partner.present?
+  #       params["service_provider"]["company_group_ids"].reject(&:blank?).each do |group_id|
+  #         company_group_company = CompanyGroupCompany.where(
+  #         company_group_id: group_id.to_i,
+  #         parent_id: parent_company_id.to_i,
+  #         company_id: params[:id].to_i
+  #       ).first_or_initialize
+
+  #       # Update any additional attributes if needed
+  #       # company_group_company.some_attribute = some_value
+
+  #       # Save the record
+  #       company_group_company.save
+  #       end
+
+  #       flash[:notice] = "Company details updated"
+  #       redirect_to :action => "edit", :partner => @partner_type
+  #     else
+  #       flash[:error] = "Could not save partner."
+  #       @audits = @partner.audits.descending.limit(5)
+  #       @branches = @partner.branches.paginate(:page=>params[:page],:per_page=>30) #.reject{|f| f.is_primary }
+  #       render :action => "edit", :partner => @partner_type
+  #     end
+  #   end
+  # end
 
   def update
     company_params = params[:service_provider].present? ? params[:service_provider] :  params[:hub_company].present? ?  params[:hub_company] : params[:shipper]
-    if (company_params[:vendor_relationships_attributes] && company_params[:vendor_relationships_attributes]&.values&.first[:is_primary_customer] == "false") &&
-        current_company.primary_customers.where(id: params[:id]).present? &&
-        current_company.active_lr_exists_for_company?(params[:id])
+    if (company_params[:vendor_relationships_attributes] &&
+        company_params[:vendor_relationships_attributes]&.values&.first[:is_primary_customer] == "false") &&
+       current_company.primary_customers.where(id: params[:id]).present? &&
+       current_company.active_lr_exists_for_company?(params[:id])
       flash[:error] = "Primary Customer has active Lr"
       @audits = @partner.audits.descending.limit(5)
-      @branches = @partner.branches.paginate(:page=>params[:page],:per_page=>30)
-      render :action => "edit", :partner => @partner_type
+      @branches = @partner.branches.paginate(page: params[:page], per_page: 30)
+      render action: "edit", partner: @partner_type
     else
+      # Manually set the is_secondary attribute based on your conditions
       company_params[:is_secondary] = params[:service_provider].present? ? false :
-                              (company_params[:vendor_relationships_attributes] && company_params[:vendor_relationships_attributes].values.first[:is_primary_customer] == "false") ? true : false
+        (company_params[:vendor_relationships_attributes] &&
+        company_params[:vendor_relationships_attributes].values.first[:is_primary_customer] == "false") ? true : false
       @partner.primary_facility_id = (company_params.delete(:primary_facility_id)).to_i
-      if @partner.update_attributes(company_params)
+      # Remove company_group_ids from company_params
+      company_params_without_group_ids = company_params.except(:company_group_ids)
+      # Manually update the @partner attributes based on company_params_without_group_ids
+      @partner.attributes = company_params_without_group_ids
+      binding.pry
+      # Save the record without validations
+      if @partner.save(validate: false)  # Use validate: false to skip validations
+        parent_company_id = params['service_provider']['parent_company']
+        service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+        existing_groups = CompanyGroupCompany.where(
+          parent_id: parent_company_id.to_i,
+          company_id: params[:id].to_i
+        ).pluck(:company_group_id)
+
+        # Collect unique group_ids to avoid multiple updates for the same group_id
+        unique_group_ids = service_provider_company_group_ids.uniq
+
+        # Identify group_ids to delete
+        groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
+
+        # Delete records with group_ids to delete
+        CompanyGroupCompany.where(
+          parent_id: parent_company_id.to_i,
+          company_id: params[:id].to_i,
+          company_group_id: groups_to_delete
+        ).destroy_all
+
+        # Iterate over the unique group_ids
+        unique_group_ids.each do |group_id|
+          company_group_company = CompanyGroupCompany.where(
+            company_group_id: group_id.to_i,
+            parent_id: parent_company_id.to_i,
+            company_id: params[:id].to_i
+          ).first_or_initialize
+          company_group_company.save
+        end
+
         flash[:notice] = "Company details updated"
-        redirect_to :action => "edit", :partner => @partner_type
+        redirect_to action: "edit", partner: @partner_type
       else
         flash[:error] = "Could not save partner."
         @audits = @partner.audits.descending.limit(5)
-        @branches = @partner.branches.paginate(:page=>params[:page],:per_page=>30) #.reject{|f| f.is_primary }
-        render :action => "edit", :partner => @partner_type
+        @branches = @partner.branches.paginate(page: params[:page], per_page: 30)
+        render action: "edit", partner: @partner_type
       end
     end
   end
@@ -610,6 +739,42 @@ class Partners::PartnersController < Partners::RelationshipsController
             @facility = @partner.facilities[0]
             @facility_user = @facility.facility_users[0]
             @facility_primary_user=@facility_user.user
+            # start create multiple groups
+            parent_company_id = params['service_provider']['parent_company']
+            service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+            existing_groups = CompanyGroupCompany.where(
+              parent_id: parent_company_id.to_i,
+              company_id: params[:id].to_i
+            ).pluck(:company_group_id)
+
+            # Collect unique group_ids to avoid multiple updates for the same group_id
+            unique_group_ids = service_provider_company_group_ids.uniq
+
+            # Identify group_ids to delete
+            groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
+
+            # Delete records with group_ids to delete
+            CompanyGroupCompany.where(
+              parent_id: parent_company_id.to_i,
+              company_id: params[:id].to_i,
+              company_group_id: groups_to_delete
+            ).destroy_all
+
+            # Iterate over the unique group_ids
+            unique_group_ids.each do |group_id|
+              company_group_company = CompanyGroupCompany.where(
+                company_group_id: group_id.to_i,
+                parent_id: parent_company_id.to_i,
+                company_id: params[:id].to_i
+              ).first_or_initialize
+
+              # Update any additional attributes if needed
+              # company_group_company.some_attribute = some_value
+
+              # Save the record
+              company_group_company.save
+            end
+            #end multiple group create
             @partner.save!
 
             @partner.approve! if vendor? && @partner.created?

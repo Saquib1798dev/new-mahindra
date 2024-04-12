@@ -151,7 +151,9 @@ class Company < ActiveRecord::Base
   has_one           :company_analytics_config,       :dependent => :destroy
   belongs_to        :company_association
   belongs_to        :lr_range_inherit_from_company,  :class_name => 'Company'
-  belongs_to        :company_group
+  # belongs_to        :company_group
+  has_many :company_group_companies
+  has_many :company_groups, :through => :company_group_companies
   belongs_to        :default_tds,  :class_name => 'CategoryCode', foreign_key: :default_tds_percentage_id
   has_many          :invoice_minimum_charges,        :dependent => :destroy,  :foreign_key => 'vendor_id' do
     def for_customer(customer_id)
@@ -1629,7 +1631,8 @@ class Company < ActiveRecord::Base
     contract_id  = contract.try(:id).presence || ''
 
     if attrs[:contract_type] == CUSTOMER || (_vendor_id == id && (_customer_id != nil || contract.id == nil))
-      _company_group_companies_ids = Company.find_by_id(_customer_id)&.company_group&.company_ids if _customer_id.present?
+      # _company_group_companies_ids = Company.find_by_id(_customer_id)&.company_groups&.company_ids if _customer_id.present?
+      _company_group_companies_ids = Company.find_by_id(_customer_id)&.company_groups&.flat_map(&:company_ids).uniq if _customer_id.present?
       _company_group_companies_ids = _company_group_companies_ids.present? ? (_company_group_companies_ids << nil) : [nil, _customer_id]
 
       customer_contracts_list = customer_and_general_contracts.
@@ -1653,7 +1656,8 @@ class Company < ActiveRecord::Base
      vendor_contracts_list = []
 
      if attrs[:contract_type] == VENDOR
-        _company_group_companies_ids = Company.find_by_id(_vendor_id)&.company_group&.company_ids if _vendor_id.present?
+        # _company_group_companies_ids = Company.find_by_id(_vendor_id)&.company_group&.company_ids if _vendor_id.present?
+        _company_group_companies_ids = Company.find_by_id(_vendor_id)&.company_groups&.flat_map(&:company_ids).uniq if _vendor_id.present?
         _company_group_companies_ids = _company_group_companies_ids.present? ? (_company_group_companies_ids << nil) : [nil, _vendor_id]
         vendor_contracts_list = vendor_contracts.
           where('id != ?',contract_id).
