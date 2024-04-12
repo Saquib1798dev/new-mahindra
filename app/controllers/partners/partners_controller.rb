@@ -414,7 +414,6 @@ class Partners::PartnersController < Partners::RelationshipsController
       company_params_without_group_ids = company_params.except(:company_group_ids)
       # Manually update the @partner attributes based on company_params_without_group_ids
       @partner.attributes = company_params_without_group_ids
-      binding.pry
       # Save the record without validations
       if @partner.save(validate: false)  # Use validate: false to skip validations
         parent_company_id = params['service_provider']['parent_company']
