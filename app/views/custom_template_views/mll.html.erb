@@ -2,24 +2,26 @@
 <!--[if IE 9]> <html lang="en" class="ie9"> <![endif]-->
 <!--[if !IE]><!-->
 <html lang="en">
-    <!--<![endif]-->
-    <head>
-        <meta charset="utf-8">
-        <title>LogiFreight</title>
-        <!-- Mobile Meta -->
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <!-- Favicon -->
-        <!-- Web Fonts -->
-        <!-- Bootstrap core CSS -->
-	<link rel="address bar icon" type="image/ico" href="/theme/default/frontpage/images/fav_logo.png">
-  	<link href="https://fonts.googleapis.com/css?family=Georama" rel="stylesheet">
-	 <link href="/stylesheets/frontpage/bootstrap.min.css" rel="stylesheet">
-        <!-- Login CSS -->
-      <link href="/theme/default/frontpage/front_page.css" rel="stylesheet"> 
-        <!-- Font Awesome CSS -->
-        <!--<link href="themes/bootstrap.min.css" rel="theme" />
-        <link href="themes/login.css" rel="theme" />-->
-    
+<!--<![endif]-->
+
+<head>
+    <meta charset="utf-8">
+    <title>shipx</title>
+    <!-- Mobile Meta -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon -->
+
+    <!-- Web Fonts -->
+
+    <!-- Bootstrap core CSS -->
+    <link rel="address bar icon" type="image/ico" href="/theme/default/frontpage/images/fav_logo.png">
+    <link href="/stylesheets/frontpage/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Georama" rel="stylesheet">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+  <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+  <link href="/theme/default/frontpage/front_page.css" rel="stylesheet">
 </head>
     <!-- body classes:  -->
     <!-- "boxed": boxed layout mode e.g. <body class="boxed"> -->
@@ -27,9 +29,10 @@
     <!-- "transparent-header": makes the header transparent and pulls the banner to top -->
 
 <!--Logifreight changes starts-->
+<!--Logifreight changes starts-->
 <body style="font-family: Georama !important; font-stretch: semi-expanded;">
 <!--header-->
-  <div class="men_out_cont bg-color">
+<div class="men_out_cont bg-color">
 <!--header end-->
 
 <div class="container cent_cont cent_cont_login">
@@ -41,61 +44,89 @@
         <div class="login_logo_sef">
           <img src="../theme/default/frontpage/images/logifreightnew.PNG">
         </div>
-     <div class="login_intext text-left">
+        <div class="login_intext text-left">
           <p><strong>Login with your Credentials</strong></p>
         </div>
 
-            <form action="<%= url_for_logging_in %>" id="login" class = "contactForm" method="post">   
-            <div class="incont">
-                <input id="login_tag" name="login" type="text"  placeholder=" " required="" autocomplete="off">
-                <label for="contactName">Username</label> 
+        <form action="<%= url_for_logging_in %>" id="login" class = "contactForm" method="post">
+          <div class="incont">
+              <input id="login_tag" name="login" type="text"  placeholder=" " required="" autocomplete="off" style="font-size: 14px !important;">
+              <label for="contactName">Username</label>
+          </div>
+          <div class="incont">
+              <input id="password_tag" name="password" type="password" placeholder=" " required="" autocomplete="off">
+              <label for="contactCompany">Password </label>
+          </div>
+
+          <div class="check_cont">
+            <div class="form-group-check">
             </div>
-            <div class="incont">
-                <input id="password_tag" name="password" type="password" placeholder=" " required="" autocomplete="off">
-                <label for="contactCompany">Password </label>   
+            <div id="auth-error-message" class="otp-container d-flex justify-content-center"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="forgot-password">
+               <%= link_to 'Forgot password?', forgot_password_users_path %>
             </div>
-           
-            <div class="check_cont">
-              <div class="form-group-check">
-        <!--        <input type="checkbox" id="html">
-                <label for="html">Remember me</label>   -->
-              </div>
-      
-              <div class="forgot-password">
-                 <%= link_to 'Forgot password?', forgot_password_users_path %>
-              </div>
-            </div>
+          </div>
           <div>
-      <button id="button" name="button" class="view_ticket" type="submit">Login</button>
-      </div>
-        
-    
-      </form>
-      <div class="login_foot_in" style="margin: 0; float:left;">
-      <form accept-charset="UTF-8" action="/tracking?company_id=2,6600,461511,485033" id="track_shipment" class = "contactForm" style="margin: 0px;padding: 0px;" method="post">
-        <table style="width: 354.2px;">
-          <td>
-          <span id="radio_button_1"><input checked="checked" id="radio_button_lr" name="search_text_field" type="radio" value="lr_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Consignment Numbers</text></span></td>
-          <td><span style="" id="radio_button_2"><input id="radio_button_in" name="search_text_field" type="radio" value="in_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Invoice Numbers</text>
-          </span></td>
-        </table>
+            <button id="buttonLogin" name="button" class="view_ticket" type="button">Get OTP</button>
+            <%# <button id="buttonLogin" name="button" class="btn btn-success" type="submit">Get OTP</button> %>
+          </div>
+        </form>
+        <div class="modal" tabindex="-1" role="dialog" id="otpModal">
+            <div class="modal-dialog" role="document">
+              <div class="modal-content" style="padding: 20px; margin: 50px;">
+                <div class="modal-header" style="border: none;">
+                  <h5 class="modal-title" style="font-size: medium;">Please enter <b>6-digit code</b> sent to your registered email.<br/>This <b>OTP</b> will be valid for the 15 mins.</h5>
+                  <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+                <input type="hidden" id="otpModalBody" name="generated_otp">
+                <div class="modal-body text-center">
+                  <!-- Add OTP generation form or logic here -->
+                  <div class="otp-container d-flex justify-content-center">
+                    <%# (1..6).each do |index| %>
+                      <%#= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true) %>
+                    <%# end %>
+                    <% (1..6).each do |index| %>
+                      <%= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true, oninput: "var nextIndex = #{index} + 1; var currentInput = document.getElementById('otp_#{index}'); if (currentInput.value.trim() !== '') { var nextInput = document.getElementById('otp_' + nextIndex); if (nextInput) { nextInput.focus(); } }") %>
+                    <% end %>
+                  </div>
+                  <div id="error-message" class="otp-container d-flex justify-content-center"><i class="fas fa-exclamation-triangle"></i></div>
+                  <div id="loader" style="display: none;">
+                    Loading...
+                  </div>
+                </div>
+                <div class="modal-footer" style="border: none;">
+                  <button type="submit" class="btn btn-primary btn-lg" id="verifyOtpButton">Verify OTP</button>
+                </div>
+                <div style="display: flex;align-items: center;justify-content: center;font-size: medium;"><a href="#" id="resendOtpButton">Resend OTP in&nbsp;</a><span id="timer"></span></div>
+              </div>
+            </div>
+          </div>
+        <div class="login_foot_in" style="margin: 0; float:left;">
+        <form accept-charset="UTF-8" action="/tracking?company_id=2,6600,461511,485033" id="track_shipment" class = "contactForm" style="margin: 0px;padding: 0px;" method="post">
+          <table style="width: 354.2px;">
+            <td>
+            <span id="radio_button_1"><input checked="checked" id="radio_button_lr" name="search_text_field" type="radio" value="lr_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Consignment Numbers</text></span></td>
+            <td><span style="" id="radio_button_2"><input id="radio_button_in" name="search_text_field" type="radio" value="in_selected" style="font-family: Georama !important; font-stretch: semi-expanded;"><text style="font-family: Georama !important; font-stretch: semi-expanded;"> Invoice Numbers</text>
+            </span></td>
+          </table>
+          <br>
+          <center class="contactForm">
+            <div class="incont" style="margin: 8px;width:69%;float:left;">
+              <input id="contactCompany" name="tracking_code" type="text" style="margin: 0px;" required="" placeholder = " " autocomplete="off">
+              <label for="contactCompany" style="color:grey; font-size:18px;" >Tracking Number</label>
+            </div>
+            <div style="margin: 9.8px; width: 20%; float:right;">
+              <button id="search_submit" name="commit" class="view_ticket" style="margin: 0px;" type="submit" value="search">Go</button>
+            </div>
+          </center>
+        </form>
         <br>
-        <center class="contactForm">
-        <div class="incont" style="margin: 8px;width:69%;float:left;">
-           <input id="contactCompany" name="tracking_code" type="text" style="margin: 0px;" required="" placeholder = " " autocomplete="off">
-           <label for="contactCompany" style="color:grey; font-size:18px;" >Tracking Number</label>
         </div>
-        <div style="margin: 9.8px; width: 20%; float:right;">
-           <button id="search_submit" name="commit" class="view_ticket" style="margin: 0px;" type="submit" value="search">
-              Go</button>
-        </div>
-        </center>
-      </form>
-       <br> 
-       </div>
           <center><a href="https://iprism.mahindralogistics.com/" class="pt-0 tipsy_tag" id="iprism" target="blank" title="For application support and queries submit ticket"><img src="/theme/default/iPrismlogo.png" alt="" style="height:50px"/></a><br/><span style="font-size: 12px; color: #485e88;"><b>Log Support Ticket</b></span></center>
-       </div>
-     </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -393,6 +424,189 @@
     return $(this).offset().left > ($(document).scrollLeft() + $(window).width() / 2) ? 'e' : 'w';
   };
 
+  // var $j = jQuery.noConflict();
+    // when the button is clicked then ajax called
+  $('#buttonLogin').click(function(e) {
+    e.preventDefault();
+    var $j = jQuery.noConflict();
+    console.log("this is the called");
+    var login = $('#login_tag').val();
+    var password = $('#password_tag').val();
+    showLoader();
+    clearTimeout(timerId);
+    // ajax request start
+    $.ajax({
+      type: 'POST',
+      url: '/generate_otp',
+      data: {
+        login: login,
+        password: password
+      },
+      headers: {
+        'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+      },
+      // after success otp pop up open
+      success: function(response) {
+        hideLoader();
+        $j('#otpModal').modal();
+        timer(response.remaining_time)
+        updateHiddenInputValue(response.current_user_id);
+        console.log(response.message);
+        $('#error-message').attr('style', 'display: none !important;');
+        $('#auth-error-message').attr('style', 'display: none !important;');
+        var resendOtpButton = document.getElementById('resendOtpButton');
+        resendOtpButton.classList.remove('enabled');
+        resendOtpButton.classList.add('disabled');
+      },
+      error: function(error) {
+        hideLoader()
+        var errorElement = document.getElementById('auth-error-message');
+        // Apply styles using the style property
+        errorElement.style.color = 'red';
+        errorElement.style.fontSize = 'medium';
+        errorElement.style.display = 'block';
+
+        var errorMessage = JSON.parse(error.responseText).error;
+        errorElement.textContent = errorMessage;
+        console.log('Error generating OTP:', errorMessage);
+      }
+    });
+  });
+
+  $('#resendOtpButton').click(function() {
+    showLoader();
+    user_id = $('#otpModalBody').val();
+    $.ajax({
+      type: 'GET',  // Using GET for resend operation
+      url: '/resend_otp',
+      data: {
+        user_id: user_id
+      },
+      headers: {
+        'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+      },
+      success: function(response) {
+        hideLoader();
+        let timerOn = true;
+         $('#verifyOtpButton').prop('disabled', false);
+        timer(response.remaining_time);
+        $('#error-message').attr('style', 'display: none !important;');
+        console.log(response.message);
+        var resendOtpButton = document.getElementById('resendOtpButton');
+        resendOtpButton.classList.remove('enabled');
+        resendOtpButton.classList.add('disabled');
+      },
+      error: function(error) {
+        hideLoader()
+        console.error('Error resending OTP:', error);
+      }
+    });
+  });
+
+  function updateHiddenInputValue(userId) {
+    var otpModalBodyInput = $('#otpModalBody');
+    // Append user ID to the existing value (separated by a space)
+    otpModalBodyInput.val(otpModalBodyInput.val() + userId + ' ');
+  }
+
+  // Submit the form after OTP verification
+  $('#verifyOtpButton').click(function() {
+    showLoader();
+    var user_id = $('#otpModalBody').val();
+    var otpValue = '';
+    // Concatenate values from each OTP input field
+    for (let i = 1; i <= 6; i++) {
+      var inputValue = $('#otp_' + i).val();
+      otpValue += inputValue || ''; // Concatenate the value (if present)
+    }
+
+    $.ajax({
+      type: 'POST',
+      url: '/verify_otp',
+      data: {
+        user_id: user_id,
+        otpValue: otpValue
+      },
+      headers: {
+        'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+      },
+      success: function(response) {
+        hideLoader()
+        if (response.success) {
+          console.log(response.message);
+          // window.location.href = '/dashboard';  // OTP verification successful
+          var postData = {
+            login: $('#login_tag').val(),
+            password: $('#password_tag').val(),
+            button: ""
+          };
+          $.post('/session', postData, function(data) {
+            // Handle the response if needed
+            console.log(data);
+            window.location.href = '/dashboard';
+          });
+        } else {
+          $('#error-message').html('<i class="fas fa-exclamation-triangle" style="color: red; padding: 10px;"></i> ' + response.responseText);
+          console.log(response.message); // Invalid OTP
+        }
+      },
+      error: function(error) {
+        hideLoader()
+        $('#error-message').html('<i class="fas fa-exclamation-triangle"></i> ' + JSON.parse(error.responseText).message).attr('style', 'display: block !important; color: red;padding: 10px;font-size: medium; ');
+        console.log('Error verifying OTP:', JSON.parse(error.responseText).message);
+        // Handle error, show error message, etc.
+      }
+    });
+  });
+
+  function showLoader() {
+    // Show your loader element or perform any loading animation here
+    $('#loader').show();
+  }
+
+  // Function to hide loader
+  function hideLoader() {
+    // Hide your loader element or stop loading animation here
+    $('#loader').hide();
+  }
+  
+  let timerId;
+  let timerOn = true;
+  function timer(remaining) {
+    var m = Math.floor(remaining / 60);
+    var s = remaining % 60;
+
+    m = m < 10 ? '0' + m : m;
+    s = s < 10 ? '0' + s : s;
+    document.getElementById('timer').innerHTML = m + ':' + s;
+    remaining -= 1;
+
+    if(remaining >= 0 && timerOn) {
+      timerId = setTimeout(function() {
+          timer(remaining);
+      }, 1000);
+      return;
+    }
+
+    if(!timerOn) {
+      // Do validate stuff here
+      return;
+    }
+
+    var errorMessageElement = document.getElementById('error-message');
+    var resendOtpButton = document.getElementById('resendOtpButton');
+    if (errorMessageElement) {
+        errorMessageElement.innerHTML = 'Timeout for OTP. Please resend the OTP.';
+        $('#verifyOtpButton').prop('disabled', true);
+        $('#error-message').attr('style', 'display: block !important; color: red;padding: 10px;font-size: medium; ');
+        resendOtpButton.classList.remove('disabled');
+        resendOtpButton.classList.add('enabled');
+    }
+
+    // Do timeout stuff here
+    <%# alert('Timeout for otp'); %>
+  }
+
 })(jQuery);
 
 
@@ -401,6 +615,15 @@ $('#iprism').tipsy({
 });
 
 </script>
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+  <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- jQuery CDN -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- Bootstrap CDN -->
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
 
 <style>
 .tipsy {
@@ -470,5 +693,71 @@ $('#iprism').tipsy({
   left: 0;
   width: 5px;
   height: 9px;
+}
+
+/* mfa feature css */
+.otp-container {
+  display: flex;
+}
+
+.otp-input {
+  width: 2em;
+  height: 2em;
+  text-align: center;
+  margin: 0 0.5em;
+  font-size: 1.5em;
+}
+
+/* Add styles for the CSS popup */
+.popup {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  background-color: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+}
+
+.overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+/* Add styles for close button in the popup */
+.close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  cursor: pointer;
+}
+
+.error-message {
+  color: red;
+  padding: 10px;
+  font-size: medium;
+}
+.modal-backdrop.in{
+ position: relative !important;
+}
+#resendOtpButton {
+  color: gray; /* Default color for disabled state */
+  cursor: not-allowed; /* Default cursor style for disabled state */
+  text-decoration: none; /* Default text decoration for disabled state */
+  pointer-events: none;
+}
+#resendOtpButton.enabled {
+  color: blue; /* Color for enabled state */
+  cursor: pointer; /* Cursor style for enabled state */
+  text-decoration: underline; /* Text decoration for enabled state */
+  pointer-events: visible;
 }
 </style>

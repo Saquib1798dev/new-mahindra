@@ -1,0 +1,5 @@
+    :address: mail.mithiskyconnect.com
+    :port: 587
+    :user_name: "otp-logifreight@emailmahindralogistics.com"
+    :password: 'Logi@2024'
+    :authentication: :login

@@ -1,6 +1,6 @@
     # This controller handles the login/logout function of the site.
 class SessionsController < ApplicationController
-  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login]
+  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp]
   skip_before_filter :verify_authenticity_token
   skip_before_filter :validate_user_accepted_term
   after_filter :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
@@ -44,6 +44,10 @@ class SessionsController < ApplicationController
   end
 
   def create
+    if session[:otp_verified] != true
+      redirect_to root_path, alert: "Please verify your OTP before logging in."
+      return
+    end
     custom_url = params[:logout_url]
     attempt_user = User.find_by_login_or_email(params[:login])
     self.current_user = User.authenticate(params[:login], params[:password])
@@ -100,7 +104,7 @@ class SessionsController < ApplicationController
             error += ". Please change the password well before <strong>#{current_user.password_expire_date.to_date}</strong> for continued access. <br/> <strong>Click on Profile -> Change Password. for password change.</strong>".html_safe
             flash[:error] = error
           end
-          self.mark_user_logged_in!
+          self.mark_user_logged_in! && (session[:otp_verified] == true)
           log_json("Successfully logged in", log_user)
           redirect_back_or_default dashboard
         end
@@ -226,6 +230,80 @@ class SessionsController < ApplicationController
     current_user.update_tracked_fields(request.try(:remote_ip)) if current_user
   end
 
+  # this method is responsible for the generate otp
+  def generate_otp
+    begin
+      # here i verify the credentials valid or not
+      self.current_user = User.authenticate(params[:login], params[:password])
+      session[:otp_verified] = false
+      if (current_user.present? && (!current_user.is_disabled))
+        remaining_time = calculate_remaining_time(current_user)
+        if remaining_time > 0
+          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(1000..9999).to_s.rjust(6, '0') }.save(validate: false))
+          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
+          render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
+        else
+          current_user.regenerate_and_send_otp
+          remaining_time = calculate_remaining_time(current_user)
+          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
+          render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
+        end
+      elsif current_user.present? && current_user.is_disabled
+        render_user_disabled
+      else
+        render_unauthorized_error
+      end
+    rescue StandardError => e
+      render_error("An error occurred: #{e.message}")
+    end
+  end
+
+  #this method is responsible for the resend the otp
+  def resend_otp
+    begin
+      self.current_user = User.find(params[:user_id])
+      if current_user.present?
+        remaining_time = calculate_remaining_time(current_user)
+        if remaining_time > 0
+          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(1000..9999).to_s.rjust(6, '0') }.save(validate: false))
+          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
+          render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
+        else
+          current_user.regenerate_and_send_otp
+          remaining_time = calculate_remaining_time(current_user)
+          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
+          # If remaining time is non-positive, the OTP has expired
+          render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
+        end
+      else
+        render_unauthorized_error
+      end
+    rescue StandardError => e
+      render_error("An error occurred: #{e.message}")
+    end
+  end
+
+  # this method is responsible for the verify otp
+  def verify_otp
+    begin
+      user = User.find(params[:user_id])
+      otp = params[:otpValue]
+      if user && (user.otp_secret_key == otp)
+        session[:otp_verified] = true# adjust drift as needed
+        render json: { success: true, message: 'OTP verification successful' }
+      elsif user.nil?
+        session[:otp_verified] = false
+        render json: { success: false, message: 'User not found' }, status: :not_found
+      else
+        session[:otp_verified] = false
+        render json: { success: false, message: 'Invalid OTP Entered' }, status: :unprocessable_entity
+      end
+    rescue StandardError => e
+      render json: { error: "An error occurred: #{e.message}" }, status: :unprocessable_entity
+    end
+  end
+
+
 protected
 
   def logout(message, type)
@@ -239,4 +317,28 @@ protected
   def dashboard
     (current_user.is_tt? ? messages_path : dashboard_path)
   end
+
+  def calculate_remaining_time(user)
+    otp_lifetime_minutes = 15
+    user&.generated_at ||= Time.now and user.save(validate: false)
+    expiration_time = user.generated_at + otp_lifetime_minutes.minutes
+    (expiration_time - Time.now).to_i
+  end
+
+  def render_json_success(message, remaining_time, current_user_id)
+    render json: { message: message, remaining_time: remaining_time, current_user_id: current_user_id }
+  end
+
+  def render_unauthorized_error
+    render json: { error: 'Invalid email or password' }, status: :unauthorized
+  end
+
+  def render_error(message)
+    render json: { error: message }, status: :unprocessable_entity
+  end
+
+  def render_user_disabled
+    render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
+  end
+  
 end

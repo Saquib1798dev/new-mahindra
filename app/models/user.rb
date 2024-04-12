@@ -2568,6 +2568,13 @@ class User < ActiveRecord::Base
     @creator_company ||= creator.try(:company)
   end
 
+  def regenerate_and_send_otp
+    otp = rand(1000..9999).to_s.rjust(6, '0')
+    self.generated_at = Time.now
+    self.otp_secret_key = otp
+    save(validate: false)
+  end
+
 
   protected
 

@@ -29,6 +29,9 @@ Migration::Application.routes.draw do
 
   root :to => 'sessions#new'
   match '/' => 'sessions#new', via: [:get, :put, :post, :patch, :delete]
+  post 'generate_otp', to: 'sessions#generate_otp'
+  get '/resend_otp', to: 'sessions#resend_otp'
+  post 'verify_otp', to: 'sessions#verify_otp'
   match '/captcha_portal' => 'sessions#new_with_captcha', :as => :new_with_captcha, via: [:get, :put, :post, :patch, :delete]
   match '/login' => 'sessions#login', :as => :login, via: [:get, :put, :post, :patch, :delete]
   match '/logout' => 'sessions#destroy', :as => :logout, via: [:get, :put, :post, :patch, :delete]
