@@ -73,7 +73,7 @@
   <%= f.check_box :should_generate_lr_number, {}, false, true %>
   <b>Service Option</b>
   <%= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify), {:id=>"lr_provided_service_option_id"} %>
-  <b>Truck Category</b>
+  <b id="truck_category_select">Truck Category</b>
   <%= select_tag "truck_category_id", options_for_select(current_company.truck_category_list), {class: "chosen",:disabled => true, style: 'width:200px;'} %>
   <b>Service Provider :</b>
   <%= select_tag "secondary_service_provider_id", options_for_select([]), {:id=>"lr_secondary_service_provider_id",:disabled => true,class: "chosen", style: 'width:200px;'} %>
@@ -180,6 +180,9 @@
 
 .dropdown:hover .dropdown-content {
     display: block;
+}
+div#truck_category_id_chosen {
+  display: none !important;
 }
 </style>
 
