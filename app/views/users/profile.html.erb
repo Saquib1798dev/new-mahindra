@@ -10,7 +10,7 @@
     <p>Customer/Vendor Tags:<br /><strong><%=@user.company_classification_tags.map(&:tag).join(', ') %></strong></p>
     <p>Management: <strong><%= bool_to_img(@user.is_management) %></strong></p>
     <p class="user_designation">Designation:<br /><%= f.text_field :designation, :class => 'text'%></p>
-    <p>Email:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.text_field :email, :class => 'text' %></p>
+    <p>Email:<span class="red tipsy_tag"  title="required field"> *</span><br /><%= f.text_field :email, :class => 'text' ,onclick: "removeReadonly()" %></p>
     <p>Mobile:<br />
       <%= f.select :country_code, options_for_select(State.country_with_prefix, :selected =>  f.object.default_country_code(current_user))%>
       <%= f.text_field :mobile_number, :class => 'text',:value=>TranstechHelper.parse_mobile_number(f.object.try(:mobile_number)) %></p>
@@ -46,3 +46,8 @@
     <br/>
   <% end %>
 </div>
+<script>
+  function removeReadonly() {
+    document.getElementById("user_email").removeAttribute("readonly");
+  }
+</script>
