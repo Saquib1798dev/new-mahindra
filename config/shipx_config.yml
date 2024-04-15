@@ -37,3 +37,4 @@
     :api_tracking_mode: 'basic'
     :split_shipper_facility_for_request_creation: false
     :fuel_api_key: ''
+    :delayed_job_attempts: 25

@@ -15,6 +15,13 @@ namespace :cron do
     system "ruby #{SCRIPT} #{args[:service_provider_id]} #{args[:number_of_days]}"
   end
 
+  desc "Delete Delayed Jobs attempts greater then 20"
+  task :delete_old_delayed_jobs do
+    log_time "running script for delete_all old delayed jobs"
+    SCRIPT = Rails.root.to_s + '/lib/cron_jobs/delete_old_delayed_jobs.rb'
+    system "ruby #{SCRIPT}"
+  end
+
   desc "Archive CT Tasks"
   task :archive_ct_tasks do
     log_time "running archiver script for tasks"
