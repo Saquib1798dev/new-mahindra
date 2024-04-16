@@ -416,8 +416,8 @@ class Partners::PartnersController < Partners::RelationshipsController
       @partner.attributes = company_params_without_group_ids
       # Save the record without validations
       if @partner.save(validate: false)  # Use validate: false to skip validations
-        parent_company_id = params['service_provider']['parent_company']
-        service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+        parent_company_id = params.dig('service_provider', 'parent_company') || params.dig('shipper', 'parent_company')
+        service_provider_company_group_ids = params.dig('service_provider', 'company_group_ids')&.reject(&:blank?) || params.dig('shipper', 'company_group_ids')&.reject(&:blank?)
         existing_groups = CompanyGroupCompany.where(
           parent_id: parent_company_id.to_i,
           company_id: params[:id].to_i
