@@ -11,7 +11,7 @@ Rails.logger.info "Setting for attempts delayed jobs: #{default_settings[:delaye
 
 # Start a transaction
 ActiveRecord::Base.transaction do
-  source_records = Delayed::Job.where('attempts > ?', default_settings[:delayed_job_attempts])
+  source_records = Delayed::Job.where('attempts >= ?', default_settings[:delayed_job_attempts])
 
   source_records.each do |job|
     destination_record = ArchiveDelayedJob.new(
