@@ -260,4 +260,6 @@ $("input[id*=db_date]").datepicker({
   set_pso_based_value();
 $("#truck_category_id").change(fetch_ba_list);
   $("#lr_secondary_service_provider_id").change(show_or_hide_tracking_number);
+  var selectedOptionId = <%= @manifest.draft_consignments.map { |data| data.provided_service_option.id }.to_json %>;
+  $('#lr_provided_service_option_id').val(selectedOptionId);
   <% end %>
