@@ -264,4 +264,10 @@ $("#truck_category_id").change(fetch_ba_list);
   var selectedOptionId = <%= @manifest.draft_consignments.map { |data| data.provided_service_option.id }.to_json %>;
   $('#lr_provided_service_option_id').val(selectedOptionId);
   $('#lr_provided_service_option_id').val("");
+  var blank_out_data = function(){
+    $("#truck_category_id").prop('disabled', true);
+    $("#truck_category_id").trigger("chosen:updated");
+    $("#truck_category_id").hide().prop('disabled', true).trigger("chosen:updated");
+    $("#truck_category_select").attr('style', 'display: none !important;')
+  }
   <% end %>
