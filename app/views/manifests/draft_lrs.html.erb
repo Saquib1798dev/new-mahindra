@@ -72,7 +72,8 @@
   <b>Manual</b>
   <%= f.check_box :should_generate_lr_number, {}, false, true %>
   <b>Service Option</b>
-  <%= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify, selected: @manifest.draft_consignments.map { |data| data.provided_service_option.id }), {:id=>"lr_provided_service_option_id"} %>
+  <%= select_tag "provided_service_option_id",options_for_select([["Select", nil]] + services_list.map { |pso| [pso.name, pso.id] }), { id: "lr_provided_service_option_id" } %>
+  <%#= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify), {:id=>"lr_provided_service_option_id"} %>
   <b id="truck_category_select">Truck Category</b>
   <%= select_tag "truck_category_id", options_for_select(current_company.truck_category_list), {class: "chosen",:disabled => true, style: 'width:200px;'} %>
   <b>Service Provider :</b>
@@ -262,4 +263,5 @@ $("#truck_category_id").change(fetch_ba_list);
   $("#lr_secondary_service_provider_id").change(show_or_hide_tracking_number);
   var selectedOptionId = <%= @manifest.draft_consignments.map { |data| data.provided_service_option.id }.to_json %>;
   $('#lr_provided_service_option_id').val(selectedOptionId);
+  $('#lr_provided_service_option_id').val("");
   <% end %>
