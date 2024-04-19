@@ -75,7 +75,7 @@
             <div class="modal-dialog" role="document">
               <div class="modal-content" style="padding: 20px; margin: 50px;">
                 <div class="modal-header" style="border: none;">
-                  <h5 class="modal-title" style="font-size: medium;">Please enter <b>6-digit code</b> sent to your registered email.<br/>This <b>OTP</b> will be valid for the 15 mins.</h5>
+                  <h5 class="modal-title" style="font-size: medium; color: #77787B;">Please enter <b>6-digit code</b> sent to your registered email.<b id="email_value"><b><br/>This <b>OTP</b> will be valid for the 15 mins.</h5>
                   <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                   </button>
@@ -88,7 +88,7 @@
                       <%#= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true) %>
                     <%# end %>
                     <% (1..6).each do |index| %>
-                      <%= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true, oninput: "var nextIndex = #{index} + 1; var currentInput = document.getElementById('otp_#{index}'); if (currentInput.value.trim() !== '') { var nextInput = document.getElementById('otp_' + nextIndex); if (nextInput) { nextInput.focus(); } }") %>
+                      <%= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true, oninput: "var nextIndex = #{index} + 1; var currentInput = document.getElementById('otp_#{index}'); if (currentInput.value.trim() !== '') { var nextInput = document.getElementById('otp_' + nextIndex); if (nextInput) { nextInput.focus(); } }", onkeypress: "return event.charCode >= 48 && event.charCode <= 57") %>
                     <% end %>
                   </div>
                   <div id="error-message" class="otp-container d-flex justify-content-center"><i class="fas fa-exclamation-triangle"></i></div>
@@ -97,7 +97,7 @@
                   </div>
                 </div>
                 <div class="modal-footer" style="border: none;">
-                  <button type="submit" class="btn btn-primary btn-lg" id="verifyOtpButton">Verify OTP</button>
+                  <button type="submit" class="btn-lg poup_design" id="verifyOtpButton">Verify OTP</button>
                 </div>
                 <div style="display: flex;align-items: center;justify-content: center;font-size: medium;"><a href="#" id="resendOtpButton">Resend OTP in&nbsp;</a><span id="timer"></span></div>
               </div>
@@ -428,6 +428,7 @@
     // when the button is clicked then ajax called
   $('#buttonLogin').click(function(e) {
     e.preventDefault();
+    var modalContent = document.getElementById("email_value");
     var $j = jQuery.noConflict();
     console.log("this is the called");
     var login = $('#login_tag').val();
@@ -448,6 +449,7 @@
       // after success otp pop up open
       success: function(response) {
         hideLoader();
+        modalContent.innerHTML = "(" + login + ")";
         $j('#otpModal').modal();
         timer(response.remaining_time)
         updateHiddenInputValue(response.current_user_id);
@@ -759,5 +761,12 @@ $('#iprism').tipsy({
   cursor: pointer; /* Cursor style for enabled state */
   text-decoration: underline; /* Text decoration for enabled state */
   pointer-events: visible;
+}
+.poup_design{
+  font-family: Georama !important;
+  font-stretch: semi-expanded;
+  background: #D6223A;
+  border: 1px solid #EAEAEA;
+  color: #fff;
 }
 </style>
