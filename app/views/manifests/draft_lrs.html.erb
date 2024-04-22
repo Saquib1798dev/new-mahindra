@@ -72,9 +72,8 @@
   <b>Manual</b>
   <%= f.check_box :should_generate_lr_number, {}, false, true %>
   <b>Service Option</b>
-  <%= select_tag "provided_service_option_id",options_for_select([["Select", nil]] + services_list.map { |pso| [pso.name, pso.id] }), { id: "lr_provided_service_option_id" } %>
-  <%#= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify), {:id=>"lr_provided_service_option_id"} %>
-  <b id="truck_category_select">Truck Category</b>
+  <%= select_tag "provided_service_option_id", options_for_select(services_list.map{|pso| [pso.name, pso.id]}.selectify), {:id=>"lr_provided_service_option_id"} %>
+  <b>Truck Category</b>
   <%= select_tag "truck_category_id", options_for_select(current_company.truck_category_list), {class: "chosen",:disabled => true, style: 'width:200px;'} %>
   <b>Service Provider :</b>
   <%= select_tag "secondary_service_provider_id", options_for_select([]), {:id=>"lr_secondary_service_provider_id",:disabled => true,class: "chosen", style: 'width:200px;'} %>
@@ -182,9 +181,6 @@
 .dropdown:hover .dropdown-content {
     display: block;
 }
-div#truck_category_id_chosen {
-  display: none !important;
-}
 </style>
 
 <% content_for(:jq) do %>
@@ -261,13 +257,4 @@ $("input[id*=db_date]").datepicker({
   set_pso_based_value();
 $("#truck_category_id").change(fetch_ba_list);
   $("#lr_secondary_service_provider_id").change(show_or_hide_tracking_number);
-  var selectedOptionId = <%= @manifest.draft_consignments.map { |data| data.provided_service_option.id }.to_json %>;
-  $('#lr_provided_service_option_id').val(selectedOptionId);
-  $('#lr_provided_service_option_id').val("");
-  var blank_out_data = function(){
-    $("#truck_category_id").prop('disabled', true);
-    $("#truck_category_id").trigger("chosen:updated");
-    $("#truck_category_id").hide().prop('disabled', true).trigger("chosen:updated");
-    $("#truck_category_select").attr('style', 'display: none !important;')
-  }
   <% end %>

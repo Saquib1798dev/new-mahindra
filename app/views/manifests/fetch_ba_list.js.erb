@@ -1,11 +1,5 @@
-var serviceProvidersJson = <%= raw @provided_service.try(:service).try(:is_full_load).to_json %>;
-console.log("Service Providers consignment:", serviceProvidersJson);
 $("#lr_secondary_service_provider_id").html("<%= escape_javascript options_for_select(@service_providers) %>");
-if (serviceProvidersJson) {
-  document.querySelector('#truck_category_select').style.display = 'inline';
-} else {
-  document.querySelector('#truck_category_select').style.display = 'none';
-}
+
 <% if @service_providers.count >= 1 && !(@service_providers.try(:first)[1] == current_company.id)%>
 	$("#confirm_draft_ba").show();
 	$("#lr_secondary_service_provider_id").prop('disabled', false);
@@ -19,15 +13,7 @@ if (serviceProvidersJson) {
 <% if @provided_service.try(:service).try(:is_full_load) %>
 	$("#truck_category_id").prop('disabled', false);
 	$("#truck_category_id").trigger("chosen:updated");
-	$("#truck_category_id").show().prop('disabled', false).trigger("chosen:updated");
-	$("#truck_category_select").attr('style', 'display: inline !important;')
-	// $("#truck_category_id").prop('disabled', false);
-	// $("#truck_category_id").trigger("chosen:updated");
 <% else %>
 	$("#truck_category_id").prop('disabled', true);
 	$("#truck_category_id").trigger("chosen:updated");
-	$("#truck_category_id").hide().prop('disabled', true).trigger("chosen:updated");
-	$("#truck_category_select").attr('style', 'display: none !important;')
-	// $("#truck_category_id").prop('disabled', true);
-	// $("#truck_category_id").trigger("chosen:updated");
 <% end %>
