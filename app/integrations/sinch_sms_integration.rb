@@ -14,6 +14,7 @@ class SinchSmsIntegration
         end
 
         def send_sms(message, mobile_number, sender_id, send_at, company_id=nil, content_id=nil)
+            return # temp stopped this service
             request = set_sinch_sms_request
             request.body = sms_json(message, mobile_number)
             Rails.logger.info("### Sinch SMS Api :: Body => #{request.body}") if request.body.present?
