@@ -2718,9 +2718,10 @@ class Lr < TransportOrder
       op[:builder].tag!('consignor-company-code', rec.consignor_company&.code)
       op[:builder].tag!('consignor-gst', bill_to_facility_gst)
       op[:builder].tag!('creator-name', rec.creator&.name)
-      op[:builder].tag!('trip-number', active_manifest.present? ? active_manifest.try(:number) : rec.manifests.first.try(:number))
-      op[:builder].tag!('trip-challan-number', active_manifest.present? ? active_manifest.try(:challan).try(:number) : (rec.manifests.present? ? rec.manifests.first.try(:challan).try(:number) : rec.challan.try(:number)))
-      op[:builder].tag!('trip-truck-category',trip_vehicle_truck_category(rec))
+      op[:builder].tag!('trip-number', lr_print_trip_number(rec))
+      op[:builder].tag!('trip-challan-number', lr_print_trip_challan_number(rec))
+      op[:builder].tag!('trip-truck-category',lr_print_trip_vehicle_truck_category(rec))
+      op[:builder].tag!('trip-vehicle-number',lr_print_trip_vehicle_number(rec))
 
       supplementary_service_orders.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[service_orders_proc])
       rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_to_charges], root: 'charges')
@@ -2865,20 +2866,38 @@ class Lr < TransportOrder
   end
 
   def vehicle_number_display
-    v_number = is_full_load ? pickup_vehicle_number.presence || challan.try(:pickup_vehicle_number).presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s : vehicle_number
-    if self.dispatched? || self.dispatch_date.present?
-      v_n = active_manifest.present? ? active_manifest.try(:challan).try(:vehicle).try(:registration_number) : (self.manifests.present? ? self.manifests.first.try(:challan).try(:vehicle).try(:registration_number) : self.challan.try(:vehicle).try(:registration_number))
-      v_number = v_n if v_n.present?
-    end
-    v_number
+    is_full_load ? pickup_vehicle_number.presence || challan.try(:pickup_vehicle_number).presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s : vehicle_number
   end
 
-  def trip_vehicle_truck_category(rec)
-    vehicle_truck_cat = active_manifest.present? ? active_manifest.try(:challan).try(:truck_category).try(:name) : (rec.manifests.present? ? rec.manifests.first.try(:challan).truck_category.try(:name) : rec.challan.try(:truck_category).try(:name))
-    unless vehicle_truck_cat.present?
-      vehicle_truck_cat = Vehicle.where(registration_number: vehicle_number_display).last.try(:truck_category).try(:name)
+  def lr_print_trip_vehicle_number(rec)
+    if self.dispatched? || self.dispatch_date.present?
+      v_number = is_full_load ? pickup_vehicle_number.presence || challan.try(:pickup_vehicle_number).presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s : vehicle_number
+      v_n = active_manifest.present? ? active_manifest.try(:challan).try(:vehicle).try(:registration_number) : (self.manifests.present? ? self.manifests.first.try(:challan).try(:vehicle).try(:registration_number) : self.challan.try(:vehicle).try(:registration_number))
+      v_number = v_n if v_n.present?
+      v_number
     end
-    vehicle_truck_cat
+  end
+
+  def lr_print_trip_number(rec)
+    if self.dispatched? || self.dispatch_date.present?
+      active_manifest.present? ? active_manifest.try(:number) : rec.manifests.first.try(:number)
+    end
+  end
+
+  def lr_print_trip_challan_number(rec)
+    if self.dispatched? || self.dispatch_date.present?
+      active_manifest.present? ? active_manifest.try(:challan).try(:number) : (rec.manifests.present? ? rec.manifests.first.try(:challan).try(:number) : rec.challan.try(:number))
+    end
+  end
+
+  def lr_print_trip_vehicle_truck_category(rec)
+    if self.dispatched? || self.dispatch_date.present?
+      vehicle_truck_cat = active_manifest.present? ? active_manifest.try(:challan).try(:truck_category).try(:name) : (rec.manifests.present? ? rec.manifests.first.try(:challan).truck_category.try(:name) : rec.challan.try(:truck_category).try(:name))
+      unless vehicle_truck_cat.present?
+        vehicle_truck_cat = Vehicle.where(registration_number: vehicle_number_display).last.try(:truck_category).try(:name)
+      end
+      vehicle_truck_cat
+    end
   end
 
   def last_vehicle_number

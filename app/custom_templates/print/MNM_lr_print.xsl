@@ -116,7 +116,7 @@
         <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
           <xsl:if test="dispatch-date!=''">
               <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
-                <xsl:value-of select="vehicle-number-display"/><br/>
+                <xsl:value-of select="trip-vehicle-number"/><br/>
                 <xsl:value-of select="trip-truck-category"/>
               </xsl:if>
           </xsl:if>
