@@ -2,13 +2,12 @@ class MnmProductWiseInvoiceXml
     def invoice_custom_print_xml(params)
       role = params[:role]
       @invoice = params[:invoice]
-      return nil if @invoice.blank?
+      return nil if @invoice.blank? || @invoice.is_a?(ActiveRecord::Relation)
       if role == "vendor"
         print_xml = vendor_print_xml
       else
         print_xml = customer_print_xml
       end
-      Rails.logger.info "in1000: #{print_xml}"
       return print_xml
     end
 
@@ -39,7 +38,7 @@ _proc = Proc.new do |op, rec|
         invoice_header_level_xml(op[:builder], rec, is_vendor, is_customer)
         rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_products], root: 'products')
       end
-       _triporder_lrs = Proc.new do |op, rec|
+ _triporder_lrs = Proc.new do |op, rec|
         Rails.logger.info "ic1000: #{rec}"
         transport_order_level_xml(op[:builder], rec, true)
         @invoice.to_xml(skip_instruct: true, only: {})
@@ -76,65 +75,84 @@ _proc = Proc.new do |op, rec|
         lr = content.try(:lr_id).present? ? Lr.where(id: content.lr_id).first : nil
         if lr.present?
           op[:builder].tag!("lr-number", lr.try(:number))
-          op[:builder].tag!("date-of-delivery", lr.try(:number))
-	  op[:builder].tag!("consignee-company-name", lr.try(:consignee_company_name))
+      	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
+      	  op[:builder].tag!("lr-consignor-city", lr.try(:consignor_city)) #new_lp
+          op[:builder].tag!("lr-consignee-city", lr.try(:consignee_city)) #new_lp
+          op[:builder].tag!("lr-consignor-facility-code", lr.consignor_facility_code) #new_lp
+          op[:builder].tag!("lr-consignor-facility-name", lr.consignor_facility_name) #new_lp
+          op[:builder].tag!("lr-delivery-date", TranstechHelper.notify_date_without_time(lr.try(:delivered_at))) #new_lp
+	  
+      	  op[:builder].tag!("consignee-company-name", lr.try(:consignee_company_name))
           op[:builder].tag!("total-charges", lr.try(:total_charges))
         end
- op[:builder].tag!("weight-per-unit", content.try(:unit_weight)/content.try(:units)) if content.try(:unit_weight).present?
-        event = lr.present? ? lr.events.where(event_type: "REACHED_DESTINATION") : ni
+        op[:builder].tag!("weight-per-unit", content.try(:unit_weight)/content.try(:units)) if content.try(:unit_weight).present?
+        event = lr.present? ? lr.events.where(event_type: "REACHED_DESTINATION") : nil
         if event.present?
-          e = event.first.try(:created_at)
-          op[:builder].tag!("reached-destination", TranstechHelper.notify_date_without_time(e))
+          #e = event.first.try(:created_at)
+          e = event.first #new_lp
+      	  op[:builder].tag!("reached-destination", TranstechHelper.notify_date_without_time(e.try(:created_at)))
+      	  op[:builder].tag!("reached-destination-occurred-at", TranstechHelper.notify_date_without_time(e.try(:occurred_at))) #new_lp
         end
         freight_charges_per_unit = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:charge_line_items).map(&:unit_charge) : nil
-        freight_charges_per_unit = freight_charges_per_unit.present? ? freight_charges_per_unit.select{|charge| charge!=0}.sort : nil
-        total = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:total_charge_minus_tax) : 0
-        reg, arj, oth = @reg, @arj, @oth
-        tot_num = reg + arj + oth
-	Rails.logger.info("keerat787...................!")
-	fc_per_unit = total/tot_num if tot_num > 0
-	u_m = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:charge_line_items).map(&:unit_measure) : nil
+	      freight_units_charge_line_items =  freight_charges_per_unit.present? ? lr.manifests.first.trip_order.try(:charge_line_items).select { |item| item.unit_measure.downcase == "units" }.map(&:unit_charge) : nil
+        #freight_charge_for_units = freight_units_charge_line_items.present?  ? freight_units_charge_line_items.select{|charge| charge!=0}.sort : nil
+        #freight_charges_per_unit = freight_charges_per_unit.present? ? freight_charges_per_unit.select{|charge| charge!=0}.sort : nil
+        freight_charges_per_unit = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:charge_line_items).map{|cl| cl.unit_charge if cl.unit_measure=='Units'} : nil
+	      freight_charges_per_unit = freight_charges_per_unit.present? ? freight_charges_per_unit.select{|charge| charge!=0 && charge!=nil}.sort : nil
+
+	      total = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:total_charge_minus_tax) : 0
+
+	      ba_template_name = "MNM_fesob_invoice_print_ba.xsl"
+	      if((@invoice.print_group.present? && @invoice.print_group.include?(ba_template_name)) || @invoice.customer.vendor?(@invoice.vendor))
+          #total = (lr.manifests.present? && lr.manifests.first.challan.present? && lr.manifests.first.challan.base_charge!=0 ) ? lr.manifests.first.challan.base_charge : lr.manifests.first.challan.freight_charge
+	        total = (lr.manifests.present? && lr.manifests.first.try(:challan).present? && lr.manifests.first.try(:challan).try(:base_charge)!=0 ) ? lr.manifests.first.try(:challan).try(:base_charge) : lr.manifests.first.try(:challan).try(:freight_charge)
+       	end
+      	reg, arj, oth = @reg, @arj, @oth
+      	tot_num = reg + arj + oth
+      	fc_per_unit = (tot_num.present? && total.present? && tot_num > 0 && total > 0) ? total/tot_num : 0
+        u_m = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:charge_line_items).map(&:unit_measure) : nil
         #u_m = u_m.include?(Units)
         if u_m.present? && u_m.include?("Units") #lr.present? && !lr.try(:rating_rule).present? && freight_charges_per_unit.present?
           if content.product_description.downcase == "regular"
-            op[:builder].tag!("fc-per-unit", freight_charges_per_unit[0])
-          elsif (content.product_description.downcase == "arjun" || content.product_description.downcase == "p2" ) && freight_charges_per_unit.size > 1
-            op[:builder].tag!("fc-per-unit", freight_charges_per_unit[1] )
+            op[:builder].tag!("fc-per-unit",  freight_charges_per_unit[0])
+	        elsif (content.product_description.downcase == "arjun" || content.product_description.downcase == "p2" || content.product_description.downcase == "big") && freight_charges_per_unit.size > 1
+            op[:builder].tag!("fc-per-unit",  freight_charges_per_unit[1] )
           end
-        elsif  content.product_description.downcase == "regular" || content.product_description.downcase == "arjun" || content.product_description.downcase == "p2"
+        elsif (content.product_description.downcase == "regular" || content.product_description.downcase == "arjun" || content.product_description.downcase == "p2" || content.product_description.downcase == "big")
           if content.product_description.downcase == "regular" && reg.present? && reg > 0
-            op[:builder].tag!("fc-per-unit", fc_per_unit)
-          elsif content.product_description.downcase == "arjun" && arj.present? && arj > 0
             op[:builder].tag!("fc-per-unit", fc_per_unit.present? ? (fc_per_unit)*2 : fc_per_unit)
-	  elsif content.product_description.downcase == "p2" && arj.present? && arj > 0
-	    op[:builder].tag!("fc-per-unit", fc_per_unit.present? ? (fc_per_unit)*2 : fc_per_unit)
+          elsif (content.product_description.downcase == "arjun" || content.product_description.downcase == "p2" || content.product_description.downcase == "big") && arj.present? && arj > 0
+            op[:builder].tag!("fc-per-unit", fc_per_unit.present? ? (fc_per_unit)*4 : fc_per_unit)
           end
         end
-        if content.product_description.downcase != "regular" && content.product_description.downcase != "arjun" && content.product_description.downcase != "p2" && oth > 0
-          other_per_unit = total/tot_num
-          op[:builder].tag!("fc-per-unit", other_per_unit)
+        if content.product_description.downcase != "regular" && (content.product_description.downcase != "arjun" && content.product_description.downcase != "p2" && content.product_description.downcase != "big") && oth > 0
+      	  other_per_unit = total/tot_num if (tot_num != nil && total != nil && tot_num > 0 && total > 0)
+      	  op[:builder].tag!("fc-per-unit", other_per_unit)
         end
         ci = ConsignmentInvoice.where(lr_id: content.try(:lr_id), delivery_order_number: content.try(:delivery_order_number)).first if content.try(:delivery_order_number).present?
         if ci.present?
           op[:builder].tag!("invoice-date", TranstechHelper.notify_date_without_time(ci.try(:invoice_date)))
           op[:builder].tag!("invoice-number", ci.try(:invoice_number))
         end
-freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule).try(:product_category_id).present? && l.try(:rating_rule).try(:product_category_id) == content.try(:product_category_id) }
+        freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule).try(:product_category_id).present? && l.try(:rating_rule).try(:product_category_id) == content.try(:product_category_id) }
         op[:builder].tag!("rate", freight_charge.size == 1 ? freight_charge.last.try(:unit_charge).to_f * content.units.to_f : '')
         @invoice.to_xml(skip_instruct: true, only: {})
- end
+      end
 
-  _xml_product_details = Proc.new do |op, rec|
+     _xml_product_details = Proc.new do |op, rec|
         @reg, @arj, @oth = 0, 0, 0
         if rec.is_a?(Lr)
           pd = rec.lr_contents.map(&:product_description).map(&:downcase).flatten
+      	  #@reg, @arj = pd.count("regular"), pd.count("arjun")+pd.count("p2") if pd.present?
+          #@arj = @arj * 2
+          #@oth = pd.size - (@reg + @arj)
           if pd.present?
-             @reg = @reg + pd.count("regular")
-	     @arj = @arj + pd.count("p2")+pd.count("arjun")
-	     @oth = @oth + pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0
-          end
+           @reg = @reg + pd.count("regular")
+           @arj = @arj +  pd.count("arjun") + pd.count("p2") + pd.count("big")
+           @oth = @oth + (pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0)
+      	  end
           
-	  rec.lr_contents.select(&:inventory_reference).each do |content|
+	        rec.lr_contents.select(&:inventory_reference).each do |content|
             content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
           end
         elsif rec.is_a?(Challan)
@@ -144,11 +162,12 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
               pd = lr.lr_contents.map(&:product_description).map(&:downcase).flatten
               if pd.present?
                 @reg = @reg + pd.count("regular")
-                @arj = @arj + pd.count("p2")+pd.count("arjun")
-		@oth = @oth + pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0
-              end
+  		          @arj = @arj + pd.count("arjun")+pd.count("p2")+pd.count("big")
+  	      	    @oth = @oth + (pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0)
+      	      end
             end
-            @arj = @arj * 2
+  	        @reg = @reg * 2
+            @arj = @arj * 4
             manifest.lrs.each do |lr|
               lr.lr_contents.select(&:inventory_reference).each do |content|
                 content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
@@ -160,13 +179,14 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
             pd = lr.lr_contents.map(&:product_description).map(&:downcase).flatten
             if pd.present?
               @reg = @reg + pd.count("regular")
- 	      @arj = @arj + pd.count("p2")+pd.count("arjun")
-	      @oth = @oth + pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0
-            end
+      	      @arj = @arj + pd.count("arjun")+pd.count("p2")+pd.count("big")
+      	      @oth = @oth + (pd.size >= (@reg + @arj) ? pd.size - (@reg + @arj) : 0) 
+      	    end
           end
-	  @arj = @arj * 2
+          @reg = @reg * 2
+          @arj = @arj * 4
           rec.lrs.each do |lr|
-	    lr.lr_contents.select(&:inventory_reference).each do |content|
+            lr.lr_contents.select(&:inventory_reference).each do |content|
               content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
             end
           end
@@ -193,19 +213,25 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       # _childern = {  transport_orders: _document_props }
       @invoice.to_xml(skip_instruct: true, only: {}, methods: invoice_header_level_method_xml, procs: [_proc], include: {transport_orders: _document_props }, root: 'invoice')
     end
- def invoice_header_level_xml(xml, rec, is_vendor=false, is_customer=false)
+     
+     def new_date_of_delivery
+    end
+
+
+  def invoice_header_level_xml(xml, rec, is_vendor=false, is_customer=false)
       xml.tag!('show-advance-paid', rec.show_advance_paid?)
       xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
+      xml.tag!('invoice-date-fin-year', "#{rec.try(:invoice_date).year}-#{rec.try(:invoice_date).year + 1}")
       xml.tag!('number', rec.display_invoice_number)
       override_address_line = [rec.invoice_addressline_1, rec.invoice_addressline_2, rec.invoice_addressline_3, rec.invoice_pincode, rec.invoice_city, rec.invoice_state].select(&:present?).present?
 
       xml.tag!('vendor-address-code', rec.vendor_address.try(:code))
- xml.tag!('vendor-address-line1', get_print_address(is_vendor && override_address_line, rec.invoice_addressline_1, rec.vendor_address.try(:address_line1)))
+      xml.tag!('vendor-address-line1', get_print_address(is_vendor && override_address_line, rec.invoice_addressline_1, rec.vendor_address.try(:address_line1)))
       xml.tag!('vendor-address-line2', get_print_address(is_vendor && override_address_line, rec.invoice_addressline_2, rec.vendor_address.try(:address_line2)))
       xml.tag!('vendor-address-line3', get_print_address(is_vendor && override_address_line, rec.invoice_addressline_3, rec.vendor_address.try(:address_line3)))
       xml.tag!('vendor-city-name', get_print_address(is_vendor && override_address_line, [rec.invoice_city, rec.invoice_state], rec.vendor_address.try(:city_name)))
       xml.tag!('vendor-pin', get_print_address(is_vendor && override_address_line, rec.invoice_pincode, rec.vendor_address.try(:pin)))
- xml.tag!('vendor-state', get_print_address(is_vendor && override_address_line, rec.invoice_state, rec.vendor_address.try(:state)))
+      xml.tag!('vendor-state', get_print_address(is_vendor && override_address_line, rec.invoice_state, rec.vendor_address.try(:state)))
       xml.tag!('vendor-state-code', get_print_address(is_vendor && override_address_line, State.code_for(rec.invoice_state), rec.vendor_address.try(:state_code)))
 
       xml.tag!('customer-address-code', rec.customer_address.try(:code))
@@ -239,7 +265,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!('transport-orders-count',rec.transport_orders.count)
       xml.tag!("proforma-invoice", rec.prepared? ? 'PROFORMA ': '')
       xml.tag!('hsn-sac-number', rec.hsn_code) #new
-      xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.try(:submitted_at)))
+      xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
       xml.tag!('e-invoice-qrcode-url', rec.try(:e_invoice_qrcode_url))
 
       if rec.contract.present?
@@ -252,15 +278,15 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
         xml.tag!('igst-percentage', Gst.tax_based_on(RatingRule::IGST_TAX, rec)  ? Gst.igst(@invoice.contract_service, @invoice.invoice_date)  : 0.0)
         xml.tag!('utgst-percentage',Gst.tax_based_on(RatingRule::UTGST_TAX, rec) ? Gst.utgst(@invoice.contract_service, @invoice.invoice_date)  : 0.0)
         #xml.tag!('gst-payable-under-reverse-charge', Gst.gst_reverse_charge?(@invoice.contract.try(:provided_service), @invoice.invoice_date))
-	xml.tag!('gst-payable-under-reverse-charge', @invoice.try(:contract).try(:is_taxable?))
-        xml.tag!('cgst-amount', TranstechHelper.notify_price(@invoice.cgst_amount))
+        xml.tag!('gst-payable-under-reverse-charge', @invoice.try(:contract).try(:is_taxable?))
+	      xml.tag!('cgst-amount', TranstechHelper.notify_price(@invoice.cgst_amount))
         xml.tag!('sgst-amount', TranstechHelper.notify_price(@invoice.sgst_amount))
         xml.tag!('igst-amount', TranstechHelper.notify_price(@invoice.igst_amount))
         xml.tag!("total-invoice-amount", TranstechHelper.notify_price(@invoice.total_invoice_amount))
       end
-    end
+  end
 
-    def transport_order_level_xml(xml, rec, inner_level=nil)
+  def transport_order_level_xml(xml, rec, inner_level=nil)
       xml.tag!("type", rec.type)
       xml.tag!("is-ftl", rec.is_full_load?)
       xml.tag!("id", rec.id)
@@ -272,18 +298,20 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("comments", rec.delivered_at.present? && rec.eta.present? ? (rec.delivered_at > rec.eta ? "Delayed" : "Ontime") : "-")
       xml.tag!("ref-1", rec.ref1)
       xml.tag!("lr-number", rec.number)#new
-      xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(rec.original_eta))#new
-      xml.tag!("consignee-facility-name", rec.consignee_facility_name)#new
+      #xml.tag!("lr-date-of-delivery", rec.number)#
+      xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec.contents.first.lr_id).first.delivered_at))#new
+      xml.tag!("consignee-facility-name", rec.consignee_facility_name)#new    
       xml.tag!("consignee-city", rec.consignee_city)#new
       xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))
       xml.tag!("pod-file-name", rec.try(:pod_attachment).try(:document_file_name))
-       if inner_level.blank?
+
+      if inner_level.blank?
         xml.tag!("other-charge", TranstechHelper.notify_price(rec.other_charge))
         xml.tag!("service-tax", TranstechHelper.notify_price(rec.service_tax))
         xml.tag!("tax-rate", rec.tax_rate('freight_charge'))
         xml.tag!("total-advance-paid", TranstechHelper.notify_price(rec.total_advance_paid))
         xml.tag!("total-balance-payable", TranstechHelper.notify_price(rec.total_balance_payable))
- xml.tag!("total-charge", TranstechHelper.notify_price(rec.total_charge))
+        xml.tag!("total-charge", TranstechHelper.notify_price(rec.total_charge))
       end
 
       if rec.try(:rating_rule).present?
@@ -316,14 +344,14 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
          xml.tag!("number-of-packages", manifest.number_of_packages)
         xml.tag!("chasis-number", vehicle.try(:chasis_number)) if vehicle.present?
         xml.tag!("inv-ref-count", inv_ref_count)
-  else
+      else
         if rec.type == "AttachedVehicleOrder"
           xml.tag!("vehicle-number", rec.attached_vehicle.try(:vehicle).try(:registration_number))
           xml.tag!("truck-type", rec.attached_vehicle.try(:truck_category_name))
           xml.tag!("truck-weight", rec.attached_vehicle.try(:vehicle).try(:truck_category).try(:max_weight))
           xml.tag!("leased-service-provider-name", rec.attached_vehicle.try(:leased_service_provider).try(:name))
           xml.tag!("free-kms", rec.free_and_used_kms[0].to_f.round(2))
-xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
+          xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
           xml.tag!("chasis-number", rec.attached_vehicle.try(:vehicle).try(:chasis_number))
         elsif rec.is_full_load?
           xml.tag!("vehicle-number", rec.vehicle.try(:registration_number))
@@ -343,23 +371,24 @@ xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
         xml.tag!("dispatch-date", TranstechHelper.notify_date_without_time(rec.dispatch_date))
         xml.tag!("dispatch-date-time", TranstechHelper.notify_date(rec.dispatch_date))
       end
-    end
+  end
 
-    def transport_order_level_method_xml(inner_level=nil)
+  def transport_order_level_method_xml(inner_level=nil)
       to_methods = [:number, :transport_order_reference, :weight_in_tonnes, :volumetric_weight_in_kgs, :consignor_city, :consignor_pin,
                     :consignor_state, :consignee_city, :consignee_pin, :consignee_state, :consignor_company_name, :consignee_company_name, :weight_in_kgs,
                     :volumetric_weight_in_tonnes, :ref1, :ref2, :product_name, :driver_name, :driver_mobile_number, :consignor_facility_code,
                     :consignee_facility_code,:eway_bill, :consignment_value, :chargable_weight_in_kgs, :chargable_weight_in_tonnes]
       inner_level.present? ? to_methods : to_methods += [:freight_charge]
-    end
-    def invoice_header_level_method_xml
+  end
+
+  def invoice_header_level_method_xml
       [ :id, :vendor_code, :vendor_name, :customer_code, :customer_name, :shipper_code, :shipper_name, :customer_facility_name, :vendor_facility_name, :charges, :total_charge, :total_charge_in_words, :other_charge, :total_advance_paid,
         :total_balance_payable]
-    end
- def get_print_address(override_address, address_from_invoice, address_from_contract)
+  end
+
+  def get_print_address(override_address, address_from_invoice, address_from_contract)
       return address_from_contract unless override_address
       current_address = address_from_invoice.is_a?(Array) ? address_from_invoice.map(&:presence).compact.join(", ") : address_from_invoice
-    end
+  end
 end
-
 
