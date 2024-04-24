@@ -2902,7 +2902,7 @@ class Lr < TransportOrder
     if is_quote_lr_or_lr_dispatched(rec)
       vehicle_truck_cat = active_manifest.present? ? active_manifest.try(:challan).try(:truck_category).try(:name) : (rec.manifests.present? ? rec.manifests.first.try(:challan).truck_category.try(:name) : rec.challan.try(:truck_category).try(:name))
       unless vehicle_truck_cat.present?
-        vehicle_truck_cat = Vehicle.where(registration_number: vehicle_number_display).last.try(:truck_category).try(:name)
+        vehicle_truck_cat = Vehicle.where(registration_number: lr_print_trip_vehicle_number(rec)).last.try(:truck_category).try(:name)
       end
       vehicle_truck_cat
     end
