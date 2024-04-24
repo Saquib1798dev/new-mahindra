@@ -2870,7 +2870,7 @@ class Lr < TransportOrder
   end
 
   def lr_print_trip_vehicle_number(rec)
-    if rec.dispatch_event.present? || rec.dispatch_date.present?
+    if is_quote_lr_or_lr_dispatched(rec)
       v_number = is_full_load ? pickup_vehicle_number.presence || challan.try(:pickup_vehicle_number).presence || last_delivery_lane_manifest.try(:challan).try(:vehicle_number).to_s : vehicle_number
       v_n = active_manifest.present? ? active_manifest.try(:challan).try(:vehicle).try(:registration_number) : (rec.manifests.present? ? rec.manifests.first.try(:challan).try(:vehicle).try(:registration_number) : rec.challan.try(:vehicle).try(:registration_number))
       v_number = v_n if v_n.present?
@@ -2878,20 +2878,28 @@ class Lr < TransportOrder
     end
   end
 
+  def is_quote_lr_or_lr_dispatched(rec)
+    if (rec.quote.present? && rec.quote.is_booked && rec.quote.is_a?(Quote))
+      rec.dispatch_event.present? ? true : false
+    else
+      rec.dispatch_date.present? ? true : false
+    end
+  end
+
   def lr_print_trip_number(rec)
-    if rec.dispatch_event.present? || rec.dispatch_date.present?
+    if is_quote_lr_or_lr_dispatched(rec)
       active_manifest.present? ? active_manifest.try(:number) : rec.manifests.first.try(:number)
     end
   end
 
   def lr_print_trip_challan_number(rec)
-    if rec.dispatch_event.present? || rec.dispatch_date.present?
+    if is_quote_lr_or_lr_dispatched(rec)
       active_manifest.present? ? active_manifest.try(:challan).try(:number) : (rec.manifests.present? ? rec.manifests.first.try(:challan).try(:number) : rec.challan.try(:number))
     end
   end
 
   def lr_print_trip_vehicle_truck_category(rec)
-    if rec.dispatch_event.present? || rec.dispatch_date.present?
+    if is_quote_lr_or_lr_dispatched(rec)
       vehicle_truck_cat = active_manifest.present? ? active_manifest.try(:challan).try(:truck_category).try(:name) : (rec.manifests.present? ? rec.manifests.first.try(:challan).truck_category.try(:name) : rec.challan.try(:truck_category).try(:name))
       unless vehicle_truck_cat.present?
         vehicle_truck_cat = Vehicle.where(registration_number: vehicle_number_display).last.try(:truck_category).try(:name)
