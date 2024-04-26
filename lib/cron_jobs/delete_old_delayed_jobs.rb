@@ -45,39 +45,3 @@ ActiveRecord::Base.transaction do
 end
 
 Rails.logger.info "END deleted old delayed jobs at #{Time.current}"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# # Retrieve records where attempts are greater than or equal to 5
-# source_records = Delayed::Job.where('attempts >= ?', 5)
-
-# # Retrieve records where attempts are equal to 0 and created more than 60 days ago
-# additional_records = Delayed::Job.where('created_at < ?', 60.days.ago).where(attempts: 0)
-
-# # Combine both sets of records using a single SQL query with OR conditions
-# combined_records = Delayed::Job.where('id IN (?) OR id IN (?)',
-#   source_records.pluck(:id), additional_records.pluck(:id)
-# )
-
-# # Now `combined_records` contains records that match either condition
