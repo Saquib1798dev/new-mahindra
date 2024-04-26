@@ -12,8 +12,13 @@ Rails.logger.info "Setting for attempts delayed jobs: #{default_settings[:delaye
 # Start a transaction
 ActiveRecord::Base.transaction do
   source_records = Delayed::Job.where('attempts >= ?', default_settings[:delayed_job_attempts])
+  additional_records = Delayed::Job.where('created_at < ?', 60.days.ago).where('attempts = 0')
+  new_additional_records = Delayed::Job.where('failed_at IS NOT NULL').where('run_at < ?', 30.days.ago)
 
-  source_records.each do |job|
+  combined_records = Delayed::Job.where('id IN (?) OR id IN (?) OR id IN(?)',
+  source_records.pluck(:id), additional_records.pluck(:id), new_additional_records.pluck(:id))
+
+  combined_records.each do |job|
     destination_record = ArchiveDelayedJob.new(
       priority: job.priority,
       attempts: job.attempts,
@@ -33,8 +38,46 @@ ActiveRecord::Base.transaction do
     Rails.logger.info("Saving record to ArchiveDelayedJob table: #{destination_record.inspect}")
   end
 
-  Rails.logger.info("Deleting #{source_records.count} records from delayed jobs table")
-  source_records.destroy_all
+  Rails.logger.info("Deleting #{combined_records.count} records from delayed jobs table")
+  combined_records.find_each(batch_size: 1000) do |record|
+    record.destroy
+  end
 end
 
 Rails.logger.info "END deleted old delayed jobs at #{Time.current}"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# # Retrieve records where attempts are greater than or equal to 5
+# source_records = Delayed::Job.where('attempts >= ?', 5)
+
+# # Retrieve records where attempts are equal to 0 and created more than 60 days ago
+# additional_records = Delayed::Job.where('created_at < ?', 60.days.ago).where(attempts: 0)
+
+# # Combine both sets of records using a single SQL query with OR conditions
+# combined_records = Delayed::Job.where('id IN (?) OR id IN (?)',
+#   source_records.pluck(:id), additional_records.pluck(:id)
+# )
+
+# # Now `combined_records` contains records that match either condition
