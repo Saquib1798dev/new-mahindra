@@ -44,10 +44,10 @@ class SessionsController < ApplicationController
   end
 
   def create
-    if session[:otp_verified] != true
-      redirect_to root_path, alert: "Please verify your OTP before logging in."
-      return
-    end
+    # if session[:otp_verified] != true
+    #   redirect_to root_path, alert: "Please verify your OTP before logging in."
+    #   return
+    # end
     custom_url = params[:logout_url]
     attempt_user = User.find_by_login_or_email(params[:login])
     self.current_user = User.authenticate(params[:login], params[:password])
@@ -89,6 +89,9 @@ class SessionsController < ApplicationController
         log_json("Incompatible browser", log_user)
         error_message = "Incompatible browser. Please use Chrome, Firefox, or IE 10+"
         logout(error_message, :error)
+      elsif session[:otp_verified] != true
+        redirect_to root_path, alert: "Please verify your OTP before logging in."
+        return
       else      
         if self.current_user.term_acceptance_required?
           log_json("Acceptance required", log_user)

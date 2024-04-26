@@ -459,6 +459,9 @@
         var resendOtpButton = document.getElementById('resendOtpButton');
         resendOtpButton.classList.remove('enabled');
         resendOtpButton.classList.add('disabled');
+        for (var i = 1; i <= 6; i++) {
+          $('#otp_' + i).val('');
+        }
       },
       error: function(error) {
         hideLoader()
