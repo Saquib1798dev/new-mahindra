@@ -16,7 +16,8 @@ ActiveRecord::Base.transaction do
   new_additional_records = Delayed::Job.where('failed_at IS NOT NULL').where('run_at < ?', 30.days.ago)
   combined_records_ids = source_records.pluck(:id) + additional_records.pluck(:id) + new_additional_records.pluck(:id)
   duplicate_ids = combined_records_ids.group_by { |id| id }.select { |_, ids| ids.size > 1 }.keys
-  Rails.logger.info("Duplicate ids DelayedJob table: #{duplicate_ids}, count is: #{duplicate_ids.count}")
+  Rails.logger.info("Combined ids DelayedJob records: count is: #{combined_records_ids.count}")
+  Rails.logger.info("Duplicate ids DelayedJob records: #{duplicate_ids}, count is: #{duplicate_ids.count}")
 
   Delayed::Job.where(id: combined_records_ids).find_in_batches(batch_size: 1000) do |group|
     group.each do |job|
