@@ -240,15 +240,15 @@ class SessionsController < ApplicationController
     custom_logout_url = custom_url if logged_in? && custom_url
     log_user = attempt_user&.login || params[:login]
     attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
-    if current_user.present? && current_user.is_password_expired?
+    if current_user.present? && current_user&.is_password_expired?
       response = { redirect_url: reset_expired_password_users_url(id: current_user), success: true }
       return render json: response
     end
     if attempt_user.present? && attempt_user.try(:unsuccessful_login_attempts) >= Rails.application.config.shipx_login_attempts_limit
       current_user = nil
       if Rails.application.config.shipx_lock_user_after_login_attempts_limit
-        unless attempt_user.is_disabled?
-          attempt_user.lock_user!
+        unless attempt_user&.is_disabled?
+          attempt_user&.lock_user!
           return render json: { error: 'Exceeded unsuccessful logins. Locking User' }, status: :unprocessable_entity
         else
           return render json: { error: 'Exceeded unsuccessful logins. User is locked' }, status: :unprocessable_entity
@@ -258,9 +258,9 @@ class SessionsController < ApplicationController
         response = { redirect_url: new_with_captcha_url(login: params[:login]), success: true }
         return render json: response
       end
-    elsif attempt_user.present? && attempt_user.is_disabled
+    elsif attempt_user.present? && attempt_user&.is_disabled
       return render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
-    elsif current_user.suspended_or_rejected?
+    elsif current_user&.suspended_or_rejected?
       return render json: { error: 'Suspended user' }, status: :unprocessable_entity
     elsif !compatible_browser?
       return render json: { error: 'Incompatible browser' }, status: :unprocessable_entity
