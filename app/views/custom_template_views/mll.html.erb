@@ -424,59 +424,95 @@
     return $(this).offset().left > ($(document).scrollLeft() + $(window).width() / 2) ? 'e' : 'w';
   };
 
-  // var $j = jQuery.noConflict();
-    // when the button is clicked then ajax called
   $('#buttonLogin').click(function(e) {
     e.preventDefault();
-    var modalContent = document.getElementById("email_value");
-    var $j = jQuery.noConflict();
-    console.log("this is the called");
     var login = $('#login_tag').val();
     var password = $('#password_tag').val();
-    showLoader();
-    clearTimeout(timerId);
-    // ajax request start
+    
+    // Make AJAX request to check conditions before generating OTP
     $.ajax({
-      type: 'POST',
-      url: '/generate_otp',
-      data: {
-        login: login,
-        password: password
-      },
-      headers: {
-        'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
-      },
-      // after success otp pop up open
-      success: function(response) {
-        hideLoader();
-        modalContent.innerHTML = "(" + login + ")";
-        $j('#otpModal').modal();
-        timer(response.remaining_time)
-        updateHiddenInputValue(response.current_user_id);
-        console.log(response.message);
-        $('#error-message').attr('style', 'display: none !important;');
-        $('#auth-error-message').attr('style', 'display: none !important;');
-        var resendOtpButton = document.getElementById('resendOtpButton');
-        resendOtpButton.classList.remove('enabled');
-        resendOtpButton.classList.add('disabled');
-        for (var i = 1; i <= 6; i++) {
-          $('#otp_' + i).val('');
-        }
-      },
-      error: function(error) {
-        hideLoader()
-        var errorElement = document.getElementById('auth-error-message');
-        // Apply styles using the style property
-        errorElement.style.color = 'red';
-        errorElement.style.fontSize = 'medium';
-        errorElement.style.display = 'block';
+        type: 'GET',
+        url: '/check_conditions_before_generate_otp',
+        data: {
+          login: login,
+          password: password
+        },
+        headers: {
+          'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+        },
+        success: function(response) {
+          if (response.redirect_url) {
+              // Redirect to the provided URL if conditions are not met
+              window.location.href = response.redirect_url;
+          } else {
+              // Conditions are met, proceed with generating OTP
+              generateOTP(login, password);
+          }
+        },
+        error: function(error) {
+          var errorElement = document.getElementById('auth-error-message');
+          // Apply styles using the style property
+          errorElement.style.color = 'red';
+          errorElement.style.fontSize = 'medium';
+          errorElement.style.display = 'block';
 
-        var errorMessage = JSON.parse(error.responseText).error;
-        errorElement.textContent = errorMessage;
-        console.log('Error generating OTP:', errorMessage);
-      }
+          var errorMessage = JSON.parse(error.responseText).error;
+          errorElement.textContent = errorMessage;
+          console.error('Error checking conditions:', error);
+        }
     });
   });
+
+  function generateOTP(login, password) {
+      var modalContent = document.getElementById("email_value");
+      var $j = jQuery.noConflict();
+      console.log("this is the called");
+      showLoader();
+      clearTimeout(timerId);
+      // ajax request start
+      $.ajax({
+          type: 'POST',
+          url: '/generate_otp',
+          data: {
+              login: login,
+              password: password
+          },
+          headers: {
+              'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+          },
+          success: function(response) {
+            // Handle success
+            hideLoader();
+            modalContent.innerHTML = "(" + login + ")";
+            $j('#otpModal').modal();
+            timer(response.remaining_time);
+            updateHiddenInputValue(response.current_user_id);
+            console.log(response.message);
+            $('#error-message').attr('style', 'display: none !important;');
+            $('#auth-error-message').attr('style', 'display: none !important;');
+            var resendOtpButton = document.getElementById('resendOtpButton');
+            resendOtpButton.classList.remove('enabled');
+            resendOtpButton.classList.add('disabled');
+            for (var i = 1; i <= 6; i++) {
+                $('#otp_' + i).val('');
+            }
+          },
+          error: function(error) {
+              // Handle error
+              hideLoader();
+              var errorElement = document.getElementById('auth-error-message');
+              // Apply styles using the style property
+              errorElement.style.color = 'red';
+              errorElement.style.fontSize = 'medium';
+              errorElement.style.display = 'block';
+
+              var errorMessage = JSON.parse(error.responseText).error;
+              errorElement.textContent = errorMessage;
+              console.log('Error generating OTP:', errorMessage);
+          }
+      });
+  }
+
 
   $('#resendOtpButton').click(function() {
     showLoader();

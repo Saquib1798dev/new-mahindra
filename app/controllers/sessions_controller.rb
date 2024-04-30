@@ -1,6 +1,6 @@
     # This controller handles the login/logout function of the site.
 class SessionsController < ApplicationController
-  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp]
+  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp, :check_conditions_before_generate_otp]
   skip_before_filter :verify_authenticity_token
   skip_before_filter :validate_user_accepted_term
   after_filter :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
@@ -231,6 +231,44 @@ class SessionsController < ApplicationController
 
   def update_tracked_field
     current_user.update_tracked_fields(request.try(:remote_ip)) if current_user
+  end
+
+  def check_conditions_before_generate_otp
+    custom_url = params[:logout_url]
+    attempt_user = User.find_by_login_or_email(params[:login])
+    current_user = User.authenticate(params[:login], params[:password])
+    custom_logout_url = custom_url if logged_in? && custom_url
+    log_user = attempt_user&.login || params[:login]
+    attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
+    if current_user.present? && current_user.is_password_expired?
+      response = { redirect_url: reset_expired_password_users_url(id: current_user), success: true }
+      return render json: response
+    end
+    if attempt_user.present? && attempt_user.try(:unsuccessful_login_attempts) >= Rails.application.config.shipx_login_attempts_limit
+      current_user = nil
+      if Rails.application.config.shipx_lock_user_after_login_attempts_limit
+        unless attempt_user.is_disabled?
+          attempt_user.lock_user!
+          return render json: { error: 'Exceeded unsuccessful logins. Locking User' }, status: :unprocessable_entity
+        else
+          return render json: { error: 'Exceeded unsuccessful logins. User is locked' }, status: :unprocessable_entity
+        end
+        return render json: { error: 'Account locked due to multiple login failures. Please contact the Admin' }, status: :unprocessable_entity
+      else
+        response = { redirect_url: new_with_captcha_url(login: params[:login]), success: true }
+        return render json: response
+      end
+    elsif attempt_user.present? && attempt_user.is_disabled
+      return render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
+    elsif current_user.suspended_or_rejected?
+      return render json: { error: 'Suspended user' }, status: :unprocessable_entity
+    elsif !compatible_browser?
+      return render json: { error: 'Incompatible browser' }, status: :unprocessable_entity
+    elsif !current_user.present?
+      return render json: { error: 'Invalid Email or Password' }
+    else
+      return render json: { success: true }
+    end
   end
 
   # this method is responsible for the generate otp
