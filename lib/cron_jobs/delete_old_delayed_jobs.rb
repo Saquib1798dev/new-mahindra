@@ -14,7 +14,10 @@ ActiveRecord::Base.transaction do
   source_records = Delayed::Job.where('attempts >= ?', default_settings[:delayed_job_attempts])
   additional_records = Delayed::Job.where('created_at < ?', 60.days.ago).where('attempts = 0')
   new_additional_records = Delayed::Job.where('failed_at IS NOT NULL').where('run_at < ?', 30.days.ago)
-  combined_records_ids = source_records.pluck(:id) + additional_records.pluck(:id) + new_additional_records.pluck(:id)
+  not_found_additional_records = Delayed::Job.where("last_error like '%ActiveRecord::RecordNotFound%'")
+  combined_records = Delayed::Job.where('id IN (?) OR id IN (?) OR id IN(?) OR id IN(?)',
+  source_records.pluck(:id), additional_records.pluck(:id), new_additional_records.pluck(:id), not_found_additional_records.pluck(:id))
+
   duplicate_ids = combined_records_ids.group_by { |id| id }.select { |_, ids| ids.size > 1 }.keys
   Rails.logger.info("Combined ids DelayedJob records: count is: #{combined_records_ids.count}")
   Rails.logger.info("Duplicate ids DelayedJob records: #{duplicate_ids}, count is: #{duplicate_ids.count}")
