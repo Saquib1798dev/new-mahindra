@@ -103,11 +103,13 @@ class MuditaTrackingIntegration
    # manifest, lrs = (shipment.is_a?(Manifest) ? [shipment, shipment.added_lrs] : [nil, [shipment]])
     manifest, lrs = (shipment.is_a?(Manifest) ? [shipment, shipment.added_lrs.preload(:vehicle_reached_events)] : [nil, [shipment]])
     raise ShipxException.new("Trip is not Line Haul for Mudita #{manifest.try(:number)}", self) if manifest.present? && !manifest.line_haul?
-    lrs = lrs.reject { |lr| lr.vehicle_reached_events.select { |e| e.event_location_facility_id == manifest.final_destination_faciliy_id }.present? } if manifest&.final_destination_facility_id.present?
+    lrs = lrs.reject { |lr| lr.vehicle_reached_events.select { |e| e.event_location_facility_id == manifest.final_destination_facility_id }.present? } if manifest&.final_destination_facility_id.present?
     lr_statuses = get_update_from_mudita(lrs) if lrs.present?
     if lr_statuses.blank?
-      Rails.logger.warn("Blank response for Mudita #{lrs.map(&:number).join(',')}")
-      lrs.each{|lr| record_no_track_event(lr) }
+      if lrs.present?
+        Rails.logger.warn("Blank response for Mudita #{lrs.map(&:number).join(',')}")
+        lrs.each{|lr| record_no_track_event(lr) }
+      end
       Ct::Task.auto_close_tracking_task(manifest, true) if manifest.present?
     else
       record_event(lrs, lr_statuses, manifest)
