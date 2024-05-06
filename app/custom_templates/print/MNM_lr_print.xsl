@@ -113,12 +113,14 @@
           <strong>Vehicle Type.:</strong>
         </xsl:if>
       </td>
-      <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
-	  <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
-            <xsl:value-of select="vehicle-number-display"/><br/>
-            <xsl:value-of select="truck-category"/>
+        <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
+          <xsl:if test="dispatch-date!=''">
+              <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
+                <xsl:value-of select="trip-vehicle-number"/><br/>
+                <xsl:value-of select="trip-truck-category"/>
+              </xsl:if>
           </xsl:if>
-      </td>
+        </td>
       <!--<td style="border-right: none; border-bottom:none; border-left:none; padding:0 0 0 35px;"></td>-->
       <td colspan="1" style="width: 40%;">
         <strong><center> 
@@ -198,13 +200,21 @@
         <strong>Hub Code</strong><br>
       </td>
       <td style="width: 25%;"><b>
-         <xsl:choose>
-           <xsl:when test= "delivery-ba-code != ''"><xsl:value-of select="delivery-ba-code"/></xsl:when>
-           <xsl:otherwise><xsl:value-of select="substring(delivery-ba-name,0,20)"/></xsl:otherwise>
-         </xsl:choose><br/>
-         <xsl:value-of select="consignor-city"/><br/>
-         <xsl:value-of select="consignee-city"/><br/>
-	 <strong><p style="size: 500px;" <xsl:value-of select="serving-facility-code"/></p></strong><br/>
+        <xsl:choose>
+          <xsl:when test= "delivery-ba-code != ''"><xsl:value-of select="delivery-ba-code"/></xsl:when>
+          <xsl:otherwise><xsl:value-of select="substring(delivery-ba-name,0,20)"/></xsl:otherwise>
+        </xsl:choose><br/>
+        <xsl:value-of select="consignor-city"/><br/>
+        <xsl:value-of select="consignee-city"/><br/>
+        <strong><p style="size: 500px;"><xsl:value-of select="serving-facility-code"/></p></strong><br/>
+        <xsl:if test="dispatch-date!=''">
+          <xsl:if test="trip-number != ''">
+            <strong style="margin-left: -50px;">Trip No.: <b style="margin-left: 15px;"><xsl:value-of select="trip-number" /></b></strong><br/>
+          </xsl:if>
+          <xsl:if test="trip-challan-number != ''">
+            <strong style="margin-left: -50px;">VHC No.: <b style="margin-left: 12px;"><xsl:value-of select="trip-challan-number" /></b></strong><br/>
+          </xsl:if>
+        </xsl:if>
       </td>
     </tr>
     <!--<tr>

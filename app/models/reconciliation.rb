@@ -179,7 +179,8 @@ class Reconciliation < ActiveRecord::Base
   def offline_recompute
     return false unless can_recompute?
     recomputable_reconcile_details.update_all({can_recompute: false})
-    self.send_later(:recompute!)
+    # self.send_later(:recompute!)
+    self.send_later_with_options({queue: 'default_recompute'}, :recompute!)
   end
 
   def recompute!
