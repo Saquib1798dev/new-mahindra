@@ -1031,6 +1031,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     xml.tag!('due-date', TranstechHelper.notify_date_without_time(rec.due_date))
     xml.tag!('due-date-time', TranstechHelper.notify_date(rec.due_date))
     xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
+    xml.tag!('invoice-date-fin-year', "#{rec.try(:invoice_date).year}-#{rec.try(:invoice_date).year + 1}")
     xml.tag!('invoice-date-time', TranstechHelper.notify_date(rec.invoice_date))
     xml.tag!('billing-dates-from',rec.try(:billing_dates).try(:join, ',').try(:partition, ',').try(:first).try(:to_time).try(:strftime, "%d-%b-%Y"))
     xml.tag!('billing-dates-to',rec.try(:billing_dates).try(:join, ',').try(:partition, ',').try(:last).try(:to_time).try(:strftime, "%d-%b-%Y"))
