@@ -10,6 +10,15 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => user, :from => "mllintgr@emailmahindralogistics.com" , :subject => "Mahindra Logifreight Sangti sync faliure: #{Date.today.strftime('%Y-%m-%d')}") if user.present?
   end
 
+  def statistics_dj_attachments_email(user, email_body)
+    mail(
+      :to => user, 
+      :from => "mllintgr@emailmahindralogistics.com",
+      :subject => "Mahindra Logifreight DJ data for statistics: #{Time.now.strftime('file_%Y%m%d_%H%M')}",
+      :body =>  "#{email_body}"
+      ) if user.present?
+  end
+
   def welcome_shipper_with_password(user, generated_password)
     @shipper_user = user
     @generated_password = generated_password
