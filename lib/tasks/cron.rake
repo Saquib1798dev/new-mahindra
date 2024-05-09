@@ -22,6 +22,14 @@ namespace :cron do
     system "ruby #{SCRIPT}"
   end
 
+  desc "Delayed job health check notification"
+  task :health_check_delayed_job do
+    log_time "running script for dj health check notification"
+    SCRIPT = Rails.root.to_s + '/lib/cron_jobs/health_check_delayed_job_for_statistics.rb'
+    system "ruby #{SCRIPT}"
+  end
+
+
   desc "Archive CT Tasks"
   task :archive_ct_tasks do
     log_time "running archiver script for tasks"
