@@ -118,15 +118,17 @@
       <tr style="font-size:10px;"><td>STATE: <xsl:value-of select="customer-state"/>. STATE CODE: <xsl:value-of select="customer-state-code"/></td></tr>
     </table>
   </div>
-  <div class="secondary">
-    <table class="invisible_table" style="margin: -20px; margin-top: -18px; margin-left: -60px; margin-bottom: -53px;">
-      <tr>
-        <td style="width:20%;text-align: right;" >
-          <img src = "{e-invoice-qrcode-url}" width="140px" height="140px"></img>
-        </td>
-      </tr>
-    </table>
-  </div>
+  <xsl:if test="e-invoice-qrcode-url != ''">
+    <div class="secondary">
+      <table class="invisible_table" style="margin: -20px; margin-top: -18px; margin-left: -60px; margin-bottom: -53px;">
+        <tr>
+          <td style="width:20%;text-align: right;" >
+            <img src = "{e-invoice-qrcode-url}" width="140px" height="140px"></img>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </xsl:if>
   <div class="clear"></div>
     <table class="invisible_table">
       <tr style="font-size:10px;">
