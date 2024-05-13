@@ -8,7 +8,9 @@ class CompanyGroup < ActiveRecord::Base
   validates_uniqueness_of :name, scope: [:holder_id, :company_type]
   before_validation :trim_name_whitespace
   validate :validate_company_type
-  has_many :companies
+  # has_many :companies
+  has_many :company_group_companies
+  has_many :companies, :through => :company_group_companies
   belongs_to :holder, class_name: 'Company'
 
   def trim_name_whitespace

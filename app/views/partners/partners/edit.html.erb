@@ -34,7 +34,8 @@
         <% c_type = vendor? ? "vendor" : "customer" %>
         <td><%= f.label :company_group_id, "Company Group" %></td>
         <td>
-          <%= f.select :company_group_id, CompanyGroup.fetch_company_group_list(current_user.employed_by.id, c_type) %>
+          <%#= f.select :company_group_id, CompanyGroup.fetch_company_group_list(current_user.employed_by.id, c_type) %> <%# old code%>
+          <%= f.collection_select :company_group_ids, CompanyGroup.where(company_type: [c_type,"",nil], holder_id: current_company_id), :id, :name, {}, multiple: true, class: "chosen", style: "width: 300px;" %>
           <% if current_company.shipx_customer? %>
             <%= link_to_function image_tag('plus_small.png', :alt => 'Add new Company Group', :title => 'Add new Company Group', :class => 'tipsy_tag'), "jQuery.facebox(function() { $.ajax({ url:'#{ajax_new_company_groups_path(type: c_type)}', dataType: 'script', data: {url_type: 'companies'},type: 'POST'})})" %>
           <% end %>
