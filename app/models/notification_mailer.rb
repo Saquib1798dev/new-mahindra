@@ -19,6 +19,12 @@ class NotificationMailer < ActionMailer::Base
       ) if user.present?
   end
 
+  def ils_attachments_email(user, res)
+    @response = res
+    mail(:to => user, :from => "mllintgr@emailmahindralogistics.com", :subject => "Mahindra Logifreight ILS sync failure: #{Date.today.strftime('%Y-%m-%d')}"
+      )
+  end
+
   def welcome_shipper_with_password(user, generated_password)
     @shipper_user = user
     @generated_password = generated_password
