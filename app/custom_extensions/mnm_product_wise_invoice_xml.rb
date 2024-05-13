@@ -281,7 +281,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("proforma-invoice", rec.prepared? ? 'PROFORMA ': '')
       xml.tag!('hsn-sac-number', rec.hsn_code) #new
       xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
-      if rec&.manifests&.map(&:truck_category).map(&:name).include? 'CONVOY'
+      if rec&.transport_orders&.first&.manifests&.map(&:truck_category).map(&:name).include? 'CONVOY'
         xml.tag!('e-invoice-qrcode-url', rec.try(:e_invoice_qrcode_url))
       end
       if rec.contract.present?
