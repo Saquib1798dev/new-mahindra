@@ -69,7 +69,7 @@ class SangtiIntegration
 	def handle_response(response)
 	  if response && response.code == 201 
 	    parsed_response = JSON.parse(response.body || "{}")
-	    Rails.logger.info("Response from Sangti: #{parsed_response.body}")
+	    Rails.logger.info("Response from Sangti: #{parsed_response}")
 	  else
 	    Rails.logger.error "Sangti: Failed to call Sangti API. Status code: #{response&.code}, Response body: #{response&.body}"
 	  end
