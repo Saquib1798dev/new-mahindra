@@ -19,20 +19,22 @@ class IlsIntegration
   end
 
   def trigger_ils_api(event)
+    Rails.logger.info ("ILS inside trigger_ils_api")
     begin
       Rails.logger.info "ILS: event: #{event.event_type}"
       event = event.presence
       trip = event&.eventable
-      trip_json_response = get_trip_json_response(trip, event&.creator&.api_key)
-      Rails.logger.info "ILS: trip_json_response result: #{trip_json_response&.body || "{}"}"
-      if (trip_json_response&.code.present? && (trip_json_response&.code == "200" || trip_json_response.is_a?(Net::HTTPSuccess)))
-        response_hash = JSON.parse(trip_json_response&.body)
+      # trip_json_response = get_trip_json_response(trip, event&.creator&.api_key)
+      trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.ils_details2_xml(trip))
+      Rails.logger.info "ILS: trip_json_response result: #{trip_json_response || "{}"}"
+      if trip_json_response&.present?
+        response_hash = JSON.parse(trip_json_response)
         type = response_hash.key?("trip") ? "trip_sap_url" : "lr_sap_url"
         Rails.logger.info "ILS: trip or lr url: #{type.inspect} "
-        sap_response = send_request_to_sap(trip_json_response&.body || "{}", type)
+        sap_response = send_request_to_sap(trip_json_response || "{}", type)
         handle_sap_response(sap_response)
       else
-        Rails.logger.error "ILS: Error getting ILS JSON response. Details: #{trip_json_response&.body}"
+        Rails.logger.error "ILS: Error getting ILS JSON response. Details: #{trip_json_response}"
       end
     rescue StandardError => e
       Rails.logger.error "ILS: An unexpected error occurred: #{e.message}"
@@ -42,6 +44,7 @@ class IlsIntegration
   private
 
   def get_trip_json_response(trip, api_key)
+    
     url = URI.parse("#{sap_params[:ils][:trip_json_url]}/integration/trips/#{trip.id}/get_ils_json.json")
     http = Net::HTTP.start(url.host, url.port)
     request = Net::HTTP::Get.new(url)
@@ -71,7 +74,7 @@ class IlsIntegration
     if response.is_a?(Net::HTTPSuccess) || response.code == "200"
       handle_successful_sap_response(parsed_sap_response)
     else
-    	send_error_email(parsed_sap_response)
+      send_error_email(parsed_sap_response)
       Rails.logger.error "ILS: Error making request to SAP API. Details: #{response&.body}"
     end
   end

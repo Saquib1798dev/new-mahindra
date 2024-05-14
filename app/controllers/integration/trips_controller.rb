@@ -120,10 +120,10 @@ class Integration::TripsController < Integration::IntegrationsController
     manifest = Lr.find_by_id(params[:id]) unless manifest.present?
     Rails.logger.info("ILS manifest in get_ils_json :  #{manifest.inspect}")
     raise APIError.new(message: "Invalid trip", status: APIError::RecordInvalid, code: "API00050") if manifest.blank?
-
+    ils_xml = Manifest.new.ils_details2_xml(manifest)
     respond_to do |format|
-      format.xml  { render xml: ils_details2_xml(manifest) }
-      format.json  { render json: TranstechHelper.convert_xml_to_json(ils_details2_xml(manifest)) }
+      format.xml  { render xml: ils_xml }
+      format.json  { render json: TranstechHelper.convert_xml_to_json(ils_xml) }
     end
   end
 
