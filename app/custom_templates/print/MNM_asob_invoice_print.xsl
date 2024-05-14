@@ -183,6 +183,10 @@
   <div class="secondary">
     <table class="invisible_table">
       <tr style="font-size:10px;">
+        <td><b>E-Invoice Number&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
+        <td><xsl:value-of select='e-invoice-number'/></td>
+      </tr>
+      <tr style="font-size:10px;">
         <td><b>PAN No&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='vendor-pan-no'/></td>
       </tr>
