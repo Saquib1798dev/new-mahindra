@@ -8,4 +8,4 @@
   :trip_sap_url: "https://POAPIUSER:Welcome%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/trip_details"
   :lr_sap_url: "https://POAPIUSER:Welcome%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/lr_details"
   :trip_json_url: "https://logifreight.mahindralogistics.com"
-  :email_ids: ["29003244@mahindralogistics.com", "29001566@mahindralogistics.com"]
+  :email_ids: ["29003244@mahindralogistics.com", "mllproduct-it@mahindralogistics.com"]
