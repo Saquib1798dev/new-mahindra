@@ -152,6 +152,12 @@
          <xsl:if test="gst-payable-under-reverse-charge = 'true'"><td>NO</td></xsl:if>
          <xsl:if test="gst-payable-under-reverse-charge = 'false'"><td>YES</td></xsl:if>
       </tr>
+      <xsl:if test="e-invoice-number != ''">
+        <tr style="font-size:10px;">
+          <td><b>E-Invoice Number&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;:</b></td>
+          <td><xsl:value-of select='e-invoice-number'/></td>
+        </tr>
+      </xsl:if>
     </table>
   <div class="clear"></div>
 
@@ -182,10 +188,6 @@
 
   <div class="secondary">
     <table class="invisible_table">
-      <tr style="font-size:10px;">
-        <td><b>E-Invoice Number&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
-        <td><xsl:value-of select='e-invoice-number'/></td>
-      </tr>
       <tr style="font-size:10px;">
         <td><b>PAN No&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='vendor-pan-no'/></td>
