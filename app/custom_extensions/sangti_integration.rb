@@ -61,18 +61,19 @@ class SangtiIntegration
 	private
 
 	def post_call_to_sangti(json_data)
+		trip_id = json_data[:trip_id]
   	url = "#{sangti_params[:sangti][:sangti_url]}?api_key=#{sangti_params[:sangti][:api_key]}"
   	response = HTTParty.post(url, body: json_data.to_json, headers: { 'Content-Type' => 'application/json' })
-  	handle_response(response)
+  	handle_response(response, trip_id)
 	end
 
-	def handle_response(response)
+	def handle_response(response, trip_id)
 		parsed_response = JSON.parse(response.body || "{}")
 	  if response && response.code == 201
-	  	send_later_with_options({queue: 'addnl'}, :sangti_error_email, parsed_response)
+	  	sangti_error_email(parsed_response, trip_id)
 	    Rails.logger.info("Sangti success response: #{parsed_response}")
 	  else
-	  	send_later_with_options({queue: 'addnl'}, :sangti_error_email, parsed_response)
+	  	sangti_error_email(parsed_response, trip_id)
 	    Rails.logger.error "Sangti: Failed to call Sangti API. Status code: #{response&.code}, Response body: #{response&.body}"
 	  end
 	end
@@ -332,10 +333,10 @@ class SangtiIntegration
 	  return shipment_weight
 	end
 
-	def sangti_error_email(response_body)
+	def sangti_error_email(response_body, trip_id)
     users = sangti_params[:sangti][:email_ids]
     Rails.logger.error "Sangti: users email ids: #{users}"
-    NotificationMailer.delay.sangti_error_mailer(users, response_body)
+    NotificationMailer.delay(queue: 'addnl').sangti_error_mailer(users, response_body, trip_id)
     Rails.logger.error "Sangti: Sending error email with response: #{response_body}"
   end
 end

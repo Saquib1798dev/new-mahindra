@@ -5,9 +5,10 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
   end
 
-  def sangti_error_mailer(users, response_body)
+  def sangti_error_mailer(users, response_body, trip_id)
     @response = response_body
-    mail(:to => users, :from => "schourey1988@gmail.com" , :subject => "Mahindra Logifreight Sangti sync faliure: #{Date.today.strftime('%Y-%m-%d')}") if users.present?
+    @trip_id = trip_id
+    mail(:to => users, :from => "schourey1988@gmail.com" , :subject => "Mahindra Logifreight Sangti sync faliure for LR: #{@trip_id}") if users.present?
   end
 
   def welcome_shipper_with_password(user, generated_password)
