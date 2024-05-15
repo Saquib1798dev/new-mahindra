@@ -5,9 +5,9 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
   end
 
-  def sangti_attachments_email(user)
-    attachments['error_sangti.csv'] = File.read(Rails.root.join("public/sangti/error_sangti_#{Date.today.strftime('%Y-%m-%d')}.csv"))
-    mail(:to => user, :from => "mllintgr@emailmahindralogistics.com" , :subject => "Mahindra Logifreight Sangti sync faliure: #{Date.today.strftime('%Y-%m-%d')}") if user.present?
+  def sangti_error_mailer(users, response_body)
+    @response = response_body
+    mail(:to => users, :from => "schourey1988@gmail.com" , :subject => "Mahindra Logifreight Sangti sync faliure: #{Date.today.strftime('%Y-%m-%d')}") if users.present?
   end
 
   def welcome_shipper_with_password(user, generated_password)

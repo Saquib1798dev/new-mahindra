@@ -67,13 +67,14 @@ class SangtiIntegration
 	end
 
 	def handle_response(response)
-	  if response && response.code == 201 
-	    parsed_response = JSON.parse(response.body || "{}")
-	    Rails.logger.info("Response from Sangti: #{parsed_response}")
+		parsed_response = JSON.parse(response.body || "{}")
+	  if response && response.code == 201
+	  	send_later_with_options({queue: 'addnl'}, :sangti_error_email, parsed_response)
+	    Rails.logger.info("Sangti success response: #{parsed_response}")
 	  else
+	  	send_later_with_options({queue: 'addnl'}, :sangti_error_email, parsed_response)
 	    Rails.logger.error "Sangti: Failed to call Sangti API. Status code: #{response&.code}, Response body: #{response&.body}"
 	  end
-	  	@message = parsed_response['message']
 	end
 
 	def map_json_for_sangti(lr)
@@ -106,7 +107,7 @@ class SangtiIntegration
 	    },
 	    "customer_items_count": @customer_items_count,
 	      "total_items_count": @items_count.present? ? @items_count : @customer_items_count,
-	  	}
+	  }
 	end
 
 	def set_origin_address(lr)
@@ -175,7 +176,6 @@ class SangtiIntegration
 
 	  if (["AUTO SECTOR OUTBOUND"].include?(lr.try(:shipper_name)) || lr.manifests.present?) && customer_items_count.to_f == lr.try(:weight).to_f && ["IUTN","IUTN_SBU", "RAYCHEM RPG PRIVATE LIMITED", "GULF OIL LUBRICANTS INDIA LTD"].exclude?(lr.try(:shipper_name))
 	    trip_weight_value = lr.try(:weight).to_f * 2000
-
 	  elsif lr.manifests.present? && ["PTL","PTL-Normal", "FTL", "FTL-Normal","TRAILER-TRAILER","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","PTL-RAIL-Normal"].include?(lr.try(:provided_service_name))
 	    lr.manifests.map {|m| m.lrs.map{|i| trip_weight << i.weight } }
 	    trip_weight = trip_weight.map(&:to_f)
@@ -196,10 +196,8 @@ class SangtiIntegration
 	def set_payload_capacity_weight_value(lr)
 	  if lr.manifests.present?
 	    payload_capacity_weight_value = lr.manifests.try(:last).try(:challan).try(:truck_category).try(:max_weight).to_f
-
 	  elsif lr.manifests.blank?
 	    payload_capacity_weight_value = (lr.challan.present? && lr.try(:challan).try(:truck_category).present?) ? lr.try(:challan).try(:truck_category).try(:max_weight).to_f : ''
-
 	  elsif ["PTL-Normal", "PTL"].include?(lr.try(:provided_service_name))
 	    payload_capacity_weight_value = 0.0
 	  end
@@ -333,4 +331,11 @@ class SangtiIntegration
 	    end
 	  return shipment_weight
 	end
+
+	def sangti_error_email(response_body)
+    users = sangti_params[:sangti][:email_ids]
+    Rails.logger.error "Sangti: users email ids: #{users}"
+    NotificationMailer.delay.sangti_error_mailer(users, response_body)
+    Rails.logger.error "Sangti: Sending error email with response: #{response_body}"
+  end
 end
