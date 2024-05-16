@@ -94,7 +94,7 @@ class SangtiIntegration
 	      "weight_unit":  @payload_capacity_weight_value.present? ? "Kgs" : "",
 	    },
 	    "trip_weight":{
-	      "weight_value": (["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f ,
+	      "weight_value": lr.try(:weight_measure) == "Kgs" ? ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) : ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) * 1000,
 	      "weight_unit": ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f ).present? ? "Kgs" : "",
 	    },
 	    "address":{
@@ -174,7 +174,6 @@ class SangtiIntegration
 	  trip_weight  = []
 	  trip_weight_value = nil
 	  customer_items_count = lr.try(:lr_contents).map{|i| i.units }.inject(:+).to_i
-
 	  if (["AUTO SECTOR OUTBOUND"].include?(lr.try(:shipper_name)) || lr.manifests.present?) && customer_items_count.to_f == lr.try(:weight).to_f && ["IUTN","IUTN_SBU", "RAYCHEM RPG PRIVATE LIMITED", "GULF OIL LUBRICANTS INDIA LTD"].exclude?(lr.try(:shipper_name))
 	    trip_weight_value = lr.try(:weight).to_f * 2000
 	  elsif lr.manifests.present? && ["PTL","PTL-Normal", "FTL", "FTL-Normal","TRAILER-TRAILER","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","PTL-RAIL-Normal"].include?(lr.try(:provided_service_name))
