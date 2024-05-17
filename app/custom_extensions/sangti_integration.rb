@@ -11,7 +11,7 @@ class SangtiIntegration
         _params = YAML.load_file('app/custom_extensions/sangti_integration_params.yml')
       rescue
         puts("########## Unable to load Sangti integration config (SANGTI PARAMS)")
-        Rails.logger.info("########## Unable to load SANGTI sap integration (SANGTI-PARAMS) config")
+        Rails.logger.info("########## Unable to load SANGTI integration (SANGTI-PARAMS) config")
         _params = Hash.new
       end
     @sangti_params = _params
@@ -71,7 +71,7 @@ class SangtiIntegration
 		parsed_response = JSON.parse(response.body || "{}")
 	  if response && response.code == 201
 	  	sangti_error_email(parsed_response, trip_id)
-	    Rails.logger.info("Sangti success response: #{parsed_response}")
+	    Rails.logger.info("Sangti success response: #{parsed_response}, #{trip_id}")
 	  else
 	  	sangti_error_email(parsed_response, trip_id)
 	    Rails.logger.error "Sangti: Failed to call Sangti API. Status code: #{response&.code}, Response body: #{response&.body}"
