@@ -6,6 +6,7 @@ class SangtiIntegration
 	attr_accessor :sangti_params
 
   def sangti_params
+  	Rails.logger.info "Sangti: sangti_params method"
     return @sangti_params if @sangti_params
       begin
         _params = YAML.load_file('app/custom_extensions/sangti_integration_params.yml')
@@ -19,7 +20,7 @@ class SangtiIntegration
 
 	def push_lr_data_to_sangti(event)
 	  begin
-	    Rails.logger.info "Sangti: event: #{event.event_type}"
+	    Rails.logger.info "Sangti: event: #{event.inspect}"
 	    event = event.presence
 	    return unless event # Exit early if event is nil
 	    lr = event.eventable
