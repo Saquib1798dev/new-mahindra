@@ -6108,6 +6108,92 @@ end
     challan.contract.try(:vendor_code)
   end 
 
+  def ils_details2_xml(manifest)
+    Rails.logger.info("ILS manifest in ils_details2_xml method:  #{manifest.inspect}")
+    manifest_methods = [:id, :number, :manifest_date, :lane_id, :lane_name, :total_chargable_weight_in_kgs, :status, :dispatch_time, :vehicle_number, :origin_facility_id, :service_provider_id, :status, :creator_id, :is_delivery_to_customer, :truck_category_id, :trip_order_id, :last_event_type, :is_confirmed, :shipper_id, :trip_origin_city, :trip_destination_city, :billing_for, :parent_trip_id, :direct_pickup_from_customer]
+    lr_methods = [:id, :number, :readable_status, :is_full_load, :request_id, :provided_service_name, :service_provider_id, :ref1, :ref2, :service_code, :delivery_vehicle_number, :tracking_hash, :original_shipper_name, :original_shipper_code, :shipper_name, :shipper_code,
+      :consignor_company_id, :consignor_company_name, :consignor_address_id, :consignor_facility_name, :consignor_facility_code, :consignor_address_line1, :consignor_address_line2, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone, :serving_facility_at_origin_id,
+      :consignee_company_id, :consignee_company_name, :consignee_name, :consignee_address_id, :consignee_facility_name, :consignee_facility_code, :consignee_address_line1, :consignee_address_line2, :consignee_city, :consignee_state, :consignee_pin, :consignee_phone, :serving_facility_at_destination_id, :consignment_value_in_float, :total_charge_in_float,  :weight, :weight_measure, :volume, :volume_measure, :chargable_weight, :number_of_items, :delivered_at, :delivered_at_location, :delivered_to_contact_name, :last_event_at, :ready_for_pickup_at, :created_at, :ils_lr_create_date, :low_date, :high_date,
+      :dispatch_date, :dispatch_hold_status, :dispatch_hold_release_date, :original_eta, :current_eta, :pickup_branch_code, :delivery_branch_code, :pickup_branch_facility_name, 
+      :delivery_branch_facility_name, :notes, :pickup_notes, :delivery_notes, :reason_for_delay_text, :number_of_items_short, :number_of_items_damaged, :number_of_items_delivered, :tracking_status, 
+      :invoice_number, :tracking_hash_url, :balance_to_pay_amount, :cod_amount, :cod_payment_details, :delivery_ref1, :delivery_ref2, :delivery_ref1_type, :delivery_ref2_type, :delivery_verification_code, :risk_at, 
+                  :number_of_packages, :consignee_lat, :consignee_lng, :temperature_required]
+    challan_methods = [:id, :number, :service_provider_id, :service_provider_name, :service_provider_code, :vehicle_number, :readable_state, :request_id, :ils_provided_service_name, :shipper_code, :shipper_name,
+                       :driver1_name, :driver1_mobile_number, :driver2_name, :driver2_mobile_number, 
+                       :odometer_start, :odometer_end, :total_charge, :total_advance_paid, :is_full_load, :vehicle_arrived_at, :delivered_at_location, :truck_category_id, :service_provider_id, :distance, :consignor_company_name, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone, :consignee_company_name, :consignee_city, :consignee_state, :consignee_pin, :consignee_phone, :payment_mode, :weight, :weight_measure, :delivered_at, :last_event_at, :shipper_id, :invoice_number, :fleet_owner, :dispatch_date, :original_eta, :requestable_pickup_at, :current_eta, :created_at, :requestable_number,  :number_of_pieces, :lr_contents_count, :is_secondary, :parent_lr_id, :from_challan_id, :service_lane_id, :attached_vehicle_id, :is_closed, :creator_id, :state, :attr_vehicle_number, :distance_ran, :is_creation_form, :tracking_hash_url, :truck_category_name, :ready_for_pickup_at, :chargable_weight, :volume_measure, :volume,  ]
+    consignment_invoice_methods = [:id, :invoice_number, :delivery_order_number, :invoice_date, :weight, :weight_measure, :eway_bill_number, :consolidate_eway_bill_number, :eway_bill_expiry_date, :eway_bill_status, :exempt_eway_bill_process]
+    _challan_proc = Proc.new do |op, rec|
+                      op[:builder].tag!(:vehicle_type, rec.truck_category.try(:id))
+                      charges = rec.charge_line_items.where('total_charge <> 0')
+                      charges.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:description, :total_charge, :is_tax_line], root: :charges)
+                    end
+    lr_contents_methods = [:id, :lr_id, :product_name, :units, :uom, :length, :width, :height, :created_at, :unit_type, :is_delivered, :request_id, :product_id, :inventory_reference, :weight_input, :weight_measure, :volumetric_weight_input, :volumetric_weight_input_measure ]  
+    products_methods = [:id, :shipper_id, :name, :uom, :length, :width, :height, :unit_type, :unit_weight, :unit_weight_measure, :notes, :product_category_id, :display_name , :active, :uom_can_be_overridden ]
+    Rails.logger.info("ILS show manifest values  #{manifest.inspect}")
+    Rails.logger.info("ILS check condition: #{manifest.is_a?(Lr)}") 
+    unless manifest.is_a?(Lr)
+      manifest.to_xml(
+        only: [],
+        methods: manifest_methods,
+        root: :trip,
+        include: {
+          challan: {
+            only: [],
+            methods: challan_methods,
+            procs: _challan_proc
+          },
+          lrs: {
+            only: [],
+            methods: lr_methods,
+            include: {
+              consignment_invoice: {
+                only: [],
+                methods: consignment_invoice_methods
+              },
+              lr_contents: {
+                only: [],
+                methods: lr_contents_methods,
+                include: {
+                  product: {
+                    only: [],
+                    methods: products_methods
+                  }
+                }
+              }
+            }
+          }
+        }
+      )
+    else
+      manifest.to_xml(
+        only: [],
+        methods: lr_methods,
+        root: :lr,
+        include: {
+          challan: {
+            only: [],
+            methods: challan_methods,
+            procs: _challan_proc
+          },
+          consignment_invoice: {
+            only: [],
+            methods: consignment_invoice_methods
+          },
+          lr_contents: {
+            only: [],
+            methods: lr_contents_methods,
+              include: {
+                product: {
+                  only: [],
+                  methods: products_methods,
+                }
+              }
+          }
+      }
+    )
+    end
+  end
+
   private
   def validate_for_generic_data
     return unless lane.present?
