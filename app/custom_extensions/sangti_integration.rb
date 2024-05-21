@@ -62,6 +62,7 @@ class SangtiIntegration
 	private
 
 	def post_call_to_sangti(json_data)
+		Rails.logger.info("Sangti: inside post_call_to_sangti method")
 		trip_id = json_data[:trip_id]
   	url = "#{sangti_params[:sangti][:sangti_url]}?api_key=#{sangti_params[:sangti][:api_key]}"
   	response = HTTParty.post(url, body: json_data.to_json, headers: { 'Content-Type' => 'application/json' })
@@ -69,6 +70,7 @@ class SangtiIntegration
 	end
 
 	def handle_response(response, trip_id)
+		Rails.logger.info("Sangti: inside handle_response method")
 		parsed_response = JSON.parse(response.body || "{}")
 	  if response && response.code == 201
 	  	sangti_error_email(parsed_response, trip_id)
@@ -113,6 +115,7 @@ class SangtiIntegration
 	end
 
 	def set_origin_address(lr)
+		Rails.logger.info("Sangti: inside set_origin_address method")
 	  orig_address = (lr.consignor_address_line1.present? ? "#{lr.consignor_address_line1}" : "")
 	  orig_address.concat(lr.consignor_address_line2.present? ? "," + "#{lr.consignor_address_line2}" : "")
 	  orig_address.concat(lr.consignor_address_line3.present? ? "#{lr.consignor_address_line3}" : "")
@@ -122,6 +125,7 @@ class SangtiIntegration
 	end
 
 	def set_destination_address(lr)
+		Rails.logger.info("Sangti: inside set_destination_address method")
 	  dest_address = (lr.consignee_address_line1.present? ? "#{lr.consignee_address_line1}" : "")
 	  dest_address.concat(lr.consignee_address_line2.present? ? ", " + "#{lr.consignee_address_line2}" : "")
 	  dest_address.concat(lr.consignee_address_line3.present? ? "#{lr.consignee_address_line3}" : "")
@@ -131,6 +135,7 @@ class SangtiIntegration
 	end
 
 	def set_vehicle_code(lr)
+		Rails.logger.info("Sangti: inside set_vehicle_code method")
 	  max_capacity = 1.75
 	  if (lr.manifests.present? && lr.manifests.last.try(:challan).try(:truck_category).present? && lr.manifests.last.try(:challan).try(:truck_category).try(:max_weight).present?) and !["PTL-RAIL","PTL-RAIL-Normal","Convoy-Rail-CONVOY-TRAIN","PTL-AIR","PTL-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","Express-AIR-Normal", "PTL-AIR-NORMAL"].include?(lr.try(:provided_service_name))
 	    vehicle_weight = lr.manifests.last.try(:challan).try(:truck_category).try(:max_weight).to_f
@@ -153,6 +158,7 @@ class SangtiIntegration
 	end
 
 	def set_total_item_count(lr)
+		Rails.logger.info("Sangti: inside set_total_item_count method")
 	  items_counter = []
 	    if lr.manifests.present?
 	    	lr.manifests.map {|i| items_counter << (i.challan.present? ? i.challan.contents.map {|c| c.units.to_i } : 0) }.flatten
@@ -162,6 +168,7 @@ class SangtiIntegration
 	end
 
 	def set_trip_timestamp(lr)
+		Rails.logger.info("Sangti: inside set_trip_timestamp method")
 	  trip_time = (lr.manifests.present? && lr.manifests.first.challan.present? && lr.manifests.first.challan.try(:delivered_at).present?) ? lr.manifests.first.challan.try(:delivered_at).to_i : lr.challan.try(:delivered_at).to_i
 	  if trip_time.zero?
 	    trip_timestamp = Time.now.to_i
@@ -172,6 +179,7 @@ class SangtiIntegration
 	end
 
 	def set_trip_weight_value(lr)
+		Rails.logger.info("Sangti: inside set_trip_weight_value method")
 	  trip_weight  = []
 	  trip_weight_value = nil
 	  customer_items_count = lr.try(:lr_contents).map{|i| i.units }.inject(:+).to_i
@@ -186,6 +194,7 @@ class SangtiIntegration
 	end
 
 	def set_service_type(lr)
+		Rails.logger.info("Sangti: inside set_service_type method")
 	  if ["FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name))
 	  	service_type = "FTL"
 	  elsif ["PTL-AIR-NORMAL","HNS-Normal","HNS-Air-Normal","PTL-Normal","PTL-AIR","PTL-AIR-Normal","PTL-RAIL-Normal","Express-AIR-Normal","PTL-Premium","HNS-Premium","Express-AIR-Premium", "TRAILER-TRAILER","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","Express-Surface-Normal", "PTL-AIR-Premium", "PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name))
@@ -195,6 +204,7 @@ class SangtiIntegration
 	end
 
 	def set_payload_capacity_weight_value(lr)
+		Rails.logger.info("Sangti: inside set_payload_capacity_weight_value method")
 	  if lr.manifests.present?
 	    payload_capacity_weight_value = lr.manifests.try(:last).try(:challan).try(:truck_category).try(:max_weight).to_f
 	  elsif lr.manifests.blank?
@@ -206,11 +216,13 @@ class SangtiIntegration
 	end
 
 	def set_vehicle_fuel_type(lr)
+		Rails.logger.info("Sangti: inside set_vehicle_fuel_type method")
 	  vehicle_fuel_type = (lr.try(:provided_service_name).present? and ["PTL-AIR-NORMAL","PTL-AIR","PTL-AIR-Normal","Express-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","PTL-AIR-Premium","PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name))) ? "ATF" : "Diesel"
 	  return vehicle_fuel_type
 	end
 
 	def map_customer_industry(lr)
+		Rails.logger.info("Sangti: inside map_customer_industry method")
 		company_data = 
 		{
 		   "MAHINDRA TRUCKS AND BUSES LTD." => "AUTOMOTIVE OEMS",
@@ -324,6 +336,7 @@ class SangtiIntegration
 	end
 
 	def set_shipment_weight(lr)
+		Rails.logger.info("Sangti: inside set_shipment_weight method")
 	  customer_items_count = lr.try(:lr_contents).map{|i| i.units }.inject(:+).to_i
 	    if ["AUTO SECTOR OUTBOUND"].include?(lr.try(:shipper_name)) && customer_items_count.to_f == lr.try(:weight).to_f
 	      shipment_weight = lr.try(:weight).to_f * 2000
