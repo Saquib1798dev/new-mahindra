@@ -292,6 +292,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       if  manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }
         xml.tag!('e-invoice-qrcode-url', rec.try(:e_invoice_qrcode_url))
         xml.tag!('e-invoice-number', rec.try(:e_invoice_number))
+        xml.tag!('nature-of-service', 'Business Support Services')
       end
       if rec.contract.present?
         xml.tag!('contract-name', @invoice.contract.try(:name))

@@ -200,10 +200,20 @@
         <td><b>CIN No &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='cst-number'/></td>
       </tr>
-      <tr style="font-size:10px;">
-        <td><b>Nature of Services &#160;:</b></td>
-        <td><b>Transportation of Goods by Road</b></td>
-      </tr>
+      <xsl:choose>
+        <xsl:when test="nature-of-service != ''">
+          <tr style="font-size:10px;">
+            <td><b>Nature of Services &#160;:</b></td>
+            <td><b><xsl:value-of select="nature-of-service"/></b></td>
+          </tr>
+        </xsl:when>
+        <xsl:otherwise>
+          <tr style="font-size:10px;">
+            <td><b>Nature of Services &#160;:</b></td>
+            <td><b>Transportation of Goods by Road</b></td>
+          </tr>
+        </xsl:otherwise>
+      </xsl:choose>
       <tr style="font-size:10px;">
         <td><b>HSN &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='hsn-sac-number'/></td>
