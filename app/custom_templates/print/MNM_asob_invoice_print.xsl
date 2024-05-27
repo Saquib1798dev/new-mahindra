@@ -118,6 +118,17 @@
       <tr style="font-size:10px;"><td>STATE: <xsl:value-of select="customer-state"/>. STATE CODE: <xsl:value-of select="customer-state-code"/></td></tr>
     </table>
   </div>
+  <xsl:if test="e-invoice-qrcode-url != ''">
+    <div class="secondary">
+      <table class="invisible_table" style="margin: -20px; margin-top: -18px; margin-left: -60px; margin-bottom: -53px;">
+        <tr>
+          <td style="width:20%;text-align: right;" >
+            <img src = "{e-invoice-qrcode-url}" width="140px" height="140px"></img>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </xsl:if>
   <div class="clear"></div>
     <table class="invisible_table">
       <tr style="font-size:10px;">
@@ -141,6 +152,12 @@
          <xsl:if test="gst-payable-under-reverse-charge = 'true'"><td>NO</td></xsl:if>
          <xsl:if test="gst-payable-under-reverse-charge = 'false'"><td>YES</td></xsl:if>
       </tr>
+      <xsl:if test="e-invoice-number != ''">
+        <tr style="font-size:10px;">
+          <td><b>E-Invoice Number&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;:</b></td>
+          <td><xsl:value-of select='e-invoice-number'/></td>
+        </tr>
+      </xsl:if>
     </table>
   <div class="clear"></div>
 
@@ -183,10 +200,20 @@
         <td><b>CIN No &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='cst-number'/></td>
       </tr>
-      <tr style="font-size:10px;">
-        <td><b>Nature of Services &#160;:</b></td>
-        <td><b>Transportation of Goods by Road</b></td>
-      </tr>
+      <xsl:choose>
+        <xsl:when test="nature-of-service != ''">
+          <tr style="font-size:10px;">
+            <td><b>Nature of Services &#160;:</b></td>
+            <td><b><xsl:value-of select="nature-of-service"/></b></td>
+          </tr>
+        </xsl:when>
+        <xsl:otherwise>
+          <tr style="font-size:10px;">
+            <td><b>Nature of Services &#160;:</b></td>
+            <td><b>Transportation of Goods by Road</b></td>
+          </tr>
+        </xsl:otherwise>
+      </xsl:choose>
       <tr style="font-size:10px;">
         <td><b>HSN &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='hsn-sac-number'/></td>
