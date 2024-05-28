@@ -8,7 +8,7 @@ class NotificationMailer < ActionMailer::Base
   def sangti_error_mailer(users, response_body, trip_id)
     @response = response_body
     @trip_id = trip_id
-    mail(:to => users, :from => "mllintgr@emailmahindralogistics.com" , :subject => "Mahindra Logifreight Sangti sync faliure for LR: #{@trip_id}") if users.present?
+    mail(:to => users, :from => "mllintgr@emailmahindralogistics.com" , :subject => "#{Rails.env} Mahindra Logifreight Sangti sync faliure for LR: #{@trip_id}") if users.present?
   end
 
   def welcome_shipper_with_password(user, generated_password)
