@@ -150,7 +150,7 @@
       </td>
       <td colspan="2" style=" border-left: none; font-size: 8pt;"><center>
         <b><xsl:value-of select="number"/></b><br/>
-        <xsl:value-of select="created-at"/></center>
+        <xsl:value-of select="lr-dispatch-date"/></center>
       </td>
     </tr>
   </table><br/>
