@@ -1,5 +1,5 @@
 :sangti:
-  :api_key: "6qV3Np2atgoND1yMUfe0radmfNM0Cv"
+  :api_key: "ivrYkxhQX9mOZoKlevb4sWvmSFiwUM"
   :company_list: [2,461511, 485033] ### MAHINDRA LOGISTICS LTD,MLL M&M INBOUND,MLL M&M OUTBOUND
-  :sangti_url: "https://api.sangti.tech/test/emissions/freight"
+  :sangti_url: "https://api.sangti.tech/prod/emissions/freight"
   :email_ids: ["chourey.sandeep@mahindralogistics.com", "MLLPRODUCT-IT@mahindralogistics.com", "bathina.devi@mahindralogistics.com", "s.radhika@mahindralogistics.com", "karthik@sangti.in"]
