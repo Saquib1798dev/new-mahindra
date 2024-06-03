@@ -127,6 +127,14 @@ def check_memory_cpu_use
   Rails.logger.info "Running check_memory_cpu_use method"
 end
 
+def total_cpu_use
+  top_output = %x{top -b -n 1 | awk '/^[ ]*[0-9]+/ {sum += $9} END {print sum / 8}'}
+  top_output = top_output.strip.to_f
+  Rails.logger.info "Output health check cpu:#{top_output}"
+  return top_output
+end
+
+
 def read_file_contents
   @file_path = Rails.root.join("public/statistics/memory_utilization_#{Time.now.strftime('file_%Y%m%d_%H%M')}.txt")
     begin
@@ -156,6 +164,7 @@ end
   @response6 = check_number_of_pids_folder_on_appserver()
   check_memory_cpu_use()        ###create file and dump data
   @response7 = read_file_contents()
+  @response8 = total_cpu_use()
 @email_body = <<~BODY
   - Start delayed jobs at <=> #{Time.current}
   - Is delayed job stop <=> #{@response1}
@@ -165,6 +174,7 @@ end
   - No of process running <=> #{@response5}
   - No of pid files <=> #{@response6}
   - Memory cpu use <=> #{@response7}
+  - CPU use <=> #{@response8}
   - End delayed jobs at <=> #{Time.current}
 BODY
 
