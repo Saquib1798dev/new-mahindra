@@ -97,8 +97,8 @@ class SangtiIntegration
 	      "weight_unit":  @payload_capacity_weight_value.present? ? "Kgs" : "",
 	    },
 	    "trip_weight":{
-	      "weight_value": lr.try(:weight_measure) == "Kgs" ? ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) : ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) * 1000,
-	      "weight_unit": ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f ).present? ? "Kgs" : "",
+	      "weight_value": lr.try(:weight_measure) == "Kgs" ? ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) : ((["FTL","FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) * 1000,
+	      "weight_unit": ((["FTL","FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f ).present? ? "Kgs" : "",
 	    },
 	    "address":{
 	      "origin_address": @orig_address,
@@ -137,7 +137,7 @@ class SangtiIntegration
 	def set_vehicle_code(lr)
 		Rails.logger.info("Sangti: inside set_vehicle_code method")
 	  max_capacity = 1.75
-	  if (lr.manifests.present? && lr.manifests.last.try(:challan).try(:truck_category).present? && lr.manifests.last.try(:challan).try(:truck_category).try(:max_weight).present?) and !["PTL-RAIL","PTL-RAIL-Normal","Convoy-Rail-CONVOY-TRAIN","PTL-AIR","PTL-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","Express-AIR-Normal", "PTL-AIR-NORMAL"].include?(lr.try(:provided_service_name))
+	  if (lr.manifests.present? && lr.manifests.last.try(:challan).try(:truck_category).present? && lr.manifests.last.try(:challan).try(:truck_category).try(:max_weight).present?) and !["PTL-RAIL","PTL-RAIL-Normal","Convoy-Rail-CONVOY-TRAIN","PTL-AIR","PTL-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","Express-AIR-Normal", "PTL-AIR-NORMAL","PTL-AIR-Premium","PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name))
 	    vehicle_weight = lr.manifests.last.try(:challan).try(:truck_category).try(:max_weight).to_f
 	    vehicle_code =  vehicle_weight == 0.0 || vehicle_weight > max_capacity ? "HGV" : "LCV"
 
@@ -145,13 +145,13 @@ class SangtiIntegration
 	    vehicle_weight = lr.try(:challan).try(:truck_category).try(:max_weight).to_f
 	    vehicle_code =  vehicle_weight == 0.0 || vehicle_weight > max_capacity ? "HGV" : "LCV"
 
-	  elsif (lr.try(:provided_service_name).present? and ["PTL-AIR","PTL-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","Express-AIR-Normal", "PTL-AIR-NORMAL","PTL-AIR-Premium","PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name)))
+	  elsif (lr.try(:provided_service_name).present? and ["PTL-AIR","PTL-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","Express-AIR-Normal", "PTL-AIR-NORMAL","PTL-AIR-Premium","PTL-AIR-PREMIUM","HNS-Air","Express-AIR","HNS-Air-Premium"].include?(lr.try(:provided_service_name)))
 	    vehicle_code = "AC"
 
-	  elsif (lr.try(:provided_service_name).present? and ["PTL-RAIL","PTL-RAIL-Normal","Convoy-Rail-CONVOY-TRAIN"].include?(lr.try(:provided_service_name)))
+	  elsif (lr.try(:provided_service_name).present? and ["PTL-RAIL","PTL-RAIL-Normal","Convoy-Rail-CONVOY-TRAIN","Convoy-Rail"].include?(lr.try(:provided_service_name)))
 	    vehicle_code = "TC"
 
-	  elsif (lr.try(:provided_service_name).present? and ["PTL-Normal","PTL","HNS-Normal","TRAILER-TRAILER","Own Power-SURFACE","PTL-Premium", "Express-Surface-Normal","HNS-Premium" ].include? lr.try(:provided_service_name))
+	  elsif (lr.try(:provided_service_name).present? and ["PTL-Normal","PTL","HNS-Normal","TRAILER-TRAILER","Own Power-SURFACE","PTL-Premium", "Express-Surface-Normal","HNS-Premium","Express-Surface-Premium" ].include? lr.try(:provided_service_name))
 	    vehicle_code = "HGV"
 	  end
 	  return vehicle_code
@@ -195,9 +195,9 @@ class SangtiIntegration
 
 	def set_service_type(lr)
 		Rails.logger.info("Sangti: inside set_service_type method")
-	  if ["FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name))
+	  if ["FTL-Normal","FTL-Premium","FTL","TRAILER-TRAILER"].include?(lr.try(:provided_service_name))
 	  	service_type = "FTL"
-	  elsif ["PTL-AIR-NORMAL","HNS-Normal","HNS-Air-Normal","PTL-Normal","PTL-AIR","PTL-AIR-Normal","PTL-RAIL-Normal","Express-AIR-Normal","PTL-Premium","HNS-Premium","Express-AIR-Premium", "TRAILER-TRAILER","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","Express-Surface-Normal", "PTL-AIR-Premium", "PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name))
+	  elsif ["PTL-AIR-NORMAL","HNS-Normal","HNS-Air-Normal","PTL-Normal","PTL-AIR","PTL-AIR-Normal","PTL-RAIL-Normal","Express-AIR-Normal","PTL-Premium","HNS-Premium","Express-AIR-Premium","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","Express-Surface-Normal", "PTL-AIR-Premium", "PTL-AIR-PREMIUM","HNS-Air","Express-AIR","HNS-Air-Premium","PTL-RAIL","Convoy-Rail","PTL"].include?(lr.try(:provided_service_name))
 	  	service_type = "PTL"
 	  end
 	  return service_type
@@ -217,7 +217,7 @@ class SangtiIntegration
 
 	def set_vehicle_fuel_type(lr)
 		Rails.logger.info("Sangti: inside set_vehicle_fuel_type method")
-	  vehicle_fuel_type = (lr.try(:provided_service_name).present? and ["PTL-AIR-NORMAL","PTL-AIR","PTL-AIR-Normal","Express-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","PTL-AIR-Premium","PTL-AIR-PREMIUM"].include?(lr.try(:provided_service_name))) ? "ATF" : "Diesel"
+	  vehicle_fuel_type = (lr.try(:provided_service_name).present? and ["PTL-AIR-NORMAL","PTL-AIR","PTL-AIR-Normal","Express-AIR-Normal","HNS-Air-Normal","Express-AIR-Premium","PTL-AIR-Premium","PTL-AIR-PREMIUM","HNS-Air","Express-AIR","HNS-Air-Premium"].include?(lr.try(:provided_service_name))) ? "ATF" : "Diesel"
 	  return vehicle_fuel_type
 	end
 
