@@ -73,7 +73,7 @@ class SangtiIntegration
 		Rails.logger.info("Sangti: inside handle_response method")
 		parsed_response = JSON.parse(response.body || "{}")
 	  if response && response.code == 201
-	  	sangti_error_email(parsed_response, trip_id)
+	  	# sangti_error_email(parsed_response, trip_id)
 	    Rails.logger.info("Sangti success response: #{parsed_response}, #{trip_id}")
 	  else
 	  	sangti_error_email(parsed_response, trip_id)
