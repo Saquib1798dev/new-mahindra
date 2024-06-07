@@ -183,7 +183,7 @@ class SangtiIntegration
 	  trip_weight  = []
 	  trip_weight_value = nil
 	  customer_items_count = lr.try(:lr_contents).map{|i| i.units }.inject(:+).to_i
-	  if (["AUTO SECTOR OUTBOUND"].include?(lr.try(:shipper_name)) || lr.manifests.present?) && customer_items_count.to_f == lr.try(:weight).to_f && ["IUTN","IUTN_SBU", "RAYCHEM RPG PRIVATE LIMITED", "GULF OIL LUBRICANTS INDIA LTD"].exclude?(lr.try(:shipper_name))
+	  if (customer_items_count.to_f == lr.try(:weight).to_f && (["AUTO SECTOR OUTBOUND"].include?(lr.try(:shipper_name))))
 	    trip_weight_value = lr.try(:weight).to_f * 2000
 	  elsif lr.manifests.present? && ["PTL","PTL-Normal", "FTL", "FTL-Normal","TRAILER-TRAILER","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","PTL-RAIL-Normal"].include?(lr.try(:provided_service_name))
 	    lr.manifests.map {|m| m.lrs.map{|i| trip_weight << i.weight } }
@@ -195,7 +195,7 @@ class SangtiIntegration
 
 	def set_service_type(lr)
 		Rails.logger.info("Sangti: inside set_service_type method")
-	  if ["FTL-Normal","FTL-Premium","FTL","TRAILER-TRAILER"].include?(lr.try(:provided_service_name))
+	  if ["FTL-Normal","FTL-Premium","FTL","TRAILER-TRAILER", "FTL-Supply-Normal"].include?(lr.try(:provided_service_name))
 	  	service_type = "FTL"
 	  elsif ["PTL-AIR-NORMAL","HNS-Normal","HNS-Air-Normal","PTL-Normal","PTL-AIR","PTL-AIR-Normal","PTL-RAIL-Normal","Express-AIR-Normal","PTL-Premium","HNS-Premium","Express-AIR-Premium","Convoy-Rail-CONVOY-TRAIN","Own Power-SURFACE","Express-Surface-Normal", "PTL-AIR-Premium", "PTL-AIR-PREMIUM","HNS-Air","Express-AIR","HNS-Air-Premium","PTL-RAIL","Convoy-Rail","PTL"].include?(lr.try(:provided_service_name))
 	  	service_type = "PTL"
