@@ -2722,7 +2722,9 @@ class Lr < TransportOrder
       op[:builder].tag!('trip-challan-number', lr_print_trip_challan_number(rec))
       op[:builder].tag!('trip-truck-category',lr_print_trip_vehicle_truck_category(rec))
       op[:builder].tag!('trip-vehicle-number',lr_print_trip_vehicle_number(rec))
-
+      unless (rec.try(:state) == "created")
+        op[:builder].tag!('lr-dispatch-date', TranstechHelper.notify_date_without_time(rec.dispatch_date))
+      end
       supplementary_service_orders.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[service_orders_proc])
       rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_to_charges], root: 'charges')
       master_lr.consignment_invoice.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_consignment_invoices], root: 'consignment_invoices')
