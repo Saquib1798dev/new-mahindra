@@ -1,0 +1,47 @@
+class EtaExtension
+  def plus_one_day_on_current_eta(params)
+    event = params[:event]
+    return unless event.eventable_type=="TransportOrder"
+    return unless event.event_type==Event::DISPATCHED || event.description.include?("Automatic ETA computation [ETA modified")
+    send_later(:plus_one_day, event)
+  end
+
+  def plus_one_day(event)
+    lr = event.try(:eventable)
+    trip = lr.manifests.try(:first)
+    return unless trip.present?
+    facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
+    if lr.try(:original_eta).present? && lr.try(:current_eta).present?
+      stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:id)]
+      unloading_hours = lr.shipper.try(:unloading_hours)
+      delta = (stop_sequence)*((unloading_hours.present? ? unloading_hours : 24)/24.0).ceil()
+      prev_eta = lr.try(:current_eta)
+      if event.try(:event_type)==Event::DISPATCHED
+        lr.original_eta = lr.try(:original_eta) + delta.days
+        lr.current_eta = lr.try(:current_eta) + delta.days
+      else
+        lr.current_eta = lr.try(:current_eta) + delta.days
+      end
+      lr.save!
+      Event.create(eventable_type: "TransportOrder", eventable_id: lr.id,
+        description: "One day added to Current ETA. #{Request.formatted_date2(prev_eta, true)} => #{Request.formatted_date2(lr.try(:current_eta), true)}.",
+        event_type: Event::GENERAL, event_master_record_id: 9) if delta > 0
+    end
+  end
+
+  def generate_manifest_stops_for_plus_one(trip)
+    trip.generate_all_appropriate_stops(true)
+    manually_resequenced = trip.can_record_geoarc_distance? && (trip.manifest_stops.sum{|ms| ms.distance.presence || 0}.to_i == 0 || (!trip.dispatched? && trip.manifest_stops.select(&:is_skipped?).present?))
+    trip.recheck_stop_distance if manually_resequenced
+    trip.manifest_stops
+  end
+
+  def get_new_manifest_stop_sequence_facility_wise(trip)
+    trip_stops = trip.manifest_stops.present? ? trip.manifest_stops : generate_manifest_stops_for_plus_one(trip)
+    trip_stops = trip_stops.select{|ts| ts.stop_type == "drop" }
+    sorted_trip_stops = trip_stops.sort_by!(&:distance).map(&:facility_id).uniq
+    sorted_facility = {}
+    sorted_trip_stops.each_with_index{|fc, idx| sorted_facility[fc]=idx}
+    sorted_facility
+  end
+end
