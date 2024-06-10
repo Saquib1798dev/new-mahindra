@@ -76,7 +76,12 @@ class WhatsappNotifier
 
     attachment_params = get_attachment_params(shipment, file)
     Rails.logger.info("Whatsapp API :: Attachment params :: #{attachment_params}")
-    attachment  = shipment.attachments.build(attachment_params)
+
+    if shipment.attachments.present?
+      attachment = shipment.attachments.where(document_type: ["Whatsapp Trip Pdf", "Whatsapp Lr Pdf"])
+      attachment.map(&:destroy)
+    end
+    attachment = shipment.attachments.build(attachment_params)
     attachment.save!
     attachment_uri = attachment&.document_url
     attachment_url = get_attachment_url(attachment_uri)
