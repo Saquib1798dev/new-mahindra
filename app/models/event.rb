@@ -48,6 +48,7 @@ class Event < ActiveRecord::Base
   validate                    :validate_temperature
   # after_create                :mark_eventable_as_returned, if: Proc.new {|e| e.eventable.is_a?(Lr) && (e.event_type == Event::REQUEST_RTO)}
   # after_create                :create_child_lr_for_return_if_required, if: Proc.new { |e| e.event_type == Event::REQUEST_RTO }
+  after_create                :extended_validation_after_create
 
   def can_send_gps_reached_destination?
     if eventable.is_a?(Manifest)
@@ -821,6 +822,10 @@ class Event < ActiveRecord::Base
 
   def is_gate_out_event?
     event_type == "GENERAL" && description == "Gate check-out Vehicle #{eventable&.vehicle_number}"
+  end
+
+  def extended_validation_after_create
+    ExtensionManager.call_extension(:validate_event_after_create, participants, event: self, user: get_current_user)
   end
 
   private
