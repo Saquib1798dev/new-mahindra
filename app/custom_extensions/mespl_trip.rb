@@ -84,7 +84,7 @@ class MesplTrip
           lr = lr.master_lr
           cids = []
           lr.lr_contents.each do |lc|
-            uom = lc.uom.present? && lc.length.present? ? (lc.uom == "inches" ? "IN" : "CM") : ""
+            uom = lc.uom.present? && lc.length.present? ? (lc.uom == "inches" ? "IN" : "MM") : ""
             cis = ConsignmentInvoice.where(:lr_id => lr.id, :delivery_order_number => lc.delivery_order_number)
             ci = cis.count > 1 ? cis.where("id not in (?)", cids.blank? ? [0] : cids).try(:first) : cis.try(:first)
             cids << ci.try(:id)
