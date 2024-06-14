@@ -2,7 +2,7 @@ class EtaExtension
   def plus_one_day_on_current_eta(params)
     event = params[:event]
     return unless event.eventable_type=="TransportOrder"
-    return unless event.event_type==Event::DISPATCHED || event.description.include?("Automatic ETA computation [ETA modified")
+    return unless event.event_type==Event::DISPATCHED || event&.description&.include?("Automatic ETA computation [ETA modified")
     send_later(:plus_one_day, event)
   end
 
