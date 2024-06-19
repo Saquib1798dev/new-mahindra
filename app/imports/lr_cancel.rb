@@ -17,7 +17,7 @@ class LrCancel < BaseImport
 		current_company_id = User.find_by_id(attrs['creator_id'])&.company&.id
     current_user = User.find_by_id(attrs['creator_id'])
     consignment = get_consignment_by_number(attrs, current_company_id) if attrs.present?
-    consignment = ConsignmentImportHelper.get_consignment_for_package(attrs) if consignment.blank? && attrs['lr_number'].present?
+    consignment = ConsignmentImportHelper.cancel_get_consignment_for_package(attrs) if consignment.blank? && attrs['lr_number'].present?
     raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid, code: "API00001") if consignment.blank?
     cancel_consignment(consignment, attrs, current_user)
 	end
