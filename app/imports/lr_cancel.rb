@@ -1,60 +1,73 @@
 class LrCancel < BaseImport
 	### CONSIGNMENT CANCEL START ###
-	byebug
 	FIELDS = {
-    'lr_number'                   => {title: 'Lr Number', mandatory: true},
-    'invoice_number'               => {title: 'Invoice Number', type: :integer },
-   	'delivery_order_number'               => {title: 'Delivery Order Number', type: :integer },
-   	'cancellation_reason'          => {title: 'Cancellation Reason', type: :integer },
-   	'additional_information'       => {title: 'Additional Information', type: :integer }
+    'lr_number'                 => {title: 'Lr Number', mandatory: false},
+    'invoice_number'            => {title: 'Invoice Number', type: :integer, mandatory: false},
+    'delivery_order_number'     => {title: 'Delivery Order Number', type: :integer, mandatory: false},
+    'creator_id'   			      	=> {modifier: proc{|i,x,v| i.file_upload_user_id}},
+		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :integer },
+		'additional_information'    => {title: 'Additional Information', type: :integer }
   }
 
-  CONFIG = {
-    model: Lr,
-    type: :transaction,
-    destroy_method:   :cancel!,
-    dbaction:      :delete
-  }
+  CONFIG = { model: Lr, type: :transaction, custom_update_action: :bulk_upload_cancel_consignment }
 
-  def cancel
-    # attrs = params[:lr].presence || params[:consignment].presence || {}
-    # consignment = get_consignment_by_id(attrs) if attrs.present?
-    # consignment = get_consignment_for_package(attrs) if consignment.blank? && attrs[:number].present?
-    # raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid, code: "API00001") if consignment.blank?
+	def bulk_upload_cancel_consignment(primary_hash, data_object, live_run)
+		attrs = data_object[:header].except(:missing_value_fields)
+		validate_presence_of_mandatory_fields(attrs)
+		current_company_id = User.find_by_id(attrs['creator_id'])&.company&.id
+    current_user = User.find_by_id(attrs['creator_id'])
+    consignment = get_consignment_by_number(attrs, current_company_id) if attrs.present?
+    consignment = ConsignmentImportHelper.get_consignment_for_package(attrs) if consignment.blank? && attrs['lr_number'].present?
+    raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid, code: "API00001") if consignment.blank?
+    cancel_consignment(consignment, attrs, current_user)
+	end
 
-    # if ConsignmentImportHelper.cancel_consignment(consignment, attrs, current_user)
-    #   respond_to do |format|
-    #     format.xml { render xml: consignment.to_xml(only: [:id], :methods => [:number, :status, :invoice_number] , root: 'consignment') }
-    #     format.json { render json: consignment.to_json(only: [:id], :methods => [:number, :status, :invoice_number] , root: 'consignment') }
-    #   end
-    # else
-    #   raise APIError.new(message: "Unable to Cancel Consignment", status: APIError::RecordInvalid, code: "API00001")
-    # end
+
+  def get_consignment_by_number(params, current_company_id)
+		return nil if params.values_at('lr_number', 'invoice_number', 'delivery_order_number').all?(&:blank?)
+		lrs = Lr.joins(:consignment_invoices)
+		conditions = {}
+    conditions[:consignment_invoices] = {}
+		conditions[:consignment_invoices][:delivery_order_number] = params['delivery_order_number'] if params['delivery_order_number'].present?
+		conditions[:number] = params['lr_number'] if params['lr_number'].present?
+		conditions[:invoice_number] = params['invoice_number'] if params['invoice_number'].present?
+    lrs = lrs.where(conditions) #.where(service_provider_id: current_company_id).order(:id).last
+    return nil if lrs.blank?
+    Rails.logger.info "lrs #{lrs.inspect}"
+    lrs = lrs.detect { |lr| lr.service_provider_id == current_company_id }.presence || lrs.last
+    Rails.logger.info "lrs 2 line #{lrs.inspect}"
+    return lrs
   end
 
+	def cancel_consignment(consignment, attrs, user)
+	  cancel_attrs = get_attributes_for_cancel_consignment(consignment, attrs)
+	  validate_for_cancel_consignment(consignment, cancel_attrs)
+	  consignment.cancel!(cancel_attrs)
+	end
 
-# 	def cancel_consignment(consignment, attrs, user)
-# 	  cancel_attrs = get_attributes_for_cancel_consignment(consignment, attrs)
-# 	  validate_for_cancel_consignment(consignment, cancel_attrs)
-# 	  consignment.cancel!(cancel_attrs)
-# 	end
+	def get_attributes_for_cancel_consignment(consignment, attrs)
+		cancel_attrs = {}
+		# cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
+		cancel_attrs["transport_order_extension_attributes"] = {"reason_for_canceling_text" => attrs["reason_for_canceling"], "id" => consignment&.transport_order_extension.try(:id)}
+		cancel_attrs['reason_for_canceling_additional_text'] = attrs['reason_for_canceling_additional_text'].presence
+		cancel_attrs
+  end
 
-# 	def get_attributes_for_cancel_consignment(consignment, attrs)
-# 		cancel_attrs = {}
-# 		cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
-# 		cancel_attrs["transport_order_extension_attributes"] = {"reason_for_canceling_text" => attrs["reason_for_canceling"], "id" => consignment.transport_order_extension.try(:id)}
-# 		cancel_attrs['reason_for_canceling_additional_text'] = attrs['reason_for_canceling_additional_text'].presence
-# 		cancel_attrs
-  # end
+	def validate_for_cancel_consignment(consignment, cancel_attrs={})
+		errors = []
+		# errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
+		errors << "Can't cancel delivered consignment" if consignment&.delivered?
+		errors << 'Not eligible for cancel' unless consignment&.cancelable?
+		errors << 'Please close DEPS to cancel the LR.' if consignment&.deps_incidents.map(&:open?).any?
+		raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
+  end
 
-# 	def validate_for_cancel_consignment(consignment, cancel_attrs={})
-# 		errors = []
-# 		errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
-# 		errors << "Can't cancel delivered consignment" if consignment.delivered?
-# 		errors << 'Not eligible for cancel' unless consignment.cancelable?
-# 		errors << 'Please close DEPS to cancel the LR.' if consignment.deps_incidents.map(&:open?).any?
-# 		raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
-  # end
+  private
 
-	### CONSIGNMENT CANCEL END ###
+  def validate_presence_of_mandatory_fields(attrs)
+    if attrs['lr_number'].blank? && attrs['invoice_number'].blank? && attrs['delivery_order_number'].blank?
+      raise APIError.new(message: "At least one of Lr Number, Invoice Number, or Delivery Order Number must be present", status: APIError::RecordInvalid)
+    end
+  end
+
 end
