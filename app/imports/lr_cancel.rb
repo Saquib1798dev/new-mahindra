@@ -17,7 +17,7 @@ class LrCancel < BaseImport
 		current_company_id = User.find_by_id(attrs['creator_id'])&.company&.id
     current_user = User.find_by_id(attrs['creator_id'])
     consignment = get_consignment_by_number(attrs, current_company_id) if attrs.present?
-    consignment = ConsignmentImportHelper.cancel_get_consignment_for_package(attrs) if consignment.blank? && attrs['lr_number'].present?
+    consignment = get_consignment_for_package(attrs, current_user) if consignment.blank? && attrs['lr_number'].present?
     raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid, code: "API00001") if consignment.blank?
     cancel_consignment(consignment, attrs, current_user)
 	end
@@ -25,18 +25,37 @@ class LrCancel < BaseImport
 
   def get_consignment_by_number(params, current_company_id)
 		return nil if params.values_at('lr_number', 'invoice_number', 'delivery_order_number').all?(&:blank?)
-		lrs = Lr.joins(:consignment_invoices)
 		conditions = {}
-    conditions[:consignment_invoices] = {}
-		conditions[:consignment_invoices][:delivery_order_number] = params['delivery_order_number'] if params['delivery_order_number'].present?
 		conditions[:number] = params['lr_number'] if params['lr_number'].present?
 		conditions[:invoice_number] = params['invoice_number'] if params['invoice_number'].present?
-    lrs = lrs.where(conditions) #.where(service_provider_id: current_company_id).order(:id).last
+    lrs_num = Lr.where(conditions) #.where(service_provider_id: current_company_id).order(:id).last
+    ci  = ConsignmentInvoice.where(delivery_order_number: params['delivery_order_number']) if params['delivery_order_number'].present?
+		lrs_ci = ci&.lr if ci.present?
+		lrs = lrs_num.presence || lrs_ci.presence
     return nil if lrs.blank?
     Rails.logger.info "lrs #{lrs.inspect}"
     lrs = lrs.detect { |lr| lr.service_provider_id == current_company_id }.presence || lrs.last
     Rails.logger.info "lrs 2 line #{lrs.inspect}"
     return lrs
+  end
+
+  def get_consignment_for_package(params, current_user)
+    current_company = current_user.try(:company)
+    params['shipper_company_code'] = (params['shipper_company_code'].presence || params['shipper_code'])
+    params['service_provider_company_code'] = (params['service_provider_company_code'].presence || params['service_provider_code'])
+    return nil if params[:number].blank? || current_company.blank?
+    if current_company.is_a?(Shipper)
+      shipper         = current_company
+      current_company = ConsignmentImportHelper.get_service_provider_company(params, shipper)
+    else
+      shipper = ConsignmentImportHelper.get_shipper_company(params, current_company)
+    end
+    service_provider = ConsignmentImportHelper.get_service_provider_company(params, shipper, current_company)
+    service_provider = current_company if service_provider.blank? && current_company.is_a?(ServiceProvider)
+    return nil if service_provider.blank?
+    lrs = service_provider.lrs.where(number: params[:number])
+    lrs = lrs.select{|lr| lr.original_shipper.try(:id) == shipper.try(:id)} if shipper.present?
+    return lrs.size == 1 ? lrs.last : nil
   end
 
 	def cancel_consignment(consignment, attrs, user)
