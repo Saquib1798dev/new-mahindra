@@ -441,6 +441,24 @@ module ConsignmentImportHelper
 
 
 ### CONSIGNMENT CANCEL START ###
+	def cancel_get_consignment_for_package(params)
+    current_company = current_user.try(:company)
+    params['shipper_company_code'] = (params['shipper_company_code'].presence || params['shipper_code'])
+    params['service_provider_company_code'] = (params['service_provider_company_code'].presence || params['service_provider_code'])
+    return nil if params[:number].blank? || current_company.blank?
+    if current_company.is_a?(Shipper)
+      shipper         = current_company
+      current_company = ConsignmentImportHelper.get_service_provider_company(params, shipper)
+    else
+      shipper = ConsignmentImportHelper.get_shipper_company(params, current_company)
+    end
+    service_provider = ConsignmentImportHelper.get_service_provider_company(params, shipper, current_company)
+    service_provider = current_company if service_provider.blank? && current_company.is_a?(ServiceProvider)
+    return nil if service_provider.blank?
+    lrs = service_provider.lrs.where(number: params[:number])
+    lrs = lrs.select{|lr| lr.original_shipper.try(:id) == shipper.try(:id)} if shipper.present?
+    return lrs.size == 1 ? lrs.last : nil
+  end
 
 	def cancel_consignment(consignment, attrs, user)
 	  cancel_attrs = get_attributes_for_cancel_consignment(consignment, attrs)
