@@ -30,7 +30,7 @@ class LrCancel < BaseImport
 		conditions[:invoice_number] = params['invoice_number'] if params['invoice_number'].present?
     lrs_num = Lr.where(conditions) #.where(service_provider_id: current_company_id).order(:id).last
     ci  = ConsignmentInvoice.where(delivery_order_number: params['delivery_order_number']) if params['delivery_order_number'].present?
-		lrs_ci = ci&.lr if ci.present?
+		lrs_ci = ci&.first&.lr if ci.present?
 		lrs = lrs_num.presence || lrs_ci.presence
     return nil if lrs.blank?
     Rails.logger.info "lrs #{lrs.inspect}"
