@@ -6,7 +6,7 @@ class LrCancel < BaseImport
     'delivery_order_number'     => {title: 'Delivery Order Number', type: :integer, mandatory: false},
     'creator_id'   			      	=> {modifier: proc{|i,x,v| i.file_upload_user_id}},
 		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :integer },
-		'additional_information'    => {title: 'Additional Information', type: :integer }
+		'reason_for_canceling_additional_text'    => {title: 'Additional Information', type: :integer }
   }
 
   CONFIG = { model: Lr, type: :transaction, custom_update_action: :bulk_upload_cancel_consignment }
