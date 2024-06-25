@@ -5,8 +5,8 @@ class LrCancel < BaseImport
     'invoice_number'            => {title: 'Invoice Number', type: :integer, mandatory: false},
     'delivery_order_number'     => {title: 'Delivery Order Number', type: :integer, mandatory: false},
     'creator_id'   			      	=> {modifier: proc{|i,x,v| i.file_upload_user_id}},
-		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :integer },
-		'reason_for_canceling_additional_text'    => {title: 'Additional Information', type: :integer }
+		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :string },
+		'reason_for_canceling_additional_text'    => {title: 'Additional Information', type: :string }
   }
 
   CONFIG = { model: Lr, type: :transaction, custom_update_action: :bulk_upload_cancel_consignment }
@@ -25,18 +25,31 @@ class LrCancel < BaseImport
 
   def get_consignment_by_number(params, current_company_id)
 		return nil if params.values_at('lr_number', 'invoice_number', 'delivery_order_number').all?(&:blank?)
-		conditions = {}
-		conditions[:number] = params['lr_number'] if params['lr_number'].present?
-		conditions[:invoice_number] = params['invoice_number'] if params['invoice_number'].present?
-    lrs_num = Lr.where(conditions) #.where(service_provider_id: current_company_id).order(:id).last
-    ci  = ConsignmentInvoice.where(delivery_order_number: params['delivery_order_number']) if params['delivery_order_number'].present?
-		lrs_ci = ci&.first&.lr if ci.present?
-		lrs = lrs_num.presence || lrs_ci.presence
+    conditions = {}
+    lrs = nil
+    # 1st priority: Check lr_number
+    if params['lr_number'].present?
+      conditions[:number] = params['lr_number']
+      lrs = Lr.where(conditions)
+      conditions.delete(:number)
+    end
+    # 2nd priority: Check invoice_number if lr_number is not sufficient
+    if lrs.blank? && params['invoice_number'].present?
+      conditions[:invoice_number] = params['invoice_number']
+      lrs = Lr.where(conditions)
+      conditions.delete(:invoice_number)
+    end
+    # 3rd priority: Check delivery_order_number if lr_number and invoice_number are not sufficient
+    if lrs.blank? && params['delivery_order_number'].present?
+      ci = ConsignmentInvoice.where(delivery_order_number: params['delivery_order_number'])
+      lrs = [ci.first&.lr].compact if ci.present?
+    end
     return nil if lrs.blank?
     Rails.logger.info "lrs #{lrs.inspect}"
-    lrs = lrs.detect { |lr| lr.service_provider_id == current_company_id }.presence || lrs.last
+    # Get the first `Lr` with matching service_provider_id or the first one if none match
+    lrs = lrs.detect { |lr| lr.service_provider_id == current_company_id } || lrs.first
     Rails.logger.info "lrs 2 line #{lrs.inspect}"
-    return lrs
+    lrs
   end
 
   def get_consignment_for_package(params, current_user)
@@ -66,7 +79,7 @@ class LrCancel < BaseImport
 
 	def get_attributes_for_cancel_consignment(consignment, attrs)
 		cancel_attrs = {}
-		# cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
+		cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
 		cancel_attrs["transport_order_extension_attributes"] = {"reason_for_canceling_text" => attrs["reason_for_canceling"], "id" => consignment&.transport_order_extension.try(:id)}
 		cancel_attrs['reason_for_canceling_additional_text'] = attrs['reason_for_canceling_additional_text'].presence
 		cancel_attrs
@@ -74,7 +87,7 @@ class LrCancel < BaseImport
 
 	def validate_for_cancel_consignment(consignment, cancel_attrs={})
 		errors = []
-		# errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
+		errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
 		errors << "Can't cancel delivered consignment" if consignment&.delivered?
 		errors << 'Not eligible for cancel' unless consignment&.cancelable?
 		errors << 'Please close DEPS to cancel the LR.' if consignment&.deps_incidents.map(&:open?).any?
