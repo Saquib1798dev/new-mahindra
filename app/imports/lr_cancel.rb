@@ -77,21 +77,35 @@ class LrCancel < BaseImport
 	  consignment.cancel!(cancel_attrs)
 	end
 
-	def get_attributes_for_cancel_consignment(consignment, attrs)
-		cancel_attrs = {}
-		cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
-		cancel_attrs["transport_order_extension_attributes"] = {"reason_for_canceling_text" => attrs["reason_for_canceling"], "id" => consignment&.transport_order_extension.try(:id)}
-		cancel_attrs['reason_for_canceling_additional_text'] = attrs['reason_for_canceling_additional_text'].presence
-		cancel_attrs
+  def get_attributes_for_cancel_consignment(consignment, attrs)
+    cancel_attrs = {}
+    Rails.logger.info "get_attributes_for_cancel_consignment- #{attrs}"
+		#cancel_attrs['reason_for_canceling'] = attrs['reason_for_canceling'].present? && Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect{|reason| reason.first.downcase == attrs['reason_for_canceling'].downcase }.try(:last)
+    reason_for_canceling = attrs['reason_for_canceling']
+    if reason_for_canceling.present?
+      reason = Lr.reason_for_canceling_list(consignment&.shipx_customer_id).detect do |r|
+        r.first.downcase == reason_for_canceling.downcase
+      end
+      cancel_attrs['reason_for_canceling'] = reason&.last
+    else
+      cancel_attrs['reason_for_canceling'] = nil
+    end
+    Rails.logger.info "get_attributes_for_cancel_consignment bhartee attrs:#{attrs} cancel_attrs: #{cancel_attrs} reason: #{ Lr.reason_for_canceling_list(consignment&.shipx_customer_id).inspect}"
+    cancel_attrs["transport_order_extension_attributes"] = {"reason_for_canceling_text" => attrs["reason_for_canceling"], "id" => consignment&.transport_order_extension.try(:id)}
+    cancel_attrs['reason_for_canceling_additional_text'] = attrs['reason_for_canceling_additional_text'].presence
+    cancel_attrs
   end
 
-	def validate_for_cancel_consignment(consignment, cancel_attrs={})
-		errors = []
-		errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
-		errors << "Can't cancel delivered consignment" if consignment&.delivered?
-		errors << 'Not eligible for cancel' unless consignment&.cancelable?
-		errors << 'Please close DEPS to cancel the LR.' if consignment&.deps_incidents.map(&:open?).any?
-		raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
+  def validate_for_cancel_consignment(consignment, cancel_attrs={})
+    errors = []
+    Rails.logger.info "validate_for_cancel_consignment- #{cancel_attrs}"
+    unless cancel_attrs['reason_for_canceling'].nil?
+      errors << 'Reason mandatory' if cancel_attrs['reason_for_canceling'].blank?
+    end
+    errors << "Can't cancel delivered consignment" if consignment&.delivered?
+    errors << 'Not eligible for cancel' unless consignment&.cancelable?
+    errors << 'Please close DEPS to cancel the LR.' if consignment&.deps_incidents.map(&:open?).any?
+    raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
   end
 
   private
