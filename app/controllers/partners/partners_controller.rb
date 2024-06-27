@@ -259,18 +259,19 @@ class Partners::PartnersController < Partners::RelationshipsController
             @facility_user = @facility.facility_users[0]
             @facility_primary_user=@facility_user.user
             #start create the multiple groups
-            parent_company_id = params['service_provider']['parent_company']
-            service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+            parent_company_id = params.dig('service_provider', 'parent_company')
+            service_provider_company_group_ids = params.dig('service_provider', 'company_group_ids')&.reject(&:blank?) #params["service_provider"]["company_group_ids"].reject(&:blank?)
             existing_groups = CompanyGroupCompany.where(
               parent_id: parent_company_id.to_i,
               company_id: params[:id].to_i
             ).pluck(:company_group_id)
 
             # Collect unique group_ids to avoid multiple updates for the same group_id
-            unique_group_ids = service_provider_company_group_ids.uniq
+            unique_group_ids = service_provider_company_group_ids&.uniq
 
             # Identify group_ids to delete
-            groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
+            groups_to_delete = existing_groups - (unique_group_ids&.map(&:to_i) || [])
+
 
             # Delete records with group_ids to delete
             CompanyGroupCompany.where(
@@ -280,7 +281,7 @@ class Partners::PartnersController < Partners::RelationshipsController
             ).destroy_all
 
             # Iterate over the unique group_ids
-            unique_group_ids.each do |group_id|
+            unique_group_ids&.each do |group_id|
               company_group_company = CompanyGroupCompany.where(
                 company_group_id: group_id.to_i,
                 parent_id: parent_company_id.to_i,
@@ -739,18 +740,18 @@ class Partners::PartnersController < Partners::RelationshipsController
             @facility_user = @facility.facility_users[0]
             @facility_primary_user=@facility_user.user
             # start create multiple groups
-            parent_company_id = params['service_provider']['parent_company']
-            service_provider_company_group_ids = params["service_provider"]["company_group_ids"].reject(&:blank?)
+            parent_company_id = params.dig('service_provider', 'parent_company')
+            service_provider_company_group_ids = params.dig('service_provider', 'company_group_ids')&.reject(&:blank?) #params["service_provider"]["company_group_ids"].reject(&:blank?)
             existing_groups = CompanyGroupCompany.where(
               parent_id: parent_company_id.to_i,
               company_id: params[:id].to_i
             ).pluck(:company_group_id)
 
             # Collect unique group_ids to avoid multiple updates for the same group_id
-            unique_group_ids = service_provider_company_group_ids.uniq
+            unique_group_ids = service_provider_company_group_ids&.uniq
 
             # Identify group_ids to delete
-            groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
+            groups_to_delete = existing_groups - (unique_group_ids&.map(&:to_i) || [])
 
             # Delete records with group_ids to delete
             CompanyGroupCompany.where(
@@ -760,7 +761,7 @@ class Partners::PartnersController < Partners::RelationshipsController
             ).destroy_all
 
             # Iterate over the unique group_ids
-            unique_group_ids.each do |group_id|
+            unique_group_ids&.each do |group_id|
               company_group_company = CompanyGroupCompany.where(
                 company_group_id: group_id.to_i,
                 parent_id: parent_company_id.to_i,
