@@ -10,7 +10,6 @@ class LrCancel < BaseImport
   }
 
   CONFIG = { model: Lr, type: :transaction, custom_update_action: :bulk_upload_cancel_consignment }
-
 	def bulk_upload_cancel_consignment(primary_hash, data_object, live_run)
 		attrs = data_object[:header].except(:missing_value_fields)
 		validate_presence_of_mandatory_fields(attrs)
@@ -108,11 +107,9 @@ class LrCancel < BaseImport
     raise APIError.new(message: errors.join(", "), status: APIError::RecordInvalid) if errors.count > 0
   end
 
-  private
-
   def validate_presence_of_mandatory_fields(attrs)
     if attrs['lr_number'].blank? && attrs['invoice_number'].blank? && attrs['delivery_order_number'].blank?
-      raise APIError.new(message: "At least one of Lr Number, Invoice Number, or Delivery Order Number must be present", status: APIError::RecordInvalid)
+      raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid)
     end
   end
 
