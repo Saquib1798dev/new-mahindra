@@ -3,7 +3,7 @@ class LrCancel < BaseImport
 	FIELDS = {
     'lr_number'                 => {title: 'Lr Number', mandatory: false},
     'invoice_number'            => {title: 'Invoice Number', type: :integer, mandatory: false},
-    'delivery_order_number'     => {title: 'Delivery Order Number', type: :integer, mandatory: false},
+    'delivery_order_number'     => {title: 'Delivery Order Number', type: :string, mandatory: false},
     'creator_id'   			      	=> {modifier: proc{|i,x,v| i.file_upload_user_id}},
 		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :string },
 		'reason_for_canceling_additional_text'    => {title: 'Additional Information', type: :string }
@@ -12,10 +12,12 @@ class LrCancel < BaseImport
   CONFIG = { model: Lr, type: :transaction, custom_update_action: :bulk_upload_cancel_consignment }
 	def bulk_upload_cancel_consignment(primary_hash, data_object, live_run)
 		attrs = data_object[:header].except(:missing_value_fields)
+    Rails.logger.info "bulk_upload_cancel_consignment attrs- #{attrs}"
 		validate_presence_of_mandatory_fields(attrs)
 		current_company_id = User.find_by_id(attrs['creator_id'])&.company&.id
     current_user = User.find_by_id(attrs['creator_id'])
     consignment = get_consignment_by_number(attrs, current_company_id) if attrs.present?
+    Rails.logger.info "bulk_upload_cancel_consignment consignment:  #{consignment.inspect}"
     consignment = get_consignment_for_package(attrs, current_user) if consignment.blank? && attrs['lr_number'].present?
     raise APIError.new(message: "Unable to find Consignment", status: APIError::RecordInvalid, code: "API00001") if consignment.blank?
     cancel_consignment(consignment, attrs, current_user)
@@ -43,6 +45,7 @@ class LrCancel < BaseImport
       ci = ConsignmentInvoice.where(delivery_order_number: params['delivery_order_number'])
       lrs = [ci.first&.lr].compact if ci.present?
     end
+    Rails.logger.info "bulk_upload_cancel_consignment lrs - #{lrs.inspect} current_company_id: #{current_company_id} "
     return nil if lrs.blank?
     Rails.logger.info "lrs #{lrs.inspect}"
     # Get the first `Lr` with matching service_provider_id or the first one if none match
