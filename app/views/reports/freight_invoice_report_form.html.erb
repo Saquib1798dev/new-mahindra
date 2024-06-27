@@ -60,7 +60,7 @@
     <tr>
       <td>Invoice Group</td>
       <td>
-        <%= select 'freight_invoice_report_form', 'invoice_group', options_from_collection_for_select(Invoice.where(customer_id: current_company&.id).all.map(&:invoice_group).uniq.select{ |ig| ig != ''}, :to_s, :to_s, @form.try(:invoice_group)), {include_blank: true, :style => "width:320px"} %>
+        <%= select 'freight_invoice_report_form', 'invoice_group', options_from_collection_for_select(Invoice.all.map(&:invoice_group).uniq.select{ |ig| ig != ''}, :to_s, :to_s, @form.try(:invoice_group)), {include_blank: true, :style => "width:320px"} %>
       </td>
     </tr>
 
