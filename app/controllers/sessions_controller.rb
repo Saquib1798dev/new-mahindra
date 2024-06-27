@@ -280,13 +280,15 @@ class SessionsController < ApplicationController
       if (current_user.present? && (!current_user.is_disabled))
         remaining_time = calculate_remaining_time(current_user)
         if remaining_time > 0
-          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(1000..9999).to_s.rjust(6, '0') }.save(validate: false))
-          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
+          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(100000..999999).to_s.rjust(6, '0') }.save(validate: false))
+          NotificationMailer.send_otp_email(current_user, current_user&.otp_secret_key).deliver!
+          # NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
           render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
         else
           current_user.regenerate_and_send_otp
           remaining_time = calculate_remaining_time(current_user)
-          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
+          NotificationMailer.send_otp_email(current_user, current_user&.otp_secret_key).deliver!
+          # NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
           render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
         end
       elsif current_user.present? && current_user.is_disabled
@@ -306,13 +308,15 @@ class SessionsController < ApplicationController
       if current_user.present?
         remaining_time = calculate_remaining_time(current_user)
         if remaining_time > 0
-          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(1000..9999).to_s.rjust(6, '0') }.save(validate: false))
-          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
+          current_user&.otp_secret_key.blank? && (current_user.tap { |user| user.otp_secret_key = rand(100000..999999).to_s.rjust(6, '0') }.save(validate: false))
+          NotificationMailer.send_otp_email(current_user, current_user&.otp_secret_key).deliver!
+          # NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user&.otp_secret_key)
           render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
         else
           current_user.regenerate_and_send_otp
           remaining_time = calculate_remaining_time(current_user)
-          NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
+          NotificationMailer.send_otp_email(current_user, current_user&.otp_secret_key).deliver!
+          # NotificationMailer.delay(queue: 'high_priority_queue', priority: 10).send_otp_email(current_user, current_user.otp_secret_key)
           # If remaining time is non-positive, the OTP has expired
           render_json_success("Login successful. OTP sent.", remaining_time, current_user&.id)
         end
