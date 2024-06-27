@@ -2,8 +2,8 @@ class LrCancel < BaseImport
 	### CONSIGNMENT CANCEL START ###
 	FIELDS = {
     'lr_number'                 => {title: 'Lr Number', mandatory: false},
-    'invoice_number'            => {title: 'Invoice Number', type: :integer, mandatory: false},
-    'delivery_order_number'     => {title: 'Delivery Order Number', type: :string, mandatory: false},
+    'invoice_number'            => {title: 'Invoice Number', mandatory: false},
+    'delivery_order_number'     => {title: 'Delivery Order Number', mandatory: false},
     'creator_id'   			      	=> {modifier: proc{|i,x,v| i.file_upload_user_id}},
 		'reason_for_canceling'      => {title: 'Cancellation Reason', type: :string },
 		'reason_for_canceling_additional_text'    => {title: 'Additional Information', type: :string }
