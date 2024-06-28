@@ -15,6 +15,8 @@ class ManageInvoices extends React.Component {
     this.state.status = this.props.status;
     this.state.company_list = this.props.company_list;
     this.state.company_id = this.props.company_id;
+    this.state.facility_list = this.props.facility_list
+    this.state.facility_id = this.props.facility_id
     this.state.invoices = [];
     this.state.status_list = this.props.status_list;
     this.state.groups = [];
@@ -30,10 +32,11 @@ class ManageInvoices extends React.Component {
     this.state.updateInvoiceDateOnSubmit = false;
     this.state.updateInvoiceDateOnPrepare = false;
     this.state.list_count = this.props.list_count;
+    this.state.numbers = this.props.numbers;
   }
   componentWillMount(){
       request = this.state.request;
-      params = {company_id: this.state.company_id, invoice_group: this.state.invoice_group, status: this.state.status, from_date: this.state.from_date, to_date: this.state.to_date, type: this.state.type, limit: this.state.list_count };
+      params = {company_id: this.state.company_id, invoice_group: this.state.invoice_group, status: this.state.status, from_date: this.state.from_date, to_date: this.state.to_date, type: this.state.type, limit: this.state.list_count, facility_id: this.state.facility_id, numbers: this.state.numbers };
       params = HashtoParams(params)
       request.url = window.location.href.replace(/manage_invoices.*/,"fetch_invoices?").concat(params)
       fetchData = new FetchData(request);
@@ -74,7 +77,9 @@ class ManageInvoices extends React.Component {
   }
 
   handleGroupSelect(id, val){
-    var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count"]
+    console.log("handleGroupSelect id", id);
+    console.log("handleGroupSelect val", val.value);
+    var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count", 'facility_id', 'numbers']
     var a =[]
     for (var i = 0, l = x.length; i < l; i++) {
       if (x[i] == id) {
@@ -85,8 +90,9 @@ class ManageInvoices extends React.Component {
         a.push(this.state[x[i]])
       }
     }
-    this.setState({company_id: a[0], status: a[1], from_date: a[2], to_date: a[3], type: a[4], list_count: a[5]}, () => {this.componentWillMount()});
+    this.setState({company_id: a[0], status: a[1], from_date: a[2], to_date: a[3], type: a[4], list_count: a[5], facility_id: a[6], numbers: a[7]}, () => {this.componentWillMount()});
   };
+
   handleInvoiceGroupSelect(val){
       if(val.value == 'nil'){
         // this.handleClick(this.state.list_count)
@@ -336,19 +342,39 @@ class ManageInvoices extends React.Component {
   {
     this.setState({invoice_list: sortedData});
   }
+
+  handleGroupSelectFilter(values){
+    var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count", 'facility_id', 'numbers']
+    var a =[]
+    for (var i = 0, l = x.length; i < l; i++) {
+      a.push(values[x[i]] || this.state[x[i]]);
+    }
+    this.setState({company_id: a[0], status: a[1], from_date: a[2], to_date: a[3], type: a[4], list_count: a[5], facility_id: a[6], numbers: a[7]}, () => {this.componentWillMount()});
+  };
+
+  handleFilterFormSubmit(event) {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+
+    let values = {};
+    for (let [key, value] of formData.entries()) {
+      values[key] = value;
+    }
+    this.handleGroupSelectFilter(values);
+  }
   render() {
     return (
       <div className="">
         
-        <SelectionList company_id={this.state.company_id} company_list={this.state.company_list} from_date={this.state.from_date} to_date={this.state.to_date}
-         handleInvoiceGroupSelect={this.handleInvoiceGroupSelect.bind(this)} groups={this.state.groups} status_list={this.state.status_list}  
-         handleGroupSelect={this.handleGroupSelect.bind(this) } type={this.state.type} handleBack={this.handleBack.bind(this)}/>
+        <SelectionList company_id={this.state.company_id} company_list={this.state.company_list} facility_list={this.state.facility_list} from_date={this.state.from_date} to_date={this.state.to_date}
+         handleInvoiceGroupSelect={this.handleInvoiceGroupSelect.bind(this)} groups={this.state.groups} status_list={this.state.status_list}  numbers={this.state.numbers}
+         handleGroupSelect={this.handleGroupSelect.bind(this) } type={this.state.type} handleBack={this.handleBack.bind(this)} handleFilterFormSubmit={this.handleFilterFormSubmit.bind(this)}/>
         <br/>
         <span>Rows: &nbsp;50:<input id="50" value={50} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 50}/>&nbsp;&nbsp;&nbsp;100:
           <input id="100" value={100} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 100}/> &nbsp;&nbsp;&nbsp;250:
           <input id="250" value={250} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 250}/> 
             &nbsp;&nbsp;&nbsp;500:<input id="500" value={500} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 500}/>
-        </span>   
+        </span>
         <Showmail showAlert={this.state.mail_show} title="Alert" handleDismiss={(e)=> this.onAlertDismiss(e)} handleSubmit={(e)=> this.handleSubmit(e)} 
           items={this.state.items} includePodZip={this.state.includePodZip} onChangeOfIncludePodZip = {(e) => this.onChangeOfIncludePodZip(e)} 
                 error={this.state.error} 
@@ -368,6 +394,7 @@ class ManageInvoices extends React.Component {
         <InvoiceHead className="data zebra"
         invoice_list={this.state.invoice_list}
         type={this.state.type}
+        loading={this.state.loading}
         handleSelectAll={(e)=>this.handleSelectAll.bind(this)}
         handleCheckChieldElement={this.handleCheckChieldElement.bind(this)}
         updateDataOnSort = {(sortedData)=> this.updateDataOnSort(sortedData)}
@@ -388,40 +415,138 @@ class ManageInvoices extends React.Component {
 }
 
 class SelectionList extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      company_id: props.company_id || '',
+      facilityItems: this.getFacilityBasedOnCompany(props.company_id) || [],
+    };
+  }
+
+  getFacilityBasedOnCompany(company_id){
+    const facilityItems = this.props.facility_list && this.props.facility_list[company_id]
+      ? this.props.facility_list[company_id]
+      : [];
+      return facilityItems
+  }
+
+  handleChosen(val_obj, fieldName){
+    this.setState({ [fieldName]: val_obj.value });
+    if(fieldName==='company_id'){
+      const updatedFacilityList = this.getFacilityBasedOnCompany(val_obj.value);
+      this.setState({'facilityItems':updatedFacilityList});
+    }
+  }
   render() {
     return(
-    <div> 
-     <span>
-    <h2 className="left"> Manage {this.props.type == 'customer' ? "Customer" : this.props.type == 'vendor' ? "Vendor" : "Internal"} Invoices </h2>
-      <a href="#" style={{ color: '#B4593D'}} className="right" onClick={this.props.handleBack.bind(this)}>« Back</a> </span>
-    <form className="full_width ">
-      <table className="invisible_table" style={{"width": '100%'}}>
-      <tbody>
-      <tr>
-       {this.props.type == 'internal' ? null : (<td>
-        <Chosen id="company_id" defaultVal={this.props.company_id} type="customers" items={this.props.company_list} 
-        label={<b style={{'whiteSpace': "pre"}}> {this.props.type == 'customer' ? "Shipper:" : "Vendor"} </b>} width="150px" onChange={this.props.handleGroupSelect.bind(this, 'company_id')}/></td>
-        )}
-         <td><Chosen id="status" type="status" items={this.props.status_list} label={<b>Invoice Status: &nbsp;&nbsp; </b>} width="150px" 
-        onChange={this.props.handleGroupSelect.bind(this, 'status')} /></td>
-      </tr>
-      <tr><td>&nbsp;</td><td></td><td></td></tr>
-      <tr>
-      <td><Chosen id="group_id" type="groups" items={this.props.groups} label={<b>Invoice Group: &nbsp;&nbsp; </b>} width="150px" onChange={this.props.handleInvoiceGroupSelect.bind(this)}/></td>
-        <td ><b>Invoice Date: </b>&nbsp;&nbsp;&nbsp;&nbsp;
-         <DatePicker id="from_date" width="20%" defaultVal={this.props.from_date} onChange={this.props.handleGroupSelect.bind(this, 'from_date')}/>
-        <DatePicker id="to_date" width="20%" onChange={this.props.handleGroupSelect.bind(this, 'to_date')} defaultVal={this.props.to_date} label={<b>&nbsp;To&nbsp; </b>}/></td> 
-      </tr>
-      </tbody>
-      </table><br/> 
-    </form>
-    </div>
+      <React.Fragment>
+        <div>
+          <span><h2 className="left"> Manage {this.props.type == 'customer' ? "Customer" : this.props.type == 'vendor' ? "Vendor" : "Internal"} Invoices </h2>
+          <a href="#" style={{ color: '#B4593D'}} className="right" onClick={this.props.handleBack.bind(this)}>« Back</a> </span>
+
+          <div>
+            <form style={{ "width":"100%" }} onSubmit={this.props.handleFilterFormSubmit}>
+              <div className="form-row">
+
+                {this.props.type == 'internal' ? null : (
+                  <React.Fragment>
+                    <div className="col-md-3 mb-3">
+                      <label htmlFor="customer_id">{this.props.type == 'customer' ? "Shipper" : "Vendor"}</label>
+                      <Chosen id="company_id" name="company_id" defaultVal={this.props.company_id} type="customers" items={this.props.company_list} width="80%"  onChange={(value) => this.handleChosen(value, 'company_id')} />
+                    </div>
+
+                    <div className="col-md-3 mb-3">
+                      <label htmlFor="facility_id">Bill To Facility</label>
+                      <Chosen id="facility_id" name="facility_id" type="facility" defaultVal={this.props.facility_id} items={this.state.facilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'facility_id')} />
+                    </div>
+                  </React.Fragment>
+                )}
+                <div className="col-md-3 mb-3">
+                  <label htmlFor="group_id">Group</label>
+                  <Chosen id="group_id" name="group_id" type="groups" items={this.props.groups} defaultVal={this.props.invoice_group} width="80%" onChange={(value) => this.handleChosen(value, 'group_id')} />
+                </div>
+
+                <div className="col-md-3 mb-3">
+                  <label htmlFor="status">Status</label>
+                  <Chosen id="status" name="status" type="status" items={this.props.status_list} defaultVal={this.props.status} width="80%" onChange={(value) => this.handleChosen(value, 'status')}  />
+                </div>
+
+              </div>
+              <div className="form-row">
+                <div className="col-md-3 mb-3">
+                  <label htmlFor="from_date">From</label>
+                  <DatePicker id="from_date" name="from_date" defaultVal={this.props.from_date} width="60%" onChange={(value) => this.handleChosen(value, 'from_date')} />
+                </div>
+
+                <div className="col-md-3 mb-3">
+                  <label htmlFor="to_date">To</label>
+                  <DatePicker id="to_date" name="to_date" defaultVal={this.props.to_date} width="60%" onChange={(value) => this.handleChosen(value, 'to_date')} />
+                </div>
+
+                <div className="col-md-3 mb-3">
+                  <label htmlFor="numbers">Numbers</label>
+                  <textarea type="text" className="form-control" id="numbers" name="numbers" placeholder="Numbers" style={{ height: '34px' }} onChange={(value) => this.handleChosen(value, 'number')} />
+                  {/*<input type="text" className="form-control" id="numbers" name="numbers" value={this.props.numbers} onChange={(value) => this.handleChosen(value, 'number')} placeholder="Enter comma-separated values" />*/}
+                </div>
+
+                <div className="col-md-3 d-flex align-items-center justify-content-center mb-3 mt-3 ">
+                  <span className="button"><button type='submit'>Submit</button></span>
+                </div>
+
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+{/*        <div>
+         <span><h2 className="left"> Manage {this.props.type == 'customer' ? "Customer" : this.props.type == 'vendor' ? "Vendor" : "Internal"} Invoices </h2>
+          <a href="#" style={{ color: '#B4593D'}} className="right" onClick={this.props.handleBack.bind(this)}>« Back</a> </span>
+          <form className="full_width ">
+            <table className="invisible_table" style={{"width": '100%'}}>
+            <tbody>
+            <tr>
+             {this.props.type == 'internal' ? null : (
+              <React.Fragment>
+              <td><Chosen id="company_id" defaultVal={this.props.company_id} type="customers" items={this.props.company_list}
+              label={<b style={{'whiteSpace': "pre"}}> {this.props.type == 'customer' ? "Shipper:" : "Vendor"} </b>} width="150px" onChange={this.props.handleGroupSelect.bind(this, 'company_id')}/></td>
+
+               <td><Chosen id="facility_id" type="facility" items={facilityItems} label={<b>Facility: &nbsp;&nbsp; </b>} width="150px"
+              onChange={this.props.handleGroupSelect.bind(this, 'facility_id')} /></td>
+              </React.Fragment>
+              )}
+               <td><Chosen id="status" type="status" items={this.props.status_list} label={<b>Invoice Status: &nbsp;&nbsp; </b>} width="150px"
+              onChange={this.props.handleGroupSelect.bind(this, 'status')} /></td>
+            </tr>
+            <tr><td>&nbsp;</td><td></td><td></td></tr>
+            <tr>
+            <td><Chosen id="group_id" type="groups" items={this.props.groups} label={<b>Invoice Group: &nbsp;&nbsp; </b>} width="150px" onChange={this.props.handleInvoiceGroupSelect.bind(this)}/></td>
+              <td ><b>Invoice Date: </b>&nbsp;&nbsp;&nbsp;&nbsp;
+               <DatePicker id="from_date" width="20%" defaultVal={this.props.from_date} onChange={this.props.handleGroupSelect.bind(this, 'from_date')}/>
+              <DatePicker id="to_date" width="20%" onChange={this.props.handleGroupSelect.bind(this, 'to_date')} defaultVal={this.props.to_date} label={<b>&nbsp;To&nbsp; </b>}/></td>
+            </tr>
+            </tbody>
+            </table><br/>
+          </form>
+        </div>*/}
+      </React.Fragment>
+
     );
   }
 }
 
 class InvoiceHead extends React.Component {
+  componentDidUpdate(prevProps) {
+    if (prevProps.loading !== this.props.loading) {
+      this.toggleSpinner(this.props.loading);
+    }
+  }
 
+  toggleSpinner(loading) {
+    if (!loading) {
+      $(".blockUI").remove();
+    }
+  }
 
   render() {
     var columnsList=[
@@ -440,10 +565,11 @@ class InvoiceHead extends React.Component {
       type = this.props.type
       handleCheckChieldElement = this.props.handleCheckChieldElement
        var product = this.props.loading ? (
-          <React.Fragment><tr><td></td><td></td><td></td><td></td><td>
-           &nbsp;<Spinner animation="border" /></td>
-            <td></td><td></td><td></td><td></td></tr>
-          </React.Fragment>
+        <React.Fragment>
+          <tr id="spinnerRow">
+            <td></td><td></td><td></td><td></td><td id="spinner">&nbsp;<Spinner animation="border" /></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </React.Fragment>
         ) : ((this.props.invoice_list.length == 0) ? 
         (<tr><td colSpan='10'><center>No Data Found</center></td></tr>) : 
         this.props.invoice_list.map(function(product, index) {

@@ -366,12 +366,14 @@ class InvoicesController < DesktopController
   def manage_invoices
     if params[:type] == 'customer'
       @customer_list = current_user.react_shipper_list
+      @facility_list_with_company = react_shipper_wise_facility_list(@customer_list)
       @customer_id = @customer_list.try(:[], 0).try(:[], :value) != 'nil' ? Company.find_by_id(@customer_list.try(:[], 0).try(:[], :value)).try(:id) : 'nil'
     elsif params[:type] == 'internal'
       @customer_id = current_company_id
     else
       @vendors = current_user.employed_by.vendors
-      @vendor_list = @vendors.map{|c| {label: c.name, value: c.id}}.push({label: "Select All", value: "nil"})
+      @vendor_list = @vendors.map{|c| {label: c.name, value: c.id}}.unshift({label: "Select All", value: "nil"})
+      @facility_list_with_company = react_shipper_wise_facility_list(@vendor_list)
     end
     render layout: "application_react"
   end
@@ -383,14 +385,20 @@ class InvoicesController < DesktopController
     end
     if params[:type] == CUSTOMER
       query = query.where(shipper_id: params[:company_id]) if params[:company_id] != 'nil'
+      query = query.where(customer_facility_id: params[:facility_id]) if params[:facility_id] != 'nil'
     elsif params[:type] == INTERNAL
       query = query.where(shipper_id: params[:company_id], vendor_id: params[:company_id]) if params[:company_id] != 'nil'    
     else
       query = query.where(vendor_id: params[:company_id]) if params[:company_id] != 'nil'
+      query = query.where(vendor_facility_id: params[:facility_id]) if params[:facility_id] != 'nil'
     end
     query = query.where('invoice_date >= ? AND invoice_date <= ?', params[:from_date].to_date, params[:to_date].to_date) if params[:from_date].present? && params[:to_date].present?
+    input_numbers = params[:numbers].split(",").map(&:strip).reject(&:empty?) if params[:numbers].present?
+    if input_numbers.present?
+      ids_map = input_numbers.map(&:to_i)
+      query = query.where(id: ids_map)
+    end
     query = query.where(status: params[:status]).where(is_shipx_generated_invoice: [true, nil]).limit(params[:limit].presence || 50)
-
     @data_list = []
     _preload_array = [{vendor_facility: :holds}, {customer_facility: :holds}, :vendor, :customer, :pod_zip_attachment, :pending_revisions]
     _preload_array += [:transport_orders_with_charges, :invoice_charge_line_items, {transport_order_contract: {provided_service_option: :service}}, {transport_order_contracts: {provided_service_option: :service}}] # only for total_charge method
@@ -1024,5 +1032,18 @@ class InvoicesController < DesktopController
 
   def set_chargeable_charges_summary_array
     @chargeable_charges_summary_array = @invoice.try(:charges_summary_array,current_company)
+  end
+
+  def react_shipper_wise_facility_list(cust_vend_list=[])
+    shipper_ids = cust_vend_list.map{|cv| cv[:value]} if cust_vend_list.present?
+    companies = Company.where(id: shipper_ids).includes(:facilities)
+
+    @facilities_hash = companies.each_with_object({}) do |company, hash|
+      facilities = company.facilities.select(&:is_invoice_facility?).map do |facility|
+        { label: facility.name, value: facility.id.to_s }
+      end
+      facilities.unshift({label: "Select All", value: "nil"})
+      hash[company.id] = facilities
+    end
   end
 end
