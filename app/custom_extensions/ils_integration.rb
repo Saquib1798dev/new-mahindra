@@ -29,7 +29,7 @@ class IlsIntegration
       if trip_json_response&.present?
         response_hash = JSON.parse(trip_json_response)
         if verify_asn_before_push_to_sap(response_hash)
-          Rails.logger.error "ILS: verify ASN loop: #{numbers}"
+          Rails.logger.error "ILS: verify ASN loop"
           type = response_hash.key?("trip") ? "trip_sap_url" : "lr_sap_url"
           Rails.logger.info "ILS: trip or lr url: #{type.inspect} "
           sap_response = send_request_to_sap(trip_json_response || "{}", type)
@@ -103,13 +103,14 @@ class IlsIntegration
 
   def verify_asn_before_push_to_sap(response_hash)
     if response_hash["lr"].present?
-      numbers = response_hash["lr"]["consignment_invoice"].map {|i| i["delivery_order_number"]}
-      Rails.logger.error "ILS: verify ASN for LR: #{numbers}"
+      @numbers = response_hash["lr"]["consignment_invoice"].map {|i| i["delivery_order_number"]}
+      Rails.logger.error "ILS: verify ASN for LR: #{@numbers}"
     else
-      numbers = response_hash["trip"]["lrs"].map {|lr| lr["consignment_invoice"].map {|i| i["delivery_order_number"] }}
-      numbers = numbers.flatten
-      Rails.logger.error "ILS: verify ASN for Trip: #{numbers}"
+      @numbers = response_hash["trip"]["lrs"].map {|lr| lr["consignment_invoice"].map {|i| i["delivery_order_number"] }}
+      @numbers = @numbers.try(:flatten)
+      Rails.logger.error "ILS: verify ASN for Trip: #{@numbers}"
     end
-    return numbers.any? && numbers.all? { |number| number.to_s.start_with?('8') }
+    Rails.logger.error "ILS: #{@numbers.inspect}"
+    return @numbers.any? && @numbers.all? { |number| @number.to_s.start_with?('8') }
   end
 end
