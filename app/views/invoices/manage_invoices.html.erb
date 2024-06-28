@@ -16,7 +16,7 @@
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
   						map{|c| {label: c.humanize, value: c}},
   facility_list: @facility_list_with_company,
-  facility_id: nil,
+  facility_id: "nil",
   numbers: nil,
   ) %>
 
@@ -55,7 +55,7 @@
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
   						map{|c| {label: c.humanize, value: c}},
   facility_list: @facility_list_with_company,
-  facility_id: nil,
+  facility_id: "nil",
   numbers: nil,
   ) %>
 
