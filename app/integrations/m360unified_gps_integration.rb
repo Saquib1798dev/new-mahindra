@@ -132,7 +132,7 @@ class M360unifiedGpsIntegration::GeoLocation
 
   def gps_device_id
     return @gps_device_id if @gps_device_id.present?
-    gps_vendors = company.vendors.where(gps_integration_class: 'M360Unified', code: gps_vendor_code).map(&:id)
+    gps_vendors = company.vendors.where(gps_integration_class: ['M360Unified', 'M360intutrack'], code: gps_vendor_code).map(&:id)
     query = GpsDevice.where(identifier: gps_identifier)
     query = query.where(service_provider_id: gps_vendors)
     @gps_device_id = query.select(:id).map(&:id).first
