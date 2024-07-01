@@ -97,7 +97,7 @@ class SangtiIntegration
 	      "weight_unit":  @payload_capacity_weight_value.present? ? "Kgs" : "",
 	    },
 	    "trip_weight":{
-	      "weight_value": lr.try(:weight_measure) == "Kgs" ? ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) : ((["FTL","FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) * 1000,
+	      "weight_value": calculate_trip_weight(lr),
 	      "weight_unit": ((["FTL","FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f ).present? ? "Kgs" : "",
 	    },
 	    "address":{
@@ -107,11 +107,25 @@ class SangtiIntegration
 	    "vehicle":{
 	      "vehicle_ownership": "THIRD PARTY",
 	      "vehicle_code": @vehicle_code,
-	      "vehicle_fueltype": @vehicle_fuel_type
+	      "vehicle_fueltype": @vehicle_fuel_type,
+	      "vehicle_number": set_vehicle_number(lr)
 	    },
 	    "customer_items_count": @customer_items_count,
 	      "total_items_count": @items_count.present? ? @items_count : @customer_items_count,
 	  }
+	end
+
+	def set_vehicle_number(lr)
+		if lr.try(:vehicle).present?
+			vehicle_number = lr.try(:vehicle).try(:registration_number)
+		elsif lr.try(:challan).try(:vehicle).present?
+			vehicle_number = lr.try(:challan).try(:vehicle).try(:registration_number)
+		elsif lr.manifests.last.try(:challan).try(:vehicle).present?
+			vehicle_number = lr.manifests.last.try(:challan).try(:vehicle).try(:registration_number)
+		elsif lr.manifests.last.present?
+			vehicle_number = lr.manifests.try(:last).try(:vehicle_number)
+		end
+		return vehicle_number
 	end
 
 	def set_origin_address(lr)
@@ -155,6 +169,15 @@ class SangtiIntegration
 	    vehicle_code = "HGV"
 	  end
 	  return vehicle_code
+	end
+
+	def calculate_trip_weight(lr)
+		if lr.try(:weight_measure) == "Lbs"
+			cal_trip_weight = lr.try(:weight).to_f * 0.45359237
+		else
+			cal_trip_weight = lr.try(:weight_measure) == "Kgs" ? ((["FTL","FTL-Normal"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) : ((["FTL","FTL-Normal","FTL-Premium"].include?(lr.try(:provided_service_name)) && lr.manifests == []) ? lr.try(:weight).to_f : @trip_weight_value.to_f) * 1000
+		end
+		return cal_trip_weight
 	end
 
 	def set_total_item_count(lr)
