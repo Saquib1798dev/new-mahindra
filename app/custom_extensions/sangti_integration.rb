@@ -108,7 +108,7 @@ class SangtiIntegration
 	      "vehicle_ownership": "THIRD PARTY",
 	      "vehicle_code": @vehicle_code,
 	      "vehicle_fueltype": @vehicle_fuel_type,
-	      "vehicle_number": set_vehicle_number(lr)
+	      "vehicle_identifier": set_vehicle_number(lr)
 	    },
 	    "customer_items_count": @customer_items_count,
 	      "total_items_count": @items_count.present? ? @items_count : @customer_items_count,
