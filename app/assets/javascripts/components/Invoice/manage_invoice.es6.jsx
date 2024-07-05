@@ -12,6 +12,7 @@ class ManageInvoices extends React.Component {
     this.state.from_date = this.props.from_date;
     this.state.to_date = this.props.to_date;
     this.state.invoice_group = this.props.invoice_group;
+    this.state.groups = this.props.group_list;
     this.state.status = this.props.status;
     this.state.company_list = this.props.company_list;
     this.state.company_id = this.props.company_id;
@@ -19,7 +20,6 @@ class ManageInvoices extends React.Component {
     this.state.facility_id = this.props.facility_id
     this.state.invoices = [];
     this.state.status_list = this.props.status_list;
-    this.state.groups = [];
     this.state.email_privilege = this.props.email_privilege;
     this.state.customer_invoices_privilege = this.props.customer_invoices_privilege;
     this.state.vendor_invoices_privilege = this.props.vendor_invoices_privilege;
@@ -33,10 +33,14 @@ class ManageInvoices extends React.Component {
     this.state.updateInvoiceDateOnPrepare = false;
     this.state.list_count = this.props.list_count;
     this.state.numbers = this.props.numbers;
+    this.state.currentPage = 1;
+    this.state.invoicesPerPage = this.props.list_count;
+    this.state.common_sp_facility_id = this.props.common_sp_facility_id;
+    this.state.common_sp_facility_list = this.props.common_sp_facility_list;
   }
   componentWillMount(){
       request = this.state.request;
-      params = {company_id: this.state.company_id, invoice_group: this.state.invoice_group, status: this.state.status, from_date: this.state.from_date, to_date: this.state.to_date, type: this.state.type, limit: this.state.list_count, facility_id: this.state.facility_id, numbers: this.state.numbers };
+      params = {company_id: this.state.company_id, invoice_group: this.state.invoice_group, status: this.state.status, from_date: this.state.from_date, to_date: this.state.to_date, type: this.state.type, facility_id: this.state.facility_id, common_sp_facility_id: this.state.common_sp_facility_id , numbers: this.state.numbers };
       params = HashtoParams(params)
       request.url = window.location.href.replace(/manage_invoices.*/,"fetch_invoices?").concat(params)
       fetchData = new FetchData(request);
@@ -48,23 +52,24 @@ class ManageInvoices extends React.Component {
        .then(response => {
          if(response.ok) {
           $("#select_all").prop("checked", false)
-          invoice_groups = response.body.invoices.filter(function(invoice){
-            if( invoice.group != null){
-              return invoice;
-            }
-          }).map(function(invoice){
-            return {label: invoice.group, value: invoice.group}
-          })
-          invoice_groups.unshift({label: "Select All " , value: "nil"})
-          a =[];
-          invoice_groups.forEach(function(loc){ 
-           x = false
-           a.find(function(l){ if(l.label == loc.label){ x = true;}})
-           if (!x){
-            a.push(loc)
-           }
-          })
-          this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false, groups: a})
+          // invoice_groups = response.body.invoices.filter(function(invoice){
+          //   if( invoice.group != null){
+          //     return invoice;
+          //   }
+          // }).map(function(invoice){
+          //   return {label: invoice.group, value: invoice.group}
+          // })
+          // invoice_groups.unshift({label: "Select All " , value: "nil"})
+          // a =[];
+          // invoice_groups.forEach(function(loc){
+          //  x = false
+          //  a.find(function(l){ if(l.label == loc.label){ x = true;}})
+          //  if (!x){
+          //   a.push(loc)
+          //  }
+          // })
+          // this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false, groups: a})
+          this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false})
           // this.handleClick(50);
          } 
          else {
@@ -77,8 +82,6 @@ class ManageInvoices extends React.Component {
   }
 
   handleGroupSelect(id, val){
-    console.log("handleGroupSelect id", id);
-    console.log("handleGroupSelect val", val.value);
     var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count", 'facility_id', 'numbers']
     var a =[]
     for (var i = 0, l = x.length; i < l; i++) {
@@ -147,6 +150,7 @@ class ManageInvoices extends React.Component {
       tasks = this.state.invoice_list.map(function(task){ task.is_checked = false; return task; })
       this.setState({invoice_list: tasks})
     }
+
   }
    onAlertDismiss(e){
     this.setState({mail_show: false})
@@ -344,12 +348,12 @@ class ManageInvoices extends React.Component {
   }
 
   handleGroupSelectFilter(values){
-    var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count", 'facility_id', 'numbers']
+    var x = ["company_id", "status", "from_date", "to_date",  "type", "list_count", 'facility_id', 'numbers', 'common_sp_facility_id', 'invoice_group']
     var a =[]
     for (var i = 0, l = x.length; i < l; i++) {
-      a.push(values[x[i]] || this.state[x[i]]);
+      a.push(values[x[i]] !== undefined ? values[x[i]] : this.state[x[i]]);
     }
-    this.setState({company_id: a[0], status: a[1], from_date: a[2], to_date: a[3], type: a[4], list_count: a[5], facility_id: a[6], numbers: a[7]}, () => {this.componentWillMount()});
+    this.setState({company_id: a[0], status: a[1], from_date: a[2], to_date: a[3], type: a[4], list_count: a[5], facility_id: a[6], numbers: a[7], common_sp_facility_id: a[8], invoice_group: a[9]}, () => {this.componentWillMount()});
   };
 
   handleFilterFormSubmit(event) {
@@ -362,18 +366,67 @@ class ManageInvoices extends React.Component {
     }
     this.handleGroupSelectFilter(values);
   }
+
+  handlePageSize(id, val){
+    const count = val.value || val.target.value;
+    this.setState({list_count: count, invoicesPerPage: count});
+  };
+
+  handlePageClick(pageNumber) {
+    this.setState({currentPage: pageNumber});
+  };
+
+  renderPageNumbers(){
+    const currentPage = this.state.currentPage;
+    const invoicesPerPage = this.state.invoicesPerPage;
+    const totalInvoices  = this.state.invoice_list.length;
+    const totalPages = Math.ceil(totalInvoices / invoicesPerPage);
+    const pageNumbers = [];
+
+    if (totalPages <= 6) {
+      for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+      }
+    } else {
+      if (currentPage <= 4) {
+        pageNumbers.push(1, 2, 3, 4, 5, '...', totalPages);
+      } else if (currentPage > totalPages - 4) {
+        pageNumbers.push(1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pageNumbers.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      }
+    }
+
+    return pageNumbers.map((number, index) =>
+      number === '...' ? (
+        <span key={index} className="pagination-ellipsis">…</span>
+      ) : (
+        <span key={index} className={`page-number ${currentPage === number ? 'active' : ''}`} onClick={() => this.handlePageClick(number)}>
+          {number}
+        </span>
+      )
+    );
+  };
+
   render() {
+
+    // Get current invoices
+    const indexOfLastInvoice = this.state.currentPage * this.state.invoicesPerPage;
+    const indexOfFirstInvoice = indexOfLastInvoice - this.state.invoicesPerPage;
+    const currentInvoices = this.state.invoice_list.slice(indexOfFirstInvoice, indexOfLastInvoice);
+
     return (
       <div className="">
         
         <SelectionList company_id={this.state.company_id} company_list={this.state.company_list} facility_list={this.state.facility_list} from_date={this.state.from_date} to_date={this.state.to_date}
+         common_sp_facility_id={this.state.common_sp_facility_id} common_sp_facility_list={this.state.common_sp_facility_list} invoice_group={this.state.invoice_group}
          handleInvoiceGroupSelect={this.handleInvoiceGroupSelect.bind(this)} groups={this.state.groups} status_list={this.state.status_list}  numbers={this.state.numbers}
          handleGroupSelect={this.handleGroupSelect.bind(this) } type={this.state.type} handleBack={this.handleBack.bind(this)} handleFilterFormSubmit={this.handleFilterFormSubmit.bind(this)}/>
         <br/>
-        <span>Rows: &nbsp;50:<input id="50" value={50} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 50}/>&nbsp;&nbsp;&nbsp;100:
-          <input id="100" value={100} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 100}/> &nbsp;&nbsp;&nbsp;250:
-          <input id="250" value={250} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 250}/> 
-            &nbsp;&nbsp;&nbsp;500:<input id="500" value={500} type="checkbox" onChange={this.handleGroupSelect.bind(this, 'list_count')} checked={this.state.list_count == 500}/>
+        <span>Rows: &nbsp;50:<input id="50" value={50} type="checkbox" onChange={this.handlePageSize.bind(this, 'list_count')} checked={this.state.list_count == 50}/>&nbsp;&nbsp;&nbsp;100:
+          <input id="100" value={100} type="checkbox" onChange={this.handlePageSize.bind(this, 'list_count')} checked={this.state.list_count == 100}/> &nbsp;&nbsp;&nbsp;250:
+          <input id="250" value={250} type="checkbox" onChange={this.handlePageSize.bind(this, 'list_count')} checked={this.state.list_count == 250}/> 
+            &nbsp;&nbsp;&nbsp;500:<input id="500" value={500} type="checkbox" onChange={this.handlePageSize.bind(this, 'list_count')} checked={this.state.list_count == 500}/>
         </span>
         <Showmail showAlert={this.state.mail_show} title="Alert" handleDismiss={(e)=> this.onAlertDismiss(e)} handleSubmit={(e)=> this.handleSubmit(e)} 
           items={this.state.items} includePodZip={this.state.includePodZip} onChangeOfIncludePodZip = {(e) => this.onChangeOfIncludePodZip(e)} 
@@ -392,23 +445,30 @@ class ManageInvoices extends React.Component {
         <ShowPrepare showAlert={this.state.prepare_show} title="Prepare Invoices" handleDismiss={(e)=> this.onAlertDismiss(e)} handleSubmit={(e)=> this.handleSubmit(e)}
                     onChangeInvoiceDateOnPrepare = {(e) => this.onChangeInvoiceDateOnPrepare(e)} updateInvoiceDateOnPrepare = {this.state.updateInvoiceDateOnPrepare}/>
         <InvoiceHead className="data zebra"
-        invoice_list={this.state.invoice_list}
+        invoice_list={currentInvoices}
         type={this.state.type}
         loading={this.state.loading}
         handleSelectAll={(e)=>this.handleSelectAll.bind(this)}
         handleCheckChieldElement={this.handleCheckChieldElement.bind(this)}
         updateDataOnSort = {(sortedData)=> this.updateDataOnSort(sortedData)}
         />
-      <div className="right">
-      { this.state.invoice_list.length > 0 ?
-        (<span >
-           {this.state.status == "submitted" && this.state.email_privilege == true ? (<span className="button"><button id="ask_email" type="submit" onClick= {this.handleSubmit.bind(this)}>Email Invoices</button></span>) : ""}
-           {this.state.status == "prepared" && this.state.can_submit_invoices_privilege == true ?(<span className="button"><button id="ask_submit" type="submit" onClick= {this.handleSubmit.bind(this)}>Submit Invoices</button></span>) : ""}
-           {this.state.status == "in_progress" && this.state.can_prepare_invoices_privilege ? (<span className="button"><button id="ask_prepare" type="submit" onClick= {this.handleSubmit.bind(this)}>Prepare Invoices</button></span>) : ""}
+        <div>
+        {
+          <div className="pagination-container">
+            {
+              this.state.invoice_list.length > this.state.invoicesPerPage ? this.renderPageNumbers() : ""
+            }
+          </div>
+        }
+        { this.state.invoice_list.length > 0 ?
+          (<span >
+             {this.state.status == "submitted" && this.state.email_privilege == true ? (<span className="button"><button id="ask_email" type="submit" onClick= {this.handleSubmit.bind(this)}>Email Invoices</button></span>) : ""}
+             {this.state.status == "prepared" && this.state.can_submit_invoices_privilege == true ?(<span className="button"><button id="ask_submit" type="submit" onClick= {this.handleSubmit.bind(this)}>Submit Invoices</button></span>) : ""}
+             {this.state.status == "in_progress" && this.state.can_prepare_invoices_privilege ? (<span className="button"><button id="ask_prepare" type="submit" onClick= {this.handleSubmit.bind(this)}>Prepare Invoices</button></span>) : ""}
 
-           {this.state.status == "submitted" ? (<span className="button"><button id="close_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Close Invoices</button></span>) : ""}
-        </span>) : ''}
-      </div>
+             {this.state.status == "submitted" ? (<span className="button"><button id="close_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Close Invoices</button></span>) : ""}
+          </span>) : ''}
+        </div>
       </div>
     );
   }
@@ -418,8 +478,9 @@ class SelectionList extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      company_id: props.company_id || '',
+      company_id: props.company_id,
       facilityItems: this.getFacilityBasedOnCompany(props.company_id) || [],
+      CommonFacilityItems: this.props.company_id != "nil" ? this.props.common_sp_facility_list : [],
     };
   }
 
@@ -430,11 +491,16 @@ class SelectionList extends React.Component {
       return facilityItems
   }
 
-  handleChosen(val_obj, fieldName){
-    this.setState({ [fieldName]: val_obj.value });
+  handleChosen(event, fieldName){
+    const value = event.target.value || '';
+    this.setState({ [fieldName]: value });
     if(fieldName==='company_id'){
-      const updatedFacilityList = this.getFacilityBasedOnCompany(val_obj.value);
-      this.setState({'facilityItems':updatedFacilityList});
+      const updatedFacilityList = this.getFacilityBasedOnCompany(value);
+      this.setState(
+        {
+          'facilityItems':updatedFacilityList,
+          'CommonFacilityItems': value != 'nil' ? this.props.common_sp_facility_list : [],
+        });
     }
   }
   render() {
@@ -446,7 +512,7 @@ class SelectionList extends React.Component {
 
           <div>
             <form style={{ "width":"100%" }} onSubmit={this.props.handleFilterFormSubmit}>
-              <div className="form-row">
+              <div className="form-row mt-2">
 
                 {this.props.type == 'internal' ? null : (
                   <React.Fragment>
@@ -454,25 +520,46 @@ class SelectionList extends React.Component {
                       <label htmlFor="customer_id">{this.props.type == 'customer' ? "Shipper" : "Vendor"}</label>
                       <Chosen id="company_id" name="company_id" defaultVal={this.props.company_id} type="customers" items={this.props.company_list} width="80%"  onChange={(value) => this.handleChosen(value, 'company_id')} />
                     </div>
+                    {
+                      this.props.type === 'customer' ? (
+                        <React.Fragment>
+                          <div className="col-md-3 mb-3">
+                            <label htmlFor="common_sp_facility_id">Bill From Facility</label>
+                            <Chosen id="common_sp_facility_id" name="common_sp_facility_id" type="facility" defaultVal={this.props.common_sp_facility_id} items={this.state.CommonFacilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'common_sp_facility_id')} />
+                          </div>
+                          <div className="col-md-3 mb-3">
+                            <label htmlFor="facility_id">Bill To Facility</label>
+                            <Chosen id="facility_id" name="facility_id" type="facility" defaultVal={this.props.facility_id} items={this.state.facilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'facility_id')} />
+                          </div>
+                        </React.Fragment>
+                        ) : (
+                        <React.Fragment>
+                          <div className="col-md-3 mb-3">
+                            <label htmlFor="facility_id">Bill From Facility</label>
+                            <Chosen id="facility_id" name="facility_id" type="facility" defaultVal={this.props.facility_id} items={this.state.facilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'facility_id')} />
+                          </div>
+                          <div className="col-md-3 mb-3">
+                            <label htmlFor="common_sp_facility_id">Bill To Facility</label>
+                            <Chosen id="common_sp_facility_id" name="common_sp_facility_id" type="facility" defaultVal={this.props.common_sp_facility_id} items={this.state.CommonFacilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'common_sp_facility_id')} />
+                          </div>
+                        </React.Fragment>
+                      )
 
-                    <div className="col-md-3 mb-3">
-                      <label htmlFor="facility_id">Bill To Facility</label>
-                      <Chosen id="facility_id" name="facility_id" type="facility" defaultVal={this.props.facility_id} items={this.state.facilityItems} width="80%" onChange={(value) => this.handleChosen(value, 'facility_id')} />
+                    }
+
+                    <div className="col-md-3 mb-3" style={{"display":'none'}}>
+                      <label htmlFor="invoice_group">Group</label>
+                      <Chosen id="invoice_group" name="invoice_group" type="groups" items={this.props.groups} defaultVal={this.props.invoice_group} width="80%" onChange={(value) => this.handleChosen(value, 'invoice_group')} />
                     </div>
                   </React.Fragment>
                 )}
-                <div className="col-md-3 mb-3">
-                  <label htmlFor="group_id">Group</label>
-                  <Chosen id="group_id" name="group_id" type="groups" items={this.props.groups} defaultVal={this.props.invoice_group} width="80%" onChange={(value) => this.handleChosen(value, 'group_id')} />
-                </div>
-
+              </div>
+              <div className="form-row">
                 <div className="col-md-3 mb-3">
                   <label htmlFor="status">Status</label>
                   <Chosen id="status" name="status" type="status" items={this.props.status_list} defaultVal={this.props.status} width="80%" onChange={(value) => this.handleChosen(value, 'status')}  />
                 </div>
 
-              </div>
-              <div className="form-row">
                 <div className="col-md-3 mb-3">
                   <label htmlFor="from_date">From</label>
                   <DatePicker id="from_date" name="from_date" defaultVal={this.props.from_date} width="60%" onChange={(value) => this.handleChosen(value, 'from_date')} />
@@ -485,21 +572,20 @@ class SelectionList extends React.Component {
 
                 <div className="col-md-3 mb-3">
                   <label htmlFor="numbers">Numbers</label>
-                  <textarea type="text" className="form-control" id="numbers" name="numbers" placeholder="Numbers" style={{ height: '34px' }} onChange={(value) => this.handleChosen(value, 'number')} />
-                  {/*<input type="text" className="form-control" id="numbers" name="numbers" value={this.props.numbers} onChange={(value) => this.handleChosen(value, 'number')} placeholder="Enter comma-separated values" />*/}
+                  <textarea type="text" className="form-control numbers-textarea-custom-height" id="numbers" name="numbers" placeholder="Numbers" onChange={(value) => this.handleChosen(value, 'numbers')} />
                 </div>
-
-                <div className="col-md-3 d-flex align-items-center justify-content-center mb-3 mt-3 ">
-                  <span className="button"><button type='submit'>Submit</button></span>
+              </div>
+              <div className="form-row">
+                <div className="col-md-3 mb-3 ml-auto">
+                  <span className="button invoice-form-submit"><button type='submit'>Submit</button></span>
                 </div>
-
               </div>
             </form>
           </div>
 
         </div>
 
-{/*        <div>
+{/*        <div> d-flex align-items-right justify-content-right mb-3 mt-3
          <span><h2 className="left"> Manage {this.props.type == 'customer' ? "Customer" : this.props.type == 'vendor' ? "Vendor" : "Internal"} Invoices </h2>
           <a href="#" style={{ color: '#B4593D'}} className="right" onClick={this.props.handleBack.bind(this)}>« Back</a> </span>
           <form className="full_width ">
