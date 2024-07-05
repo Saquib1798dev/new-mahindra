@@ -111,6 +111,6 @@ class IlsIntegration
       Rails.logger.error "ILS: verify ASN for Trip: #{@numbers}"
     end
     Rails.logger.error "ILS: #{@numbers.inspect}"
-    return @numbers.any? && @numbers.all? { |number| @number.to_s.start_with?('8') }
+    return @numbers.any? && @numbers.all? { |number| number.to_s.start_with?('8') }
   end
 end
