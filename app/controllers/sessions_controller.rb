@@ -370,6 +370,15 @@ protected
     (expiration_time - Time.now).to_i
   end
 
+  def regenerate_and_send_otp(user)
+    otp = rand(100000..999999).to_s.rjust(6, '0')
+    user.generated_at = Time.now
+    user.otp_secret_key = otp
+    user.save(validate: false)
+  
+    send_otp(user.otp_secret_key)
+  end
+
   def render_json_success(message, remaining_time, current_user_id)
     render json: { message: message, remaining_time: remaining_time, current_user_id: current_user_id }
   end
