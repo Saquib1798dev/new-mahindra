@@ -100,6 +100,8 @@ class Lr < TransportOrder
   has_many   :eway_apis, dependent: :destroy
   has_many   :deps_incidents, dependent: :destroy
   has_many   :eta_computation_jobs, as: :eta_computable_obj, dependent: :destroy
+  has_many :consignment_invoices, inverse_of: :lr
+
 
 
   def quote_service_provider_response_id;     @quote_service_provider_response_id ||= response_id;  end
