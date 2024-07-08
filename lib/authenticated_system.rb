@@ -89,8 +89,18 @@ module AuthenticatedSystem
     #
     #   skip_before_filter :login_required
     #
+
     def login_required
-      authorized? || access_denied
+      (otp_verified? && session_verified?) || authorized? || access_denied
+      # authorized? || access_denied
+    end
+
+    def otp_verified?
+      session[:otp_verified] == true
+    end
+
+    def session_verified?
+      current_user = session[:current_user]
     end
 
     def admin_login_required

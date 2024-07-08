@@ -1,5 +1,6 @@
 class NotificationMailer < ActionMailer::Base
-  default :from => ShipxConfig::DEFAULT_EMAIL_SENDER_ID 
+  default :from => ShipxConfig::DEFAULT_EMAIL_SENDER_ID
+   
   def welcome_shipper(user)
     @shipper_user = user
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
@@ -238,4 +239,33 @@ class NotificationMailer < ActionMailer::Base
       report.create_general_event({:description => 'Sending report failed: No Recepients configured', :occurred_at => Time.now})
     end
   end
+
+  def send_otp_email(user, otp)
+    @user = user
+    @otp = otp
+    given_time = Time.parse(user&.generated_at.to_s)
+    expiry_time = given_time + (15 * 60) # 15 minutes in seconds
+    @expiry_date = expiry_time.strftime("%a, %d %b %Y")
+    @expiry_time = expiry_time.strftime("%H:%M:%S")
+    Rails.logger.info("otp expiry_time: #{@expiry_time} and expiry_date: #{@expiry_date}")
+    apply_custom_mailer_settings if action_name == 'send_otp_email'
+    mail(to: @user.email, :from => "otp-logifreight@emailmahindralogistics.com", subject: "[LogiFreight] - Login Verification OTP")
+  end
+
+  private
+  # this two method set the custom yml for the send otp email.
+  def apply_custom_mailer_settings
+    custom_mailer_settings = load_custom_mailer_settings
+
+    if custom_mailer_settings.present?
+      self.smtp_settings = custom_mailer_settings
+      self.delivery_method = :smtp
+    end
+  end
+
+  def load_custom_mailer_settings
+    custom_mailer_file_path = Rails.root.join('config', 'custom_mailer.yml')
+    YAML.load_file(custom_mailer_file_path) if File.exist?(custom_mailer_file_path)
+  end
+
 end
