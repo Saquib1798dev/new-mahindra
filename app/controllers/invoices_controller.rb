@@ -1047,7 +1047,7 @@ class InvoicesController < DesktopController
 
     @facilities_hash = companies.each_with_object({}) do |company, hash|
       facilities = company.facilities.select(&:is_invoice_facility?).map do |facility|
-        { label: facility.name, value: facility.id.to_s }
+        { label: "#{facility.name} #{facility.code.present? ? '('+facility.code+')' : '' }", value: facility.id.to_s }
       end
       facilities.unshift({label: "Select All", value: "nil"})
       hash[company.id] = facilities
