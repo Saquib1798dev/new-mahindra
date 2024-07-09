@@ -810,6 +810,9 @@ class InvoicesController < DesktopController
     if current_company.id == @invoice.shipper_id
       print_xml = @invoice.vendor_print_xml
       companies = [@invoice.vendor_id, @invoice.shipper_id].compact.uniq
+    elsif company.type == "ServiceProvider" &&  !(ShipxCustomer.pluck(:company_id).include? company.id == true) && company.users.present?
+      print_xml = @invoice.vendor_print_xml
+      companies = [@invoice.vendor_id, @invoice.shipper_id].compact.uniq
     else
       print_xml = @invoice.customer_print_xml
       companies = [@invoice.shipper_id, @invoice.vendor_id].compact.uniq
