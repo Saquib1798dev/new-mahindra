@@ -8,7 +8,7 @@ staging:
   base_db_path: '../../shared/xapian'
 
 production:
-  base_db_path: '../../shared/xapian'
+  base_db_path: '../../../prodxapiandata'
 
 test:
   base_db_path: 'tmp/xapian'
