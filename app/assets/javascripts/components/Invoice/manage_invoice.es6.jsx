@@ -491,8 +491,14 @@ class SelectionList extends React.Component {
       return facilityItems
   }
 
-  handleChosen(event, fieldName){
-    const value = event.target.value || '';
+  handleChosen(event, fieldName) {
+    let value;
+
+    if (event.target) {
+      value = event.target.value;
+    } else {
+      value = event.value;
+    }
     this.setState({ [fieldName]: value });
     if(fieldName==='company_id'){
       const updatedFacilityList = this.getFacilityBasedOnCompany(value);
