@@ -69,7 +69,7 @@ class ManageInvoices extends React.Component {
           //  }
           // })
           // this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false, groups: a})
-          this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false})
+          this.setState({isFetching: false, invoices: response.body.invoices, invoice_list: response.body.invoices, loading: false, currentPage: 1})
           // this.handleClick(50);
          } 
          else {
