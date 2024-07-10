@@ -481,6 +481,9 @@ class SelectionList extends React.Component {
       company_id: props.company_id,
       facilityItems: this.getFacilityBasedOnCompany(props.company_id) || [],
       CommonFacilityItems: this.props.company_id != "nil" ? this.props.common_sp_facility_list : [],
+      numberCount: 0,
+      numberError: '',
+      isSubmitDisabled: false,
     };
   }
 
@@ -500,6 +503,9 @@ class SelectionList extends React.Component {
       value = event.value;
     }
     this.setState({ [fieldName]: value });
+    if(fieldName==='numbers'){
+      this.updateNumberCount(value);
+    }
     if(fieldName==='company_id'){
       const updatedFacilityList = this.getFacilityBasedOnCompany(value);
       this.setState(
@@ -509,6 +515,21 @@ class SelectionList extends React.Component {
         });
     }
   }
+
+  updateNumberCount(value) {
+    const numbersArray = value.split(',').filter(num => num.trim() !== '');
+    const count = numbersArray.length;
+    let error = '';
+    let isDisabled = false
+
+    if (count > 50) {
+      isDisabled = true
+      error = 'Number count exceeded. Limit is 50.';
+    }
+
+    this.setState({ numberCount: count, numberError: error, isSubmitDisabled: isDisabled });
+  }
+
   render() {
     return(
       <React.Fragment>
@@ -578,12 +599,14 @@ class SelectionList extends React.Component {
 
                 <div className="col-md-3 mb-3">
                   <label htmlFor="numbers">Numbers</label>
-                  <textarea type="text" className="form-control numbers-textarea-custom-height" id="numbers" name="numbers" placeholder="Numbers" onChange={(value) => this.handleChosen(value, 'numbers')} />
+                  <textarea type="text" className="form-control numbers-textarea-custom-height" id="numbers" name="numbers" placeholder="Numbers" onChange={(event) => this.handleChosen(event, 'numbers')} />
+                  {this.state.numberError && <div className="text-danger">{this.state.numberError}</div>}
                 </div>
+
               </div>
               <div className="form-row">
                 <div className="col-md-3 mb-3 ml-auto">
-                  <span className="button invoice-form-submit"><button type='submit'>Submit</button></span>
+                  <span className="button invoice-form-submit"><button type='submit' disabled={this.state.isSubmitDisabled}>Submit</button></span>
                 </div>
               </div>
             </form>

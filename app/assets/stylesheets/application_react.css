@@ -60,3 +60,7 @@
 .invoice-form-submit {
     margin-right: 140px !important;
 }
+
+.button.invoice-form-submit button:disabled {
+  cursor: not-allowed;
+}
