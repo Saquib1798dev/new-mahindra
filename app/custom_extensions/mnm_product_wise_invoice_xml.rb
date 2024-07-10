@@ -105,8 +105,8 @@ _proc = Proc.new do |op, rec|
 	total = (lr.manifests.present? && lr.manifests.first.trip_order.present?) ? lr.manifests.first.trip_order.try(:total_charge_minus_tax) : 0
 
 	ba_template_name = "MNM_fesob_invoice_print_ba.xsl"
-	if ((@invoice.print_group.present? && @invoice.print_group.include?(ba_template_name)) || @invoice.customer.vendor?(@invoice.vendor))
-  # if ((@invoice.print_group.present? && @invoice.print_group.include?(ba_template_name)) || is_vendor == true)
+	# if ((@invoice.print_group.present? && @invoice.print_group.include?(ba_template_name)) || @invoice.customer.vendor?(@invoice.vendor))
+  if ((@invoice.print_group.present? && @invoice.print_group.include?(ba_template_name)) || is_vendor == true)
             #total = (lr.manifests.present? && lr.manifests.first.challan.present? && lr.manifests.first.challan.base_charge!=0 ) ? lr.manifests.first.challan.base_charge : lr.manifests.first.challan.freight_charge
 	    total = (lr.manifests.present? && lr.manifests.first.try(:challan).present? && lr.manifests.first.try(:challan).try(:base_charge)!=0 ) ? lr.manifests.first.try(:challan).try(:base_charge) : lr.manifests.first.try(:challan).try(:freight_charge)
        	end
