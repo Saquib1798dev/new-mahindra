@@ -479,8 +479,8 @@ class SelectionList extends React.Component {
     super(props);
     this.state = {
       company_id: props.company_id,
-      facilityItems: this.getFacilityBasedOnCompany(props.company_id) || [],
-      CommonFacilityItems: this.props.company_id != "nil" ? this.props.common_sp_facility_list : [],
+      facilityItems: this.getFacilityBasedOnCompany(props.company_id) || [{ label: "Select All", value: "nil" }],
+      CommonFacilityItems: this.props.company_id != "nil" ? this.props.common_sp_facility_list : [{ label: "Select All", value: "nil" }],
       numberCount: 0,
       numberError: '',
       isSubmitDisabled: false,
@@ -490,7 +490,7 @@ class SelectionList extends React.Component {
   getFacilityBasedOnCompany(company_id){
     const facilityItems = this.props.facility_list && this.props.facility_list[company_id]
       ? this.props.facility_list[company_id]
-      : [];
+      : [{ label: "Select All", value: "nil" }];
       return facilityItems
   }
 
@@ -511,7 +511,7 @@ class SelectionList extends React.Component {
       this.setState(
         {
           'facilityItems':updatedFacilityList,
-          'CommonFacilityItems': value != 'nil' ? this.props.common_sp_facility_list : [],
+          'CommonFacilityItems': value != 'nil' ? this.props.common_sp_facility_list : [{ label: "Select All", value: "nil" }],
         });
     }
   }
