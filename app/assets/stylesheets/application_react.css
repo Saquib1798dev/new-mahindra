@@ -25,3 +25,42 @@
  *= require mobile2/alertify.css
  *= require tui_date_picker.css
  */
+
+.pagination-container {
+  display: flex;
+  justify-content: left;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.pagination-ellipsis, .page-number, .pagination-control {
+  cursor: pointer;
+  margin: 0 5px;
+  padding: 5px 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  color: #000000;
+}
+
+.page-number.active, .pagination-control.active {
+  background-color: #D6223A;
+  color: #FFF;
+}
+
+.pagination-ellipsis {
+  cursor: default;
+}
+
+.numbers-textarea-custom-height {
+    min-height: 35px !important;
+    width: 234px !important;
+    resize: vertical;
+}
+
+.invoice-form-submit {
+    margin-right: 140px !important;
+}
+
+.button.invoice-form-submit button:disabled {
+  cursor: not-allowed;
+}

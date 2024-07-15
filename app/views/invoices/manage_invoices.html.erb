@@ -5,6 +5,7 @@
   company_list: @customer_list,
   from_date: Date.today - 30.days,
   invoice_group: '',
+  group_list: @groups,
   to_date: Date.today(),
   status: "in_progress",
   list_count: 50,
@@ -14,7 +15,12 @@
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
-  						map{|c| {label: c.humanize, value: c}}
+  						map{|c| {label: c.humanize, value: c}},
+  facility_list: @facility_list_for_customer,
+  facility_id: "nil",
+  numbers: "",
+  common_sp_facility_id: "nil",
+  common_sp_facility_list: @facility_list_for_common_sp,
   ) %>
 
 <% elsif params[:type] == 'internal' %>
@@ -22,6 +28,7 @@
   type: params[:type],
   from_date: Date.today - 30.days,
   invoice_group: '',
+  group_list: @groups,
   to_date: Date.today(),
   status: "in_progress",
   list_count: 50,
@@ -31,7 +38,8 @@
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices)) || (params[:type] == INTERNAL && current_user.has_privilege?(:view_internal_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice) || (params[:type] == INTERNAL && current_user.has_privilege?(:can_edit_internal_invoice))),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
-              map{|c| {label: c.humanize, value: c}}
+              map{|c| {label: c.humanize, value: c}},
+  numbers: "",
   ) %>
 <% else %>
 
@@ -40,6 +48,7 @@
   company_list: @vendor_list,
   from_date: Date.today - 30.days,
   invoice_group: '',
+  group_list: @groups,
   to_date: Date.today(),
   status: "in_progress",
   list_count: 50,
@@ -49,7 +58,12 @@
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
-  						map{|c| {label: c.humanize, value: c}}
+  						map{|c| {label: c.humanize, value: c}},
+  facility_list: @facility_list_with_company,
+  facility_id: "nil",
+  numbers: "",
+  common_sp_facility_id: "nil",
+  common_sp_facility_list: @facility_list_for_common_sp,
   ) %>
 
   <% end %>
