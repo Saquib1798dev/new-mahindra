@@ -3985,7 +3985,8 @@ class Manifest < ActiveRecord::Base
     return unless recompute_eta_from_intransit?
     Manifest.transaction do
       if delivery?
-	new_eta = nil
+	      new_eta = nil
+        plus_one_flag = false
         sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
         avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
         return unless avg_speed.to_f > 0
@@ -4012,10 +4013,13 @@ class Manifest < ActiveRecord::Base
           end
           delta = distance.to_f * curvature / avg_speed
           delta = delta.ceil()
-	  new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
-	  _hash[:lrs].each do |lr| 
+          new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
+
+          plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
+          _hash[:lrs].each do |lr|
             next if lr.manifests.size > 1
-            lr.update_eta_from_intransit(new_eta, current_time)
+            new_eta = new_eta + index.day if plus_one_flag
+            lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
           end 
           _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours
         end

@@ -3084,14 +3084,15 @@ class TransportOrder < ActiveRecord::Base
     !unconfirmed?
   end
 
-  def revise_eta!(revised_eta, event_date, event_notes, user_id=nil)
+  def revise_eta!(revised_eta, event_date, event_notes, user_id=nil, extension_flag=false, extended_day = nil)
     return if revised_eta.blank? || delivered? || canceled? ||
                  (current_eta.present? && current_eta == revised_eta)
 
     raise ShipxException.new(self, "ETA should be greater than ready for pickup time") if ready_for_pickup_at.present? && ready_for_pickup_at > revised_eta
 
     notes = event_notes.present? ? "#{event_notes} "  : ""
-    notes += "[ETA modified from #{Request.formatted_date2(current_eta, true)} to #{Request.formatted_date2(revised_eta, true)}]"
+    notes += "[ETA modified from #{Request.formatted_date2(current_eta, true)} to #{Request.formatted_date2(revised_eta, true)}"
+    notes += (extension_flag && extended_day.present? && extended_day > 0) ? " || Plus #{extended_day} Day included to revised ETA. ]" : "]"
 
     Lr.transaction do
       self.events.create!(event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::ETA_MODIFIED).try(:id),
@@ -3101,7 +3102,7 @@ class TransportOrder < ActiveRecord::Base
         updater_id: user_id)
       updatable = defined?(outsourced_lr) && outsourced_lr.is_a?(Lr) ? outsourced_lr : self
       updatable.update_attributes!(current_eta: revised_eta)
-      self.challan.update_attributes!(current_eta: revised_eta) if self.is_a?(Lr) && self.challan.present? && self.manifests.size == 0
+      self.challan.update_attributes!(current_eta: revised_eta) if self.is_a?(Lr) && self.challan.present? && self. manifests.size == 0
     end
   end
 
@@ -3211,7 +3212,7 @@ class TransportOrder < ActiveRecord::Base
     final_stop_eta
   end
 
-  def update_eta_from_intransit(new_eta, current_time, unloading_hours=0)
+  def update_eta_from_intransit(new_eta, current_time, unloading_hours=0, extension_flag=false, extended_day=nil)
     return if new_eta.blank? || current_time.blank?
     old_eta = current_eta.presence || original_eta.presence
     return unless old_eta.present? && recompute_eta_from_intransit?
@@ -3221,7 +3222,7 @@ class TransportOrder < ActiveRecord::Base
 
     calendar = provided_service_option.calendar
     new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
-    revise_eta!(new_eta, current_time, "Automatic ETA computation")
+    revise_eta!(new_eta, current_time, "Automatic ETA computation", nil, extension_flag, extended_day)
   end
 
   def build_or_fetch_transport_order_extension(attrs)
