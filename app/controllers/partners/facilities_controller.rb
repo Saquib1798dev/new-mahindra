@@ -22,6 +22,8 @@ class Partners::FacilitiesController < Partners::RelationshipsController
 
   def update
     current_user.subscribed_customer_facilities_clear_cache
+    params[:facility]["is_ship_to_address"] = false unless params[:facility]["is_ship_to_address"].present?
+    params[:facility]["is_ship_from_address"] = false unless params[:facility]["is_ship_from_address"].present?
     respond_to do |format|
       if @facility.update_attributes(params[:facility])
         format.html do 

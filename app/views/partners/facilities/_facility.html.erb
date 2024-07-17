@@ -145,8 +145,8 @@
           </tr>
         <% end -%>
         <tr>
-          <td><p><%= facility.check_box :is_ship_from_address %> <strong>Ship-from Address</strong></p></td>
-          <td><p><%= facility.check_box :is_ship_to_address %> <strong>Ship-to Address</strong></p></td>          
+          <td><p><input type="checkbox" name="facility[is_ship_from_address]" id="is_ship_from_address" value = <%= @facility.is_ship_from_address%>><strong>Ship-from Address</strong></p></td>
+          <td><p><input type="checkbox" name="facility[is_ship_to_address]" id="is_ship_to_address" value = <%= @facility.is_ship_to_address %>><strong>Ship-to Address</strong></p></td>
           <td></td>
           <td></td>          
         </tr>
@@ -194,4 +194,22 @@
   })
 
   show_hide_payment_terms();
+
+  // this code used for the handle the true and false value in checkboxes(is_ship_from_address & is_ship_to_address)
+  $(document).ready(function() {
+    // Initialize checkboxes based on their initial values
+    $('#is_ship_from_address').prop('checked', <%= @facility.is_ship_from_address ? 'true' : 'false' %>);
+    $('#is_ship_to_address').prop('checked', <%= @facility.is_ship_to_address ? 'true' : 'false' %>);
+
+    // Add event listeners to update checkboxes dynamically
+    $('#is_ship_from_address').change(function() {
+        var isChecked = $(this).prop('checked');
+        $('#is_ship_from_address').val(isChecked ? 'true' : 'false');
+    });
+
+    $('#is_ship_to_address').change(function() {
+        var isChecked = $(this).prop('checked');
+        $('#is_ship_to_address').val(isChecked ? 'true' : 'false');
+    });
+  });
 </script>
