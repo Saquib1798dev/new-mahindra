@@ -416,7 +416,7 @@ class BaseImport
       hash[:name] = data["facility_name"]
       hash[:creator_id] = data["creator"]
       hash[:updater_id] = data["creator"]
-      hash[:is_ship_from_address] = data["is_ship_from_address"].present? ? (['y', 'yes','true'].include?(data["is_ship_from_address"].to_s.try(:downcase)) ? true : false) : false
+      hash[:is_ship_from_address] = data["is_ship_from_address"].present? ? (['y', 'yes','true'].include?(data["is_ship_from_address"].to_s.try(:downcase)) ? true : false) : true
       hash[:is_ship_to_address] = data["is_ship_to_address"].present? ? (['y', 'yes','true'].include?(data["is_ship_to_address"].to_s.try(:downcase)) ?  true : false) : true
       # hash[:tin] = data[:tin]
       hash[:phone_number] = normalize_phone(data["phone"])
