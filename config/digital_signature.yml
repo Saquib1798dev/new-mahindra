@@ -1,0 +1,11 @@
+:local:
+  :485033:
+    :sign_document: true
+    :document_types: ['invoice']
+    :pfx_password: '123456'
+    :pfx_certificate: '/shared/shipx/app/current/app/custom_extensions/demo.pfx'
+  :461511:
+    :sign_document: true
+    :document_types: ['invoice']
+    :pfx_password: '123456'
+    :pfx_certificate: '/shared/shipx/app/current/app/custom_extensions/demo.pfx'
