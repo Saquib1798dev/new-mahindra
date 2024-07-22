@@ -293,7 +293,7 @@ class IntutrackGpsIntegration::Dispatch
                 eta_days: eta, dispatch_date: dispatch_date, vhc_number: challan.try(:number),
                 drops: stops, srcname: source_name, destname: destination_name, client: client, 
                 vehicle: vehicle,  vendor: vendor, eta_time: eta_time, invoice: invoice, 
-                primary_customer_name: primary_customer_name, ping_rate:  ping_rate}
+                primary_customer_name: primary_customer_name }#, ping_rate:  ping_rate}
     builder.merge!(consignments: lrs_details) if IntutrackGpsIntegration.send_consignment_details?(shipx_customer_id)
     builder.to_json
   end
