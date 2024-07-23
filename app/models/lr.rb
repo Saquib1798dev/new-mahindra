@@ -2721,6 +2721,8 @@ class Lr < TransportOrder
       op[:builder].tag!('consignor-gst', bill_to_facility_gst)
       op[:builder].tag!('creator-name', rec.creator&.name)
       op[:builder].tag!('trip-number', lr_print_trip_number(rec))
+      service_provider_id = rec&.service_provider_id
+      op[:builder].tag!('service-provider-id', service_provider_id.eql?(94598) ? '' : service_provider_id)
       op[:builder].tag!('trip-challan-number', lr_print_trip_challan_number(rec))
       op[:builder].tag!('trip-truck-category',lr_print_trip_vehicle_truck_category(rec))
       op[:builder].tag!('trip-vehicle-number',lr_print_trip_vehicle_number(rec))
