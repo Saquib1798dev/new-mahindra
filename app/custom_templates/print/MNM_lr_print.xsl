@@ -204,7 +204,6 @@
           <xsl:when test= "delivery-ba-code != ''"><xsl:value-of select="delivery-ba-code"/></xsl:when>
           <xsl:otherwise><xsl:value-of select="substring(delivery-ba-name,0,20)"/></xsl:otherwise>
         </xsl:choose><br/>
-        <xsl:value-of select="serving-facility-code"/>
         <xsl:value-of select="consignor-city"/><br/>
         <xsl:value-of select="consignee-city"/><br/>
         <xsl:if test="service-provider-id != ''">
