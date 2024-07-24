@@ -1,4 +1,5 @@
 source 'https://rubygems.org'
+ruby '2.4.10'
 gem 'rails', '< 4.0'
 gem 'andand', '>= 1.3.1'
 gem 'rmagick', '>=2.15.4'
@@ -9,6 +10,8 @@ gem 'phonelib', '~> 0.6.36'
 gem 'calendar_date_select'
 gem 'aasm'
 gem 'daemons'
+gem 'bigdecimal', '1.3.5'
+gem 'activesupport', :git => 'https://github.com/beshur/activesupport.git'
 gem 'httpclient'
 gem 'webrat'
 gem 'geokit'
@@ -21,10 +24,11 @@ gem 'rubyzip', '~> 1.3.0'
 gem 'whenever'
 gem 'erubis'
 gem 'rack-test'
-gem 'nokogiri'
+gem 'nokogiri', '1.10.10'
 gem 'audited-activerecord'
 gem "declarative_authorization"
 gem 'delayed_job_active_record'
+gem 'xapian-ruby'
 gem "acts_as_xapian"
 gem 'exception_notification' 
 gem "googlecharts"
@@ -87,7 +91,7 @@ gem 'write_xlsx'
 
 group :development do
   # bundler requires these gems in development
-  gem 'rails-dev-boost', :git => 'git://github.com/thedarkone/rails-dev-boost.git'
+  gem 'rails-dev-boost', :git => 'https://github.com/thedarkone/rails-dev-boost.git'
   gem 'annotate'
   gem 'ruby_parser'
   gem "rails-erd"
