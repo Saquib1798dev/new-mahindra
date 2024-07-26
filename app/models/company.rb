@@ -1515,11 +1515,27 @@ class Company < ActiveRecord::Base
     branches.preload(:company).map { |b| [b.full_name_with_code, formatter_proc.call(b.id)] }
   end
 
+  # def vendor_branch_list(annotize=true)
+  #   formatter_proc =  Proc.new { |int| annotize == true ? "Facility|#{int}" : "#{int}" }
+  #   vendor_branch_list =[]
+  #   vendors_minus_self.each { |v| v.branches.each { |b| vendor_branch_list.push([b.full_name, formatter_proc.call(b.id)]) } }
+  #   vendor_branch_list
+  # end
+
   def vendor_branch_list(annotize=true)
     formatter_proc =  Proc.new { |int| annotize == true ? "Facility|#{int}" : "#{int}" }
+    vendor_ids = vendors.map(&:id) - [self.id]
     vendor_branch_list =[]
-    vendors_minus_self.each { |v| v.branches.each { |b| vendor_branch_list.push([b.full_name, formatter_proc.call(b.id)]) } }
-    vendor_branch_list
+    data = Company.where(id: vendor_ids).joins(:facilities).where('facilities.is_address_book = ? OR facilities.is_address_book IS ?', false, nil).where(facilities: { is_booking_address: false }).select('facilities.id, facilities.name AS facility_name, facilities.code, facilities.pin, facilities.city, facilities.state, facilities.company_id, companies.code AS company_code, companies.name AS company_name')
+    data.each do |record|
+      full_name = if record.company_code.present?
+                    "#{record.company_name}(#{record.company_code}): #{record.facility_name}"
+                  else
+                    "#{record.company_name}: #{record.facility_name}"
+                  end
+
+      vendor_branch_list.push([full_name, formatter_proc.call(record.id)])
+    end
   end
 
   def primary_customer_branch_list(annotize=true, hold_check=false)
