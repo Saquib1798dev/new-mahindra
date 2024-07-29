@@ -2,7 +2,8 @@ class EtaExtension
   def plus_one_day_on_current_eta(params)
     event = params[:event]
     return unless event.eventable_type=="TransportOrder"
-    return unless event.event_type==Event::DISPATCHED || event&.description&.include?("Automatic ETA computation [ETA modified")
+    # return unless event.event_type==Event::DISPATCHED || event&.description&.include|| event&.description&.include?("Automatic ETA computation [ETA modified")
+    return unless event.event_type==Event::DISPATCHED
     send_later(:plus_one_day, event)
   end
 
@@ -19,12 +20,10 @@ class EtaExtension
       if event.try(:event_type)==Event::DISPATCHED
         lr.original_eta = lr.try(:original_eta) + delta.days
         lr.current_eta = lr.try(:current_eta) + delta.days
-      else
-        lr.current_eta = lr.try(:current_eta) + delta.days
       end
       lr.save!
       Event.create(eventable_type: "TransportOrder", eventable_id: lr.id,
-        description: "One day added to Current ETA. #{Request.formatted_date2(prev_eta, true)} => #{Request.formatted_date2(lr.try(:current_eta), true)}.",
+        description: "One Day Extension added to Current ETA. #{Request.formatted_date2(prev_eta, true)} => #{Request.formatted_date2(lr.try(:current_eta), true)}.",
         event_type: Event::GENERAL, event_master_record_id: 9) if delta > 0
     end
   end
@@ -45,3 +44,26 @@ class EtaExtension
     sorted_facility
   end
 end
+
+  # def plus_one_day(event)
+  #   lr = event.try(:eventable)
+  #   trip = lr.manifests.try(:first)
+  #   return unless trip.present?
+  #   facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
+  #   if lr.try(:original_eta).present? && lr.try(:current_eta).present?
+  #     stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:id)]
+  #     unloading_hours = lr.shipper.try(:unloading_hours)
+  #     delta = (stop_sequence)*((unloading_hours.present? ? unloading_hours : 24)/24.0).ceil()
+  #     prev_eta = lr.try(:current_eta)
+  #     if event.try(:event_type)==Event::DISPATCHED
+  #       lr.original_eta = lr.try(:original_eta) + delta.days
+  #       lr.current_eta = lr.try(:current_eta) + delta.days
+  #     else
+  #       lr.current_eta = lr.try(:current_eta) + delta.days
+  #     end
+  #     lr.save!
+  #     Event.create(eventable_type: "TransportOrder", eventable_id: lr.id,
+  #       description: "One day added to Current ETA. #{Request.formatted_date2(prev_eta, true)} => #{Request.formatted_date2(lr.try(:current_eta), true)}.",
+  #       event_type: Event::GENERAL, event_master_record_id: 9) if delta > 0
+  #   end
+  # end
