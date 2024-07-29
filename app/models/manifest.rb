@@ -4018,7 +4018,7 @@ class Manifest < ActiveRecord::Base
           plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
           _hash[:lrs].each do |lr|
             next if lr.manifests.size > 1
-            new_eta = new_eta + index.day if plus_one_flag
+            new_eta = new_eta + index.day if plus_one_flag && new_eta.present?
             lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
           end 
           _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours

@@ -3102,7 +3102,7 @@ class TransportOrder < ActiveRecord::Base
         updater_id: user_id)
       updatable = defined?(outsourced_lr) && outsourced_lr.is_a?(Lr) ? outsourced_lr : self
       updatable.update_attributes!(current_eta: revised_eta)
-      self.challan.update_attributes!(current_eta: revised_eta) if self.is_a?(Lr) && self.challan.present? && self. manifests.size == 0
+      self.challan.update_attributes!(current_eta: revised_eta) if self.is_a?(Lr) && self.challan.present? && self.manifests.size == 0
     end
   end
 
