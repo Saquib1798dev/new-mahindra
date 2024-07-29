@@ -197,7 +197,7 @@
 	<strong>BA code</strong><br/>
         <strong>From</strong><br/>
         <strong>To</strong><br/>
-        <strong>Hub Code</strong><br>
+        <xsl:if test="service-provider-id != ''"><strong>Hub Code</strong></xsl:if><br>
       </td>
       <td style="width: 25%;"><b>
         <xsl:choose>
@@ -206,7 +206,10 @@
         </xsl:choose><br/>
         <xsl:value-of select="consignor-city"/><br/>
         <xsl:value-of select="consignee-city"/><br/>
-        <strong><p style="size: 500px;"><xsl:value-of select="serving-facility-code"/></p></strong><br/>
+        <xsl:if test="service-provider-id != ''">
+          <strong><p style="size: 500px;"><xsl:value-of select="serving-facility-code"/></p></strong>
+        </xsl:if>
+        <br/>
         <xsl:if test="dispatch-date!=''">
           <xsl:if test="trip-number != ''">
             <strong style="margin-left: -50px;">Trip No.: <b style="margin-left: 15px;"><xsl:value-of select="trip-number" /></b></strong><br/>
