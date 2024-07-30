@@ -496,6 +496,7 @@ class Company < ActiveRecord::Base
   def create_event_for_primary_customer_change
     return unless !id_changed?
     vendor_id = get_current_user&.company_id.presence
+    return if (vendor_id == self.id)
     company_relationship = CompanyRelationship.where(vendor_id: vendor_id, customer_id: self.id).first if vendor_id.present?
     return unless company_relationship.present?
     is_primary = company_relationship.is_primary_customer
@@ -2866,7 +2867,9 @@ class Company < ActiveRecord::Base
     return [] unless request.present?
     procurement_lane = request.procurement_lane
     lane_service_provider_ids = procurement_lane.lane_service_providers.pluck(:service_provider_id) if procurement_lane.respond_to?(:lane_service_providers)
-    query = vendors.where(state: ACTIVE_STATE)
+    # query = vendors.where(state: ACTIVE_STATE)
+    query = vendors.where('company_relationships.customer_id != company_relationships.vendor_id AND companies.state = ?', ACTIVE_STATE)
+
 
     if lane_service_provider_ids.present?
       query = query.where(id: lane_service_provider_ids)
