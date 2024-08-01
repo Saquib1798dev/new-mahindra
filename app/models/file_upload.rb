@@ -84,7 +84,7 @@ class FileUpload < ActiveRecord::Base
                  REVISE_CUSTOMER_CHARGES => {klass: ReviseCustomerCharges, type: :transaction, max_rows: 1500, permission: "import_revise_customer_charges" },
                  REVISE_BUYER_CHARGES => {klass: ReviseBuyerCharges, type: :transaction, max_rows: 1500, permission: "import_revise_vendor_charges" },
                  CREATE_REQUEST => { klass: RequestImport, type: :transaction, max_rows: 1500, permission: "import_create_request" },
-                 RECONCILIATION => { klass: ReconciliationImport, type: :transaction, max_rows: 15000, permission: "import_reconciliation"},
+                 RECONCILIATION => { klass: ReconciliationImport, type: :transaction, max_rows: 50, permission: "import_reconciliation"},
                  FACILITY_PAIR_DISTANCE => { klass: FacilityPairDistanceImport, type: :master, permission: "import_facility_pair_distance" },
                  IMPORT_REGION => { klass: RegionImport, type: :master, max_rows: 1500, permission: "import_region" },
                  CREATE_TRIP => { klass: TripImport, type: :transaction, max_rows: 1500, permission: "create_trip" },
@@ -355,7 +355,7 @@ class FileUpload < ActiveRecord::Base
   def validate_file
     begin
       errors.add(:base, "Invalid file name") unless valid_file_name?
-      #validate_file_row_size
+      validate_file_row_size
       # any more validations?
       errors.add(:base, "Uploading file should be a pipe separated csv file") if check_file_type
       call_importer_validations if errors.blank? && !(["Import Service Lane CSV", "Import Freight Charges CSV"].include?(action))
@@ -530,7 +530,7 @@ class FileUpload < ActiveRecord::Base
   end
 
   def document_file_row_size
-    path = self.document.queued_for_write[:original].presence || self.document.path
+    path = self.document.queued_for_write[:original]&.path.presence || self.document.path
     path = path.gsub('.done', '')
     file_ext = File.extname(path)
     return if file_ext.blank? || !File.exist?(path)
