@@ -3696,4 +3696,13 @@ resources :reports do
 end
 
 
+resources :reports do
+  collection do
+    get :new_metabase_schedule
+    put :create_metabase_schedule
+    match :fetch_customer_emails, via: [:get, :put, :post, :patch, :delete]
+  end
+end
+
+
 end
