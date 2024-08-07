@@ -4,6 +4,8 @@ git_source(:github) do |repo_name|
   repo_name = "#{repo_name}/#{repo_name}" unless repo_name.include?("/")
   "https://github.com/#{repo_name}.git"
 end
+
+
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 5.0.7'
 # Use mysql as the database for Active Record
@@ -69,8 +71,6 @@ gem 'phonelib'
 gem 'calendar_date_select'
 gem 'aasm'
 gem 'daemons'
-gem 'bigdecimal', '1.3.5'
-#gem 'activesupport', :git => 'https://github.com/beshur/activesupport.git'
 gem 'httpclient'
 gem 'webrat'
 gem 'geokit'
@@ -83,16 +83,8 @@ gem 'rubyzip'
 gem 'whenever'
 gem 'erubis'
 gem 'rack-test'
-#this gem causing issue 
-#this gem is causing issue here during bundle 
 #gem 'audited-activerecord' #replaced to audited
-#added this gem to solve audited gem issues 
-gem "audited" 
-#gem 'audited-activerecord', '~> 4.2', '>= 4.2.2'
-#facing the issue here with the error method 
-#this gem is commented
-gem 'declarative_authorization', '~> 0.5.7'
-#commented code in gem directory
+gem "audited"
 #gem "declarative_authorization" #replaced authoreyes we will use current user method 
 gem 'delayed_job_active_record'
 #gem 'authoreyes' #this caused another issue
@@ -108,9 +100,7 @@ gem "azure-storage-blob"
 gem "tiny_tds"
 gem "pg"
 gem "rack-bug"
-#upgraded captcha
 gem 'simple_captcha2', '~> 0.4.0'
-gem 'galetahub-simple_captcha', '~> 0.1.5'
 #gem "galetahub-simple_captcha", :require => "simple_captcha" may need to find a replacement
 gem 'to_xls'
 gem 'userstamp', :git => 'https://github.com/delynn/userstamp'
@@ -118,7 +108,8 @@ gem 'jquery-datatables-rails'
 gem 'rails3-jquery-autocomplete'
 gem 'therubyracer'
 gem 'spreadsheet'
-gem 'bartt-ssl_requirement', :require => 'ssl_requirement'
+# gem 'bartt-ssl_requirement', '~>1.4.0', :require => 'ssl_requirement'
+# gem 'bartt-ssl_requirement', :require => 'ssl_requirement'
 gem 'barby'
 gem 'barby-chunky_png'
 gem 'chunky_png'
@@ -133,32 +124,31 @@ gem 'pry'
 gem 'pry-doc'
 gem 'pry-coolline'
 gem 'acts_as_list'  # a path give in the project as source in gems folder
-gem 'active_form', :path => 'gems/active_form'  # path give in the project as source in gems folder
-gem 'custom_error_message', :path => 'gems/custom_error_message' #path give in the project as source in gems folder
-gem 'dynamic_form', :path => 'gems/dynamic_form' #path give in the project as source in gems folder
+#gem 'active_form'  # path give in the project as source in gems folder
+gem 'custom_error_message' #path give in the project as source in gems folder
+gem 'dynamic_form' #path give in the project as source in gems folder
 #gem 'iconv' #it caused the parse date issue it was installed for active_form
 
-#gem 'facebox-render', '~> 0.9.9' #path should be given
-#gem 'in_place_editing' #path should be given
-#commented code in gem directory
-#gem 'memory_logger' #path should be given
+gem 'facebox-render', '~> 0.9.9' #path should be given
+gem 'in_place_editing' #path should be given
+gem 'memory_logger' #path should be given
 #gem 'pending_test' #it may be a custom gem 
 #-------------------------------------------
-#gem 'facebox_render' , '~> 0.9.9' ,:path => 'gems/facebox_render'
+#gem 'facebox_render' , :path => 'gems/facebox_render'
 #gem 'in_place_editing' , :path => 'gems/in_place_editing'
-#gem 'memory_logger' , '~> 0.0.3' ,:path => 'gems/memory_logger'
+#gem 'memory_logger' , :path => 'gems/memory_logger'
 #gem 'pending_test' , :path => 'gems/pending_test'
 #----------------------------------------------
+
 #gem 'rails3-restful-authentication' , :path => 'gems/rails3-restful-authentication'
-#gem 'rails3-restful-authentication'
+gem 'rails3-restful-authentication'
 #---------------------------------------
-#gem 'widgets' , :path => 'gems/widgets' #worked
+#gem 'widgets' , :path => 'gems/widgets'
 #gem 'widgets', '~> 0.2.0'  #need to find the replacement
 #gem 'ym4r_gm' , :path => 'gems/ym4r_gm'
 #gem 'ym4r_gm'
 #gem 'mimemagic' , :path => 'gems/mimemagic-0.3.0'
-#wrote the gem path for the gem
-#gem 'mimemagic'
+gem 'mimemagic'
 
 gem 'savon'
 gem 'jwt'
