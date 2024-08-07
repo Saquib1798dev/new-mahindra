@@ -1,6 +1,6 @@
 class Event < ActiveRecord::Base
   include EventTypes
-  stampable
+  #stampable
 
   EVENT_SEVERITIES            = ['HIGH', 'MEDIUM', 'LOW']
   ETA_COMPUTATIONAL_EVENTS    = [VEHICLE_LEFT, VEHICLE_REACHED, IN_TRANSIT]
@@ -938,7 +938,7 @@ end
 
 class FakeEvent < OpenStruct
 
-  EVENT_ATTRS = Event.column_names.map(&:to_sym)
+  #EVENT_ATTRS = Event.column_names.map(&:to_sym)
 
   def location(current_company)
     event_location

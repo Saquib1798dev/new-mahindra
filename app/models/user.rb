@@ -1,6 +1,7 @@
+require 'memoist'
 require 'digest/sha1'
 class User < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  #extend ActiveSupport::Memoizable
   include ExtendedProperties
 
   NUMBER_OF_DIGITS_IN_A_PHONE_NUMBER  = 10
@@ -13,10 +14,10 @@ class User < ActiveRecord::Base
   # all userstamps refer to this model
   model_stamper
   # fill in the creator_id, updator_id columns
-  stampable
+ # stampable
   include TagConcern
-  configure_tag purpose: :lane_classification
-  configure_tag purpose: :company_classification
+  # configure_tag purpose: :lane_classification
+  # configure_tag purpose: :company_classification
   belongs_to  :company
   belongs_to  :facility
   has_many    :roles
@@ -58,9 +59,9 @@ class User < ActiveRecord::Base
   has_many :password_histories
   belongs_to :primary_user, class_name: "User"
   attr_accessor                 :password, :country_code, :landline_country_code, :is_using_generated_password, :company_destroy
-  attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
-                                :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
-                                :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
+  # attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
+  #                               :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
+  #                               :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
   accepts_nested_attributes_for :facility
   accepts_nested_attributes_for :facility_users, :allow_destroy => true,
                                 :reject_if => proc { |attrs| attrs['is_subscribed'] == 'false' && attrs['id'].blank? }
@@ -80,10 +81,10 @@ class User < ActiveRecord::Base
   validates_length_of         :login, :within => 3..40, :unless => Proc.new { |u| u.login.blank? }
   validates_uniqueness_of     :login, :case_sensitive => false, :unless => Proc.new { |u| u.login.blank? }
   validates_uniqueness_of     :email, :case_sensitive => false, :unless => Proc.new { |u| u.email.blank? }, :message => "^User with this email is already registered"
-  validates_format_of         :email,
-                              :with => /^[A-Z0-9._%-]+@([A-Z0-9-]+\.)+[A-Z]{2,}$/i,
-                              :message => "^Email address is not valid",
-                              :allow_blank => true
+  # validates_format_of         :email,
+  #                             :with => /^[A-Z0-9._%-]+@([A-Z0-9-]+\.)+[A-Z]{2,}$/i,
+  #                             :message => "^Email address is not valid",
+  #                             :allow_blank => true
   after_validation            :generate_password, :on => :create
   before_update               :encrypt_password
   before_update               :add_passwd_history
@@ -2733,7 +2734,7 @@ class User < ActiveRecord::Base
     where('name like ? or email like ? or login like ?', "%#{query}%", "%#{query}%", "%#{query}%")
   end
 
-  memoize :facility_ids_for_dashboard
+  #memoize :facility_ids_for_dashboard
 end
 
 # == Schema Information
