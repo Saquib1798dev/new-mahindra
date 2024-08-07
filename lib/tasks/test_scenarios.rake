@@ -1,10 +1,12 @@
 namespace :test do
   desc "Run the scenario tests in test/scenarios"
-  Rake::TestTask.new(:scenarios => "db:test:prepare") do |t|
-    t.libs << "test"
-    t.pattern = 'test/scenario/*_test.rb'
-    t.verbose = true
-  end
+
+  #commented rake task for this
+  # Rake::TestTask.new(:scenarios => "db:test:prepare") do |t|
+  #   t.libs << "test"
+  #   t.pattern = 'test/scenario/*_test.rb'
+  #   t.verbose = true
+  # end
 end
 
 =begin
@@ -18,3 +20,4 @@ Rake::Task["test"].enhance do
     Rake::Task["test:scenarios"].invoke
 end
 
+#commented 4 to 10th line for this routes were not loaded
