@@ -371,7 +371,7 @@ class Event < ActiveRecord::Base
                                :occurred_at => all_attributes["occurred_at"].to_time + 30.seconds}
         if eventable.is_a?(Manifest)
           eventable.dispatch!(dispatch_attributes)
-          eventable.send_later(:handle_outsourced_delivery, dispatch_attributes)
+          # eventable.send_later(:handle_outsourced_delivery, dispatch_attributes)
           eventable.lrs.map { |lr| lr.send_later(:reassign_delivery_branch_if_required, eventable) } if eventable.delivery?
           # CT: on a Trip's dispatch
           # outsourced delivery: individual tasks for each LR but no
