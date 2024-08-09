@@ -552,7 +552,8 @@ class Lr < TransportOrder
   end
 
   def can_close_last_mile_lr?
-    self.try(:last_mile_parent_lr).present? && !self.delivered? && (!self.requestable.send(:active_manifest_lrs).present? || self.requestable.send(:active_manifest_lrs).detect{|mlr| !mlr.manifest.dispatched?}.present?)
+    return false
+    # self.try(:last_mile_parent_lr).present? && !self.delivered? && (!self.requestable.send(:active_manifest_lrs).present? || self.requestable.send(:active_manifest_lrs).detect{|mlr| !mlr.manifest.dispatched?}.present?)
   end
 
   def remove_last_mile_child_lr!(type=nil)
