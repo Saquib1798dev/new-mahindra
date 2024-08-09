@@ -1008,7 +1008,6 @@ class Manifest < ActiveRecord::Base
     destination_id = nil if destination_city_state.present?
 
     weight, weight_measure = procurement_weight_and_measure
-
     pr = self.build_procurement_request(:additional_notes => "#{numpickups} " + "pickup".my_pluralize(numpickups) +" and #{numdropoffs} " + "delivery".my_pluralize(numdropoffs),
                                    :requester_id              => service_provider_id,
                                    :origin_facility_id        => origin_id,
@@ -2912,6 +2911,7 @@ class Manifest < ActiveRecord::Base
     return unless outsourced_delivery? && secondary_service_provider.present?
     Manifest.transaction do
       #facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
+      # facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
       user_id = event_attrs[:creator_id].presence || updater_id.presence || creator_id
       dispatch_time = event_attrs[:occurred_at].presence || Time.current
       lrs.each do |lr|
@@ -3298,6 +3298,8 @@ class Manifest < ActiveRecord::Base
     Manifest.transaction do
       TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED) if lane.trip_level_billing?
       self.send_later(:google_api_trip_distance, true, true) if can_record_google_api_distance?
+      # event_attrs = {created_id: user.try(:id), occurred_at: Time.current}
+      self.send_later(:handle_outsourced_delivery, {created_id: user.try(:id), occurred_at: Time.current}) if outsourced_delivery? && secondary_service_provider.present?
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:process_attached_vehicle) unless challan.try(:delivered?) || challan.is_a?(Lr)
       self.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::CONFIRMED).try(:id),
@@ -3318,6 +3320,11 @@ class Manifest < ActiveRecord::Base
         _lrs.each do |lr| 
           lr.update_attributes(attached_vehicle_id: nil, attached_vehicle_order_id: nil)
           lr.automatic_charge_computation_required!
+        end
+      end
+      if outsourced_delivery? && secondary_service_provider.present?
+        self.lrs.each do |lr|
+          lr.remove_last_mile_child_lr!
         end
       end
       if trip_order.present?
