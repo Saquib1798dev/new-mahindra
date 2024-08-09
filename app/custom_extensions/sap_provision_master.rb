@@ -52,7 +52,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Revenue BatchID: #{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
+                res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Revenue BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")
@@ -74,7 +74,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Cost BatchID: 9#{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
+        res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Cost BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")
@@ -381,7 +381,7 @@ class SapProvisionMaster
       status = @provision_detail.status == "request_for_revise" ? "revised" : "closed"
       @provision_detail.update_attributes(ref5: doc_no, status: status)
       if status == "revised"
-	generate_general_event("Revised without new Provision", Event::REJECTED)
+  generate_general_event("Revised without new Provision", Event::REJECTED)
         create_a_new_provision  # will be activated after Apr 3rd
         #(@provision_detail.is_a?(RevenueProvisionDetail) ? @provision_detail : (@provision_detail.revenue_provision_detail.presence || @provision_detail)).transport_order.generate_provision_offline
         #@provision_detail.transport_order.generate_provision_offline
@@ -734,4 +734,3 @@ class SapProvisionMaster
   end
 
 end
-
