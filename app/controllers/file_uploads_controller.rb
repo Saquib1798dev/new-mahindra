@@ -39,14 +39,13 @@ class FileUploadsController < DesktopController
     @file_upload.status = FileUpload::FILE_UPLOAD_STATUS_INITIAL
     @file_upload.current_user = @current_user
 
-    begin
-      @file_upload.save
+    if @file_upload.save
       sp_id = params["file_upload"]["service_provider_id"]
       file_upload = @file_upload
       @file_upload.send_later_with_options({queue: @file_upload.delayed_queue}, :process_uploaded_file, true, current_user, sp_id, file_upload)
       flash[:notice] = "Successfully accepted file for processing."
       redirect_to new_file_upload_path(upload_type: params[:upload_type])
-    rescue Exception => e
+    else
       # flash[:error] = "Sorry, could not upload file, please try again."
       # redirect_to new_file_upload_path(upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id])
       render :action => 'new', upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id]
