@@ -526,7 +526,7 @@ class FileUpload < ActiveRecord::Base
   def validate_file_row_size
     action_hash = FileUpload::ACTION_MAP.detect{|k,v| k == self.action}.try(:last)
     max_rows = action_hash.present? ? action_hash[:max_rows] + 1 : 1501 #adding 1 for heading
-    errors.add(:base, "Uploading file should not be more than #{max_rows - 1} Rows") if max_rows < document_file_row_size.to_f
+    errors.add(:base, "The maximum allowed number of rows for file uploads is #{max_rows - 1} Rows.") if max_rows < document_file_row_size.to_f
   end
 
   def document_file_row_size
