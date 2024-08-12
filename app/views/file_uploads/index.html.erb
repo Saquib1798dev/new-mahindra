@@ -1,6 +1,7 @@
 <h2><strong>File Uploads</strong>
   <% if request.referer.present? %>
-  <%= link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), request.referer %>
+  <%#link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), request.referer %>
+  <%= link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), new_file_upload_path %>
   <% else %>
   <%= link_to image_tag('back.png', :alt => 'New', :title => 'New', :class => 'tipsy_tag'), new_file_upload_path %>
   <% end %>
