@@ -1,5 +1,7 @@
+require 'memoist'
 class ServiceProvider < Company
-  extend ActiveSupport::Memoizable
+  extend Memoist
+  # extend ActiveSupport::Memoizable
   include AASM
 
   #=============================================#
@@ -27,13 +29,37 @@ class ServiceProvider < Company
 
 
   has_many :serviced_states
-  has_many :lanes,                            :dependent => :destroy, :include => [:origin_coordinate, :destination_coordinate, :lane_addnl_attrs, :stop_sequences]
-  has_many :service_lanes,                    class_name: 'Lane', conditions: { is_service_lane: true }
+  has_many :lanes, -> { includes(:origin_coordinate, :destination_coordinate, :lane_addnl_attrs, :stop_sequences) }, 
+         dependent: :destroy
+  has_many :service_lanes, -> { where({ is_service_lane: true })},                   class_name: 'Lane'
   has_many :all_provided_services,            :dependent => :destroy, class_name: 'ProvidedService'
-  has_many :provided_services,                :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {category_type: ServiceCategory::TYPE_TRANSPORTATION } } 
-  has_many :provided_transportation_services, :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {category_type: ServiceCategory::TYPE_TRANSPORTATION } }, class_name: 'ProvidedService' 
-  has_many :provided_supplementary_services,  :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {category_type: ServiceCategory::TYPE_SUPPLEMENTARY } } , class_name: 'ProvidedService'
-  has_many :serviced_truck_categories,        :dependent => :destroy, :include => :truck_category
+  has_many :provided_services,
+         -> { 
+           joins(service: :service_category)
+           .where(service_categories: { category_type: ServiceCategory::TYPE_TRANSPORTATION })
+           .includes(service: :service_category) 
+         },
+         dependent: :destroy 
+  has_many :provided_transportation_services, 
+         -> { 
+           joins(service: :service_category)
+           .where(service_categories: { category_type: ServiceCategory::TYPE_TRANSPORTATION })
+           .includes(service: :service_category)
+         }, 
+         dependent: :destroy, 
+         class_name: 'ProvidedService' 
+  has_many :provided_supplementary_services, 
+         -> { 
+           joins(service: :service_category)
+           .where(service_categories: { category_type: ServiceCategory::TYPE_SUPPLEMENTARY })
+           .includes(service: :service_category)
+         }, 
+         dependent: :destroy, 
+         class_name: 'ProvidedService'
+  has_many :serviced_truck_categories,
+    -> { includes(:truck_category) },
+         dependent: :destroy
+
   has_many :quote_service_provider_responses, :dependent => :destroy
   has_many :proposal_responses,               :dependent => :destroy
   has_many :quotes,                           :through   => :quote_service_provider_responses
@@ -50,11 +76,20 @@ class ServiceProvider < Company
   has_many :attached_vehicles
   #has_many :procurement_requests,             :class_name => 'Request', :foreign_key => 'requester_id', :dependent => :destroy # shipper_id here means whoever is requesting
   #has_many :company_relations,                :class_name => 'CompanyRelation', :foreign_key => 'second_company_id'
-  has_many :lane_services,                    :through=>:lanes, include: [:lane, :provided_service_option]
+  has_many :lane_services, -> { includes(:lane, :provided_service_option) },
+         through: :lanes, 
+         source: :provided_service_option
   has_many :all_provided_service_options,     through: :all_provided_services, source: :provided_service_options
-  has_many :provided_service_options,         :through=>:provided_services, include: {service_option: {service: :service_category} }
-  has_many :provided_transportation_service_options,        :through=>:provided_transportation_services, include: {service_option: {service: :service_category} }, source: :provided_service_options
-  has_many :provided_supplementary_service_options,         :through=>:provided_supplementary_services, include: {service_option: {service: :service_category} }, source: :provided_service_options
+  has_many :provided_service_options, -> { includes(service_option: { service: :service_category }) },
+         through: :provided_services, 
+         source: :service_option
+  has_many :provided_transportation_service_options, 
+  -> { includes(service_option: { service: :service_category }) },
+         through: :provided_transportation_services,
+         source: :service_option
+  has_many :provided_supplementary_service_options, -> { includes(service_option: { service: :service_category }) },
+         through: :provided_supplementary_services,
+         source: :service_option
   has_many :supplementary_service_orders
   #=============================================#
 

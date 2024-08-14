@@ -1,7 +1,9 @@
 require 'memoist'
 require 'digest/sha1'
+require 'memoist'
 class User < ActiveRecord::Base
-  #extend ActiveSupport::Memoizable
+  # extend ActiveSupport::Memoizable
+  extend Memoist
   include ExtendedProperties
 
   NUMBER_OF_DIGITS_IN_A_PHONE_NUMBER  = 10
@@ -10,7 +12,7 @@ class User < ActiveRecord::Base
   DISABLE_LOCKED_DUE_TO_MULTIPLE_LOGIN_FAILURES = 'MULTIPLE_LOGIN_FAILURES'
   DISABLE_DISABLED_BY_ADMIN = 'DISABLED_BY_ADMIN'
   audited :except=> [:password,:updater_id,:logged_in_at,:current_user_token,:api_key,:sign_in_count,:last_sign_in_at, :current_sign_in_at, :current_sign_in_ip, :created_at, :updated_at, :last_sign_in_at, :last_sign_in_ip, :logged_in_at, :current_user_token ]
-  apply_simple_captcha                :message => "^Captcha letters did not match"
+  # apply_simple_captcha                :message => "^Captcha letters did not match"
   # all userstamps refer to this model
   model_stamper
   # fill in the creator_id, updator_id columns

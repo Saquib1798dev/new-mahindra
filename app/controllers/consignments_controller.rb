@@ -64,9 +64,9 @@ class ConsignmentsController < DesktopController
   before_filter :only => [:exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill] {|c| c.authorize_filter(:can_record_eway_bill_exemption)}
   before_filter :set_oc,                              :only => [:new, :create]
 
-  filter_access_to :request_rto_form, require: :can_request_rto
-  filter_access_to :edit_lr_number, require: :can_change_lr_number
-  # filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
+  # filter_access_to :request_rto_form, require: :can_request_rto
+  # filter_access_to :edit_lr_number, require: :can_change_lr_number
+  # # filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
   #                   :record_delivery, :delivery_update], :model => 'Lr'
   #in_place_edit_for :lr, :invoice_number # ideally should not be able to edit after delivery
   #filter_access_to :all, :model => 'Lr'

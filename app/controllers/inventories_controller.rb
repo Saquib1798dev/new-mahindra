@@ -27,7 +27,7 @@ class InventoriesController < DesktopController
   before_filter :get_inventory, :only=>[:audits, :move, :move_update]
   INDEX_PAGE_LIMIT = 100
 
-  filter_access_to [:adjust, :adjust_update, :index, :audits, :move, :move_update, :get_current_quantity, :get_facility_list ]
+  # filter_access_to [:adjust, :adjust_update, :index, :audits, :move, :move_update, :get_current_quantity, :get_facility_list ]
 
   def index
     @inventories = @current_user.all_inventory.paginate :page => params[:page], :per_page => INDEX_PAGE_LIMIT

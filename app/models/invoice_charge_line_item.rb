@@ -1,5 +1,5 @@
 class InvoiceChargeLineItem < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to                :invoice
   validates_presence_of     :invoice_id, :charge_type, :additional_charge
   validates_numericality_of :additional_charge

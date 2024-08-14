@@ -1,5 +1,5 @@
 class VendorBranchRelationship < ActiveRecord::Base
-  attr_accessible :facility_id, :vendor_id
+  # attr_accessible :facility_id, :vendor_id
 
   belongs_to      :subscribed_vendor,          :class_name => 'Company',  :foreign_key => :vendor_id
   belongs_to      :subscribed_branch,          :class_name => 'Facility', :foreign_key => :facility_id

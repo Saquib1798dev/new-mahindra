@@ -48,8 +48,8 @@ class OldConsignmentsController < DesktopController
   protect_from_forgery                                :except => [:compute_charge]
 
 
-  filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
-                    :record_delivery, :delivery_update], :model => 'Lr'
+  # filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
+                    # :record_delivery, :delivery_update], :model => 'Lr'
   #in_place_edit_for :lr, :invoice_number # ideally should not be able to edit after delivery
   #filter_access_to :all, :model => 'Lr'
 

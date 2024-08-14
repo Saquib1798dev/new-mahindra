@@ -51,7 +51,7 @@ class AttachedVehicle < ActiveRecord::Base
 
   acts_as_xapian texts: [:searchable_vehicle_registration_number, :searchable_companies, :truck_category_name, :facility_name, :searchable_by_company_code]
 
-  scope :active, where("starts_at <= ? AND ends_at > ?", Time.zone.now, Time.zone.now - 1.day)
+  scope :active, -> { where("starts_at <= ? AND ends_at > ?", Time.zone.now, Time.zone.now - 1.day) }
 
   def facility_name
     facility.try(:name)

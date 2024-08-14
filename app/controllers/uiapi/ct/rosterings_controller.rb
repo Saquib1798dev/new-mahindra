@@ -1,5 +1,5 @@
 class Uiapi::Ct::RosteringsController < Uiapi::UiapisController
-  filter_access_to :ct_view_rostering
+#   filter_access_to :ct_view_rostering
   before_filter :fetch_group
   before_filter :get_ranges, only: [:create, :update, :destroy]
 

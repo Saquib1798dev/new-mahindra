@@ -128,8 +128,8 @@ class QuotesController < RequestsController
   before_filter :get_booked_quote,              :only   => [:consolidation, :consolidate, :assign_new_service_provider, 
                                                             :reassign_service_provider, :reject_booked_response, :reject_booked_response_post, :event_log ]
   before_filter :set_variables_to_goback
-  filter_access_to [:new_pickup_request, :create_pickup_request, :reassign_service_provider,:reject_booked_response, 
-                    :reject_booked_response_post, :assign_new_service_provider]
+  # filter_access_to [:new_pickup_request, :create_pickup_request, :reassign_service_provider,:reject_booked_response, 
+                    # :reject_booked_response_post, :assign_new_service_provider]
   #filter_access_to :all
   #filter_access_to :auto_complete_for_quote_destination_input, :auto_complete_for_quote_origin_input,:auto_complete_for_quote_delivery_area,:auto_complete_for_quote_pickup_area, :require=> :read
 

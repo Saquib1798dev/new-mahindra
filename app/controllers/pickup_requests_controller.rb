@@ -6,7 +6,7 @@ class PickupRequestsController < DesktopController
   before_filter :set_menu_to_bookings
   before_filter :get_quote, :only => [:cancel_form, :cancel, :procure, :edit_reference_number,:update_reference_number, :show_comparison_of_charges]
 
-  filter_access_to [:new, :create], :model => 'Quote'
+  # filter_access_to [:new, :create], :model => 'Quote'
 
   def index
     redirect_to dashboard_quotes_path

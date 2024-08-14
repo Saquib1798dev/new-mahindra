@@ -3,14 +3,14 @@ module Mobile
     before_filter :set_lr , except: [:record_delivery, :validate_manifest, :record_pod]
     before_filter :set_lr_from_scan , only: [:record_delivery, :record_pod]
     before_filter :set_manifest, only: [:update_secondary, :load_trailer_update, :unload_trailer_update]
-    filter_access_to :record_pickup, require: :record_pickup_on_handheld
-    filter_access_to :record_delivery, require: [:record_delivery_on_handheld, :scan_delivery_on_handheld]
-    filter_access_to :record_pod, require: [:record_pod_on_handheld, :scan_pod_on_handheld]
-    #filter_access_to :record_secondary, require: :record_secondary_on_handheld
-    #filter_access_to :load_trailer, require: :load_trailer_on_handheld
-    #filter_access_to :unload_trailer, require: :unload_trailer_on_handheld
-    filter_access_to :load_trailer_by_package_scan, require: :load_trailer_by_package_scan_on_handheld
-    filter_access_to :unload_trailer_by_package_scan, require: :unload_trailer_by_package_scan_on_handheld
+    # filter_access_to :record_pickup, require: :record_pickup_on_handheld
+    # filter_access_to :record_delivery, require: [:record_delivery_on_handheld, :scan_delivery_on_handheld]
+    # filter_access_to :record_pod, require: [:record_pod_on_handheld, :scan_pod_on_handheld]
+    # #filter_access_to :record_secondary, require: :record_secondary_on_handheld
+    # #filter_access_to :load_trailer, require: :load_trailer_on_handheld
+    # #filter_access_to :unload_trailer, require: :unload_trailer_on_handheld
+    # filter_access_to :load_trailer_by_package_scan, require: :load_trailer_by_package_scan_on_handheld
+    # filter_access_to :unload_trailer_by_package_scan, require: :unload_trailer_by_package_scan_on_handheld
 
     def record_pickup
       init_lr_for_input("record_pickup")

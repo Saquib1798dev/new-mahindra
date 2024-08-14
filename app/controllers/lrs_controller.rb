@@ -160,7 +160,7 @@ class LrsController < DesktopController
   before_filter :set_menu_to_bookings
   before_filter :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle]
   before_filter :check_access_for_multiple_lrs_create, only: [:new_lrs, :create_lrs]
-  filter_access_to [:new, :create]
+  # filter_access_to [:new, :create]
 
 =begin
   def show

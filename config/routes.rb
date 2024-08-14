@@ -1442,6 +1442,7 @@ resources :lr_ranges, except: [:show] do
   end
   collection do
     get :number_exist_in_the_range
+<<<<<<< HEAD
   end
 end
 # Define a concern for resources with common routes
@@ -1476,6 +1477,83 @@ resources :conditions, only: [:create, :new, :edit, :destroy] do
     post :update
   end
 end
+
+resources :task_rules, only: [:create, :new, :edit, :destroy] do
+  collection do
+    get :get_hold_types
+    get :get_task_types
+    get :get_facility_types
+  end
+=======
+  end
+end
+# Define a concern for resources with common routes
+concern :disableable do
+  member do
+    get :disable_or_enable
+  end
+end
+
+# Apply the concern to resources that share the common route
+resources :manifest_ranges, except: [:show], concerns: :disableable
+resources :pickup_request_ranges, except: [:show], concerns: :disableable
+resources :invoice_reference_ranges, except: [:show], concerns: :disableable
+resources :customer_code_ranges, except: [:show], concerns: :disableable
+resources :vendor_code_ranges, except: [:show], concerns: :disableable
+resources :customer_note_ranges, except: [:show], concerns: :disableable
+resources :vendor_note_ranges, except: [:show], concerns: :disableable
+resources :custom_ranges, except: [:show], concerns: :disableable
+
+# Handle specific routes for seal_ranges
+resources :seal_ranges, except: [:show] do
+  member do
+    get :disable_or_enable
+  end
+  collection do
+    get :number_exist_in_the_range
+  end
+end
+
+resources :conditions, only: [:create, :new, :edit, :destroy] do
+>>>>>>> 7c4ac85... modified the whole route file because it uses match keyword, and match keyword is not usable in rails 5 , so changed it according to rails 5
+  member do
+    post :update
+  end
+end
+<<<<<<< HEAD
+ 
+
+
+# Custom routes for LR Ranges
+get '/lr_ranges/fetch_provided_service', to: 'lr_ranges#fetch_provided_service', as: :fetch_provided_service_for_lr_range
+match '/lr_ranges/generate_utilization_report', to: 'lr_ranges#generate_utilization_report', as: :generate_utilization_report_for_lr_range, via: [:get, :post]
+match '/lr_ranges/generate_utilization_report_form', to: 'lr_ranges#generate_utilization_report_form', as: :generate_utilization_report_for_lr_range_form, via: [:get, :post]
+
+# Custom routes for Seal Ranges
+match '/seal_ranges/generate_utilization_report_form', to: 'seal_ranges#generate_utilization_report_form', as: :generate_utilization_report_for_seal_range_form, via: [:get, :post]
+match '/seal_ranges/generate_utilization_report', to: 'seal_ranges#generate_utilization_report', as: :generate_utilization_report_for_seal_range, via: [:get, :post]
+
+# Standard resource routes
+resources :manifest_ranges, except: [:show]
+resources :customer_code_ranges, except: [:show]
+resources :vendor_code_ranges, except: [:show]
+resources :customer_note_ranges, except: [:show]
+resources :vendor_note_ranges, except: [:show]
+resources :locations
+resources :zones, only: [:index, :new, :create, :destroy]
+resources :location_size_codes, except: [:show]
+resources :monthly_targets, except: [:show]
+resources :putaway_preferences
+
+# Requests routes
+resources :requests do
+  member do
+    post :cancel
+    get :cancel_form
+  end
+end
+
+=======
 
 resources :task_rules, only: [:create, :new, :edit, :destroy] do
   collection do
@@ -1519,6 +1597,7 @@ resources :requests do
   end
 end
 
+>>>>>>> 7c4ac85... modified the whole route file because it uses match keyword, and match keyword is not usable in rails 5 , so changed it according to rails 5
 # RfpHeaders routes
 resources :rfp_headers do
   collection do
@@ -3249,6 +3328,7 @@ end
 resources :internal_orders, only: [] do
   collection do
     post :manage
+<<<<<<< HEAD
   end
 end
 
@@ -3258,6 +3338,17 @@ resources :check_list_headers, only: [] do
     match :update_response, via: [:get, :put, :post, :patch, :delete]
   end
 end
+=======
+  end
+end
+
+resources :check_list_headers, only: [] do
+  collection do
+    match :find, via: [:get, :put, :post, :patch, :delete]
+    match :update_response, via: [:get, :put, :post, :patch, :delete]
+  end
+end
+>>>>>>> 7c4ac85... modified the whole route file because it uses match keyword, and match keyword is not usable in rails 5 , so changed it according to rails 5
 
 namespace :uiapi do
   resources :locations
@@ -3683,6 +3774,11 @@ resources :support_utils, only: [:new, :index] do
   collection do
     post :import
     get :download_file
+<<<<<<< HEAD
+  end
+end
+  
+=======
   end
 end
   
@@ -3695,6 +3791,7 @@ resources :reports do
   end
 end
 
+>>>>>>> 7c4ac85... modified the whole route file because it uses match keyword, and match keyword is not usable in rails 5 , so changed it according to rails 5
 
 resources :reports do
   collection do

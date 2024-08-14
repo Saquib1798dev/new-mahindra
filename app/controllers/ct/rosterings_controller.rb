@@ -1,5 +1,5 @@
 class Ct::RosteringsController < Ct::BaseController
-  filter_access_to :ct_view_rostering
+#   filter_access_to :ct_view_rostering
 	before_filter :fetch_group
 
 	def index

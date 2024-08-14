@@ -2,7 +2,7 @@ class ShipperProcurementsController < DesktopController
   before_filter :shipper_login_required
   before_filter :get_procurement_request, :only   => [:show, :edit, :update, :consignments]
 
-  filter_access_to :all
+  # filter_access_to :all
 
   def index
     @procurement_requests = current_user.dashboard_procurement_requests(params[:page])

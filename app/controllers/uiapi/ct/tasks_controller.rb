@@ -1,5 +1,5 @@
 class Uiapi::Ct::TasksController < Uiapi::UiapisController
-	filter_access_to :ct_operator_v2
+	# filter_access_to :ct_operator_v2
 	before_filter 	 :get_operator
 	before_filter 	 :get_task, except: [:fetch_events]
 

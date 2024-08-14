@@ -10,7 +10,7 @@ class ApplicationController < ActionController::Base
   include AuthenticatedSystem
   include Userstamp
   include SimpleCaptcha::ControllerHelpers
-  #include FaceboxRender
+  # include FaceboxRender
 
   include RequestsHelper
   include ActionView::Helpers::DateHelper
@@ -485,7 +485,7 @@ class ApplicationController < ActionController::Base
   end
 
  def set_current_user
-   #Authorization.current_user = current_user
+  #  Authorization.current_user = current_user
  end
 
  def print_headers

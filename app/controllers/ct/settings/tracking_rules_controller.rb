@@ -1,5 +1,5 @@
 class Ct::Settings::TrackingRulesController < Ct::BaseController
-  filter_access_to :all
+  # filter_access_to :all
 
   before_filter :find_tracking_rule, only: [:edit, :update, :destroy]
   before_filter :set_task_type

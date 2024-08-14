@@ -1,5 +1,5 @@
 class PerformanceRating < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to            :company_relationship
   validates_presence_of :parameter
 

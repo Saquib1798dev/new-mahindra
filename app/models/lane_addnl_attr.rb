@@ -1,5 +1,5 @@
 class LaneAddnlAttr < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to :lane
 
   audited associated_with: :lane, allow_mass_assignment: true

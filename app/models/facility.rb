@@ -10,7 +10,7 @@ class Facility < ActiveRecord::Base
   AUTO_UNHOLD = 'Auto Release from HOLD due to facility update'
   HOLD_TYPE = "To-Pay"
 
-  stampable
+  # stampable
 
   configure_tag manage_privileges: :manage_facility_tags
   
@@ -45,10 +45,10 @@ class Facility < ActiveRecord::Base
   has_many    :service_provider_destination_lrs,  :class_name => 'Lr', :foreign_key => 'serving_facility_at_destination_id'
   has_many    :shipper_origin_lrs,                :class_name => 'Lr', :foreign_key => 'consignor_address_id'
   has_many    :shipper_destination_lrs,           :class_name => 'Lr', :foreign_key => 'consignee_address_id'
-  has_many    :lr_ranges,                         :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_LR}, :dependent => :destroy
-  has_many    :manifest_ranges,                   :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_MANIFEST}, :dependent => :destroy
-  has_many    :pickup_request_ranges,             :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_PICKUP_REQUEST}, :dependent => :destroy
-  has_many    :custom_ranges,                     :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_CUSTOM}, :dependent => :destroy
+  has_many    :lr_ranges,     -> { where({:range_type => NumericRange::RANGE_TYPE_LR})},                    :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :manifest_ranges,      -> { where({:range_type => NumericRange::RANGE_TYPE_MANIFEST})},             :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :pickup_request_ranges,     -> { where({:range_type => NumericRange::RANGE_TYPE_PICKUP_REQUEST})},        :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :custom_ranges,       -> { where({:range_type => NumericRange::RANGE_TYPE_CUSTOM})},              :class_name => 'NumericRange',  :dependent => :destroy
   has_many    :locations,                         :dependent => :destroy
   has_many    :monthly_targets,                   :class_name => 'Target', :as => :entity, :dependent => :destroy
   has_many    :inventories#,                       :dependent => :destroy
@@ -64,13 +64,13 @@ class Facility < ActiveRecord::Base
   has_many    :payment_accounts,                  :as => :payment_account_entity,  :dependent => :destroy
   has_many    :ledgers,                           :as => :ledgerable, :dependent => :destroy
   has_many    :supplementary_service_orders
-  has_many    :invoice_reference_ranges,          :class_name => 'NumericRange', :conditions => {:range_type => (NumericRange::RANGE_TYPE_INVOICE_REFERENCE)}, :dependent => :destroy
-  has_many    :vendor_invoice_reference_ranges,   :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_VENDOR_INVOICE_REFERENCE}, :dependent => :destroy
-  has_many    :customer_note_ranges,          :class_name => 'NumericRange', :conditions => {:range_type => (NumericRange::RANGE_TYPE_CUSTOMER_NOTE)}, :dependent => :destroy
-  has_many    :vendor_note_ranges,          :class_name => 'NumericRange', :conditions => {:range_type => (NumericRange::RANGE_TYPE_VENDOR_NOTE)}, :dependent => :destroy
+  has_many    :invoice_reference_ranges,     -> { where({:range_type => (NumericRange::RANGE_TYPE_INVOICE_REFERENCE)})},     :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :vendor_invoice_reference_ranges, -> { where({:range_type => NumericRange::RANGE_TYPE_VENDOR_INVOICE_REFERENCE})},  :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :customer_note_ranges,   -> { where({:range_type => (NumericRange::RANGE_TYPE_CUSTOMER_NOTE)})},       :class_name => 'NumericRange',  :dependent => :destroy
+  has_many    :vendor_note_ranges,    -> { where({:range_type => (NumericRange::RANGE_TYPE_VENDOR_NOTE)})},      :class_name => 'NumericRange',  :dependent => :destroy
 
   has_many    :subscribed_drivers
-  has_many    :seal_ranges,                       class_name: "NumericRange", :conditions => {:range_type => NumericRange::RANGE_TYPE_SEAL}, :dependent => :destroy
+  has_many    :seal_ranges,         -> { where({:range_type => NumericRange::RANGE_TYPE_SEAL})},              class_name: "NumericRange",  :dependent => :destroy
   has_many    :events, :as => :eventable,  :dependent => :destroy
   has_many    :message_details, :as => :messageable
   has_many    :holds, as: :entityable, dependent: :destroy

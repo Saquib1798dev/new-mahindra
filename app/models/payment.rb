@@ -1,5 +1,5 @@
 class Payment < ActiveRecord::Base
-  stampable
+  # stampable
   audited
   include Notifiable
 
@@ -53,8 +53,8 @@ class Payment < ActiveRecord::Base
 #  after_save    :credit_ledger_entry
   before_update  :create_updation_event, :unless => Proc.new { |pay| pay.active_changed? && !pay.active? }
   before_update  :create_cancellation_event, :if => Proc.new { |pay| pay.active_changed? && !pay.active? }
-  attr_accessible :amount, :notes, :payment_date, :payment_mode, :ref1, :ref2, :ref3, :payee_payment_account_id, :tds_percentage, :status, :payment_type, :payor_id, :payee_id, :payor_published, :payee_published, :payor_payment_account_id, :ledger_id, :sequence_number, :tds_amount, :system_payment_mode,
-  :tds_percentage_cc_id, :tds_amount_calculated
+  # attr_accessible :amount, :notes, :payment_date, :payment_mode, :ref1, :ref2, :ref3, :payee_payment_account_id, :tds_percentage, :status, :payment_type, :payor_id, :payee_id, :payor_published, :payee_published, :payor_payment_account_id, :ledger_id, :sequence_number, :tds_amount, :system_payment_mode,
+  # :tds_percentage_cc_id, :tds_amount_calculated
 
   acts_as_xapian :texts => [:payor_company_name, :payee_company_name, :notes, :payment_mode,
                             :shipx_payment_reference, :display_status, :ref1, :ref2, 

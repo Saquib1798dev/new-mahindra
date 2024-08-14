@@ -1,5 +1,5 @@
 class Vehicle < ActiveRecord::Base
-  stampable
+  # stampable
   include Notifiable
   include AdditionalRefConcern
   #VEHICLE_DOCUMENT_TYPES = ['PERMIT','REGN_CERTIFICATE','PAN','INSURANCE']

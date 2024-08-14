@@ -1,5 +1,5 @@
 class StaticRoute < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to                    :lane
   has_many                      :stop_sequences, :dependent => :destroy
   #validates_presence_of         :name, :lane_id

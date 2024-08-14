@@ -44,8 +44,8 @@ class Attachment < ActiveRecord::Base
   has_many                :message_details, :as => :messageable
   after_post_process      :file_permission_hack
   belongs_to              :attachable,          :polymorphic => true
-  attr_protected          :document_file_name,  :document_content_type, :document_file_size
-  attr_protected          :attachable_id,       :attachable_type
+  # attr_protected          :document_file_name,  :document_content_type, :document_file_size
+  # attr_protected          :attachable_id,       :attachable_type
   #validates_presence_of   :document_file_name
   validates_presence_of   :document_file_name, :message => '^Please choose a file'
   #validates_inclusion_of  :document_type,       :in => DOCUMENT_TYPES + Vehicle::VEHICLE_DOCUMENT_TYPES + Documentation.form_list
