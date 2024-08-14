@@ -14,7 +14,6 @@ class User < ActiveRecord::Base
   # apply_simple_captcha                :message => "^Captcha letters did not match"
   # all userstamps refer to this model
   model_stamper
-  # remove_association
   stampable  # fill in the creator_id, updator_id columns
 
   include TagConcern
@@ -113,16 +112,6 @@ class User < ActiveRecord::Base
     errors.add(:base,"User already present with this email ") if email_by_login.present? && email_by_login != self
   end
 
-  # def remove_association
-  #   associations = User.reflect_on_all_associations
-  #   associations.each do |association|
-  #     debugger
-  #     if association.name == :creator
-  #       # Manipulate or remove the association
-  #       # This is a conceptual approach; actual removal depends on implementation.
-  #     end
-  #   end
-  # end
 
   def get_appropriate_lanes(lane)
     lanes = employed_by.operational_lanes
