@@ -103,13 +103,19 @@ gem "rack-bug"
 gem 'simple_captcha2', '~> 0.4.0'
 #gem "galetahub-simple_captcha", :require => "simple_captcha" may need to find a replacement
 gem 'to_xls'
-gem 'userstamp', :git => 'https://github.com/delynn/userstamp'
+# gem 'userstamp', :git => 'https://github.com/delynn/userstamp'
+gem 'userstamp', path: 'gems/userstamp'
 gem 'jquery-datatables-rails'
 gem 'rails3-jquery-autocomplete'
 gem 'therubyracer'
 gem 'spreadsheet'
+<<<<<<< HEAD
 # gem 'bartt-ssl_requirement', '~>1.4.0', :require => 'ssl_requirement'
 # gem 'bartt-ssl_requirement', :require => 'ssl_requirement'
+=======
+#already commented by the the mahindra team
+#gem 'bartt-ssl_requirement', :require => 'ssl_requirement'
+>>>>>>> 8230246... user stamp changes
 gem 'barby'
 gem 'barby-chunky_png'
 gem 'chunky_png'
@@ -134,6 +140,7 @@ gem 'in_place_editing' #path should be given
 gem 'memory_logger' #path should be given
 #gem 'pending_test' #it may be a custom gem 
 #-------------------------------------------
+<<<<<<< HEAD
 #gem 'facebox_render' , :path => 'gems/facebox_render'
 #gem 'in_place_editing' , :path => 'gems/in_place_editing'
 #gem 'memory_logger' , :path => 'gems/memory_logger'
@@ -142,6 +149,15 @@ gem 'memory_logger' #path should be given
 
 #gem 'rails3-restful-authentication' , :path => 'gems/rails3-restful-authentication'
 gem 'rails3-restful-authentication'
+=======
+gem 'facebox_render' , '~> 0.9.9' ,:path => 'gems/facebox_render'
+gem 'in_place_editing' , :path => 'gems/in_place_editing'
+gem 'memory_logger' , '~> 0.0.3' ,:path => 'gems/memory_logger'
+gem 'pending_test' , :path => 'gems/pending_test'
+#----------------------------------------------bar
+gem 'rails3-restful-authentication' , :path => 'gems/rails3-restful-authentication'
+#gem 'rails3-restful-authentication'
+>>>>>>> 8230246... user stamp changes
 #---------------------------------------
 #gem 'widgets' , :path => 'gems/widgets'
 #gem 'widgets', '~> 0.2.0'  #need to find the replacement

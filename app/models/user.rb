@@ -2,8 +2,7 @@ require 'memoist'
 require 'digest/sha1'
 require 'memoist'
 class User < ActiveRecord::Base
-  # extend ActiveSupport::Memoizable
-  extend Memoist
+  #extend ActiveSupport::Pizable
   include ExtendedProperties
 
   NUMBER_OF_DIGITS_IN_A_PHONE_NUMBER  = 10
@@ -15,8 +14,9 @@ class User < ActiveRecord::Base
   # apply_simple_captcha                :message => "^Captcha letters did not match"
   # all userstamps refer to this model
   model_stamper
-  # fill in the creator_id, updator_id columns
- # stampable
+  # remove_association
+  stampable  # fill in the creator_id, updator_id columns
+
   include TagConcern
   # configure_tag purpose: :lane_classification
   # configure_tag purpose: :company_classification
@@ -59,6 +59,7 @@ class User < ActiveRecord::Base
   has_many :assigned_user_deps_incidents, class_name: 'DepsIncident', foreign_key: 'assigned_user_id'
   #has_many :closed_by_deps_incidents, class_name: 'DepsIncident',foreign_key: 'closed_by_uid'
   has_many :password_histories
+  #this is one association
   belongs_to :primary_user, class_name: "User"
   attr_accessor                 :password, :country_code, :landline_country_code, :is_using_generated_password, :company_destroy
   # attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
@@ -111,6 +112,17 @@ class User < ActiveRecord::Base
     email_by_login = User.find_by_login(email) if email.present?
     errors.add(:base,"User already present with this email ") if email_by_login.present? && email_by_login != self
   end
+
+  # def remove_association
+  #   associations = User.reflect_on_all_associations
+  #   associations.each do |association|
+  #     debugger
+  #     if association.name == :creator
+  #       # Manipulate or remove the association
+  #       # This is a conceptual approach; actual removal depends on implementation.
+  #     end
+  #   end
+  # end
 
   def get_appropriate_lanes(lane)
     lanes = employed_by.operational_lanes
