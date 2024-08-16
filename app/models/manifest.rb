@@ -2910,11 +2910,10 @@ class Manifest < ActiveRecord::Base
   def create_lastmile_transport_orders(event_attrs={})
     return unless outsourced_delivery? && secondary_service_provider.present?
     Manifest.transaction do
-      # facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
+      facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
       user_id = event_attrs[:creator_id].presence || updater_id.presence || creator_id
       dispatch_time = event_attrs[:occurred_at].presence || Time.current
       lrs.each do |lr|
-        facility_id = nil
         next if (lr.is_closed && !lr.delivered?) || lr.is_full_load? # We dont have capability to create a challan as lastmile. So skip for ftl
         lr.create_lastmile_transport_order!(user_id, facility_id, secondary_service_provider, dispatch_time)
       end
