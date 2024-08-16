@@ -336,6 +336,22 @@ module ConsignmentImportHelper
       	do_check = do_numbers - table_do
       	errors << "check the delivery order numbers #{do_check.join(', ')}" if do_check.present?
       end
+
+      
+			ci_attrs.map do |a|
+			  invoice_value = a['invoice_value']
+
+			  # Remove non-digit characters except for the decimal point
+			  cleaned_value = invoice_value.gsub(/[^\d.]/, '')
+
+			  # Check if the cleaned value is a valid number (integer or float)
+			  if cleaned_value.match(/\A[+-]?\d+(\.\d+)?\Z/)
+			    numeric_value = cleaned_value.to_f
+			    puts "Valid number: #{numeric_value}"
+			  else
+			    errors << "Invalid invoice value: #{invoice_value}. Only numeric values are allowed."
+			  end
+			end
       
       errors << "No invoice information is provided" if number_of_records == 0
       errors << "Invoice number is mandatory" if in_count < number_of_records
