@@ -11,6 +11,10 @@ def normalize_email(email)
 end
 
 def create_company_relationships(customer_id, primary_customer_id, vendor_id, creator=nil)
+  # Check if vendor_id and customer_id are the same and raise an error if they are
+  if customer_id == vendor_id
+    raise ArgumentError, 'vendor_id and customer_id cannot be the same'
+  end
   is_primary_customer = primary_customer_id.blank?
 
   company_relationship = CompanyRelationship.find_by_customer_id_and_vendor_id(customer_id, vendor_id)
@@ -19,6 +23,10 @@ def create_company_relationships(customer_id, primary_customer_id, vendor_id, cr
   end
 
   unless is_primary_customer
+    # Check if vendor_id and customer_id are the same and raise an error if they are
+    if customer_id == primary_customer_id
+      raise ArgumentError, 'vendor_id and customer_id cannot be the same'
+    end
     company_relationship = CompanyRelationship.find_by_customer_id_and_vendor_id(customer_id, primary_customer_id)
     if company_relationship.blank?
       CompanyRelationship.create!(customer_id: customer_id, vendor_id: primary_customer_id, is_primary_customer: true, creator_id: creator, updater_id: creator)
