@@ -1,6 +1,6 @@
 class Request < ActiveRecord::Base
   stampable
-  #audited
+  audited
   include PermissionedEntity
   include Notifiable
   include ExtendedProperties
