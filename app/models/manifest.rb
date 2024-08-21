@@ -1525,6 +1525,7 @@ class Manifest < ActiveRecord::Base
     validate_lr_procurements if delivery?
     validate_loading_status(event_hash[:event_location_facility_id]) if event_hash[:event_location_facility_id].present?
     check_for_existing_active_challans unless dispatched?
+    confirm_before_dispatch if self.can_be_confirm?
     to_be_picked_lrs = lrs.select { |x| x.to_be_picked? }.map(&:number).join(",")
     raise ShipxException.new("Pick info not recorded for consignment(s) #{to_be_picked_lrs}", self) if to_be_picked_lrs.present?
     raise ShipxException.new("Some consignments are being unloaded", self) if manifest_lrs.where(status: ManifestLr::STATUS_BEING_UNLOADED).count.nonzero?
