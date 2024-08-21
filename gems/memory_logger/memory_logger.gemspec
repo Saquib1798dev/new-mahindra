@@ -1,7 +1,7 @@
 # Describe your gem and declare its dependencies:
 Gem::Specification.new do |s|
   s.name        = "memory_logger"
-  s.version     = "0.0.3"
+  s.version     = "0.0.888"
   s.authors     = ["ShipX Developers"]
   s.email       = ["dev@shipx.in"]
   s.homepage    = "http://www.shipx.in"
