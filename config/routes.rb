@@ -3483,7 +3483,6 @@ resources :lanes2, only: [] do
   end
 end
 
-
 namespace :ct do
   # Non-resourceful routes
   get :dashboard
@@ -3567,8 +3566,6 @@ namespace :ct do
 
   resources :documents, only: [:index, :show] # Adjust as needed
 end
-
-
   # resources :drivers do
   #   collection do
   #   end
@@ -3685,7 +3682,6 @@ resources :support_utils, only: [:new, :index] do
     get :download_file
   end
 end
-  
 
 resources :reports do
   collection do
@@ -3694,6 +3690,5 @@ resources :reports do
     match :fetch_customer_emails, via: [:get, :put, :post, :patch, :delete]
   end
 end
-
 
 end

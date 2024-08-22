@@ -5,7 +5,6 @@ git_source(:github) do |repo_name|
   "https://github.com/#{repo_name}.git"
 end
 
-
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 5.0.7'
 # Use mysql as the database for Active Record
@@ -39,7 +38,7 @@ gem 'jbuilder', '~> 2.5'
 group :development, :test do
   # Call 'byebug' anywhere in the code to stop execution and get a debugger console
   gem 'byebug', platform: :mri
-  #gem 'rails-dev-boost', :git => 'http://github.com/thedarkone/rails-dev-boost.git'
+  #gem 'rails-dev-boost', :git => 'git://github.com/thedarkone/rails-dev-boost.git'
   gem 'annotate'
   gem 'ruby_parser'
   gem "rails-erd"
@@ -113,7 +112,8 @@ gem 'simple_captcha2', '~> 0.4.0'
 gem 'galetahub-simple_captcha', '~> 0.1.5'
 #gem "galetahub-simple_captcha", :require => "simple_captcha" may need to find a replacement
 gem 'to_xls'
-# gem 'userstamp', :git => 'https://github.com/delynn/userstamp'
+#older gem
+# gem 'userstamp', :git => 'git://github.com/delynn/userstamp'
 gem 'userstamp', path: 'gems/userstamp'
 gem 'jquery-datatables-rails'
 gem 'rails3-jquery-autocomplete'
