@@ -338,19 +338,28 @@ module ConsignmentImportHelper
       end
 
       
+			Rails.logger.info "invoice validation #{ci_attrs.inspect}"
 			ci_attrs.map do |a|
+			  Rails.logger.info "Invoice validation after #{a.inspect}"
 			  invoice_value = a['invoice_value']
-
-			  # Remove non-digit characters except for the decimal point
-			  cleaned_value = invoice_value.gsub(/[^\d.]/, '')
-
-			  # Check if the cleaned value is a valid number (integer or float)
-			  if cleaned_value.match(/\A[+-]?\d+(\.\d+)?\Z/)
-			    numeric_value = cleaned_value.to_f
-			    puts "Valid number: #{numeric_value}"
-			  else
-			    errors << "Invalid invoice value: #{invoice_value}. Only numeric values are allowed."
-			  end
+			  if invoice_value.present?
+					if invoice_value.match(/[^\d.,]/)
+						Rails.logger.info "Invoice validation invalid: contains non-numeric characters"
+						errors << "Invalid invoice value: #{invoice_value}. Only numeric values, commas, and a single decimal point are allowed."
+					else
+						cleaned_value = invoice_value.gsub(/[,]/, '')
+						if cleaned_value.match(/\A\d+(\.\d{1,2})?\Z/)
+							numeric_value = cleaned_value.to_f
+							Rails.logger.info "Invoice validation valid #{numeric_value} - #{cleaned_value} - #{invoice_value}"
+							# Assign the cleaned value back to the original hash
+							a['invoice_value'] = cleaned_value
+							Rails.logger.info "Updated invoice value to #{a['invoice_value']}"
+						else
+							Rails.logger.info "Invoice validation invalid: incorrect format"
+							errors << "Invalid invoice value: #{invoice_value}. Ensure it follows the correct numeric format."
+						end
+					end
+				end
 			end
       
       errors << "No invoice information is provided" if number_of_records == 0
