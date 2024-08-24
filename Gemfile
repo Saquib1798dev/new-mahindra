@@ -92,12 +92,18 @@ gem "audited"
 #this gem is commented
 # gem 'declarative_authorization', '~> 0.5.7'
 #commented code in gem directory
-#gem "declarative_authorization" #replaced authoreyes we will use current user method 
+gem "declarative_authorization" #replaced authoreyes we will use current user method 
 gem 'delayed_job_active_record'
 #gem 'authoreyes' #this caused another issue
 gem 'aws-sdk', '< 2.0'
+#made changes in these two gems
+#---------------------------------
 gem "acts_as_xapian"
+
+#/home/dell/.rvm/gems/ruby-2.4.10@mahindra-final-rails5/gems/acts_as_xapian-0.1.3/lib/acts_as_xapian/search.rb:8:in `<class:Search>': uninitialized constant ActsAsXapian::Search::Xapian (NameError)
+#then this gem was added
 gem 'xapian-ruby'
+#------------------------------------
 gem 'exception_notification' 
 gem "googlecharts"
 gem "paperclip"
@@ -167,7 +173,6 @@ gem 'ym4r_gm' , :path => 'gems/ym4r_gm'
 gem 'mimemagic' , :path => 'gems/mimemagic-0.3.0'
 #wrote the gem path for the gem
 #gem 'mimemagic'
-
 gem 'savon'
 gem 'jwt'
 gem 'zbar'
@@ -184,7 +189,6 @@ gem 'fcm'
 gem "delayed_job_web"
 gem 'bcrypt_pbkdf'
 gem 'write_xlsx'
-
 group :test do
   gem 'ruby-prof'
   gem 'test-unit'
