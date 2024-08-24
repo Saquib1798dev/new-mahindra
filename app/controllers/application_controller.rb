@@ -10,11 +10,12 @@ class ApplicationController < ActionController::Base
   include AuthenticatedSystem
   include Userstamp
   include SimpleCaptcha::ControllerHelpers
-  # include FaceboxRender
+  #uncommented
+  include FaceboxRender
 
   include RequestsHelper
   include ActionView::Helpers::DateHelper
-
+  
   before_filter :set_body_id
   before_filter :set_current_user
   before_filter :set_mobile
@@ -223,6 +224,8 @@ class ApplicationController < ActionController::Base
       PERMISSIONED_MODELS.include?(object.class.base_class.name)
   end
 
+
+  #is this actually commented
 #  def has_company_privilege?(privilege_symbol)
 #    if !current_user.is_management && current_user.designation =~ /store/i
 #      company = Company.find_by_name(CONSUMER_COMPANY)
@@ -485,7 +488,8 @@ class ApplicationController < ActionController::Base
   end
 
  def set_current_user
-  #  Authorization.current_user = current_user
+  #this worked as well
+  Authorization.current_user = current_user
  end
 
  def print_headers

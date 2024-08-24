@@ -742,10 +742,10 @@ end
 
 #unnecessary
 # hack for facebox_link_to
-module FaceboxRenderHelper
-  alias :orig_facebox_link_to :facebox_link_to
-  def facebox_link_to(name, options = {}, html_options = {})
-    html_options = options[:html] if html_options.blank? && options[:html].present?
-    orig_facebox_link_to(name, options, html_options)
-  end
-end
+# module FaceboxRenderHelper
+#   alias :orig_facebox_link_to :facebox_link_to
+#   def facebox_link_to(name, options = {}, html_options = {})
+#     html_options = options[:html] if html_options.blank? && options[:html].present?
+#     orig_facebox_link_to(name, options, html_options)
+#   end
+# end
