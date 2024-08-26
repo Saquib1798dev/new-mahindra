@@ -1,7 +1,7 @@
 class AdditionalRefsController < DesktopController
 
-  before_filter :get_additional_referenceable, only: [:edit_ref, :update_ref]
-  before_filter :get_additional_display_name, only: [:edit_ref, :update_ref]
+  before_action :get_additional_referenceable, only: [:edit_ref, :update_ref]
+  before_action :get_additional_display_name, only: [:edit_ref, :update_ref]
 
   def edit_ref
     @additional_ref_with_config = @referenceable.additional_ref_with_config

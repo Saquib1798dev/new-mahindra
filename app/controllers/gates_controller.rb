@@ -1,7 +1,7 @@
 class GatesController < DesktopController
-   #before_filter :management_login_required
-   before_filter :get_facility,              :only => [:index, :new, :create, :edit, :update, :destroy]
-   before_filter :get_gate,                  :only => [:edit, :update, :destroy]
+   #before_action :management_login_required
+   before_action :get_facility,              :only => [:index, :new, :create, :edit, :update, :destroy]
+   before_action :get_gate,                  :only => [:edit, :update, :destroy]
  
 
   def index

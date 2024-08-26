@@ -29,12 +29,12 @@
 #
 
 class ProductsController < DesktopController
-  before_filter :management_or_manage_permission
+  before_action :management_or_manage_permission
 # Not reqquired as we are checking management permission
-#  before_filter :only => [:new, :create] {|c| c.authorize_filter(:create_product_item) }
-#  before_filter :only => [:index, :edit, :update, :deactivate, :show] {|c| c.authorize_filter(:manage_products) }
-  before_filter :get_shipper_or_partner
-  before_filter :set_second_level_menu_to_products_or_customers
+#  before_action :only => [:new, :create] {|c| c.authorize_filter(:create_product_item) }
+#  before_action :only => [:index, :edit, :update, :deactivate, :show] {|c| c.authorize_filter(:manage_products) }
+  before_action :get_shipper_or_partner
+  before_action :set_second_level_menu_to_products_or_customers
 
   def index
     if params[:search]

@@ -1,8 +1,8 @@
 class Mobile2::DepsIncidentsController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  before_filter :login_required
-  before_filter :get_manifest, only: [:create_deps_from_manifest_unload, :create_manifest_deps_packages_from_manifest_unload, :confirm_deps, :get_lr_numbers_for_excess]
-  before_filter :only => [:record_excess_deps_trip_form, :scan_excess_package_labels, :record_excess, :get_package_info, :create_deps_from_manifest_unload, :create_manifest_deps_packages_from_manifest_unload, :get_lr_numbers_for_excess] {|c| c.authorize_filter([:manage_deps]) }
+  before_action :login_required
+  before_action :get_manifest, only: [:create_deps_from_manifest_unload, :create_manifest_deps_packages_from_manifest_unload, :confirm_deps, :get_lr_numbers_for_excess]
+  before_action :only => [:record_excess_deps_trip_form, :scan_excess_package_labels, :record_excess, :get_package_info, :create_deps_from_manifest_unload, :create_manifest_deps_packages_from_manifest_unload, :get_lr_numbers_for_excess] {|c| c.authorize_filter([:manage_deps]) }
 
 def record_excess_deps_trip_form
 

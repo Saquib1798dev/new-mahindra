@@ -1,7 +1,7 @@
 module Mobile
   class LoadingSupervisorsController < MobileController
-  	before_filter :get_document,     :only => [:list_lr_detail, :edit_vehicles, :create_lr, :update_vehicles, :manage_dispatch]
-  	before_filter :get_response,     :only => [:update_vehicles]
+  	before_action :get_document,     :only => [:list_lr_detail, :edit_vehicles, :create_lr, :update_vehicles, :manage_dispatch]
+  	before_action :get_response,     :only => [:update_vehicles]
     def index
     	#@challans = current_company.challans_or_outgoing_lrs.where(:state => Lr::CREATED).where('type = ? OR shipper_id != service_provider_id', 'Challan').order('id DESC').paginate(:page => params[:page])
     	@challans = current_user.loadable_trips(params[:page])

@@ -1,8 +1,8 @@
 module Mobile
   class LrsController < MobileController
-    before_filter :set_lr , except: [:record_delivery, :validate_manifest, :record_pod]
-    before_filter :set_lr_from_scan , only: [:record_delivery, :record_pod]
-    before_filter :set_manifest, only: [:update_secondary, :load_trailer_update, :unload_trailer_update]
+    before_action :set_lr , except: [:record_delivery, :validate_manifest, :record_pod]
+    before_action :set_lr_from_scan , only: [:record_delivery, :record_pod]
+    before_action :set_manifest, only: [:update_secondary, :load_trailer_update, :unload_trailer_update]
     # filter_access_to :record_pickup, require: :record_pickup_on_handheld
     # filter_access_to :record_delivery, require: [:record_delivery_on_handheld, :scan_delivery_on_handheld]
     # filter_access_to :record_pod, require: [:record_pod_on_handheld, :scan_pod_on_handheld]

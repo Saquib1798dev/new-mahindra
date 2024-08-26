@@ -1,9 +1,9 @@
 class Mobile2::VehicleAvailabilitiesController < Mobile2::Mobile2Controller
   layout 'mobile2'
-   before_filter :only => [:new, :enter_vehicle_detail_form, :get_list_of_approvals, :get_vehicle_details, :get_checkin_vehicle_details, :get_driver_if_exist, :update_checkin_details,
+   before_action :only => [:new, :enter_vehicle_detail_form, :get_list_of_approvals, :get_vehicle_details, :get_checkin_vehicle_details, :get_driver_if_exist, :update_checkin_details,
     :allow_check_in_for_approved_vehicle, :register_new_vehicle_form, :update_new_vehicle_details] {|c|  c.authorize_filter(:can_record_gate_check_in) }
-   before_filter :only => [:vehicle_check_out, :vehicle_check_out_form, :update_checkout_details] {|c|  c.authorize_filter(:can_record_gate_check_out) }
-   before_filter :get_facility,              :only => [:get_gate_details_for_facility, :get_check_out_gate_details_for_facility]
+   before_action :only => [:vehicle_check_out, :vehicle_check_out_form, :update_checkout_details] {|c|  c.authorize_filter(:can_record_gate_check_out) }
+   before_action :get_facility,              :only => [:get_gate_details_for_facility, :get_check_out_gate_details_for_facility]
  
 
   def new

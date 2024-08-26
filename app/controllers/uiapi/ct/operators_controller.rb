@@ -1,6 +1,6 @@
 class Uiapi::Ct::OperatorsController < Uiapi::UiapisController
 	# filter_access_to :ct_operator_v2
-	before_filter 	 :get_operator
+	before_action 	 :get_operator
 	DELIVERED       			= Lr::DELIVERED
 	DELIVERED_WITH_DELAY	= 'delivered_with_delay'
 	IN_TRANSIT            = Event::IN_TRANSIT

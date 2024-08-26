@@ -1,6 +1,6 @@
 class CompanyGroupsController < ApplicationController
-  before_filter :service_provider_login_required
-  before_filter :get_company_group, except: [:new, :create, :index, :search, :ajax_new, :ajax_create]
+  before_action :service_provider_login_required
+  before_action :get_company_group, except: [:new, :create, :index, :search, :ajax_new, :ajax_create]
 
   def index
     @company_groups = CompanyGroup.where(holder_id: params[:holder_id])

@@ -1,9 +1,9 @@
 class InternalOrdersController < DesktopController
-  before_filter :service_provider_login_required
-  before_filter :get_current_company
-  before_filter :get_internal_order, :except => [:index, :criteria]
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_service_provider
+  before_action :service_provider_login_required
+  before_action :get_current_company
+  before_action :get_internal_order, :except => [:index, :criteria]
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_service_provider
 
   def index
     respond_to do |format|

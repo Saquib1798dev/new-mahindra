@@ -19,11 +19,11 @@
 #
 
 class ProvidedServicesController < DesktopController
-  before_filter :management_login_required, :only => [:destroy]
-  before_filter :get_service_provider_or_partner
-  before_filter :get_service_category
-  before_filter :get_provided_service, except: [:index, :new, :create]
-  before_filter :set_second_level_menu_to_services_or_vendor
+  before_action :management_login_required, :only => [:destroy]
+  before_action :get_service_provider_or_partner
+  before_action :get_service_category
+  before_action :get_provided_service, except: [:index, :new, :create]
+  before_action :set_second_level_menu_to_services_or_vendor
 
   def index
     @provided_services = @service_provider.provided_services_for(@service_category)

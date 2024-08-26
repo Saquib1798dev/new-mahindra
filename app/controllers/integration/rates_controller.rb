@@ -1,5 +1,5 @@
 class Integration::RatesController < Integration::IntegrationsController 
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
   #ssl_required :find
 
   def find

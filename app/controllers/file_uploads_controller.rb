@@ -18,7 +18,7 @@
 #
 
 class FileUploadsController < DesktopController
-  before_filter :only => [:create, :index, :new, :translation_templates ]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :only => [:create, :index, :new, :translation_templates ]  {|c| c.authorize_filter(nil, skip_check=true)}
 
   def index
     @file_uploads = FileUpload.where('creator_id = ? and created_at > ?',current_user.try(:id), 24.hours.ago).order("created_at DESC").limit(30).all

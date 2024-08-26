@@ -15,18 +15,26 @@ class ApplicationController < ActionController::Base
 
   include RequestsHelper
   include ActionView::Helpers::DateHelper
+
+  #this is the older syntax
   
-  before_filter :set_body_id
-  before_filter :set_current_user
-  before_filter :set_mobile
-  before_filter :log_additional_data
-  before_filter :validate_user_accepted_term
+  # before_filter :set_body_id
+  # before_filter :set_current_user
+  # before_filter :set_mobile
+  # before_filter :log_additional_data
+  # before_filter :validate_user_accepted_term
+
+  before_action :set_body_id
+  before_action :set_current_user
+  before_action :set_mobile
+  before_action :log_additional_data
+  before_action :validate_user_accepted_term
   # Comment following line after ACL exercise is completed. @nkj
-  before_filter :log_request
-  #around_filter :log_statistics
-  around_filter :log_request_to_api_metadata_default
-  around_filter :restrict_concurrent_request_default
-  around_filter :change_time_zone, if: :current_user
+  before_action :log_request
+  #around_action :log_statistics
+  around_action :log_request_to_api_metadata_default
+  around_action :restrict_concurrent_request_default
+  around_action :change_time_zone, if: :current_user
 
   rescue_from ActionController::InvalidAuthenticityToken, :with => :redirect_to_root_path
 

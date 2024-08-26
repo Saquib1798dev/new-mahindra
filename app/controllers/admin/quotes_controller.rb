@@ -1,7 +1,7 @@
 class Admin::QuotesController < DesktopController
-  before_filter :admin_login_required
-  before_filter :set_menu_to_quotes, :except => [:bookings, :close_popup]
-  before_filter :set_menu_to_bookings, :only => [:bookings]
+  before_action :admin_login_required
+  before_action :set_menu_to_quotes, :except => [:bookings, :close_popup]
+  before_action :set_menu_to_bookings, :only => [:bookings]
 
 =begin
   Quote.content_columns.each do |column|

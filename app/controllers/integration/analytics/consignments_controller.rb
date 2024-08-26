@@ -1,6 +1,6 @@
 class Integration::Analytics::ConsignmentsController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
-  before_filter :only => [:list] {|c| c.api_authorize_filter(:execute_analytics_apis) }
+  before_action :authenticate_api_user
+  before_action :only => [:list] {|c| c.api_authorize_filter(:execute_analytics_apis) }
 
   def list
     ids= params[:lr].present? && params[:lr][:id].present? && [params[:lr][:id]].flatten || nil 

@@ -1,8 +1,8 @@
 module Mobile
   class ManifestsController < MobileController
-    before_filter :get_manifest , only: [:show, :close, :update_close, :dispatch_trip, :check_list, :update_check_list,
+    before_action :get_manifest , only: [:show, :close, :update_close, :dispatch_trip, :check_list, :update_check_list,
                                          :trip, :dispatch_form, :dispatch_update, :manifest_delivery_lrs]
-    before_filter :get_check_list_header, only: [:show, :index, :dispatch_trip, :check_list]
+    before_action :get_check_list_header, only: [:show, :index, :dispatch_trip, :check_list]
     # filter_access_to :user_trips, require: :manage_trips_on_handheld
     # filter_access_to :index, require: :create_trips_on_handheld
 

@@ -1,6 +1,6 @@
 class ShipperProcurementsController < DesktopController
-  before_filter :shipper_login_required
-  before_filter :get_procurement_request, :only   => [:show, :edit, :update, :consignments]
+  before_action :shipper_login_required
+  before_action :get_procurement_request, :only   => [:show, :edit, :update, :consignments]
 
   # filter_access_to :all
 

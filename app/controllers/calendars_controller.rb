@@ -1,5 +1,5 @@
 class CalendarsController < DesktopController
-	before_filter :login_required
+	before_action :login_required
 
 	def index
     @calendars = current_company.calendars.order('updated_at DESC')

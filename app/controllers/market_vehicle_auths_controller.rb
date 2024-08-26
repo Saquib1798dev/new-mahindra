@@ -1,9 +1,9 @@
 class MarketVehicleAuthsController < ApplicationController
-  before_filter :login_required
-  before_filter :get_procurement_request_and_response_from_id,  :only   => [:new, :create]
+  before_action :login_required
+  before_action :get_procurement_request_and_response_from_id,  :only   => [:new, :create]
 
-  before_filter :except => [:approve_form, :reject_form, :approve_or_reject, :dashboard] {|c| c.authorize_filter([:can_manage_market_vehicle_approval]) }
-  before_filter :only => [:dashboard, :approve_form, :reject_form, :approve_or_reject] {|c| c.authorize_filter([:can_approve_market_vehicle]) }
+  before_action :except => [:approve_form, :reject_form, :approve_or_reject, :dashboard] {|c| c.authorize_filter([:can_manage_market_vehicle_approval]) }
+  before_action :only => [:dashboard, :approve_form, :reject_form, :approve_or_reject] {|c| c.authorize_filter([:can_approve_market_vehicle]) }
 
   
   def index

@@ -1,9 +1,9 @@
 class Admin::CategoryCodesController < DesktopController
-  before_filter :admin_login_required
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_misc
-  before_filter :get_shipx_customers, :only => [:new, :create, :edit, :update]
-  before_filter :set_category_code_types, :only => [:new, :create, :edit, :update, :show]
+  before_action :admin_login_required
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_misc
+  before_action :get_shipx_customers, :only => [:new, :create, :edit, :update]
+  before_action :set_category_code_types, :only => [:new, :create, :edit, :update, :show]
 
   def index
     @category_codes = CategoryCode.includes(:company).all

@@ -1,8 +1,8 @@
 class Ct::Settings::GroupsController < Ct::BaseController
   # filter_access_to :all
 
-  before_filter :find_group, only: [:edit, :update, :destroy]
-  before_filter :set_task_type
+  before_action :find_group, only: [:edit, :update, :destroy]
+  before_action :set_task_type
 
 
   def index

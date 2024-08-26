@@ -1,8 +1,8 @@
 class Integration::CompaniesController < Integration::IntegrationsController
   #ssl_required  :create
-  before_filter :authenticate_api_user
-  before_filter :get_city_param
-  before_filter :only => [:manage, :create] {|c| c.api_authorize_filter(:execute_company_manage_apis) }
+  before_action :authenticate_api_user
+  before_action :get_city_param
+  before_action :only => [:manage, :create] {|c| c.api_authorize_filter(:execute_company_manage_apis) }
 
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
 

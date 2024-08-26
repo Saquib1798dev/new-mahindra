@@ -1,20 +1,20 @@
 class ChargesController < DesktopController
-  before_filter :only => [:update_chargeable_transport_order_extension]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_filter :only => [:multi_edit, :multi_update] {|c| c.authorize_filter(privileges_based_on_chargeable)}
-  before_filter :only => [:multi_show] {|c| get_chargeable.is_prepaid_or_to_pay_lr? ? c.authorize_filter([:view_charges, :view_charges_for_prepaid_or_to_pay])
+  before_action :only => [:update_chargeable_transport_order_extension]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :only => [:multi_edit, :multi_update] {|c| c.authorize_filter(privileges_based_on_chargeable)}
+  before_action :only => [:multi_show] {|c| get_chargeable.is_prepaid_or_to_pay_lr? ? c.authorize_filter([:view_charges, :view_charges_for_prepaid_or_to_pay])
                                                                                                    : c.authorize_filter(:view_charges) }
-  before_filter :only => [:deactivate_advance_paid] {|c| c.authorize_filter([:manage_payments, :manage_receipts]) }
-  before_filter :only => [:cancel_paid_payment] {|c| c.authorize_filter([:can_cancel_paid_customer_receipts, :can_cancel_paid_vendor_payments])}
+  before_action :only => [:deactivate_advance_paid] {|c| c.authorize_filter([:manage_payments, :manage_receipts]) }
+  before_action :only => [:cancel_paid_payment] {|c| c.authorize_filter([:can_cancel_paid_customer_receipts, :can_cancel_paid_vendor_payments])}
   # edit charges should be removed eventually. Adding this because it is required from record delivery
-  before_filter :only => [:update_advance_paid] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts] + privileges_based_on_chargeable ) }
-  before_filter :only => [:mark_paid, :mark_as_paid,:edit_advance_paid_entry, :update_advance_paid_entry] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts]) }
+  before_action :only => [:update_advance_paid] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts] + privileges_based_on_chargeable ) }
+  before_action :only => [:mark_paid, :mark_as_paid,:edit_advance_paid_entry, :update_advance_paid_entry] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts]) }
 
-  before_filter :set_menu_to_bookings, :only => [:multi_edit, :multi_update, :recompute]
-  before_filter :set_menu_to_invoices, :only => [:multi_show]
-  before_filter :get_chargeable, :except =>[:get_payment_mode_info, :get_appropriate_vendor_list, :show_rule_on_charge]
-  before_filter :get_payment, :only => [:show_advance_paid_entry, :mark_as_paid ,:edit_advance_paid_entry, :update_advance_paid_entry, :mark_paid, :deactivate_advance_paid, :delete_advance_paid, :print_advance_paid, :refresh_pg_payment, :cancel_paid_payment]
-  before_filter :validate_advance_payable_enabled, :only => [:show_advance_paid, :update_advance_paid, :delete_advance_paid, :advance_paid_entry_form, :deactivate_advance_paid, :show_advance_paid_entry]
-  before_filter :prepare_payment_form, :only=> [:show_advance_paid, :mark_as_paid, :advance_paid_entry_form, :edit_advance_paid_entry, :multi_show]
+  before_action :set_menu_to_bookings, :only => [:multi_edit, :multi_update, :recompute]
+  before_action :set_menu_to_invoices, :only => [:multi_show]
+  before_action :get_chargeable, :except =>[:get_payment_mode_info, :get_appropriate_vendor_list, :show_rule_on_charge]
+  before_action :get_payment, :only => [:show_advance_paid_entry, :mark_as_paid ,:edit_advance_paid_entry, :update_advance_paid_entry, :mark_paid, :deactivate_advance_paid, :delete_advance_paid, :print_advance_paid, :refresh_pg_payment, :cancel_paid_payment]
+  before_action :validate_advance_payable_enabled, :only => [:show_advance_paid, :update_advance_paid, :delete_advance_paid, :advance_paid_entry_form, :deactivate_advance_paid, :show_advance_paid_entry]
+  before_action :prepare_payment_form, :only=> [:show_advance_paid, :mark_as_paid, :advance_paid_entry_form, :edit_advance_paid_entry, :multi_show]
 
   #filter_access_to [:multi_edit, :multi_update, :multi_show]
 

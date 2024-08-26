@@ -1,8 +1,8 @@
 class Partners::InvoiceFacilityGroupsController < Partners::RelationshipsController
-  before_filter :management_login_required
-  before_filter :set_partner
-  before_filter :set_company_relation
-  before_filter :set_invoice_facility_group, only: [:edit, :update, :destroy]
+  before_action :management_login_required
+  before_action :set_partner
+  before_action :set_company_relation
+  before_action :set_invoice_facility_group, only: [:edit, :update, :destroy]
 
   def new
     @invoice_facility_group = @cr.invoice_facility_groups.build

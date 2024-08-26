@@ -28,9 +28,9 @@
 #
 
 class EventsController < DesktopController
-  before_filter :set_menu_to_bookings
-  before_filter :get_eventable
-  before_filter :only => [:create, :new, :index]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :set_menu_to_bookings
+  before_action :get_eventable
+  before_action :only => [:create, :new, :index]  {|c| c.authorize_filter(nil, skip_check=true)}
 
   def new
     @event  = build_new_event(@eventable)

@@ -49,27 +49,27 @@
 #
 
 class Lanes2Controller < DesktopController
-  before_filter :management_login_required_lane , :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :auto_plan_active_manifests_list, :auto_plan_trip, :consolidate_form,:index,
+  before_action :management_login_required_lane , :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :auto_plan_active_manifests_list, :auto_plan_trip, :consolidate_form,:index,
                                                              :consolidate, :show, :procure_attached_vehicle, :create_trip_form, :create_trip, :attached_vehicles_count_list, :get_schedule_list,
                                                              :all_available_or_booked_vehicles]
-  before_filter :service_provider_login_required
-  before_filter :only => [:create_trip_form, :create_trip, :auto_plan_trip] {|c| c.authorize_filter(:can_create_trip) }
-  before_filter :get_current_company
-  before_filter :get_service_provider
-  before_filter :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle, :all_available_or_booked_vehicles]
-  before_filter :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
-  before_filter :get_lane, :only => [:show, :audits, :events, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
+  before_action :service_provider_login_required
+  before_action :only => [:create_trip_form, :create_trip, :auto_plan_trip] {|c| c.authorize_filter(:can_create_trip) }
+  before_action :get_current_company
+  before_action :get_service_provider
+  before_action :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle, :all_available_or_booked_vehicles]
+  before_action :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
+  before_action :get_lane, :only => [:show, :audits, :events, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
                                      :update_stop_sequence, :active_manifests, :auto_plan_active_manifests_list, :auto_plan_trip, :schedule, :create_cluster_plans, :update_cluster_plans, 
                                      :attached_vehicles_count_list, :procure_attached_vehicle, :create_trip_form, :create_trip, :schedule_index,
                                      :edit_schedule, :delete_schedule, :lane_service_providers, :delete_lane_service_provider, :edit_lane_service_provider, :update_lane_service_provider, :create_lane_service_provider, :all_available_or_booked_vehicles]
-  before_filter :get_lane_service_providers, :only => [:lane_service_providers, :show]
-  before_filter :get_my_lane, :only => [:edit, :update, :destory, :edit_lane_origin, :edit_lane_destination, :add_truck_transit_time_form, :add_truck_transit_time, :delete_truck_transit_time, :weight_volume_details,
+  before_action :get_lane_service_providers, :only => [:lane_service_providers, :show]
+  before_action :get_my_lane, :only => [:edit, :update, :destory, :edit_lane_origin, :edit_lane_destination, :add_truck_transit_time_form, :add_truck_transit_time, :delete_truck_transit_time, :weight_volume_details,
                                         :check_operation_lane_active_manifests_present]
-  before_filter :get_lane_type, only: [:index, :new, :edit, :show, :create, :update, :search, :stop_sequence, :update_stop_sequence, :schedule, :add_truck_transit_time, :delete_truck_transit_time,
+  before_action :get_lane_type, only: [:index, :new, :edit, :show, :create, :update, :search, :stop_sequence, :update_stop_sequence, :schedule, :add_truck_transit_time, :delete_truck_transit_time,
                                        :add_stops_for_lane, :update_stop, :delete_stop_sequence, :destroy, :edit_lane_origin, :edit_lane_destination, :check_operation_lane_active_manifests_present]
-  before_filter :check_operation_lane_active_manifests_present, only: [:stop_sequence, :delete_stop_sequence, :update_stop_sequence, :update_stop, :rearrange_stop_sequence]
-  before_filter :only => [:active_manifests, :lrs, :planner, :auto_plan_active_manifests_list] {|m| m.authorize_filter([:view_planner])}
-  before_filter :only => [:get_schedule_list, :planner_content] {|m| m.authorize_filter([], skip_check=true)}
+  before_action :check_operation_lane_active_manifests_present, only: [:stop_sequence, :delete_stop_sequence, :update_stop_sequence, :update_stop, :rearrange_stop_sequence]
+  before_action :only => [:active_manifests, :lrs, :planner, :auto_plan_active_manifests_list] {|m| m.authorize_filter([:view_planner])}
+  before_action :only => [:get_schedule_list, :planner_content] {|m| m.authorize_filter([], skip_check=true)}
   def index
       @lanes = @service_provider.lanes_for(@lane_type).paginate(page: params[:page], per_page: 15)
     #unless @lanes.empty?

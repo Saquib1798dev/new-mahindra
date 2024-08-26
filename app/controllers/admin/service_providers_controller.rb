@@ -1,7 +1,7 @@
 class Admin::ServiceProvidersController < DesktopController
-  before_filter :admin_login_required
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_service_providers
+  before_action :admin_login_required
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_service_providers
 
   def index
     # Don't select the rejected service providers.

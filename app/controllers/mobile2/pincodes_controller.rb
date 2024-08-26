@@ -1,7 +1,7 @@
 class Mobile2::PincodesController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  before_filter :get_region_details, only: [:pincode_enquiry_form, :pincode_enquiry_details]
-  before_filter :only => [:pincode_enquiry_form, :pincode_enquiry_details]  {|c| c.authorize_filter([:pincode_enquiry])}
+  before_action :get_region_details, only: [:pincode_enquiry_form, :pincode_enquiry_details]
+  before_action :only => [:pincode_enquiry_form, :pincode_enquiry_details]  {|c| c.authorize_filter([:pincode_enquiry])}
 
   def pincode_enquiry_form
   end

@@ -1,8 +1,8 @@
 class Integration::RfpResponsesController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
   #ssl_required :create
-  before_filter :only => [:update] {|c| c.api_authorize_filter(:execute_rfp_response_manage_apis) }
-  before_filter :only => [:index] {|c| c.api_authorize_filter([:execute_rfp_response_view_apis, :execute_rfp_response_manage_apis]) }
+  before_action :only => [:update] {|c| c.api_authorize_filter(:execute_rfp_response_manage_apis) }
+  before_action :only => [:index] {|c| c.api_authorize_filter([:execute_rfp_response_view_apis, :execute_rfp_response_manage_apis]) }
 
 
   def index
