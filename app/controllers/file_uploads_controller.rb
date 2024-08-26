@@ -46,9 +46,9 @@ class FileUploadsController < DesktopController
       flash[:notice] = "Successfully accepted file for processing."
       redirect_to new_file_upload_path(upload_type: params[:upload_type])
     else
-      flash[:error] = "Sorry, could not upload file, please try again."
-      redirect_to new_file_upload_path(upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id])
-      # render :action => 'new', upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id]
+      # flash[:error] = "Sorry, could not upload file, please try again."
+      # redirect_to new_file_upload_path(upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id])
+      render :action => 'new', upload_type: params[:upload_type], reference_id: params[:file_upload][:reference_id]
     end
   end
 
