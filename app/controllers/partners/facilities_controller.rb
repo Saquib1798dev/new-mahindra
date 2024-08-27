@@ -1,7 +1,7 @@
 class Partners::FacilitiesController < Partners::RelationshipsController
-  before_action :management_or_manage_permission
-  before_action :set_partner
-  before_action :set_facility, :only => [:edit, :ajax_edit, :show, :update, :destroy, :get_all_events]
+  before_filter :management_or_manage_permission
+  before_filter :set_partner
+  before_filter :set_facility, :only => [:edit, :ajax_edit, :show, :update, :destroy, :get_all_events]
 
   #filter_access_to :all, :model => 'Facility'
 

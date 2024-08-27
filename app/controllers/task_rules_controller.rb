@@ -1,7 +1,7 @@
 class TaskRulesController < DesktopController
-before_action :management_login_required
-before_action :service_provider_login_required
-before_action :get_task_rule,  :only => [:edit, :update, :destroy]
+before_filter :management_login_required
+before_filter :service_provider_login_required
+before_filter :get_task_rule,  :only => [:edit, :update, :destroy]
 
   def index
     @task_rules = current_company.task_rules

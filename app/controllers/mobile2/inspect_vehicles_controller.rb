@@ -1,8 +1,8 @@
 class Mobile2::InspectVehiclesController < Mobile2::Mobile2Controller
   layout 'mobile2'
 
-  before_action :get_vehicle, only:[:vehicle_check_list_detail_link,:populate_header_detail]
-  before_action :only => [:inspect_vehicle_list, :populate_header_detail, :create_data_entry] {|c| c.authorize_filter(:inspect_vehicle_on_handheld)}
+  before_filter :get_vehicle, only:[:vehicle_check_list_detail_link,:populate_header_detail]
+  before_filter :only => [:inspect_vehicle_list, :populate_header_detail, :create_data_entry] {|c| c.authorize_filter(:inspect_vehicle_on_handheld)}
 
   def inspect_vehicle_list
     @check_lists = current_user.get_checklists_for("Vehicle Onboarding",current_user)

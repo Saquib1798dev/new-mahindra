@@ -1,8 +1,8 @@
 class Integration::CitiesController < Integration::IntegrationsController
-  before_action :authenticate_api_user
-  before_action :validate_and_modify_params, only: [:manage, :list]
-  before_action :validate_city_name, only: [:manage]
-  before_action :only => [:manage] {|c| c.api_authorize_filter(:execute_city_manage_apis) }
+  before_filter :authenticate_api_user
+  before_filter :validate_and_modify_params, only: [:manage, :list]
+  before_filter :validate_city_name, only: [:manage]
+  before_filter :only => [:manage] {|c| c.api_authorize_filter(:execute_city_manage_apis) }
 
   def manage
     name = params[:city][:name].strip

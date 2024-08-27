@@ -1,8 +1,8 @@
 class Integration::ProductsController < Integration::IntegrationsController
-  before_action :authenticate_api_user
+  before_filter :authenticate_api_user
   #ssl_required :create, :detail, :delete
-  before_action :only => [:manage, :delete ] {|c| c.api_authorize_filter(:execute_product_manage_apis) }
-  before_action :only => [:detail] {|c| c.api_authorize_filter([:execute_product_view_apis, :execute_product_manage_apis]) }
+  before_filter :only => [:manage, :delete ] {|c| c.api_authorize_filter(:execute_product_manage_apis) }
+  before_filter :only => [:detail] {|c| c.api_authorize_filter([:execute_product_view_apis, :execute_product_manage_apis]) }
 
   def manage
     shipper_id = params[:product].present? && params[:product][:shipper_id].present? ? params[:product].delete(:shipper_id) : nil

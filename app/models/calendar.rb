@@ -3,14 +3,14 @@ class Calendar < ActiveRecord::Base
   belongs_to :company
   has_many :calendar_exceptions
 
-  # validates_format_of :monday_opens_at, :monday_closes_at,
-  # :tuesday_opens_at, :tuesday_closes_at,
-  # :wednesday_opens_at, :wednesday_closes_at,
-  # :thursday_opens_at, :thursday_closes_at,
-  # :friday_opens_at, :friday_closes_at,
-  # :saturday_opens_at, :saturday_closes_at,
-  # :sunday_opens_at, :sunday_closes_at,
-  # with: /\d\d:\d\d/, allow_blank: true
+  validates_format_of :monday_opens_at, :monday_closes_at,
+  :tuesday_opens_at, :tuesday_closes_at,
+  :wednesday_opens_at, :wednesday_closes_at,
+  :thursday_opens_at, :thursday_closes_at,
+  :friday_opens_at, :friday_closes_at,
+  :saturday_opens_at, :saturday_closes_at,
+  :sunday_opens_at, :sunday_closes_at,
+  with: /\d\d:\d\d/, allow_blank: true
 
   validates_presence_of :monday_opens_at, :monday_closes_at, if: Proc.new { |c| c.monday_is_working? }
   validates_presence_of :tuesday_opens_at, :tuesday_closes_at, if: Proc.new { |c| c.tuesday_is_working? }

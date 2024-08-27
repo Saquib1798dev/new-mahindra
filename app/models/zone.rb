@@ -1,5 +1,5 @@
 class Zone < ActiveRecord::Base
-  # stampable
+  stampable
   belongs_to  :facility
   validates_presence_of     :facility_id, :zone
   validates_uniqueness_of   :zone, scope: [:facility_id], message: '^Zone names should be uniq'

@@ -1,5 +1,5 @@
 class PaymentTidsController < DesktopController
-  before_action :only => [:index, :new, :create, :edit, :update, :destroy, :activate, :deactivate, :default_config] {|c| c.authorize_filter([:manage_payment_accounts]) }
+  before_filter :only => [:index, :new, :create, :edit, :update, :destroy, :activate, :deactivate, :default_config] {|c| c.authorize_filter([:manage_payment_accounts]) }
 
   def index
     @payment_tids = current_company.payment_tids

@@ -1,7 +1,7 @@
 class LrContent < ActiveRecord::Base
   include AdditionalRefConcern
   include FloatHelper
-  # stampable
+  stampable
   belongs_to                :lr, inverse_of: :lr_contents
   belongs_to                :product
   has_many                  :lr_pick_details

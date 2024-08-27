@@ -1,7 +1,7 @@
 class Partners::UsersController < Partners::RelationshipsController
-  before_action :management_login_required
-  before_action :set_partner, :set_facility
-  before_action :set_user, :only => [:show, :edit, :update, :destroy]
+  before_filter :management_login_required
+  before_filter :set_partner, :set_facility
+  before_filter :set_user, :only => [:show, :edit, :update, :destroy]
 
   #filter_access_to :all, :model => 'User'
 

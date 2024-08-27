@@ -57,24 +57,24 @@
 #
 
 class ServiceProvidersController < DesktopController
-  before_action :management_or_manage_permission
-  before_action :service_provider_login_required, :except => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
+  before_filter :management_or_manage_permission
+  before_filter :service_provider_login_required, :except => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
                                                               :serviced_states, :update_serviced_states, :fetch_serviced_truck_categories,
                                                               :create_available_serviced_truck_categories, :fetch_provided_services, :create_available_provided_services,
                                                               :fetch_provider_service_options, :update_provider_service_options, :create_provider_service_options,
                                                               :configure_serviced_truck_category, :update_serviced_truck_category]
-  before_action :get_service_provider,            :except => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
+  before_filter :get_service_provider,            :except => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
                                                               :serviced_states, :update_serviced_states, :fetch_serviced_truck_categories,
                                                               :create_available_serviced_truck_categories, :fetch_provided_services, :fetch_provider_service_options,
                                                               :create_available_provided_services, :create_provider_service_options, :configure_serviced_truck_category, :update_serviced_truck_category]
-  before_action :get_service_provider_or_partner, :only   => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
+  before_filter :get_service_provider_or_partner, :only   => [:serviced_truck_categories, :serviced_truck_categories_index, :update_serviced_truck_categories, 
                                                               :serviced_states, :update_serviced_states, :fetch_provider_service_options,
                                                               :fetch_serviced_truck_categories, :create_available_serviced_truck_categories, :fetch_provided_services,
                                                               :create_available_provided_services, :create_provider_service_options, :configure_serviced_truck_category, :update_serviced_truck_category]
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu_to_service_provider # this uses vendor flag
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu_to_service_provider # this uses vendor flag
 
-  before_action :get_service_category,            only: [:fetch_provided_services, :create_available_provided_services, :fetch_provider_service_options,
+  before_filter :get_service_category,            only: [:fetch_provided_services, :create_available_provided_services, :fetch_provider_service_options,
                                                          :update_provider_service_options, :create_provider_service_options] # This is for provided services
 
   def show

@@ -1,8 +1,8 @@
 class Integration::Analytics::AnalyticsController < Integration::IntegrationsController
-  before_action :authenticate_api_user
-  before_action :only => [:sweep] {|c| c.api_authorize_filter(:execute_analytics_apis) }
+  before_filter :authenticate_api_user
+  before_filter :only => [:sweep] {|c| c.api_authorize_filter(:execute_analytics_apis) }
 
-#  before_action :get_company_and_entity_type
+#  before_filter :get_company_and_entity_type
 
 
 #  def list_and_mark

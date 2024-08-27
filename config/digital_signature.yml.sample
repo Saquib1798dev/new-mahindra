@@ -1,0 +1,34 @@
+:local:
+  :1000:
+    :sign_document: true
+    :document_types: ['invoice', 'lr']
+    :pfx_password: 'secure'
+    :pfx_certificate: '/path/class2_individual_test_certificate.pfx'
+  :default:
+    :sign_document: false
+    :document_types: []
+    :pfx_password: ''
+    :pfx_certificate: ''
+:emudhra:
+  :1001:
+    :sign_document: true
+    :document_types: ['invoice', 'lr']
+    :wsdl: '/path/hosted_emudhra_dsverify.wsdl'
+    :reason: false
+    :location: false
+    :template: 'Invoice'
+    :signatory: 'reg Signatory'
+    :sign_method: :sign_pdf
+  :1002:
+    :sign_document: true
+    :document_types: ['invoice', 'lr']
+    :wsdl: '/path/poc_emudhra_dsverify.wsdl'
+    :reason: false
+    :location: false
+    :template: 'INVOICE'
+    :signatory: '5'
+    :sign_method: :sign
+  :default:
+    :sign_document: false
+    :document_types: []
+    :wsdl: ''

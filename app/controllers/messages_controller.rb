@@ -1,8 +1,8 @@
 class MessagesController < DesktopController
-  before_action :set_menu_to_home
-  before_action :get_messageable, :only => [:new, :create, :show2, :remote_show, :task, :remote_task_update]
-  before_action :get_message,     :only => [:show2, :remote_show, :task, :remote_task_update]
-  before_action :get_received_message, :only => [:show, :update, :remote_update]
+  before_filter :set_menu_to_home
+  before_filter :get_messageable, :only => [:new, :create, :show2, :remote_show, :task, :remote_task_update]
+  before_filter :get_message,     :only => [:show2, :remote_show, :task, :remote_task_update]
+  before_filter :get_received_message, :only => [:show, :update, :remote_update]
 
   def new
     @message  = @messageable.message_details.build(:sender_id => current_user.id)

@@ -1,7 +1,7 @@
 class DistancesController < DesktopController
-  # before_action :management_login_required
-  before_action :get_facility_pair_and_partner
-  before_action :management_or_manage_permission
+  # before_filter :management_login_required
+  before_filter :get_facility_pair_and_partner
+  before_filter :management_or_manage_permission
 
   def index
     @facility_pair = @facility_pair.paginate :page => params[:page], :per_page => 30

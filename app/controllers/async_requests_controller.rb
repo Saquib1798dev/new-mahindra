@@ -1,5 +1,5 @@
 class AsyncRequestsController < ApplicationController
-  before_action :login_required
+  before_filter :login_required
   
   # GET /async_requests
   # GET /async_requests.json

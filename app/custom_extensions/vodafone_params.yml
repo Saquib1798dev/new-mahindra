@@ -1,2 +1,2 @@
 :vodafone:
-  :get_url: 'https://tuneem.net/hswlive/web/newwebservicesec.php?module=tripgps_vehicle&vehicle_number=_1'
+  :get_url: 'https://tuneem.net/hswlive/web/newwebservicesec.php?module=tripgps_vehicle&vehicle_number='

@@ -11,7 +11,7 @@ module TagConcern
         # Adding tag_relationships_name and tags_name attribute only for backward compatability. Else use only purpose to configure
         tag_relationships_name = options[:tag_relationships_name].presence || "#{_purpose}_tag_relationships".to_sym
         tags_name = options[:tags_name].presence || "#{_purpose}_tags".to_sym
-        has_many tag_relationships_name.to_sym, -> { where({purpose: _purpose })}, as: :taggable, class_name: 'TagRelationship', dependent: :destroy
+        has_many tag_relationships_name.to_sym, as: :taggable, conditions: {purpose: _purpose }, class_name: 'TagRelationship', dependent: :destroy
         has_many tags_name.to_sym, source: :tag, through: tag_relationships_name.to_sym, class_name: 'Tag'
         define_method ("#{_purpose}_tags_array") { self.tags_array(tags_name) }
         define_method ("#{_purpose}_tagged_with?") {|tag_str| self.tagged_with?(tag_str, tags_name) }
@@ -24,9 +24,8 @@ module TagConcern
         define_method ("create_tag_for_#{_purpose}") {|tag_ids, shipx_customer_id| self.create_tags(tag_ids, shipx_customer_id, tag_relationships_name, tags_name)}
         define_singleton_method ("find_by_#{_purpose}_tag") {|tags, shipx_customer_id| self.find_by_tag(tags, shipx_customer_id, tag_relationships_name)}
       else
-        has_many :tag_relationships, -> { where(purpose: nil) }, as: :taggable, class_name: 'TagRelationship',dependent: :destroy
-        # has_many :tag_relationships, as: :taggable, conditions: {purpose: nil},  dependent: :destroy
-        has_many :tags, -> { order(:tag) }, through: :tag_relationships
+        has_many :tag_relationships, as: :taggable, conditions: {purpose: nil},  dependent: :destroy
+        has_many :tags, order: :tag, through: :tag_relationships
       end
     end
 

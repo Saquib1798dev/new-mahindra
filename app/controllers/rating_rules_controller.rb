@@ -35,12 +35,12 @@
 #
 
 class RatingRulesController < DesktopController
-  before_action :service_provider_login_required
-  before_action :set_contract_type
-  before_action :get_current_company_and_contract
-  before_action :service_items
-  before_action :set_second_level_menu_to_service_provider
-  before_action :only => [:create, :destroy, :edit, :new, :update_rating_rule]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
+  before_filter :service_provider_login_required
+  before_filter :set_contract_type
+  before_filter :get_current_company_and_contract
+  before_filter :service_items
+  before_filter :set_second_level_menu_to_service_provider
+  before_filter :only => [:create, :destroy, :edit, :new, :update_rating_rule]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
   
   def get_charge_type
     render_facebox_block

@@ -1,8 +1,8 @@
 class Uiapi::ChargesController < Uiapi::UiapisController
-  #Done: Add another permission to have access to create/edit and view service order. And add before_action :only => [:method_name] {|c| c.authorize_filter(:privilege_name) }
-  before_action :only => [:recompute, :get_additional_charge_types, :mark_foc, :reverse_foc, :update_charges_for_bill, :delete_charge_for_bill, :add_new_charge, :get_valid_uoms_for_charge_type] {|c| c.authorize_filter(privileges_based_on_chargeable)}
-  before_action :only => [:recompute, :mark_foc, :reverse_foc, :get_foc_reason_codes, :update_charges_for_bill, :delete_charge_for_bill] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
-  before_action :get_chargeable, only: [:recompute, :mark_foc, :reverse_foc, :update_charges_for_bill, :delete_charge_for_bill, 
+  #Done: Add another permission to have access to create/edit and view service order. And add before_filter :only => [:method_name] {|c| c.authorize_filter(:privilege_name) }
+  before_filter :only => [:recompute, :get_additional_charge_types, :mark_foc, :reverse_foc, :update_charges_for_bill, :delete_charge_for_bill, :add_new_charge, :get_valid_uoms_for_charge_type] {|c| c.authorize_filter(privileges_based_on_chargeable)}
+  before_filter :only => [:recompute, :mark_foc, :reverse_foc, :get_foc_reason_codes, :update_charges_for_bill, :delete_charge_for_bill] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
+  before_filter :get_chargeable, only: [:recompute, :mark_foc, :reverse_foc, :update_charges_for_bill, :delete_charge_for_bill, 
                                     :get_additional_charge_types, :get_valid_uoms_for_charge_type, :add_new_charge]
   
   def recompute

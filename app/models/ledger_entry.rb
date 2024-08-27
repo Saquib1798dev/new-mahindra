@@ -1,5 +1,5 @@
 class LedgerEntry < ActiveRecord::Base
-  # stampable
+  stampable
   
   CREDIT = "CR"
   DEBIT = "DR"

@@ -44,22 +44,22 @@
 #
 
 class UsersController < ApplicationController
-  before_action :login_required,                  :except => [:forgot_password, :change_expired_password, :reset_expired_password, :reset_password_by_email, :reset_password_by_mobile_number,
+  before_filter :login_required,                  :except => [:forgot_password, :change_expired_password, :reset_expired_password, :reset_password_by_email, :reset_password_by_mobile_number,
                                                           :registration_form, :register, :sp_registration_form, :sp_register]
-  #before_action :redirect_if_mobile
-  before_action :management_or_manage_permission, :except => [:profile, :update, :forgot_password, :reset_password_by_email, :reset_expired_password,
+  #before_filter :redirect_if_mobile
+  before_filter :management_or_manage_permission, :except => [:profile, :update, :forgot_password, :reset_password_by_email, :reset_expired_password,
                                                           :reset_password_by_mobile_number, :change_expired_password, :registration_form, :register,
                                                           :sp_registration_form, :sp_register, :secure_change_password, :change_password]
 # not required as we are checking management user before 
-#  before_action :only => [:index, :show, :create, :new, :audit ] {|c| c.authorize_filter(:manage_users) }
-  before_action :get_company,                     :only   => [:index, :show, :new, :create, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
+#  before_filter :only => [:index, :show, :create, :new, :audit ] {|c| c.authorize_filter(:manage_users) }
+  before_filter :get_company,                     :only   => [:index, :show, :new, :create, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
                                                               :edit_linked_users, :update_linked_users, :delete_linked_user, :fetch_linkable_companies, :fetch_linkable_users, :create_linked_user]
-  before_action :get_user,                        :only   => [:show, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :show, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
+  before_filter :get_user,                        :only   => [:show, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :show, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
                                                               :edit_linked_users, :update_linked_users, :delete_linked_user, :fetch_linkable_companies, :fetch_linkable_users, :create_linked_user]
-  before_action :management_or_user_required,     :only   => [:profile]
-  before_action :set_menu_to_settings,            :except => [:registration_form, :register, :sp_registration_form, :sp_register]
-  before_action :set_second_level_menu,           :only   => [:edit, :new, :profile, :index, :show]
-  before_action :only => [:edit_tags_subscriptions, :update_tags_subscriptions] {|c| c.authorize_filter(:can_manage_user_tags_subscription) }
+  before_filter :management_or_user_required,     :only   => [:profile]
+  before_filter :set_menu_to_settings,            :except => [:registration_form, :register, :sp_registration_form, :sp_register]
+  before_filter :set_second_level_menu,           :only   => [:edit, :new, :profile, :index, :show]
+  before_filter :only => [:edit_tags_subscriptions, :update_tags_subscriptions] {|c| c.authorize_filter(:can_manage_user_tags_subscription) }
   #ssl_required :secure_change_password
 
   def index

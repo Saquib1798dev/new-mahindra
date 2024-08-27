@@ -1,6 +1,6 @@
 class Integration::PickupRequestsController < Integration::IntegrationsController 
-  before_action :authenticate_api_user
-  before_action :only => [:create] {|c| c.api_authorize_filter(:execute_pickup_request_manage_apis) }
+  before_filter :authenticate_api_user
+  before_filter :only => [:create] {|c| c.api_authorize_filter(:execute_pickup_request_manage_apis) }
   #ssl_required :create, :detail, :cancel, :initiated, :received
   
   COPY_ATTRIBUTES             = [:consignor_company_name,:consignor_name, :consignor_email, :consignor_phone, :pickup_request_type, :consignee_company_name,:consignee_name, :consignee_email,:consignee_phone, :number_of_trucks_required, :is_full_load, :ready_for_pickup_at, :weight, :truck_category_id,:weight_measure, :consignment_value, :additional_notes, :external_reference_number, :consignment_value, :consignment_contents_attributes, :volume, :volume_measure]

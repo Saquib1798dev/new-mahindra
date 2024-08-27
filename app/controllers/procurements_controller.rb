@@ -1,8 +1,8 @@
 class ProcurementsController < DesktopController
-  before_action :login_required
-  before_action :set_menu_to_bookings
-  before_action :get_requestable
-  before_action :get_or_create_procurement_request
+  before_filter :login_required
+  before_filter :set_menu_to_bookings
+  before_filter :get_requestable
+  before_filter :get_or_create_procurement_request
 
   def index
     @procurement_responses = @procurement_request.responses

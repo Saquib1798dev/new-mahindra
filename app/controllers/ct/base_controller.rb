@@ -1,6 +1,6 @@
 class Ct::BaseController < DesktopController
-  before_action :set_menu_to_ct
-  before_action :set_user_for_audit
+  before_filter :set_menu_to_ct
+  before_filter :set_user_for_audit
 
   protected
 

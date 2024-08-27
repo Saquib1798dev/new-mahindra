@@ -1,6 +1,6 @@
 class Integration::EventsController < Integration::IntegrationsController
-  before_action :authenticate_api_user
-  before_action :validate_eventable_params
+  before_filter :authenticate_api_user
+  before_filter :validate_eventable_params
 
   VALID_EVENTABLE = ['lr', 'consignment', 'transport_order','trip', 'manifest', 'invoice']
   VALID_EVENTS    = [Event::RECEIVED_BY_CONSIGNEE, Event::REACHED_DESTINATION, Event::GENERAL]

@@ -1,5 +1,5 @@
 class AsyncRequest < ActiveRecord::Base
-  #attr_accessible 				:request, :creator_company_id, :criteria, :status, :remarks
+  attr_accessible 				:request, :creator_company_id, :criteria, :status, :remarks
 
    has_many               :attachments,     :as => :attachable,       :dependent => :destroy, :class_name => '::Attachment' 
    belongs_to             :company

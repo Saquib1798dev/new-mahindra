@@ -1,5 +1,5 @@
 class ExtensionsController < ApplicationController
-  before_action :management_or_manage_permission
+  before_filter :management_or_manage_permission
 
   def index 
     params[:extension_type] = "Specific" if params[:extension_type].blank?

@@ -1,6 +1,6 @@
 require 'shipx/shipx'
 class Coordinate < ActiveRecord::Base
-  # stampable
+  stampable
   belongs_to              :coordinatable, :polymorphic => true
   # dependent destroy should be more intelligent
   #has_many                :outgoing_lanes, :class_name => 'Lane',  :foreign_key => 'origin_coordinate_id',   :dependent => :destroy

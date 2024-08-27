@@ -1,9 +1,9 @@
 class CustomerNoteRangesController < DesktopController
-  before_action :management_or_manage_permission
-  before_action :service_provider_login_required
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu_to_service_provider
-  before_action :facility_or_service_provider
+  before_filter :management_or_manage_permission
+  before_filter :service_provider_login_required
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu_to_service_provider
+  before_filter :facility_or_service_provider
 
   def index    
     disabled = params[:disabled].present? && params[:disabled].to_s == 'true'

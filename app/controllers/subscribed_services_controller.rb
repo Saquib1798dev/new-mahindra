@@ -1,10 +1,10 @@
 class SubscribedServicesController < ApplicationController
-	before_action :shipper_login_required, except: [:edit, :update]
-  before_action :get_shipper 
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu
-  before_action :get_service_category 
-  before_action :get_provided_service , except: [:index, :new, :create]
+	before_filter :shipper_login_required, except: [:edit, :update]
+  before_filter :get_shipper 
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu
+  before_filter :get_service_category 
+  before_filter :get_provided_service , except: [:index, :new, :create]
   
   def index
     @provided_services = @shipper.subscribed_services_for(@service_category)

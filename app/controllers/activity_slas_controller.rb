@@ -1,7 +1,7 @@
 class ActivitySlasController < ApplicationController
-  before_action :management_or_manage_permission
-  before_action :get_facility
-  before_action :find_activity_sla, only: [:show,:edit,:update,:destroy]
+  before_filter :management_or_manage_permission
+  before_filter :get_facility
+  before_filter :find_activity_sla, only: [:show,:edit,:update,:destroy]
   
   def index
     @activity_slas = @facility.activity_slas

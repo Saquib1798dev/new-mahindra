@@ -1,8 +1,8 @@
 class Ct::Settings::TrackingRulesController < Ct::BaseController
-  # filter_access_to :all
+  filter_access_to :all
 
-  before_action :find_tracking_rule, only: [:edit, :update, :destroy]
-  before_action :set_task_type
+  before_filter :find_tracking_rule, only: [:edit, :update, :destroy]
+  before_filter :set_task_type
 
   def index
     @tracking_rules = Ct::TrackingRule.where(active: true, company_id: current_user.employed_by.id).order("object_type, rule_priority")

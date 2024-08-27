@@ -1,10 +1,10 @@
 class Uiapi::AsyncRequestsController < Uiapi::UiapisController
   
-  before_action :only => [:pods_zip_async_requests_index, :pods_zip_async_request_show] {|c| c.authorize_filter(:can_generate_pods_zip) }
-  before_action :only => [:pods_zip_request] {|c| c.authorize_filter(:can_generate_pods_zip) }
+  before_filter :only => [:pods_zip_async_requests_index, :pods_zip_async_request_show] {|c| c.authorize_filter(:can_generate_pods_zip) }
+  before_filter :only => [:pods_zip_request] {|c| c.authorize_filter(:can_generate_pods_zip) }
   
-  before_action :get_date_range_types, :only => [:get_shippers_or_service_providers]
-  before_action :get_date_types, :only =>[:get_shippers_or_service_providers]
+  before_filter :get_date_range_types, :only => [:get_shippers_or_service_providers]
+  before_filter :get_date_types, :only =>[:get_shippers_or_service_providers]
   
   def pods_zip_async_requests_index
    async_requests = AsyncRequest.where("creator_company_id = ? AND request = ?", current_company&.id, AsyncRequest::GENERATE_POD_ZIP).order(' id desc' ).limit(30)

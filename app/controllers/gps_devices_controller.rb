@@ -15,9 +15,9 @@
 #
 
 class GpsDevicesController < DesktopController
-  before_action :management_login_required
-  before_action :get_service_provider_or_partner
-  before_action :set_second_level_menu_to_corporate_or_vendor
+  before_filter :management_login_required
+  before_filter :get_service_provider_or_partner
+  before_filter :set_second_level_menu_to_corporate_or_vendor
 
   def create
     @gps=GpsDevice.new(:identifier => params[:gps_device]['identifier'],:phone_number => params[:gps_device]['phone_number'],:data_provider => params[:gps_device]['data_provider'] ,:service_provider_id => @service_provider.id,:reference_number => params[:gps_device]['reference_number'],:sim_based => params[:gps_device]['sim_based'])

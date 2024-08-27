@@ -1,5 +1,5 @@
 class Admin::CompaniesController < DesktopController
-  before_action :admin_login_required
+  before_filter :admin_login_required
 
 # TODO Delete after testing
 =begin

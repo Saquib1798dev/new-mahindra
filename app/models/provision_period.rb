@@ -5,9 +5,9 @@ class ProvisionPeriod < ActiveRecord::Base
   belongs_to :company
   has_many   :events, :as => :eventable,  :dependent => :destroy
   has_many   :provision_details, dependent: :destroy
-  has_many   :revenue_provision_details, -> { where({ type: ProvisionDetail::REVENUE })}, source: :provision_detail,  class_name: "ProvisionDetail"
-  has_many   :cost_provision_details, -> { where({ type: ProvisionDetail::COST })}, source: :provision_detail,  class_name: "ProvisionDetail"
-  has_many   :failed_provision_details, -> { where({ status: ProvisionDetail::FAILED })}, source: :provision_detail,  class_name: "ProvisionDetail"
+  has_many   :revenue_provision_details, source: :provision_detail, conditions: { type: ProvisionDetail::REVENUE }, class_name: "ProvisionDetail"
+  has_many   :cost_provision_details, source: :provision_detail, conditions: { type: ProvisionDetail::COST }, class_name: "ProvisionDetail"
+  has_many   :failed_provision_details, source: :provision_detail, conditions: { status: ProvisionDetail::FAILED }, class_name: "ProvisionDetail"
   validates_presence_of :start_date, :end_date, :company_id, :status
   validate              :validate_date_range, if: Proc.new { |pp| pp.start_date_changed? || pp.end_date_changed? || pp.company_id_changed?}
  

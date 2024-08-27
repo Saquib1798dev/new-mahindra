@@ -1,7 +1,7 @@
 class Integration::VehiclesController < Integration::IntegrationsController
   #ssl_required  :create
-  before_action :authenticate_api_user
-  before_action :only => [:plan] {|c| c.api_authorize_filter(:execute_vehicle_plan_api) }
+  before_filter :authenticate_api_user
+  before_filter :only => [:plan] {|c| c.api_authorize_filter(:execute_vehicle_plan_api) }
   VALID_TRUCK_ATTRIBUTES = [:name, :max_weight, :max_volume, :max_length, :max_width, :max_height]
   attr_accessor :truck_categories, :bias
 

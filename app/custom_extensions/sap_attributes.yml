@@ -177,7 +177,10 @@
             :state: "Andhra Pradesh"
             :code: "AP22"
 
-:customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
-#:customer_invoice_url: "https://mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
-:revise_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
-:provision_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"
+# :customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
+# :revise_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
+# :provision_url: "https://POAPIUSER:Mahindra%40123@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"
+
+:customer_invoice_url: "https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
+:revise_url: "https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
+:provision_url: "https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"

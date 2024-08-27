@@ -14,9 +14,9 @@
 #
 
 class PutawayPreferencesController < DesktopController
-  before_action :get_facility_partner
-  before_action :management_or_manage_permission
-  before_action :set_second_level_menu_to_customers
+  before_filter :get_facility_partner
+  before_filter :management_or_manage_permission
+  before_filter :set_second_level_menu_to_customers
 
   def new
     @putaway_preference = @facility.putaway_preferences.build

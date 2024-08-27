@@ -1,7 +1,7 @@
 class SupplementaryServicesController < DesktopController
   
-  before_action :management_or_manage_permission, only: [:manage, :subscribed_charges]
-  before_action :initialize_flags
+  before_filter :management_or_manage_permission, only: [:manage, :subscribed_charges]
+  before_filter :initialize_flags
 
 
   def manage

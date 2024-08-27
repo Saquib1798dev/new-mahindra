@@ -1,5 +1,5 @@
 class CompanyRelation < ActiveRecord::Base
-  # stampable
+  stampable
 
   belongs_to    :company,         :class_name => 'Company', :foreign_key => :first_company_id
   belongs_to    :second_company,  :class_name => 'Company'

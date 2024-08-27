@@ -1,7 +1,7 @@
 class PaymentAccountsController < DesktopController
 
-  before_action :only => [:index, :show, :new, :create, :update, :edit, :activate, :deactivate] {|c| c.authorize_filter([:manage_payment_accounts]) }
-  before_action :can_manage_record,  :only => [:show, :edit, :update, :create, :activate, :deactivate] 
+  before_filter :only => [:index, :show, :new, :create, :update, :edit, :activate, :deactivate] {|c| c.authorize_filter([:manage_payment_accounts]) }
+  before_filter :can_manage_record,  :only => [:show, :edit, :update, :create, :activate, :deactivate] 
 
   def index
     @entity_type=params[:entity_type]

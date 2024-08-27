@@ -39,8 +39,8 @@ class NumericRange < ActiveRecord::Base
 
   scope  :by_company, lambda { |c| where(company_id: c) }
   scope  :by_facility, lambda { |f| where(facility_id: f) }
-  # scope  :for_generation, where(auto_generate: true)
-  # scope  :for_validation, where(auto_generate: false)
+  scope  :for_generation, where(auto_generate: true)
+  scope  :for_validation, where(auto_generate: false)
 
   attr_accessor :validation_only
   

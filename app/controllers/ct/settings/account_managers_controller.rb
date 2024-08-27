@@ -1,6 +1,6 @@
 class Ct::Settings::AccountManagersController < Ct::BaseController
 	 # filter_access_to :all
-	 # before_action :find_account_manager, only: [:show, :edit, :update, :destroy]
+	 # before_filter :find_account_manager, only: [:show, :edit, :update, :destroy]
 
 	  def index
 	    @account_manager = current_user.employed_by.users

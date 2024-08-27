@@ -14,8 +14,8 @@
 #
 
 class RegionsController < DesktopController
-	before_action :login_required
-	before_action :get_service_provider
+	before_filter :login_required
+	before_filter :get_service_provider
 
 	def index
 		if params[:q].present?

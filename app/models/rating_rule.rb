@@ -80,7 +80,7 @@ class RatingRule < ActiveRecord::Base
 #  PARTIAL_LOAD_UNITS_FOR_EDIT = [ABSOLUTE] + PARTIAL_LOAD_ADDNL_UNITS
 #  ATTACHED_VEHICLE_UNITS      = [KMS, HOURS]
   
-  # stampable
+  stampable
   audited                     :associated_with => :contract, allow_mass_assignment: true, except: :rating_rule_logic
   belongs_to                  :lane_service
   has_one                     :lane, through: :lane_service

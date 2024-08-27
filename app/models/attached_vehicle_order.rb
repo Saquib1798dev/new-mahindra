@@ -1,8 +1,7 @@
-class AttachedVehicleOrder < TransportOrder
+  class AttachedVehicleOrder < TransportOrder
   # belongs_to :attached_vehicle
   # belongs_to :invoice
   # has_many :charge_line_items, as: :chargeable, dependent: :destroy
-  # debugger
   PAYMENT_MODE    = [TO_BILL, FOC]
 
   # list of TransportOrders carried by the attached_vehicle

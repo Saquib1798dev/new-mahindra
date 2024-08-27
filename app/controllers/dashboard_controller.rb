@@ -1,11 +1,11 @@
 class DashboardController < ApplicationController
-  before_action :only => [:index, :quick_search]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_action :login_required,                    :except => [:feedback, :help, :submit_feedback]
-  before_action :set_menu_to_settings,              :only   => [:settings, :search, :quick_search]
-  before_action :set_menu_to_home,                  :except => [:settings, :feedback, :help, :submit_feedback, :search, :quick_search]
-  before_action :set_second_level_menu_to_settings, :only   => [:settings, :search, :quick_search]
-  before_action :redirect_if_mobile,                :except => [:feedback]
-  before_action :set_body_id_for_feedback,          :only   => [:feedback, :submit_feedback]
+  before_filter :only => [:index, :quick_search]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_filter :login_required,                    :except => [:feedback, :help, :submit_feedback]
+  before_filter :set_menu_to_settings,              :only   => [:settings, :search, :quick_search]
+  before_filter :set_menu_to_home,                  :except => [:settings, :feedback, :help, :submit_feedback, :search, :quick_search]
+  before_filter :set_second_level_menu_to_settings, :only   => [:settings, :search, :quick_search]
+  before_filter :redirect_if_mobile,                :except => [:feedback]
+  before_filter :set_body_id_for_feedback,          :only   => [:feedback, :submit_feedback]
 
   def index
 t0 = Time.now

@@ -1,6 +1,6 @@
 class Uiapi::LocationSizeCodesController < DesktopController
-  before_action :management_or_manage_permission
-  before_action :has_permission
+  before_filter :management_or_manage_permission
+  before_filter :has_permission
 
   def index
     @location_size_codes = @facility.location_size_codes.sort_by(&:name)

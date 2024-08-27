@@ -1,5 +1,5 @@
 class EventNotificationAudit < ActiveRecord::Base
-  # stampable
+  stampable
   belongs_to            :event
   CHANNEL_TYPES         = [SMS, EMAIL, SHIPX_MESSAGE, OUTBOUND_API, CUSTOM_NOTIFY]
   validates_presence_of :channel_type, :in => CHANNEL_TYPES

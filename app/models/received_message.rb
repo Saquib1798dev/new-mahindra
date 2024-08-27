@@ -1,6 +1,6 @@
 class ReceivedMessage < ActiveRecord::Base
   include AASM
-  # stampable
+  stampable
 
   belongs_to          :message_detail
   belongs_to          :recipient,     :class_name => 'Facility'

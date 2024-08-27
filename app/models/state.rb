@@ -5,10 +5,8 @@ class State < ActiveRecord::Base
   validates_presence_of :name
   validates_presence_of :country_code
 
-  require 'memoist'
   class << self
-    extend Memoist
-    # extend                ActiveSupport::Memoizable
+    extend                ActiveSupport::Memoizable
   
     def country_code_for(state)
       state_country_map[state].try(:first)

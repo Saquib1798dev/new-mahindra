@@ -1,5 +1,5 @@
 class Integration::CodesController < Integration::IntegrationsController
-  before_action :authenticate_api_user
+  before_filter :authenticate_api_user
   #ssl_required  :list
 
   def list

@@ -1,5 +1,5 @@
 class VehicleAvailability < ActiveRecord::Base
-  # stampable
+  stampable
   NOT_READY  = 'not_ready'
   AVAILABLE  = 'available'
   BOOKED     = 'booked'

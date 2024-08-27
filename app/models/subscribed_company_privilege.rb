@@ -4,10 +4,7 @@ class SubscribedCompanyPrivilege < ActiveRecord::Base
   delegate              :name, :description, :privilege_classification, :to => :company_privilege
   validates_presence_of :company_privilege_id, :company_id
   attr_accessor         :is_subscribed, :is_new_record
-  default_scope -> {
-    eager_load(:company_privilege)
-    .order('company_privileges.privilege_classification')
-  }
+  default_scope eager_load(:company_privilege).order('company_privileges.privilege_classification')
 
   def is_new_record
     new_record? ? true : false

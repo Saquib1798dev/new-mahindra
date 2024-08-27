@@ -21,11 +21,11 @@
 #
 
 class AttachmentsController < DesktopController
-  before_action :get_attachable, :except => [:sp_new, :sp_create, :verify_attachment, :modify_verification_status, :view_verification_status, :fetch_attachment_event]
-  before_action :only => [:verify_attachment, :modify_verification_status] {|c| c.authorize_filter(:can_verify_attachments) }
-  before_action :only => [:new, :create]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_action :get_attachment, :only => [:edit, :update, :destroy]
-  before_action :get_attachment_by_id, :only => [:modify_verification_status, :view_verification_status]
+  before_filter :get_attachable, :except => [:sp_new, :sp_create, :verify_attachment, :modify_verification_status, :view_verification_status, :fetch_attachment_event]
+  before_filter :only => [:verify_attachment, :modify_verification_status] {|c| c.authorize_filter(:can_verify_attachments) }
+  before_filter :only => [:new, :create]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_filter :get_attachment, :only => [:edit, :update, :destroy]
+  before_filter :get_attachment_by_id, :only => [:modify_verification_status, :view_verification_status]
 
   def new
     @attachment  = @attachable.attachments.build

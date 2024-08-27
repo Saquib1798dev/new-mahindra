@@ -1,5 +1,5 @@
 class Integration::UsersController < Integration::IntegrationsController 
-  before_action :authenticate_api_user, except: [:login, :authenticate, :reset_password_by_email, :reset_password,
+  before_filter :authenticate_api_user, except: [:login, :authenticate, :reset_password_by_email, :reset_password,
                                                  :getODANSLRegionPincodes]
   #ssl_required :login
 

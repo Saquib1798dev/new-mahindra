@@ -57,12 +57,12 @@
 #
 
 class ShippersController < DesktopController
-  before_action :management_login_required
-  before_action :get_shipper_or_partner
-  before_action :get_shipper
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu
-  before_action :get_service_category, only: [:fetch_shipper_services, :create_available_shipper_services,
+  before_filter :management_login_required
+  before_filter :get_shipper_or_partner
+  before_filter :get_shipper
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu
+  before_filter :get_service_category, only: [:fetch_shipper_services, :create_available_shipper_services,
                 :fetch_shipper_service_options,:create_shipper_service_options, :update_shipper_service_options]
 
 

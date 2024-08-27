@@ -13,9 +13,9 @@
 #
 
 class LocationsController < DesktopController
-  before_action :management_or_manage_permission
-  before_action :get_facility_and_partner
-  before_action :set_second_level_menu_to_customers
+  before_filter :management_or_manage_permission
+  before_filter :get_facility_and_partner
+  before_filter :set_second_level_menu_to_customers
 
   def index
     @locations = @facility.locations.sort_by(&:name).paginate :page => params[:page], :per_page => 30

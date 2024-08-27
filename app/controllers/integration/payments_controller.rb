@@ -1,14 +1,14 @@
 class Integration::PaymentsController < Integration::IntegrationsController
 
-  before_action :authenticate_api_user, except: [:callback]
+  before_filter :authenticate_api_user, except: [:callback]
   MARK_PAID = "mark_paid"
   MARK_PAYOR_PUBLISHED = "mark_payor_published"
   MARK_PAYEE_PUBLISHED = "mark_payee_published"
   MARK_CANCELED = "mark_canceled"
   VALID_FUNCS = [MARK_PAID, MARK_PAYOR_PUBLISHED, MARK_PAYEE_PUBLISHED, MARK_CANCELED]
   CREATE_ROOT_NODE_NAME="payment"
-  before_action :only => [:record, :mark, :payment_modes, :mark_as_completed] {|c| c.api_authorize_filter(:execute_payment_manage_apis) }
-  before_action :only => [:list, :payment_status] {|c| c.api_authorize_filter([:execute_payment_view_apis, :execute_payment_manage_apis]) }
+  before_filter :only => [:record, :mark, :payment_modes, :mark_as_completed] {|c| c.api_authorize_filter(:execute_payment_manage_apis) }
+  before_filter :only => [:list, :payment_status] {|c| c.api_authorize_filter([:execute_payment_view_apis, :execute_payment_manage_apis]) }
 
   def callback
     #Using :id which is expected to class_name equivalent. For example ccavenue_payment_integration

@@ -1,6 +1,6 @@
 class Integration::StatusController < Integration::IntegrationsController
-  before_action :authenticate_api_tt_user
-  before_action :only => [:index] {|c| c.api_authorize_filter(:execute_status_view_apis) }
+  before_filter :authenticate_api_tt_user
+  before_filter :only => [:index] {|c| c.api_authorize_filter(:execute_status_view_apis) }
 
   def index
     q = params[:q]

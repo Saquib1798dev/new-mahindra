@@ -29,11 +29,11 @@ class ProvisionDetail < ActiveRecord::Base
   belongs_to  :contract
   belongs_to  :facility
   belongs_to  :internal_order
-  # belongs_to  :facility_only_with_code_and_ref, :select => "facilities.id, facilities.code, facilities.facility_ref1", class_name: 'Facility', foreign_key: 'facility_id'
-  # belongs_to  :internal_order_only_with_number, :select => "internal_orders.id, internal_orders.number", class_name: 'InternalOrder', foreign_key: 'internal_order_id'
+  belongs_to  :facility_only_with_code_and_ref, :select => "facilities.id, facilities.code, facilities.facility_ref1", class_name: 'Facility', foreign_key: 'facility_id'
+  belongs_to  :internal_order_only_with_number, :select => "internal_orders.id, internal_orders.number", class_name: 'InternalOrder', foreign_key: 'internal_order_id'
   has_many    :cost_contributers, through: :transport_order
   has_many    :events, :as => :eventable, :dependent => :destroy
-  # has_many    :rejected_events, -> { where({eventable_type: 'ProvisionDetail', event_type: Event::REJECTED})}, :select => "events.id, events.event_type, events.description", class_name: 'Event', foreign_key: 'eventable_id'
+  has_many    :rejected_events,  :select => "events.id, events.event_type, events.description", class_name: 'Event', foreign_key: 'eventable_id',  conditions: {eventable_type: 'ProvisionDetail', event_type: Event::REJECTED}
   before_validation  :set_status, on: :create
   before_validation  :set_provision_period_id, on: :create
   after_create       :provision_create_event

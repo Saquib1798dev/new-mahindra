@@ -1,7 +1,5 @@
-require 'memoist'
 class CompanyAssociation < ActiveRecord::Base
-  extend Memoist
-  # extend ActiveSupport::Memoizable
+  extend ActiveSupport::Memoizable
   has_many :companies
 end
 

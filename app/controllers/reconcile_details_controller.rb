@@ -41,13 +41,13 @@
 #
 
 class ReconcileDetailsController < DesktopController
-  before_action :login_required
-	before_action :get_reconcile_detail, except: [:index, :bulk_resolve_form, :bulk_resolve_update, :refreshed_reconcile_details, :reprocess_errored_reconcile_details]
-	before_action :get_reconcile, only: [:index, :show, :update, :bulk_resolve_form, :reconciliation_charge_details, :bulk_resolve_update, :refreshed_reconcile_details, :reprocess_errored_reconcile_details]
-	before_action :set_invoice_type
-	before_action :set_menu_to_invoices
-  before_action :only => [:index, :show] {|c| c.authorize_filter(:view_customer_reconcile, :view_vendor_reconcile) }
-  before_action :only => [:bulk_resolve_form, :bulk_resolve_update, :reconciliation_charge_details] {|c| c.authorize_filter(:can_manage_bulk_reconcile) }
+  before_filter :login_required
+	before_filter :get_reconcile_detail, except: [:index, :bulk_resolve_form, :bulk_resolve_update, :refreshed_reconcile_details, :reprocess_errored_reconcile_details]
+	before_filter :get_reconcile, only: [:index, :show, :update, :bulk_resolve_form, :reconciliation_charge_details, :bulk_resolve_update, :refreshed_reconcile_details, :reprocess_errored_reconcile_details]
+	before_filter :set_invoice_type
+	before_filter :set_menu_to_invoices
+  before_filter :only => [:index, :show] {|c| c.authorize_filter(:view_customer_reconcile, :view_vendor_reconcile) }
+  before_filter :only => [:bulk_resolve_form, :bulk_resolve_update, :reconciliation_charge_details] {|c| c.authorize_filter(:can_manage_bulk_reconcile) }
 
 	def index
 		@reconcile_details = @reconcile.reconcile_details.where(state: params[:state]).paginate(page: params[:page], per_page: 40)

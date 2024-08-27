@@ -1,7 +1,7 @@
 class ProposalRequest < Request
   belongs_to :proposal_request_header
   has_many :proposal_responses, foreign_key: 'request_id', dependent: :destroy
-  has_many :booked_responses,  -> { where({ is_booked: true })}, class_name: 'ProposalResponse', foreign_key: 'request_id'
+  has_many :booked_responses, class_name: 'ProposalResponse', foreign_key: 'request_id', conditions: { is_booked: true }
 
   def responses
     proposal_responses

@@ -1,7 +1,7 @@
 class VehicleCheckTypeSubscriptionsController < DesktopController
-  before_action :management_login_required
+  before_filter :management_login_required
   
-  before_action :set_task_type
+  before_filter :set_task_type
 
   def show_vehicle_check_type_subscriptions_list
     @vehicle_check_in_task_lists= VehicleCheckInApprovalTaskType.fetch_vehicle_check_in_approval_task_types(current_user.employed_by.id)

@@ -1,7 +1,7 @@
 class Integration::RfpLanesController < Integration::IntegrationsController
-  before_action :authenticate_api_user
+  before_filter :authenticate_api_user
   #ssl_required :create
-  before_action :only => [:create] {|c| c.api_authorize_filter(:execute_rfp_lanes_manage_apis) }
+  before_filter :only => [:create] {|c| c.api_authorize_filter(:execute_rfp_lanes_manage_apis) }
 
   def create
     @rfp_header = ProposalRequestHeader.find_by_reference(params[:rfp_header_id].to_s.strip) ||

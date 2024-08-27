@@ -3,9 +3,9 @@ class ServicedTruckCategory < ActiveRecord::Base
   configure_tag manage_privileges: :manage_company_tags
   belongs_to            :truck_category
   belongs_to            :service_provider
-  has_many              :product_tag_relationships, -> { where({purpose: 'product_tags'})}, :as => :taggable, class_name: 'TagRelationship'
+  has_many              :product_tag_relationships, :as => :taggable, conditions: {purpose: 'product_tags'}, class_name: 'TagRelationship'
   has_many              :product_tags, source: :tag, through: :product_tag_relationships, class_name: 'Tag'
-  has_many              :facility_tag_relationships, -> { where({purpose: 'facility_tags'})}, :as => :taggable,  class_name: 'TagRelationship'
+  has_many              :facility_tag_relationships, :as => :taggable, conditions: {purpose: 'facility_tags'}, class_name: 'TagRelationship'
   has_many              :facility_tags, source: :tag, through: :facility_tag_relationships, class_name: 'Tag'
   validates_presence_of :service_provider_id, :truck_category_id
   attr_accessor         :name,                :should_be_saved_in_db

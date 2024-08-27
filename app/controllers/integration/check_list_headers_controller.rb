@@ -1,8 +1,8 @@
 class Integration::CheckListHeadersController < Integration::IntegrationsController
   #ssl_required  :create
-  before_action :authenticate_api_user
-  before_action :get_object_for_check_list
-  before_action :get_check_list_header
+  before_filter :authenticate_api_user
+  before_filter :get_object_for_check_list
+  before_filter :get_check_list_header
 
   def find
     _proc = Proc.new do |op, rec|
