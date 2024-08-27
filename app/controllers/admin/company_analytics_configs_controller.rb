@@ -1,5 +1,5 @@
 class Admin::CompanyAnalyticsConfigsController < DesktopController
-  before_filter :admin_login_required
+  before_action :admin_login_required
 
   def edit
     @company_analytics_config = CompanyAnalyticsConfig.find(params[:id])

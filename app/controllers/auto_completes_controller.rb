@@ -1,6 +1,6 @@
 class AutoCompletesController < DesktopController
-  before_filter :login_required
-  before_filter :only => [:city, :city_with_state, :consignment_company_name, :consignment_product_name, :contract_lanes, :driver,
+  before_action :login_required
+  before_action :only => [:city, :city_with_state, :consignment_company_name, :consignment_product_name, :contract_lanes, :driver,
                           :partner_name, :pin, :vehicle, :vehicles, :auto_complete_customer_facilities, :lane_service_providers]  {|c| c.authorize_filter(nil, skip_check=true)}
   protect_from_forgery
 

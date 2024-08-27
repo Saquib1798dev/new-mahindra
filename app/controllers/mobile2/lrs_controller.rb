@@ -1,12 +1,12 @@
 class Mobile2::LrsController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  before_filter :set_lr, except: [:deps_lr_images, :deps_lr_packages, :remove_deps_packages, :entry_form,:entry, :scan_record_pickup, :scan_update_pickup]
-  before_filter :get_manifest, only: [:new_additional_lr, :create_additional_lr, :record_pickup, :update_pickup, :update_pickup_attempt]
-  before_filter :only => [:entry, :attempt, :deliver]  {|c| c.authorize_filter([:record_delivery_on_handheld])}
-  before_filter :only => [:get_pod_attached_lr]  {|c| c.authorize_filter([:other_documents_upload_for_mobile2])}
-  before_filter :only => [:mobile_print] {|c| c.authorize_filter(:generate_lr_print) }
-  before_filter :get_chargeable, only: [:record_payment, :update_payment, :show_payment]
-  before_filter :only => [:record_payment, :update_payment, :show_payment] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts, :edit_lr_charges, :edit_charges_for_prepaid_or_to_pay]) }
+  before_action :set_lr, except: [:deps_lr_images, :deps_lr_packages, :remove_deps_packages, :entry_form,:entry, :scan_record_pickup, :scan_update_pickup]
+  before_action :get_manifest, only: [:new_additional_lr, :create_additional_lr, :record_pickup, :update_pickup, :update_pickup_attempt]
+  before_action :only => [:entry, :attempt, :deliver]  {|c| c.authorize_filter([:record_delivery_on_handheld])}
+  before_action :only => [:get_pod_attached_lr]  {|c| c.authorize_filter([:other_documents_upload_for_mobile2])}
+  before_action :only => [:mobile_print] {|c| c.authorize_filter(:generate_lr_print) }
+  before_action :get_chargeable, only: [:record_payment, :update_payment, :show_payment]
+  before_action :only => [:record_payment, :update_payment, :show_payment] {|c| c.authorize_filter([:manage_payments, :manage_receipts, :record_payments, :record_receipts, :edit_lr_charges, :edit_charges_for_prepaid_or_to_pay]) }
 
   def entry_form
   end

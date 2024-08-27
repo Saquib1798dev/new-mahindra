@@ -4,7 +4,7 @@ class Response < ActiveRecord::Base
   include ChargeCalculation
   include PermissionedEntity
 
-  stampable
+  # stampable
   #audited 
   CANCELED                  = 'canceled'
   REJECTED                  = 'rejected'
@@ -35,7 +35,7 @@ class Response < ActiveRecord::Base
   has_many            :charge_line_items,     :as         => :chargeable, :dependent => :destroy
   has_many            :events,                :as         => :eventable,  :dependent => :destroy
   has_many            :attachments,           :as         => :attachable, :dependent => :destroy, :class_name => '::Attachment'
-  has_many            :message_details,       :as         => :messageable,:dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
+  has_many            :message_details,  -> { includes([{:received_messages => :recipient}, {:sent_message => :sender}]) },     :as         => :messageable,:dependent => :destroy
   has_many            :market_vehicle_auths
 
   before_create       :set_provided_service_option
@@ -82,7 +82,7 @@ class Response < ActiveRecord::Base
     end
   end
   
-  attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
+  # attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
 
   def displayable?
     responded? || closed? || (self.request.is_a?(Quote) && self.request.load_tendering_procurement_request? && under_review? && !total.nil?)

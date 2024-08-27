@@ -13,8 +13,8 @@
 #
 
 class SubscribedDriversController < DesktopController
-  before_filter :service_provider_login_required
-  before_filter :get_subscribed_driver, :except => [:index, :search]
+  before_action :service_provider_login_required
+  before_action :get_subscribed_driver, :except => [:index, :search]
 
   def index
     @subscribed_drivers = current_company.subscribed_drivers.order('id DESC').preload([:driver, :user])

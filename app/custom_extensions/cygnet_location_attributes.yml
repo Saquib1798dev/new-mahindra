@@ -1,106 +1,106 @@
 :location_names:
   :"ANDHRA PRADESH":
-    :gstin: "37AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ANDHRAPRADESH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"ARUNACHAL PRADESH":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"ASSAM":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"BIHAR":
-    :gstin: "10AAFCM2530H1Z3"
-    :location_name: "Mahindra Logistics Limited-BIHAR"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"CHANDIGARH":
-    :gstin: "04AAFCM2530H1ZW"
-    :location_name: "Mahindra Logistics Limited-CHANDIGARH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"CHHATTISGARH":
-    :gstin: "22AAFCM2530H1ZY"
-    :location_name: "Mahindra Logistics Limited-CHHATTISGARH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"DAMAN AND DIU":
-    :gstin: "24AAFCM2530H1ZU"
-    :location_name: "Mahindra Logistics Limited-GUJARAT"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"DADRA AND NAGAR HAVELI":
-    :gstin: "24AAFCM2530H1ZU"
-    :location_name: "Mahindra Logistics Limited-GUJARAT"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"DELHI":
-    :gstin: "07AAFCM2530H1ZQ"
-    :location_name: "Mahindra Logistics Limited-DELHI"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"GOA":
-    :gstin: "30AAFCM2530H1Z1"
-    :location_name: "Mahindra Logistics Limited-GOA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"GUJARAT":
-    :gstin: "24AAFCM2530H1ZU"
-    :location_name: "Mahindra Logistics Limited-GUJARAT"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"HARYANA":
-    :gstin: "06AAFCM2530H1ZS"
-    :location_name: "Mahindra Logistics Limited-HARYANA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"HIMACHAL PRADESH":
-    :gstin: "02AAFCM2530H1Z0"
-    :location_name: "Mahindra Logistics Limited-HIMACHALPRADESH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"JAMMU AND KASHMIR":
-    :gstin: "01AAFCM2530H1Z2"
-    :location_name: "Mahindra Logistics Limited-JAMMU AND KASHMIR"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"JHARKHAND":
-    :gstin: "20AAFCM2530H1Z2"
-    :location_name: "Mahindra Logistics Limited-JHARKHAND"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"KARNATAKA":
-    :gstin: "29AAFCM2530H1ZK"
-    :location_name: "Mahindra Logistics Limited-KARNATAKA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"KERALA":
-    :gstin: "32AAFCM2530H1ZX"
-    :location_name: "Mahindra Logistics Limited-KERALA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"MADHYA PRADESH":
-    :gstin: "23AAFCM2530H1ZW"
-    :location_name: "Mahindra Logistics Limited-MADHYAPRADESH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"MAHARASHTRA":
     :gstin: "27AAFCM2530H1ZO"
-    :location_name: "Mahindra Logistics Limited-MAHARASHTRA"
+    :location_name: "MAHINDRA LOGISTICS MAHARASHTRA"
   :"MANIPUR":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"MEGHALAYA":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"MIZORAM":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"NAGALAND":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"ODISHA":
-    :gstin: "21AAFCM2530H1Z0"
-    :location_name: "Mahindra Logistics Limited-ORISSA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"PUDUCHERRY":
-    :gstin: "34AAFCM2530H1ZT"
-    :location_name: "Mahindra Logistics Limited-PUDUCHERRY"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"PUNJAB":
-    :gstin: "03AAFCM2530H1ZY"
-    :location_name: "Mahindra Logistics Limited-PUNJAB"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"RAJASTHAN":
-    :gstin: "08AAFCM2530H1ZO"
-    :location_name: "Mahindra Logistics Limited-RAJASTHAN"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"SIKKIM":
-    :gstin: "19AAFCM2530H1ZL"
-    :location_name: "Mahindra Logistics Limited-WESTBENGAL"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"TAMIL NADU":
-    :gstin: "33AAFCM2530H1ZV"
-    :location_name: "Mahindra Logistics Limited-TAMILNADU"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"TELANGANA":
-    :gstin: "36AAFCM2530H1ZP"
-    :location_name: "Mahindra Logistics Limited-TELANGANA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"TRIPURA":
-    :gstin: "18AAFCM2530H1ZN"
-    :location_name: "Mahindra Logistics Limited-ASSAM"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"UTTAR PRADESH":
-    :gstin: "09AAFCM2530H1ZM"
-    :location_name: "Mahindra Logistics Limited-UTTARPRADESH"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"UTTARAKHAND":
-    :gstin: "05AAFCM2530H1ZU"
-    :location_name: "Mahindra Logistics Limited-UTTARAKHAND"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"WEST BENGAL":
-    :gstin: "19AAFCM2530H1ZL"
-    :location_name: "Mahindra Logistics Limited-WESTBENGAL"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
   :"DEFAULT":
-    :gstin: "27AAFCM2530H1ZO"
-    :location_name: "Mahindra Logistics Limited-MAHARASHTRA"
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"

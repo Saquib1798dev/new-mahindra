@@ -1,6 +1,6 @@
 class SentMessage < ActiveRecord::Base
   include AASM
-  stampable
+  # stampable
 
   has_one             :message_detail
   belongs_to          :sender,          :class_name => 'User'

@@ -1,5 +1,5 @@
 class ContractDistance < ActiveRecord::Base
-  stampable
+  # stampable
   CONTRACT_ACTUAL_DISTANCE          = 'actual_distance'
   CONTRACT_FACILITY_PAIR_DISTANCE   = 'facility_pair_distance'
   CONTRACT_LATLNG_DISTANCE          = 'lat_lng_distance'
@@ -7,7 +7,7 @@ class ContractDistance < ActiveRecord::Base
 
   CONTRACT_DISTANCE_LIST            = [CONTRACT_ACTUAL_DISTANCE, CONTRACT_FACILITY_PAIR_DISTANCE, CONTRACT_LATLNG_DISTANCE, CONTRACT_GOOGLE_DISTANCE]
 
-  attr_accessible :contract_id, :added_percentage, :is_checked, :name, :sequence
+  # attr_accessible :contract_id, :added_percentage, :is_checked, :name, :sequence
 
   validates_numericality_of :sequence, :greater_than => 0, :allow_blank => false, :message => "^Sequence should be a non zero positive number"
   validates_presence_of     :sequence, :messsage => "^Sequence cannot be blank"

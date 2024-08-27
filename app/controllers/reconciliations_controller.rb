@@ -22,10 +22,10 @@
 #
 
 class ReconciliationsController < DesktopController
-  before_filter :only => [:index, :show, :new, :create, :recompute, :destroy, :search] {|c| c.authorize_filter([:view_customer_reconcile, :view_vendor_reconcile]) }
-	before_filter :get_reconcile, except: [:index, :new, :create, :search]
-	before_filter :set_invoice_type
-	before_filter :set_menu_to_invoices
+  before_action :only => [:index, :show, :new, :create, :recompute, :destroy, :search] {|c| c.authorize_filter([:view_customer_reconcile, :view_vendor_reconcile]) }
+	before_action :get_reconcile, except: [:index, :new, :create, :search]
+	before_action :set_invoice_type
+	before_action :set_menu_to_invoices
 
 	def index
 		@reconciliations = current_user.active_reconciliations(@invoice_type, params[:page])

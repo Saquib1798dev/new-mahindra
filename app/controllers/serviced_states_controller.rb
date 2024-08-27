@@ -1,7 +1,7 @@
 class ServicedStatesController < DesktopController
-  before_filter :management_login_required
-  before_filter :get_service_provider
-  before_filter :get_serviced_state
+  before_action :management_login_required
+  before_action :get_service_provider
+  before_action :get_serviced_state
 
   def edit
     render_facebox_block

@@ -1,5 +1,5 @@
 class EventNotificationSubscription < ActiveRecord::Base
-  stampable
+  # stampable
   CORPORATE              = 'Corporate'
   PICKUP                 = 'Dispatch'
   DELIVERY               = 'Delivery'

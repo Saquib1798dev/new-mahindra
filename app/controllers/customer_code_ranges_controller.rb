@@ -1,8 +1,8 @@
 class CustomerCodeRangesController < DesktopController
-  before_filter :manage_branches_or_customers
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu
-  before_filter :get_facility_and_comapny
+  before_action :manage_branches_or_customers
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu
+  before_action :get_facility_and_comapny
 
   def index
     disabled = params[:disabled].present? && params[:disabled].to_s == 'true'

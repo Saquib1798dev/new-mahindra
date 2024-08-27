@@ -1,5 +1,5 @@
 class InvoiceMinimumCharge < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to                :customer,         :class_name => 'Company'
   belongs_to                :vendor,           :class_name => 'Company' 
   belongs_to                :vendor_facility,  :class_name => 'Facility'

@@ -1,6 +1,6 @@
 class SavedSearch < ActiveRecord::Base
   include Rack::Utils
-  stampable
+  # stampable
   XAPIAN                 = 'xapian'
   ENGINE_TYPES           = [XAPIAN]
 

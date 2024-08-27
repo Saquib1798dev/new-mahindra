@@ -1,8 +1,8 @@
 class Mobile2::SessionsController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  skip_before_filter :verify_authenticity_token
-  skip_before_filter :validate_user_accepted_term
-  skip_before_filter :login_required
+  skip_before_action :verify_authenticity_token
+  skip_before_action :validate_user_accepted_term
+  skip_before_action :login_required
 
   def new
     @selected_nav_link = 'home' # for highlighting top navigation link

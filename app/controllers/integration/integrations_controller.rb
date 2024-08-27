@@ -1,14 +1,14 @@
 class Integration::IntegrationsController < ApplicationController
   require "yaml"
 
-  before_filter :cors_preflight_check
+  before_action :cors_preflight_check
   after_filter :cors_set_access_control_headers
-  around_filter :handle_exceptions
-  around_filter :map_request_response
-  around_filter :log_api_meta_data,  if: -> { !ApiMetadata.api_tracking_mode_is_none? } 
+  around_action :handle_exceptions
+  around_action :map_request_response
+  around_action :log_api_meta_data,  if: -> { !ApiMetadata.api_tracking_mode_is_none? } 
   #ssl_required :cors_preflight_check
-  skip_before_filter :verify_authenticity_token
-  before_filter :log_request
+  skip_before_action :verify_authenticity_token
+  before_action :log_request
 
   INTEGRATION_MAX_RECORDS = 100
 

@@ -1,10 +1,10 @@
 class Integration::FacilitiesController < Integration::IntegrationsController
   #ssl_required :create, :update
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
 
-  before_filter :validate_company_and_get_customer, :except => [:manage]
-  before_filter :get_facility, :except => [:create, :manage]
-  before_filter :only => [:create, :update, :manage ] {|c| c.api_authorize_filter(:execute_facility_manage_apis) }
+  before_action :validate_company_and_get_customer, :except => [:manage]
+  before_action :get_facility, :except => [:create, :manage]
+  before_action :only => [:create, :update, :manage ] {|c| c.api_authorize_filter(:execute_facility_manage_apis) }
 
   FACILITY_UPDATE_ATTRIBUTES = [:name, :address_line1, :address_line2, :address_line3, :city, :district, :pin, :state, :is_ship_from_address, :is_ship_to_address, :phone_number, :fax_number, :gst_no, :tin, :facility_ref1, :facility_ref2, :facility_ref3,:is_invoice_facility]
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]

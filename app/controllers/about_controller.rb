@@ -1,6 +1,6 @@
 class AboutController < ApplicationController
-  before_filter :set_body_id_for_about  # overiding value set by set_body_id filter
-  before_filter :set_selected_nav_link, :except => [:privacy_policy, :tos]
+  before_action :set_body_id_for_about  # overiding value set by set_body_id filter
+  before_action :set_selected_nav_link, :except => [:privacy_policy, :tos]
   #caches_action :us, :tos, :privacy_policy, :faq, :contact, :how, :solutions
 
   def us

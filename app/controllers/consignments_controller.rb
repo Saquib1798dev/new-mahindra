@@ -1,6 +1,6 @@
 class ConsignmentsController < DesktopController
-  before_filter :login_required, :except => [:track_shipment]
-  before_filter :service_provider_login_required,     :except => [:index,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :show, :record_event, :event_update, :attach_doc, :search,
+  before_action :login_required, :except => [:track_shipment]
+  before_action :service_provider_login_required,     :except => [:index,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :show, :record_event, :event_update, :attach_doc, :search,
                                                                   :record_delivery, :delivery_update, :doc_update, :print, :print_picklist, :print_labels, :print_partial_package_labels,
                                                                   :edit_invoice, :edit_ewaybill, :invoice_update, :invoice_update_in_ci, :get_package_items, :delete_package_item, :delete_all_package_items, :add_package_item, :create_package_item,
                                                                   :edit_barcoded_items, :update_barcoded_items, :delete_barcoded_item, :add_multiple_package_items, :create_multiple_package_items,
@@ -9,33 +9,33 @@ class ConsignmentsController < DesktopController
                                                                   :edit_delivered_consignment, :update_edited_consignment, :confirm_lr_form, :confirm_lr, :confirm_lr_form_new, :confirm_lr_new, :draft_lr_details, :new_additional_lr, :create_additional_lr,
                                                                   :close_form, :close, :record_return, :return_update, :split_form, :split, :consolidate_split_lr_form, :consolidate, :request_rto_form, :request_rto, :dispatch_form , :add_vehicle_details, :update_vehicle_details, :nullify_master_package_labels_for_all_package_items, :print_master_package_labels, :edit_delivery_appointment, :update_delivery_appointment, :feedback_details,
                                                                   :edit_branch_form, :consolidate_draft_lr_form, :consolidate_draft_lrs, :edit_do_number, :do_number_update_in_ci]
-  before_filter :set_from
-  before_filter :set_menu_to_bookings,                :except => [:deliveries, :show, :record_event, :event_update, :search, :index,
+  before_action :set_from
+  before_action :set_menu_to_bookings,                :except => [:deliveries, :show, :record_event, :event_update, :search, :index,
                                                                   :edit_hold_status, :remove_hold_status, :edit_secondary_service_provider]
-  before_filter :only => [:edit_hold_status, :update_hold_status] {|c| c.authorize_filter([:add_consignment_hold, :edit_hold]) }
-  before_filter :only => [:new_from_manifest, :create_from_manifest] {|c| c.authorize_filter(:can_create_consignments_on_manifest) }
-  before_filter :only => [:edit_service, :service_update] {|c| c.authorize_filter([:can_edit_service_on_consignments, :can_edit_special_service_on_consignments])}
-  before_filter :only => [:cancel, :cancel_form] {|c| c.authorize_filter(:cancel_consignment) }
-  before_filter :only => [:close, :close_form] {|c| c.authorize_filter(:close_consignment) }
-  before_filter :only => [:new, :create] {|c| c.authorize_filter([:record_turbo_consignment, :book_turbo_consignment, :book_turbo_outsourced_consignment, :book_turbo_outsourced_manual_consignment]) }
-  before_filter :only => [:email, :email_form] {|c| c.authorize_filter(:email_lr) }
-  before_filter :only => [:print] {|c| c.authorize_filter(:generate_lr_print) }
-  before_filter :only => [:search] {|c| c.authorize_filter(:search_consignments) }
-  before_filter :only => [:split, :split_form] {|c| c.authorize_filter(:split_consignment) }
-  before_filter :only => [:consolidate, :consolidate_split_lr_form] {|c| c.authorize_filter(:can_consolidate_split_lrs) }
-  before_filter :only => [:consolidate, :consolidate_draft_lr_form] {|c| c.authorize_filter(:can_consolidate_draft_lrs) }
-  before_filter :only => [:show, :index, :deliveries, :edit_invoice, :edit_ewaybill, :cancel_secondary, :confirm_lr_new, :confirm_lr_form_new] {|c| c.authorize_filter(:view_consignments) }
-  before_filter :only => [:record_event] {|c| c.authorize_filter(:record_events) }
-  before_filter :only => [:bulk_record_delivery_criteria, :record_delivery] {|c| c.authorize_filter(:record_delivery) }
-  before_filter :only => [:deps_incident_form, :deps_incident, :get_deps_incidents] {|c| c.authorize_filter(:manage_deps) }
-  before_filter :only => [:edit_do_number, :do_number_update_in_ci] {|c| c.authorize_filter(:can_edit_do_number) }
+  before_action :only => [:edit_hold_status, :update_hold_status] {|c| c.authorize_filter([:add_consignment_hold, :edit_hold]) }
+  before_action :only => [:new_from_manifest, :create_from_manifest] {|c| c.authorize_filter(:can_create_consignments_on_manifest) }
+  before_action :only => [:edit_service, :service_update] {|c| c.authorize_filter([:can_edit_service_on_consignments, :can_edit_special_service_on_consignments])}
+  before_action :only => [:cancel, :cancel_form] {|c| c.authorize_filter(:cancel_consignment) }
+  before_action :only => [:close, :close_form] {|c| c.authorize_filter(:close_consignment) }
+  before_action :only => [:new, :create] {|c| c.authorize_filter([:record_turbo_consignment, :book_turbo_consignment, :book_turbo_outsourced_consignment, :book_turbo_outsourced_manual_consignment]) }
+  before_action :only => [:email, :email_form] {|c| c.authorize_filter(:email_lr) }
+  before_action :only => [:print] {|c| c.authorize_filter(:generate_lr_print) }
+  before_action :only => [:search] {|c| c.authorize_filter(:search_consignments) }
+  before_action :only => [:split, :split_form] {|c| c.authorize_filter(:split_consignment) }
+  before_action :only => [:consolidate, :consolidate_split_lr_form] {|c| c.authorize_filter(:can_consolidate_split_lrs) }
+  before_action :only => [:consolidate, :consolidate_draft_lr_form] {|c| c.authorize_filter(:can_consolidate_draft_lrs) }
+  before_action :only => [:show, :index, :deliveries, :edit_invoice, :edit_ewaybill, :cancel_secondary, :confirm_lr_new, :confirm_lr_form_new] {|c| c.authorize_filter(:view_consignments) }
+  before_action :only => [:record_event] {|c| c.authorize_filter(:record_events) }
+  before_action :only => [:bulk_record_delivery_criteria, :record_delivery] {|c| c.authorize_filter(:record_delivery) }
+  before_action :only => [:deps_incident_form, :deps_incident, :get_deps_incidents] {|c| c.authorize_filter(:manage_deps) }
+  before_action :only => [:edit_do_number, :do_number_update_in_ci] {|c| c.authorize_filter(:can_edit_do_number) }
 
-  before_filter :set_menu_to_deliveries,              :only   => [:deliveries]
-  before_filter :set_menu_to_deliveries_or_bookings,  :only   => [:search, :show]
-  before_filter :set_menu,                            :only   => [:record_event, :event_update, :remove_hold_status,
+  before_action :set_menu_to_deliveries,              :only   => [:deliveries]
+  before_action :set_menu_to_deliveries_or_bookings,  :only   => [:search, :show]
+  before_action :set_menu,                            :only   => [:record_event, :event_update, :remove_hold_status,
                                                                   :edit_hold_status, :edit_secondary_service_provider]
-  before_filter :set_menu_on_company_type,            :only   => [:index]
-  before_filter :get_consignment,                     :only   => [:show,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :edit, :update, :print, :print_picklist, :print_labels, :print_partial_package_labels, :record_event, :event_update,
+  before_action :set_menu_on_company_type,            :only   => [:index]
+  before_action :get_consignment,                     :only   => [:show,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :edit, :update, :print, :print_picklist, :print_labels, :print_partial_package_labels, :record_event, :event_update,
                                                                   :attach_doc, :doc_update, :record_pickup, :pickup_update, :pickup_attempt,
                                                                   :record_delivery, :delivery_update, :new_facility_pair, :email, :email_form,
                                                                   :create_facility_pair,:update_products_in_confirm,:edit_products_in_confirm, :cancel, :cancel_form, :edit_service, :exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill,
@@ -52,21 +52,21 @@ class ConsignmentsController < DesktopController
                                                                   :nullify_master_package_labels_for_all_package_items, :print_master_package_labels,:get_internal_consignment_pods, :add_pods, :print_pods, :remove_cod_form, :remove_cod, :trigger_eway_bill_validation, :trigger_eway_bill_for_single_ci, :weight_volume_details_for_lr, :feedback_details, :deps_incident_form, :deps_incident, :get_deps_incidents,
                                                                   :edit_branch_form, :update_branch, :edit_tracking_mobile_number, :update_tracking_mobile_number, :consolidate_draft_lr_form, :consolidate_draft_lrs,
   :refresh_ewb_ownership, :get_package_label_print_layout, :edit_consignment_risk_at, :update_consignment_risk_at, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill, :ugc_notice_print]
-  before_filter :get_master_consignment,              :only   => [:edit_hold_status, :update_hold_status, :edit_invoice, :edit_ewaybill, :invoice_update, :invoice_update_in_ci,
+  before_action :get_master_consignment,              :only   => [:edit_hold_status, :update_hold_status, :edit_invoice, :edit_ewaybill, :invoice_update, :invoice_update_in_ci,
                                                                   :edit_delivery_appointment, :update_delivery_appointment, :master_to_pay_info, :remove_hold_status, :edit_do_number, :do_number_update_in_ci]
   protect_from_forgery                                :except => [:compute_charge]
-  before_filter :only => [:edit] {|c| c.authorize_filter([:edit_consignment_before_dispatch, :edit_after_dispatch])}
-  before_filter :only => [:fetch_ba_list_new, :fetch_facility_data, :fetch_special_services, :get_all_events, 
+  before_action :only => [:edit] {|c| c.authorize_filter([:edit_consignment_before_dispatch, :edit_after_dispatch])}
+  before_action :only => [:fetch_ba_list_new, :fetch_facility_data, :fetch_special_services, :get_all_events, 
                           :get_package_items, :invoice_update_in_ci, :master_to_pay_info, :refresh_consignee_facilities_list,
                           :refresh_consignor_facilities_list, :refresh_permits_list, :refresh_vehicles_list, :request_rto_form,
                           :update, :update_secondary_service_provider, :update_service_lane, :refresh_service_list]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
 
-  before_filter :only => [:exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill] {|c| c.authorize_filter(:can_record_eway_bill_exemption)}
-  before_filter :set_oc,                              :only => [:new, :create]
+  before_action :only => [:exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill] {|c| c.authorize_filter(:can_record_eway_bill_exemption)}
+  before_action :set_oc,                              :only => [:new, :create]
 
-  filter_access_to :request_rto_form, require: :can_request_rto
-  filter_access_to :edit_lr_number, require: :can_change_lr_number
-  # filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
+  # filter_access_to :request_rto_form, require: :can_request_rto
+  # filter_access_to :edit_lr_number, require: :can_change_lr_number
+  # # filter_access_to [:new, :ceate, :new_facility_pair, :create_facility_pair, 
   #                   :record_delivery, :delivery_update], :model => 'Lr'
   #in_place_edit_for :lr, :invoice_number # ideally should not be able to edit after delivery
   #filter_access_to :all, :model => 'Lr'

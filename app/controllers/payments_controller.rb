@@ -1,7 +1,7 @@
 class PaymentsController < DesktopController
   include Rack::Utils
-  before_filter :only => [:dashboard] {|c| c.authorize_filter([:view_customer_payment_dashboard, :view_vendor_payment_dashboard]) }
-  before_filter :set_invoice_type
+  before_action :only => [:dashboard] {|c| c.authorize_filter([:view_customer_payment_dashboard, :view_vendor_payment_dashboard]) }
+  before_action :set_invoice_type
   def dashboard
     @tab=params[:tab].presence || "payments"
     if @tab == "receipts" && !current_user.has_privilege?(:view_customer_payment_dashboard)

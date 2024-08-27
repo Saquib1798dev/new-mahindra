@@ -5,7 +5,9 @@ class Documentation < ActiveRecord::Base
   validates_presence_of :state, :form_numbers
   validates_presence_of :movement_type, :message => '^In/Out should be selected'
 
-  scope :state_and_direction, lambda { |input_state, mov_type| where(movement_type: mov_type, state: input_state) }
+  scope :state_and_direction, ->(input_state, mov_type) {
+    where(movement_type: mov_type, state: input_state)
+  }
 
   def self.find_documentation(input_state, mov_type=IN)
     records    = where(:movement_type => mov_type).where(:state => input_state)

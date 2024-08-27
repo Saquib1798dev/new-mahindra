@@ -99,10 +99,10 @@
 #
 
 class RequestsController < DesktopController
-  before_filter :get_request, :only => [:cancel_form, :complete_consignments_creation_form, :cancel, :complete_consignments_creation, :set_distance, :by_email, :send_email, :sh_email_form, :send_email_to_sh,
+  before_action :get_request, :only => [:cancel_form, :complete_consignments_creation_form, :cancel, :complete_consignments_creation, :set_distance, :by_email, :send_email, :sh_email_form, :send_email_to_sh,
                                         :sp_sms_form, :send_sms_to_sp, :set_consignment_units, :reprocure,
                                         :edit_contents, :update_contents, :delete_content]
-  before_filter :only => [:cancel, :cancel_form] {|c| c.authorize_filter(:can_cancel_requests) }
+  before_action :only => [:cancel, :cancel_form] {|c| c.authorize_filter(:can_cancel_requests) }
   def cancel_form
     render_facebox_block
   end

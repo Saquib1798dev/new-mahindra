@@ -1,6 +1,6 @@
 class LrPickDetail < ActiveRecord::Base
   include FloatHelper
-  stampable
+  # stampable
 
   belongs_to                  :lr_content
   delegate                    :product_id, :product_name, :source_inventory_facility, :unit_type, :to => :lr_content

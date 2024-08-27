@@ -1,6 +1,6 @@
 class Ct::RosteringsController < Ct::BaseController
-  filter_access_to :ct_view_rostering
-	before_filter :fetch_group
+#   filter_access_to :ct_view_rostering
+	before_action :fetch_group
 
 	def index
 		if @group.present?

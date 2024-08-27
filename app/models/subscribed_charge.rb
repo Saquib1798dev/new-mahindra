@@ -1,5 +1,5 @@
 class SubscribedCharge < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to :subscribed_to,  :polymorphic => true
   validates_presence_of :subscribed_to, :charge_type
   validates_inclusion_of :charge_type, in: Proc.new { |s| RatingRule.charge_types.keys }

@@ -22,11 +22,11 @@
 #
 
 class AttachedVehiclesController < DesktopController
-  before_filter :service_provider_login_required
-  before_filter :only => [:index, :show, :new, :edit, :create, :update, :destroy, :vehicle_orders, :dynamic_vehicles] {|c| c.authorize_filter(:can_view_attached_vehicles) }
-  before_filter :set_menu_to_vehicles
-  before_filter :find_attached_vehicle, only: [:show, :edit, :update, :destroy, :carried_transport_orders, :recompute_form, :recompute, :dynamic_vehicles]
-  before_filter :set_type, only: [:index, :create, :new, :fetch_contracts, :search, :vehicle_orders, :recompute_form, :recompute, :dynamic_vehicles]
+  before_action :service_provider_login_required
+  before_action :only => [:index, :show, :new, :edit, :create, :update, :destroy, :vehicle_orders, :dynamic_vehicles] {|c| c.authorize_filter(:can_view_attached_vehicles) }
+  before_action :set_menu_to_vehicles
+  before_action :find_attached_vehicle, only: [:show, :edit, :update, :destroy, :carried_transport_orders, :recompute_form, :recompute, :dynamic_vehicles]
+  before_action :set_type, only: [:index, :create, :new, :fetch_contracts, :search, :vehicle_orders, :recompute_form, :recompute, :dynamic_vehicles]
   # filter_access_to :all
 
   def index

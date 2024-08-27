@@ -1,10 +1,10 @@
 class Partners::RelationshipsController < DesktopController
   # Uncomment this after adding user level security.
-  #before_filter :management_login_required 
-  before_filter :set_partner_type
-  before_filter :set_current_company
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_partners
+  #before_action :management_login_required 
+  before_action :set_partner_type
+  before_action :set_current_company
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_partners
 
   protected
   def set_current_company

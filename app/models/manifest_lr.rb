@@ -1,5 +1,5 @@
 class ManifestLr < ActiveRecord::Base
-  stampable
+  # stampable
   
   STATUS_ADDED          = 'added'
   STATUS_BEING_LOADED   = 'being_loaded'
@@ -33,15 +33,16 @@ class ManifestLr < ActiveRecord::Base
   belongs_to      :loaded_by, :class_name => 'User'
   belongs_to      :sub_manifest
   has_many        :manifest_packages, dependent: :destroy
-  has_one         :manifest_stop, conditions: proc {"transport_order_id = #{self.lr_id}"}, through: :manifest, source: :manifest_stops, dependent: :destroy
+  has_one         :manifest_stop,-> { where(proc {"transport_order_id = #{self.lr_id}"})}, through: :manifest, source: :manifest_stops, dependent: :destroy
   before_create   :set_purpose
   after_update    :update_return_lr, if: Proc.new{|m| m.status_previously_changed? && m.status.in?(UNLOADED_STATUS_LIST) && (m.lr.request_rto? || m.lr.return_reason_code.present?)}
 
   delegate        :number, :to => :manifest, :prefix => true
 
-  scope :added_or_being_loaded, where(status: [STATUS_ADDED, STATUS_BEING_LOADED])
-  scope :added_or_loaded, where(status: [STATUS_ADDED, STATUS_BEING_LOADED, STATUS_LOADED])
-  scope :unloaded_or_being_unloaded, where(status: [STATUS_BEING_UNLOADED, STATUS_UNLOADED, STATUS_UNLOADED_WITH_ERROR])
+  # scope :added_or_being_loaded, where(status: [STATUS_ADDED, STATUS_BEING_LOADED])
+  scope :added_or_being_loaded, -> { where(status: [STATUS_ADDED, STATUS_BEING_LOADED]) }
+  scope :added_or_loaded, -> {where(status: [STATUS_ADDED, STATUS_BEING_LOADED, STATUS_LOADED])}
+  scope :unloaded_or_being_unloaded, -> {where(status: [STATUS_BEING_UNLOADED, STATUS_UNLOADED, STATUS_UNLOADED_WITH_ERROR])}
 
 
   def self.in_another_manifest?(lr_id, current_manifest_id)

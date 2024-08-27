@@ -1,6 +1,6 @@
-:wsdl: '/shared/shipx2/app/current/app/custom_extensions/ford_transportation_manager_service.wsdl'
-:basic_auth_user: 'MAHL'
-:basic_auth_password: 'MAHL'
+:wsdl: '/shared/shipx2/app/current/app/custom_extensions/ford_transportation_manager_service.wsdl_1'
+:basic_auth_user: 'MAHL_1'
+:basic_auth_password: 'MAHL_1'
 :skip_ssl_verify: true
 :carrier_code: 'MAHL'
 :find_trips: :find_entities

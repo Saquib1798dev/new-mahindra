@@ -1,6 +1,6 @@
 class Admin::ExtensionsController < DesktopController
 
-  before_filter :admin_login_required
+  before_action :admin_login_required
 
   def index
     @extensions = Extension.all.paginate :page => params[:page]

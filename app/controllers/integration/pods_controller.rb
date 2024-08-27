@@ -1,6 +1,6 @@
 class Integration::PodsController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
-  before_filter :only => [:list, :in_service_provider, :get_lrs ] {|c| c.api_authorize_filter(:execute_pod_view_apis) }
+  before_action :authenticate_api_user
+  before_action :only => [:list, :in_service_provider, :get_lrs ] {|c| c.api_authorize_filter(:execute_pod_view_apis) }
 
   def list
     company = in_service_provider(params[:lr]).presence || current_user.company

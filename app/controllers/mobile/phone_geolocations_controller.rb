@@ -1,6 +1,6 @@
 module Mobile
   class PhoneGeolocationsController < ApplicationController
-    before_filter :redirect_if_not_mobile
+    before_action :redirect_if_not_mobile
     # Does not require login.
     def start
       @phone_geolocation = PhoneGeolocation.new(params[:phone_geolocation])

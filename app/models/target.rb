@@ -1,5 +1,5 @@
 class Target < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to                  :entity, :polymorphic => true
   validates_presence_of       :entity_id, :year
   validates_inclusion_of      :month, :in => (1..12).to_a, :message => '^Invalid month'

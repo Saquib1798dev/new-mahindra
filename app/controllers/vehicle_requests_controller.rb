@@ -1,6 +1,6 @@
 class VehicleRequestsController < DesktopController
-#  before_filter :set_menu_to_quotes
-  before_filter :set_mediator
+#  before_action :set_menu_to_quotes
+  before_action :set_mediator
 
   def index
   end

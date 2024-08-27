@@ -1,5 +1,5 @@
 class ProvisionHeadersController < DesktopController
-    before_filter :get_provision_period
+    before_action :get_provision_period
 
     def index
         @type = params[:type]

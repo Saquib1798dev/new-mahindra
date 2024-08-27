@@ -1,8 +1,8 @@
 class AdditionalRefConfigsController < DesktopController
 
-  before_filter :only => [:show, :index, :update, :create, :edit, :new] {|c| c.authorize_filter(:manage_additional_reference_config) }
-  before_filter :get_companies_list, :only =>[:new, :update_companies_names, :create, :edit, :update]
-  before_filter :has_permission,  :only => [:edit, :create, :update, :destroy]
+  before_action :only => [:show, :index, :update, :create, :edit, :new] {|c| c.authorize_filter(:manage_additional_reference_config) }
+  before_action :get_companies_list, :only =>[:new, :update_companies_names, :create, :edit, :update]
+  before_action :has_permission,  :only => [:edit, :create, :update, :destroy]
 
   def index
     @additional_ref_configs = current_company.managed_additional_ref_configs

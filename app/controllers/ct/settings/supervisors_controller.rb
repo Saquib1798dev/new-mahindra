@@ -1,7 +1,7 @@
 class Ct::Settings::SupervisorsController < Ct::BaseController
-  filter_access_to :all
+  # filter_access_to :all
 
-  before_filter :find_supervisor, only: [:show, :edit, :update, :destroy]
+  before_action :find_supervisor, only: [:show, :edit, :update, :destroy]
 
   def index
     @supervisors = current_user.employed_by.users.ct_supervisors
