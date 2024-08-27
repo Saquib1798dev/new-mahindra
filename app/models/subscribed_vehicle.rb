@@ -1,5 +1,5 @@
 class SubscribedVehicle < ActiveRecord::Base
-  # stampable
+  stampable
   include CommonTaskEventCreation
   belongs_to :company
   belongs_to :vehicle

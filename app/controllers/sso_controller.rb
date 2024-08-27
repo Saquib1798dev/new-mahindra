@@ -1,6 +1,6 @@
 class SsoController < SessionsController
-  before_action :get_sso_config
-  before_action :login_required,  :except => [:init, :login, :mobile2, :metadata]
+  before_filter :get_sso_config
+  before_filter :login_required,  :except => [:init, :login, :mobile2, :metadata]
   
   def init
     req = OneLogin::RubySaml::Authrequest.new

@@ -3,10 +3,10 @@ class Ct::OperatorAssignment < ActiveRecord::Base
   # belongs_to :shift, class_name: 'Ct::Shift'
   belongs_to :group,           class_name: 'Ct::Group'
   has_one    :account_manager, through: :group
-  has_one    :rostering, -> { where(["ct_rosterings.scheduled_on = ?", Date.today])},      class_name: 'Ct::Rostering'
+  has_one    :rostering,       class_name: 'Ct::Rostering', conditions: ["ct_rosterings.scheduled_on = ?", Date.today]
   has_many   :rosterings,      class_name: 'Ct::Rostering', dependent: :destroy
   has_one    :shift,           through: :rostering
-  has_many   :tasks,   -> { where(proc { "category_codes.name = 'Tracking'" })},        class_name: 'Ct::Task',      primary_key: :operator_id, foreign_key: :operator_id, include: [task_type: :category_code] # AND valid_shifts LIKE '% #{self.shift.try(:id)}\\n%'
+  has_many   :tasks,           class_name: 'Ct::Task',      primary_key: :operator_id, foreign_key: :operator_id, include: [task_type: :category_code], conditions: proc { "category_codes.name = 'Tracking'" } # AND valid_shifts LIKE '% #{self.shift.try(:id)}\\n%'
   serialize :customers_list, Array
   validates_presence_of :operator_id
   validates_uniqueness_of :operator_id, scope: :group_id, message: "is already assignment to a group"

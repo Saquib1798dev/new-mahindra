@@ -1,6 +1,6 @@
 class Uiapi::ZonesController < Uiapi::UiapisController
-  before_action :management_or_manage_permission
-  before_action :has_permission
+  before_filter :management_or_manage_permission
+  before_filter :has_permission
 
   def index
     @zones = @facility.zones.sort_by(&:zone)

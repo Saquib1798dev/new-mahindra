@@ -1,7 +1,7 @@
 class Admin::DocumentationsController < DesktopController
-  before_action :admin_login_required
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu_to_misc
+  before_filter :admin_login_required
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu_to_misc
 
   def index
     @documentations = Documentation.all.paginate :page => params[:page]

@@ -1,7 +1,7 @@
 class Admin::TemplateMastersController < DesktopController
 
-  before_action :admin_login_required
-  before_action :set_form_params, :only=> [:new, :edit, :create, :update, :update_template_sub_types]
+  before_filter :admin_login_required
+  before_filter :set_form_params, :only=> [:new, :edit, :create, :update, :update_template_sub_types]
 
 
   def index

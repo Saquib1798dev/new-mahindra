@@ -12,7 +12,7 @@ class WaypointMapping < ActiveRecord::Base
 
   attr_accessor    :waypoint_name
 
-  scope :sequential, -> { order(:sequence) }
+  scope :sequential, order(:sequence)
 
   def name
     waypoint.try(:name)

@@ -1,12 +1,10 @@
 require 'zip'
 require 'fcm'
-require 'memoist'
 class Manifest < ActiveRecord::Base
-  # extend ActiveSupport::Memoizable
-  extend Memoist
+  extend ActiveSupport::Memoizable
   include Notifiable
   include ExtendedProperties
-  # stampable
+  stampable
 
   ACTIVE                     = 'active'
   CLOSED                     = 'closed'
@@ -26,8 +24,7 @@ class Manifest < ActiveRecord::Base
   has_many   :manifest_lr_deps_images,    :dependent => :destroy
   has_many   :lrs,                        :through => :manifest_lrs
   has_many   :manifest_packages,          :through => :manifest_lrs
-  # has_many   :manifest_stops,             :order => 'stop_sequence', :dependent => :destroy
-  has_many :manifest_stops, -> { ordered_by_stop_sequence }, dependent: :destroy
+  has_many   :manifest_stops,             :order => 'stop_sequence', :dependent => :destroy
   has_many   :events,                     :as => :eventable,   :dependent => :destroy
   has_many   :attachments,                :as => :attachable,  :dependent => :destroy, :class_name => '::Attachment'
   has_one    :procurement_request,        :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
@@ -47,12 +44,12 @@ class Manifest < ActiveRecord::Base
   belongs_to :destination_vendor,          :class_name => 'Company'
   has_many   :sub_manifests, dependent: :destroy
   has_many   :planned_stops, dependent: :destroy
-  has_many   :dispatch_events, -> { where(event_type: Event::DISPATCHED)}, class_name: 'Event', as: :eventable
-  has_many   :active_manifest_lrs, -> { where(status: ManifestLr::ACTIVE_STATUS_LIST)}, class_name: 'ManifestLr'
-  has_many   :unloaded_manifest_lrs, -> { where(status: ManifestLr::UNLOADED_STATUS_LIST)}, class_name: 'ManifestLr'
+  has_many   :dispatch_events, class_name: 'Event', as: :eventable, conditions: { event_type: Event::DISPATCHED }
+  has_many   :active_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::ACTIVE_STATUS_LIST }
+  has_many   :unloaded_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::UNLOADED_STATUS_LIST }
   has_many   :added_lrs, class_name: 'Lr', through: :active_manifest_lrs, source: :lr
   has_many   :unloaded_lrs, class_name: 'Lr', through: :unloaded_manifest_lrs, source: :lr
-  has_many   :visible_planned_stops, -> { where(visible: true)}, class_name: 'PlannedStop'
+  has_many   :visible_planned_stops, class_name: 'PlannedStop', conditions: { visible: true }
   belongs_to :delivery_user, class_name: 'User'
   belongs_to :trip_order, dependent: :destroy
   belongs_to :parent_trip, :class_name => "Manifest", :foreign_key => :parent_trip_id

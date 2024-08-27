@@ -1,5 +1,5 @@
 class NotificationMasterRecord < ActiveRecord::Base
-  # stampable
+  stampable
   acts_as_list          :column => 'sequence_number'
   has_many              :event_master_records
   has_many              :event_notification_subscriptions

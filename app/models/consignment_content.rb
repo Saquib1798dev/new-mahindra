@@ -1,7 +1,7 @@
 # TODO modify length, width, height column type from string to integer.
 class ConsignmentContent < ActiveRecord::Base
   include FloatHelper
-  # stampable
+  stampable
   
   CARTONS                     = 'Cartons'
   UNITS                       = 'Units'

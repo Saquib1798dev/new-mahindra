@@ -1,6 +1,6 @@
 class TagRelationshipsController < DesktopController
   
-  before_action :get_taggable, only: [:tag, :untag]
+  before_filter :get_taggable, only: [:tag, :untag]
 
   def tag
     unless params[:tag].present?

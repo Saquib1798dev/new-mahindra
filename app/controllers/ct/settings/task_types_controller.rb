@@ -1,9 +1,9 @@
 class Ct::Settings::TaskTypesController < Ct::BaseController
   #filter_access_to :all
 
-  before_action :find_task_type, only: [:show, :edit, :update, :destroy]
+  before_filter :find_task_type, only: [:show, :edit, :update, :destroy]
 
-  before_action :set_task_type
+  before_filter :set_task_type
 
   def index
     @task_types = Ct::TaskType.where(active: true, company_id: current_user.employed_by.id)

@@ -44,25 +44,25 @@
 #
 
 class InvoicesController < DesktopController
-  before_action :only => [:email_form, :email] {|c| c.authorize_filter([:email_invoice, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
-  before_action :only => [:sign] {|c| c.authorize_filter(:sign_invoice) }
-  before_action :only => [:submit, :export] {|c| c.authorize_filter([:can_submit_invoices, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
-  before_action :only => [:request_pods_zip] {|c| c.authorize_filter([:prepare_invoice_pods_zip, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
-  before_action :only => [:index, :show] {|c| c.authorize_filter([:view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
-  before_action :only => [:edit, :update, :prepare, :search, :edit_invoice_service, :cancel_form, :edit_invoice_print_layout] {|c| c.authorize_filter([:can_edit_customer_invoice, :can_edit_vendor_invoice]) }
-  before_action :only => [:print] {|c| c.authorize_filter([:can_print_invoice, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices])}
-  before_action :only => [:email_form, :email] {|c| c.authorize_filter(:email_invoice) }
-  before_action :only => [:submit, :export] {|c| c.authorize_filter(:can_submit_invoices) }
-  before_action :only => [:request_pods_zip] {|c| c.authorize_filter(:prepare_invoice_pods_zip) }
-  before_action :only => [:index, :show, :edit, :update, :prepare, :search, :edit_invoice_service, :cancel_form] {|c| c.authorize_filter([:view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
-  before_action :only => [:print] {|c| c.authorize_filter([:can_print_invoice])}
-  before_action :only => [:post_e_invoice, :cancel_e_invoice] {|c| c.authorize_filter([:can_post_einvoice])}
-  before_action :set_invoice_type
-  before_action :get_invoice,         :except => [:index, :search, :new, :create_invoice, :new_equivalent_invoice, :create_equivalent_invoice, :manage_invoices, :fetch_invoices,:gst_percentage, :customer_book_closure_details, :update_customer_book_closure_date, :update_reasoncodes, :credit_or_debit_notes, :new_credit_or_debit_note, :create_credit_debit_note_invoice]
-  before_action :set_menu_to_invoices
-  before_action :set_chargeable_charges_summary_array
-  before_action :only =>[:customer_book_closure_details] {|c| c.authorize_filter(:can_close_customer_books)}
-  before_action :only =>[:unpublish_to_customer, :unpublish_to_vendor] {|c| c.authorize_filter(:can_mark_invoice_not_published_to_customer_or_vendor)}
+  before_filter :only => [:email_form, :email] {|c| c.authorize_filter([:email_invoice, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
+  before_filter :only => [:sign] {|c| c.authorize_filter(:sign_invoice) }
+  before_filter :only => [:submit, :export] {|c| c.authorize_filter([:can_submit_invoices, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
+  before_filter :only => [:request_pods_zip] {|c| c.authorize_filter([:prepare_invoice_pods_zip, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
+  before_filter :only => [:index, :show] {|c| c.authorize_filter([:view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
+  before_filter :only => [:edit, :update, :prepare, :search, :edit_invoice_service, :cancel_form, :edit_invoice_print_layout] {|c| c.authorize_filter([:can_edit_customer_invoice, :can_edit_vendor_invoice]) }
+  before_filter :only => [:print] {|c| c.authorize_filter([:can_print_invoice, :view_customer_invoices, :view_vendor_invoices, :view_internal_invoices])}
+  before_filter :only => [:email_form, :email] {|c| c.authorize_filter(:email_invoice) }
+  before_filter :only => [:submit, :export] {|c| c.authorize_filter(:can_submit_invoices) }
+  before_filter :only => [:request_pods_zip] {|c| c.authorize_filter(:prepare_invoice_pods_zip) }
+  before_filter :only => [:index, :show, :edit, :update, :prepare, :search, :edit_invoice_service, :cancel_form] {|c| c.authorize_filter([:view_customer_invoices, :view_vendor_invoices, :view_internal_invoices]) }
+  before_filter :only => [:print] {|c| c.authorize_filter([:can_print_invoice])}
+  before_filter :only => [:post_e_invoice, :cancel_e_invoice] {|c| c.authorize_filter([:can_post_einvoice])}
+  before_filter :set_invoice_type
+  before_filter :get_invoice,         :except => [:index, :search, :new, :create_invoice, :new_equivalent_invoice, :create_equivalent_invoice, :manage_invoices, :fetch_invoices,:gst_percentage, :customer_book_closure_details, :update_customer_book_closure_date, :update_reasoncodes, :credit_or_debit_notes, :new_credit_or_debit_note, :create_credit_debit_note_invoice]
+  before_filter :set_menu_to_invoices
+  before_filter :set_chargeable_charges_summary_array
+  before_filter :only =>[:customer_book_closure_details] {|c| c.authorize_filter(:can_close_customer_books)}
+  before_filter :only =>[:unpublish_to_customer, :unpublish_to_vendor] {|c| c.authorize_filter(:can_mark_invoice_not_published_to_customer_or_vendor)}
 
   MOVE_CONSIGNMENT_COMMANDS = [["Move to next billing cycle", "NEXT_BILLING_CYCLE"],
                                ["Move to another invoice", "SELECTED_INVOICE"],

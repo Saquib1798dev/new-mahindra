@@ -20,10 +20,10 @@ class Ct::Task < ActiveRecord::Base
   has_many :sub_tasks, class_name: 'Ct::SubTask', dependent: :destroy
   has_many :task_audits, class_name: 'Ct::TaskAudit', dependent: :destroy
   has_many :events, :as => :eventable,  :dependent => :destroy
-  has_many    :message_details,  -> { includes([{:received_messages => :recipient}, {:sent_message => :sender}]) },         :as         => :messageable,  :dependent => :destroy
+  has_many    :message_details,           :as         => :messageable,  :dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
   belongs_to :hold_type
   belongs_to :vehicle_check_in_approval_task_type
-  # belongs_to :creator, class_name: 'User'
+  belongs_to :creator, class_name: 'User'
   belongs_to :location, class_name: 'Facility'
   belongs_to :task_rule, class_name: 'TaskRule'
   after_create  :call_extension_after_create

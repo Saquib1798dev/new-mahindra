@@ -8,12 +8,12 @@ class Ct::TaskType < ActiveRecord::Base
   has_many :hold_types, :through => :hold_type_task_types
   has_many :task_assignments
   belongs_to :category_code, foreign_key: "category"
-  belongs_to :not_tracking_category_code, -> { where(['category_codes.category != ?', "Tracking"])}, class_name: 'CategoryCode', foreign_key: "category"
+  belongs_to :not_tracking_category_code, class_name: 'CategoryCode', foreign_key: "category", :conditions => ['category_codes.category != ?', "Tracking"]
   has_many :vehicle_check_in_approval_task_types
   belongs_to  :auto_close_reason_code,   :class_name => 'CategoryCode', :foreign_key => 'auto_close_reason_code_id'
 
-  scope :active, -> { where(active: true) }
-  scope :auto_trackable, -> { where(auto_track_required: true) } 
+  scope    :active, where(active: true)
+  scope    :auto_trackable, where(auto_track_required: true) 
 
   validates_presence_of :company_id, :name, :sam
   validates_inclusion_of :task_priority, in: Ct::Task::PRIORITIES

@@ -1,14 +1,14 @@
 class Partners::PartnersController < Partners::RelationshipsController
-  # before_action :management_login_required, :except => [:ajax_new, :create2] 
-  before_action :set_partner, :only => [:edit, :show, :update, :add_primary_vendor, :update_primary_vendor, :destroy, :get_all_events, :subscribe_vendor, :unsubscribe_vendor_form, :unsubscribe_vendor]
-  before_action :set_company_relation, :only => [:edit, :show]
-  before_action :set_company_relation_both, :only => [:destroy]
-  before_action :management_or_manage_permission, :except => [:ajax_new, :create2, :advanced_search, :execute_advanced_search, :get_company_details, :get_facility_details, :create_new_branch, :create_new_company ]
-  before_action :only => [:edit, :new, :destroy]  {|c| vendor? ? c.authorize_filter(check_vendor_privilege, current_user.is_management?) : c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
-  before_action :only => [:index, :search, :show] {|c| vendor? ? c.authorize_filter([:can_view_vendors, :manage_vendors], current_user.is_management?) : c.authorize_filter(nil, skip_check=true)}
-  before_action :only => [:subscribed_vendors] {|c| c.authorize_filter([:can_manage_vendor_subscription, :can_view_vendor_subscription], current_user.is_management?) }
-  before_action :only => [:subscribe_vendor, :unsubscribe_vendor] {|c| c.authorize_filter(:can_manage_vendor_subscription, current_user.is_management?) }
-  before_action :only => [:subscribed_customers, :add_customer_to_branch] {|c| c.authorize_filter(:can_add_customer_to_branch) }
+  # before_filter :management_login_required, :except => [:ajax_new, :create2] 
+  before_filter :set_partner, :only => [:edit, :show, :update, :add_primary_vendor, :update_primary_vendor, :destroy, :get_all_events, :subscribe_vendor, :unsubscribe_vendor_form, :unsubscribe_vendor]
+  before_filter :set_company_relation, :only => [:edit, :show]
+  before_filter :set_company_relation_both, :only => [:destroy]
+  before_filter :management_or_manage_permission, :except => [:ajax_new, :create2, :advanced_search, :execute_advanced_search, :get_company_details, :get_facility_details, :create_new_branch, :create_new_company ]
+  before_filter :only => [:edit, :new, :destroy]  {|c| vendor? ? c.authorize_filter(check_vendor_privilege, current_user.is_management?) : c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
+  before_filter :only => [:index, :search, :show] {|c| vendor? ? c.authorize_filter([:can_view_vendors, :manage_vendors], current_user.is_management?) : c.authorize_filter(nil, skip_check=true)}
+  before_filter :only => [:subscribed_vendors] {|c| c.authorize_filter([:can_manage_vendor_subscription, :can_view_vendor_subscription], current_user.is_management?) }
+  before_filter :only => [:subscribe_vendor, :unsubscribe_vendor] {|c| c.authorize_filter(:can_manage_vendor_subscription, current_user.is_management?) }
+  before_filter :only => [:subscribed_customers, :add_customer_to_branch] {|c| c.authorize_filter(:can_add_customer_to_branch) }
 
   #filter_access_to :all, :model => 'Company'
 

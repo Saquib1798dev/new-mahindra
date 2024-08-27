@@ -56,17 +56,17 @@
 #
 
 class ResponsesController < DesktopController
-  before_action :shipper_login_required,          :except => [:new,:multi_freight_charge_entry, :create, :add_service_provider, :edit, :update, :show, :compare, :refine, :create_refined_response, 
+  before_filter :shipper_login_required,          :except => [:new,:multi_freight_charge_entry, :create, :add_service_provider, :edit, :update, :show, :compare, :refine, :create_refined_response, 
                                                               :index, :book, :done, :send_after_review,:procurement_request_multiple_vendor, :destroy, :reject, :decline, :print, :direct_book]
-  before_action :customer_login_required,         :only   => [:new,:multi_freight_charge_entry, :create, :add_service_provider, :edit, :update, :show, :compare, :refine, :create_refined_response, 
+  before_filter :customer_login_required,         :only   => [:new,:multi_freight_charge_entry, :create, :add_service_provider, :edit, :update, :show, :compare, :refine, :create_refined_response, 
                                                               :index, :book, :done, :send_after_review, :destroy, :reject, :decline]
-  before_action :get_quote,                       :except => [:multi_freight_charge_entry]
-  before_action :get_response,                    :only   => [:show, :edit, :update, :book, :done, :send_after_review, :destroy, :reject, :decline, :print, :direct_book]
-  before_action :load_current_company_meta,                       :except => [:multi_freight_charge_entry]
-  before_action :set_menu,                       :except => [:multi_freight_charge_entry]
-  before_action :localize_expires_at,             :only   => [:update, :create ] # replace "/" with "-" in dates.
-  before_action :get_service_provider_id,         :only   => [:new, :create, :add_service_provider]
-  before_action :only => [:index] {|c| c.authorize_filter([:procure_against_consignment, :procure_against_manifest, :view_initiated_rfps])}
+  before_filter :get_quote,                       :except => [:multi_freight_charge_entry]
+  before_filter :get_response,                    :only   => [:show, :edit, :update, :book, :done, :send_after_review, :destroy, :reject, :decline, :print, :direct_book]
+  before_filter :load_current_company_meta,                       :except => [:multi_freight_charge_entry]
+  before_filter :set_menu,                       :except => [:multi_freight_charge_entry]
+  before_filter :localize_expires_at,             :only   => [:update, :create ] # replace "/" with "-" in dates.
+  before_filter :get_service_provider_id,         :only   => [:new, :create, :add_service_provider]
+  before_filter :only => [:index] {|c| c.authorize_filter([:procure_against_consignment, :procure_against_manifest, :view_initiated_rfps])}
 
   def index
     responses    = @quote.responses.where(:status => ['initialized', 'responded', 'under_review', 'closed', 'rejected', 'declined']).includes(:service_provider, :permissions).sort_by(&:index_view_sorter)

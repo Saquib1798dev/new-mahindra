@@ -1,7 +1,7 @@
 class ReusablePackagesController < ApplicationController
-  before_action :only => [:index, :new, :create, :show, :edit, :update, :destroy] {|c| c.authorize_filter([:manage_reusable_packages])}
-  before_action :get_shipper
-  before_action :find_reusable_package, :only => [:show, :edit, :update, :destroy]
+  before_filter :only => [:index, :new, :create, :show, :edit, :update, :destroy] {|c| c.authorize_filter([:manage_reusable_packages])}
+  before_filter :get_shipper
+  before_filter :find_reusable_package, :only => [:show, :edit, :update, :destroy]
 
   def index
     if @partner.present?

@@ -1,9 +1,9 @@
 require 'gchart'
 class ReportsController < DesktopController
-before_action :login_required, :except => [:download_report_zip]
-before_action :set_menu_to_reports
+before_filter :login_required, :except => [:download_report_zip]
+before_filter :set_menu_to_reports
 # Please add any new report to list below
-around_action :restrict_concurrent_reports_request,
+around_filter :restrict_concurrent_reports_request,
                only: [:service_provider_delivery_performance_report, :customer_delivery_performance_report, :delivery_summary_report, :delivery_report,
                       :shipment_summary_report, :secondary_lr_or_challan_report, :consignment_status_report, :consignment_events_report, :request_status_report,
                       :proc_efficiency_report, :pl_report, :pl_report_list, :vehicle_pl_report, :vehicle_pl_report_trip_list, :cost_contributers_list,
@@ -18,46 +18,46 @@ around_action :restrict_concurrent_reports_request,
                       :vehicle_distance_utilization_report, :facility_pair_distance_report, :operator_logout_report, :service_order_report,
                       :populate_supplementary_services_list, :vehicle_distance_utilization_report_challan_list]
 
-# filter_access_to :delivery_report_form, require: :shipment_and_delivery_detail_report
-# filter_access_to :delivery_summary_report_form, require: :delivery_summary_report
-# filter_access_to :shipment_summary_report_form, require: :shipment_summary_report
-# filter_access_to :secondary_lr_or_challan_report_form, require: :secondary_lr_or_challan_report
-# filter_access_to :proc_efficiency_report_form, require: :procurement_efficiency_report
-# filter_access_to :request_status_report_form, require: :request_status_report
-# filter_access_to :monthly_target_report_form, require: :monthly_target_report
-# filter_access_to :inventory_report_form, require: :inventory_report
-# filter_access_to :inventory_audit_report_form, require: :inventory_audit_report
-# filter_access_to :empty_locations_report_form, require: :empty_locations_report
-# filter_access_to :service_provider_delivery_performance_report_form, require: :service_provider_delivery_performance_report
-# filter_access_to :customer_delivery_performance_report_form, require: :customer_delivery_performance_report
-# filter_access_to :consignment_status_report_form, require: :consignment_status_report
-# filter_access_to :consignment_events_report_form, require: :consignment_events_report
-# filter_access_to :trip_schedule_performance_report_form, require: :trip_schedule_performance_report
-# filter_access_to :trip_schedule_performance_report_enhanced_form, require: :trip_schedule_performance_report
-# filter_access_to :secondary_customer_report_form, require: :secondary_customer_report
-# filter_access_to :service_lane_report_form, require: :service_lane_report
-# filter_access_to :city_report_form, require: :city_report
-# filter_access_to :vehicle_pl_report_form, require: :vehicle_pl_report
-# filter_access_to :pl_report_form, require: :pl_report
-# filter_access_to :freight_contract_report_form, require: :freight_contract_report
-# filter_access_to :consignment_monitoring_report_form, require: :consignment_monitoring_report
-# filter_access_to :trip_monitoring_report_form, require: :trip_monitoring_report
-# filter_access_to :zero_freight_charge_report_form, require: :zero_freight_charge_report
-# filter_access_to :rfp_report_form, require: :rfp_report
-# filter_access_to :delivery_delay_analysis_report_form, require: :delivery_delay_analysis_report
-# filter_access_to :freight_invoice_monitoring_report_form, require: :freight_invoice_monitoring_report
-# filter_access_to :vehicle_utilization_report_form, require: :vehicle_utilization_report
-# filter_access_to :vehicle_or_driver_performance_report_form, require: :vehicle_or_driver_performance_report
-# filter_access_to :temperature_compliance_report_form, require: :temperature_compliance_report
-# filter_access_to :freight_invoice_report_form, require: :freight_invoice_report
-# filter_access_to :revenue_report_form, require: :revenue_report
-# filter_access_to :vehicle_time_utilization_report_form, require: :vehicle_time_utilization_report
-# filter_access_to :consignment_content_report_form, require: :consignment_content_report
-# filter_access_to :vehicle_distance_utilization_report_form, require: :vehicle_distance_utilization_report
-# filter_access_to :facility_pair_distance_report_form, require: :facility_pair_distance_report
-# filter_access_to :indent_status_report_form, require: :indent_status_report
-# filter_access_to :operator_logout_report_form, require: :ct_operator_logout_report
-# filter_access_to :service_order_report_form, require: :service_order_report
+filter_access_to :delivery_report_form, require: :shipment_and_delivery_detail_report
+filter_access_to :delivery_summary_report_form, require: :delivery_summary_report
+filter_access_to :shipment_summary_report_form, require: :shipment_summary_report
+filter_access_to :secondary_lr_or_challan_report_form, require: :secondary_lr_or_challan_report
+filter_access_to :proc_efficiency_report_form, require: :procurement_efficiency_report
+filter_access_to :request_status_report_form, require: :request_status_report
+filter_access_to :monthly_target_report_form, require: :monthly_target_report
+filter_access_to :inventory_report_form, require: :inventory_report
+filter_access_to :inventory_audit_report_form, require: :inventory_audit_report
+filter_access_to :empty_locations_report_form, require: :empty_locations_report
+filter_access_to :service_provider_delivery_performance_report_form, require: :service_provider_delivery_performance_report
+filter_access_to :customer_delivery_performance_report_form, require: :customer_delivery_performance_report
+filter_access_to :consignment_status_report_form, require: :consignment_status_report
+filter_access_to :consignment_events_report_form, require: :consignment_events_report
+filter_access_to :trip_schedule_performance_report_form, require: :trip_schedule_performance_report
+filter_access_to :trip_schedule_performance_report_enhanced_form, require: :trip_schedule_performance_report
+filter_access_to :secondary_customer_report_form, require: :secondary_customer_report
+filter_access_to :service_lane_report_form, require: :service_lane_report
+filter_access_to :city_report_form, require: :city_report
+filter_access_to :vehicle_pl_report_form, require: :vehicle_pl_report
+filter_access_to :pl_report_form, require: :pl_report
+filter_access_to :freight_contract_report_form, require: :freight_contract_report
+filter_access_to :consignment_monitoring_report_form, require: :consignment_monitoring_report
+filter_access_to :trip_monitoring_report_form, require: :trip_monitoring_report
+filter_access_to :zero_freight_charge_report_form, require: :zero_freight_charge_report
+filter_access_to :rfp_report_form, require: :rfp_report
+filter_access_to :delivery_delay_analysis_report_form, require: :delivery_delay_analysis_report
+filter_access_to :freight_invoice_monitoring_report_form, require: :freight_invoice_monitoring_report
+filter_access_to :vehicle_utilization_report_form, require: :vehicle_utilization_report
+filter_access_to :vehicle_or_driver_performance_report_form, require: :vehicle_or_driver_performance_report
+filter_access_to :temperature_compliance_report_form, require: :temperature_compliance_report
+filter_access_to :freight_invoice_report_form, require: :freight_invoice_report
+filter_access_to :revenue_report_form, require: :revenue_report
+filter_access_to :vehicle_time_utilization_report_form, require: :vehicle_time_utilization_report
+filter_access_to :consignment_content_report_form, require: :consignment_content_report
+filter_access_to :vehicle_distance_utilization_report_form, require: :vehicle_distance_utilization_report
+filter_access_to :facility_pair_distance_report_form, require: :facility_pair_distance_report
+filter_access_to :indent_status_report_form, require: :indent_status_report
+filter_access_to :operator_logout_report_form, require: :ct_operator_logout_report
+filter_access_to :service_order_report_form, require: :service_order_report
 
 def service_provider_delivery_performance_report_form
   get_form_for_report(params[:saved_report], ServiceProviderDeliveryPerformanceReportForm, nil)

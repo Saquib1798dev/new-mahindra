@@ -1,5 +1,5 @@
 class DepsIncident < ActiveRecord::Base
-  # stampable
+  stampable
   include AdditionalRefConcern
   Manifest
 

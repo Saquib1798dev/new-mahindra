@@ -1,6 +1,6 @@
 class ProvisionDetailsController < DesktopController
-  before_action :only => [:index, :show, :get_all_events, :edit, :update]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
-  before_action :get_provision_detail, :only   => [:show, :get_all_events, :edit, :update, :provision_retrigger, :provision_close]
+  before_filter :only => [:index, :show, :get_all_events, :edit, :update]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
+  before_filter :get_provision_detail, :only   => [:show, :get_all_events, :edit, :update, :provision_retrigger, :provision_close]
   def index
     @transport_order = TransportOrder.find_by_id(params[:transport_order])
   	if(params[:type] == "Revenue")

@@ -1,6 +1,6 @@
 class Mobile2::UsersController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  skip_before_action :login_required, only: [:forgot_password, :reset_password_by_email, :reset_expired_password, :change_expired_password]
+  skip_before_filter :login_required, only: [:forgot_password, :reset_password_by_email, :reset_expired_password, :change_expired_password]
   
   def profile
     @user = current_user

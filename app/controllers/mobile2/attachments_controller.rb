@@ -1,7 +1,7 @@
 class Mobile2::AttachmentsController < Mobile2::Mobile2Controller
        layout 'mobile2'
-       before_action :get_attachable
-       before_action :get_attachment, :only => [:destroy]
+       before_filter :get_attachable
+       before_filter :get_attachment, :only => [:destroy]
 
     def new
       @attachment  = @attachable.attachments.build

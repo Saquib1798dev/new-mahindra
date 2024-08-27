@@ -40,8 +40,8 @@
 #
 
 class VehiclesController < DesktopController
-  before_action :service_provider_login_required
-  before_action :set_menu_to_vehicles
+  before_filter :service_provider_login_required
+  before_filter :set_menu_to_vehicles
   # filter_access_to :all
 
   def index

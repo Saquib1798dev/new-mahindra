@@ -1,5 +1,5 @@
 class AuditsController < DesktopController
-  before_action :get_quote
+  before_filter :get_quote
   
   def index
     @audits = @quote.audits.to_a.select{ |a| a.action == "update"}

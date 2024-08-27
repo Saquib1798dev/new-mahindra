@@ -15,7 +15,7 @@
 
 class FuelChargesController < DesktopController
 
-  before_action :only => [:new, :create, :edit, :update, :destroy] {|c| c.authorize_filter(:can_capture_fuel_rates) }
+  before_filter :only => [:new, :create, :edit, :update, :destroy] {|c| c.authorize_filter(:can_capture_fuel_rates) }
 
   def new
     @fuel_charge = FuelCharge.new

@@ -1,13 +1,13 @@
 class Integration::ConsignmentsController < Integration::IntegrationsController
   #ssl_required :create, :show, :detail, :deliver, :deliveryAttempt, :attach, :track, :list
-  before_action :authenticate_api_user, :except => [:show, :track]
-  before_action :only => [:create, :assign_invoice, :hold, :release, :pickup, :deliver, :resend_otp, :pickup_attempt,
+  before_filter :authenticate_api_user, :except => [:show, :track]
+  before_filter :only => [:create, :assign_invoice, :hold, :release, :pickup, :deliver, :resend_otp, :pickup_attempt,
                           :deliveryAttempt, :attach, :delivery_slots, :delivery_update_slot, :record_payment,
                           :create_packages, :cancel] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
-  before_action :only => [:show, :detail, :list, :positions, :get_packages,
+  before_filter :only => [:show, :detail, :list, :positions, :get_packages,
                           :tracking_hash_url , :scan_and_deliver_lr ] {|c| c.api_authorize_filter([:execute_consignment_view_apis, :execute_consignment_manage_apis]) }
-  before_action :only => [:fetch_package_label] {|c| c.api_authorize_filter([:print_single_package_labels_from_app]) }
-  before_action :only => [:fetch_packages_for_lr] {|c| c.api_authorize_filter([:print_lr_package_labels_from_app]) }
+  before_filter :only => [:fetch_package_label] {|c| c.api_authorize_filter([:print_single_package_labels_from_app]) }
+  before_filter :only => [:fetch_packages_for_lr] {|c| c.api_authorize_filter([:print_lr_package_labels_from_app]) }
 
 
   COPIABLE_ATTRIBUTES = [:consignment_value, 

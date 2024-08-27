@@ -14,10 +14,9 @@ class Hub < ActiveRecord::Base
   def city_obj
     city = City.find_by_name(name)
   end
-require 'memoist'
+
   class << self
-    extend Memoist
-    # extend                ActiveSupport::Memoizable
+    extend                ActiveSupport::Memoizable
     def list(countries=[])
       hubs = countries.blank? ? self.all : 
                       Coordinate.where(:state => State.states_for(countries), :coordinatable_type => 'Hub').

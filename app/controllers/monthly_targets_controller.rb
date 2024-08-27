@@ -1,8 +1,8 @@
 class MonthlyTargetsController < DesktopController
-  # before_action :management_login_required
-  before_action :get_facility_and_partner
-  before_action :set_second_level_menu_to_customers
-  before_action :management_or_manage_permission
+  # before_filter :management_login_required
+  before_filter :get_facility_and_partner
+  before_filter :set_second_level_menu_to_customers
+  before_filter :management_or_manage_permission
 
   def index
     @monthly_targets = @facility.monthly_targets.sort_by {|t| [t.year, t.month] }.paginate :page => params[:page], :per_page => 30

@@ -1,8 +1,8 @@
 class Integration::RequestsController < Integration::IntegrationsController 
-  before_action :authenticate_api_user
+  before_filter :authenticate_api_user
   #ssl_required :create, :detail, :cancel, :initiated, :received
-  before_action :only => [:create, :cancel, :attach  ] {|c| c.api_authorize_filter(:execute_request_manage_apis) }
-  before_action :only => [:detail, :initiated, :received  ] {|c| c.api_authorize_filter([:execute_request_view_apis, :execute_request_manage_apis]) }
+  before_filter :only => [:create, :cancel, :attach  ] {|c| c.api_authorize_filter(:execute_request_manage_apis) }
+  before_filter :only => [:detail, :initiated, :received  ] {|c| c.api_authorize_filter([:execute_request_view_apis, :execute_request_manage_apis]) }
 
   def create
     rqst = Quote.new(sanitize_multi_child_nodes(params[:request]))

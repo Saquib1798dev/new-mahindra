@@ -1,6 +1,6 @@
 class PartLoadTrackingImport < BaseImport
   FIELDS = { 'service_provider_name'    => {title: 'Service Provider Name'},
-            #  'service_provider_id'      => {title: 'Service Provider Code', modifier: proc{|i,x,v| i.get_service_provider_id(x, v['service_provider_name'])}},
+             'service_provider_id'      => {title: 'Service Provider Code', modifier: proc{|i,x,v| i.get_service_provider_id(x, v['service_provider_name'])}},
              'tracking_mobile_number'   => {title: 'Tracking Mobile Number'},
              'lr_number'                => {title: 'Shipment Number', mandatory: true},
              'unloaded'                 => {title: 'Unloaded', modifier: proc{|i,x,v| i.get_unloaded_status(x)}}

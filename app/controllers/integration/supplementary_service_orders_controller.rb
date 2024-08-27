@@ -1,9 +1,9 @@
 class Integration::SupplementaryServiceOrdersController < Integration::IntegrationsController
   
-  before_action :authenticate_api_user
-  before_action :validate_company, only: [:list, :create] 
-  before_action :only => [:create] {|c| c.api_authorize_filter(:execute_service_order_manage_apis) }
-  before_action :only => [:list ] {|c| c.api_authorize_filter([:execute_service_order_manage_apis, :execute_service_order_view_apis]) }
+  before_filter :authenticate_api_user
+  before_filter :validate_company, only: [:list, :create] 
+  before_filter :only => [:create] {|c| c.api_authorize_filter(:execute_service_order_manage_apis) }
+  before_filter :only => [:list ] {|c| c.api_authorize_filter([:execute_service_order_manage_apis, :execute_service_order_view_apis]) }
 
   CREATE_ROOT_NODE_NAME = :supplementary_service_order
   

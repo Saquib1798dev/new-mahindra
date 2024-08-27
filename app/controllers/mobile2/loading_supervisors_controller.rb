@@ -1,8 +1,8 @@
 class Mobile2::LoadingSupervisorsController  < Mobile2::Mobile2Controller
 layout 'mobile2'
-before_action :get_document,     :only => [:update_vehicles,:lrs_list,:dispatch_form,:place_vehicle,:edit_vehicle,:get_vehicle_number_scan,:new_lr,:get_lr_number_scan, :create_lr, :update_vehicle, :manage_dispatch,:email_form,:email,:print,:email_lrs_form]
-before_action :get_request,      :only => [:new_lr,:create_lr]
-before_action :only => [:attach_pod_redirect] {|c| c.authorize_filter([:record_pod_for_mobile2])}
+before_filter :get_document,     :only => [:update_vehicles,:lrs_list,:dispatch_form,:place_vehicle,:edit_vehicle,:get_vehicle_number_scan,:new_lr,:get_lr_number_scan, :create_lr, :update_vehicle, :manage_dispatch,:email_form,:email,:print,:email_lrs_form]
+before_filter :get_request,      :only => [:new_lr,:create_lr]
+before_filter :only => [:attach_pod_redirect] {|c| c.authorize_filter([:record_pod_for_mobile2])}
 def index
   if params[:srch_term].present?
     vids = Vehicle.where('registration_number like ?', params[:srch_term].likefy).pluck(:id)

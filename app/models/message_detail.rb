@@ -1,6 +1,6 @@
 class MessageDetail < ActiveRecord::Base
   include AASM
-  # stampable
+  stampable
 
   MESSAGE_TYPES               = CategoryCode.codes_for(SHIPX_MESSAGE_TYPE_LIST)
   USER_ALLOWED_MESSAGE_TYPES  = CategoryCode.codes_for(USER_ALLOWED_SHIPX_MESSAGE_TYPE_LIST)
@@ -19,7 +19,7 @@ class MessageDetail < ActiveRecord::Base
   TASK_ONLY_MESSAGE_TYPES     = [INVOICE_ACTION_REQUIRED]
 
   #attr_accessible            :subject, :body, :sender, :recipient
-  # attr_accessible             :subject, :body, :sender, :recipient, :sender_id, :recipient_id, :message_type, :is_task
+  attr_accessible             :subject, :body, :sender, :recipient, :sender_id, :recipient_id, :message_type, :is_task
 
   belongs_to                  :messageable,       :polymorphic => true
   belongs_to                  :sent_message
@@ -37,8 +37,8 @@ class MessageDetail < ActiveRecord::Base
   before_validation           :set_message_type_if_empty, :on => :create
   before_validation           :set_task_if_required, :on => :create
   #before_save                 :set_state_updates
-  scope :active, -> { where.not(state: 'closed') }
-  scope :for_type, ->(type) { where(message_type: type) }
+  scope   :active, where('state != ?', 'closed')
+  scope   :for_type, lambda { |type| where(message_type: type) }
 
   aasm :column => :state do
     state          :created, :initial => true

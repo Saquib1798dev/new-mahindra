@@ -1,6 +1,6 @@
 class DockRecordsController < DesktopController
- before_action :get_dock,        :only => [:vehicle_list_for_dock_in, :record_dock, :cancel_dock_assignment]
- before_action :only => [:index, :vehicle_list_for_dock_in, :record_dock, :cancel_dock_assignment, :get_dock] {|c| c.authorize_filter(:manage_docks) }
+ before_filter :get_dock,        :only => [:vehicle_list_for_dock_in, :record_dock, :cancel_dock_assignment]
+ before_filter :only => [:index, :vehicle_list_for_dock_in, :record_dock, :cancel_dock_assignment, :get_dock] {|c| c.authorize_filter(:manage_docks) }
 
 
 	def index

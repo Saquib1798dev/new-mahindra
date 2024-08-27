@@ -1,8 +1,8 @@
 class SchedulesController < DesktopController
-  # before_action :management_login_required
-  before_action :get_facility_and_partner
-  before_action :set_second_level_menu_to_customers
-  before_action :management_or_manage_permission
+  # before_filter :management_login_required
+  before_filter :get_facility_and_partner
+  before_filter :set_second_level_menu_to_customers
+  before_filter :management_or_manage_permission
 
   def index
     @schedules = @facility.pickup_schedules.paginate :page => params[:page], :per_page => 30

@@ -1,7 +1,7 @@
 class CategoryCodesController < DesktopController
-  before_action :management_login_required
-  before_action :has_permission,  :only => [:edit, :create, :update, :destroy]
-  before_action :set_category_code_types, :only => [:new, :create, :edit, :update, :show]
+  before_filter :management_login_required
+  before_filter :has_permission,  :only => [:edit, :create, :update, :destroy]
+  before_filter :set_category_code_types, :only => [:new, :create, :edit, :update, :show]
 
   def index
     @category_codes = CategoryCode.where(:company_id => ["", nil, current_company.id])

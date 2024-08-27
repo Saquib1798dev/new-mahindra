@@ -1,7 +1,5 @@
-require 'memoist'
 class Lr < TransportOrder
 #require 'quote'
-extend Memoist
   include ExtendedProperties
   include AdditionalRefConcern
 
@@ -27,7 +25,7 @@ extend Memoist
   OTHER                       = 999
   DRAFT                       = 'draft'
   UNASSIGNED                  = 'Unassigned'
-  # VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
+  VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
   # Don't change the code and reason - if want to add new reason append in the hash.
   REASONS_FOR_CANCELING_HASH  = { 1 => 'Duplicate entry',
                                   2 => 'Customer canceled request',
@@ -136,10 +134,10 @@ extend Memoist
 
 
   has_many :holds, class_name: 'ConsignmentHold', dependent: :destroy
-  has_many :vehicle_reached_events, -> { where(event_type: Event::VEHICLE_REACHED)},class_name: 'Event', as: :eventable
+  has_many :vehicle_reached_events, class_name: 'Event', conditions: { event_type: Event::VEHICLE_REACHED }, as: :eventable
   has_many :analytics_jobs,            as: :entity, :dependent => :destroy
-  has_many :pod_events, -> { where(event_type: Event::POD_COPY_RECEIVED)}, class_name: 'Event', as: :eventable
-  has_many :epod_events,-> { where(event_type: Event::EPOD_COPY_RECEIVED)}, class_name: 'Event', as: :eventable
+  has_many :pod_events, class_name: 'Event', conditions: {event_type: Event::POD_COPY_RECEIVED}, as: :eventable
+  has_many :epod_events, class_name: 'Event', conditions: {event_type: Event::EPOD_COPY_RECEIVED}, as: :eventable
 
   #=============================================#
 
@@ -254,7 +252,7 @@ extend Memoist
   before_update :update_invoice_customer, :if => Proc.new { |t|  t.consignor_company_id_changed? || t.consignee_company_id_changed? || t.consignor_address_id_changed? || t.consignee_address_id_changed? }
   #=============================================#
 
-  # validates                 :vehicle_number, format: {with: VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
+  validates                 :vehicle_number, format: {with: VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
   validate                  :check_for_lr_number, :unless => Proc.new { |l| l.canceled? || (!l.read_attribute(:number).present? && l.is_draft?) || l.service_provider.allow_draft_consignment?} #can't use presence_of since number is overridden
   validate                  :validate_address_details
   validate                  :validate_challan_on_lr_import

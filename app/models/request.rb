@@ -1,6 +1,6 @@
 class Request < ActiveRecord::Base
   stampable
-  audited
+  #audited
   include PermissionedEntity
   include Notifiable
   include ExtendedProperties
@@ -67,12 +67,10 @@ class Request < ActiveRecord::Base
   belongs_to  :vehicle_availability
   has_many    :consignment_contents,      :foreign_key=> 'request_id',  :dependent => :destroy
   has_many    :events,                    :as         => :eventable,    :dependent => :destroy
-  # has_many    :message_details,           :as         => :messageable,  :dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
-  has_many :message_details, as: :messageable, dependent: :destroy
-  MessageDetail.includes(received_messages: :recipient, sent_message: :sender)
+  has_many    :message_details,           :as         => :messageable,  :dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
   has_many    :attachments,               :as         => :attachable,   :dependent => :destroy, :class_name => '::Attachment'
   has_many    :contracts ,                :foreign_key => 'request_id', :dependent => :destroy
-  has_many    :booked_responses, -> { where({ is_booked: true })}, class_name: 'QuoteServiceProviderResponse', foreign_key: 'request_id'
+  has_many    :booked_responses,  class_name: 'QuoteServiceProviderResponse', foreign_key: 'request_id', conditions: { is_booked: true }
   has_many    :market_vehicle_auths, :dependent => :destroy
   has_many  :ct_tasks, class_name: "Ct::Task", as: :trackable, dependent: :destroy
   has_many  :holds, as: :entityable, dependent: :destroy
@@ -139,8 +137,8 @@ class Request < ActiveRecord::Base
                 :addnl_country_code,
                 :can_request_create_responses
 
-  # attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
-  # #=============================================#
+  attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
+  #=============================================#
   acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
                              :consignor_company_name, :consignee_company_name,
                              :invoice_number, :readable_status, :reference_number,

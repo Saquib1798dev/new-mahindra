@@ -1,6 +1,6 @@
 class Uiapi::SubscribedChargesController < Uiapi::UiapisController
-		before_action :only => [:index, :create, :destroy] {|c| c.authorize_filter(:edit_procurement_service_order_charges, :edit_service_order_charges)}
-    before_action :get_subscribable
+		before_filter :only => [:index, :create, :destroy] {|c| c.authorize_filter(:edit_procurement_service_order_charges, :edit_service_order_charges)}
+    before_filter :get_subscribable
     SUBSCRIBABLE_MODELS = ['service','provided_service', 'provided_supplementary_service']
 
   def index

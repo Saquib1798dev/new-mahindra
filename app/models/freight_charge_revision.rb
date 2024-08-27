@@ -1,5 +1,5 @@
 class FreightChargeRevision < ActiveRecord::Base
-  # stampable
+  stampable
   audited                   :associated_with => :contract, allow_mass_assignment: true, except: [:contract_id, :charge_sign, :creator_id, :updater_id]
   belongs_to :contract
   validates_presence_of     :effective_date

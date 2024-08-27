@@ -1,7 +1,7 @@
 class ConditionsController < DesktopController
-before_action :management_login_required
-before_action :service_provider_login_required
-before_action :get_condition,  :only => [:edit, :update, :destroy]
+before_filter :management_login_required
+before_filter :service_provider_login_required
+before_filter :get_condition,  :only => [:edit, :update, :destroy]
 #filter_access_to [:edit, :update, :destroy ]
 
   def new

@@ -5,7 +5,7 @@ class City < ActiveRecord::Base
   validates_inclusion_of  :state,               :in => State.list, :message => "^State must be selected"
   validates_uniqueness_of :name,                :scope => [:state]
   before_validation       :populate_country_code 
-  validates :country_code, presence: true
+  validate                :country_code, :presence => true
   before_destroy          :check_for_lane_records
   before_save             :sanitize_city_name
 

@@ -1,8 +1,8 @@
 class ServiceOrdersController < DesktopController
 
-  before_action :can_manage_supplementary_service_orders_for_company, only: [:index]
-  before_action :only => [:show, :index, :print] {|c| c.authorize_filter(:view_supplementary_service_orders) }
-  before_action :only => [:new] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
+  before_filter :can_manage_supplementary_service_orders_for_company, only: [:index]
+  before_filter :only => [:show, :index, :print] {|c| c.authorize_filter(:view_supplementary_service_orders) }
+  before_filter :only => [:new] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
 
 
   def index

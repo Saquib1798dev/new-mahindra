@@ -15,9 +15,9 @@
 #
 
 class AllowableExcursionsController < DesktopController
-  before_action :management_login_required
-  before_action :set_second_level_menu_to_products_or_customers
-  before_action :get_shipper_or_partner
+  before_filter :management_login_required
+  before_filter :set_second_level_menu_to_products_or_customers
+  before_filter :get_shipper_or_partner
 
   def index
     @partner = @company

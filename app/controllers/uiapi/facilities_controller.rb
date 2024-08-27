@@ -1,6 +1,6 @@
 class Uiapi::FacilitiesController < Uiapi::UiapisController
-  before_action :get_facility, only: [:show]
-  before_action :management_or_manage_permission
+  before_filter :get_facility, only: [:show]
+  before_filter :management_or_manage_permission
 
   def show
     respond_to do |format|

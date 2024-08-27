@@ -1,5 +1,5 @@
 class Ledger < ActiveRecord::Base
-  # stampable
+  stampable
   audited except: [:current_balance]  #Current balance should be derivable from ledger entries
 
   ENTITY_TYPE_VENDOR = "Vendor"
@@ -22,7 +22,7 @@ class Ledger < ActiveRecord::Base
 
   validate          :validate_current_balance, :if => Proc.new { |l| (l.max_balance_changed? || l.min_balance_changed?) }
 
-  # attr_accessible   :current_balance, :ledger_name, :min_balance, :max_balance, :active, :ledgerable_id, :ledgerable_type
+  attr_accessible   :current_balance, :ledger_name, :min_balance, :max_balance, :active, :ledgerable_id, :ledgerable_type
 
   def self.ledger_type_categories
     @ledger_type_categories ||= CategoryCode.code_objects_for(CategoryCode::LEDGER_TYPE)

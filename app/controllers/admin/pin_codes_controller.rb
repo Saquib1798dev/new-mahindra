@@ -1,7 +1,7 @@
 class Admin::PinCodesController < DesktopController
-  before_action :admin_login_required
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu_to_pin_codes
+  before_filter :admin_login_required
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu_to_pin_codes
 
   def index
     @pin_codes = PinCode.order(:code).paginate :per_page => 100, :page => params[:page]

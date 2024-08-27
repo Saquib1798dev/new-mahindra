@@ -48,7 +48,7 @@ class Contract < ActiveRecord::Base
   ROUND_UP    = 'U'
   ROUND_DOWN  = 'D'
 
-  # stampable
+  stampable
   audited                       :allow_mass_assignment => true
   has_associated_audits
   belongs_to                    :provided_service_option
@@ -67,10 +67,7 @@ class Contract < ActiveRecord::Base
   belongs_to                    :bill_processing_facility,    :class_name => 'Facility', :foreign_key => :bill_processing_facility_id
   belongs_to                    :accounting_facility,    :class_name => 'Facility', :foreign_key => :accounting_facility_id
   has_many                      :customer_lanes,  :class_name => 'Lane',     :foreign_key => :customer_contract_id, :dependent => :destroy
-  has_many :customer_lane_services,-> { includes(:lane, :provided_service_option) }, 
-         class_name: 'LaneService', 
-         through: :customer_lanes, 
-         source: :lane_services
+  has_many                      :customer_lane_services, class_name: 'LaneService', through: :customer_lanes, source: :lane_services, include: [:lane, :provided_service_option]
   has_many                      :rating_rules, dependent: :destroy, inverse_of: :contract
   has_many                      :lane_services,   :through    => :rating_rules
   has_many                      :message_details, :as         => :messageable

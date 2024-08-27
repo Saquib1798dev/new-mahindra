@@ -58,7 +58,7 @@ class MllRoutePlanningIntegration
     def transfer_file(file_name)
         attachments = Hash.new
         attachments[file_name] = File.read("/tmp/#{file_name}")
-     CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Lr, ["MLLPRODUCT-IT@mahindralogistics.com"], "Load Planner Transfer", "PFA", attachments)
+	 CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Lr, ["MLLPRODUCT-IT@mahindralogistics.com"], "Load Planner Transfer", "PFA", attachments)
         Net::SFTP.start("103.81.88.56","29001566",:password=>"verticle%123") do |sftp|
             sftp.upload("/tmp/" + file_name,"./LogiOpt/PROD_LIVE/Input/" + file_name)
         end

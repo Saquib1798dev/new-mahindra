@@ -1,10 +1,10 @@
 class Integration::InvoicesController < Integration::IntegrationsController
 
-  before_action :authenticate_api_user
-  before_action :get_invoice, only: [:published, :detail, :detail_bc]
-  before_action :get_invoice_by_id_or_number, only: [:close]
-  before_action :only => [:published, :close ] {|c| c.api_authorize_filter(:execute_invoice_manage_apis) }
-  before_action :only => [:list, :detail_bc, :detail ] {|c| c.api_authorize_filter([:execute_invoice_manage_apis, :execute_invoice_view_apis]) }
+  before_filter :authenticate_api_user
+  before_filter :get_invoice, only: [:published, :detail, :detail_bc]
+  before_filter :get_invoice_by_id_or_number, only: [:close]
+  before_filter :only => [:published, :close ] {|c| c.api_authorize_filter(:execute_invoice_manage_apis) }
+  before_filter :only => [:list, :detail_bc, :detail ] {|c| c.api_authorize_filter([:execute_invoice_manage_apis, :execute_invoice_view_apis]) }
 
 
   def list

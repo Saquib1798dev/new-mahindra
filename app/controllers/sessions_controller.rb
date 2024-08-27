@@ -1,9 +1,9 @@
     # This controller handles the login/logout function of the site.
 class SessionsController < ApplicationController
-  before_action :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp, :check_conditions_before_generate_otp]
-  skip_before_action :verify_authenticity_token
-  skip_before_action :validate_user_accepted_term
-  after_action :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
+  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp, :check_conditions_before_generate_otp]
+  skip_before_filter :verify_authenticity_token
+  skip_before_filter :validate_user_accepted_term
+  after_filter :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
   #ssl_required :secure
 
   def new

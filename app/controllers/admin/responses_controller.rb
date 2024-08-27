@@ -1,9 +1,9 @@
 class Admin::ResponsesController < DesktopController
-  before_action :get_quote
-  before_action :admin_login_required
+  before_filter :get_quote
+  before_filter :admin_login_required
 
-  before_action :set_menu_to_quotes, :except => [:book, :process_booking]
-  before_action :set_menu_to_bookings, :only => [:book, :process_booking]
+  before_filter :set_menu_to_quotes, :except => [:book, :process_booking]
+  before_filter :set_menu_to_bookings, :only => [:book, :process_booking]
 
   def index
     @responses = @quote.quote_service_provider_responses.all

@@ -15,8 +15,8 @@
 #
 
 class CheckListHeadersController < DesktopController 
-  before_action :set_second_level_menu_to_cl_headers
-  before_action :only => [:populate_header_detail, :create_data_entry] {|c| c.authorize_filter(:inspect_vehicle_on_handheld)}
+  before_filter :set_second_level_menu_to_cl_headers
+  before_filter :only => [:populate_header_detail, :create_data_entry] {|c| c.authorize_filter(:inspect_vehicle_on_handheld)}
 
   # GET /check_list_headers
   # GET /check_list_headers.json

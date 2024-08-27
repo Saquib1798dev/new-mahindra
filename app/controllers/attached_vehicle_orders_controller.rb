@@ -1,7 +1,7 @@
 class AttachedVehicleOrdersController < DesktopController
-  before_action :service_provider_login_required
-  before_action :set_menu_to_vehicles
-  before_action :find_attached_vehicle_order, only: [:carried_transport_orders]
+  before_filter :service_provider_login_required
+  before_filter :set_menu_to_vehicles
+  before_filter :find_attached_vehicle_order, only: [:carried_transport_orders]
   # filter_access_to :all
 
   def carried_transport_orders

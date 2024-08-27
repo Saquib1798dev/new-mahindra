@@ -1,5 +1,5 @@
 class VehicleWeightRecord < ActiveRecord::Base
-#  stampable
+ stampable
  belongs_to            :transport_order
  belongs_to            :weight_recorded_at_facility, :class_name => 'Facility'
 

@@ -1,7 +1,7 @@
 class Mobile2::DockRecordsController < Mobile2::Mobile2Controller
   layout 'mobile2'
 
-  before_action :get_vehicle, only:[:new]
+  before_filter :get_vehicle, only:[:new]
 
  def new
    @dock_record = @vehicle.present? ? DockRecord.new(vehicle_id: @vehicle.id) : DockRecord.new

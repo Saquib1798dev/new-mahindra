@@ -1,5 +1,5 @@
 class StopSequence < ActiveRecord::Base
-  # stampable
+  stampable
   belongs_to            :static_route
   belongs_to            :facility
   has_one				        :lane, through: :static_route

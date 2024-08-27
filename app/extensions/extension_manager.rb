@@ -84,7 +84,7 @@ class ExtensionManager
         (YAML.load_file(CONFIG_FILE) || []).each do |hash|
           attributes_for_registry_and_register(hash)
         end
-        a = Extension.select(:id, :extension_point, :role, :company_id, :class_name, :method_name).map(&:attributes).presence || []
+        a = Extension.find(:all, :select => 'id, extension_point, role, company_id, class_name, method_name').map(&:attributes).presence || []
         a.each do |hash|
           attributes_for_registry_and_register(hash)
         end

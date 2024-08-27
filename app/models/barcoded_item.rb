@@ -1,5 +1,5 @@
 class BarcodedItem < ActiveRecord::Base
-  # stampable
+  stampable
   belongs_to :transport_order, :class_name => 'Lr'
   # we are currently doing this validation in Lr
   # validates_uniqueness_of :barcode, :scope => [:transport_order_id]

@@ -1,13 +1,13 @@
 class TaskDashboardsController < DesktopController
-  before_action :only => [:assign_tasks] {|c| c.authorize_filter(:assign_task) }
-  before_action :only => [:cancel_or_reject_task_status] {|c| c.authorize_filter([:cancel_task, :execute_task]) }
-  before_action :only => [:create_execute_task, :update_execute_task] {|c| c.authorize_filter(:execute_task) }
-  before_action :only => [:index, :assigned_tasks, :outbox, :assigned_tasks_search, :outbox_search, :show_task_detail, :tasks_summary, :bulk_approval_or_reject_form] {|c| c.authorize_filter(:view_tasks) }
-  before_action :only => [:inbox, :inbox_search, ] {|c| c.authorize_filter(:view_group_task) }
-	before_action :get_task, :only => [:approval_users]
-	before_action :only => [:approval_users] {|c| c.authorize_filter(:view_tasks)}
-	before_action :set_menu_to_tasks
-	before_action :get_trackable, :only => [:create_execute_task, :update_execute_task]
+  before_filter :only => [:assign_tasks] {|c| c.authorize_filter(:assign_task) }
+  before_filter :only => [:cancel_or_reject_task_status] {|c| c.authorize_filter([:cancel_task, :execute_task]) }
+  before_filter :only => [:create_execute_task, :update_execute_task] {|c| c.authorize_filter(:execute_task) }
+  before_filter :only => [:index, :assigned_tasks, :outbox, :assigned_tasks_search, :outbox_search, :show_task_detail, :tasks_summary, :bulk_approval_or_reject_form] {|c| c.authorize_filter(:view_tasks) }
+  before_filter :only => [:inbox, :inbox_search, ] {|c| c.authorize_filter(:view_group_task) }
+	before_filter :get_task, :only => [:approval_users]
+	before_filter :only => [:approval_users] {|c| c.authorize_filter(:view_tasks)}
+	before_filter :set_menu_to_tasks
+	before_filter :get_trackable, :only => [:create_execute_task, :update_execute_task]
 	def index
 		@tasks = current_user.has_privilege?("view_group_task") ? current_user.open_tasks(params[:page]) : current_user.assigned_tasks(params[:page])
 	end

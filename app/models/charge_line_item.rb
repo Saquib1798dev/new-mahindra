@@ -1,5 +1,5 @@
 class ChargeLineItem < ActiveRecord::Base
-  # stampable
+  stampable
 
   belongs_to    :chargeable, :polymorphic => true
   belongs_to    :rating_rule

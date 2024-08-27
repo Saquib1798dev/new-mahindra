@@ -26,9 +26,9 @@
 #
 
 class PhoneGeolocationsController < DesktopController
-  before_action :login_required
-  before_action :set_menu_to_bookings
-  before_action :get_phone_number
+  before_filter :login_required
+  before_filter :set_menu_to_bookings
+  before_filter :get_phone_number
 	def show_phone
     geolocations = PhoneGeolocation.where(:phone_number => @phone_number).order('id desc').limit(5)
     geolocations = geolocations.sort_by(&:id) # to show blue markers on the top.

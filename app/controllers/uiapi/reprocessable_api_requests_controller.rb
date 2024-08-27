@@ -1,6 +1,6 @@
 class Uiapi::ReprocessableApiRequestsController < Uiapi::UiapisController
   
-  before_action :only => [:show, :index, :process] {|c| c.authorize_filter(:manage_reprocessable_api_requests) }
+  before_filter :only => [:show, :index, :process] {|c| c.authorize_filter(:manage_reprocessable_api_requests) }
 
   def index
     requests = current_company.reprocessable_api_requests.where(state: ReprocessableApiRequest::STATES_FOR_REPROCESSING).order(' id desc' ).limit(30)

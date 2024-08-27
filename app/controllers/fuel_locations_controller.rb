@@ -1,7 +1,7 @@
 class FuelLocationsController < ApplicationController
 
-   before_action :login_required
-   before_action :only => [:index, :new, :edit, :update, :delete] {|c| c.authorize_filter([:can_manage_fuel_locations]) }
+   before_filter :login_required
+   before_filter :only => [:index, :new, :edit, :update, :delete] {|c| c.authorize_filter([:can_manage_fuel_locations]) }
 
   def index
     @fuel_locations = FuelLocation.where(:company_id => [current_company.id, nil]).order('created_at DESC').paginate :page => params[:page], :per_page => 15

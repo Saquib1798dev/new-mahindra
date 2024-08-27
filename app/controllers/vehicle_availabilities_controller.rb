@@ -43,10 +43,10 @@
 #
 
 class VehicleAvailabilitiesController < DesktopController
-  before_action :service_provider_login_required
-  before_action :set_menu_to_vehicles
-  before_action :get_current_company
-  # filter_access_to [:index, :new, :create, :edit]
+  before_filter :service_provider_login_required
+  before_filter :set_menu_to_vehicles
+  before_filter :get_current_company
+  filter_access_to [:index, :new, :create, :edit]
 
   def index
     is_check_in = (params[:check_in].present? && params[:check_in] == 'false') ? false : true

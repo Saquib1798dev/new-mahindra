@@ -1,5 +1,5 @@
 class BatchHeadersController < DesktopController
-    before_action :get_provision_header
+    before_filter :get_provision_header
     
     def index
         @type = params[:type]

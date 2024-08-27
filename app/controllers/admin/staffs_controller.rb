@@ -1,7 +1,7 @@
 class Admin::StaffsController < DesktopController
-  before_action :admin_management_login_required
-  before_action :set_menu_to_settings
-  before_action :set_second_level_menu_to_staffs
+  before_filter :admin_management_login_required
+  before_filter :set_menu_to_settings
+  before_filter :set_second_level_menu_to_staffs
 
   def index
     @staffs = Company.transtech.users.order('created_at DESC').paginate :page => params[:page]

@@ -49,19 +49,19 @@
 #
 
 class LanesController < DesktopController
-  before_action :management_login_required, :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :consolidate_form,
+  before_filter :management_login_required, :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :consolidate_form,
                                                         :consolidate, :show, :procure_attached_vehicle, :create_trip_form, :create_trip, :attached_vehicles_count_list]
-#  before_action :service_provider_login_required
-  before_action :get_current_company
-  before_action :get_service_provider
-  before_action :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle]
-  before_action :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
-  before_action :get_lane, :only => [:show, :audits, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
+#  before_filter :service_provider_login_required
+  before_filter :get_current_company
+  before_filter :get_service_provider
+  before_filter :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle]
+  before_filter :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
+  before_filter :get_lane, :only => [:show, :audits, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
                                      :update_stop_sequence, :active_manifests, :schedule, :create_cluster_plans, :update_cluster_plans, 
                                      :attached_vehicles_count_list, :procure_attached_vehicle, :create_trip_form, :create_trip]
-  before_action :get_my_lane, :only => [:edit, :update, :destory]
-  before_action :get_filter_type, only: [:index]
-  before_action :only => [:audits] {|l| l.authorize_filter([], true)} #allowing skip_check true for popups since no privilege req
+  before_filter :get_my_lane, :only => [:edit, :update, :destory]
+  before_filter :get_filter_type, only: [:index]
+  before_filter :only => [:audits] {|l| l.authorize_filter([], true)} #allowing skip_check true for popups since no privilege req
 
   def index
       @lanes = @service_provider.lanes_for(@filter_type).paginate(page: params[:page], per_page: 15)

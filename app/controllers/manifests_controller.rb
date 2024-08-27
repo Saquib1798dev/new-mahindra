@@ -40,27 +40,27 @@
 #
 
 class ManifestsController < DesktopController
-  before_action :service_provider_login_required
-  before_action :only => [:index, :show, :edit, :update, :cancel, :update_manifest, :unload, :unloading_sheet_print,
+  before_filter :service_provider_login_required
+  before_filter :only => [:index, :show, :edit, :update, :cancel, :update_manifest, :unload, :unloading_sheet_print,
                           :trip_print, :search, :from_remove_lrs, :remove_lrs, :dispatch_form, :dispatch_update,
                           :loading_sheet_print, :old_lr_sort, :lr_sort, :record_lr_scanning, :record_complete_scan_for_manifest_stop, :manifest_print, :picklist_print, :eway_bills_details_print, :unload_summary_print, :fetch_summary_data] {|c| c.authorize_filter(:manage_manifests) }
-  before_action :only => [:force_add_lr] {|c| c.authorize_filter(:can_force_add_consignment_to_manifest) }
-  before_action :only => [:new, :create] {|c| c.authorize_filter(:can_create_trip) }
-  before_action :only => [:confirm_before_dispatch, :un_confirm_before_dispatch ] {|c| c.authorize_filter(:confirm_manifest_before_dispatch) }
-  before_action :only => [:confirm_draft_lrs] {|c| c.authorize_filter(:bulk_confirm_draft_on_manifest) }
-  before_action :only => [:email_trip_lr, :email_trip_form, :email_submanifest_form, :email_submanifest_lrs] {|c| c.authorize_filter(:email_lr) }
-  before_action :only => [:lrs] {|c| c.authorize_filter(:manage_manifests) }
-  before_action :only => [:get_manifest_service_option, :lane_service_list, :unload_lrs]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_action :only => [:new_stops_to_trip, :add_stops_to_trip]  {|c| c.authorize_filter(:can_add_new_stop_to_trip)}
-  before_action :only => [:get_deps_incidents, :get_temp_deps_summary]  {|c| c.authorize_filter(:manage_deps)}
-  before_action :only => [:create_challan_for_transloading_trip, :new_transloading_trip_form, :create_transloading_trip] {|c| c.authorize_filter(:can_create_transloading_trip)}
-  before_action :only => [:load_packages] {|c| c.authorize_filter(:can_force_load_consignment_or_packages_to_trip)}
-  before_action :only => [:direct_delivery_form, :mark_as_direct_delivery, :cancel_direct_delivery] {|c| c.authorize_filter(:manage_direct_delivery)}
-  before_action :only => [:edit_notification_message, :send_push_notification_to_android_app] {|c| c.authorize_filter(:can_send_push_notifications_to_android_app)}
-  before_action :get_service_provider
-  before_action :set_menu_to_bookings
-  # before_action :set_menu_to_challans, :only => [:list_challans, :list_challan_search]
-  before_action :get_manifest,        :only => [:show, :lrs, :add_lrs, :add_multiple_lrs_by_numbers, :add_multiple_lrs_by_numbers_form, :from_remove_lrs, :remove_lr,
+  before_filter :only => [:force_add_lr] {|c| c.authorize_filter(:can_force_add_consignment_to_manifest) }
+  before_filter :only => [:new, :create] {|c| c.authorize_filter(:can_create_trip) }
+  before_filter :only => [:confirm_before_dispatch, :un_confirm_before_dispatch ] {|c| c.authorize_filter(:confirm_manifest_before_dispatch) }
+  before_filter :only => [:confirm_draft_lrs] {|c| c.authorize_filter(:bulk_confirm_draft_on_manifest) }
+  before_filter :only => [:email_trip_lr, :email_trip_form, :email_submanifest_form, :email_submanifest_lrs] {|c| c.authorize_filter(:email_lr) }
+  before_filter :only => [:lrs] {|c| c.authorize_filter(:manage_manifests) }
+  before_filter :only => [:get_manifest_service_option, :lane_service_list, :unload_lrs]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_filter :only => [:new_stops_to_trip, :add_stops_to_trip]  {|c| c.authorize_filter(:can_add_new_stop_to_trip)}
+  before_filter :only => [:get_deps_incidents, :get_temp_deps_summary]  {|c| c.authorize_filter(:manage_deps)}
+  before_filter :only => [:create_challan_for_transloading_trip, :new_transloading_trip_form, :create_transloading_trip] {|c| c.authorize_filter(:can_create_transloading_trip)}
+  before_filter :only => [:load_packages] {|c| c.authorize_filter(:can_force_load_consignment_or_packages_to_trip)}
+  before_filter :only => [:direct_delivery_form, :mark_as_direct_delivery, :cancel_direct_delivery] {|c| c.authorize_filter(:manage_direct_delivery)}
+  before_filter :only => [:edit_notification_message, :send_push_notification_to_android_app] {|c| c.authorize_filter(:can_send_push_notifications_to_android_app)}
+  before_filter :get_service_provider
+  before_filter :set_menu_to_bookings
+  # before_filter :set_menu_to_challans, :only => [:list_challans, :list_challan_search]
+  before_filter :get_manifest,        :only => [:show, :lrs, :add_lrs, :add_multiple_lrs_by_numbers, :add_multiple_lrs_by_numbers_form, :from_remove_lrs, :remove_lr,
                                                 :unload, :unloadable_consignments_list,
                                                 :overridable_consignments_list, :unload_lrs, :map, :route_map,
                                                 :route_plan, :sort, :edit, :update, :cancel, :dispatch_form, :confirm_before_dispatch,
@@ -76,9 +76,9 @@ class ManifestsController < DesktopController
                                                 :new_stops_to_trip, :add_stops_to_trip, :get_deps_incidents, :create_challan_for_transloading_trip, :new_transloading_trip_form, :create_transloading_trip, :show_all_sub_manifests,
                                                 :reload_unloaded_lr, :reload_unloaded_lr_into_same_trip, :email_submanifest_form, :email_submanifest_lrs, :eway_bills_details_print, :get_temp_deps_summary, :vehicle_track, :skip_stops, :direct_delivery_form, :mark_as_direct_delivery, :cancel_direct_delivery, :unload_summary_print, :lrs_list_to_add_after_dispatch, :add_lrs_after_dispatch, 
                                                 :send_push_notification_to_android_app, :edit_notification_message]
-  before_action :only => [:dispatch_form] {|c| c.authorize_filter(nil, skip_check=true)}
-  before_action :only => [:reload_unloaded_lr, :reload_unloaded_lr_into_same_trip] {|c| c.authorize_filter(:manage_manifests)}
-  before_action :get_sub_manifest, :only => [:email_submanifest_form, :email_submanifest_lrs]
+  before_filter :only => [:dispatch_form] {|c| c.authorize_filter(nil, skip_check=true)}
+  before_filter :only => [:reload_unloaded_lr, :reload_unloaded_lr_into_same_trip] {|c| c.authorize_filter(:manage_manifests)}
+  before_filter :get_sub_manifest, :only => [:email_submanifest_form, :email_submanifest_lrs]
   layout        :get_layout
 
   def index

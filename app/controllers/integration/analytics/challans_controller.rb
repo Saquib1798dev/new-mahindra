@@ -1,6 +1,6 @@
 class Integration::Analytics::ChallansController < Integration::IntegrationsController
-  before_action :authenticate_api_user
-  before_action :only => [:list] {|c| c.api_authorize_filter(:execute_analytics_apis) }
+  before_filter :authenticate_api_user
+  before_filter :only => [:list] {|c| c.api_authorize_filter(:execute_analytics_apis) }
 
   def list
     #company = params[:challan].presence && (params[:challan]['service-provider-id'].presence || params[:challan][:service_provider_id].presence) && ServiceProvider.find_by_id(params[:challan]['service-provider-id'].presence || params[:challan][:service_provider_id]).presence || current_user.company

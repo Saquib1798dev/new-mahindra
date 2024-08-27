@@ -1,6 +1,6 @@
 class Admin::CompanyPrivilegesController < DesktopController
-  before_action :admin_login_required
-  before_action :set_menu_to_settings
+  before_filter :admin_login_required
+  before_filter :set_menu_to_settings
 
   def index
     @company_privileges = CompanyPrivilege.all

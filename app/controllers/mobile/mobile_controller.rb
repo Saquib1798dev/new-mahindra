@@ -3,10 +3,10 @@
 
 module Mobile
   class MobileController < DesktopController
-    #before_action :login_required
+    #before_filter :login_required
     #--Venky's commit start--
-    #before_action :redirect_if_not_mobile
-    before_action :override_mobile
+    #before_filter :redirect_if_not_mobile
+    before_filter :override_mobile
 
  		def override_mobile
 			#@mobile=true

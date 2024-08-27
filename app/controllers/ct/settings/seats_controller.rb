@@ -1,5 +1,5 @@
 class Ct::Settings::SeatsController < Ct::BaseController
-  # filter_access_to :all
+  filter_access_to :all
 
   def index
     @seats = Ct::Seat.where(company_id: current_user.employed_by.id).sort_by { |s| s.number.to_i }

@@ -17,10 +17,10 @@
 #
 
 class FreightChargeRevisionsController < DesktopController
-  before_action :service_provider_login_required
-  before_action :set_contract_type
-  before_action :get_current_company_and_contract
-  before_action :set_second_level_menu_to_service_provider
+  before_filter :service_provider_login_required
+  before_filter :set_contract_type
+  before_filter :get_current_company_and_contract
+  before_filter :set_second_level_menu_to_service_provider
 
   def index
     @freight_revisions = @contract.freight_charge_revisions.order('effective_date')

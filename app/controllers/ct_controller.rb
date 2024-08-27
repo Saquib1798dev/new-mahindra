@@ -1,13 +1,13 @@
 class CtController < Ct::BaseController
-  # filter_access_to :ct_head_dashboard
-  # filter_access_to :supervisor_dashboard
-  # filter_access_to :operator_dashboard
-  # filter_access_to :ct_account_manager_dashboard
-  # filter_access_to :ct_head_dashboard_v2
-  # filter_access_to :supervisor_dashboard_v2
-  # filter_access_to :operator_dashboard_v2
-  # filter_access_to :reports
-  # filter_access_to :settings
+  filter_access_to :ct_head_dashboard
+  filter_access_to :supervisor_dashboard
+  filter_access_to :operator_dashboard
+  filter_access_to :ct_account_manager_dashboard
+  filter_access_to :ct_head_dashboard_v2
+  filter_access_to :supervisor_dashboard_v2
+  filter_access_to :operator_dashboard_v2
+  filter_access_to :reports
+  filter_access_to :settings
 
   def index
     dashboard
