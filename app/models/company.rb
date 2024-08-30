@@ -1563,7 +1563,7 @@ class Company < ActiveRecord::Base
   end
 
   def vendor_list
-    vendors.order(:name).map { |v| [v.name, v.id] }.sort_by(&:first)
+    vendors.order(:name).map { |v| [v.name + "(#{v.code})", v.id] }.sort_by(&:first)
   end
 
   def vendors_minus_self
@@ -2064,8 +2064,8 @@ class Company < ActiveRecord::Base
   end
 
   def self_and_vendor_list(params = nil)
-    list = params.present? && params["company_id"].present? ? [self] : [self] + vendors.select('companies.id, companies.name').order(:name)
-    list.map { |v| [v.name, v.id] }.uniq
+    list = params.present? && params["company_id"].present? ? [self] : [self] + vendors.select('companies.id, companies.name, companies.code').order(:name)
+    list.map { |v| [v.name + "(#{v.code})", v.id] }.uniq
   end
 
   def self_and_vendor_list_without_shipx_customer
