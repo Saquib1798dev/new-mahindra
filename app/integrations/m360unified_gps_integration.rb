@@ -233,7 +233,7 @@ class M360unifiedGpsIntegration::GeoLocation
   end
   
   def vehicle_left?
-    event_code == 'Vehicle Left'
+    event_code.downcase == 'vehicle left'
   end
 
   def stop

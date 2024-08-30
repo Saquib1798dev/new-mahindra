@@ -107,8 +107,11 @@ class PhoneGeolocation < ActiveRecord::Base
   end
 
   def set_event_location_facility_id # TODO: facility code may be duplicated across companies
+    # Note: Here we are assuming API is taking Location_id as id earlier it was taking code and checking code. 
     if event_location_facility_id.blank? && event_location_facility_code.present?
-      self.event_location_facility_id = Facility.where(code: event_location_facility_code).select(:id).map(&:id).first
+      fc_id = Facility.where(id: event_location_facility_code).last.try(:id)
+      # fc_id = Facility.where(code: event_location_facility_code).select(:id).map(&:id).first unless fc_id.present?
+      self.event_location_facility_id = fc_id if fc_id.present?
     end
   end
 
