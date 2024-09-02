@@ -34,7 +34,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
 
   def out_xml(customer)
     procs = Proc.new do |op, rec|
-      op[:builder].tag!('company-group', customer&.company_group&.name)
+      op[:builder].tag!('company-group', customer.company_groups&.last&.name)
     end
     _additional_ref_procs = Proc.new do |op, rec|
       customer.additional_ref.data.map do |k, v|
