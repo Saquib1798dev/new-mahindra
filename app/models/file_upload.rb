@@ -218,7 +218,7 @@ class FileUpload < ActiveRecord::Base
   end
 
   def delayed_queue
-    master? ? 'master' : 'default'
+    master? ? 'master' : 'file'
   end
 
   def build_completion_event
