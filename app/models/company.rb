@@ -1575,7 +1575,7 @@ class Company < ActiveRecord::Base
   end
 
   def vendors_plus_self_list
-    vendors_plus_self.map {|v| [v.name, v.id]}
+    vendors_plus_self.map {|v| [v.name + "(#{v.code})", v.id]}
   end
 
   def first_shipx_customer_vendor
