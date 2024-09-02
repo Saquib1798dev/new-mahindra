@@ -6,7 +6,7 @@ class AssignInvoice < BaseImport
              'delivery_number'           => {title: 'DeliveryNumber', type: :string, :modifier=>proc{|i,x,v| TranstechHelper.sanitize_xlsx_str(x) unless x.blank?}},
              'invoice_number'            => {title: 'InvoiceNumber', mandatory: true, type: :string, line: true, :modifier=>proc{|i,x,v| TranstechHelper.sanitize_xlsx_str(x) unless x.blank?}},
              'invoice_date'              => {title: 'InvoiceDate', type: :date, line: true},
-             'invoice_value'             => {title: 'InvoiceValue', type: :float, line: true},
+             'invoice_value'             => {title: 'InvoiceValue', line: true},
              'cod_amount'                => {title: 'CODAmount', type: :float, line: true},
              'weight'                    => {title: 'Weight', type: :float, line: true},
              'weight_measure'            => {title: 'WeightMeasure', type: :string, line: true},
