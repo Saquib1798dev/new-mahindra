@@ -366,8 +366,10 @@ class Integration::CompaniesController < Integration::IntegrationsController
     facility = get_facility(customer, facility_params['id'], facility_params['code'], facility_params['name'])
     if facility.blank?
       facility_params[:facility_category] = facility_params[:facility_category].present? ? get_facility_category(facility_params[:facility_category], creator_company) : nil
-      city = City.where(name: facility_params["city"]).last  if facility_params[:state].nil?
-      facility_params["state"] = city.try(:state)
+      if facility_params[:state].nil? && facility_params["city"].present?
+        city = City.find_by(name: facility_params["city"])
+        facility_params["state"] = city&.state
+      end
       status, error, facility, user = creator_company.add_facility_user_and_relationship(facility_params, customer, CUSTOMER, from_api=true)
       add_hold_types_to_company_or_facility(facility, creator_company, facility_params[:holds_list]) if facility.present? && facility_params[:holds_list].present? && status
       raise APIError.new(message: error, status: APIError::RecordInvalid, code: "API00043") unless status
@@ -377,8 +379,10 @@ class Integration::CompaniesController < Integration::IntegrationsController
       end
        facility_params[:updated_through] = THROUGH_API
        facility_params[:state] = State.get_state_name(facility_params[:state]).presence || facility_params[:state] if facility_params[:state].present?
-       city = City.where(name: facility_params["city"]).last
-       facility_params["state"] = city.try(:state)  if facility_params[:state].nil?
+       if facility_params[:state].nil? && facility_params["city"].present?
+        city = City.find_by(name: facility_params["city"])
+        facility_params["state"] = city&.state
+      end
        facility_params[:city] = City.get_city_by_alias(facility_params[:city], facility_params[:state]).presence || facility_params[:city] if facility_params[:city].present?
       facility_params.delete(:name) unless facility_params[:name].present?
       facility_params[:facility_category] = facility_params[:facility_category].present? ? get_facility_category(facility_params[:facility_category], creator_company) : nil
