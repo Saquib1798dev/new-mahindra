@@ -128,8 +128,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
     if type == "vendor"
        company = create_service_provider(creator_company, company_params)
     else
-       company = create_shipper(creator_company, company_params, 
-                          get_primary_customer(creator_company, primary_customer_code))
+       company = create_shipper(creator_company, company_params, get_primary_customer(creator_company, primary_customer_code))
     end
     company.facilities.each do |f|
       add_hold_types_to_company_or_facility(f, company, f.holds_list) if f.holds_list.present?
@@ -152,6 +151,8 @@ class Integration::CompaniesController < Integration::IntegrationsController
     company = Shipper.new(sanitize_multi_child_nodes(company_params))
     Shipper.transaction do
       company.parent_company = creator_company
+      state = City.where(name: company_params["facilities_attributes"][0]["city"]).last.try(:state)
+      company.facilities.first.state = state
       company.facilities.first.is_primary = true
       company.save!
       create_relationship(creator_company, company, primary_customer, 'customer')
@@ -378,9 +379,9 @@ class Integration::CompaniesController < Integration::IntegrationsController
          create_or_modify_user(creator_company, customer, facility, user_attrs)
       end
        facility_params[:updated_through] = THROUGH_API
-       facility_params[:state] = State.get_state_name(facility_params[:state]).presence || facility_params[:state] if facility_params[:state].present?
-       if facility_params[:state].nil? && facility_params["city"].present?
-        city = City.find_by(name: facility_params["city"])
+       # facility_params[:state] = State.get_state_name(facility_params[:state]).presence || facility_params[:state] if facility_params[:state].present?
+       if facility_params["city"].present?
+        city = City.where(name: facility_params["city"]).last
         facility_params["state"] = city&.state
       end
        facility_params[:city] = City.get_city_by_alias(facility_params[:city], facility_params[:state]).presence || facility_params[:city] if facility_params[:city].present?
@@ -398,6 +399,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
   def get_facility(customer, facility_id, facility_code, facility_name)
     return unless customer.present?
 
+    Rails.logger.info("get_facility: #{customer.inspect}, #{facility_id}")
     if facility_id.present?
       facility = customer.facilities.find_by_id(facility_id)
       raise APIError.new(message: "Invalid facility #{facility_id}", status: APIError::RecordInvalid, code: "API00044") if facility.blank?
