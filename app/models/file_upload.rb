@@ -85,7 +85,7 @@ class FileUpload < ActiveRecord::Base
                  REVISE_BUYER_CHARGES => {klass: ReviseBuyerCharges, type: :transaction, max_rows: 1500, permission: "import_revise_vendor_charges" },
                  CREATE_REQUEST => { klass: RequestImport, type: :transaction, max_rows: 1500, permission: "import_create_request" },
                  RECONCILIATION => { klass: ReconciliationImport, type: :transaction, max_rows: 50, permission: "import_reconciliation"},
-                 FACILITY_PAIR_DISTANCE => { klass: FacilityPairDistanceImport, type: :master, permission: "import_facility_pair_distance" },
+                 FACILITY_PAIR_DISTANCE => { klass: FacilityPairDistanceImport, type: :master, max_rows: 1500, permission: "import_facility_pair_distance" },
                  IMPORT_REGION => { klass: RegionImport, type: :master, max_rows: 1500, permission: "import_region" },
                  CREATE_TRIP => { klass: TripImport, type: :transaction, max_rows: 1500, permission: "create_trip" },
                  CREATE_PLANNER => { klass: PlannerImport, type: :transaction, max_rows: 1500, permission: "import_create_planner" },
@@ -538,7 +538,7 @@ class FileUpload < ActiveRecord::Base
     when '.xlsx'
       Roo::Excelx.new(path).count
     when '.csv'
-      Roo::Csv.new(path).count
+      Roo::CSV.new(path).count
     when '.xls'
       begin
         Roo::Spreadsheet.open(path, extension: :xls).count
