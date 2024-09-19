@@ -157,7 +157,7 @@ class MnmDraftOnIndent
       cr_lr.consignment_value = old_lr.consignment_value
       cr_lr.ref1 = old_lr.ref1
       cr_lr.ref2 = old_lr.ref2
-      cr_lr.consignor_company_name = event.event_location_facility.try(:company_name)
+      cr_lr.consignor_company_name = event.event_location_facility&.company&.name
       cr_lr.consignor_company_id   = event.event_location_facility.try(:company_id)
       cr_lr.consignor_name    = old_lr.consignor_name
       cr_lr.consignor_phone   = old_lr.consignor_phone
