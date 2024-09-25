@@ -5,6 +5,8 @@ class Integration::TripsController < Integration::IntegrationsController
   before_filter :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
   before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
   before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
+  before_filter :get_service_provider, only: [:create_trips]
+  # before_filter :only => [:create_trips] {|c| c.authorize_filter(:can_create_trip) }
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -20,6 +22,17 @@ class Integration::TripsController < Integration::IntegrationsController
       format.xml  { render :xml => manifest.to_xml(only: [:id], methods: manifest_methods, root: :trip) }
       format.json { render :json => manifest.as_json(only: [:id], methods: manifest_methods, root: :trip) }
     end
+  end
+
+  def create_trips
+    ## ManifestsController/create method
+    file_path = Rails.root.join('kuber-trip.json')
+    params = JSON.parse(File.read(file_path))
+    indifferent_params = params.with_indifferent_access
+    @trip = map_kuber_trip(indifferent_params)
+    @challan = map_kuber_challan(@trip) if @trip.present?
+    render_trip_challan_lr_response(Manifest.last)
+    # @lr = map_kuber_lr(@trip,@challan)
   end
 
   def findv2
@@ -313,6 +326,86 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   private
+
+  def map_kuber_trip(params)
+    ### Manifestscontroller Create method for Refrence this code
+    params = {
+      "trip": { 
+        "lane_id": "79114", 
+        "manifest_date": "1998-01-01", 
+        "provided_service_option_id": "3470", 
+        "truck_category_id": "346", 
+        "reference_number": "12341234", 
+        "number_of_trip": 1,
+        "origin_facility_id": "8012", 
+        "final_destination_facility_id": "8013"
+      }
+    }
+    params = params.with_indifferent_access
+    params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
+    params[:trip].delete(:number_of_trip)
+    trip_ids = []
+    begin
+      params[:number_of_trip].times do |i|
+       @trips = @service_provider.manifests.create!(params[:trip])
+       trip_ids << @trips.id 
+    end
+    # render json: { message: "Successfully created trips.", trip_ids: trip_ids }, status: :ok
+    rescue ActiveRecord::RecordInvalid => e
+      invalid_record = e.record
+      errors = invalid_record.errors.full_messages
+      render json: { message: "Failed to create trip.", errors: errors }, status: :unprocessable_entity
+    end
+    return @trips
+  end
+
+  def map_kuber_challan(trip)
+    ### ChallansController new_challan_now method for Refrence this code
+    @requestable = trip
+    if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
+      @procurement_request = @requestable.procurement_request
+    elsif @requestable.is_a?(Quote)
+      @procurement_request = @requestable.procurement_requests.compact.uniq
+      @manifest = Manifest.find_by_id(params[:trip_id].to_i) if params[:trip_id].present?
+      @procurement_request = @manifest.present? ? @procurement_request.last : @procurement_request.first
+    elsif @requestable.is_a?(VehicleOrder)
+      @procurement_request = @requestable.procurement_request
+    end
+
+    if @procurement_request.try(:requires_reprocurement?) && !@manifest.present?
+      @procurement_request.destroy
+      @procurement_request = nil
+      @requestable.reload
+    end
+    @procurement_request = @requestable.build_new_procurement_request if @procurement_request.blank?
+
+    @procurement_request.can_request_create_responses = false
+    @procurement_request.current_user = current_user
+    @procurement_request.status = Quote::PROCESSED
+
+    @procurement_request  ### Save Quote
+
+    @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
+    @document.save ### Save Challan
+
+      if @procurement_request.try(:requestable).is_a?(Quote)
+        @document.request_id = @procurement_request.id
+        @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
+      end
+    @document.build_transport_order_extension.save  ###
+    @trip.update_attributes!(from_challan_id: @document.id)
+    @procurement_request.save ## Save TransportOrderExtension
+    # render json: { message: "Successfully created challan.", challan: @document }, status: :ok
+  end
+
+  def map_kuber_lr(trip,challan)
+  end
+
+  def render_trip_challan_lr_response(trip)
+    trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.ils_details2_xml(trip))
+    response_hash = JSON.parse(trip_json_response)
+    render json: { message: "Successfully created.", results: response_hash }
+  end
 
   def get_driver
     raise APIError.new(message: "Mobile number blank!", status: APIError::RecordInvalid, code: "API00039") if params[:mobile_number].blank?
@@ -830,6 +923,10 @@ class Integration::TripsController < Integration::IntegrationsController
     else
       raise APIError.new(message: "Lr not found to dispatch", status: APIError::RecordInvalid, code: "API00040")
     end
+  end
+
+  def get_service_provider
+    @service_provider = @current_user.try(:employed_by)
   end
 end
    
