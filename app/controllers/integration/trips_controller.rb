@@ -31,8 +31,8 @@ class Integration::TripsController < Integration::IntegrationsController
     indifferent_params = params.with_indifferent_access
     @trip = map_kuber_trip(indifferent_params)
     @challan = map_kuber_challan(@trip) if @trip.present?
-    render_trip_challan_lr_response(Manifest.last)
-    # @lr = map_kuber_lr(@trip,@challan)
+    @lr = map_kuber_lr(@trip, indifferent_params) if @trip.present?
+    render_trip_challan_lr_response(@trip)
   end
 
   def findv2
@@ -329,18 +329,6 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def map_kuber_trip(params)
     ### Manifestscontroller Create method for Refrence this code
-    params = {
-      "trip": { 
-        "lane_id": "79114", 
-        "manifest_date": "1998-01-01", 
-        "provided_service_option_id": "3470", 
-        "truck_category_id": "346", 
-        "reference_number": "12341234", 
-        "number_of_trip": 1,
-        "origin_facility_id": "8012", 
-        "final_destination_facility_id": "8013"
-      }
-    }
     params = params.with_indifferent_access
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
     params[:trip].delete(:number_of_trip)
@@ -371,20 +359,17 @@ class Integration::TripsController < Integration::IntegrationsController
     elsif @requestable.is_a?(VehicleOrder)
       @procurement_request = @requestable.procurement_request
     end
-
     if @procurement_request.try(:requires_reprocurement?) && !@manifest.present?
       @procurement_request.destroy
       @procurement_request = nil
       @requestable.reload
     end
     @procurement_request = @requestable.build_new_procurement_request if @procurement_request.blank?
-
     @procurement_request.can_request_create_responses = false
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
 
     @procurement_request  ### Save Quote
-
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.save ### Save Challan
 
@@ -398,13 +383,155 @@ class Integration::TripsController < Integration::IntegrationsController
     # render json: { message: "Successfully created challan.", challan: @document }, status: :ok
   end
 
-  def map_kuber_lr(trip,challan)
+  def map_kuber_lr(trip, params)
+    @manifest = trip
+    if @manifest.present? && @manifest.allow_lr_creation?
+      @consignment = @manifest.build_consignment_for_static_route
+      params[:lr] = params[:lrs].first
+      params[:lr][:ref1] = params[:lr][:reference_number_1]
+      params[:lr][:ref2] = params[:lr][:reference_number_2]
+     params[:lr][:consignment_type] =  params[:lr][:toe][:consignment_type]
+      params[:consignment_type] = params[:lr][:toe][:consignment_type]
+      lr_con_count = params[:lr][:lr_contents_attributes].count
+      params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
+      lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
+      params[:lr][:consignment_invoice] = params[:lr][:consignment_invoice] if params[:lr][:consignment_invoice].present?
+      params[:lr][:should_generate_lr_number] = true
+      [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :toe, :consignment_type].each{|k| params[:lr].delete(k) }
+      @consignment = current_company.lrs.build(params[:lr])
+      repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by{ |e| e }.select { |k, v| v > 1 }.keys
+      ###origin
+
+      lane_org = @manifest.lane.origin_facility
+      @consignment.consignor_company_id = lane_org.company_id
+      @consignment.consignor_city = lane_org.city
+      @consignment.consignor_state = lane_org.state
+      @consignment.consignor_pin = lane_org.pin
+      @consignment.consignor_name = lane_org.contact_user_name
+      @consignment.consignor_phone = lane_org.contact_user_phone
+      ###dest
+      lane_dest = @manifest.lane.destination_facility
+      @consignment.consignee_company_id = lane_dest.company_id
+      @consignment.consignee_city = lane_dest.city
+      @consignment.consignee_state = lane_dest.state
+      @consignment.consignee_pin = lane_dest.pin
+      @consignment.consignee_name = lane_dest.contact_user_name
+      @consignment.consignee_phone = lane_dest.contact_user_phone
+      @consignment.consignor_address_id = params[:lr][:consignor_address_id]
+      @consignment.consignee_address_id = params[:lr][:consignee_address_id]
+      
+      # @consignment.save
+      # render_success(message: "Successfully Lr created", data:@consignment)
+    else
+      render_error(message: "Please choose a valid manifest")
+    end
+  end
+
+  def render_success(message: "Success", data: nil)
+    render json: {
+      status: "success",
+      message: message,
+      data: data
+    }, status: :ok
+  end
+
+  # Method to render an error response
+  def render_error(message: "Error", data: nil)
+    render json: {
+      status: "error",
+      message: message,
+      errors: data
+    }, status: :unprocessable_entity
+  end
+
+  def request_json_for_lr
+    {
+      "lr": {
+        "service_provider_id": @service_provider.id,
+        "shipper_id": params[:lr][:shipper_id],
+        "consignment_invoice_attributes": {
+          "0": {
+            "invoice_number": "98977676",
+            "invoice_date": "25-Sep-2024",
+            "invoice_value": "",
+            "cod_amount": "",
+            "pickable_units": "",
+            "weight": "",
+            "weight_measure": "Kgs",
+            "volumetric_weight": "",
+            "eway_bill_number": "",
+            "eway_bill_expiry_date": "",
+            "added_by": "manual"
+          }
+        },
+        "should_generate_lr_number": "true",
+        "number": "",
+        "ref1": "",
+        "ref2": "",
+        "consignor_address_id": "167728",
+        "consignor_company_id": "94598",
+        "consignee_address_id": "167728",
+        "consignee_company_id": "94598",
+        "provided_service_option_id": "3470",
+        "truck_category_id": "346",
+        "temperature": "",
+        "weight": "4",
+        "weight_measure": "Kgs",
+        "volumetric_weight_input": "",
+        "volumetric_weight_input_measure": "Kgs",
+        "volume": "",
+        "volume_measure": "CFT",
+        "lr_contents_attributes": {
+          "0": {
+            "product_name": "DESCRIPTION TO BE UPDATED: 0050767",
+            "product_id": "48332",
+            "request_id": "",
+            "unit_weight": "1.013",
+            "unit_weight_measure": "Kgs",
+            "inventory_reference": "33",
+            "units": "33",
+            "unit_type": "Units",
+            "weight_input": "",
+            "volumetric_weight_input": "",
+            "length": "9.5",
+            "width": "9.5",
+            "height": "4",
+            "uom": "inches"
+          }
+        },
+        "payment_mode": "to_bill",
+        "ready_for_pickup_at": "25-Sep-2024 11:50 AM",
+        "holds_attributes": {
+          "0": {
+            "added": "0",
+            "_destroy": "true",
+            "hold_type": "Waiting for Permits"
+          }
+        },
+        "is_pickup_from_door": "true",
+        "is_drop_to_door": "true",
+        "is_full_load": "false",
+        "notes": ""
+      },
+      "toe": {
+        "consignment_type": "INBOUND",
+        "risk_at": ""
+      },
+      "uom_overridden_0": "false",
+      "delivery_appointment": {
+        "slot": ""
+      },
+      "manifest_dispatched_at": "",
+      "manifest_id": "36377",
+      "action": "create_from_manifest",
+      "controller": "consignments"
+    }
   end
 
   def render_trip_challan_lr_response(trip)
-    trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.ils_details2_xml(trip))
+    trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.kuber_details2_xml(trip))
     response_hash = JSON.parse(trip_json_response)
-    render json: { message: "Successfully created.", results: response_hash }
+    render_success(message: "Successfully created", data:response_hash)
   end
 
   def get_driver
