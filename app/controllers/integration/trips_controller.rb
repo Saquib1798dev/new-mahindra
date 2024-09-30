@@ -29,10 +29,18 @@ class Integration::TripsController < Integration::IntegrationsController
     file_path = Rails.root.join('kuber-trip.json')
     params = JSON.parse(File.read(file_path))
     indifferent_params = params.with_indifferent_access
-    @trip = map_kuber_trip(indifferent_params)
-    @challan = map_kuber_challan(@trip) if @trip.present?
-    @lr = map_kuber_lr(@trip, indifferent_params) if @trip.present?
-    render_trip_challan_lr_response(@trip)
+    if indifferent_params[:action].downcase == "create_trip"
+      @trip = map_trip_data(indifferent_params)
+      @challan = map_challan_data(@trip) if @trip.present?
+      @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
+      render_trip_challan_lr_response(@trip)
+    elsif
+      indifferent_params[:action].downcase == "get_trip_details"
+      @trip = Manifest.where(id: indifferent_params[:trip_id]).last
+      render_trip_challan_lr_response(@trip)
+    elsif 
+      indifferent_params[:action].downcase == "assign_vehicle_driver"
+    end
   end
 
   def findv2
@@ -327,7 +335,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
   private
 
-  def map_kuber_trip(params)
+  def map_trip_data(params)
     ### Manifestscontroller Create method for Refrence this code
     params = params.with_indifferent_access
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
@@ -347,7 +355,7 @@ class Integration::TripsController < Integration::IntegrationsController
     return @trips
   end
 
-  def map_kuber_challan(trip)
+  def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
@@ -383,47 +391,103 @@ class Integration::TripsController < Integration::IntegrationsController
     # render json: { message: "Successfully created challan.", challan: @document }, status: :ok
   end
 
-  def map_kuber_lr(trip, params)
+  def map_lr_data(trip, params)
     @manifest = trip
     if @manifest.present? && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr] = params[:lrs].first
-      params[:lr][:ref1] = params[:lr][:reference_number_1]
-      params[:lr][:ref2] = params[:lr][:reference_number_2]
-     params[:lr][:consignment_type] =  params[:lr][:toe][:consignment_type]
-      params[:consignment_type] = params[:lr][:toe][:consignment_type]
+      params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
+      params[:lr][:consignment_type] = params[:lr][:toe][:consignment_type]
+      params[:lr][:risk_at] = params[:lr][:toe][:consignment_type]  if params[:lr][:toe].present?
+            ###origin
+      @lane_org = @manifest.lane.origin_facility
+      @consignment.consignor_company_id = @lane_org.company_id
+      @consignment.consignor_city = @lane_org.city
+      @consignment.consignor_state = @lane_org.state
+      @consignment.consignor_pin = @lane_org.pin
+      @consignment.consignor_name = @lane_org.contact_user_name
+      @consignment.consignor_phone = @lane_org.contact_user_phone
+      ###dest
+      @lane_dest = @manifest.lane.destination_facility
+      @consignment.consignee_company_id = @lane_dest.company_id
+      @consignment.consignee_city = @lane_dest.city
+      @consignment.consignee_state = @lane_dest.state
+      @consignment.consignee_pin = @lane_dest.pin
+      @consignment.consignee_name = @lane_dest.contact_user_name
+      @consignment.consignee_phone = @lane_dest.contact_user_phone
+      @consignment.consignor_address_id = params[:lr][:consignor_address_id].to_i
+      @consignment.consignee_address_id = params[:lr][:consignee_address_id].to_i
+      @consignment.ref1 = params[:lr][:reference_number_1]
+      @consignment.ref2 =  params[:lr][:reference_number_2]
+      # params[:lr][:ref1] = params[:lr][:reference_number_1]
+      # params[:lr][:ref2] = params[:lr][:reference_number_2]
+      # params[:lr][:consignment_type] =  params[:lr][:toe][:consignment_type]
       lr_con_count = params[:lr][:lr_contents_attributes].count
+
       params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
-      lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
       params[:lr][:consignment_invoice] = params[:lr][:consignment_invoice] if params[:lr][:consignment_invoice].present?
+            #### Start Constent values
+      # params[:toe] = params[:lr][:toe]
+      params[:lr][:consignor_company_id] = @lane_org.company_id
+      params[:lr][:consignor_city] = @lane_org.city
+      params[:lr][:consignor_state] = @lane_org.state
+      params[:lr][:consignor_pin] = @lane_org.pin
+      params[:lr][:consignor_name] = @lane_org.contact_user_name
+      params[:lr][:consignor_phone] = @lane_org.contact_user_phone
+      ###dest
+      @lane_dest = @manifest.lane.destination_facility
+      params[:lr][:consignee_company_id] = @lane_dest.company_id
+      params[:lr][:consignee_city] = @lane_dest.city
+      params[:lr][:consignee_state] = @lane_dest.state
+      params[:lr][:consignee_pin] = @lane_dest.pin
+      params[:lr][:consignee_name] = @lane_dest.contact_user_name
+      params[:lr][:consignee_phone] = @lane_dest.contact_user_phone
+      params[:lr][:consignor_address_id] = params[:lr][:consignor_address_id].to_i
+      params[:lr][:consignee_address_id] = params[:lr][:consignee_address_id].to_i
+      params[:lr][:ref1] = params[:lr][:reference_number_1]
+      params[:lr][:ref2] =  params[:lr][:reference_number_2]
       params[:lr][:should_generate_lr_number] = true
-      [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :toe, :consignment_type].each{|k| params[:lr].delete(k) }
+      params[:lr][:payment_mode] = "to_bill"
+      params[:lr][:is_pickup_from_door] = true
+      params[:lr][:is_drop_to_door] = true
+      params[:lr][:is_full_load] = true
+      params[:lr][:volumetric_weight_input_measure] = current_company.default_weight_measure
+      params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
+      params[:lr][:manifest_dispatched_at] = @manifest.dispatch_time
+      #### END Constent values
+      lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
+      [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at].each{|k| params[:lr].delete(k) }
       @consignment = current_company.lrs.build(params[:lr])
       repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by{ |e| e }.select { |k, v| v > 1 }.keys
-      ###origin
-
-      lane_org = @manifest.lane.origin_facility
-      @consignment.consignor_company_id = lane_org.company_id
-      @consignment.consignor_city = lane_org.city
-      @consignment.consignor_state = lane_org.state
-      @consignment.consignor_pin = lane_org.pin
-      @consignment.consignor_name = lane_org.contact_user_name
-      @consignment.consignor_phone = lane_org.contact_user_phone
-      ###dest
-      lane_dest = @manifest.lane.destination_facility
-      @consignment.consignee_company_id = lane_dest.company_id
-      @consignment.consignee_city = lane_dest.city
-      @consignment.consignee_state = lane_dest.state
-      @consignment.consignee_pin = lane_dest.pin
-      @consignment.consignee_name = lane_dest.contact_user_name
-      @consignment.consignee_phone = lane_dest.contact_user_phone
-      @consignment.consignor_address_id = params[:lr][:consignor_address_id]
-      @consignment.consignee_address_id = params[:lr][:consignee_address_id]
-      
-      # @consignment.save
-      # render_success(message: "Successfully Lr created", data:@consignment)
+      slot,date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
+      @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
+      @consignment.update_delivery_slot!({appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i}) if params[:delivery_appointment].present? && date.present? && slot.present?
+      _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
+      # @consignment.write_attribute(:number, _number)
+      @consignment.update_invoice_number! unless _number.present?
+      @consignment.reload
+      @consignment.create_or_update_transport_order_extension!(params[:toe])
+      check_box_based_lr_unload
+      @consignment.update_delivery_slot!({appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i}) if params[:delivery_appointment].present? && date.present? && slot.present?
+      @consignment.save
+      @consignment.reload
+      lr = @consignment
+      sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id=nil, false, is_direct_pickup_lr= false)
+      facility_id = lr.current_location_facility_id
+      @manifest.manifest_lrs.create!(:lr_id => lr.id, :status => ManifestLr::STATUS_ADDED, :loaded_at_facility_id => sub_manifest.try(:entry_facility_id), :loaded_at_location => Facility.find_by_id(facility_id).try(:city_name), :sub_manifest_id => sub_manifest.try(:id))
     else
       render_error(message: "Please choose a valid manifest")
+    end
+  end
+
+  def check_box_based_lr_unload
+    @pickup_manifest = @consignment.confirmed? ? @consignment.active_pickup_manifest : nil
+    if @pickup_manifest.present?
+      @pickup_manifest.unload_lrs([@consignment], @pickup_manifest.final_destination_facility, current_user) if params[:can_unload] == "true"
+      if @pickup_manifest.try(:is_out_for_pickup?) && params[:can_unload] == "true" || params[:lr].try(:[], :loading_finished_at).present?
+        pickup_time = params[:lr][:loading_finished_at].presence && Time.zone.parse(params[:lr][:loading_finished_at]) || (Time.current - 1.minute)
+        @consignment.record_pickup_and_save(current_user, {loading_finished_at: pickup_time})
+      end
     end
   end
 
@@ -442,90 +506,6 @@ class Integration::TripsController < Integration::IntegrationsController
       message: message,
       errors: data
     }, status: :unprocessable_entity
-  end
-
-  def request_json_for_lr
-    {
-      "lr": {
-        "service_provider_id": @service_provider.id,
-        "shipper_id": params[:lr][:shipper_id],
-        "consignment_invoice_attributes": {
-          "0": {
-            "invoice_number": "98977676",
-            "invoice_date": "25-Sep-2024",
-            "invoice_value": "",
-            "cod_amount": "",
-            "pickable_units": "",
-            "weight": "",
-            "weight_measure": "Kgs",
-            "volumetric_weight": "",
-            "eway_bill_number": "",
-            "eway_bill_expiry_date": "",
-            "added_by": "manual"
-          }
-        },
-        "should_generate_lr_number": "true",
-        "number": "",
-        "ref1": "",
-        "ref2": "",
-        "consignor_address_id": "167728",
-        "consignor_company_id": "94598",
-        "consignee_address_id": "167728",
-        "consignee_company_id": "94598",
-        "provided_service_option_id": "3470",
-        "truck_category_id": "346",
-        "temperature": "",
-        "weight": "4",
-        "weight_measure": "Kgs",
-        "volumetric_weight_input": "",
-        "volumetric_weight_input_measure": "Kgs",
-        "volume": "",
-        "volume_measure": "CFT",
-        "lr_contents_attributes": {
-          "0": {
-            "product_name": "DESCRIPTION TO BE UPDATED: 0050767",
-            "product_id": "48332",
-            "request_id": "",
-            "unit_weight": "1.013",
-            "unit_weight_measure": "Kgs",
-            "inventory_reference": "33",
-            "units": "33",
-            "unit_type": "Units",
-            "weight_input": "",
-            "volumetric_weight_input": "",
-            "length": "9.5",
-            "width": "9.5",
-            "height": "4",
-            "uom": "inches"
-          }
-        },
-        "payment_mode": "to_bill",
-        "ready_for_pickup_at": "25-Sep-2024 11:50 AM",
-        "holds_attributes": {
-          "0": {
-            "added": "0",
-            "_destroy": "true",
-            "hold_type": "Waiting for Permits"
-          }
-        },
-        "is_pickup_from_door": "true",
-        "is_drop_to_door": "true",
-        "is_full_load": "false",
-        "notes": ""
-      },
-      "toe": {
-        "consignment_type": "INBOUND",
-        "risk_at": ""
-      },
-      "uom_overridden_0": "false",
-      "delivery_appointment": {
-        "slot": ""
-      },
-      "manifest_dispatched_at": "",
-      "manifest_id": "36377",
-      "action": "create_from_manifest",
-      "controller": "consignments"
-    }
   end
 
   def render_trip_challan_lr_response(trip)
