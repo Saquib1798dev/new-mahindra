@@ -6,7 +6,7 @@ class Integration::TripsController < Integration::IntegrationsController
   before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
   before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_filter :get_service_provider, only: [:create_trips]
-  # before_filter :only => [:create_trips] {|c| c.authorize_filter(:can_create_trip) }
+  before_filter :set_default_format, only: [:create_trips]
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -26,20 +26,18 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def create_trips
     ## ManifestsController/create method
-    file_path = Rails.root.join('kuber-trip.json')
-    params = JSON.parse(File.read(file_path))
+    # file_path = Rails.root.join('kuber-trip.json')
+    # params = JSON.parse(File.read(file_path))
     indifferent_params = params.with_indifferent_access
-    if indifferent_params[:action].downcase == "create_trip"
+    if indifferent_params[:event_action].downcase == "create_trip"
       @trip = map_trip_data(indifferent_params)
       @challan = map_challan_data(@trip) if @trip.present?
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
       render_trip_challan_lr_response(@trip)
     elsif
-      indifferent_params[:action].downcase == "get_trip_details"
+      indifferent_params[:event_action].downcase == "get_trip_details"
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
       render_trip_challan_lr_response(@trip)
-    elsif 
-      indifferent_params[:action].downcase == "assign_vehicle_driver"
     end
   end
 
@@ -338,17 +336,33 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_trip_data(params)
     ### Manifestscontroller Create method for Refrence this code
     params = params.with_indifferent_access
+    @lane = create_lane_if_not_provide(params) unless params[:trip][:lane_id].to_i.zero?
+    params[:trip][:lane_id] = @lane.id  if @lane.present?
+    params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
+    params[:trip].delete(:number_of_trip)
+    trip_ids = []
+    begin
+      params[:number_of_trip].times do |i|
+       @trips = @service_provider.manifests.create!(params[:trip])
+       trip_ids << @trips.id 
+    end
+    # render json: { message: "Successfully created trips.", trip_ids: trip_ids }, status: :ok
+    rescue ActiveRecord::RecordInvalid => e
+      invalid_record = e.record
+      errors = invalid_record.errors.full_messages
+      render json: { message: "Failed to create trip.", errors: errors }, status: :unprocessable_entity
+    end
+    return @trips
+  end
+
+  def create_lane_if_not_provide(params)
     if params[:trip][:lane_id].to_i.zero?
       @lane = @service_provider.lanes.build(:enroute_location_type => Lane::NO_ENROUTE_LOCATION)
       @lane.build_lane_services(@service_provider)
-
       origin_facility_id = params[:trip][:origin_facility_id].try(:to_i)
       final_destination_facility_id = params[:trip][:final_destination_facility_id].try(:to_i)
-
       origin_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", origin_facility_id, "Facility").try(:last)
-
       dest_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", final_destination_facility_id, "Facility").try(:last)
-
       service_option = @lane.all_service_option_list.find { |option| option[0] == "FTL-Normal" }
       ftl_normal_id = service_option ? service_option[1] : nil
       @lane.origin_coordinate_id = origin_coordinate.try(:id)
@@ -370,23 +384,9 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.creator_company_id = current_company.id
       @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
       @lane.save
-      params[:trip][:lane_id] = @lane.id
+      # params[:trip][:lane_id] = @lane.id
     end
-    params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
-    params[:trip].delete(:number_of_trip)
-    trip_ids = []
-    begin
-      params[:number_of_trip].times do |i|
-       @trips = @service_provider.manifests.create!(params[:trip])
-       trip_ids << @trips.id 
-    end
-    # render json: { message: "Successfully created trips.", trip_ids: trip_ids }, status: :ok
-    rescue ActiveRecord::RecordInvalid => e
-      invalid_record = e.record
-      errors = invalid_record.errors.full_messages
-      render json: { message: "Failed to create trip.", errors: errors }, status: :unprocessable_entity
-    end
-    return @trips
+    return @lane
   end
 
   def map_challan_data(trip)
@@ -1068,6 +1068,10 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def get_service_provider
     @service_provider = @current_user.try(:employed_by)
+  end
+
+  def set_default_format
+    request.format = :json
   end
 end
    

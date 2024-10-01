@@ -6120,10 +6120,10 @@ end
     challan.contract.try(:vendor_code)
   end
 
-  def kuber_details2_xml(manifest)
+  def trip_details2_xml(manifest)
     Rails.logger.info("KUBER manifest in kuber_details2_xml method:  #{manifest.inspect}")
   
-    manifest_methods = [:id, :number, :manifest_date, :lane_id, :lane_name, :vehicle_number, :origin_facility_id, :service_provider_id, :status, :creator_id, :is_delivery_to_customer, :truck_category_id, :is_confirmed, :shipper_id, :trip_origin_city, :trip_destination_city]
+    manifest_methods = [:id, :number, :manifest_date, :lane_id, :lane_name, :vehicle_number, :origin_facility_id, :service_provider_id, :service_provider_name, :status, :creator_id, :is_delivery_to_customer, :truck_category_id, :truck_category_name, :is_confirmed, :shipper_id, :shipper_name, :trip_origin_city, :trip_destination_city]
   
     lr_methods = [:id, :number, :readable_status, :request_id, :provided_service_name, :service_provider_id, :ref1, :ref2, :service_code, :delivery_vehicle_number, :tracking_hash, :original_shipper_name, :original_shipper_code, :shipper_name, :shipper_code, :consignor_company_id, :consignor_company_name, :consignor_address_id, :consignor_facility_name, :consignor_facility_code, :consignor_address_line1, :consignor_address_line2, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone, :serving_facility_at_origin_id, :consignee_company_id, :consignee_company_name, :consignee_name, :consignee_address_id, :consignee_facility_name, :consignee_facility_code, :consignee_address_line1, :consignee_address_line2, :consignee_city, :consignee_state, :consignee_pin, :consignee_phone, :serving_facility_at_destination_id, :total_charge_in_float, :weight, :weight_measure, :volume, :volume_measure, :chargable_weight, :number_of_items, :delivered_at, :delivered_at_location, :delivered_to_contact_name, :last_event_at, :ready_for_pickup_at, :created_at, :dispatch_date, :dispatch_hold_status, :dispatch_hold_release_date, :original_eta, :current_eta, :pickup_branch_code, :delivery_branch_code, :pickup_branch_facility_name, :delivery_branch_facility_name, :notes, :pickup_notes, :delivery_notes, :reason_for_delay_text, :number_of_items_short, :number_of_items_damaged, :number_of_items_delivered, :tracking_status, :invoice_number, :tracking_hash_url, :delivery_ref1, :delivery_ref2, :delivery_ref1_type, :delivery_ref2_type, :delivery_verification_code, :number_of_packages, :consignee_lat, :consignee_lng]
 
