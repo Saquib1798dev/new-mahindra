@@ -45,49 +45,50 @@ class MnmDraftOnIndent
   def update_movement_on_lr_create(params)
     lr = params[:lr]
     Rails.logger.info "MNM update_movement_on_lr_create LR: #{lr.id}"
-    if lr.consignor_address.present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && lr.consignee_address.present? && lr.consignee_address.tags.where(tag: "iutn_plant").present?
+    if lr.consignor_address.try(:tags) && lr.consignor_address.present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && lr.consignee_address.present? && lr.consignee_address.tags.where(tag: "iutn_plant").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "IUTN"
 
     ## Condition2 From Supplier to Plant/ WH
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Inbound"
 
     ## Condition3 From Plant to Supplier/ WH/ CD 
-    elsif lr.consignor_address.tags.where(tag: "iutn_plant").present? && (lr.consignee_address.tags.where(tag: "supplier").present? or lr.consignee_address.tags.where(tag: "warehouse").present? or lr.consignee_address.tags.where(tag: "crossdock").present?)
+
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && (lr.consignee_address.tags.where(tag: "supplier").present? or lr.consignee_address.tags.where(tag: "warehouse").present? or lr.consignee_address.tags.where(tag: "crossdock").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Inbound" 
       
     ## Condition4 From Supplier to CD
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition5 From CD to CD
-    elsif lr.consignor_address.tags.where(tag: "crossdock").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "crossdock").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition6 From CD to Plant/ WH
-    elsif lr.consignor_address.tags.where(tag: "crossdock").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "crossdock").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition7 From Supplier to Supplier
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "supplier").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "supplier").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data

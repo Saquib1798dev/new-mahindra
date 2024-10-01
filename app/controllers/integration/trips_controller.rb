@@ -338,6 +338,40 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_trip_data(params)
     ### Manifestscontroller Create method for Refrence this code
     params = params.with_indifferent_access
+    if params[:trip][:lane_id].to_i.zero?
+      @lane = @service_provider.lanes.build(:enroute_location_type => Lane::NO_ENROUTE_LOCATION)
+      @lane.build_lane_services(@service_provider)
+
+      origin_facility_id = params[:trip][:origin_facility_id].try(:to_i)
+      final_destination_facility_id = params[:trip][:final_destination_facility_id].try(:to_i)
+
+      origin_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", origin_facility_id, "Facility").try(:last)
+
+      dest_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", final_destination_facility_id, "Facility").try(:last)
+
+      service_option = @lane.all_service_option_list.find { |option| option[0] == "FTL-Normal" }
+      ftl_normal_id = service_option ? service_option[1] : nil
+      @lane.origin_coordinate_id = origin_coordinate.try(:id)
+      @lane.destination_coordinate_id = dest_coordinate.try(:id)
+      @lane.origin_region_radius = nil
+      @lane.is_service_lane = true
+      @lane.is_operation_lane = false
+      @lane.is_contract_lane = true
+      @lane.shipper_id = nil
+      @lane.consider_permit_hold = ""
+      @lane.consider_draft_lr = "N"
+      @lane.default_trip_service_id = ftl_normal_id ### FTL normal
+      @lane.enroute_location_type = Lane::NO_ENROUTE_LOCATION
+      @lane.company_group_id = nil
+      @lane.is_pickup_lane = false
+      @lane.is_feeder_lane = false
+      @lane.is_delivery_lane = false
+      @lane.is_line_haul_lane = false
+      @lane.creator_company_id = current_company.id
+      @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
+      @lane.save
+      params[:trip][:lane_id] = @lane.id
+    end
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
     params[:trip].delete(:number_of_trip)
     trip_ids = []
