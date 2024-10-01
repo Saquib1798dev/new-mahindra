@@ -38,6 +38,9 @@ class Integration::TripsController < Integration::IntegrationsController
       indifferent_params[:event_action].downcase == "get_trip_details"
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
       render_trip_challan_lr_response(@trip)
+    elsif
+        indifferent_params[:event_action].downcase == "assign_vehicle_driver"
+        assign_vehicle_driver
     end
   end
 
@@ -384,7 +387,6 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.creator_company_id = current_company.id
       @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
       @lane.save
-      # params[:trip][:lane_id] = @lane.id
     end
     return @lane
   end
@@ -543,7 +545,7 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def render_trip_challan_lr_response(trip)
-    trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.kuber_details2_xml(trip))
+    trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.trip_details2_xml(trip))
     response_hash = JSON.parse(trip_json_response)
     render_success(message: "Successfully created", data:response_hash)
   end
@@ -1072,6 +1074,109 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def set_default_format
     request.format = :json
+  end
+
+  def assign_vehicle_driver
+    begin
+      user = current_user
+      service_provider = current_user&.company
+
+      unless service_provider
+        return render_error(message: "Invalid Transporter")
+      end
+
+      @trip = Manifest.where(number: params["trip"]["number"]).last
+      @challan = Challan.where(id: params["challan"]["number"]).last || @trip&.challan
+
+      # If neither challan nor trip challan is found, render an error
+      return render_error(message: "Challan Not Found!") if @challan.nil?
+
+      # Get the requestable object from @challan
+      requestable = @challan&.requestable
+      Challan.transaction do
+        @driver1 = process_driver(params["challan"]["driver1_name"], license_number = nil, params["challan"]["driver1_mobile_number"], params["challan"]["driver1_country_code"], "driver1")
+        return render_error(message: "Driver Not Found!") if @driver1.nil? 
+
+        @driver2 = process_driver(params["challan"]["driver2_name"], license_number = nil, params["challan"]["driver2_mobile_number"], params["challan"]["driver2_country_code"], "driver2")
+
+        @vehicle = process_vehicle(params["challan"]["vehicle_number"], @trip&.truck_category_id)
+        return render_error(message: "Vehicle Not Found!")  if @vehicle.nil? 
+
+        # Assign IDs to challan
+        @challan.driver1_id = @driver1&.id
+        @challan.driver2_id = @driver2&.id
+        @challan.vehicle_id = @vehicle&.id
+        @challan.save
+        render_success(message: "Challan created successfully", data: @challan)
+      end
+    rescue => e
+      return render_error(message: "#{e.message}")
+    end
+  end
+
+  def process_driver(name, license_number = nil, mobile_number, country_code, driver_type)
+    mobile_number = TranstechHelper.normalize_phone(mobile_number,false,country_code)
+    if driver_type == "Driver1"
+      if name.present? && (license_number.present? || mobile_number.present?)
+        driver = find_or_create_driver(name, license_number =nil, mobile_number, country_code)
+        if driver.nil?
+          return render_error(message: "Failed to create #{driver_type}", code: "API00044")
+        end
+        return driver
+      else
+        return render_error(message: "#{driver_type} details are invalid! Name must be present and either License number or Mobile number must be provided.", code: "API00045")
+      end
+    else
+      # For driver2, we just try to create the driver if the details are present
+      if name.present? && (license_number.present? || mobile_number.present?)
+        return find_or_create_driver(name, license_number=nil, mobile_number, country_code)
+      end
+    end
+    return nil 
+  end
+
+  def process_vehicle(vehicle_number, truck_category_id)
+    return render_error(message: "Vehicle number blank!", code: "API00041") if vehicle_number.blank?
+    return render_error(message: "Truck category can't be blank!", code: "API00042") if truck_category_id.blank?
+
+    vehicle_attributes = {
+      registration_number: vehicle_number,
+      company_id: current_user&.company_id,
+      truck_category_id: truck_category_id,
+    }
+     # Find the vehicle
+    vehicle = Vehicle.where(registration_number: vehicle_attributes[:registration_number]).first
+
+    # If no vehicle was found, initialize a new one
+    unless vehicle
+      vehicle = Vehicle.new
+      vehicle.company_id = vehicle_attributes[:company_id]
+      vehicle.truck_category_id = vehicle_attributes[:truck_category_id]
+      vehicle.registration_number = vehicle_attributes[:registration_number]
+    end
+
+    # Save the vehicle and handle errors
+    unless vehicle.save
+      return render_error(message: "Failed to create vehicle: #{vehicle.errors.full_messages.join(', ')}", code: "API00043")
+    end
+    vehicle
+  end
+
+  def find_or_create_driver(name, license_number, mobile_number,country_code)
+    if name.present? && (license_number.present? || mobile_number.present?)
+      driver = Driver.where("company_id is null").where(mobile_number: mobile_number).last if mobile_number.present?
+      if driver &&  driver&.name.downcase != name.downcase
+        raise "The number is already associated with driver #{driver.name}. Do you want to continue ?"
+      elsif driver
+        driver&.license = license_number if license_number.present? && driver.license != license_number
+        driver.save! if driver.changed?
+        driver
+      else
+        driver = Driver.new(:name => name, :mobile_number => mobile_number,:country_code => country_code, :license => license_number)
+        driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
+      end
+    end
+    driver
   end
 end
    
