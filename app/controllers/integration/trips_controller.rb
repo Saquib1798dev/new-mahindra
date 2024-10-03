@@ -39,8 +39,11 @@ class Integration::TripsController < Integration::IntegrationsController
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
       render_trip_challan_lr_response(@trip)
     elsif
-        indifferent_params[:event_action].downcase == "assign_vehicle_driver"
+      indifferent_params[:event_action].downcase == "assign_vehicle_driver"
         assign_vehicle_driver
+    elsif 
+      indifferent_params[:event_action].downcase == "assign_consignment_invoice"
+        assign_consignment_invoice
     end
   end
 
@@ -346,7 +349,7 @@ class Integration::TripsController < Integration::IntegrationsController
     trip_ids = []
     begin
       params[:number_of_trip].times do |i|
-       @trips = @service_provider.manifests.create!(params[:trip])
+       @trips = @service_provider.manifests.create(params[:trip])
        trip_ids << @trips.id 
     end
     # render json: { message: "Successfully created trips.", trip_ids: trip_ids }, status: :ok
@@ -424,7 +427,6 @@ class Integration::TripsController < Integration::IntegrationsController
     @document.build_transport_order_extension.save  ###
     @trip.update_attributes!(from_challan_id: @document.id)
     @procurement_request.save ## Save TransportOrderExtension
-    # render json: { message: "Successfully created challan.", challan: @document }, status: :ok
   end
 
   def map_lr_data(trip, params)
@@ -455,9 +457,6 @@ class Integration::TripsController < Integration::IntegrationsController
       @consignment.consignee_address_id = params[:lr][:consignee_address_id].to_i
       @consignment.ref1 = params[:lr][:reference_number_1]
       @consignment.ref2 =  params[:lr][:reference_number_2]
-      # params[:lr][:ref1] = params[:lr][:reference_number_1]
-      # params[:lr][:ref2] = params[:lr][:reference_number_2]
-      # params[:lr][:consignment_type] =  params[:lr][:toe][:consignment_type]
       lr_con_count = params[:lr][:lr_contents_attributes].count
 
       params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
@@ -510,11 +509,37 @@ class Integration::TripsController < Integration::IntegrationsController
       lr = @consignment
       sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id=nil, false, is_direct_pickup_lr= false)
       facility_id = lr.current_location_facility_id
-      @manifest.manifest_lrs.create!(:lr_id => lr.id, :status => ManifestLr::STATUS_ADDED, :loaded_at_facility_id => sub_manifest.try(:entry_facility_id), :loaded_at_location => Facility.find_by_id(facility_id).try(:city_name), :sub_manifest_id => sub_manifest.try(:id))
+      @manifest.manifest_lrs.create(:lr_id => lr.id, :status => ManifestLr::STATUS_ADDED, :loaded_at_facility_id => sub_manifest.try(:entry_facility_id), :loaded_at_location => Facility.find_by_id(facility_id).try(:city_name), :sub_manifest_id => sub_manifest.try(:id))
     else
-      render_error(message: "Please choose a valid manifest")
+      render_success(message: "Error on getting create challan", data: @manifest.manifest_lrs.errors.full_messages)
     end
   end
+
+  def assign_consignment_invoice
+    indifferent_params = params.with_indifferent_access
+    return false unless indifferent_params[:event_action] == "assign_consignment_invoice"
+
+    lr = Lr.where(number: indifferent_params[:lr][:number]).last
+    @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last
+
+    if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
+      indifferent_params[:consignment_invoices].each do |consignment_invoice|
+        cons_inv = lr.consignment_invoices.new(consignment_invoice)
+        cons_inv.eway_bill_status = "not_required"
+        cons_inv.added_by = "api"
+        cons_inv.creator_id = current_user.id if current_user.id.present?
+
+        if cons_inv.save
+          return render_trip_challan_lr_response(@manifest)
+        else
+          return render_error(message: "Failed to assign invoice: #{cons_inv.errors.full_messages.join(', ')}")
+        end
+      end
+    else
+      return render_error(message: "Requested Lr number is not associated with Manifest number: #{lr.try(:number)}, #{@manifest.try(:number)}", code: "API00043")
+    end
+  end
+
 
   def check_box_based_lr_unload
     @pickup_manifest = @consignment.confirmed? ? @consignment.active_pickup_manifest : nil

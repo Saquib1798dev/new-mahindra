@@ -6133,8 +6133,6 @@ end
 
     _challan_proc = Proc.new do |op, rec|
       op[:builder].tag!(:vehicle_type, rec.truck_category.try(:id))
-      charges = rec.charge_line_items.where('total_charge <> 0')
-      charges.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:description, :total_charge, :is_tax_line], root: :charges)
     end
 
     lr_contents_methods = [:id, :lr_id, :product_name, :units, :uom, :length, :width, :height, :created_at, :unit_type, :is_delivered, :request_id, :product_id, :inventory_reference, :weight_input, :weight_measure, :volumetric_weight_input, :volumetric_weight_input_measure]
