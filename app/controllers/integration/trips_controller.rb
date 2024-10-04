@@ -39,7 +39,7 @@ class Integration::TripsController < Integration::IntegrationsController
       @trip = map_trip_data(indifferent_params)
       @challan = map_challan_data(@trip) if @trip.present?
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
-      render_trip_challan_lr_response(@trip) if @trip.present?
+      render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present?
     elsif
       event_action == "get_trip_details"
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
@@ -351,7 +351,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
     validation_errors = validate_trip_required_fields(params)
       if validation_errors.any?
-      render_error(message: "Validation failed: #{validation_errors.join(', ')}") and return
+      render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
 
     @lane = create_lane_if_not_provide(params) unless params[:trip][:lane_id].to_i.zero?
@@ -364,11 +364,10 @@ class Integration::TripsController < Integration::IntegrationsController
        @trips = @service_provider.manifests.create(params[:trip])
        trip_ids << @trips.id 
     end
-    # render json: { message: "Successfully created trips.", trip_ids: trip_ids }, status: :ok
     rescue ActiveRecord::RecordInvalid => e
       invalid_record = e.record
       errors = invalid_record.errors.full_messages
-      render_error(message: "Failed to create trip: #{errors.join(', ')}") and return
+      render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
     end
     return @trips
   end
@@ -442,90 +441,103 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def map_lr_data(trip, params)
-    @manifest = trip
-    if @manifest.present? && @manifest.allow_lr_creation?
-      @consignment = @manifest.build_consignment_for_static_route
+      @manifest = trip
       params[:lr] = params[:lrs].first
-      params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
-      params[:lr][:consignment_type] = params[:lr][:toe][:consignment_type]
-      params[:lr][:risk_at] = params[:lr][:toe][:consignment_type]  if params[:lr][:toe].present?
-            ###origin
-      @lane_org = @manifest.lane.origin_facility
-      @consignment.consignor_company_id = @lane_org.company_id
-      @consignment.consignor_city = @lane_org.city
-      @consignment.consignor_state = @lane_org.state
-      @consignment.consignor_pin = @lane_org.pin
-      @consignment.consignor_name = @lane_org.contact_user_name
-      @consignment.consignor_phone = @lane_org.contact_user_phone
-      ###dest
-      @lane_dest = @manifest.lane.destination_facility
-      @consignment.consignee_company_id = @lane_dest.company_id
-      @consignment.consignee_city = @lane_dest.city
-      @consignment.consignee_state = @lane_dest.state
-      @consignment.consignee_pin = @lane_dest.pin
-      @consignment.consignee_name = @lane_dest.contact_user_name
-      @consignment.consignee_phone = @lane_dest.contact_user_phone
-      @consignment.consignor_address_id = params[:lr][:consignor_address_id].to_i
-      @consignment.consignee_address_id = params[:lr][:consignee_address_id].to_i
-      @consignment.ref1 = params[:lr][:reference_number_1]
-      @consignment.ref2 =  params[:lr][:reference_number_2]
-      lr_con_count = params[:lr][:lr_contents_attributes].count
+      validation_errors = validate_lr_required_fields(params[:lr])
+      if validation_errors.any?
+        render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+      end
 
-      params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
-      params[:lr][:consignment_invoice] = params[:lr][:consignment_invoice] if params[:lr][:consignment_invoice].present?
-            #### Start Constent values
-      # params[:toe] = params[:lr][:toe]
-      params[:lr][:consignor_company_id] = @lane_org.company_id
-      params[:lr][:consignor_city] = @lane_org.city
-      params[:lr][:consignor_state] = @lane_org.state
-      params[:lr][:consignor_pin] = @lane_org.pin
-      params[:lr][:consignor_name] = @lane_org.contact_user_name
-      params[:lr][:consignor_phone] = @lane_org.contact_user_phone
-      ###dest
-      @lane_dest = @manifest.lane.destination_facility
-      params[:lr][:consignee_company_id] = @lane_dest.company_id
-      params[:lr][:consignee_city] = @lane_dest.city
-      params[:lr][:consignee_state] = @lane_dest.state
-      params[:lr][:consignee_pin] = @lane_dest.pin
-      params[:lr][:consignee_name] = @lane_dest.contact_user_name
-      params[:lr][:consignee_phone] = @lane_dest.contact_user_phone
-      params[:lr][:consignor_address_id] = params[:lr][:consignor_address_id].to_i
-      params[:lr][:consignee_address_id] = params[:lr][:consignee_address_id].to_i
-      params[:lr][:ref1] = params[:lr][:reference_number_1]
-      params[:lr][:ref2] =  params[:lr][:reference_number_2]
-      params[:lr][:should_generate_lr_number] = true
-      params[:lr][:payment_mode] = "to_bill"
-      params[:lr][:is_pickup_from_door] = true
-      params[:lr][:is_drop_to_door] = true
-      params[:lr][:is_full_load] = true
-      params[:lr][:volumetric_weight_input_measure] = current_company.default_weight_measure
-      params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
-      params[:lr][:manifest_dispatched_at] = @manifest.dispatch_time
-      #### END Constent values
-      lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
-      [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at].each{|k| params[:lr].delete(k) }
-      @consignment = current_company.lrs.build(params[:lr])
-      repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by{ |e| e }.select { |k, v| v > 1 }.keys
-      slot,date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
-      @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
-      @consignment.update_delivery_slot!({appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i}) if params[:delivery_appointment].present? && date.present? && slot.present?
-      _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
-      # @consignment.write_attribute(:number, _number)
-      @consignment.update_invoice_number! unless _number.present?
-      @consignment.reload
-      @consignment.create_or_update_transport_order_extension!(params[:toe])
-      check_box_based_lr_unload
-      @consignment.update_delivery_slot!({appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i}) if params[:delivery_appointment].present? && date.present? && slot.present?
-      @consignment.save
-      @consignment.reload
-      lr = @consignment
-      sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id=nil, false, is_direct_pickup_lr= false)
-      facility_id = lr.current_location_facility_id
-      @manifest.manifest_lrs.create(:lr_id => lr.id, :status => ManifestLr::STATUS_ADDED, :loaded_at_facility_id => sub_manifest.try(:entry_facility_id), :loaded_at_location => Facility.find_by_id(facility_id).try(:city_name), :sub_manifest_id => sub_manifest.try(:id))
-    else
-      render_success(message: "Error on getting create challan", data: @manifest.manifest_lrs.errors.full_messages)
-    end
+      if @manifest.present? && @manifest.allow_lr_creation?
+        @consignment = @manifest.build_consignment_for_static_route
+        params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
+        params[:lr][:consignment_type] = params[:lr][:toe][:consignment_type]
+        params[:lr][:risk_at] = params[:lr][:toe][:consignment_type] if params[:lr][:toe].present?
+
+        ### Origin
+        @lane_org = @manifest.lane.origin_facility
+        @consignment.consignor_company_id = @lane_org.company_id
+        @consignment.consignor_city = @lane_org.city
+        @consignment.consignor_state = @lane_org.state
+        @consignment.consignor_pin = @lane_org.pin
+        @consignment.consignor_name = @lane_org.contact_user_name
+        @consignment.consignor_phone = @lane_org.contact_user_phone
+
+        ### Destination
+        @lane_dest = @manifest.lane.destination_facility
+        @consignment.consignee_company_id = @lane_dest.company_id
+        @consignment.consignee_city = @lane_dest.city
+        @consignment.consignee_state = @lane_dest.state
+        @consignment.consignee_pin = @lane_dest.pin
+        @consignment.consignee_name = @lane_dest.contact_user_name
+        @consignment.consignee_phone = @lane_dest.contact_user_phone
+
+        @consignment.consignor_address_id = params[:lr][:consignor_address_id].to_i
+        @consignment.consignee_address_id = params[:lr][:consignee_address_id].to_i
+        @consignment.ref1 = params[:lr][:reference_number_1]
+        @consignment.ref2 = params[:lr][:reference_number_2]
+        lr_con_count = params[:lr][:lr_contents_attributes].count
+
+        # Set additional consignment parameters
+        params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
+        params[:lr][:consignment_invoice] = params[:lr][:consignment_invoice] if params[:lr][:consignment_invoice].present?
+
+        ### Start constant values
+        params[:lr][:consignor_company_id] = @lane_org.company_id
+        params[:lr][:consignor_city] = @lane_org.city
+        params[:lr][:consignor_state] = @lane_org.state
+        params[:lr][:consignor_pin] = @lane_org.pin
+        params[:lr][:consignor_name] = @lane_org.contact_user_name
+        params[:lr][:consignor_phone] = @lane_org.contact_user_phone
+
+        ### Destination (repeat block can be refactored to a method)
+        params[:lr][:consignee_company_id] = @lane_dest.company_id
+        params[:lr][:consignee_city] = @lane_dest.city
+        params[:lr][:consignee_state] = @lane_dest.state
+        params[:lr][:consignee_pin] = @lane_dest.pin
+        params[:lr][:consignee_name] = @lane_dest.contact_user_name
+        params[:lr][:consignee_phone] = @lane_dest.contact_user_phone
+
+        params[:lr][:should_generate_lr_number] = true
+        params[:lr][:payment_mode] = "to_bill"
+        params[:lr][:is_pickup_from_door] = true
+        params[:lr][:is_drop_to_door] = true
+        params[:lr][:is_full_load] = true
+        params[:lr][:volumetric_weight_input_measure] = current_company.default_weight_measure
+        params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
+        params[:lr][:manifest_dispatched_at] = @manifest.dispatch_time
+        ### End constant values
+
+        lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
+
+        # Clean up params
+        [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at].each do |k|
+          params[:lr].delete(k)
+        end
+        Manifest.transaction do  
+          @consignment = current_company.lrs.build(params[:lr])
+          repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
+          slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
+          @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?)
+          @consignment.update_delivery_slot!({ appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i }) if params[:delivery_appointment].present? && date.present? && slot.present?
+
+          _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
+          @consignment.update_invoice_number! unless _number.present?
+          @consignment.reload
+          @consignment.create_or_update_transport_order_extension!(params[:toe])
+          check_box_based_lr_unload
+          @consignment.save
+          @consignment.reload
+        end
+        lr = @consignment
+        sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id = nil, false, is_direct_pickup_lr = false)
+        facility_id = lr.current_location_facility_id
+        @manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
+      else
+        render_success(message: "Lr validation failed", data: @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)) and return
+      end
   end
+
 
   def assign_consignment_invoice
     indifferent_params = params.with_indifferent_access
@@ -543,14 +555,14 @@ class Integration::TripsController < Integration::IntegrationsController
           cons_inv.creator_id = current_user.id if current_user.id.present?
 
           if cons_inv.save
-            return render_trip_challan_lr_response(@manifest)
+            render_trip_challan_lr_response(@manifest) and return
           else
-            return render_error(message: "Failed to assign invoice: #{cons_inv.errors.full_messages.join(', ')}")
+            render_error(message: "Assign invoice Validation failed failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
           end
         end
       end
     else
-      return render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}")
+      render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
     end
   end
 
@@ -606,6 +618,19 @@ class Integration::TripsController < Integration::IntegrationsController
     end
     return errors
   end
+
+  def validate_lr_required_fields(params)
+    errors = []
+    # Define required fields
+    required_fields = {
+      shipper_id: "Shipper is required.",
+      weight_measure: "Weight measure is required."
+    }
+    required_fields.each do |field, message|
+      errors << message if params[field].blank?
+    end
+  return errors
+end
 
   def get_driver
     raise APIError.new(message: "Mobile number blank!", status: APIError::RecordInvalid, code: "API00039") if params[:mobile_number].blank?
