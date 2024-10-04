@@ -7,6 +7,7 @@ class Integration::TripsController < Integration::IntegrationsController
   before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_filter :get_service_provider, only: [:create_trips]
   before_filter :set_default_format, only: [:create_trips]
+  EVENT_STATUSES = ["create_trip", "get_trip_details", "assign_vehicle_driver", "assign_consignment_invoice"]
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -26,23 +27,28 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def create_trips
     ## ManifestsController/create method
-    # file_path = Rails.root.join('kuber-trip.json')
-    # params = JSON.parse(File.read(file_path))
     indifferent_params = params.with_indifferent_access
-    if indifferent_params[:event_action].downcase == "create_trip"
+    
+    event_action = indifferent_params[:event_action]&.downcase
+
+    unless EVENT_STATUSES.include?(event_action)
+      return render_error(message: "Please select a correct event_action")
+    end
+
+    if event_action == "create_trip"
       @trip = map_trip_data(indifferent_params)
       @challan = map_challan_data(@trip) if @trip.present?
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
       render_trip_challan_lr_response(@trip)
     elsif
-      indifferent_params[:event_action].downcase == "get_trip_details"
+      event_action == "get_trip_details"
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
       render_trip_challan_lr_response(@trip)
     elsif
-      indifferent_params[:event_action].downcase == "assign_vehicle_driver"
+      event_action == "assign_vehicle_driver"
         assign_vehicle_driver
     elsif 
-      indifferent_params[:event_action].downcase == "assign_consignment_invoice"
+      event_action == "assign_consignment_invoice"
         assign_consignment_invoice
     end
   end
@@ -524,19 +530,21 @@ class Integration::TripsController < Integration::IntegrationsController
 
     if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
       indifferent_params[:consignment_invoices].each do |consignment_invoice|
-        cons_inv = lr.consignment_invoices.new(consignment_invoice)
-        cons_inv.eway_bill_status = "not_required"
-        cons_inv.added_by = "api"
-        cons_inv.creator_id = current_user.id if current_user.id.present?
+      ConsignmentInvoice.transaction do
+          cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          cons_inv.eway_bill_status = "not_required"
+          cons_inv.added_by = "api"
+          cons_inv.creator_id = current_user.id if current_user.id.present?
 
-        if cons_inv.save
-          return render_trip_challan_lr_response(@manifest)
-        else
-          return render_error(message: "Failed to assign invoice: #{cons_inv.errors.full_messages.join(', ')}")
+          if cons_inv.save
+            return render_trip_challan_lr_response(@manifest)
+          else
+            return render_error(message: "Failed to assign invoice: #{cons_inv.errors.full_messages.join(', ')}")
+          end
         end
       end
     else
-      return render_error(message: "Requested Lr number is not associated with Manifest number: #{lr.try(:number)}, #{@manifest.try(:number)}", code: "API00043")
+      return render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}")
     end
   end
 
