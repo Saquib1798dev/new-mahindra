@@ -39,11 +39,11 @@ class Integration::TripsController < Integration::IntegrationsController
       @trip = map_trip_data(indifferent_params)
       @challan = map_challan_data(@trip) if @trip.present?
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
-      render_trip_challan_lr_response(@trip)
+      render_trip_challan_lr_response(@trip) if @trip.present?
     elsif
       event_action == "get_trip_details"
       @trip = Manifest.where(id: indifferent_params[:trip_id]).last
-      render_trip_challan_lr_response(@trip)
+      render_trip_challan_lr_response(@trip) if @trip.present?
     elsif
       event_action == "assign_vehicle_driver"
         assign_vehicle_driver
@@ -348,6 +348,12 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_trip_data(params)
     ### Manifestscontroller Create method for Refrence this code
     params = params.with_indifferent_access
+
+    validation_errors = validate_trip_required_fields(params)
+      if validation_errors.any?
+      render_error(message: "Validation failed: #{validation_errors.join(', ')}") and return
+    end
+
     @lane = create_lane_if_not_provide(params) unless params[:trip][:lane_id].to_i.zero?
     params[:trip][:lane_id] = @lane.id  if @lane.present?
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
@@ -362,7 +368,7 @@ class Integration::TripsController < Integration::IntegrationsController
     rescue ActiveRecord::RecordInvalid => e
       invalid_record = e.record
       errors = invalid_record.errors.full_messages
-      render json: { message: "Failed to create trip.", errors: errors }, status: :unprocessable_entity
+      render_error(message: "Failed to create trip: #{errors.join(', ')}") and return
     end
     return @trips
   end
@@ -581,6 +587,24 @@ class Integration::TripsController < Integration::IntegrationsController
     trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.trip_details2_xml(trip))
     response_hash = JSON.parse(trip_json_response)
     render_success(message: "Successfully created", data:response_hash)
+  end
+
+  def validate_trip_required_fields(params)
+    errors = []
+    # Define required fields
+    required_fields = {
+      lane_id: "Lane ID is required.",
+      manifest_date: "Manifest date is required.",
+      provided_service_option_id: "Provided service option is required.",
+      truck_category_id: "Truck category  is required.",
+      reference_number: "Reference number is required.",
+      origin_facility_id: "Origin facility  is required.",
+      final_destination_facility_id: "Final destination facility  is required."
+    }
+    required_fields.each do |field, message|
+      errors << message if params[:trip][field].blank?
+    end
+    return errors
   end
 
   def get_driver
