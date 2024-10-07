@@ -586,7 +586,7 @@ class Integration::TripsController < Integration::IntegrationsController
           if cons_inv.save
             render_trip_challan_lr_response(@manifest) and return
           else
-            render_error(message: "Assign invoice Validation failed failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+            render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
           end
         end
       end
