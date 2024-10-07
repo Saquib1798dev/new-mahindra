@@ -464,23 +464,24 @@ class Integration::TripsController < Integration::IntegrationsController
       params[:lr][:risk_at] = params[:lr][:toe][:consignment_type] if params[:lr][:toe].present?
 
       ### Origin
-      @lane_org = @manifest.lane.origin_facility
-      @consignment.consignor_company_id = @lane_org.company_id
-      @consignment.consignor_city = @lane_org.city
-      @consignment.consignor_state = @lane_org.state
-      @consignment.consignor_pin = @lane_org.pin
-      @consignment.consignor_name = @lane_org.contact_user_name
-      @consignment.consignor_phone = @lane_org.contact_user_phone
+      # @lane_org = @manifest.lane.origin_facility
+      # @consignment.consignor_company_id = @lane_org.company_id
+      # @consignment.consignor_city = @lane_org.city
+      # @consignment.consignor_state = @lane_org.state
+      # @consignment.consignor_pin = @lane_org.pin
+      # @consignment.consignor_name = @lane_org.contact_user_name
+      # @consignment.consignor_phone = @lane_org.contact_user_phone
+      # ### Destination
+      # @lane_dest = @manifest.lane.destination_facility
+      # @consignment.consignee_company_id = @lane_dest.company_id
+      # @consignment.consignee_city = @lane_dest.city
+      # @consignment.consignee_state = @lane_dest.state
+      # @consignment.consignee_pin = @lane_dest.pin
+      # @consignment.consignee_name = @lane_dest.contact_user_name
+      # @consignment.consignee_phone = @lane_dest.contact_user_phone
 
-      ### Destination
-      @lane_dest = @manifest.lane.destination_facility
-      @consignment.consignee_company_id = @lane_dest.company_id
-      @consignment.consignee_city = @lane_dest.city
-      @consignment.consignee_state = @lane_dest.state
-      @consignment.consignee_pin = @lane_dest.pin
-      @consignment.consignee_name = @lane_dest.contact_user_name
-      @consignment.consignee_phone = @lane_dest.contact_user_phone
-
+      @consignment.consignee_company_id = params[:lr][:consignee_company_id].to_i
+      @consignment.consignor_company_id = params[:lr][:consignor_company_id].to_i
       @consignment.consignor_address_id = params[:lr][:consignor_address_id].to_i
       @consignment.consignee_address_id = params[:lr][:consignee_address_id].to_i
       @consignment.ref1 = params[:lr][:reference_number_1]
@@ -490,22 +491,42 @@ class Integration::TripsController < Integration::IntegrationsController
       # Set additional consignment parameters
       params[:lr][:lr_contents_attributes] = params[:lr][:lr_contents_attributes]
       params[:lr][:consignment_invoice] = params[:lr][:consignment_invoice] if params[:lr][:consignment_invoice].present?
-
+      
+      if @consignment.try(:consignor_address).present?
+        consignor_add = @consignment.consignor_address
+        params[:lr][:consignor_city] = consignor_add.try(:city)
+        params[:lr][:consignor_state] = consignor_add.try(:state)
+        params[:lr][:consignor_pin] = consignor_add.try(:pin)
+        params[:lr][:consignor_name] = consignor_add.try(:contact_user_name)
+        params[:lr][:consignor_phone] = consignor_add.try(:contact_user_phone)
+        params[:lr][:consignor_company_id] = consignor_add.try(:company_id)
+        params[:lr][:consignor_company_name]  = consignor_add.company.try(:name)
+      end
+      if @consignment.try(:consignee_address).present?
+        consignee_add = @consignment.consignee_address
+        params[:lr][:consignee_city] = consignee_add.try(:city)
+        params[:lr][:consignee_state] = consignee_add.try(:state)
+        params[:lr][:consignee_pin] = consignee_add.try(:pin)
+        params[:lr][:consignee_name] = consignee_add.try(:contact_user_name)
+        params[:lr][:consignee_phone] = consignee_add.try(:contact_user_phone)
+        params[:lr][:consignee_company_id] = consignee_add.try(:company_id)
+        params[:lr][:consignee_company_name]  = consignee_add.try(:company).try(:name)
+      end
       ### Start constant values
-      params[:lr][:consignor_company_id] = @lane_org.company_id
-      params[:lr][:consignor_city] = @lane_org.city
-      params[:lr][:consignor_state] = @lane_org.state
-      params[:lr][:consignor_pin] = @lane_org.pin
-      params[:lr][:consignor_name] = @lane_org.contact_user_name
-      params[:lr][:consignor_phone] = @lane_org.contact_user_phone
+      # params[:lr][:consignor_company_id] = @lane_org.company_id
+      # params[:lr][:consignor_city] = @lane_org.city
+      # params[:lr][:consignor_state] = @lane_org.state
+      # params[:lr][:consignor_pin] = @lane_org.pin
+      # params[:lr][:consignor_name] = @lane_org.contact_user_name
+      # params[:lr][:consignor_phone] = @lane_org.contact_user_phone
 
-      ### Destination (repeat block can be refactored to a method)
-      params[:lr][:consignee_company_id] = @lane_dest.company_id
-      params[:lr][:consignee_city] = @lane_dest.city
-      params[:lr][:consignee_state] = @lane_dest.state
-      params[:lr][:consignee_pin] = @lane_dest.pin
-      params[:lr][:consignee_name] = @lane_dest.contact_user_name
-      params[:lr][:consignee_phone] = @lane_dest.contact_user_phone
+      # ### Destination (repeat block can be refactored to a method)
+      # params[:lr][:consignee_company_id] = @lane_dest.company_id
+      # params[:lr][:consignee_city] = @lane_dest.city
+      # params[:lr][:consignee_state] = @lane_dest.state
+      # params[:lr][:consignee_pin] = @lane_dest.pin
+      # params[:lr][:consignee_name] = @lane_dest.contact_user_name
+      # params[:lr][:consignee_phone] = @lane_dest.contact_user_phone
 
       params[:lr][:should_generate_lr_number] = true
       params[:lr][:payment_mode] = "to_bill"
@@ -514,7 +535,7 @@ class Integration::TripsController < Integration::IntegrationsController
       params[:lr][:is_full_load] = true
       params[:lr][:volumetric_weight_input_measure] = current_company.default_weight_measure
       params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
-      params[:lr][:manifest_dispatched_at] = @manifest.dispatch_time
+      params[:lr][:manifest_dispatched_at] = @manifest.try(:dispatch_time)
       ### End constant values
 
       lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
