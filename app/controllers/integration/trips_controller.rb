@@ -7,7 +7,7 @@ class Integration::TripsController < Integration::IntegrationsController
   before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_filter :get_service_provider, only: [:create_trips]
   before_filter :set_default_format, only: [:create_trips]
-  EVENT_STATUSES = ["create_trip", "get_trip_details", "assign_vehicle_driver", "assign_consignment_invoice"]
+  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -42,8 +42,12 @@ class Integration::TripsController < Integration::IntegrationsController
       render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present?
     elsif
       event_action == "get_trip_details"
-      @trip = Manifest.where(id: indifferent_params[:trip_id]).last
-      render_trip_challan_lr_response(@trip) if @trip.present?
+      @trip = Manifest.where(number: indifferent_params[:trip_number]).last
+      if @trip.present?
+        render_trip_challan_lr_response(@trip)
+      else
+        render_error(message: "Please provide valid trip number!") and return
+      end
     elsif
       event_action == "assign_vehicle_driver"
         assign_vehicle_driver
@@ -601,7 +605,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def render_trip_challan_lr_response(trip)
     trip_json_response = TranstechHelper.convert_xml_to_json(Manifest.new.trip_details2_xml(trip))
     response_hash = JSON.parse(trip_json_response)
-    render_success(message: "Successfully created", data:response_hash)
+    render_success(message: "Success", data:response_hash)
   end
 
   def validate_trip_required_fields(params)
