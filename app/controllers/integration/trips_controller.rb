@@ -614,7 +614,7 @@ class Integration::TripsController < Integration::IntegrationsController
       truck_category_id: "Truck category  is required.",
       reference_number: "Reference number is required.",
       origin_facility_id: "Origin facility  is required.",
-      final_destination_facility_id: "Final destination facility  is required."
+      final_destination_facility_id: "Final destination facility  is required"
     }
     required_fields.each do |field, message|
       errors << message if params[:trip][field].blank?
@@ -623,16 +623,38 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def validate_lr_required_fields(params)
-    errors = []
-    # Define required fields
+
     required_fields = {
       shipper_id: "Shipper is required.",
-      weight_measure: "Weight measure is required."
+      weight_measure: "Weight measure is required.",
+      consignor_address_id: "Consignor address is required",
+      consignee_address_id: "Consignee address is required",
+      truck_category_id: "Truck category is required"
     }
-    required_fields.each do |field, message|
-      errors << message if params[field].blank?
+
+    products_required_fields = {
+      product_name: "Product name is required.",
+      product_id: "Product id is required.",
+      units: "Product units is required",
+      uom: "UOM is required"
+    }
+
+    @errors ||= []
+    @product_errors ||= []
+    # Define required fields
+    lr_con_params = {}
+    lr_con_params = params[:lr_contents_attributes]
+    lr_con_params.each_with_index do |lr_content, index|
+      @blank_keys = lr_content.select { |key, value| value.blank? }.keys
+      @product_errors = @blank_keys.map { |key| products_required_fields[key.to_sym] }
     end
-  return errors
+
+    required_fields.each do |field, message|
+      @errors << message if params[field].blank?
+    end
+    all_errors = @errors + @product_errors
+
+  return all_errors
 end
 
   def get_driver
