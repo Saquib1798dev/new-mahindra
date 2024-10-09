@@ -1,0 +1,52 @@
+<p>Dear User,</p>
+
+<p>Please note the details of the pickup coming to your location:</p>
+
+<table>
+  <% @trip&.lrs.each do |lr|%>
+    <tr>
+      <th>LR Number</th>
+      <td><%= lr&.number %></td>
+    </tr>
+    <tr>
+      <th>Trip Number</th>
+      <td><%= @trip&.number%></td>
+    </tr>
+    <tr>
+      <th>Vehicle Type</th>
+      <td><%= @challan&.vehicle_number %></td>
+    </tr>
+    <tr>
+      <th>Vehicle Number</th>
+      <td><%= @challan&.vehicle_number %></td>
+    </tr>
+    <tr>
+      <th>Pickup Location</th>
+      <td><%= @challan&.consignor_city %></td>
+    </tr>
+    <tr>
+      <th>Delivery Location</th>
+      <td><%= @challan&.consignee_city %></td>
+    </tr>
+    <tr>
+      <th>Estimated Arrival</th>
+      <td><%= @challan&.original_eta&.strftime("%d/%m/%Y %H:%M:%S") %></td>
+    </tr>
+    <tr>
+      <th>Driver Name</th>
+      <td><%= @challan&.driver1&.name %></td>
+    </tr>
+    <tr>
+      <th>Driver Number</th>
+      <td><%= @challan&.driver1&.mobile_number %></td>
+    </tr>
+  <% end %>
+</table>
+
+<p>Kindly ensure that the following documents are ready to be handed over to the driver upon arrival:</p>
+<ul>
+    <li>Invoice Document</li>
+    <li>Eway Bill Document</li>
+</ul>
+
+<i>Please note that this is an automated email; do not reply as replies are not tracked.</i>
