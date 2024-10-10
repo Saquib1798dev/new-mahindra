@@ -4772,6 +4772,10 @@ class Lr < TransportOrder
     attachments.where('document_type not in (?)', pod_types)
   end
 
+  def pod_attachment_by_type(doc_type)
+    attachments.find_by_document_type(doc_type)
+  end
+
   def all_pod_attachments(additional_types = [])
     (pod_attachments(additional_types) +
     secondary_transport_order_pod_attachments.to_a +
