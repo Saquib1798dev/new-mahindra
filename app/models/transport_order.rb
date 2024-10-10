@@ -4878,13 +4878,32 @@ class TransportOrder < ActiveRecord::Base
 
         # Vehicle Validation
         if params["challan"]["vehicle_id"].present?
+          # Fetch the vehicle by vehicle_id
           vehicle = Vehicle.where(id: params["challan"]["vehicle_id"]).first
-          vehicle_number = vehicle.present? && vehicle&.registration_number != params["challan"]["vehicle_number"] ? 
-                            params["challan"]["vehicle_number"] : vehicle&.registration_number
-
-          # Perform Vahan validation
-          vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
-          return vahan_error if vahan_error.present? # If Vahan validation fails, stop here
+          if vehicle.nil?
+            # Throw an error if vehicle is not found
+            return render_error(message: "Vehicle not found with the provided ID", code: "API00044")
+          else
+            # Check if the vehicle number matches the one provided, else update the vehicle_number
+            vehicle_number = (vehicle.registration_number != params["challan"]["vehicle_number"]) ? 
+                              params["challan"]["vehicle_number"] : vehicle.registration_number
+            Rails.logger.info "new_ulip_vahan_validation: response start #{vehicle_number} - #{vehicle.inspect}"
+            # Perform Vahan validation
+            vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
+            return vahan_error if vahan_error.present? # Stop here if validation fails
+          end
+        else
+          # If vehicle_id is not present, check for vehicle_number (vehicle registration)
+          if params["challan"]["vehicle_number"].present?
+            vehicle_number = params["challan"]["vehicle_number"]
+            Rails.logger.info "new_ulip_vahan_validation: response start #{vehicle_number}"
+            # Perform Vahan validation based on vehicle_number
+            vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
+            return vahan_error if vahan_error.present? # Stop here if validation fails
+          else
+            # Throw an error if neither vehicle_id nor vehicle_number are provided
+            return render_error(message: "Vehicle ID or registration number must be provided", code: "API00045")
+          end
         end
 
         # Driver1 Validation
