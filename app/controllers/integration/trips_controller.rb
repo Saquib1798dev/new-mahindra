@@ -433,8 +433,9 @@ class Integration::TripsController < Integration::IntegrationsController
 
     @procurement_request  ### Save Quote
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
+    @document.service_provider_id = @service_provider.id
     @document.save ### Save Challan
-
+    byebug
       if @procurement_request.try(:requestable).is_a?(Quote)
         @document.request_id = @procurement_request.id
         @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
@@ -527,7 +528,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
-        result = if_consignor_address_not_provided(params)  if  params[:lr][:consignor_address_id].blank?
+        result = if_consignor_or_consignee_address_not_provided(params)  if params[:lr][:consignee_address_id].blank? or params[:lr][:consignor_address_id].blank?
         facility = result[:facility] if result.present?
         error_message = result[:error_message] if result.present?
         cons_message = error_message.gsub(/[\[\]\"]/, '').split(',') if error_message.present?
@@ -545,9 +546,13 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-  def if_consignor_address_not_provided(params)
+  def if_consignor_or_consignee_address_not_provided(params)
     ### Set Static value
-    params[:lr][:field] = "consignor"
+    if params[:lr][:consignee_address_id].blank?
+      params[:lr][:field] = "consignee"
+    elsif params[:lr][:consignor_address_id].blank?
+      params[:lr][:field] = "consignor"
+    end
     params[:lr][:form_class] = "lr"
     params[:lr][:partner] = "customer"
     params[:lr][:type] = "secondary"
