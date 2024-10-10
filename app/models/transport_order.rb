@@ -4632,7 +4632,7 @@ class TransportOrder < ActiveRecord::Base
 
   def can_manage_provision?(force=false)
     return false if created? || pickup_recorded? || unconfirmed?
-    return false if service_provider.shipx_customer? && shipper.shipx_customer?#MLL Network
+    return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
     @can_manage_provision ||= (can_custom_manage_provision && contract.present? && 
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
