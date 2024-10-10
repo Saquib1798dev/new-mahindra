@@ -1212,13 +1212,13 @@ end
     begin
       user = current_user
       service_provider = current_user&.company
-
       unless service_provider
         return render_error(message: "Invalid Transporter")
       end
 
       @trip = Manifest.where(number: params["trip"]["number"]).last
       @challan = Challan.where(id: params["challan"]["number"]).last || @trip&.challan
+      Rails.logger.info("assign_vehicle_driver: trip: #{@trip.inspect} challan: #{@challan.inspect} user: #{current_user.inspect} service_provider: #{service_provider.inspect}")
 
       # If neither challan nor trip challan is found, render an error
       return render_error(message: "Challan Not Found!") if @challan.nil?
@@ -1226,45 +1226,105 @@ end
       # Get the requestable object from @challan
       requestable = @challan&.requestable
       Challan.transaction do
-        @driver1 = process_driver(params["challan"]["driver1_name"], license_number = nil, params["challan"]["driver1_mobile_number"], params["challan"]["driver1_country_code"], "driver1")
-        return render_error(message: "Driver Not Found!") if @driver1.nil? 
+        Rails.logger.info("assign_vehicle_driver: challan transaction start")
+        driver1_params = [
+          params["challan"]["driver1_name"],
+          params["challan"]["driver1_license"],
+          params["challan"]["driver1_mobile_number"],
+          params["challan"]["driver1_country_code"],
+          params["challan"]["driver1_dob"]
+        ]
+        return render_error(message: "All driver1 fields must be provided if one of them is present") if driver1_params.any?(&:present?) && !driver1_params.all?(&:present?)
 
-        @driver2 = process_driver(params["challan"]["driver2_name"], license_number = nil, params["challan"]["driver2_mobile_number"], params["challan"]["driver2_country_code"], "driver2")
 
+        driver2_params = [
+          params["challan"]["driver2_name"],
+          params["challan"]["driver2_license"],
+          params["challan"]["driver2_mobile_number"],
+          params["challan"]["driver2_country_code"],
+          params["challan"]["driver2_dob"]
+        ]
+        return render_error(message: "All driver2 fields must be provided if one of them is present")  if driver2_params.any?(&:present?) && !driver2_params.all?(&:present?)
+
+        Rails.logger.info("assign_vehicle_driver: assign driver1 and driver2 params and ulip Integration start")
+        data = @challan.new_trigger_ulip_validation(params)
+        Rails.logger.info("assign_vehicle_driver: ulip Integration end")
+        unless data.nil?
+          return render_error(message: "error", data: data)
+        end
+
+        Rails.logger.info("assign_vehicle_driver: vehicle validation and creation start")
         @vehicle = process_vehicle(params["challan"]["vehicle_number"], @trip&.truck_category_id)
         return render_error(message: "Vehicle Not Found!")  if @vehicle.nil? 
+        Rails.logger.info("assign_vehicle_driver: vehicle validation and creation end #{@vehicle.inspect}")
+
+        Rails.logger.info("assign_vehicle_driver: driver1 validation and creation start")
+        @driver1 = process_driver(params, "driver1")
+        return render_error(message: "Driver1 Not Found!") if @driver1.nil?
+        Rails.logger.info("assign_vehicle_driver: driver1 validation and creation end")
+
+        Rails.logger.info("assign_vehicle_driver: driver2 validation and creation start")
+        @driver2 = process_driver(params, "driver2")
+        return render_error(message: "Driver2 Not Found!") if @driver2.nil?
+        Rails.logger.info("assign_vehicle_driver: driver2 validation and creation end")
+
 
         # Assign IDs to challan
         @challan.driver1_id = @driver1&.id
         @challan.driver2_id = @driver2&.id
         @challan.vehicle_id = @vehicle&.id
-        @challan.save
-        render_success(message: "Challan created successfully", data: @challan)
+        @challan.update_gps_device_id(params["challan"]["gps_device_id"]) if params["challan"]["gps_device_id"].present?
+        @challan.update_pan_number!(params["challan"]["pan_number"])   if params["challan"]["pan_number"].present?
+        @challan.create_and_propagate!
+        Rails.logger.info("assign_vehicle_driver: challan saving process start")
+        if @challan.save!
+          @challan.create_general_event(description: "Event logged successfully.")
+          NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
+          render_success(message: "Challan created successfully", data: @challan)
+        else
+          render_error(message: "Failed To Save Challan")
+        end
       end
     rescue => e
       return render_error(message: "#{e.message}")
     end
   end
 
-  def process_driver(name, license_number = nil, mobile_number, country_code, driver_type)
-    mobile_number = TranstechHelper.normalize_phone(mobile_number,false,country_code)
-    if driver_type == "Driver1"
-      if name.present? && (license_number.present? || mobile_number.present?)
-        driver = find_or_create_driver(name, license_number =nil, mobile_number, country_code)
-        if driver.nil?
-          return render_error(message: "Failed to create #{driver_type}", code: "API00044")
-        end
-        return driver
-      else
-        return render_error(message: "#{driver_type} details are invalid! Name must be present and either License number or Mobile number must be provided.", code: "API00045")
-      end
+  def process_driver(params, driver_type)
+    driver_data = if driver_type == "driver1"
+                    {
+                      id: params["challan"]["driver1_id"],
+                      name: params["challan"]["driver1_name"],
+                      mobile_number: TranstechHelper.normalize_phone(params["challan"]["driver1_mobile_number"], false, params["challan"]["driver1_country_code"]),
+                      license: params["challan"]["driver1_license"],
+                      dob: params["challan"]["driver1_dob"],
+                      country_code: params["challan"]["driver1_country_code"]
+                    }
+                  elsif driver_type == "driver2"
+                    {
+                      id: params["challan"]["driver2_id"],
+                      name: params["challan"]["driver2_name"],
+                      mobile_number: TranstechHelper.normalize_phone(params["challan"]["driver2_mobile_number"], false, params["challan"]["driver2_country_code"]),
+                      license: params["challan"]["driver2_license"],
+                      dob: params["challan"]["driver2_dob"],
+                      country_code: params["challan"]["driver2_country_code"]
+                    }
+                  else
+                      "Invalid driver type"
+                  end
+    driver = Driver.where(id: driver_data[:id]).first_or_initialize
+    driver.assign_attributes(name: driver_data[:name],
+                             mobile_number: driver_data[:mobile_number],
+                             license: driver_data[:license],
+                             date_of_birth: driver_data[:dob],
+                             country_code: driver_data[:country_code])
+    if driver.new_record?
+      driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
     else
-      # For driver2, we just try to create the driver if the details are present
-      if name.present? && (license_number.present? || mobile_number.present?)
-        return find_or_create_driver(name, license_number=nil, mobile_number, country_code)
-      end
+      driver.save # Save updates for existing driver
     end
-    return nil 
+
+    return driver # Inspect driver and params here if needed
   end
 
   def process_vehicle(vehicle_number, truck_category_id)
@@ -1294,22 +1354,24 @@ end
     vehicle
   end
 
-  def find_or_create_driver(name, license_number, mobile_number,country_code)
-    if name.present? && (license_number.present? || mobile_number.present?)
-      driver = Driver.where("company_id is null").where(mobile_number: mobile_number).last if mobile_number.present?
-      if driver &&  driver&.name.downcase != name.downcase
-        raise "The number is already associated with driver #{driver.name}. Do you want to continue ?"
-      elsif driver
-        driver&.license = license_number if license_number.present? && driver.license != license_number
-        driver.save! if driver.changed?
-        driver
-      else
-        driver = Driver.new(:name => name, :mobile_number => mobile_number,:country_code => country_code, :license => license_number)
-        driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
-      end
-    end
-    driver
-  end
+  # def find_or_create_driver(name, license_number, mobile_number,country_code)
+  #   byebug
+  #   if name.present? && (license_number.present? || mobile_number.present?)
+  #     driver = Driver.where("company_id is null").where(mobile_number: mobile_number).last if mobile_number.present?
+
+  #     if driver &&  driver&.name.downcase != name.downcase
+  #       return ("The number is already associated with driver #{driver.name}. Do you want to continue ?")
+  #     elsif driver
+  #       driver&.license = license_number if license_number.present? && driver.license != license_number
+  #       driver.save! if driver.changed?
+  #       driver
+  #     else
+  #       driver = Driver.new(:name => name, :mobile_number => mobile_number,:country_code => country_code, :license => license_number)
+  #       driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
+  #     end
+  #   end
+  #   driver
+  # end
 end
    
        

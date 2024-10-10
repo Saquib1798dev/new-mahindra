@@ -4872,6 +4872,58 @@ class TransportOrder < ActiveRecord::Base
     return (self.service_provider_id == current_company&.id) && (self.service_provider_id != self.shipper_id) 
   end
 
+  def new_trigger_ulip_validation(params = nil)
+    if self.is_secondary?
+      if params["event_action"].eql? "assign_vehicle_driver"
+
+        # Vehicle Validation
+        if params["challan"]["vehicle_id"].present?
+          vehicle = Vehicle.where(id: params["challan"]["vehicle_id"]).first
+          vehicle_number = vehicle.present? && vehicle&.registration_number != params["challan"]["vehicle_number"] ? 
+                            params["challan"]["vehicle_number"] : vehicle&.registration_number
+
+          # Perform Vahan validation
+          vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
+          return vahan_error if vahan_error.present? # If Vahan validation fails, stop here
+        end
+
+        # Driver1 Validation
+        if params["challan"]["driver1_license"].present? && params["challan"]["driver1_dob"].present?
+          if params["challan"]["driver1_id"].present?
+            driver1 = Driver.where(id: params["challan"]["driver1_id"]).last
+            if driver1.present? && (driver1.date_of_birth != params["challan"]["driver1_dob"]) && (driver1.license != params["challan"]["driver1_license"])
+              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+            else
+              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+            end
+          else
+            self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+          end
+        else
+          return "Driver1 Details is Missing"
+        end
+
+        # Driver2 Validation
+        if params["challan"]["driver2_license"].present? && params["challan"]["driver2_dob"].present?
+          if params["challan"]["driver2_id"].present?
+            driver2 = Driver.where(id: params["challan"]["driver2_id"]).last
+            if driver2.present? && (driver2.date_of_birth != params["challan"]["driver2_dob"]) && (driver2.license != params["challan"]["driver2_license"])
+              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+            else
+              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+            end
+          else
+            self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+          end
+        else
+          return "Driver2 Details is Missing"
+        end
+      end
+    end
+  end
+
+
+
   def trigger_ulip_validation
     if self.is_secondary?
       #self.ulip_vahan_validation if self.vehicle.present?
@@ -4891,6 +4943,174 @@ class TransportOrder < ActiveRecord::Base
 
   def driver1_changed?
     self.driver1.present? && self.driver1_id != self.driver1_id_was
+  end
+
+  def new_ulip_vahan_validation(vehicle_number = nil, type = nil)
+    params = { "vehiclenumber": vehicle_number || self.vehicle.try(:registration_number) }
+    type = type.present? ? type : "new_vahan"
+    Rails.logger.info "new_ulip_vahan_validation: response start #{response.inspect}"
+    response = UlipIntegration.new.fetch_ulip_response(params, type)
+    Rails.logger.info "new_ulip_vahan_validation: response end #{response.inspect}"
+    if response&.body&.present?
+      json_res = JSON.parse(response.body).with_indifferent_access
+    else
+      return {message: "No response body received from the API"}
+    end
+
+    valid_fields = [] # To store valid fields
+    errors = []       # To store invalid fields
+
+    Rails.logger.info "new_ulip_vahan_validation: validation start #{response.inspect}"
+    if response.code.to_i == 200 && json_res["json"].present?
+      Validate each field and append errors or valid fields if necessary
+      if json_res["json"]["rc_pucc_upto"].present? && json_res["json"]["rc_pucc_upto"] >= Time.now
+        valid_fields << "Vahan Rc PUCC is valid"
+      else
+        errors << "Vahan Rc PUCC is invalid"
+      end
+
+      if json_res["json"]["rc_pucc_no"].present?
+        valid_fields << "Vahan RC PUCC Number is present"
+      else
+        errors << "Vahan RC PUCC Number is not present"
+      end
+
+      if json_res["json"]["registrationCertificateDate"].present? && json_res["json"]["registrationCertificateDate"] <= Time.now
+        valid_fields << "Vahan Registration Certificate Date is valid"
+      else
+        errors << "Vahan Registration Certificate Date is invalid"
+      end
+
+      if json_res["json"]["registrationCertificateFitUpto"].present? && json_res["json"]["registrationCertificateFitUpto"] >= Time.now
+        valid_fields << "Vahan Registration Certificate is Fit"
+      else
+        errors << "Vahan Registration Certificate is not Fit"
+      end
+
+      if json_res["json"]["registrationCertificateTaxUpto"].present? && json_res["json"]["registrationCertificateTaxUpto"] >= Time.now
+        valid_fields << "Vahan Registration Certificate Tax is valid"
+      else
+        errors << "Vahan Registration Certificate Tax is invalid"
+      end
+
+      if json_res["json"]["registrationCertificatePolicyNumber"].present?
+        valid_fields << "Vahan Registration Certificate Policy Number is present"
+      else
+        errors << "Vahan Registration Certificate Policy Number is not present"
+      end
+
+      if json_res["json"]["registrationCertificateInsuranceUpto"].present? && json_res["json"]["registrationCertificateInsuranceUpto"] >= Time.now
+        valid_fields << "Vahan Registration Certificate insurance is valid"
+      else
+        errors << "Vahan Registration Certificate insurance is invalid"
+      end
+
+      if json_res["json"]["registrationCertificateRcStatus"] == "ACTIVE"
+        valid_fields << "Vahan Registration Certificate RC status is active"
+      else
+        errors << "Vahan Registration Certificate RC status is not active"
+      end
+
+      if json_res["json"]["rc_permit_valid_upto"].present? && json_res["json"]["rc_permit_valid_upto"] >= Time.now
+        valid_fields << "Vahan RC Permit is valid"
+      elsif json_res["json"]["rc_regn_upto"].present? && json_res["json"]["rc_regn_upto"] >= Time.now
+        valid_fields << "Vahan RC/Regn Permit is valid"
+      else
+        errors << "Vahan RC/Regn Permit is invalid"
+      end
+
+      # If there are errors, log the first error and return both valid fields and errors
+      if errors.present?
+        self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Validation Failed | #{errors.first}", event_type: Event::GENERAL, event_master_record_id: 28)
+        { valid: valid_fields, errors: errors }
+      else
+        # If no errors, log success event and return nil
+        self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan successfully validated by Ulip", event_type: Event::GENERAL, event_master_record_id: 28)
+        nil
+      end
+
+    elsif response.code.to_i == 401
+      # Handle unauthorized response
+      json_res
+
+    else
+      # Log failure with provided message
+      self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
+      json_res['message']
+    end
+
+    Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
+  end
+
+  def new_ulip_sarathi_validation(date_of_birth, license, type, driver_key)
+    params = {
+      "dlnumber": license,
+      "dob": date_of_birth
+    }
+    type = type.present? ? type : "new_sarathi"
+
+    Rails.logger.info "new_ulip_vahan_validation: respponse start #{response.inspect}"
+    response = UlipIntegration.new.fetch_ulip_response(params, type)
+    Rails.logger.info "new_ulip_vahan_validation: response end #{response.inspect}"
+    if response&.body&.present?
+      json_res = JSON.parse(response.body).with_indifferent_access
+    else
+      return {message: "No response body received from the API"}
+    end
+
+    errors = []
+    valid_errors = []
+    Rails.logger.info "new_ulip_vahan_validation: validation start #{response.inspect}"
+    if response.code.to_i == 200 && json_res[:json].present? && json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj").present?
+      valid_errors = []
+      invalid_errors = []
+
+      # Check for presence of license number
+      if json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlLicno").blank?
+        invalid_errors << "Sarathi Driver license number is not present"
+      else
+        valid_errors << "Sarathi Driver license number is present"
+      end
+
+      # Check for presence of issue date
+      if json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlIssuedt").blank?
+        invalid_errors << "Sarathi Driver license issue date is not present"
+      else
+        valid_errors << "Sarathi Driver license issue date is present"
+      end
+
+      # Check for expiration dates
+      if (json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlTrValdtoDt").blank? ||
+          Date.parse(json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlTrValdtoDt")) < Date.today) &&
+         (json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlNtValdtoDt").blank? ||
+          Date.parse(json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlNtValdtoDt")) < Date.today) &&
+         (json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlHzValdtoDt").blank? ||
+          Date.parse(json_res.dig("json", "response", 0, "response", "dldetobj", 0, "dlobj", "dlHzValdtoDt")) < Date.today)
+        invalid_errors << "Sarathi driver license is expired"
+      else
+        valid_errors << "Sarathi driver license is valid"
+      end
+
+      if errors.present?
+        # Log the first error and return all errors
+        self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Validation Failed | #{errors.first}", event_type: Event::GENERAL, event_master_record_id: 28)
+        { valid: valid_fields, errors: errors }
+      else
+        # Log success event
+        self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi successfully validate by Ulip", event_type: Event::GENERAL, event_master_record_id: 28)
+        return nil
+      end
+
+    elsif response.code.to_i == 401
+      # Handle unauthorized response
+      return json_res
+
+    else
+      # Log failure with provided message
+      self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
+      return json_res['message']
+    end
+    Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
   end
 
   def ulip_vahan_validation

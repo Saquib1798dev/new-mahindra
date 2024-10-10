@@ -252,6 +252,13 @@ class NotificationMailer < ActionMailer::Base
     mail(to: @user.email, :from => "otp-logifreight@emailmahindralogistics.com", subject: "[LogiFreight] - Login Verification OTP")
   end
 
+  def pickup_details_for_user(user, challan, trip)
+    @user = user
+    @challan = challan
+    @trip = trip
+    mail(:to => @user&.email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if user.email.present?
+  end
+
   private
   # this two method set the custom yml for the send otp email.
   def apply_custom_mailer_settings
