@@ -40,15 +40,15 @@ $('img[alt="On Hold"]').removeAttr("src");
 $('img[alt="On Hold"]').attr('src', '/theme/default/frontpage/images/lock_button.png');
 $('img[alt="MLL M&M INBOUND"]').removeAttr("src");
 $(document).ready(function() {
-$('img[alt="MLL M&M INBOUND"]').attr('src',"/theme/default/frontpage/images/l_f.png");
-document.getElementById("logo").src = "/theme/default/frontpage/images/l_f.png";
+$('img[alt="MLL M&M INBOUND"]').attr('src',"/theme/default/frontpage/images/Mahinda_logistics.png");
+document.getElementById("logo").src = "/theme/default/frontpage/images/Mahinda_logistics.png";
 $('img[alt="MLL M&M INBOUND"]').attr('height','40');
 $('img[alt="MLL M&M INBOUND"]').removeAttr("style");
 $('img[alt="MLL M&M INBOUND"]').attr('style','max-width: 150px');
 });
 $("div #company-name-full").children('a.pt-0.tipsy_tag[href="https://iprism.mahindralogistics.com/"]').hide();
 $('img[alt="MLL M&M INBOUND"]').removeAttr("src");
-$('img[alt="MLL M&M INBOUND"]').attr('src',"/theme/default/frontpage/images/l_f.png");
+$('img[alt="MLL M&M INBOUND"]').attr('src',"/theme/default/frontpage/images/Mahinda_logistics.png");
 $('img[alt="MLL M&M INBOUND"]').attr('height','40');
 $('img[alt="MLL M&M INBOUND"]').removeAttr("style");
 $('img[alt="MLL M&M INBOUND"]').attr('style','max-width: 150px');

@@ -4,9 +4,8 @@
 
     <div id="banner flex-row justify-content" class="mx-0 px-0">
       <div id="logo-main-nav" class="clearfix navbar-brand py-0 flex-column" style="color: #485e88;font-weight: bold;">
-  
         <% if current_company && current_company.logo_file_name.present? -%>
-             <a id="logo" href="/"><img src="<%=current_company.logo(:small)%>" alt="<%=current_company.name%>" title="<%=current_company.name%>"  height="50" style="max-width:80px;"/></a>
+             <a id="logo" href="/"><img src="<%=current_company.logo(:small)%>" alt="<%=current_company.name%>" title="<%=current_company.name%>"  height="50"/></a>
           <% elsif @logo_for_company.present? && @logo_for_company.logo_file_name.present?-%>
             <a id="logo" href="/"><img src="<%=@logo_for_company.logo(:small)%>" alt="<%=@logo_for_company.name%>" title="<%=@logo_for_company.name%>" height="50" style="max-width:80px;" /></a>
           <% else -%>
