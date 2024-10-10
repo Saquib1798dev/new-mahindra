@@ -858,13 +858,18 @@ class Company < ActiveRecord::Base
         facility_attributes[:created_through] = THROUGH_API
         # using first in next statement means one can't pass multiple users in facility from API
         user_attributes = facility_attributes[:users_attributes].present? ? facility_attributes.delete(:users_attributes).first : {}
+        user_attributes = facility_attributes[:facility_users_attributes] if user_attributes.blank?
+        user_attributes = user_attributes.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
         user_attributes = {} if user_attributes.blank? # if user tag is also present in the xml
       else
         facility_attributes = params[:facilities_attributes]["0"]
         facility_user_attributes =  facility_attributes.delete(:facility_users_attributes)["0"]
         user_attributes = facility_user_attributes.delete(:user_attributes)
       end
-      facility = Facility.new(facility_attributes)
+      check_zero_attr = facility_attributes["facility_users_attributes"].any? { |user| user.key?("0") } if facility_attributes["facility_users_attributes"].present?
+      facility_attributes.delete("facility_users_attributes")  if check_zero_attr
+      user_attributes = user_attributes[0]["0"]["user_attributes"] if check_zero_attr
+      facility = Facility.new(facility_attributes) 
       facility.city = City.get_city_by_alias(facility.city,facility.state)
       facility.is_primary = false
       facility.name = "" if facility.name.blank?
@@ -876,7 +881,6 @@ class Company < ActiveRecord::Base
         user = facility.owned_users.build(user_attributes)
       end
       return_value = []
-
       begin
        Company.transaction do
           if !facility.save
