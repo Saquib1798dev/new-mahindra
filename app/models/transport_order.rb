@@ -4900,6 +4900,7 @@ class TransportOrder < ActiveRecord::Base
             # Perform Vahan validation based on vehicle_number
             vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
             return vahan_error if vahan_error.present? # Stop here if validation fails
+
           else
             # Throw an error if neither vehicle_id nor vehicle_number are provided
             return render_error(message: "Vehicle ID or registration number must be provided", code: "API00045")
@@ -5045,16 +5046,16 @@ class TransportOrder < ActiveRecord::Base
       else
         # If no errors, log success event and return nil
         self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan successfully validated by Ulip", event_type: Event::GENERAL, event_master_record_id: 28)
-        nil
+        return nil
       end
 
     elsif (response.code.to_i == 401) && (response.code.to_i == 400)
       # Handle unauthorized response
-      json_res
+      return json_res
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
-      json_res['message']
+      return json_res['message']
     end
 
     Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
