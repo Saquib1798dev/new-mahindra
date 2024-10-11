@@ -4979,9 +4979,9 @@ class TransportOrder < ActiveRecord::Base
     valid_fields = [] # To store valid fields
     errors = []       # To store invalid fields
 
-    Rails.logger.info "new_ulip_vahan_validation: validation start #{response.inspect}"
+    Rails.logger.info "new_ulip_vahan_validation: validation start #{json_res.inspect}"
     if response.code.to_i == 200 && json_res["json"].present?
-      Validate each field and append errors or valid fields if necessary
+      #Validate each field and append errors or valid fields if necessary
       if json_res["json"]["rc_pucc_upto"].present? && json_res["json"]["rc_pucc_upto"] >= Time.now
         valid_fields << "Vahan Rc PUCC is valid"
       else
@@ -5041,17 +5041,16 @@ class TransportOrder < ActiveRecord::Base
       # If there are errors, log the first error and return both valid fields and errors
       if errors.present?
         self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Validation Failed | #{errors.first}", event_type: Event::GENERAL, event_master_record_id: 28)
-        { valid: valid_fields, errors: errors }
+        return { valid: valid_fields, errors: errors }
       else
         # If no errors, log success event and return nil
         self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan successfully validated by Ulip", event_type: Event::GENERAL, event_master_record_id: 28)
         nil
       end
 
-    elsif response.code.to_i == 401
+    elsif (response.code.to_i == 401) && (response.code.to_i == 400)
       # Handle unauthorized response
       json_res
-
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
