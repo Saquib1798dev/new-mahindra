@@ -434,15 +434,17 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request  ### Save Quote
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.service_provider_id = @service_provider.id
-    @document.save ### Save Challan
-    byebug
+    # @document.save ### Save Challan
       if @procurement_request.try(:requestable).is_a?(Quote)
         @document.request_id = @procurement_request.id
         @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
       end
     @document.build_transport_order_extension.save  ###
     @trip.update_attributes!(from_challan_id: @document.id)
-    @procurement_request.save ## Save TransportOrderExtension
+    @procurement_request.save
+    @document.request_id = @procurement_request.id
+    @document.save
+    ## Save TransportOrderExtension
   end
 
   def map_lr_data(trip, params)
