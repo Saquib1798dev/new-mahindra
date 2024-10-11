@@ -742,75 +742,14 @@ class Integration::TripsController < Integration::IntegrationsController
       truck_category_id: "Truck category  is required.",
       reference_number: "Reference number is required.",
       origin_facility_id: "Origin facility  is required.",
-      final_destination_facility_id: "Final destination facility  is required"
+      final_destination_facility_id: "Final destination facility  is required",
+      number_of_trip: "Number of Trip is mandatory"
     }
     required_fields.each do |field, message|
       errors << message if params[:trip][field].blank?
     end
     return errors
   end
-
-  # def validate_lr_required_fields(params)
-
-  #   required_fields = {
-  #     shipper_id: "Shipper is required.",
-  #     weight_measure: "Weight measure is required.",
-  #     # consignor_address_id: "Consignor address is required",
-  #     # consignee_address_id: "Consignee address is required",
-  #     truck_category_id: "Truck category is required"
-  #   }
-
-  #   if params[:consignor_address_id].blank?
-  #     consignor_address_fields = {
-  #       consignor_company_name: "Consignor company name is required",
-  #       consignor_facility_name: "Consignor facility name is required",
-  #       consignor_address_line1: "Consignor address line1 is required",
-  #       consignor_address_line2: "Consignor address line2 is required",
-  #       consignor_city: "Consignor city is required",
-  #       consignor_state: "Consignor state is required",
-  #       consignor_pin: "Consignor pin is required",
-  #       consignor_contact_name: "Consignor contact name is required",
-  #       consignor_phone: "Consignor phone is required"
-  #     }
-  #   end
-
-  #   if params[:consignee_address_id].blank?
-  #     consignee_address_fields = {
-  #       consignee_company_name: "Consignee company name is required",
-  #       consignee_facility_name: "Consignee facility name is required",
-  #       consignee_address_line1: "Consignee address line1 is required",
-  #       consignee_address_line2: "Consignee address line2 is required",
-  #       consignee_city: "Consignee city is required",
-  #       consignee_state: "Consignee state is required",
-  #       consignee_pin: "Consignee pin is required",
-  #       consignee_contact_name: "Consignee contact name is required",
-  #       consignee_phone: "Consignee phone is required"
-  #     }
-  #   end
-
-  #   products_required_fields = {
-  #     product_name: "Product name is required.",
-  #     product_id: "Product id is required.",
-  #     units: "Product units is required",
-  #     uom: "UOM is required"
-  #   }
-
-  #   @errors ||= []
-  #   @product_errors ||= []
-  #   # Define required fields
-  #   lr_con_params = {}
-  #   lr_con_params = params[:lr_contents_attributes]
-  #   lr_con_params.each_with_index do |lr_content, index|
-  #     @blank_keys = lr_content.select { |key, value| value.blank? }.keys
-  #     @product_errors = @blank_keys.map { |key| products_required_fields[key.to_sym] }
-  #   end
-
-  #   required_fields.each do |field, message|
-  #     @errors << message if params[field].blank?
-  #   end
-  #   all_errors = @errors + @product_errors
-  #   return all_errors
-  # end
 
   def validate_lr_required_fields(params)
     required_fields = {
