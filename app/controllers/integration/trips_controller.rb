@@ -530,10 +530,15 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
-        result = if_consignor_or_consignee_address_not_provided(params)  if params[:lr][:consignee_address_id].blank? or params[:lr][:consignor_address_id].blank?
+        result = if_consignor_address_not_provided(params)  if params[:lr][:consignor_address_id].blank?
         facility = result[:facility] if result.present?
         error_message = result[:error_message] if result.present?
-        cons_message = error_message.gsub(/[\[\]\"]/, '').split(',') if error_message.present?
+        @cons_message = error_message.gsub(/[\[\]\"]/, '').split(',') if error_message.present?
+        # byebug
+        @consignment.consignor_address_id = params[:lr][:consignor_address_id]  if params[:lr][:consignor_address_id].present?
+        @consignment.consignor_address_id = facility.id  if facility.present?
+      
+        @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.save
         @consignment.reload
       end
@@ -543,18 +548,14 @@ class Integration::TripsController < Integration::IntegrationsController
       @manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
-      combine_error_msg = error_message << cons_message   if cons_message.present?
+      combine_error_msg = error_message << @cons_message   if @cons_message.present?
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
   end
 
-  def if_consignor_or_consignee_address_not_provided(params)
+  def if_consignor_address_not_provided(params)
     ### Set Static value
-    if params[:lr][:consignee_address_id].blank?
-      params[:lr][:field] = "consignee"
-    elsif params[:lr][:consignor_address_id].blank?
-      params[:lr][:field] = "consignor"
-    end
+    params[:lr][:field] = "consignor"
     params[:lr][:form_class] = "lr"
     params[:lr][:partner] = "customer"
     params[:lr][:type] = "secondary"
@@ -652,9 +653,10 @@ class Integration::TripsController < Integration::IntegrationsController
             flag = @partner.create_partner_service_option(params[:service_id], @current_company) if @partner.present? && params[:lr][:partner] == VENDOR && params[:service_id].present?
           end
         rescue StandardError => e
-          error_message = e.message
+          @error_message = e.message
           flag = false
         end
+        # byebug
       end
       if flag
         return @partner.approve! if params[:lr][:partner] == VENDOR && @partner.created?
@@ -665,10 +667,10 @@ class Integration::TripsController < Integration::IntegrationsController
         @facility_primary_user = @facility_primary_user|| @facility_user.build_user
         @partner.code = nil
         @partner.system_generated_code =nil
-        error_message = error_message.present? ? error_message : "Company could not be created, please enter all the mandatory fields"
-        return { facility: @facility, error_message: error_message }
+        @error_message = @error_message.present? ? @error_message : "Company could not be created, please enter all the mandatory fields"
       end
     end
+    return { facility: @facility, error_message: @error_message }
   end
 
   def assign_consignment_invoice
