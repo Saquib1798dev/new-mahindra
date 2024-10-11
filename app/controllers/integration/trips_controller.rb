@@ -530,15 +530,28 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
-        result = if_consignor_address_not_provided(params)  if params[:lr][:consignor_address_id].blank?
-        facility = result[:facility] if result.present?
-        error_message = result[:error_message] if result.present?
-        @cons_message = error_message.gsub(/[\[\]\"]/, '').split(',') if error_message.present?
-        # byebug
+        consignor_result = if_consignor_address_not_provided(params)  if params[:lr][:consignor_address_id].blank?
+        consignee_result = if_consignee_address_not_provided(params)  if params[:lr][:consignee_address_id].blank?
+
+        if consignor_result.present?
+          @consignor_facility = consignor_result[:facility]
+          consignor_error_message = consignor_result[:error_message]
+          @cons_message = consignor_error_message.gsub(/[\[\]\"]/, '').split(',') if consignor_error_message.present?
+        end
+
+        if consignee_result.present?
+          @consignee_facility = consignee_result[:facility]
+          consignee_error_message = consignee_result[:error_message]
+          @cons_message = consignee_error_message.gsub(/[\[\]\"]/, '').split(',') if consignee_error_message.present?
+        end
+
         @consignment.consignor_address_id = params[:lr][:consignor_address_id]  if params[:lr][:consignor_address_id].present?
-        @consignment.consignor_address_id = facility.id  if facility.present?
-      
+        @consignment.consignor_address_id = @consignor_facility.id  if @consignor_facility.present?
+
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
+        @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
+
+        ### Save consignment
         @consignment.save
         @consignment.reload
       end
@@ -656,7 +669,125 @@ class Integration::TripsController < Integration::IntegrationsController
           @error_message = e.message
           flag = false
         end
-        # byebug
+      end
+      if flag
+        return @partner.approve! if params[:lr][:partner] == VENDOR && @partner.created?
+      else
+        @partner = @partner || (params[:lr][:partner] == VENDOR  ? ServiceProvider.new : hub_company? ? HubCompany.new : Shipper.new)
+        @facility = @facility || @partner.build_primary_facility
+        @facility_user = @facility_user || @facility.facility_users.build
+        @facility_primary_user = @facility_primary_user|| @facility_user.build_user
+        @partner.code = nil
+        @partner.system_generated_code =nil
+        @error_message = @error_message.present? ? @error_message : "Company could not be created, please enter all the mandatory fields"
+      end
+    end
+    return { facility: @facility, error_message: @error_message }
+  end
+
+  def if_consignee_address_not_provided(params)
+    ### Set Static value
+    params[:lr][:field] = "consignee"
+    params[:lr][:form_class] = "lr"
+    params[:lr][:partner] = "customer"
+    params[:lr][:type] = "secondary"
+    params[:lr][:is_pickup_request] = true
+    ### END Static value
+    @partner_type = params[:lr][:partner]
+    ## Set params for Shipper
+    consi_company = Shipper.where(id: params[:lr][:shipper_id]).last
+    params[:lr][:shipper] ||= {}
+    params[:lr][:shipper][:frequency_of_shipping] = "Every week"
+    # params[:lr][:shipper][:system_generated_code] = true
+    params[:lr][:shipper][:name] = consi_company&.name
+    params[:lr][:shipper][:parent_company] = current_user.employed_by.try(:id).to_s
+    params[:lr][:shipper][:code] = consi_company&.code
+    params[:lr][:shipper][:id] = consi_company&.id.to_s
+
+    params[:lr][:shipper][:facilities_attributes] = consi_company.facilities.each_with_index.map { |facility, index| { index.to_s => { "created_through" => "THROUGH_API", "is_primary" => facility.is_primary.to_s, "address_line1" => facility.address_line1, "pin" => facility.pin, "address_line2" => facility.address_line2, "city" => facility.city, "is_ship_to_address" => facility.is_ship_to_address.to_s, "is_ship_from_address" => facility.is_ship_from_address.to_s, "address_line3" => facility.address_line3, "state" => facility.state, "ph_country_code" => facility.country_code, "phone_number" => facility.phone_number, "facility_users_attributes" => facility.facility_users.each_with_index.map { |facility_user, user_index| { user_index.to_s => { "user_attributes" => { "name" => facility_user.user.name, "country_code" => facility_user.user.country_code || 'IN', "mobile_number" => facility_user.user.mobile_number, "email" => facility_user.user.email } } } }, "tin" => facility.tin, "gst_no" => facility.gst_no } } }.reduce(&:merge)
+    @partner = params[:lr][:partner] == "vendor" ? ServiceProvider.new : Shipper.new
+    @facility = @partner.build_primary_facility
+    @facility_user = @facility.facility_users.build
+    @include_self = current_user.has_privilege?(:create_primary_customer)
+    @facility_primary_user = @facility_user.build_user
+
+    allowed_types = case params[:lr][:partner]
+                    when VENDOR then ["ServiceProvider"]
+                    when HUB_COMPANY then ["HubCompany"]
+                    else ["Shipper", "ServiceProvider"]
+                    end
+
+    ### Set input params
+    input_params = case params[:lr][:partner]
+                   when VENDOR then params[:lr][:service_provider]
+                   when HUB_COMPANY then params[:lr][:hub_company]
+                   else params[:lr][:shipper]
+                   end               
+    input_params[:is_secondary] = !params[:service_provider].present? && 
+      (input_params[:vendor_relationships_attributes]&.values&.first&.[](:is_primary_customer) == "false")
+
+    if input_params.present?
+      if params[:lr][:is_pickup_request].present? && input_params[:vendor_relationships_attributes].present?
+        input_params[:vendor_relationships_attributes].each do |key, values|
+          if values[:primary_company_id_for_secondary_customer].blank?
+            values[:primary_company_id_for_secondary_customer] = @current_company.id
+            values[:is_primary_customer] = true
+            values[:vendor_id] = key&.vendor_id
+          end
+        end
+      end
+      input_params[:facilities_attributes].each do |key, values|
+        values[:created_for] = params[:lr][:partner] == VENDOR ? "vendor" : (input_params[:vendor_relationships_attributes].present? && input_params[:vendor_relationships_attributes].values.first[:is_primary_customer] == "false" ? "secondary_customer" : "primary_customer")
+      end
+
+      _code = input_params[:code].presence || [nil, ""]
+      company = Company.where(name: input_params[:name], code: _code).first
+
+      if company.present? && !allowed_types.include?(company.type)
+        render_success(message: "Company already exists")
+      elsif company.present?
+        @partner  = company
+        comp_input_params = input_params["facilities_attributes"]["0"]
+        flag, error_message, @facility, @facility_primary_user = current_company.add_facility_user_and_relationship(comp_input_params, @partner, @partner_type , true)
+      else
+        begin
+          Company.transaction do
+            input_params["facilities_attributes"] = input_params["facilities_attributes"].map do |_, facility|
+                facility
+            end
+           if params[:lr][:partner] == VENDOR
+              @partner = ServiceProvider.new(input_params)
+            elsif params[:lr][:partner] == HUB_COMPANY
+              @partner = HubCompany.new(input_params)
+            else
+              @partner = Shipper.new(input_params)
+            end
+
+            @facility = @partner.facilities[0]
+            @facility_user = @facility.facility_users[0]
+            @facility_primary_user = @facility_user.user
+
+            # Process company groups
+            parent_company_id = params.dig('service_provider', 'parent_company')
+            service_provider_company_group_ids = params.dig('service_provider', 'company_group_ids')&.reject(&:blank?)
+            existing_groups = CompanyGroupCompany.where(parent_id: parent_company_id.to_i, company_id: params[:id].to_i).pluck(:company_group_id)
+            unique_group_ids = service_provider_company_group_ids&.uniq
+            groups_to_delete = existing_groups - (unique_group_ids&.map(&:to_i) || [])
+            CompanyGroupCompany.where(parent_id: parent_company_id.to_i, company_id: params[:id].to_i, company_group_id: groups_to_delete).destroy_all
+
+            unique_group_ids&.each do |group_id|
+              company_group_company = CompanyGroupCompany.where(company_group_id: group_id.to_i, parent_id: parent_company_id.to_i, company_id: params[:id].to_i).first_or_initialize
+              company_group_company.save
+            end
+
+            flag = @partner.save
+            @current_company.create_hub_company_relationships_for(@partner) if flag && hub_company?
+            flag = @partner.create_partner_service_option(params[:service_id], @current_company) if @partner.present? && params[:lr][:partner] == VENDOR && params[:service_id].present?
+          end
+        rescue StandardError => e
+          @error_message = e.message
+          flag = false
+        end
       end
       if flag
         return @partner.approve! if params[:lr][:partner] == VENDOR && @partner.created?
