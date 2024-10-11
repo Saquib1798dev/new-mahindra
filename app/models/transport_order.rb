@@ -4900,6 +4900,7 @@ class TransportOrder < ActiveRecord::Base
             # Perform Vahan validation based on vehicle_number
             vahan_error = self.new_ulip_vahan_validation(vehicle_number, "new_vahan")
             return vahan_error if vahan_error.present? # Stop here if validation fails
+
           else
             # Throw an error if neither vehicle_id nor vehicle_number are provided
             return render_error(message: "Vehicle ID or registration number must be provided", code: "API00045")
@@ -4994,49 +4995,49 @@ class TransportOrder < ActiveRecord::Base
         errors << "Vahan RC PUCC Number is not present"
       end
 
-      if json_res["json"]["registrationCertificateDate"].present? && json_res["json"]["registrationCertificateDate"] <= Time.now
+      if json_res["json"]["rc_regn_dt"].present? && json_res["json"]["rc_regn_dt"] <= Time.now
         valid_fields << "Vahan Registration Certificate Date is valid"
       else
         errors << "Vahan Registration Certificate Date is invalid"
       end
 
-      if json_res["json"]["registrationCertificateFitUpto"].present? && json_res["json"]["registrationCertificateFitUpto"] >= Time.now
+      if json_res["json"]["rc_fit_upto"].present? && json_res["json"]["rc_fit_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate is Fit"
       else
         errors << "Vahan Registration Certificate is not Fit"
       end
 
-      if json_res["json"]["registrationCertificateTaxUpto"].present? && json_res["json"]["registrationCertificateTaxUpto"] >= Time.now
+      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate Tax is valid"
       else
         errors << "Vahan Registration Certificate Tax is invalid"
       end
 
-      if json_res["json"]["registrationCertificatePolicyNumber"].present?
+      if json_res["json"]["rc_insurance_policy_no"].present?
         valid_fields << "Vahan Registration Certificate Policy Number is present"
       else
         errors << "Vahan Registration Certificate Policy Number is not present"
       end
 
-      if json_res["json"]["registrationCertificateInsuranceUpto"].present? && json_res["json"]["registrationCertificateInsuranceUpto"] >= Time.now
+      if json_res["json"]["rc_insurance_upto"].present? && json_res["json"]["rc_insurance_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate insurance is valid"
       else
         errors << "Vahan Registration Certificate insurance is invalid"
       end
 
-      if json_res["json"]["registrationCertificateRcStatus"] == "ACTIVE"
+      if json_res["json"]["rc_status"] == "ACTIVE"
         valid_fields << "Vahan Registration Certificate RC status is active"
       else
         errors << "Vahan Registration Certificate RC status is not active"
       end
 
-      if json_res["json"]["rc_permit_valid_upto"].present? && json_res["json"]["rc_permit_valid_upto"] >= Time.now
-        valid_fields << "Vahan RC Permit is valid"
-      elsif json_res["json"]["rc_regn_upto"].present? && json_res["json"]["rc_regn_upto"] >= Time.now
-        valid_fields << "Vahan RC/Regn Permit is valid"
-      else
-        errors << "Vahan RC/Regn Permit is invalid"
-      end
+      # if json_res["json"]["rc_permit_valid_upto"].present? && json_res["json"]["rc_permit_valid_upto"] >= Time.now
+      #   valid_fields << "Vahan RC Permit is valid"
+      # elsif json_res["json"]["rc_regn_upto"].present? && json_res["json"]["rc_regn_upto"] >= Time.now
+      #   valid_fields << "Vahan RC/Regn Permit is valid"
+      # else
+      #   errors << "Vahan RC/Regn Permit is invalid"
+      # end
 
       # If there are errors, log the first error and return both valid fields and errors
       if errors.present?
@@ -5045,16 +5046,16 @@ class TransportOrder < ActiveRecord::Base
       else
         # If no errors, log success event and return nil
         self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan successfully validated by Ulip", event_type: Event::GENERAL, event_master_record_id: 28)
-        nil
+        return nil
       end
 
     elsif (response.code.to_i == 401) && (response.code.to_i == 400)
       # Handle unauthorized response
-      json_res
+      return json_res
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
-      json_res['message']
+      return json_res['message']
     end
 
     Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
