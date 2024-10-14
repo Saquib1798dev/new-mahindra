@@ -340,17 +340,17 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
-  def create_and_propagate
+  def create_and_propagate(through_api=false)
     TransportOrder.shipx_transaction do
-      create_and_propagate!
+      create_and_propagate!(through_api)
     end
   end
 
-  def create_and_propagate!
+  def create_and_propagate!(through_api=false)
     TransportOrder.transaction do
       requestable.lock!  if requestable.present? # avoiding multiple challans for procurement request
       raise ShipxException.new("LR/Trip/Request/VO# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?)) ||  (requestable.is_a?(Manifest)  && requestable.closed?) || (requestable.is_a?(Request) && requestable.is_closed_or_canceled?) || (requestable.is_a?(VehicleOrder) && requestable.canceled?)
-      if requestable.respond_to?(:secondary_transport_orders) && 
+      if !through_api && requestable.respond_to?(:secondary_transport_orders) &&
                             requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
         raise ShipxException.new("Already created lr/challan for #{requestable.number}", self)
       end

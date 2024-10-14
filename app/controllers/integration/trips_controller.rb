@@ -1510,11 +1510,11 @@ class Integration::TripsController < Integration::IntegrationsController
     begin
       user = current_user
       service_provider = current_user&.company
-      unless service_provider
-        return render_error(message: "Invalid Transporter")
-      end
+      
+      return render_error(message: "Invalid Transporter") unless service_provider
 
       @trip = Manifest.where(number: params["trip"]["number"]).last
+      return render_error(message: "Trip Not Found!") if @trip.nil?
       @challan = Challan.where(id: params["challan"]["number"]).last || @trip&.challan
       Rails.logger.info("assign_vehicle_driver: trip: #{@trip.inspect} challan: #{@challan.inspect} user: #{current_user.inspect} service_provider: #{service_provider.inspect}")
 
@@ -1522,8 +1522,10 @@ class Integration::TripsController < Integration::IntegrationsController
       return render_error(message: "Challan Not Found!") if @challan.nil?
 
       # Get the requestable object from @challan
-      requestable = @challan&.requestable
+      requestable = @trip
+      response = requestable&.procurement_request&.booked_response
       Challan.transaction do
+        response.present? && service_provider.update_document_from_procurement_response(response)
         Rails.logger.info("assign_vehicle_driver: challan transaction start")
         driver1_params = [
           params["challan"]["driver1_name"],
@@ -1573,9 +1575,13 @@ class Integration::TripsController < Integration::IntegrationsController
         @challan.vehicle_id = @vehicle&.id
         @challan.update_gps_device_id(params["challan"]["gps_device_id"]) if params["challan"]["gps_device_id"].present?
         @challan.update_pan_number!(params["challan"]["pan_number"])   if params["challan"]["pan_number"].present?
-        @challan.create_and_propagate!
+        @challan.response_id = response&.id
+        @challan.request_id = response&.request_id
+        # @challan.request_id = @trip&.procurement_request_id if @trip.present?
         Rails.logger.info("assign_vehicle_driver: challan saving process start")
         if @challan.save!
+          @challan.reload
+          @challan.create_and_propagate!(true)
           @challan.create_general_event(description: "Event logged successfully.")
           NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
@@ -1622,12 +1628,12 @@ class Integration::TripsController < Integration::IntegrationsController
       driver.save # Save updates for existing driver
     end
 
-    return driver # Inspect driver and params here if needed
+    driver # Inspect driver and params here if needed
   end
 
   def process_vehicle(vehicle_number, truck_category_id)
-    return render_error(message: "Vehicle number blank!", code: "API00041") if vehicle_number.blank?
-    return render_error(message: "Truck category can't be blank!", code: "API00042") if truck_category_id.blank?
+    return render_error(message: "Vehicle number blank!") if vehicle_number.blank?
+    return render_error(message: "Truck category can't be blank!") if truck_category_id.blank?
 
     vehicle_attributes = {
       registration_number: vehicle_number,
