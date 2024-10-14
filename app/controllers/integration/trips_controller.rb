@@ -454,7 +454,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
       end
     @document.build_transport_order_extension.save  ###
-    # @trip.update_attributes!(from_challan_id: @document.id)
+    @trip.update_attributes!(from_challan_id: @document.id)
     # @procurement_request.save
     @document.request_id = @procurement_request.id
     @document.save
