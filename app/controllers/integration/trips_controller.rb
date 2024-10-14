@@ -31,14 +31,25 @@ class Integration::TripsController < Integration::IntegrationsController
     
     event_action = indifferent_params[:event_action]&.downcase
 
+    Rails.logger.info("Kuber event_action  #{event_action.inspect}")
+    Rails.logger.info("Kuber indifferent_params  #{indifferent_params.inspect}")
+
     unless EVENT_STATUSES.include?(event_action)
       return render_error(message: "Please select a correct event_action")
     end
 
     if event_action == "create_trip"
       @trip = map_trip_data(indifferent_params)
+
+      Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
+
       @challan = map_challan_data(@trip) if @trip.present?
+
+      Rails.logger.info("Kuber Challan:  #{@challan.inspect}")
+
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
+      Rails.logger.info("Kuber LR:  #{@lr.inspect}")
+
       render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present?
     elsif
       event_action == "get_trip_details"
@@ -363,6 +374,7 @@ class Integration::TripsController < Integration::IntegrationsController
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
     params[:trip].delete(:number_of_trip)
     trip_ids = []
+    Rails.logger.info("Kuber Trip params:  #{params.inspect}")
     begin
       params[:number_of_trip].times do |i|
        @trips = @service_provider.manifests.create(params[:trip])
@@ -412,6 +424,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
+    Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}")
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
       @procurement_request = @requestable.procurement_request
     elsif @requestable.is_a?(Quote)
@@ -430,6 +443,8 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.can_request_create_responses = false
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
+    byebug
+    Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
 
     @procurement_request  ### Save Quote
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
@@ -443,6 +458,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @trip.update_attributes!(from_challan_id: @document.id)
     @procurement_request.save
     @document.request_id = @procurement_request.id
+    Rails.logger.info("Kuber challan object:  #{@document.inspect}")
     @document.save
     ## Save TransportOrderExtension
   end
@@ -513,7 +529,6 @@ class Integration::TripsController < Integration::IntegrationsController
       ### End constant values
 
       lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
-
       # Clean up params
       [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at, :consignor_code].each do |k|
         params[:lr].delete(k)
@@ -550,15 +565,15 @@ class Integration::TripsController < Integration::IntegrationsController
 
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
-
         ### Save consignment
         @consignment.save
         @consignment.reload
       end
       lr = @consignment
+      Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
       sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id = nil, false, is_direct_pickup_lr = false)
       facility_id = lr.current_location_facility_id
-      @manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
+      #@manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @cons_message   if @cons_message.present?
@@ -643,7 +658,7 @@ class Integration::TripsController < Integration::IntegrationsController
             else
               @partner = Shipper.new(input_params)
             end
-
+            Rails.logger.info("Kuber consignor_address_not partner:  #{@partner.inspect}")
             @facility = @partner.facilities[0]
             @facility_user = @facility.facility_users[0]
             @facility_primary_user = @facility_user.user
@@ -662,6 +677,7 @@ class Integration::TripsController < Integration::IntegrationsController
             end
 
             flag = @partner.save
+            Rails.logger.info("Kuber consignor_address_not partner flag:  #{flag.inspect}")
             @current_company.create_hub_company_relationships_for(@partner) if flag && hub_company?
             flag = @partner.create_partner_service_option(params[:service_id], @current_company) if @partner.present? && params[:lr][:partner] == VENDOR && params[:service_id].present?
           end
@@ -762,7 +778,7 @@ class Integration::TripsController < Integration::IntegrationsController
             else
               @partner = Shipper.new(input_params)
             end
-
+            Rails.logger.info("Kuber consignee_address_not partner:  #{@partner.inspect}")
             @facility = @partner.facilities[0]
             @facility_user = @facility.facility_users[0]
             @facility_primary_user = @facility_user.user
@@ -781,6 +797,7 @@ class Integration::TripsController < Integration::IntegrationsController
             end
 
             flag = @partner.save
+            Rails.logger.info("Kuber consignee_address_not :  #{flag.inspect}")
             @current_company.create_hub_company_relationships_for(@partner) if flag && hub_company?
             flag = @partner.create_partner_service_option(params[:service_id], @current_company) if @partner.present? && params[:lr][:partner] == VENDOR && params[:service_id].present?
           end
@@ -881,6 +898,7 @@ class Integration::TripsController < Integration::IntegrationsController
     required_fields.each do |field, message|
       errors << message if params[:trip][field].blank?
     end
+    Rails.logger.info("Kuber Trip Validate:  #{errors.inspect}")
     return errors
   end
 
@@ -958,6 +976,7 @@ class Integration::TripsController < Integration::IntegrationsController
     end
 
     all_errors = @errors + @product_errors
+    Rails.logger.info("Kuber Lr Validate:  #{all_errors.inspect}")
     return all_errors
   end
 
