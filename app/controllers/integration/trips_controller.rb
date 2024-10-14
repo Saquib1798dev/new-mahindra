@@ -424,7 +424,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
-    Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}")
+    Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}"
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
       @procurement_request = @requestable.procurement_request
     elsif @requestable.is_a?(Quote)
@@ -445,7 +445,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.status = Quote::PROCESSED
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
-    @procurement_request  ### Save Quote
+    @procurement_request.save  ### Save Quote
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.service_provider_id = @service_provider.id
     # @document.save ### Save Challan
@@ -455,7 +455,7 @@ class Integration::TripsController < Integration::IntegrationsController
       end
     @document.build_transport_order_extension.save  ###
     # @trip.update_attributes!(from_challan_id: @document.id)
-    @procurement_request.save
+    # @procurement_request.save
     @document.request_id = @procurement_request.id
     @document.save
     ## Save TransportOrderExtension
