@@ -443,7 +443,6 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.can_request_create_responses = false
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
-    byebug
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
 
     @procurement_request  ### Save Quote
