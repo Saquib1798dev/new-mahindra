@@ -424,7 +424,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
-    Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}")
+    Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}"
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
       @procurement_request = @requestable.procurement_request
     elsif @requestable.is_a?(Quote)
@@ -444,7 +444,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
-
+ 
     @procurement_request  ### Save Quote
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.service_provider_id = @service_provider.id
@@ -454,10 +454,9 @@ class Integration::TripsController < Integration::IntegrationsController
         @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
       end
     @document.build_transport_order_extension.save  ###
-    @trip.update_attributes!(from_challan_id: @document.id)
+    # @trip.update_attributes!(from_challan_id: @document.id)
     @procurement_request.save
     @document.request_id = @procurement_request.id
-    Rails.logger.info("Kuber challan object:  #{@document.inspect}")
     @document.save
     ## Save TransportOrderExtension
   end
@@ -568,10 +567,10 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.save
         @consignment.reload
       end
-      lr = @consignment
+      # lr = @consignment
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
-      sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id = nil, false, is_direct_pickup_lr = false)
-      facility_id = lr.current_location_facility_id
+      # sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id = nil, false, is_direct_pickup_lr = false)
+      # facility_id = lr.current_location_facility_id
       #@manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
