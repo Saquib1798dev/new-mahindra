@@ -4882,7 +4882,8 @@ class TransportOrder < ActiveRecord::Base
           vehicle = Vehicle.where(id: params["challan"]["vehicle_id"]).first
           if vehicle.nil?
             # Throw an error if vehicle is not found
-            return render_error(message: "Vehicle not found with the provided ID", code: "API00044")
+            return "Vehicle not found with the provided ID"
+            #return render_error(message: "Vehicle not found with the provided ID", code: "API00044")
           else
             # Check if the vehicle number matches the one provided, else update the vehicle_number
             vehicle_number = (vehicle.registration_number != params["challan"]["vehicle_number"]) ? 
@@ -4903,7 +4904,8 @@ class TransportOrder < ActiveRecord::Base
 
           else
             # Throw an error if neither vehicle_id nor vehicle_number are provided
-            return render_error(message: "Vehicle ID or registration number must be provided", code: "API00045")
+            return "Vehicle ID or registration number must be provided"
+            # return render_error(message: "Vehicle ID or registration number must be provided", code: "API00045")
           end
         end
 

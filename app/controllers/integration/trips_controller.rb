@@ -1654,7 +1654,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
     # Save the vehicle and handle errors
     unless vehicle.save
-      return render_error(message: "Failed to create vehicle: #{vehicle.errors.full_messages.join(', ')}", code: "API00043")
+      return render_error(message: "Failed to create vehicle: #{vehicle.errors.full_messages.join(', ')}")
     end
     vehicle
   end
