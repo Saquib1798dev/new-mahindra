@@ -443,6 +443,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.can_request_create_responses = false
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
+    @procurement_request.is_full_load = true
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
     @procurement_request.save  ### Save Quote
@@ -457,6 +458,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @trip.update_attributes!(from_challan_id: @document.id)
     # @procurement_request.save
     @document.request_id = @procurement_request.id
+    Rails.logger.info("Kuber document for challan:  #{@document.inspect}")
     @document.save
     ## Save TransportOrderExtension
   end
