@@ -1583,7 +1583,7 @@ class Integration::TripsController < Integration::IntegrationsController
         if @challan.save!
           @challan.reload
           @challan.create_and_propagate!(true)
-          @challan.create_general_event(description: "Event logged successfully.")
+          @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
         else
