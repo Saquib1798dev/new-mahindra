@@ -335,9 +335,9 @@ class Manifest < ActiveRecord::Base
       if _action == "Pickup & Unload"
         lr_list.map do |lr|
           pickup_time = pickup_dates[lr.id.to_s] if pickup_dates.present?
-	        pickup_time = pickup_time.presence && Time.zone.parse(pickup_time) || (Time.current - 1.minute)
+          pickup_time = pickup_time.presence && Time.zone.parse(pickup_time) || (Time.current - 1.minute)
           lr.record_pickup_and_save(user, {loading_finished_at: pickup_time, pickedup_through: 'Browser'})
-	      end
+        end
       end
       unload_lrs(lr_list, unloaded_at_facility, user, force, lrs_with_discrepancy, unload_time, lrs_delivery_with_exception, is_record_location=false,unloaded_by_mobile=false, unload_delay_reason_id, false, true, unload_notes, close_notes)
     elsif _action == "Pickup Attempt"
@@ -955,9 +955,9 @@ class Manifest < ActiveRecord::Base
         end
 
       else
-	      first_stop = pickups.first
-	      first_lr = lrs.detect { |x|  x.consignor_address_id.present? && x.area_and_city(:consignor) == first_stop.stop_area && x.consignor_company_name == first_stop.stop_company }
-	      overide_origin = first_lr.try(:consignor_address)
+        first_stop = pickups.first
+        first_lr = lrs.detect { |x|  x.consignor_address_id.present? && x.area_and_city(:consignor) == first_stop.stop_area && x.consignor_company_name == first_stop.stop_company }
+        overide_origin = first_lr.try(:consignor_address)
       end
     end
 
@@ -974,9 +974,9 @@ class Manifest < ActiveRecord::Base
         end
 
       else
-	      last_stop = drops.last
-	      last_lr = lrs.detect { |x| x.consignee_address_id.present? && x.area_and_city(:consignee) == last_stop.stop_area  && x.consignee_company_name == last_stop.stop_company }
-	      overide_destination = last_lr.try(:consignee_address)
+        last_stop = drops.last
+        last_lr = lrs.detect { |x| x.consignee_address_id.present? && x.area_and_city(:consignee) == last_stop.stop_area  && x.consignee_company_name == last_stop.stop_company }
+        overide_destination = last_lr.try(:consignee_address)
       end
     end
 
@@ -2095,12 +2095,12 @@ class Manifest < ActiveRecord::Base
      consignor_facility_code = rec&.consignor_company&.branches.where('name like ? or code like ?', "%#{ rec&.consignor_address.try(:name)}%", "%#{rec&.consignor_company_name}%").pluck(:facility_category_id)
      consignee_facility_code = rec&.consignee_company&.branches.where('name like ? or code like ?', "%#{ rec&.consignee_address.try(:name)}%", "%#{rec&.consignee_company_name}%").pluck(:facility_category_id)
     if (category_codes.any? { |element| consignor_facility_code.include?(element) || consignee_facility_code.include?(element) }) && delivered_time.present?
-	op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
-	op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
-	op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
-	op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
-	op[:builder].tag!('vehicle-number',vehicle_number)
-	op[:builder].tag!('truck-category-name', truck_category_name)
+  op[:builder].tag!('delivery-date', TranstechHelper.notify_date_without_time(delivered_time))
+  op[:builder].tag!('delivery-time', (delivered_time&.strftime("%H:%M:%S")))
+  op[:builder].tag!('delivery-date-format', delivered_time&.strftime("%d%m%y"))
+  op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
+  op[:builder].tag!('vehicle-number',vehicle_number)
+  op[:builder].tag!('truck-category-name', truck_category_name)
     end
 
      #if delivered_time.present?
@@ -2570,7 +2570,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def annotate?
-	  line_haul? && added_lrs.detect { |lr| lr.current_eta.present? && lr.current_eta <= Date.current.end_of_day }.present?
+    line_haul? && added_lrs.detect { |lr| lr.current_eta.present? && lr.current_eta <= Date.current.end_of_day }.present?
   end
 
   def fetch_manifest_lr_and_package_by_label(label)
@@ -3115,15 +3115,15 @@ class Manifest < ActiveRecord::Base
         next if lr.current_eta.blank?
         old_eta = lr.current_eta
         new_eta = old_eta + delay
-	      lr.update_attributes!(current_eta: new_eta)
+        lr.update_attributes!(current_eta: new_eta)
 
         notes = "[ETA modified from #{Request.formatted_date2(old_eta, true)} to #{Request.formatted_date2(new_eta, true)}] through Trip# #{self.number}"
         notes += " (#{attrs[:notes]})" if attrs[:notes].present?
         lr.events.create!(event_master_record_id: eta_modified_event_master_record_id,
                           location_type: 'city',
-			  description: notes,
-			  event_location_facility_id: attrs[:event_location_facility_id],
-			  event_location: eta_location)
+        description: notes,
+        event_location_facility_id: attrs[:event_location_facility_id],
+        event_location: eta_location)
       end
     end
   end
@@ -3993,7 +3993,7 @@ class Manifest < ActiveRecord::Base
     return unless recompute_eta_from_intransit?
     Manifest.transaction do
       if delivery?
-	      new_eta = nil
+        new_eta = nil
         plus_one_flag = false
         sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
         avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
@@ -5373,14 +5373,14 @@ class Manifest < ActiveRecord::Base
       mlrs_grouped_by_sm.each do |sm, mlrs|
         raise ShipxException.new("Entry facility and Exit facility should not be same.", self) if sm.try(:entry_facility_id) == exit_facility.to_i && !can_entry_exit_facility_be_same?
         sub_manifest = cached_sub_manifests.detect{|l| l.entry_facility_id == sm.entry_facility_id && l.exit_facility_id == exit_facility.to_i }
-	      if sub_manifest.blank?
+        if sub_manifest.blank?
           sub_manifest = sub_manifests.create!(number: cached_sub_manifests.last.try(:number).to_i + 1,
                                                entry_facility_id: sm.entry_facility_id,
                                                exit_facility_id: exit_facility,
                                                entry_planned_stop_id: sm.entry_planned_stop_id,
                                                exit_planned_stop_id: sm.exit_planned_stop_id
                                               )
-	        @cached_sub_manifests = (@cached_sub_manifests.to_a << sub_manifest)
+               @cached_sub_manifests = (@cached_sub_manifests.to_a << sub_manifest)
         end
         mlrs.each { |ml| ml.update_attributes!(sub_manifest_id: sub_manifest.id) }
         sm.destroy if sm.manifest_lrs.count == 0
@@ -6903,7 +6903,7 @@ end
                                              marked_as_direct_delvery: only_direct_delivery,
                                              is_direct_pickup: is_direct_pickup_lr
                                             )
-	@cached_sub_manifests.to_a << sub_manifest
+       @cached_sub_manifests.to_a << sub_manifest
       end
       return sub_manifest
     end
@@ -7029,10 +7029,10 @@ end
   def update_current_loc_on_unload(lr, unloaded_at_facility, time, current_user=nil,unload_delay_reason_id=nil, discrepancy = nil)
     mlr = active_manifest_lrs.detect { |mlr| mlr.lr_id == lr.id }
     return if mlr.present? && mlr.manifest_lr_pickup? && mlr.status == ManifestLr::STATUS_ATTEMPTED
-    if !lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?
+    if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr.request.destination_facility.id != lr.consignee_address_id)
       lr.update_attributes!(current_location_facility_id: unloaded_at_facility.try(:id))
     else
-      attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name),
+      attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name) || events.last.reported,
                                :delivered_at => time,
                                :delivered_at_location => unloaded_at_facility.try(:city_name),
                                :is_drop_to_door => 'false',
