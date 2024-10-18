@@ -188,7 +188,6 @@ class Integration::PodsController < Integration::IntegrationsController
   def get_template(options={})
     parent_attributes =  [:number, :id, :invoice_number, :service_provider_name, :shipper_id, :ready_for_pickup_at]
     parent_attributes += [:consignor_facility_code, :consignee_facility_code]
-    parent_attributes += [:pod_document_type, :pod_recorded_at]
 
     children =  Hash.new.tap do |h|
                   if options.present?
@@ -200,6 +199,8 @@ class Integration::PodsController < Integration::IntegrationsController
 
   def get_proc
     Proc.new do |op, rec|
+      op[:builder].tag!('pod-document-type', rec.pod_attachment_by_type([params['lr']['pod_document_type']]).try(:document_type))
+      op[:builder].tag!('pod-recorded-at', rec.pod_attachment_by_type([params['lr']['pod_document_type']]).try(:created_at))
       op[:builder].tag!('pod-image-url', pod_image_url(rec))
       op[:builder].tag!('actual-delivered-at', TranstechHelper.notify_date(rec.delivery_event_recorded_at))
       op[:builder].tag!('delivered-at', TranstechHelper.notify_date(rec.delivered_at))
@@ -222,7 +223,8 @@ class Integration::PodsController < Integration::IntegrationsController
   end
 
   def pod_image_url(lr)
-    image_uri = lr.pod_attachment_by_type([params['lr']['pod-document-type']])&.document&.url
+    pod_doc_param = (request.content_type == 'application/xml') ? params['lr']['pod_document_type'] : params['lr']['pod-document-type']
+    image_uri = lr.pod_attachment_by_type([pod_doc_param])&.document&.url
     image_uri.present? ? URI.join(request.url, image_uri) : ""
   end
 
