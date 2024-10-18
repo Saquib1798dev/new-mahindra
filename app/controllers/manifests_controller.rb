@@ -254,9 +254,10 @@ class ManifestsController < DesktopController
         lr_numbers = params[:manifest][:lrs_numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
 
         #lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest(lr_numbers, current_user.facility_id, current_user)
-	case params[:theme]
+        case params[:theme]
           when 'LR No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest(lr_numbers, current_user.facility_id, current_user)
+            update_lr_for_multileg_movements(params)
           when 'DO No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest_do_number_wise(lr_numbers, current_user.facility_id, current_user)
           when 'Inv Ref No.'
@@ -265,7 +266,6 @@ class ManifestsController < DesktopController
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest_invoice_number_wise(lr_numbers, current_user.facility_id, current_user)
         end
         lr_failed_count = lr_numbers.count.to_i - lr_added_count.to_i
-
         flash[:notice] = "Successfully added #{lr_added_count} LRs to trip. Failed to add #{lr_failed_count} LRs."
         redirect_to manifest_path(@manifest.id)
       end
@@ -1524,7 +1524,7 @@ end
 
   def redirect_to_manifest_show
     flash[:notice] = "Consignments cannot be added/removed now."
-	  redirect_to manifest_path(@manifest)
+    redirect_to manifest_path(@manifest)
   end
 
   def filter_challans(challans)
@@ -1565,5 +1565,76 @@ end
     manifest.lrs.map {|lr| all_dates << lr.events.where(:event_type=> "CREATED").first.occurred_at }
     max_lr_date = all_dates.compact.max
     return true, max_lr_date  if max_lr_date > event_occurred_date
+  end
+
+  def validate_lr(lr, error_lrs_count, params_manifest_id)
+    Rails.logger.info "validate_lr multileg: #{lr.inspect}, #{params_manifest_id.inspect}"
+    manifest = Manifest.find_by_id(params_manifest_id)
+    Rails.logger.info "multileg Manifest: #{manifest.inspect}"
+    lr_manifest_lane = manifest.try(:lane)
+    Rails.logger.info "multileg lane: #{lr_manifest_lane.inspect}"
+    if lr.request_id.blank?
+      Rails.logger.info "multileg requestid blank"
+      error_lrs_count.push(lr.number)
+      flash[:notice] = "FAIL: RequestId for Lr not present for multileg movements: #{error_lrs_count.uniq.join(",")}"
+      false
+    elsif lr_manifest_lane.blank?
+      Rails.logger.info "multileg lane blank"
+      error_lrs_count.push(lr.number)
+      flash[:notice] = "FAIL: Lane for Manifest not present for Lrs multileg movements: #{error_lrs_count.uniq.join(",")}"
+      false
+    elsif lr_manifest_lane.try(:is_delivery_lane)
+      Rails.logger.info "multileg is_delivery_lane blank"
+      error_lrs_count.push(lr.number)
+      flash[:notice] = "FAIL:Lrs with delivery lanes: #{error_lrs_count.uniq.join(",")}"
+      false
+    else
+      true
+    end
+  end
+
+  def update_lr_for_multileg_movements(params)
+    return unless current_company.name == "MLL M&M INBOUND"
+    error_lrs_count = []
+    
+    params_manifest_id = params["id"].to_i
+    manifest = Manifest.find_by_id(params_manifest_id)
+    
+    lr_numbers = params.dig(:manifest, :lrs_numbers)&.split(",")
+    return if lr_numbers.blank?
+    lrs = Lr.where("number IN (?)",lr_numbers)
+    lrs.each do |lr|
+      facility = manifest.try(:lane).try(:destination_coordinate).try(:coordinatable)
+      if validate_lr(lr, error_lrs_count, params_manifest_id) && facility.present?
+          Rails.logger.info "After Validate lr"
+          contact_user = facility.try(:contact_user)
+          begin
+            lr.update_attributes(
+              consignee_company_name: facility.try(:name),
+              consignee_company_id: facility.try(:company_id),
+              consignee_address_id: facility.try(:id),
+              consignee_pin: facility.try(:pin),
+              consignee_address_line1: facility.try(:address_line1),
+              consignee_address_line2: facility.try(:address_line2),
+              consignee_address_line3: facility.try(:address_line3),
+              consignee_city: facility.try(:city),
+              consignee_state: facility.try(:state),
+              consignee_name: contact_user.try(:name),
+              consignee_country_code: facility.try(:contact_user_country_code),
+              consignee_phone: facility.try(:contact_user_phone),
+              consignee_email: contact_user.try(:email),
+              consignment_edit_reason_type: "",
+              reason_notes: "",
+              pending_charge_updates: "false"
+            )
+           Rails.logger.info "Update was successful for LR number multileg: #{lr.number}"
+           error_lrs_count.push(lr.number)
+           flash[:notice] = "Successfully added Lrs multileg movements: #{error_lrs_count.uniq.join(",")}"
+          rescue ActiveRecord::RecordInvalid => e
+           error_lrs_count.push(lr.number)
+           Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
+          end
+      end
+    end
   end
 end
