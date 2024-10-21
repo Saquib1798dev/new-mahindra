@@ -1545,7 +1545,13 @@ class Integration::TripsController < Integration::IntegrationsController
           params["challan"]["driver2_country_code"],
           params["challan"]["driver2_dob"]
         ]
-        return render_error(message: "All driver2 fields must be provided if one of them is present")  if driver2_params.any?(&:present?) && !driver2_params.all?(&:present?)
+        # return render_error(message: "All driver2 fields must be provided if one of them is present")  if driver2_params.any?(&:present?) && !driver2_params.all?(&:present?)
+
+        if driver2_params.any? { |param| param.present? } # Check if at least one field is present (not nil/empty)
+          unless driver2_params.all? { |param| param.present? }
+            return render_error(message: "All driver2 fields must be provided if one of them is present")
+          end
+        end
 
         Rails.logger.info("assign_vehicle_driver: assign driver1 and driver2 params and ulip Integration start")
         data = @challan.new_trigger_ulip_validation(params)
