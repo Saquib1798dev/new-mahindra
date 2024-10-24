@@ -13,4 +13,8 @@ class MllExtendedProperty
  def custom_lr_eta_extended_properties(lr)
    {automatic_eta_computation_required: true}
  end
+
+ def custom_lr_pickup_eta_extended_properities(lr)
+  {automatic_pickup_eta_computation_required: true}
+ end
 end

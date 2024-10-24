@@ -105,6 +105,7 @@ class TransportOrder < ActiveRecord::Base
   before_update :empty_extn_attrs_if_required
   before_update :update_invoice_on_shipper_change
   #after_save    :trigger_ulip_validation
+  after_update  :trigger_gps_tracking_on_challan_create_or_update
   after_save    :refresh_detention_days_offline, if: Proc.new{|l| l.state_previously_changed? && [DELIVERED].include?(l.state)}
   EXTN_ATTR_REFRESH_TRIGGERS = [:service_provider_id, :shipper_id, :state, :provided_service_option_id, :service_id,
                                 :consignor_address_id, :consignor_city, :consignor_state, :consignor_pin, :consignor_phone, :serving_facility_at_origin_id,
@@ -3106,6 +3107,28 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
+  def revise_pickup_eta!(revised_eta, event_date, event_notes, user_id=nil, extension_flag=false, extended_day = nil)
+    return if revised_eta.blank? || dispatched? || canceled? ||
+                 (pickup_expected_at.present? && pickup_expected_at == revised_eta)
+
+    raise ShipxException.new(self, "ETA should be greater than ready for pickup time") if ready_for_pickup_at.present? && ready_for_pickup_at > revised_eta
+
+    notes = event_notes.present? ? "#{event_notes} "  : ""
+    notes += "Expected Pickup ETA modified from #{Request.formatted_date2(pickup_expected_at, true)} to #{Request.formatted_date2(revised_eta, true)}"
+    # notes += (extension_flag && extended_day.present? && extended_day > 0) ? " || Plus #{extended_day} Day included to revised ETA. ]" : "]"
+
+    Lr.transaction do
+      self.events.create!(event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::ETA_MODIFIED).try(:id),
+        occurred_at: event_date,
+        description: notes,
+        creator_id: user_id,
+        updater_id: user_id)
+      updatable = defined?(outsourced_lr) && outsourced_lr.is_a?(Lr) ? outsourced_lr : self
+      updatable.update_attributes!(pickup_expected_at: revised_eta)
+      # self.challan.update_attributes!(current_eta: revised_eta) if self.is_a?(Lr) && self.challan.present? && self.manifests.size == 0
+    end
+  end
+
   def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[])
     old_eta = current_eta.presence || original_eta.presence
     return unless old_eta.present? && recompute_eta_from_intransit?
@@ -3212,17 +3235,27 @@ class TransportOrder < ActiveRecord::Base
     final_stop_eta
   end
 
-  def update_eta_from_intransit(new_eta, current_time, unloading_hours=0, extension_flag=false, extended_day=nil)
+  def update_eta_from_intransit(new_eta, current_time, unloading_hours=0, extension_flag=false, extended_day=nil, is_pickup=false)
     return if new_eta.blank? || current_time.blank?
-    old_eta = current_eta.presence || original_eta.presence
-    return unless old_eta.present? && recompute_eta_from_intransit?
+    if is_pickup
+      old_eta = pickup_expected_at
+      new_eta = new_eta + unloading_hours.try(:hours)
+      return if new_eta.try(:to_date) <= old_eta.try(:to_date)
 
-    new_eta = new_eta + unloading_hours.try(:hours)
-    return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      calendar = provided_service_option.calendar
+      new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
+      revise_pickup_eta!(new_eta, current_time, "")
+    else
+      old_eta = current_eta.presence || original_eta.presence
+      return unless old_eta.present? && recompute_eta_from_intransit?
 
-    calendar = provided_service_option.calendar
-    new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
-    revise_eta!(new_eta, current_time, "Automatic ETA computation", nil, extension_flag, extended_day)
+      new_eta = new_eta + unloading_hours.try(:hours)
+      return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+
+      calendar = provided_service_option.calendar
+      new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
+      revise_eta!(new_eta, current_time, "Automatic ETA computation", nil, extension_flag, extended_day)
+    end
   end
 
   def build_or_fetch_transport_order_extension(attrs)
@@ -4962,6 +4995,15 @@ class TransportOrder < ActiveRecord::Base
       end
     else
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
+    end
+  end
+
+  def trigger_gps_tracking_on_challan_create_or_update
+    if self.is_secondary? && self.vehicle_id_changed?
+      challan_event = self.events.where(description: "Via API: Challan details have been added successfully.").last
+      if challan_event.present? && self.vehicle.present? && self.driver1.present?
+        ExtensionManager.call_extension(:gps_tracking_on_challan_creation_or_updation, participants, transport_order: self, event: challan_event)
+      end
     end
   end
 

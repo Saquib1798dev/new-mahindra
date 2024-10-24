@@ -107,7 +107,7 @@ class Manifest < ActiveRecord::Base
                                                                       can_enter_payment_mode_for_new_consignments: true, can_change_payment_mode_for_draft_and_copied_consignments: true,
                                                                       pod_verification_tries: 0}, participants: :participants
 
-  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false }, participants: :participants
+  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false }, participants: :participants
   serialize              :device_tokens, Array
 
   # Deprecated method.
@@ -120,7 +120,8 @@ class Manifest < ActiveRecord::Base
     query = Event.joins("INNER JOIN manifest_lrs as mlr on events.eventable_type = 'Manifest' and events.eventable_id = mlr.manifest_id")
     query = query.joins("INNER JOIN transport_orders as lr on mlr.lr_id = lr.id")
     query = query.where('lr.id in (?)', lr_ids)
-    query = query.where('events.occurred_at > DATE_SUB(IFNULL(mlr.dispatched_at, mlr.created_at), interval 2 minute)')
+    # query = query.where('events.occurred_at > DATE_SUB(IFNULL(mlr.dispatched_at, mlr.created_at), interval 2 minute)')
+    query = query.where('events.occurred_at > DATE_SUB(mlr.created_at, interval 2 minute)')
     query = query.where('(mlr.unloaded_at is null or events.occurred_at < DATE_SUB(mlr.unloaded_at, interval 1 minute))')
     event_types = [Event::DISPATCHED]
     event_types += external_tracking ? Lr::EXTERNAL_TRACKING_EVENT_TYPES : Lr::INTERNAL_TRACKING_EVENT_TYPES
@@ -3992,50 +3993,63 @@ class Manifest < ActiveRecord::Base
   def recompute_eta_from_intransit(current_coordinate, current_time)
     return unless recompute_eta_from_intransit?
     Manifest.transaction do
-      if delivery?
-	      new_eta = nil
-        plus_one_flag = false
-        sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
-        avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
-        return unless avg_speed.to_f > 0
-        _current_time = current_time
-        compute_google_based_eta = service_provider.compute_google_based_eta?
-        if compute_google_based_eta
-          _destination = final_destination_facility.try(:coordinate)
-          destination = [_destination.try(:lat).try(:to_f), _destination.try(:lng).try(:to_f)] 
-          stop_points = sorted_hash.map{ |h| h[:latlng]} - [destination]
-          _distance, trip_details = service_provider.google_api_distance(current_coordinate.try(:latlng), destination, stop_points)
-          curvature = 1
+      new_eta = nil
+      if delivery? || pickup?
+        if dispatched?
+          recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
         else
-          curvature = service_provider.try(:curvature).try(:to_f)
-          return unless curvature.to_f > 0
-        end
-
-        sorted_hash.each_with_index do |_hash, index| 
-          if compute_google_based_eta
-            distance = trip_details.try(:[], :trip_details).try(:[], index).try(:[], :distance).present? ? trip_details[:trip_details][index][:distance] / 1000 : 0
-          else
-            destination = _hash[:coordinate]
-            distance = current_coordinate.p2p_distance_to(destination)
-            current_coordinate = destination
+          if !(events.where(event_type: Event::VEHICLE_REACHED).present?)
+            lrs.each do |lr|
+              destination = lr.origin_coordinate
+              new_eta = service_provider.eta_from_intransit(current_coordinate, current_time, destination, truck_category_id)
+              lr.update_eta_from_intransit(new_eta, current_time, 0, false, 0, true)
+            end
           end
-          delta = distance.to_f * curvature / avg_speed
-          delta = delta.ceil()
-          new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
-
-          plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
-          _hash[:lrs].each do |lr|
-            next if lr.manifests.size > 1
-            new_eta = new_eta + index.day if plus_one_flag && new_eta.present?
-            lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
-          end 
-          _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours
         end
-        challan.update_eta_from_intransit(new_eta, current_time)
       else
         challan.recompute_eta_from_intransit(current_coordinate, current_time, nil, visible_planned_stops) if challan.present?
       end
     end
+  end
+
+  def recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
+    plus_one_flag = false
+    sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
+    avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
+    return unless avg_speed.to_f > 0
+    _current_time = current_time
+    compute_google_based_eta = service_provider.compute_google_based_eta?
+    if compute_google_based_eta
+      _destination = final_destination_facility.try(:coordinate)
+      destination = [_destination.try(:lat).try(:to_f), _destination.try(:lng).try(:to_f)]
+      stop_points = sorted_hash.map{ |h| h[:latlng]} - [destination]
+      _distance, trip_details = service_provider.google_api_distance(current_coordinate.try(:latlng), destination, stop_points)
+      curvature = 1
+    else
+      curvature = service_provider.try(:curvature).try(:to_f)
+      return unless curvature.to_f > 0
+    end
+
+    sorted_hash.each_with_index do |_hash, index|
+      if compute_google_based_eta
+        distance = trip_details.try(:[], :trip_details).try(:[], index).try(:[], :distance).present? ? trip_details[:trip_details][index][:distance] / 1000 : 0
+      else
+        destination = _hash[:coordinate]
+        distance = current_coordinate.p2p_distance_to(destination)
+        current_coordinate = destination
+      end
+      delta = distance.to_f * curvature / avg_speed
+      delta = delta.ceil()
+      new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
+      plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
+      _hash[:lrs].each do |lr|
+        next if lr.manifests.size > 1
+        new_eta = new_eta + index.day if plus_one_flag && new_eta.present?
+        lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
+      end
+      _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours
+    end
+    challan.update_eta_from_intransit(new_eta, current_time)
   end
 
   def sorted_added_lrs_by_drop_hash(last_stop_coordinate)
@@ -4432,7 +4446,9 @@ class Manifest < ActiveRecord::Base
       else
         send_trip_distance_failed_message(_origin, _destination, _waypoints, (_waypoints.length > 21 ? "Up to 21 waypoints allowed in each request" : nil))
       end
-      challan.send_later(:trigger_gps_dispatch_event, dispatch_event) if challan.is_a?(Challan) && challan.try(:gps_device).present? && !_retry && dispatch_event.present?
+      unless events.where(event_type: [Event::IN_TRANSIT, Event::VEHICLE_REACHED]).present?
+        challan.send_later(:trigger_gps_dispatch_event, dispatch_event) if challan.is_a?(Challan) && challan.try(:gps_device).present? && !_retry && dispatch_event.present?
+      end
       challan.try(:compute_rate_offline)
       challan.try(:recompute_distance!) if challan.try(:attached_vehicle_order_id).present?
       trip_order.try(:compute_rate_offline)
@@ -5561,7 +5577,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def can_eta_be_auto_recomputed?
-    delivery? && added_lrs.detect{|lr| !lr.can_eta_be_auto_recomputed? }.blank?
+    ( delivery? || automatic_pickup_eta_computation_required ) && added_lrs.detect{|lr| !lr.can_eta_be_auto_recomputed? }.blank?
   end
 
   def can_create_outsourced_lr_with_secondary?
