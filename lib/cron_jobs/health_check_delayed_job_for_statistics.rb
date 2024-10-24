@@ -14,7 +14,7 @@ end
 
 def count_jobs_locked_not_null
   Rails.logger.info "Running count_jobs_locked_not_null method"
-  Delayed::Job.where("last_error NOT LIKE '%ActiveRecord::RecordNotFound%'").where('locked_at IS NOT NULL').count
+  Delayed::Job.where('locked_at IS NOT NULL').count
 end
 
 def execute_active_jobs_queries
