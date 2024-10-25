@@ -754,7 +754,8 @@ module ConsignmentImportHelper
 
 	##ConsignmentInvoices
 	    ci_values = []
-	    if attrs['consignment_invoices'].present?
+	    # if attrs['consignment_invoices'].present?
+	    if attrs['consignment_invoices'].present? and attrs['consignment_invoices']['consignment_invoice'].present?
 	      attrs['consignment_invoices'].values.try(:flatten).each do |ci|
 	      	invoice_date = ci['invoice_date'].present? ? ci['invoice_date'] : [attrs['ready_for_pickup_at'], Time.zone.now].compact.min
 	        a = {"delivery_order_number" => ci['delivery_number'], "invoice_number" => ci['invoice_number'], "invoice_date" => Time.zone.parse(invoice_date.to_s).try(:to_date), "invoice_value" => ci['invoice_value'], "cod_amount" => ci['cod_amount'],"pickable_units" => ci['pickable_units'],"weight" => ci['weight'],"weight_measure" => ci['weight_measure'],"volumetric_weight" => ci['billable_weight'].to_f,"eway_bill_number"=>ci['eway_bill_number'],"added_by"=> ci['added_by'],"consolidate_eway_bill_number"=>ci['consolidate_eway_bill_number'],"eway_bill_expiry_date"=>Time.zone.parse(ci['eway_bill_expiry_date'].to_s).try(:to_date)}.with_indifferent_access
