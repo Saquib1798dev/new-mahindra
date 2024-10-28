@@ -4937,8 +4937,8 @@ class TransportOrder < ActiveRecord::Base
           else
             self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
           end
-        else
-          return "Driver2 Details is Missing"
+        # else
+        #   return "Driver2 Details is Missing"
         end
       end
     end
