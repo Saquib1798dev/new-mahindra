@@ -5,28 +5,58 @@ class AutoDispatch
 
 	def auto_dispatch_shipment(event)
 		eventable = event.eventable
-		if eventable.class.name == "Manifest" && event&.event_location_facility_id.present?
-		  if eventable&.procurement_request.present? && eventable&.procurement_request&.transport_order.present? && 
-		  	eventable&.procurement_request&.transport_order.class.name == "Challan"
-			  
-			  dispatch_params = {:event_master_record_id=>"23",
-			             :operational_reason_code_id=>"",
-			             :location_type=>"event_facility",
-			             :event_location_facility_id=>event&.event_location_facility_id,
-			             :occurred_at=>event&.occurred_at,
-			             :reported_by=>"",
-			             :dispatch_delay_reason_id=>"",
-			             :description=>"AUTO Dispached"
-			           }
-			  if eventable.dispatch(dispatch_params)
-			    Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Successfully dispatched...!")
-			  else
-			  	eventable.create_general_event({description: "AUTO DISPATCH:::: Failed to dispatch...!"})
-			    Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Failed to dispatch...!")
-			  end
+		user = eventable.creator
+		return unless valid_for_dispatch?(eventable, event)
 
-		  end
+		reasons = []
+
+		reasons << "User not present." unless user.present?
+		fc_id = get_dispatch_facility(eventable, user.try(:facility_ids))
+		reasons << "Invalid/Blank dispached branch." unless fc_id.present?
+
+		return generate_failed_event(eventable, reasons) if reasons.any?
+
+		dispatch_params = build_dispatch_params(event, fc_id)
+		if eventable.dispatch(dispatch_params)
+			Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Successfully dispatched...!")
+		else
+			generate_failed_event(eventable)
 		end
-	end	
+	end
 
+	def generate_failed_event(eventable, reasons=[])
+		description = "AUTO DISPATCH:::: Failed to dispatch."
+		description = description + "Reasons: #{reasons.join(", ")}" if reasons.any?
+		eventable.create_general_event({description: description})
+		Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Failed to dispatch. Reasons:: #{reasons.join(", ")}")
+	end
+
+	private
+
+	def valid_for_dispatch?(eventable, event)
+		eventable.is_a?(Manifest) && !eventable.dispatched? && valid_challan?(eventable)
+	end
+
+	def valid_challan?(eventable)
+		eventable&.procurement_request.present? && eventable&.procurement_request&.transport_order.present? &&
+				eventable&.procurement_request&.transport_order.class.name == "Challan"
+	end
+
+	def get_dispatch_facility(eventable, sp_facility_ids=[])
+		planned_stop = eventable.visible_planned_stops.select { |s| s.dispatchable?(sp_facility_ids) }.first
+		planned_stop.try(:facility_id)
+	end
+
+	def build_dispatch_params(event, facility_id)
+		{
+			:event_master_record_id=>"23",
+			:operational_reason_code_id=>"",
+			:location_type=>"event_facility",
+			:event_location_facility_id=>facility_id,
+			:occurred_at=>event&.occurred_at || Time.current,
+			:reported_by=>"",
+			:dispatch_delay_reason_id=>"",
+			:description=>"AUTO Dispached"
+		}
+	end
 end
