@@ -368,8 +368,7 @@ class Integration::TripsController < Integration::IntegrationsController
       if validation_errors.any?
       render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
-
-    @lane = create_lane_if_not_provide(params) unless params[:trip][:lane_id].to_i.zero?
+    @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
     params[:trip][:lane_id] = @lane.id  if @lane.present?
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
     params[:trip].delete(:number_of_trip)
@@ -388,7 +387,7 @@ class Integration::TripsController < Integration::IntegrationsController
     return @trips
   end
 
-  def create_lane_if_not_provide(params)
+  def create_lane_if_not_provide(params)  ## 95105
     if params[:trip][:lane_id].to_i.zero?
       @lane = @service_provider.lanes.build(:enroute_location_type => Lane::NO_ENROUTE_LOCATION)
       @lane.build_lane_services(@service_provider)
