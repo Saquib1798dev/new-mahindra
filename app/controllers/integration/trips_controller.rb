@@ -384,10 +384,11 @@ class Integration::TripsController < Integration::IntegrationsController
       errors = invalid_record.errors.full_messages
       render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
     end
+    @trips.reload
     return @trips
   end
 
-  def create_lane_if_not_provide(params)  ## 95105
+  def create_lane_if_not_provide(params)  ## 95105 QA -1657
     if params[:trip][:lane_id].to_i.zero?
       @lane = @service_provider.lanes.build(:enroute_location_type => Lane::NO_ENROUTE_LOCATION)
       @lane.build_lane_services(@service_provider)
@@ -568,11 +569,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.save
         @consignment.reload
       end
-      # lr = @consignment
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
-      # sub_manifest = @manifest.send(:get_sub_manifest, lr, exit_facility_id = nil, false, is_direct_pickup_lr = false)
-      # facility_id = lr.current_location_facility_id
-      #@manifest.manifest_lrs.create(lr_id: lr.id, status: ManifestLr::STATUS_ADDED, loaded_at_facility_id: sub_manifest.try(:entry_facility_id), loaded_at_location: Facility.find_by_id(facility_id).try(:city_name), sub_manifest_id: sub_manifest.try(:id))
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @cons_message   if @cons_message.present?
