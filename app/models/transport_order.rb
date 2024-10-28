@@ -5072,7 +5072,7 @@ class TransportOrder < ActiveRecord::Base
 
     Rails.logger.info "new_ulip_vahan_validation: respponse start #{response.inspect}"
     response = UlipIntegration.new.fetch_ulip_response(params, type)
-    Rails.logger.info "new_ulip_vahan_validation: response end #{response.inspect}"
+    Rails.logger.info "new_ulip_vahan_validation: response end #{response.inspect}-#{response.code}"
     if response&.body&.present?
       json_res = JSON.parse(response.body).with_indifferent_access
     else
@@ -5122,7 +5122,7 @@ class TransportOrder < ActiveRecord::Base
         return nil
       end
 
-    elsif response.code.to_i == 401
+    elsif (response.code.to_i == 401) || (response.code.to_i == 404)
       # Handle unauthorized response
       return json_res
 
