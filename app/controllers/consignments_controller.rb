@@ -173,6 +173,7 @@ class ConsignmentsController < DesktopController
   
   # GET /consignments/:id
   def show
+    @consignment.return_or_build_charge_line_items
     @pods = @consignment.try(:internal_consignment_pods).includes(:pod, :lr).map(&:pod).compact
     @scanning_audits = @consignment.try(:consignment_scanning_audits).preload(:user, :manifest, :facility)
 
