@@ -1635,6 +1635,7 @@ end
            Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
           end
       end
+      lr.send_later(:compute_rate_and_save)
     end
   end
 end
