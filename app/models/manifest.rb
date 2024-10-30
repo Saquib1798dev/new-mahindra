@@ -7032,7 +7032,7 @@ end
     if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr.request.destination_facility.id != lr.consignee_address_id)
       lr.update_attributes!(current_location_facility_id: unloaded_at_facility.try(:id))
     else
-      attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name) || events.last.reported,
+      attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name) || events.last.try(:reported),
                                :delivered_at => time,
                                :delivered_at_location => unloaded_at_facility.try(:city_name),
                                :is_drop_to_door => 'false',

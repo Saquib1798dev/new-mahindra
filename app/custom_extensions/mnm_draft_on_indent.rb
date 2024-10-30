@@ -146,7 +146,8 @@ class MnmDraftOnIndent
     end
     return if manifest.try(:delivery?) && !(manifest.try(:pickup?) || manifest.try(:line_haul?))
     manifest.lrs.each do |lr|
-       next if (lr.consignee_address_id == event.event_location_facility_id || lr.consignor_address_id == event.event_location_facility_id) && lr.try(:service_provider).try(:name) != "MLL M&M INBOUND"
+       # 461511 (id) is service provider of "MLL M&M INBOUND" on qa & prod
+       next if (lr.consignee_address_id == event.event_location_facility_id || lr.consignor_address_id == event.event_location_facility_id) && lr.try(:service_provider).try(:id) != 461511
       Rails.logger.info "Event: #{event.try(:id)} ----- #{lr.number}"
     Lr.transaction do
       old_lr = lr
