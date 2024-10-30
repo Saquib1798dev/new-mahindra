@@ -5051,9 +5051,9 @@ class TransportOrder < ActiveRecord::Base
         return nil
       end
 
-    elsif (response.code.to_i == 401) && (response.code.to_i == 400)
+    elsif (response.code.to_i == 401) || (response.code.to_i == 400)
       # Handle unauthorized response
-      return json_res
+      return json_res['response']
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Vahan Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
@@ -5124,7 +5124,7 @@ class TransportOrder < ActiveRecord::Base
 
     elsif (response.code.to_i == 401) || (response.code.to_i == 404)
       # Handle unauthorized response
-      return json_res
+      return json_res['response']
 
     else
       # Log failure with provided message
