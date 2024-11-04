@@ -668,11 +668,6 @@ class TransportOrder < ActiveRecord::Base
       end
       record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
       generate_invoice_offline if contract_id.present?
-      service_lane_charges = contract&.rating_rules&.joins(:lane_service)&.where("lane_services.lane_id = (?)", service_lane.id)
-      if service_lane_charges.blank?
-        blank_out_contract(should_save=true)
-        self.charge_line_items.destroy_all
-      end
       update_pickup_and_delivery_distance!
     end
   end
