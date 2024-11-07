@@ -831,7 +831,8 @@ class Integration::TripsController < Integration::IntegrationsController
           cons_inv.eway_bill_status = "not_required"
           cons_inv.added_by = "api"
           cons_inv.creator_id = current_user.id if current_user.id.present?
-
+          lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
+          lr.save
           if cons_inv.save
             render_trip_challan_lr_response(@manifest) and return
           else
