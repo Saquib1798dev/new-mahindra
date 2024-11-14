@@ -49,8 +49,14 @@ class Integration::TripsController < Integration::IntegrationsController
 
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
       Rails.logger.info("Kuber LR:  #{@lr.inspect}")
-
-      render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present?
+      ba_result = assign_ba(indifferent_params) if indifferent_params[:challan].present?
+      Rails.logger.info("Assign ba: #{ba_result.inspect}")
+      if (ba_result.eql?(false)) && indifferent_params[:challan].present?
+        render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
+      elsif ba_result.is_a?(String)
+        render_error(message: "Error on BA selection: #{ba_result}")
+      end
+      render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present? and (ba_result.eql?(true) or ba_result.nil?)
     elsif
       event_action == "get_trip_details"
       @trip = Manifest.where(number: indifferent_params[:trip_number]).last
@@ -1663,22 +1669,74 @@ class Integration::TripsController < Integration::IntegrationsController
     vehicle
   end
 
-  # def find_or_create_driver(name, license_number, mobile_number,country_code)
-  #   byebug
-  #   if name.present? && (license_number.present? || mobile_number.present?)
-  #     driver = Driver.where("company_id is null").where(mobile_number: mobile_number).last if mobile_number.present?
+  def assign_ba(params)
+    if params[:challan].present?
+      service_provider = ServiceProvider.find_by_id(params[:challan][:service_provider_id])
+      @procurement_request = @trips.procurement_request
+      get_or_create_procurement_request unless @procurement_request.present?
 
-  #     if driver &&  driver&.name.downcase != name.downcase
-  #       return ("The number is already associated with driver #{driver.name}. Do you want to continue ?")
-  #     elsif driver
-  #       driver&.license = license_number if license_number.present? && driver.license != license_number
-  #       driver.save! if driver.changed?
-  #       driver
-  #     else
-  #       driver = Driver.new(:name => name, :mobile_number => mobile_number,:country_code => country_code, :license => license_number)
-  #       driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
-  #     end
-  #   end
-  #   driver
-  # end
+      status = nil
+
+      begin
+        Quote.transaction do
+          if @procurement_request.book_response_now(service_provider)
+            sp_response = @procurement_request.booked_response
+            document = current_company.update_document_from_procurement_response(sp_response)
+
+            if document.present?
+              facility, is_primary_facility = ApplicationController.helpers.contact_facility(sp_response)
+              ba_email = facility&.contact_user_email
+              ba_name = facility&.contact_user_name
+              NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
+              @requestable.create_general_event({
+                description: "BA: #{service_provider&.name} added.",
+                creator_id: current_user.id
+              })
+              status = true
+              return status
+            else
+              status = false
+              return status
+            end
+          end
+        end
+      rescue ShipxException => exception
+        invalid_record = exception
+        errors = invalid_record.to_s
+        status = errors
+        return status
+      end
+    end
+  end
+
+  def get_or_create_procurement_request
+    if @requestable.is_a?(Quote) || @requestable.procurement_request.blank? 
+      if @requestable.class.base_class.name == 'Manifest' && @requestable.truck_category_id.to_i.zero? && 
+              (@requestable.service_option.blank? || @requestable.service_option.service.is_full_load)
+        store_location
+        flash[:error] = 'Please assign a vehicle type first.'
+        redirect_to edit_manifest_path(@requestable)
+      else
+        Rails.logger.info "########## procurement|start|#{current_user.email}|#{Time.now}|#{@requestable.class.name}|#{@requestable.id}"
+        if @requestable.is_a?(Quote) && @requestable.quote?
+          response = @requestable.responses.find(params["response_id"]) if params["response_id"].present?
+          @procurement_request = @requestable.build_new_procurement_request(nil, response, current_user)
+        else
+          @procurement_request = @requestable.build_new_procurement_request
+        end
+        @procurement_request.current_user = current_user if @procurement_request
+        unless @procurement_request && @procurement_request.save
+          flash[:error] = "Sorry, could not create procurement request."
+          redirect_to @requestable.is_a?(Lr) ? consignment_path(@requestable) :  pickup_request_path(@requestable)
+        end
+      end
+    else
+      @procurement_request = @requestable.procurement_request
+      if @procurement_request.requires_reprocurement?
+        @procurement_request.destroy
+        redirect_to procurements_path(requestable_params(@requestable))
+      end
+    end
+  end
+
 end
