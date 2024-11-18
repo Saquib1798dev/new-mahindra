@@ -82,13 +82,16 @@
                 </div>
                 <input type="hidden" id="otpModalBody" name="generated_otp">
                 <div class="modal-body text-center">
-                  <!-- Add OTP generation form or logic here -->
                   <div class="otp-container d-flex justify-content-center">
-                    <%# (1..6).each do |index| %>
-                      <%#= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true) %>
-                    <%# end %>
                     <% (1..6).each do |index| %>
-                      <%= text_field_tag("otp_#{index}", nil, maxlength: 1, class: 'otp-input', required: true, oninput: "var nextIndex = #{index} + 1; var currentInput = document.getElementById('otp_#{index}'); if (currentInput.value.trim() !== '') { var nextInput = document.getElementById('otp_' + nextIndex); if (nextInput) { nextInput.focus(); } }", onkeypress: "return event.charCode >= 48 && event.charCode <= 57") %>
+                      <%= text_field_tag("otp_#{index}", nil,
+                        maxlength: 1,
+                        class: 'otp-input',
+                        required: true,
+                        oninput: "handleInput(this, #{index})",
+                        onpaste: "handlePaste(event)",
+                        onkeydown: "handleBackspace(event, #{index})",
+                        onkeypress: "return event.charCode >= 48 && event.charCode <= 57") %>
                     <% end %>
                   </div>
                   <div id="error-message" class="otp-container d-flex justify-content-center"><i class="fas fa-exclamation-triangle"></i></div>
@@ -650,6 +653,45 @@
 
 })(jQuery);
 
+function handleInput(input, index) {
+    var nextIndex = index + 1;
+    if (input.value.trim() !== '') {
+      var nextInput = document.getElementById('otp_' + nextIndex);
+      if (nextInput) {
+        nextInput.focus();
+      }
+    }
+  }
+  function handlePaste(event) {
+    event.preventDefault(); // Prevent the default paste action
+    var clipboardData = event.clipboardData || window.clipboardData;
+    var pastedData = clipboardData.getData('Text').trim();
+    // Get all input fields
+    var inputs = document.querySelectorAll('.otp-input');
+    let index = 0;
+    // Fill inputs sequentially from the first input
+    for (let char of pastedData) {
+      if (index < inputs.length && char >= '0' && char <= '9') {
+        inputs[index].value = char;
+        handleInput(inputs[index], index); // Call handleInput to manage focus
+        index++;
+      }
+    }
+  }
+  function handleBackspace(event, index) {
+    if (event.key === 'Backspace') {
+      var currentInput = document.getElementById('otp_' + index);
+      if (currentInput.value === '') {
+        event.preventDefault(); // Prevent default backspace behavior
+        var previousIndex = index - 1;
+        if (previousIndex >= 1) {
+          var previousInput = document.getElementById('otp_' + previousIndex);
+          previousInput.focus();
+          previousInput.value = ''; // Clear previous input for UX
+        }
+      }
+    }
+  }
 
 $('#iprism').tipsy({
   gravity: $.fn.tipsy.autoWE
