@@ -256,7 +256,7 @@ class NotificationMailer < ActionMailer::Base
     @user = user
     @challan = challan
     @trip = trip
-    mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @challan&.consignor_email.present?
+    mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
   end
 
   private
