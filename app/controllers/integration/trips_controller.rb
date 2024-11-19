@@ -60,6 +60,7 @@ class Integration::TripsController < Integration::IntegrationsController
         end
         ### Assign Vehicle/Driver in Create Trip API
        vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result
+       byebug
       end
       render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present? and (ba_result.eql?(true) or ba_result.nil?)
     elsif
@@ -1647,25 +1648,30 @@ class Integration::TripsController < Integration::IntegrationsController
         @vehicle = Vehicle.where(id: params[:challan][:vehicle_id]).last
 
         return render_error(message: "Driver(s) or Vehicle Not Found!") unless @driver1 && @driver2 && @vehicle
-
         # Assign values to challan
-        @challan.update(
-          driver1_id: @driver1.id,
-          driver2_id: @driver2.id,
-          vehicle_id: @vehicle.id,
-          driver_country_code: "IN",
-          gps_device_id: params[:challan][:gps_device_id].presence || @challan.gps_device_id,
-          response_id: response&.id,
-          request_id: response&.request_id
-        )
-
+        @challan.driver1_id = @driver1.id
+        @challan.driver2_id = @driver2.id
+        @challan.vehicle_id = @vehicle.id
+        @challan.driver_country_code = "IN"
+        @challan.response_id = response&.id
+        @challan.request_id = response&.request_id
+        # @challan.update(
+        #   driver1_id: @driver1.id,
+        #   driver2_id: @driver2.id,
+        #   vehicle_id: @vehicle.id,
+        #   driver_country_code: "IN",
+        #   response_id: response&.id,
+        #   request_id: response&.request_id
+        # )
+        @challan.update_gps_device_id!(params["challan"]["gps_device_id"])
+        byebug
         Rails.logger.info("assign_vehicle_driver: challan saving process started")
         if @challan.save
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
           @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
-          NotificationMailer.delay.pickup_details_for_user(user, @challan, @trip)
+          # NotificationMailer.delay.pickup_details_for_user(user, @challan, @trip)
           return true
         else
           return render_error(message: "Failed to save Challan")
