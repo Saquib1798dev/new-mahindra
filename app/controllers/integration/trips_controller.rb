@@ -49,12 +49,17 @@ class Integration::TripsController < Integration::IntegrationsController
 
       @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
       Rails.logger.info("Kuber LR:  #{@lr.inspect}")
-      ba_result = assign_ba(indifferent_params) if indifferent_params[:challan].present?
-      Rails.logger.info("Assign ba: #{ba_result.inspect}")
-      if (ba_result.eql?(false)) && indifferent_params[:challan].present?
-        render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
-      elsif ba_result.is_a?(String)
-        render_error(message: "Error on BA selection: #{ba_result}")
+      ### Assign BA in Create Trip API
+      if indifferent_params[:challan].present?
+        ba_result = assign_ba(indifferent_params)
+        Rails.logger.info("Assign ba: #{ba_result.inspect}")
+        if (ba_result.eql?(false)) && indifferent_params[:challan].present?
+          render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
+        elsif ba_result.is_a?(String)
+          render_error(message: "Error on BA selection: #{ba_result}") 
+        end
+        ### Assign Vehicle/Driver in Create Trip API
+       vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result
       end
       render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present? and (ba_result.eql?(true) or ba_result.nil?)
     elsif
@@ -1605,6 +1610,74 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+  def create_trip_assign_vehicle_driver(params)
+    begin
+      user = current_user
+      service_provider = user&.company
+      return render_error(message: "Invalid Transporter") unless service_provider
+      return render_error(message: "Trip Not Found!") if @trips.nil?
+
+
+      @challan = @trips&.challan
+      return render_error(message: "Challan Not Found!") if @challan.nil?
+
+      # Log the essential data for debugging
+      Rails.logger.info("assign_vehicle_driver: trip: #{@trips.inspect}, challan: #{@challan.inspect}, user: #{user.inspect}, service_provider: #{service_provider.inspect}")
+
+      requestable = @trips
+      response = requestable&.procurement_request&.booked_response
+      return render_error(message: "BA is not assigned!") if response.nil?  ###
+      # Use a transaction for atomicity
+      Challan.transaction do
+        if response.present?
+          service_provider.update_document_from_procurement_response(response)
+          Rails.logger.info("Assign_vehicle_driver: challan transaction started")
+        end
+        
+        # Validate driver and vehicle parameters
+        driver_params = [
+          params[:challan][:vehicle_id],
+          params[:challan][:driver1_id],
+          params[:challan][:driver2_id]
+        ]
+        return render_error(message: "Driver and Vehicle details are not correct") unless driver_params.all?(&:present?)
+        # Retrieve drivers and vehicle in a single query when possible
+        @driver1 = Driver.where(id: params[:challan][:driver1_id]).last
+        @driver2 = Driver.where(id: params[:challan][:driver2_id]).last
+        @vehicle = Vehicle.where(id: params[:challan][:vehicle_id]).last
+
+        return render_error(message: "Driver(s) or Vehicle Not Found!") unless @driver1 && @driver2 && @vehicle
+
+        # Assign values to challan
+        @challan.update(
+          driver1_id: @driver1.id,
+          driver2_id: @driver2.id,
+          vehicle_id: @vehicle.id,
+          driver_country_code: "IN",
+          gps_device_id: params[:challan][:gps_device_id].presence || @challan.gps_device_id,
+          response_id: response&.id,
+          request_id: response&.request_id
+        )
+
+        Rails.logger.info("assign_vehicle_driver: challan saving process started")
+        if @challan.save
+          # No need to reload and use create_and_propagate! in a transaction
+          @challan.create_and_propagate!(true)
+          @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+          @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
+          NotificationMailer.delay.pickup_details_for_user(user, @challan, @trip)
+          return true
+        else
+          return render_error(message: "Failed to save Challan")
+        end
+      end
+    rescue => e
+      Rails.logger.error("Error in create_trip_assign_vehicle_driver: #{e.message}")
+      return false
+    end
+  end
+
+
   def process_driver(params, driver_type)
     driver_data = if driver_type == "driver1"
                     {
@@ -1676,7 +1749,6 @@ class Integration::TripsController < Integration::IntegrationsController
       get_or_create_procurement_request unless @procurement_request.present?
 
       status = nil
-
       begin
         Quote.transaction do
           if @procurement_request.book_response_now(service_provider)

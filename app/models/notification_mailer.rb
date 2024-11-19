@@ -252,6 +252,14 @@ class NotificationMailer < ActionMailer::Base
     mail(to: @user.email, :from => "otp-logifreight@emailmahindralogistics.com", subject: "[LogiFreight] - Login Verification OTP")
   end
 
+  def send_email_to_ba(procurement_request, service_provider, ba_email, ba_name)
+    @procurement_request = procurement_request
+    @service_provider = service_provider
+    @ba_email = ba_email
+    @ba_name = ba_name
+    mail(:to => @ba_email, :from => "mllintgr@emailmahindralogistics.com" , :subject => "Mahindra Logistics Limited - Details of your Pickup") if @ba_email.present?
+  end
+
   def pickup_details_for_user(user, challan, trip)
     @user = user
     @challan = challan
