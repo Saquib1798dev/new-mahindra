@@ -59,9 +59,10 @@ class Integration::TripsController < Integration::IntegrationsController
           render_error(message: "Error on BA selection: #{ba_result}") 
         end
         ### Assign Vehicle/Driver in Create Trip API
-       vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result
+       vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
       end
-      render_trip_challan_lr_response(@trip) if @trip.present? and @lr.present? and (ba_result.eql?(true) or ba_result.nil?) and vehicle_driver_result.eql?(true)
+      render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (vehicle_driver_result.eql?(true) or vehicle_driver_result.class != String)
+
     elsif
       event_action == "get_trip_details"
       @trip = Manifest.where(number: indifferent_params[:trip_number]).last
