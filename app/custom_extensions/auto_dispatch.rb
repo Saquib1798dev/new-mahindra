@@ -10,9 +10,18 @@ class AutoDispatch
 
 		reasons = []
 
-		reasons << "User not present." unless user.present?
+		reasons << "User not present" unless user.present?
+		reasons << "BA not assigned" unless eventable.procurement_request.present? && eventable.procurement_request.booked_response.present?
+		reasons << "Vehicle not assigned" unless eventable.challan.present? && eventable.challan.vehicle_id.present?
+
 		fc_id = get_dispatch_facility(eventable, user.try(:facility_ids))
-		reasons << "Invalid/Blank dispached branch." unless fc_id.present?
+		reasons << "Invalid/Blank dispached branch" unless fc_id.present?
+		if eventable.invalid_lr_present?
+			eventable.lrs.each do |lr|
+				errors = eventable.first_step_common_errors(lr)
+				reasons << "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}" if errors.present?
+			end
+		end
 
 		return generate_failed_event(eventable, reasons) if reasons.any?
 
@@ -25,7 +34,7 @@ class AutoDispatch
 	end
 
 	def generate_failed_event(eventable, reasons=[])
-		description = "AUTO DISPATCH:::: Failed to dispatch."
+		description = "AUTO DISPATCH: Failed to dispatch."
 		description = description + "Reasons: #{reasons.join(", ")}" if reasons.any?
 		eventable.create_general_event({description: description})
 		Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Failed to dispatch. Reasons:: #{reasons.join(", ")}")
