@@ -1599,6 +1599,7 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.reload
           @challan.create_and_propagate!(true)
           @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+          @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
