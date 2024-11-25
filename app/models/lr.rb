@@ -233,6 +233,7 @@ class Lr < TransportOrder
   before_create               :set_last_event_at_create
   after_commit                :compute_rate_and_save_for_prepaid_lr, if: Proc.new { |l| l.is_prepaid_lr? }, on: :create
   after_create                :call_extension_after_create
+  after_create                :set_charge_line_items_for_multileg
   after_create                :process_lat_lng_consumer_address
   after_create                :set_recompute_rate_required_flag, if: Proc.new { |l| l.is_prepaid_lr? }
   before_update               :recompute_rate, :unless => Proc.new { |l| l.is_draft? }
@@ -352,6 +353,10 @@ class Lr < TransportOrder
     code = CategoryCode.where(name: "Other", category:"ReasonForCanceling", company_id: company_id).last.try(:id) 
     code = CategoryCode.where(name: "Other", category:"ReasonForCanceling", company_id: nil).last.try(:id) if code.blank?
     code
+  end
+
+  def set_charge_line_items_for_multileg
+    return_or_build_charge_line_items if request.present? && request.pickup_request_type == "CONSIGNMENT"
   end
 
   def reference_type1_list(select_option=true)
