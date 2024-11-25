@@ -14,13 +14,13 @@ class MnmDraftOnIndent
      return unless indent.is_a?(Quote) && (indent.system_request_type.blank? || indent.system_request_type.try(:upcase) == "CONSIGNMENT") && indent.requestable.blank? && indent.lrs.blank? && !indent.is_ftl?
      Lr.transaction do
        indent.consignment_contents.each do |c|  
-       	 unless c.product_id.present?	       
-	   c.product_id = Product.find_product([indent.shipper, indent.try(:creator).try(:company)], c.description).try(:id)
-	 end
-	 if c.unit_type != c.product.try(:unit_type)
+         unless c.product_id.present?        
+     c.product_id = Product.find_product([indent.shipper, indent.try(:creator).try(:company)], c.description).try(:id)
+   end
+   if c.unit_type != c.product.try(:unit_type)
            c.unit_type = c.product.try(:unit_type)
-	 end
-	 c.save if c.changes.present?
+   end
+   c.save if c.changes.present?
        end
        lr = Lr.build_lr_from_quote(indent)
        #is_draft = !lr.outsourced?
@@ -45,49 +45,50 @@ class MnmDraftOnIndent
   def update_movement_on_lr_create(params)
     lr = params[:lr]
     Rails.logger.info "MNM update_movement_on_lr_create LR: #{lr.id}"
-    if lr.consignor_address.present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && lr.consignee_address.present? && lr.consignee_address.tags.where(tag: "iutn_plant").present?
+    if lr.consignor_address.try(:tags) && lr.consignor_address.present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && lr.consignee_address.present? && lr.consignee_address.tags.where(tag: "iutn_plant").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "IUTN"
 
     ## Condition2 From Supplier to Plant/ WH
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Inbound"
 
     ## Condition3 From Plant to Supplier/ WH/ CD 
-    elsif lr.consignor_address.tags.where(tag: "iutn_plant").present? && (lr.consignee_address.tags.where(tag: "supplier").present? or lr.consignee_address.tags.where(tag: "warehouse").present? or lr.consignee_address.tags.where(tag: "crossdock").present?)
+
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "iutn_plant").present? && (lr.consignee_address.tags.where(tag: "supplier").present? or lr.consignee_address.tags.where(tag: "warehouse").present? or lr.consignee_address.tags.where(tag: "crossdock").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Inbound" 
       
     ## Condition4 From Supplier to CD
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition5 From CD to CD
-    elsif lr.consignor_address.tags.where(tag: "crossdock").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "crossdock").present? && lr.consignee_address.tags.where(tag: "crossdock").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition6 From CD to Plant/ WH
-    elsif lr.consignor_address.tags.where(tag: "crossdock").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "crossdock").present? && (lr.consignee_address.tags.where(tag: "iutn_plant").present? or lr.consignee_address.tags.where(tag: "warehouse").present?)
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
       data["Movement_type"] = "Crossdock"
 
     ## Condition7 From Supplier to Supplier
-    elsif lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "supplier").present?
+    elsif lr.consignor_address.try(:tags).present? && lr.consignor_address.tags.where(tag: "supplier").present? && lr.consignee_address.tags.where(tag: "supplier").present?
       additional_ref = lr.additional_ref
       additional_ref = lr.build_additional_ref_for_company unless additional_ref.present?
       data = additional_ref.data
@@ -145,7 +146,8 @@ class MnmDraftOnIndent
     end
     return if manifest.try(:delivery?) && !(manifest.try(:pickup?) || manifest.try(:line_haul?))
     manifest.lrs.each do |lr|
-      next if lr.consignee_address_id == event.event_location_facility_id || lr.consignor_address_id == event.event_location_facility_id
+       # 461511 (id) is service provider of "MLL M&M INBOUND" on qa & prod
+       next if (lr.consignee_address_id == event.event_location_facility_id || lr.consignor_address_id == event.event_location_facility_id) && lr.try(:service_provider).try(:id) != 461511
       Rails.logger.info "Event: #{event.try(:id)} ----- #{lr.number}"
     Lr.transaction do
       old_lr = lr
@@ -187,30 +189,60 @@ class MnmDraftOnIndent
       cr_lr.should_generate_lr_number =true
       cr_lr.current_location_facility_id = event.event_location_facility_id
       Rails.logger.info("##Unload ext9660705 : before cr_lr save: #{cr_lr.inspect}")
+      cr_lr = update_consignee_address(cr_lr,manifest,event)
       if cr_lr.save
-      	Rails.logger.info("##Unload ext9660706 : successfully saved new current Lr: #{cr_lr.inspect}")
+        Rails.logger.info("##Unload ext9660706 : successfully saved new current Lr: #{cr_lr.inspect}")
       else
-	error = cr_lr.errors.full_messages
-	Rails.logger.info("##Unload ext9660707 : cr_lr failed to save :: error: #{error}")
+       error = cr_lr.errors.full_messages
+       Rails.logger.info("##Unload ext9660707 : cr_lr failed to save :: error: #{error}")
       end
-      Rails.logger.info("##Unload ext1 : before cr_lr save:")
+      Rails.logger.info("##Unload ext1 : after cr_lr save:")
       old_lr.is_drop_to_door = false
       old_lr.ref2 = manifest.try(:number)
       old_lr.save!
       old_lr.instance_variable_set('@can_be_delivered', true)
-      old_lr.record_delivery({
-          delivered_at: event.occurred_at,
-          delivered_to_contact_name: event.reported,
-          current_user_id: event.creator_id,
-          delivery_reported_by: "Auto-Deliver",
-          delivered_through: "Auto-Deliver On Unload",
-          pending_charge_updates: "false",
-          skip_late_delivery_reason: true,
-          skip_dispatch_date_validation: 'true'
-      })
-    end
+        # unless old_lr.service_provider.try(:name) == "MLL M&M INBOUND"
+          old_lr.record_delivery({
+              delivered_at: event.occurred_at,
+              delivered_to_contact_name: event.reported,
+              current_user_id: event.creator_id,
+              delivery_reported_by: "Auto-Deliver",
+              delivered_through: "Auto-Deliver On Unload",
+              pending_charge_updates: "false",
+              skip_late_delivery_reason: true,
+              skip_dispatch_date_validation: 'true'
+          })
+        # end
+      end
     end
   end
+
+def update_consignee_address(new_lr, manifest,event)
+  if manifest.service_provider.try(:name) == "MLL M&M INBOUND" && new_lr.try(:consignee_address_id) == event.try(:event_location_facility_id)
+    quote = manifest.lrs.try(:last).try(:quote)
+    facility = quote.try(:destination_coordinate).try(:coordinatable)
+    contact_user = facility.try(:contact_user)
+    new_lr.consignee_company_name = quote.try(:consignee_company_name)
+    new_lr.consignee_company_id = facility.try(:company_id)
+    new_lr.consignee_address_id = facility.try(:id)
+    new_lr.consignee_pin = facility.try(:pin)
+    new_lr.consignee_address_line1 = facility.try(:address_line1)
+    new_lr.consignee_address_line2 = facility.try(:address_line2)
+    new_lr.consignee_address_line3 = facility.try(:address_line3)
+    new_lr.consignee_city = facility.try(:city)
+    new_lr.consignee_state = facility.try(:state)
+    new_lr.consignee_name = contact_user.try(:name)
+    new_lr.consignee_country_code = facility.try(:contact_user_country_code)
+    new_lr.consignee_phone = facility.try(:contact_user_phone)
+    new_lr.consignee_email = contact_user.try(:email)
+    new_lr.consignment_edit_reason_type = ""
+    new_lr.reason_notes = ""
+    new_lr.is_drop_to_door = true
+    Rails.logger.info "Multileg update_consignee_address lr: #{new_lr.inspect}"
+    new_lr.save
+  end
+  return new_lr
+end
 
   def link_customer(event)
     company = event.eventable
@@ -220,13 +252,13 @@ class MnmDraftOnIndent
     if is_p
       creator_company.secondary_customers.find_in_batches(:batch_size => 50) do |css|
         css.each do |c|
-		c.vendor_relationships.create(:customer_id => c.id, :vendor_id => company.id, :is_primary_customer => false) unless c.vendor_relationships.where(:customer_id => c.id, :vendor_id => company.id).present? 
+    c.vendor_relationships.create(:customer_id => c.id, :vendor_id => company.id, :is_primary_customer => false) unless c.vendor_relationships.where(:customer_id => c.id, :vendor_id => company.id).present? 
         end
       end
     else
       creator_company.primary_customers.find_in_batches(:batch_size => 50) do |css|
         css.each do |c|
-		company.vendor_relationships.create(:customer_id => company.id, :vendor_id => c.id, :is_primary_customer => false) unless company.vendor_relationships.where(:customer_id => company.id, :vendor_id => c.id).present?
+    company.vendor_relationships.create(:customer_id => company.id, :vendor_id => c.id, :is_primary_customer => false) unless company.vendor_relationships.where(:customer_id => company.id, :vendor_id => c.id).present?
         end
       end
       company.facilities.update_all(is_ship_from_address: true, is_ship_to_address: true)
