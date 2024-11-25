@@ -835,26 +835,92 @@ class Integration::TripsController < Integration::IntegrationsController
 
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
     @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last
-
-    if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
-      indifferent_params[:consignment_invoices].each do |consignment_invoice|
-      ConsignmentInvoice.transaction do
-          cons_inv = lr.consignment_invoices.new(consignment_invoice)
-          cons_inv.eway_bill_status = "not_required"
-          cons_inv.added_by = "api"
-          cons_inv.creator_id = current_user.id if current_user.id.present?
-          lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-          lr.save
-          if cons_inv.save
-            render_trip_challan_lr_response(@manifest) and return
-          else
-            render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+     product_result  = add_product_in_lr(lr)
+     if product_result.eql?(true)
+      if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
+        indifferent_params[:consignment_invoices].each do |consignment_invoice|
+        ConsignmentInvoice.transaction do
+            cons_inv = lr.consignment_invoices.new(consignment_invoice)
+            cons_inv.eway_bill_status = "not_required"
+            cons_inv.added_by = "api"
+            cons_inv.creator_id = current_user.id if current_user.id.present?
+            lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
+            lr.save
+            if cons_inv.save
+              render_trip_challan_lr_response(@manifest) and return
+            else
+              render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+            end
           end
         end
+      else
+        render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
       end
-    else
-      render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
     end
+  end
+
+  def add_product_in_lr(lr)
+    result = nil
+    lr_con_attrs = params[:lr][:lr_contents_attributes]
+    lr_con_attrs.each do |lr_con|
+      products_validation_errors = validate_lr_content(lr_con)
+      if products_validation_errors.any?
+        render_error(message: "Lr Content Validation failed: #{products_validation_errors.join(', ')}") and return
+      else
+        lr_content_event = lr_con.delete(:lr_content_event)
+        case lr_content_event
+        when "create"
+          return true if lr_content_create(lr,lr_con)
+        when "update"
+          existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
+          if existing_content
+            return true if  lr_content_update(existing_content,lr_con) ### Update existing lr content
+          end
+        when "delete"
+          existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
+            return true if existing_content&.destroy   #### destroy existing lr content
+        end
+      end
+    end
+  end
+
+  def lr_content_create(lr,lr_con_attr)
+      lr.lr_contents.create(
+        product_name: lr_con_attr[:product_name],
+        units: lr_con_attr[:units],
+        uom: lr_con_attr[:uom],
+        inventory_reference: lr_con_attr[:inventory_reference]
+      )
+  end
+
+  def lr_content_update(lr,lr_con_attr)
+      existing_content.update(
+        product_name: lr_con_attr[:product_name],
+        units: lr_con_attr[:units],
+        uom: lr_con_attr[:uom],
+        inventory_reference: lr_con_attr[:inventory_reference]
+     )
+  end
+
+  def validate_lr_content(params)
+    # Products required fields
+    products_required_fields = {
+      product_name: "Product name is required.",
+      product_id: "Product id is required.",
+      units: "Product units are required.",
+      uom: "UOM is required."
+    }
+    @product_errors ||= []
+
+    if ["create"].include?(params[:lr_content_event])
+      products_required_fields.delete(:product_id)  ### Skip product_id for create/edit event
+    end
+
+    # Check product attributes
+    @blank_keys = params.select { |key, value| value.blank? }.keys
+    @product_errors = @blank_keys.map { |key| products_required_fields[key.to_sym] }.compact
+
+    return @product_errors
   end
 
   def check_box_based_lr_unload
