@@ -835,37 +835,40 @@ class Integration::TripsController < Integration::IntegrationsController
 
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
     @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last
-     product_result  = add_product_in_lr(lr)
-     if product_result.eql?(true)
-      if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
-        indifferent_params[:consignment_invoices].each do |consignment_invoice|
-        ConsignmentInvoice.transaction do
-            cons_inv = lr.consignment_invoices.new(consignment_invoice)
-            cons_inv.eway_bill_status = "not_required"
-            cons_inv.added_by = "api"
-            cons_inv.creator_id = current_user.id if current_user.id.present?
-            lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-            lr.save
-            if cons_inv.save
-              render_trip_challan_lr_response(@manifest) and return
-            else
-              render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+    ActiveRecord::Base.transaction do
+      product_result  = add_product_in_lr(lr)
+      if product_result.eql?(true)
+        if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
+          indifferent_params[:consignment_invoices].each do |consignment_invoice|
+          ConsignmentInvoice.transaction do
+              cons_inv = lr.consignment_invoices.new(consignment_invoice)
+              cons_inv.eway_bill_status = "not_required"
+              cons_inv.added_by = "api"
+              cons_inv.creator_id = current_user.id if current_user.id.present?
+              lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
+              lr.save
+              if cons_inv.save
+                render_trip_challan_lr_response(@manifest) and return
+              else
+                render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+              end
             end
           end
+        else
+          render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
-      else
-        render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
       end
     end
   end
 
   def add_product_in_lr(lr)
-    result = nil
     lr_con_attrs = params[:lr][:lr_contents_attributes]
     lr_con_attrs.each do |lr_con|
       products_validation_errors = validate_lr_content(lr_con)
       if products_validation_errors.any?
         render_error(message: "Lr Content Validation failed: #{products_validation_errors.join(', ')}") and return
+      elsif lr.lr_contents.where(id: lr_con[:product_id]).last.nil?  and (lr_con[:lr_content_event] == "update" or lr_con[:lr_content_event] == "delete")
+        render_error(message: "Given Product Id not found: #{lr_con[:product_id]}") and return
       else
         lr_content_event = lr_con.delete(:lr_content_event)
         case lr_content_event
