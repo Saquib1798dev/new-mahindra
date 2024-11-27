@@ -26,10 +26,22 @@ class AutoDispatch
 		return generate_failed_event(eventable, reasons) if reasons.any?
 
 		dispatch_params = build_dispatch_params(event, fc_id)
-		if eventable.dispatch(dispatch_params)
-			Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Successfully dispatched...!")
-		else
-			generate_failed_event(eventable)
+		begin
+			if eventable.dispatch(dispatch_params)
+				Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Successfully dispatched...!")
+			else
+				error_messages = eventable.errors.full_messages.to_sentence
+				Rails.logger.error("AUTO DISPATCH : Shipment: #{eventable&.number} failed with validation errors: #{error_messages}")
+				generate_failed_event(eventable)
+			end
+		rescue ShipxException => e
+		  error_message = e.message
+		  Rails.logger.error("AUTO DISPATCH : Shipment: #{eventable&.number} failed with exception: #{error_message}")
+		  generate_failed_event(eventable, [error_message])
+		rescue StandardError => e
+		  error_message = e.message
+		  Rails.logger.error("AUTO DISPATCH : Shipment: #{eventable&.number} failed with unexpected error: #{error_message}")
+		  generate_failed_event(eventable, [error_message])
 		end
 	end
 
