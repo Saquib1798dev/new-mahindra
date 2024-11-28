@@ -1266,6 +1266,7 @@ Migration::Application.routes.draw do
       get :profile
       get :audits
       put :change_password
+      patch :change_password
       put :change_expired_password
       put :secure_change_password
     end
