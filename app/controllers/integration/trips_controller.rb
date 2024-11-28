@@ -880,8 +880,8 @@ class Integration::TripsController < Integration::IntegrationsController
             return true if  lr_content_update(existing_content,lr_con) ### Update existing lr content
           end
         when "delete"
-          existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
-            return true if existing_content&.destroy   #### destroy existing lr content
+          delete_existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
+            return true if delete_existing_content&.delete   #### destroy existing lr content
         end
       end
     end
@@ -896,13 +896,12 @@ class Integration::TripsController < Integration::IntegrationsController
       )
   end
 
-  def lr_content_update(lr,lr_con_attr)
-      existing_content.update(
-        product_name: lr_con_attr[:product_name],
-        units: lr_con_attr[:units],
-        uom: lr_con_attr[:uom],
-        inventory_reference: lr_con_attr[:inventory_reference]
-     )
+  def lr_content_update(existing_content,lr_con_attr)
+    existing_content.product_name = lr_con_attr[:product_name]
+    existing_content.units = lr_con_attr[:units]
+    existing_content.uom = lr_con_attr[:uom]
+    existing_content.inventory_reference = lr_con_attr[:inventory_reference]
+    existing_content.save
   end
 
   def validate_lr_content(params)
