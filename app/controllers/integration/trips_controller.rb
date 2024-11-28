@@ -867,7 +867,7 @@ class Integration::TripsController < Integration::IntegrationsController
       products_validation_errors = validate_lr_content(lr_con)
       if products_validation_errors.any?
         render_error(message: "Lr Content Validation failed: #{products_validation_errors.join(', ')}") and return
-      elsif lr.lr_contents.where(id: lr_con[:product_id]).last.nil?  and (lr_con[:lr_content_event] == "update" or lr_con[:lr_content_event] == "delete")
+      elsif lr.lr_contents.where(id: lr_con[:id]).last.nil?  and (lr_con[:lr_content_event] == "update" or lr_con[:lr_content_event] == "delete")
         render_error(message: "Given Product Id not found: #{lr_con[:product_id]}") and return
       else
         lr_content_event = lr_con.delete(:lr_content_event)
