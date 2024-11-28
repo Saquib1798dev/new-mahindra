@@ -875,7 +875,7 @@ class Integration::TripsController < Integration::IntegrationsController
         when "create"
           return true if lr_content_create(lr,lr_con)
         when "update"
-          existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
+          existing_content = lr.lr_contents.where(id: lr_con[:id]).last
           if existing_content
             return true if  lr_content_update(existing_content,lr_con) ### Update existing lr content
           end
