@@ -880,8 +880,8 @@ class Integration::TripsController < Integration::IntegrationsController
             return true if  lr_content_update(existing_content,lr_con) ### Update existing lr content
           end
         when "delete"
-          delete_existing_content = lr.lr_contents.where(id: lr_con[:product_id]).last
-            return true if delete_existing_content&.delete   #### destroy existing lr content
+          delete_existing_content = lr.lr_contents.where(id: lr_con[:id]).last
+            return true if delete_existing_content&.destroy   #### destroy existing lr content
         end
       end
     end
