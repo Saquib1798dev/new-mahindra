@@ -55,7 +55,12 @@ class AutoDispatch
 	private
 
 	def valid_for_dispatch?(eventable, event)
-		eventable.is_a?(Manifest) && !eventable.dispatched? && valid_challan?(eventable)
+		if eventable.is_a?(Manifest) && !eventable.dispatched?
+			if valid_challan?(eventable)
+				generate_failed_event(eventable, ["Valid challan is not present"])
+				return false
+			end
+		end
 	end
 
 	def valid_challan?(eventable)
