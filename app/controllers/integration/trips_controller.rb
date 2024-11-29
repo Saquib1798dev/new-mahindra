@@ -832,12 +832,11 @@ class Integration::TripsController < Integration::IntegrationsController
   def assign_consignment_invoice
     indifferent_params = params.with_indifferent_access
     return false unless indifferent_params[:event_action] == "assign_consignment_invoice"
-
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
-    @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last
     ActiveRecord::Base.transaction do
-      product_result  = add_product_in_lr(lr)
+      product_result  = add_update_delete_product_in_lr(lr)
       if product_result.eql?(true)
+        @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last  if indifferent_params[:manifest].present?
         if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
           indifferent_params[:consignment_invoices].each do |consignment_invoice|
           ConsignmentInvoice.transaction do
@@ -861,7 +860,7 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-  def add_product_in_lr(lr)
+  def add_update_delete_product_in_lr(lr)
     lr_con_attrs = params[:lr][:lr_contents_attributes]
     lr_con_attrs.each do |lr_con|
       products_validation_errors = validate_lr_content(lr_con)
