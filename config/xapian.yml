@@ -14,7 +14,7 @@ test:
   base_db_path: 'tmp/xapian'
 
 testing:
-  base_db_path: '../../../xapiandata'
+  base_db_path: '../../shared/xapian'
 
 testing1:
   base_db_path: '../../shared/xapian'
