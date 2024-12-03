@@ -26,6 +26,7 @@ class AutoDispatch
 		return generate_failed_event(eventable, reasons) if reasons.any?
 
 		dispatch_params = build_dispatch_params(event, fc_id)
+
 		begin
 			if eventable.dispatch(dispatch_params)
 				Rails.logger.info("AUTO DISPATCH : Shipment: #{eventable&.number} Successfully dispatched...!")
@@ -59,7 +60,11 @@ class AutoDispatch
 			if !valid_challan?(eventable)
 				generate_failed_event(eventable, ["Valid challan is not present"])
 				return false
+			else
+				return true
 			end
+		else
+			return false
 		end
 	end
 
