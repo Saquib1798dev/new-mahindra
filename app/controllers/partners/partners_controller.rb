@@ -425,7 +425,7 @@ class Partners::PartnersController < Partners::RelationshipsController
         ).pluck(:company_group_id)
 
         # Collect unique group_ids to avoid multiple updates for the same group_id
-        unique_group_ids = service_provider_company_group_ids.uniq
+        unique_group_ids = service_provider_company_group_ids&.uniq || []
 
         # Identify group_ids to delete
         groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)

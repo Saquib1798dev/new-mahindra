@@ -269,7 +269,11 @@ class Company < ActiveRecord::Base
   attr_accessor                     :primary_company_id_for_secondary_customer,:country_code, :parent_company, :regenerate_code
   #=============================================#
   acts_as_xapian :texts =>  [:name, :primary_facility_city, :state, :primary_user_name, :service_category_names, :pan_number, :gst_number],
+<<<<<<< HEAD
                  :terms =>  [[:name, "N", "name"], 
+=======
+                 :terms =>  [[:name, "N", "name"],
+>>>>>>> 856e3a7... fixed xapian error on creation of secondary customer
                              [:id_to_s, "A", "company"],
                              [:primary_user_name, "U", "user"] ]
   #=============================================
