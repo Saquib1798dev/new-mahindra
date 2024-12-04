@@ -368,6 +368,10 @@ extend Memoist
     code
   end
 
+  def set_charge_line_items_for_multileg
+    return_or_build_charge_line_items if request.present? && request.pickup_request_type == "CONSIGNMENT"
+  end
+
   def reference_type1_list(select_option=true)
     return @reference_type1_list if @reference_type1_list.present?
     @reference_type1_list = requestable.reference_type1_list(select_option) if requestable.respond_to?(:reference_type1_list)
@@ -4813,6 +4817,10 @@ extend Memoist
   def attachments_without_pod(additional_types = [])
     pod_types = [Attachment::POD_DOCUMENT_TYPE, Attachment::EPOD_DOCUMENT_TYPE] + additional_types
     attachments.where('document_type not in (?)', pod_types)
+  end
+
+  def pod_attachment_by_type(doc_type)
+    attachments.find_by_document_type(doc_type)
   end
 
   def all_pod_attachments(additional_types = [])

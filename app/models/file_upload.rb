@@ -539,7 +539,7 @@ class FileUpload < ActiveRecord::Base
     when '.xlsx'
       Roo::Excelx.new(path).count
     when '.csv'
-      Roo::Csv.new(path).count
+      Roo::CSV.new(path).count
     when '.xls'
       begin
         Roo::Spreadsheet.open(path, extension: :xls).count

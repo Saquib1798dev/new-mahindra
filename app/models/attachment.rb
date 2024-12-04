@@ -234,9 +234,10 @@ class Attachment < ActiveRecord::Base
   end
 
   def save_and_create_pod_event
+    pod_types_list = Attachment.document_type_list(attachable, [current_user.company.id, nil]).flatten.uniq
     Attachment.shipx_transaction do
       self.save!
-      if [POD_DOCUMENT_TYPE, EPOD_DOCUMENT_TYPE].include?(document_type) && (attachable.is_a?(Lr) || attachable.is_a?(VehicleOrder))
+      if  ([POD_DOCUMENT_TYPE, EPOD_DOCUMENT_TYPE].include?(document_type) || pod_types_list.include?(document_type)) && (attachable.is_a?(Lr) || attachable.is_a?(VehicleOrder))
         _attachable = attachable.is_a?(Lr) ? attachable : attachable.requestable
         if document_type == EPOD_DOCUMENT_TYPE
           _attachable.record_pod_event!(current_user.try(:facility), current_user.try(:id), Time.current, 'EPOD Copy Received', Event::EPOD_COPY_RECEIVED)

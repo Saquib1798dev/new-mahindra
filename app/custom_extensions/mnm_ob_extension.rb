@@ -27,8 +27,8 @@ class MnmObExtension
     document.copy_to_local_file(document.default_style, tmp_file.path) 
     begin 
       Net::SFTP.start("103.81.88.56", "mpodd", :password => "India@2022") do |sftp| 
-        sftp.remove("/Home/mpodd/Logifreight/#{file_name}")
-        sftp.upload(tmp_file.path,"/Home/mpodd/Logifreight/#{file_name}")
+        sftp.remove("/Home/mpodd/#{file_name}")
+        sftp.upload(tmp_file.path,"/Home/mpodd/#{file_name}")
       end 
     rescue Net::SFTP::StatusException => e 
       puts "SFTP upload failed with error: #{e.message}" 

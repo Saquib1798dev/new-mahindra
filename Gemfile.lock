@@ -638,7 +638,6 @@ DEPENDENCIES
   will_paginate
   wkhtmltopdf-binary
   write_xlsx
-  xapian-ruby
   ym4r_gm!
   zbar
 
