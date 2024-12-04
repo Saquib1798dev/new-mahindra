@@ -178,7 +178,9 @@ Migration::Application.routes.draw do
   match '/sms/inbound/:key' => 'inbound_sms#inbound', :as => :inbound_sms, via: [:get, :put, :post, :patch, :delete]
   match '/update_subscription_table' => 'notification_subscriptions#update_subscription_table', :as => :update_subscription_table, via: [:get, :put, :post, :patch, :delete]
   match '/update_users_notifcation_attributes' => 'notification_subscriptions#update_users_notification_attributes', :as => :update_users_notification_attributes, via: [:get, :put, :post, :patch, :delete]
-  match ':controller/:action' => '#index', :as => :auto_complete, :constraints => { :action => /auto_complete_for_\S+/ }, :via => :get
+  # match ':controller/:action' => '#index', :as => :auto_complete, :constraints => { :action => /auto_complete_for_\S+/ }, :via => :get
+  # Need to test this
+  get ':controller/:action', constraints: { action: /auto_complete_for_\S+/ }, as: :auto_complete, action: :index
   match 'vehicle_time_utilization_report' => 'reports#vehicle_time_utilization_report', :as => :vehicle_time_utilization_report, via: [:get, :put, :post, :patch, :delete]
   match 'vehicle_time_utilization_report_list' => 'reports#vehicle_time_utilization_report_list', :as => :vehicle_time_utilization_report_list, via: [:get, :put, :post, :patch, :delete]
   match '/reports/consignment_content_report' => 'reports#consignment_content_report', :as => :consignment_content_report, via: [:get, :put, :post, :patch, :delete]
@@ -1787,7 +1789,7 @@ Migration::Application.routes.draw do
 
   #match '/generate_package_labels' => 'ui_consignments#package_labels', :as => :generate_package_labels, :via => [:get, :post]
   match '/generate_package_labels' => 'consignments#package_labels', :as => :generate_package_labels, :via => [:get, :post]
-  match 'attachment_events/:id' => 'attachments#fetch_attachment_event',  as: 'attachment_events'
+  match 'attachment_events/:id' => 'attachments#fetch_attachment_event',  as: 'attachment_events', via: [:get, :put, :post, :patch, :delete]
 
   resources :manifests, :except => [:destroy] do
     collection do
@@ -2239,7 +2241,7 @@ Migration::Application.routes.draw do
   match '/integration/pods/list' => 'integration/pods#list', :as => :list_integration_pods, :via => [:get, :post]
   match '/integration/events/create' => 'integration/events#create', :as => :create_integration_events, :via => [:post]
   match '/integration/trips/find_all_active_trips_for_driver' => 'integration/trips#find_all_active_trips_for_driver', :as => :find_all_active_trips_for_driver, :via => [:get]
-  match '/integration/status' => 'integration/status#index', :as => :integration_statuses
+  match '/integration/status' => 'integration/status#index', :as => :integration_statuses, :via => [:get, :post, :put, :patch, :delete]
   match '/integration/responses/:id/record_pickup' => 'integration/responses#record_pickup', :as => :record_pickup_integration_responses, :via => [:post]
   match '/integration/additional_refs/manage' => 'integration/additional_refs#manage', :as => :manage_integration_additional_refs, :via => [:post]
 
@@ -2753,7 +2755,7 @@ Migration::Application.routes.draw do
 
   match '/vehicle_check_type_subscriptions/show_vehicle_check_type_subscriptions_list' => 'vehicle_check_type_subscriptions#show_vehicle_check_type_subscriptions_list', :as => :show_vehicle_check_type_subscriptions_list, via: [:get, :put, :post, :patch, :delete]
   match '/vehicle_check_type_subscriptions/create_vehicle_check_task_type_mapping' => 'vehicle_check_type_subscriptions#create_vehicle_check_task_type_mapping', :as => :create_vehicle_check_task_type_mapping, via: [:get, :put, :post, :patch, :delete]
-  match '/vehicle_check_type_subscriptions/create_vehicle_check_task_type_mapping' => 'vehicle_check_type_subscriptions#create_vehicle_check_task_type', :as => :create_vehicle_check_task_type_mapping, via: [:get, :put, :post, :patch, :delete]
+  # match '/vehicle_check_type_subscriptions/create_vehicle_check_task_type_mapping' => 'vehicle_check_type_subscriptions#create_vehicle_check_task_type', :as => :create_vehicle_check_task_type_mapping, via: [:get, :put, :post, :patch, :delete]
   match '/vehicle_check_type_subscriptions/destroy_vehicle_check_type_subscriptions' => 'vehicle_check_type_subscriptions#destroy_vehicle_check_type_subscriptions', :as => :destroy_vehicle_check_type_subscriptions, via: [:get, :put, :post, :patch, :delete]
 
   match '/task_dashboards/tasks_summary' => 'task_dashboards#tasks_summary', :as => :tasks_summary_task_dashboards, via: [:get, :put, :post, :patch, :delete]

@@ -1,9 +1,9 @@
 require 'gchart'
 class ReportsController < DesktopController
-before_filter :login_required, :except => [:download_report_zip]
-before_filter :set_menu_to_reports
+before_action :login_required, :except => [:download_report_zip]
+before_action :set_menu_to_reports
 # Please add any new report to list below
-around_filter :restrict_concurrent_reports_request,
+around_action :restrict_concurrent_reports_request,
                only: [:service_provider_delivery_performance_report, :customer_delivery_performance_report, :delivery_summary_report, :delivery_report,
                       :shipment_summary_report, :secondary_lr_or_challan_report, :consignment_status_report, :consignment_events_report, :request_status_report,
                       :proc_efficiency_report, :pl_report, :pl_report_list, :vehicle_pl_report, :vehicle_pl_report_trip_list, :cost_contributers_list,

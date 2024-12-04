@@ -1,12 +1,12 @@
 class EventMasterRecord < ActiveRecord::Base
   include EventTypes
-  stampable
+  # stampable
   belongs_to            :notification_master_record
   has_many              :events
   validates_presence_of :entity_type, :name
-  scope  :for_ui,   where(is_selectable_from_ui: true)
-  scope  :sequence, order(:sequence_number)
-  scope  :selectable_by_type,  lambda { |t| where(entity_type: t).for_ui.sequence }
+  scope :for_ui, -> { where(is_selectable_from_ui: true) }
+  scope :sequence, -> { order(:sequence_number) }
+  scope :selectable_by_type, ->(t) { where(entity_type: t).for_ui.sequence }
 
   def humanized_name
     name.present? && name.humanize || ""

@@ -1,6 +1,6 @@
 class WeightsController < DesktopController
-  before_filter :only => [:record, :update_weight]  {|c| c.authorize_filter([:edit_consignment_before_dispatch, :edit_consignment_after_dispatch])}
-  before_filter :get_transport_order, :only => [:record, :update_weight]
+  before_action :only => [:record, :update_weight]  {|c| c.authorize_filter([:edit_consignment_before_dispatch, :edit_consignment_after_dispatch])}
+  before_action :get_transport_order, :only => [:record, :update_weight]
 
   def new
     @weight_record = VehicleWeightRecord.new(:is_gross_weight => true,

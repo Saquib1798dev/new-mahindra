@@ -1,10 +1,10 @@
 class Integration::TripsController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
-  before_filter :get_driver, only: [:for_driver, :end_tracking, :dispatch_trip]
+  before_action :authenticate_api_user
+  before_action :get_driver, only: [:for_driver, :end_tracking, :dispatch_trip]
   #ssl_required :find, :confirm, :detail, :close
-  before_filter :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
-  before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
-  before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
+  before_action :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
+  before_action :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
+  before_action :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
 
   def find
     if params[:version].present? && params[:version] == "2"

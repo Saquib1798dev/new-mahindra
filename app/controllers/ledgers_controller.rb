@@ -1,8 +1,8 @@
 class LedgersController < DesktopController
 
-  before_filter :only => [:index, :show, :new, :create, :update, :edit, :activate, :deactivate, :audits] {|c| c.authorize_filter([:manage_ledgers]) }
-  before_filter :only => [:dashboard, :passbook] {|c| c.authorize_filter([:view_ledger_passbook]) }
-  before_filter :can_manage_record, :only => [:show, :edit, :update, :create, :activate, :deactivate, :passbook, :audits]
+  before_action :only => [:index, :show, :new, :create, :update, :edit, :activate, :deactivate, :audits] {|c| c.authorize_filter([:manage_ledgers]) }
+  before_action :only => [:dashboard, :passbook] {|c| c.authorize_filter([:view_ledger_passbook]) }
+  before_action :can_manage_record, :only => [:show, :edit, :update, :create, :activate, :deactivate, :passbook, :audits]
 
   def index
     @entity_type = params[:entity_type]

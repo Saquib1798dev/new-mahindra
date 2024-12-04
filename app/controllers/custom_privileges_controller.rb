@@ -1,7 +1,7 @@
 class CustomPrivilegesController < DesktopController
-  before_filter :management_login_required
-  before_filter :only => [:index, :new, :create, :destory] {|c| c.authorize_filter(:manage_custom_privileges, current_user.is_tt?) }
-  before_filter :get_company, :except => [:destroy]
+  before_action :management_login_required
+  before_action :only => [:index, :new, :create, :destory] {|c| c.authorize_filter(:manage_custom_privileges, current_user.is_tt?) }
+  before_action :get_company, :except => [:destroy]
 
   def index
     @custom_privileges = @company.try(:custom_privileges)

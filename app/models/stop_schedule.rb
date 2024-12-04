@@ -7,7 +7,11 @@ class StopSchedule < ActiveRecord::Base
   STOP = 'stop'
 
   validates_inclusion_of     :stop_type, in: [ORIGIN, DESTINATION, STOP]
-  validates_format_of        :arrival_time, :departure_time, with: /^\d\d:\d\d$/, allow_blank: true
+  validates_format_of :arrival_time, :departure_time,
+                    with: /\A\d{2}:\d{2}\z/,
+                    allow_blank: true,
+                    message: "must be in the format HH:MM"
+
   validates_presence_of      :departure_time, if: Proc.new { |s| s.stop_type == ORIGIN }, message: "^Origin departure time is required"
   validates_presence_of      :arrival_time, :departure_time, if: Proc.new { |s| s.stop_type == STOP }
   validates_presence_of      :arrival_time, if: Proc.new { |s| s.stop_type == DESTINATION }, message: "^Destination arrival time is required"

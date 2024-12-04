@@ -37,15 +37,15 @@ class Attachment < ActiveRecord::Base
   NON_HUMANIZE            = [POD_DOCUMENT_TYPE, POD_DOCUMENT_BACKSIDE, EPOD_DOCUMENT_TYPE]
   VERIFIABLE_DOC_TYPES    = [POD_DOCUMENT_TYPE, EPOD_DOCUMENT_TYPE]
   GATE_CHECK_IN_DOCUMENT_TYPE = [VEHICLE_RC_BOOK_DOCUMENT_TYPE, VEHICLE_FC_DOCUMENT_TYPE, VEHICLE_INSURANCE_DOCUMENT_TYPE, VEHICLE_PC_DOCUMENT_TYPE, DRIVER_LICENSE_DOCUMENT_TYPE]
-
+  include Xmlable
 
   has_attached_file       :document,   storage: :fog, styles: lambda { |a| a.instance.decide_styles }, override_file_permissions: false
   has_many                :events,          :as => :eventable,  :dependent => :destroy
   has_many                :message_details, :as => :messageable
   after_post_process      :file_permission_hack
   belongs_to              :attachable,          :polymorphic => true
-  attr_protected          :document_file_name,  :document_content_type, :document_file_size
-  attr_protected          :attachable_id,       :attachable_type
+  # attr_protected          :document_file_name,  :document_content_type, :document_file_size
+  # attr_protected          :attachable_id,       :attachable_type
   #validates_presence_of   :document_file_name
   validates_presence_of   :document_file_name, :message => '^Please choose a file'
   #validates_inclusion_of  :document_type,       :in => DOCUMENT_TYPES + Vehicle::VEHICLE_DOCUMENT_TYPES + Documentation.form_list

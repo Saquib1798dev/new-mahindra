@@ -12,9 +12,9 @@
 #
 
 class ZonesController < DesktopController
-  before_filter :management_or_manage_permission
-  before_filter :get_facility_and_partner
-  before_filter :set_second_level_menu_to_customers
+  before_action :management_or_manage_permission
+  before_action :get_facility_and_partner
+  before_action :set_second_level_menu_to_customers
 
   def index
     @zones = @facility.zones.sort_by(&:zone)

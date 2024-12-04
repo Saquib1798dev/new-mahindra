@@ -1,8 +1,8 @@
 class PrivilegeSubscriptionsController < DesktopController
-  before_filter :management_login_required
-  before_filter :get_company, :except => [:get_privilege_group_audits]
-  before_filter :get_privilege_group, :except => [:new_privilege_group, :create_privilege_group]
-  before_filter :set_second_level_menu_to_corporate_or_partner
+  before_action :management_login_required
+  before_action :get_company, :except => [:get_privilege_group_audits]
+  before_action :get_privilege_group, :except => [:new_privilege_group, :create_privilege_group]
+  before_action :set_second_level_menu_to_corporate_or_partner
 
   def multi_edit
     @privilege_subscriptions = @privilege_group.try(:build_privilege_subscriptions) || []

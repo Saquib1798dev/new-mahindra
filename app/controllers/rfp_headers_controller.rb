@@ -1,11 +1,11 @@
 class RfpHeadersController < DesktopController
-  before_filter :set_menu_to_proposals
-  before_filter :find_proposal_request_header, only: [:show, :edit, :update, :destroy,
+  before_action :set_menu_to_proposals
+  before_action :find_proposal_request_header, only: [:show, :edit, :update, :destroy,
                                                       :full, :full_save, :close, :service_providers,
                                                       :lanes, :respondable_requests,
                                                       :email_reminders_form, :email_reminders,
                                                       :add_service_provider_form, :add_service_provider]
-  before_filter :only => [:index, :requested, :received, :search, :search_received, :new, :create, :update, :edit, :destroy] {|c| c.authorize_filter([:view_initiated_rfps, :view_received_rfps]) }
+  before_action :only => [:index, :requested, :received, :search, :search_received, :new, :create, :update, :edit, :destroy] {|c| c.authorize_filter([:view_initiated_rfps, :view_received_rfps]) }
   def index
     redirect_to (shipper? || mediator_for_atleast_one_company?) ? requested_rfp_headers_path : received_rfp_headers_path
   end

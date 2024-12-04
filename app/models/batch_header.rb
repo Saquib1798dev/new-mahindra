@@ -1,5 +1,6 @@
 class BatchHeader < ActiveRecord::Base
   include StateMethods
+  include Xmlable
 
   CREATED     = 'created'
   IN_PROGRESS = 'in_progress' 

@@ -1,15 +1,15 @@
 class Uiapi::SupplementaryServiceOrdersController < Uiapi::UiapisController
-  #TODO: Add another permission to have access to create/edit and view service order. And add before_filter :only => [:method_name] {|c| c.authorize_filter(:privilege_name) }
-  before_filter :validate_company, only: [:get_service_orders, :show, :create, :update, :get_service_order, 
+  #TODO: Add another permission to have access to create/edit and view service order. And add before_action :only => [:method_name] {|c| c.authorize_filter(:privilege_name) }
+  before_action :validate_company, only: [:get_service_orders, :show, :create, :update, :get_service_order, 
                                           :get_cancelation_reason_codes, :search, 
                                           :get_facilities_for_self_and_customer, 
                                           :get_facilities_for_customer]
-  before_filter :only => [:show, :get_service_orders, :get_attachments] {|c| c.authorize_filter(:view_supplementary_service_orders) }
-  before_filter :only => [:create, :update] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
-  before_filter :only => [:get_vendor_supplementary_service_order_bill] {|c| c.authorize_filter(:view_procurement_charges, :edit_procurement_service_order_charges)}
-  before_filter :only =>[:get_customer_supplementary_service_order_bill] {|c| c.authorize_filter(:view_charges, :edit_service_order_charges)}
-  before_filter :get_bill, only: [:get_vendor_supplementary_service_order_bill, :get_customer_supplementary_service_order_bill]
-  before_filter :get_service_order, only: [:show, :record_events, :start, :end, :execute, :cancel, 
+  before_action :only => [:show, :get_service_orders, :get_attachments] {|c| c.authorize_filter(:view_supplementary_service_orders) }
+  before_action :only => [:create, :update] {|c| c.authorize_filter(:manage_supplementary_service_orders) }
+  before_action :only => [:get_vendor_supplementary_service_order_bill] {|c| c.authorize_filter(:view_procurement_charges, :edit_procurement_service_order_charges)}
+  before_action :only =>[:get_customer_supplementary_service_order_bill] {|c| c.authorize_filter(:view_charges, :edit_service_order_charges)}
+  before_action :get_bill, only: [:get_vendor_supplementary_service_order_bill, :get_customer_supplementary_service_order_bill]
+  before_action :get_service_order, only: [:show, :record_events, :start, :end, :execute, :cancel, 
                                           :update, :get_facility, :edit_hold_status, 
                                           :update_hold_status, :get_recoverable_list]
   

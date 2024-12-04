@@ -1,10 +1,14 @@
 require 'zip'
 require 'fcm'
+require 'memoist'
 class Manifest < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  # extend ActiveSupport::Memoizable
+  extend Memoist
   include Notifiable
   include ExtendedProperties
-  stampable
+  include Xmlable
+  # stampable
+  # require_relative 'lr'
 
   ACTIVE                     = 'active'
   CLOSED                     = 'closed'
@@ -24,7 +28,8 @@ class Manifest < ActiveRecord::Base
   has_many   :manifest_lr_deps_images,    :dependent => :destroy
   has_many   :lrs,                        :through => :manifest_lrs
   has_many   :manifest_packages,          :through => :manifest_lrs
-  has_many   :manifest_stops,             :order => 'stop_sequence', :dependent => :destroy
+  # has_many   :manifest_stops,             :order => 'stop_sequence', :dependent => :destroy
+  has_many :manifest_stops, -> { order(:stop_sequence) }, dependent: :destroy
   has_many   :events,                     :as => :eventable,   :dependent => :destroy
   has_many   :attachments,                :as => :attachable,  :dependent => :destroy, :class_name => '::Attachment'
   has_one    :procurement_request,        :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
@@ -44,12 +49,12 @@ class Manifest < ActiveRecord::Base
   belongs_to :destination_vendor,          :class_name => 'Company'
   has_many   :sub_manifests, dependent: :destroy
   has_many   :planned_stops, dependent: :destroy
-  has_many   :dispatch_events, class_name: 'Event', as: :eventable, conditions: { event_type: Event::DISPATCHED }
-  has_many   :active_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::ACTIVE_STATUS_LIST }
-  has_many   :unloaded_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::UNLOADED_STATUS_LIST }
+  has_many   :dispatch_events, -> { where(event_type: Event::DISPATCHED)}, class_name: 'Event', as: :eventable
+  has_many   :active_manifest_lrs, -> { where(status: ManifestLr::ACTIVE_STATUS_LIST)}, class_name: 'ManifestLr'
+  has_many   :unloaded_manifest_lrs, -> { where(status: ManifestLr::UNLOADED_STATUS_LIST)}, class_name: 'ManifestLr'
   has_many   :added_lrs, class_name: 'Lr', through: :active_manifest_lrs, source: :lr
   has_many   :unloaded_lrs, class_name: 'Lr', through: :unloaded_manifest_lrs, source: :lr
-  has_many   :visible_planned_stops, class_name: 'PlannedStop', conditions: { visible: true }
+  has_many   :visible_planned_stops, -> { where(visible: true)}, class_name: 'PlannedStop'
   belongs_to :delivery_user, class_name: 'User'
   belongs_to :trip_order, dependent: :destroy
   belongs_to :parent_trip, :class_name => "Manifest", :foreign_key => :parent_trip_id
@@ -89,13 +94,13 @@ class Manifest < ActiveRecord::Base
   
   # after_validation          :update_procurement_type  #Commenting out - Seems like doesn't go with any scenario - Subash R
 
-  acts_as_xapian :texts =>  [:number, :lane_name, :status, :pickup_vehicle_number, :lane_type, :stop_codes, :reference_number, :shipper_name,
-                             :gps_identifier, :gps_enabled, :gps_service_provider_name, :gps_service_provider_code],
-                 :terms =>  [[:shipper_id_to_s, "C", "customer"],
-                             [:service_provider_id_to_s, "T", "service_provider"],
-                             [:origin_facility_id_to_s, "E", "pickup_branch"],
-                             [:final_destination_facility_id_to_s, "D", "delivery_branch"],
-                            ]
+  # acts_as_xapian :texts =>  [:number, :lane_name, :status, :pickup_vehicle_number, :lane_type, :stop_codes, :reference_number, :shipper_name,
+  #                            :gps_identifier, :gps_enabled, :gps_service_provider_name, :gps_service_provider_code],
+  #                :terms =>  [[:shipper_id_to_s, "C", "customer"],
+  #                            [:service_provider_id_to_s, "T", "service_provider"],
+  #                            [:origin_facility_id_to_s, "E", "pickup_branch"],
+  #                            [:final_destination_facility_id_to_s, "D", "delivery_branch"],
+  #                           ]
 
   after_create               :create_planned_stops, :if => Proc.new{|m| !m.parent_trip_id.present? }
   after_save                 :send_later_analytics_jobs_for_related_models,  if: Proc.new { |m| m.number_changed? || m.status_changed? }
@@ -1008,7 +1013,6 @@ class Manifest < ActiveRecord::Base
     destination_id = nil if destination_city_state.present?
 
     weight, weight_measure = procurement_weight_and_measure
-
     pr = self.build_procurement_request(:additional_notes => "#{numpickups} " + "pickup".my_pluralize(numpickups) +" and #{numdropoffs} " + "delivery".my_pluralize(numdropoffs),
                                    :requester_id              => service_provider_id,
                                    :origin_facility_id        => origin_id,
@@ -1525,10 +1529,13 @@ class Manifest < ActiveRecord::Base
     last_mile_lr_service_mismatch if self.requires_outsourced_delivery_lr? && secondary_service_provider.present?
     validate_lr_procurements if delivery?
     validate_loading_status(event_hash[:event_location_facility_id]) if event_hash[:event_location_facility_id].present?
+
     check_for_existing_active_challans unless dispatched?
+    confirm_before_dispatch if self.can_be_confirm?
     to_be_picked_lrs = lrs.select { |x| x.to_be_picked? }.map(&:number).join(",")
     raise ShipxException.new("Pick info not recorded for consignment(s) #{to_be_picked_lrs}", self) if to_be_picked_lrs.present?
     raise ShipxException.new("Some consignments are being unloaded", self) if manifest_lrs.where(status: ManifestLr::STATUS_BEING_UNLOADED).count.nonzero?
+    
     Manifest.transaction do
       event = self.events.build(event_hash)
       description = event.seal_number.present? ? "Seal# #{event.seal_number}." : "Trip# #{number}."
@@ -1721,9 +1728,10 @@ class Manifest < ActiveRecord::Base
   def update_sub_manifest_weight_and_volume(planned_stop)
     sm_entry_matching_ps     = sub_manifests.select{|sm| sm.entry_planned_stop_id == planned_stop.try(:id)}
     sm_exit_matching_ps      = sub_manifests.select{|sm| sm.exit_planned_stop_id == planned_stop.try(:id)}
-
-    loaded_lrs   = SubManifest.where(id: sm_entry_matching_ps).includes(lrs: [:consignment_invoice, :lr_contents]).map(&:lrs).flatten.uniq
-    unloaded_lrs = SubManifest.where(id: sm_exit_matching_ps).includes(lrs: [:consignment_invoice, :lr_contents]).map(&:lrs).flatten.uniq
+    #here this line is giving error
+    #here this line is giving error here reference was added in the code wuth the same arguments
+    loaded_lrs   = SubManifest.where(id: sm_entry_matching_ps).includes(lrs: [:consignment_invoice, :lr_contents]).references(:lrs, :consignment_invoice, :lr_contents).map(&:lrs).flatten.uniq
+    unloaded_lrs = SubManifest.where(id: sm_exit_matching_ps).includes(lrs: [:consignment_invoice, :lr_contents]).references(:lrs, :consignment_invoice, :lr_contents).map(&:lrs).flatten.uniq
 
     sm_entry_matching_ps.map{|sm| sm.update_attributes(loaded_wt: loaded_lrs.map{|lr| lr.weight.to_f if sm.lr_ids.include?(lr.id)}.compact.sum,
                                                        loaded_vol: loaded_lrs.map{|lr| lr.volume.to_f if sm.lr_ids.include?(lr.id)}.compact.sum,
@@ -1981,6 +1989,7 @@ class Manifest < ActiveRecord::Base
     #f_ids = current_user.try(:primary_and_customer_facilities).map(&:id).presence
     query_column = type == :exit ? 'exit_facility_id in (?)' : 'entry_facility_id in (?)'
     sub_manifests.where(query_column, f_ids).includes(lrs: {provided_service_option: :provided_service})
+                                            .references(lrs: {provided_service_option: :provided_service})
   end
 
   def product_details_print_xml(current_user=nil, print_type=:dispatch, type=:added)
@@ -2911,10 +2920,11 @@ class Manifest < ActiveRecord::Base
   def create_lastmile_transport_orders(event_attrs={})
     return unless outsourced_delivery? && secondary_service_provider.present?
     Manifest.transaction do
-      facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
+      #facility_id = event_attrs[:event_location_facility_id].presence || origin_facility_id
       user_id = event_attrs[:creator_id].presence || updater_id.presence || creator_id
       dispatch_time = event_attrs[:occurred_at].presence || Time.current
       lrs.each do |lr|
+        facility_id = nil
         next if (lr.is_closed && !lr.delivered?) || lr.is_full_load? # We dont have capability to create a challan as lastmile. So skip for ftl
         lr.create_lastmile_transport_order!(user_id, facility_id, secondary_service_provider, dispatch_time)
       end
@@ -3297,6 +3307,8 @@ class Manifest < ActiveRecord::Base
     Manifest.transaction do
       TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED) if lane.trip_level_billing?
       self.send_later(:google_api_trip_distance, true, true) if can_record_google_api_distance?
+      # event_attrs = {created_id: user.try(:id), occurred_at: Time.current}
+      self.send_later(:handle_outsourced_delivery, {created_id: user.try(:id), occurred_at: Time.current}) if outsourced_delivery? && secondary_service_provider.present?
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:process_attached_vehicle) unless challan.try(:delivered?) || challan.is_a?(Lr)
       self.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::CONFIRMED).try(:id),
@@ -3317,6 +3329,11 @@ class Manifest < ActiveRecord::Base
         _lrs.each do |lr| 
           lr.update_attributes(attached_vehicle_id: nil, attached_vehicle_order_id: nil)
           lr.automatic_charge_computation_required!
+        end
+      end
+      if outsourced_delivery? && secondary_service_provider.present?
+        self.lrs.each do |lr|
+          lr.remove_last_mile_child_lr!
         end
       end
       if trip_order.present?
@@ -6549,9 +6566,15 @@ end
   end
 
   def check_for_existing_active_challans
+    
     return unless challan.present?
     #return if service_option.try(:service).try(:name).in?("Convoy-Rail")
-    return if service_option.try(:service).try(:name).in?("Convoy-Rail","Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE")
+    #updated code chaged here
+    service_names = ["Convoy-Rail", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE"]
+    return if service_option.try(:service).try(:name).in?(service_names)
+  
+    #return if service_option.try(:service).try(:name).in?("Convoy-Rail","Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE")
+    
     if challan.is_a?(Challan)
     active_challans = challan.active_challans_for_vehicle unless outsourced_delivery? 
     end

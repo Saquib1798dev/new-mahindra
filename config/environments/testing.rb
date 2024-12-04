@@ -20,7 +20,8 @@ Migration::Application.configure do
 
   # See everything in the log (default is :info)
   config.log_level = :debug
-  config.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '.log'))
+  config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/testing.log'))
+  #config.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '.log'))
   config.logger.level = :debug
   config.logger.formatter = proc do |severity, datetime, progname, msg|
    "[#{datetime.strftime('%Y-%m-%d %H:%M:%S.%6N')} #{severity} #{Process.pid}]- #{progname}: #{msg}\n"
@@ -31,6 +32,8 @@ Migration::Application.configure do
 
   # Use a different cache store in production
   # config.cache_store = :mem_cache_store
+  config.eager_load = true
+  #config.eager_load_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh)
 
   # Disable Rails's static asset server
   # In production, Apache or nginx will already do this

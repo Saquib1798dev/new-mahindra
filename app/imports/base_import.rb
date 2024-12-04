@@ -453,12 +453,19 @@ class BaseImport
   end
 
   def create_company_relationships(customer_id, primary_vendor_id, secondary_vendor_id)
+    # Check if customer_id and primary_vendor_id are the same
+    if customer_id == primary_vendor_id
+      raise ArgumentError, 'customer_id and primary_vendor_id cannot be the same'
+    end
     company_relationship = CompanyRelationship.find_by_customer_id_and_vendor_id(customer_id, primary_vendor_id)
     if company_relationship.blank?
       CompanyRelationship.create!(customer_id: customer_id, vendor_id: primary_vendor_id, is_primary_customer: true)
     end
 
     unless secondary_vendor_id.blank?
+      if customer_id == secondary_vendor_id
+        raise ArgumentError, 'customer_id and secondary_vendor_id cannot be the same'
+      end
       company_relationship = CompanyRelationship.find_by_customer_id_and_vendor_id(customer_id, secondary_vendor_id)
       if company_relationship.blank?
         CompanyRelationship.create!(customer_id: customer_id, vendor_id: secondary_vendor_id, is_primary_customer: false)
@@ -467,6 +474,10 @@ class BaseImport
   end
 
   def create_company_relationships_for_vendor(vendor_id, primary_vendor_id, secondary_vendor_id)
+    # Check if primary_vendor_id and vendor_id are the same
+    if primary_vendor_id == vendor_id
+      raise ArgumentError, 'primary_vendor_id and vendor_id cannot be the same'
+    end
     company_relationship = CompanyRelationship.find_by_customer_id_and_vendor_id(primary_vendor_id, vendor_id)
     if company_relationship.blank?
       CompanyRelationship.create!(customer_id: primary_vendor_id, vendor_id: vendor_id, is_primary_customer: true)

@@ -1,7 +1,7 @@
 class Ct::Settings::TaskCalendarsController < Ct::BaseController
   filter_access_to :all
 
-  before_filter :find_task_calendar, only: [:edit, :update, :destroy]
+  before_action :find_task_calendar, only: [:edit, :update, :destroy]
 
   def new
     @task_calendar = Ct::TaskCalendar.new

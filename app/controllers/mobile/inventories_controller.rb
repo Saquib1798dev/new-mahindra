@@ -2,7 +2,7 @@ module Mobile
   class InventoriesController < MobileController
     filter_access_to :move_inventory, require: :move_inventory_on_handheld
     filter_access_to :putaway_inventory, require: :putaway_inventory_on_handheld
-    #filter_access_to :putaway_store_front_inventory, require: :putaway_store_front_inventory_on_handheld
+    filter_access_to :putaway_store_front_inventory, require: :putaway_store_front_inventory_on_handheld
 
     def move_inventory
       @inv_upd_que = InventoryUpdateQueue.build_from_inventory(@inventory)

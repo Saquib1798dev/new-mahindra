@@ -1,7 +1,7 @@
 class VehicleOrdersController < DesktopController
-  before_filter :login_required
-  before_filter :set_menu_to_bookings
-  before_filter :get_vehicle_order, :only => [:show_vo_dispatch_form]
+  before_action :login_required
+  before_action :set_menu_to_bookings
+  before_action :get_vehicle_order, :only => [:show_vo_dispatch_form]
 
   def show_vo_dispatch_form
     @event = build_new_event(@vo, {event_location_facility_id: Event.event_location_facility_list(@vo, @current_user,  Event::DISPATCHED).first})

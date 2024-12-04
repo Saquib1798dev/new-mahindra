@@ -1,7 +1,7 @@
 class DepsIncidentsController < ApplicationController
-   before_filter :login_required
-   before_filter :only => [:dashboard, :request_cof, :assign_user, :update_assign_user, :close_deps_form, :close_deps, :get_package_labels, :split_deps_form, :split_deps, :show, :unload_deps_form, :unload_deps, :print_cof, :search] {|c| c.authorize_filter([:manage_deps]) }
-   before_filter :get_deps_incident  ,:except => [:dashboard, :search]
+   before_action :login_required
+   before_action :only => [:dashboard, :request_cof, :assign_user, :update_assign_user, :close_deps_form, :close_deps, :get_package_labels, :split_deps_form, :split_deps, :show, :unload_deps_form, :unload_deps, :print_cof, :search] {|c| c.authorize_filter([:manage_deps]) }
+   before_action :get_deps_incident  ,:except => [:dashboard, :search]
   
   def dashboard
     facility_ids = current_user.has_privilege?(:search_consignment_across_facilities) ?

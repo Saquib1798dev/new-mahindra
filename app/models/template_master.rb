@@ -1,5 +1,5 @@
 class TemplateMaster < ActiveRecord::Base
-  stampable
+  # stampable
   XSL_EXT   = 'xsl'
   XSLT_EXT  = 'xslt'
   API       = 'api'

@@ -156,21 +156,21 @@
 #
 
 class ChallansController < DesktopController
-  before_filter :login_required
-  before_filter :only => [:show, :print, :new, :create, :new_challan_now, :create_challan_now, :trip_details] {|c| c.authorize_filter(:view_challan_tab) }
-  before_filter :only => [:create_lr, :create_trip_lr] {|c| c.authorize_filter(:create_consignment_from_challan) }
-  before_filter :set_menu_to_bookings
-  before_filter :set_menu_to_challans, :only => [:list_lrs]
-  before_filter :get_procurement_request, :only => [:create_challan_now]
-  before_filter :get_response,     :except => [:new_challan_now, :create_challan_now, :fetch_ba_truck_category_list, :modify_avo, :update_avo,
+  before_action :login_required
+  before_action :only => [:show, :print, :new, :create, :new_challan_now, :create_challan_now, :trip_details] {|c| c.authorize_filter(:view_challan_tab) }
+  before_action :only => [:create_lr, :create_trip_lr] {|c| c.authorize_filter(:create_consignment_from_challan) }
+  before_action :set_menu_to_bookings
+  before_action :set_menu_to_challans, :only => [:list_lrs]
+  before_action :get_procurement_request, :only => [:create_challan_now]
+  before_action :get_response,     :except => [:new_challan_now, :create_challan_now, :fetch_ba_truck_category_list, :modify_avo, :update_avo,
                                                :search_avo,:service_provider_is_broker,:validate_truck_category, :dispatch_form, :dispatch_update, :edit_invoice, :update_invoice]
-  before_filter :service_provider_login_required,     :only => [:print]
-  before_filter :service_provider_login_required,     :only => [:print, :dispatch_form, :dispatch_update, :record_pickup_form, :record_pickup_update, :edit_invoice, :update_invoice]
-  before_filter :get_document,     :only => [:print, :show, :create_lr, :create_trip_lr, :trip_details, :edit_gps_id, :update_gps_id, :schedule,
+  before_action :service_provider_login_required,     :only => [:print]
+  before_action :service_provider_login_required,     :only => [:print, :dispatch_form, :dispatch_update, :record_pickup_form, :record_pickup_update, :edit_invoice, :update_invoice]
+  before_action :get_document,     :only => [:print, :show, :create_lr, :create_trip_lr, :trip_details, :edit_gps_id, :update_gps_id, :schedule,
                                              :fetch_attached_vehicles, :attach_to_attached_vehicle, :edit_ba, :update_ba, :list_lrs, :edit_vehicle, :edit_payment_mode, :update_payment_mode,
                                              :update_vehicle, :modify_avo, :search_avo, :update_avo, :check_consent, :email_form, :email, :dispatch_form, :dispatch_update, :add_lr, :add_lr_form, :edit_pan_number, :update_pan_number]
-  before_filter :get_requestable,  :only => [:new_challan_now, :fetch_ba_truck_category_list, :edit_invoice]
-  before_filter :only => [:fetch_ba_truck_category_list] {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :get_requestable,  :only => [:new_challan_now, :fetch_ba_truck_category_list, :edit_invoice]
+  before_action :only => [:fetch_ba_truck_category_list] {|c| c.authorize_filter(nil, skip_check=true)}
 
   def new
     begin

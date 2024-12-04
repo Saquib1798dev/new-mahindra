@@ -1,8 +1,8 @@
 class Admin::WaypointsController < DesktopController
-  before_filter :admin_login_required
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_waypoints
-  before_filter :get_waypoint, only: [:edit, :show, :update, :destroy]
+  before_action :admin_login_required
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_waypoints
+  before_action :get_waypoint, only: [:edit, :show, :update, :destroy]
   def index
     @waypoints = Waypoint.order(:name).paginate :per_page => 102, :page => params[:page]
   end

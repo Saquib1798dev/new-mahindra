@@ -1,7 +1,7 @@
 class Uiapi::SupplementaryServicesController < Uiapi::UiapisController
-  before_filter :management_or_manage_permission
-  before_filter :get_company_details
-  before_filter :get_available_supplementary_services, only: [:get_supplementary_services]
+  before_action :management_or_manage_permission
+  before_action :get_company_details
+  before_action :get_available_supplementary_services, only: [:get_supplementary_services]
 
   def show
     @provided_supplementary_service = @service_provider.provided_supplementary_services.find_by_id(params[:id])

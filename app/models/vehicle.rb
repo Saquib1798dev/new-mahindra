@@ -1,7 +1,8 @@
 class Vehicle < ActiveRecord::Base
-  stampable
+  # stampable
   include Notifiable
   include AdditionalRefConcern
+  include Xmlable
   #VEHICLE_DOCUMENT_TYPES = ['PERMIT','REGN_CERTIFICATE','PAN','INSURANCE']
   VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
   ACTIVE                 = 'Active'

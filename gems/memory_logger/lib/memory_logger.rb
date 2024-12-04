@@ -1,4 +1,6 @@
-ActiveSupport::BufferedLogger.class_eval do
+#bufferlogger
+#this was -ActiveSupport::BufferedLogger.class_eval do this solved the  buffer no name error
+ActiveSupport::Logger.class_eval do
   def add_with_memory_info(severity, message = nil, progname = nil, &block)
     if defined?(LOG_MEMORY_USAGE) && LOG_MEMORY_USAGE == true
       pid = Process.pid

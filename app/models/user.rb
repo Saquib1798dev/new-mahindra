@@ -1,19 +1,25 @@
+require 'memoist'
 require 'digest/sha1'
+require 'memoist'
 class User < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  #extend ActiveSupport::Pizable
   include ExtendedProperties
+  include Xmlable
 
   NUMBER_OF_DIGITS_IN_A_PHONE_NUMBER  = 10
   NUMBER_THREE = 3
   CATEGORY_CODE_CONSIGNMENT_TYPE = "ConsignmentType"
   DISABLE_LOCKED_DUE_TO_MULTIPLE_LOGIN_FAILURES = 'MULTIPLE_LOGIN_FAILURES'
   DISABLE_DISABLED_BY_ADMIN = 'DISABLED_BY_ADMIN'
+  # attr_accessor :request_uuid
+  #this is commented by developer -saquib 
   audited :except=> [:password,:updater_id,:logged_in_at,:current_user_token,:api_key,:sign_in_count,:last_sign_in_at, :current_sign_in_at, :current_sign_in_ip, :created_at, :updated_at, :last_sign_in_at, :last_sign_in_ip, :logged_in_at, :current_user_token ]
-  apply_simple_captcha                :message => "^Captcha letters did not match"
+  ###############################
+  # apply_simple_captcha                :message => "^Captcha letters did not match"
   # all userstamps refer to this model
   model_stamper
-  # fill in the creator_id, updator_id columns
-  stampable
+  stampable  # fill in the creator_id, updator_id columns
+
   include TagConcern
   configure_tag purpose: :lane_classification
   configure_tag purpose: :company_classification
@@ -56,11 +62,12 @@ class User < ActiveRecord::Base
   has_many :assigned_user_deps_incidents, class_name: 'DepsIncident', foreign_key: 'assigned_user_id'
   #has_many :closed_by_deps_incidents, class_name: 'DepsIncident',foreign_key: 'closed_by_uid'
   has_many :password_histories
+  #this is one association
   belongs_to :primary_user, class_name: "User"
   attr_accessor                 :password, :country_code, :landline_country_code, :is_using_generated_password, :company_destroy
-  attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
-                                :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
-                                :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
+  # attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
+  #                               :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
+  #                               :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
   accepts_nested_attributes_for :facility
   accepts_nested_attributes_for :facility_users, :allow_destroy => true,
                                 :reject_if => proc { |attrs| attrs['is_subscribed'] == 'false' && attrs['id'].blank? }
@@ -71,19 +78,19 @@ class User < ActiveRecord::Base
   # is getting populated
   validates_presence_of       :name, :message => "^Your name should be specified"
 #  validates_presence_of       :privilege_group_id, :message => "^Privilege group should be specified"
-  validate                    :login_or_email_or_mobile_number_must_be_present, :mobile_number_format
+  #validate                    :login_or_email_or_mobile_number_must_be_present, :mobile_number_format
   validates_confirmation_of   :password,                   :if => :password_required?
-  validate                    :password_complexity,        :if => :password_required?
-  validate                    :password_history_check,     :if => :password_required?
+  #validate                    :password_complexity,        :if => :password_required?
+  #validate                    :password_history_check,     :if => :password_required?
   validate                    :password_min_change_interval, :if => :password_required?
   validate                    :validate_login_in_email, :unless => Proc.new { |u| u.login.blank? && u.email.blank? }
   validates_length_of         :login, :within => 3..40, :unless => Proc.new { |u| u.login.blank? }
   validates_uniqueness_of     :login, :case_sensitive => false, :unless => Proc.new { |u| u.login.blank? }
   validates_uniqueness_of     :email, :case_sensitive => false, :unless => Proc.new { |u| u.email.blank? }, :message => "^User with this email is already registered"
-  validates_format_of         :email,
-                              :with => /^[A-Z0-9._%-]+@([A-Z0-9-]+\.)+[A-Z]{2,}$/i,
-                              :message => "^Email address is not valid",
-                              :allow_blank => true
+  validates_format_of :email,
+                    with: /\A[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\z/i,
+                    message: "Email address is not valid",
+                    allow_blank: true
   after_validation            :generate_password, :on => :create
   before_update               :encrypt_password
   before_update               :add_passwd_history
@@ -108,6 +115,7 @@ class User < ActiveRecord::Base
     email_by_login = User.find_by_login(email) if email.present?
     errors.add(:base,"User already present with this email ") if email_by_login.present? && email_by_login != self
   end
+
 
   def get_appropriate_lanes(lane)
     lanes = employed_by.operational_lanes
@@ -459,6 +467,8 @@ class User < ActiveRecord::Base
   end
 
   def employed_by
+    # Rails.application.reloader.reload!
+    # Rails.application.eager_load!
     @employed_by ||= Company.find_by_id(employed_by_id)
   end
 
@@ -545,7 +555,10 @@ class User < ActiveRecord::Base
   end
 
   def suspended_or_rejected?
-    !employed_by.is_a?(Transtech) ? (employed_by.suspended? || employed_by.rejected?) : false
+    #commented this code for this 
+    #calling of method 
+    #this was commented 
+    !employed_by.is_a?(Transtech) ? (employed_by.reload.suspended? || employed_by.reload.rejected?) : false
   end
 
   # No primary facility check
@@ -1412,8 +1425,9 @@ class User < ActiveRecord::Base
   #     [saved_search, ActsAsXapian::Search.new([saved_search.model_name], saved_search.execution_query(self)).matches_estimated]
   #   end
   # end
-
+#instance method
   def all_saved_searches
+    #column name conflicts
     SavedSearch.where(facility_id: facility_id, privilege_group_id: privilege_group_id)
   end
 
@@ -2028,13 +2042,13 @@ class User < ActiveRecord::Base
       consignor_facility = Facility.find_by_id(consignor_facility_id) if consignor_facility_id.present?
       company = consignor_facility.present? ? consignor_facility.company : employed_by
       if oc == "false"
-        ShipxFileCache.through_cache("ship_from_consignment_destination_facilities_company_id_#{company.id}", [:full_name_with_code, :id], 500) do
+        #ShipxFileCache.through_cache("ship_from_consignment_destination_facilities_company_id_#{company.id}", [:full_name_with_code, :id], 500) do
           company.find_ship_from_customer_facilities
-         end
+         #end
       else
-      ShipxFileCache.through_cache("consignment_destination_facilities_company_id_#{company.id}", [:full_name_with_code, :id], 500) do
+      #ShipxFileCache.through_cache("consignment_destination_facilities_company_id_#{company.id}", [:full_name_with_code, :id], 500) do
          company.find_ship_to_customer_facilities
-         end
+         #end
       end
     end
   end
@@ -2611,7 +2625,9 @@ class User < ActiveRecord::Base
   end
 
   def password_expiration_interval
-    password_validator.try(:password_expiration_interval).presence || company&.shipx_customer&.password_validator.try(:password_expiration_interval).presence
+    #changes by developer saquib 
+    password_validator.try(:password_expiration_interval).presence || Company.find(self.company_id).shipx_customer&.password_validator.try(:password_expiration_interval).presence
+   # password_validator.try(:password_expiration_interval).presence || company&.shipx_customer&.password_validator.try(:password_expiration_interval).presence
   end
 
   def update_password_expire_date
@@ -2733,7 +2749,7 @@ class User < ActiveRecord::Base
     where('name like ? or email like ? or login like ?', "%#{query}%", "%#{query}%", "%#{query}%")
   end
 
-  memoize :facility_ids_for_dashboard
+  #memoize :facility_ids_for_dashboard
 end
 
 # == Schema Information

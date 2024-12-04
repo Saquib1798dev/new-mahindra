@@ -1,5 +1,5 @@
 class Integration::GeolocationsController < Integration::IntegrationsController 
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
   #ssl_required  :track
 
   def track

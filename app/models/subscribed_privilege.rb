@@ -1,5 +1,5 @@
 class SubscribedPrivilege < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to :privilege_group
   belongs_to :privilege,  :polymorphic => true
   audited    :associated_with => :privilege_group, allow_mass_assignment: true, except: [:creator_id, :updater_id]

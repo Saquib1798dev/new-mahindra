@@ -1,9 +1,9 @@
 class HoldTypeSubscriptionsController < DesktopController
-  before_filter :management_login_required, except:[:edit_hold_status, :update_hold_status]
-  before_filter :privilege_check_for_hold_status, only:[:edit_hold_status, :update_hold_status]
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_hold_types
-  before_filter :set_task_type
+  before_action :management_login_required, except:[:edit_hold_status, :update_hold_status]
+  before_action :privilege_check_for_hold_status, only:[:edit_hold_status, :update_hold_status]
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_hold_types
+  before_action :set_task_type
 
   def show_hold_type_subscriptions_list
     @hold_task_lists = HoldTypeTaskType.fetch_hold_task_types(current_user.employed_by.id)

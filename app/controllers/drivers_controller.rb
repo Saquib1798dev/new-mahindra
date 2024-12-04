@@ -26,10 +26,10 @@
 #
 
 class DriversController < DesktopController
-  before_filter :service_provider_login_required,  :except => [:ajax_new, :ajax_create]
-  before_filter :management_login_required,   :only   => [:index, :destroy]
-  before_filter :only => [:new, :create, :show, :ajax_new, :ajax_create, :edit, :update] {|c| c.authorize_filter(:manage_drivers) }
-  before_filter :get_driver,                  :except => [:index, :new, :create]
+  before_action :service_provider_login_required,  :except => [:ajax_new, :ajax_create]
+  before_action :management_login_required,   :only   => [:index, :destroy]
+  before_action :only => [:new, :create, :show, :ajax_new, :ajax_create, :edit, :update] {|c| c.authorize_filter(:manage_drivers) }
+  before_action :get_driver,                  :except => [:index, :new, :create]
   # GET /drivers
   # GET /drivers.json
   def index

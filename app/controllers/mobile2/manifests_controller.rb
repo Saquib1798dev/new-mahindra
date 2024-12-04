@@ -1,20 +1,20 @@
 class Mobile2::ManifestsController < Mobile2::Mobile2Controller
   layout 'mobile2'
-  before_filter :service_provider_login_required
-  before_filter :get_service_provider
-  before_filter :only => [:create_trip] {|c| c.authorize_filter(:can_create_trip) }
-  before_filter :get_lr_or_manifest, only: [:eventable_entry_form, :record_event_form]
-  before_filter :only => [:eventable_entry_form, :record_event_form] {|c| c.authorize_filter([:record_event_lr_on_mobile, :record_event_manifest_on_mobile]) }
-  before_filter :get_manifest , only: [:show, :assign_vehicle_driver, :update_vehicle_truck_category,
+  before_action :service_provider_login_required
+  before_action :get_service_provider
+  before_action :only => [:create_trip] {|c| c.authorize_filter(:can_create_trip) }
+  before_action :get_lr_or_manifest, only: [:eventable_entry_form, :record_event_form]
+  before_action :only => [:eventable_entry_form, :record_event_form] {|c| c.authorize_filter([:record_event_lr_on_mobile, :record_event_manifest_on_mobile]) }
+  before_action :get_manifest , only: [:show, :assign_vehicle_driver, :update_vehicle_truck_category,
                                        :create_challan_procurement,:update_event, :place_vehicle,:trip_details, :lr, :dispatch_trip_form,
                                        :dispatch_trip, :attachments, :get_vehicle_number_scan, :create_lr, :lr_details, :lrs_list,
                                        :consignor_lrs_count_list, :get_lr_number_scan, :update_close_form, :update_close, :vehicle_arrived_event_form,
                                        :create_vehicle_arrived_event, :add_lr_dispatch_trip, :add_lr_dispatch_trip_execute, :first_step_errors,
                                        :get_seal_number_by_scan, :get_seal_number2_by_scan]
-  before_filter :only => [:dispatch_trip, :dispatch_trip_form, :create_lr, :trip_details, :lr_details, :lr, :place_vehicle,
+  before_action :only => [:dispatch_trip, :dispatch_trip_form, :create_lr, :trip_details, :lr_details, :lr, :place_vehicle,
                           :add_lr_dispatch_trip, :add_lr_dispatch_trip_execute]  {|c| c.authorize_filter([:manage_trip_on_handheld])}
-  before_filter :only => [:create_trip]  {|c| c.authorize_filter([:create_trip_on_handheld])}
-  before_filter :only => [:driver_is_exist, :get_vehicle_number]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
+  before_action :only => [:create_trip]  {|c| c.authorize_filter([:create_trip_on_handheld])}
+  before_action :only => [:driver_is_exist, :get_vehicle_number]  {|c| c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
 
   def index
     if params[:delivery_srch_term].present? || params[:name] == 'deliveries' || params[:delivery_srch_term]== ""

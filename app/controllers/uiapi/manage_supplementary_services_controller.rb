@@ -1,6 +1,6 @@
 class Uiapi::ManageSupplementaryServicesController < Uiapi::UiapisController
-  before_filter :management_or_manage_permission
-  before_filter :can_manage_supplementary_service_for_company
+  before_action :management_or_manage_permission
+  before_action :can_manage_supplementary_service_for_company
   
 
   def show 

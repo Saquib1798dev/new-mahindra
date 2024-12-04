@@ -55,19 +55,19 @@
 #
 
 class ContractsController < DesktopController
-  before_filter :service_provider_login_required
-  #before_filter :check_for_inherited_contract, :only =>[:edit_rates]
-  before_filter :get_current_company
-  before_filter :only => [:show, :index, :new, :create ] {|c| c.authorize_filter([:view_customer_contract, :view_vendor_contract,:edit_customer_contract, :edit_vendor_contract]) }
-  before_filter :only => [:update, :edit, :destroy, :edit_rates] {|c| c.authorize_filter(check_privilege) }
-  before_filter :only => [:manage_contracts, :fetch_contracts] {|c| c.authorize_filter([:view_manage_contract]) }
-  before_filter :set_contract_type, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :manage_contracts, :fetch_contracts]
-  before_filter :get_contract, :except => [:index, :new, :create, :auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search, :inheritable_contracts_list, :fetch_live_details, :manage_contracts, :fetch_contracts]
-  before_filter :set_menu_to_settings, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search]
-  before_filter :set_second_level_menu_to_service_provider, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search] # this uses vendor flag
-  before_filter :check_if_customer_contract, :only => [:new_customer_lane, :create_customer_lane, :customer_lanes, :destroy_customer_lane, :edit_minimum_charges]
-  before_filter :get_contract_rate_info , :only => [:show_rates, :edit_rates ]
-  before_filter :set_and_get_request , :only => [:edit, :update , :create ]
+  before_action :service_provider_login_required
+  #before_action :check_for_inherited_contract, :only =>[:edit_rates]
+  before_action :get_current_company
+  before_action :only => [:show, :index, :new, :create ] {|c| c.authorize_filter([:view_customer_contract, :view_vendor_contract,:edit_customer_contract, :edit_vendor_contract]) }
+  before_action :only => [:update, :edit, :destroy, :edit_rates] {|c| c.authorize_filter(check_privilege) }
+  before_action :only => [:manage_contracts, :fetch_contracts] {|c| c.authorize_filter([:view_manage_contract]) }
+  before_action :set_contract_type, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :manage_contracts, :fetch_contracts]
+  before_action :get_contract, :except => [:index, :new, :create, :auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search, :inheritable_contracts_list, :fetch_live_details, :manage_contracts, :fetch_contracts]
+  before_action :set_menu_to_settings, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search]
+  before_action :set_second_level_menu_to_service_provider, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search] # this uses vendor flag
+  before_action :check_if_customer_contract, :only => [:new_customer_lane, :create_customer_lane, :customer_lanes, :destroy_customer_lane, :edit_minimum_charges]
+  before_action :get_contract_rate_info , :only => [:show_rates, :edit_rates ]
+  before_action :set_and_get_request , :only => [:edit, :update , :create ]
 
   def index
     @contracts = @current_company.active_contracts(@contract_type, params[:page])

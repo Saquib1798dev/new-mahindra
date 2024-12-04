@@ -1,5 +1,5 @@
 class CompanyRelationship < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to      :vendor,             :class_name => 'Company', :foreign_key => :vendor_id
   belongs_to      :customer,           :class_name => 'Company', :foreign_key => :customer_id
   has_many        :performance_ratings 

@@ -1,6 +1,6 @@
 class Uiapi::SupplementaryServiceItemsController < Uiapi::UiapisController
-	before_filter :management_or_manage_permission
-	before_filter :get_provided_service, except: [:get_service_item_units]
+	before_action :management_or_manage_permission
+	before_action :get_provided_service, except: [:get_service_item_units]
    
 def index
 	   @service_items = @provided_service.service_items.sort_by(&:name) if @provided_service.present?

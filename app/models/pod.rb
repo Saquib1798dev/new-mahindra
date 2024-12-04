@@ -1,6 +1,7 @@
 class Pod < ActiveRecord::Base
   # attr_accessible :title, :body
   include Notifiable
+  include Xmlable
   belongs_to :lr
   belongs_to :facility
   belongs_to :company

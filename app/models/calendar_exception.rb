@@ -8,9 +8,9 @@ class CalendarException < ActiveRecord::Base
   validates_presence_of :exception_type, :effective_on
   validates_inclusion_of :exception_type, in: [OPEN, CLOSED]
 
-  scope :exceptionally_open, where(exception_type: OPEN)
-  scope :exceptionally_closed, where(exception_type: CLOSED)
-  scope :on_date, lambda { |atime| where(effective_on: atime.strftime("%d-%b-%Y")) }
+  scope :exceptionally_open, -> { where(exception_type: OPEN) }
+  scope :exceptionally_closed, -> { where(exception_type: CLOSED) }
+  scope :on_date, ->(atime) { where(effective_on: atime.strftime("%d-%b-%Y")) }
 
   private
   def ensure_effective_on_date_format

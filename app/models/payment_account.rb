@@ -1,4 +1,5 @@
 class PaymentAccount < ActiveRecord::Base
+  include Xmlable
 
   belongs_to      :payment_account_entity, :polymorphic=> true
   ENTITY_TYPE_COMPANY = 'company'

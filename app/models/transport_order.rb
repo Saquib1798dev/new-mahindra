@@ -1,13 +1,16 @@
 require 'shipx/shipx'
 require 'shipx/semaphore'
+require 'memoist'
 class TransportOrder < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  # extend ActiveSupport::Memoizable
+  extend Memoist
   include ExtendedProperties
   include Semaphorizer
   include AdditionalCharges
   include ChargeCalculation
   include Notifiable
-  stampable
+  include Xmlable
+  # stampable
   has_many      :events,                    :as => :eventable,  :dependent => :destroy
   has_many      :attachments,               :as => :attachable, :dependent => :destroy, :class_name => '::Attachment'
   has_many      :charge_line_items,         :as => :chargeable, :dependent => :destroy
@@ -54,9 +57,9 @@ class TransportOrder < ActiveRecord::Base
 #  has_one       :shipper_as_sc, through: :shipper_shipx_customer_record, source: :company
 #  belongs_to    :service_provider_shipx_customer_record, class_name: 'ShipxCustomer', foreign_key: :service_provider_id, primary_key: :company_id
 #  has_one       :service_provider_as_sc, through: :service_provider_shipx_customer_record, source: :company
-  has_one    :current_provision_detail, class_name: 'ProvisionDetail', order: 'created_at DESC'
-  has_one    :active_revenue_provision_detail, class_name: 'RevenueProvisionDetail', conditions: { status: ProvisionDetail::CREATED }
-  has_one    :active_cost_provision_detail, class_name: 'CostProvisionDetail', conditions: { status: ProvisionDetail::CREATED }
+  has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  has_one    :active_revenue_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'RevenueProvisionDetail'
+  has_one    :active_cost_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'CostProvisionDetail'
   has_one    :procurement_request,  :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
   has_one    :booked_procurement_response, through: :procurement_request, source: :booked_responses, class_name: 'QuoteServiceProviderResponse'
   has_many   :secondary_transport_orders,   through: :procurement_request, source: :transport_orders, class_name: 'TransportOrder' 
@@ -66,6 +69,7 @@ class TransportOrder < ActiveRecord::Base
   has_many   :reconcile_details, class_name: 'ReconcileDetail', foreign_key: :reconcilable_id,  :dependent => :destroy
   has_many   :analytics_jobs,            as: :entity, :dependent => :destroy
   has_many   :revision_request_headers,  as: :entityable,  dependent: :destroy
+  #this can be
   has_many   :manifests_from_challan, class_name: 'Manifest', foreign_key: :from_challan_id
   # New relationships
   belongs_to :creator_shipper_facility,        :class_name => 'Facility'
@@ -157,7 +161,7 @@ class TransportOrder < ActiveRecord::Base
   TO_BILL              = Request::TO_BILL
   PAYMENT_MODE                = [PREPAID, TO_PAY, TO_BILL, FOC]
   PAYMENT_MODE_DISPLAY = {PREPAID => "Prepaid", TO_PAY => "To Pay", TO_BILL => "To Bill", FOC => "FOC"}
-  scope :uncanceled, where('state <> ?', CANCELED)
+  scope :uncanceled, -> { where.not(state: CANCELED) }
 
   include StateMethods
   define_state_methods  STATUS_SEQUENCE_ARRAY
@@ -645,7 +649,7 @@ class TransportOrder < ActiveRecord::Base
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
-
+    
     TransportOrder.transaction do
       self.lock!
       blank_out_contract
@@ -2065,7 +2069,6 @@ class TransportOrder < ActiveRecord::Base
       op[:builder].tag!('user-name', event.reported_by.presence || event.creator.try(:name))
       display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:product_name, :units, :unit_type, :units_delivered]) if rec.is_a?(Lr)
     end
-
     methods = [:number, :delivered_at_location, :delivered_to_contact_name, :destination, :origin, :is_full_load, :requestable_number,
                  :shipper_name, :service_provider_name,
                  :truck_details, :service_name, :weight,  :weight_measure, :invoice_number, :consignor_city, :consignee_city, :ref1, :ref2, :pod_image_url, :delivery_feedback_url]

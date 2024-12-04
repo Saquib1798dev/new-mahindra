@@ -1,4 +1,5 @@
 module TemplateHelper
+   load "#{Rails.root.to_s}/config/initializers/constants.rb"
 
   TEMPLATE_TYPES = [SMS, EMAIL, SHIPX_MESSAGE, SHIPX_PRINT, SHIPX_EXPORT, TERM, API, ANDROID_TEMPLATE]
   CUSTOMER_INVOICE_EXPORT = 'customer_invoice_export'

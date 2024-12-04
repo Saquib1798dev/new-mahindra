@@ -1,6 +1,7 @@
 class FileUpload < ActiveRecord::Base
-  stampable
+  # stampable
   include Notifiable
+  include Xmlable
 
   INCOMING_FILE_DIR     = File.join(Rails.root, 'misc', 'file_uploaded', 'incoming')
   ERROR_FILE_DIR        = File.join(Rails.root, 'misc', 'file_uploaded', 'error')
@@ -84,7 +85,7 @@ class FileUpload < ActiveRecord::Base
                  REVISE_CUSTOMER_CHARGES => {klass: ReviseCustomerCharges, type: :transaction, max_rows: 1500, permission: "import_revise_customer_charges" },
                  REVISE_BUYER_CHARGES => {klass: ReviseBuyerCharges, type: :transaction, max_rows: 1500, permission: "import_revise_vendor_charges" },
                  CREATE_REQUEST => { klass: RequestImport, type: :transaction, max_rows: 1500, permission: "import_create_request" },
-                 RECONCILIATION => { klass: ReconciliationImport, type: :transaction, max_rows: 15000, permission: "import_reconciliation"},
+                 RECONCILIATION => { klass: ReconciliationImport, type: :transaction, max_rows: 50, permission: "import_reconciliation"},
                  FACILITY_PAIR_DISTANCE => { klass: FacilityPairDistanceImport, type: :master, permission: "import_facility_pair_distance" },
                  IMPORT_REGION => { klass: RegionImport, type: :master, max_rows: 1500, permission: "import_region" },
                  CREATE_TRIP => { klass: TripImport, type: :transaction, max_rows: 1500, permission: "create_trip" },
@@ -101,8 +102,8 @@ class FileUpload < ActiveRecord::Base
                  IMPORT_ADDITIONAL_REFS => { klass: AdditionalRefsImport, type: :transaction, max_rows: 1500, permission: "import_additional_refs_generic" },
                  IMPORT_PAYMENT_TID => { klass: PaymentTidImport, type: :transaction, max_rows: 1500, permission: "import_payment_tid" },
                  IMPORT_DRIVER => { klass: DriverImport, type: :transaction, max_rows: 1500, permission: "import_driver" },
-                 PART_LOAD_TRACKING_IMPORT => {klass: PartLoadTrackingImport, type: transaction, max_rows: 1500, permission: "part_load_tracking_import"},
-                 IMPORT_LR_DELIVERY_APPOINTMENT => {klass: LrDeliveryAppointmentImport, type: transaction, max_rows: 1500, permission: "import_lr_delivery_appointment"},
+                 PART_LOAD_TRACKING_IMPORT => {klass: PartLoadTrackingImport, type: :transaction, max_rows: 1500, permission: "part_load_tracking_import"},
+                 IMPORT_LR_DELIVERY_APPOINTMENT => {klass: LrDeliveryAppointmentImport, type: :transaction, max_rows: 1500, permission: "import_lr_delivery_appointment"},
                  IMPORT_CONTRACT => { klass: ContractImport, type: :master, max_rows: 1500, permission: "import_contract" },
                  CREATE_CHALLAN => { klass: ChallanImport, type: :transaction, max_rows: 1500, permission: "import_create_challan" },
                  CREATE_PAYMENT_ACCOUNTS => {klass: PaymentAccountImport, type: :master, max_rows: 1500, permission: "import_payment_accounts" },
@@ -112,7 +113,7 @@ class FileUpload < ActiveRecord::Base
 
   has_attached_file                 :document, path: ":rails_root/misc/file_uploaded/incoming/:id_:basename.:extension", override_file_permissions: false
   after_post_process                :file_permission_hack
-  attr_protected                    :document_file_name, :document_content_type, :document_file_size
+  # attr_protected                    :document_file_name, :document_content_type, :document_file_size
   validates_inclusion_of            :action,             :in => ACTION_MAP.keys
   validates_presence_of             :document_file_name, :on => :create
   validates_presence_of             :shipper_id, if: proc { |f| ACTIONS_WITH_SHIPPER_ID.include?(f.action) }
@@ -218,7 +219,7 @@ class FileUpload < ActiveRecord::Base
   end
 
   def delayed_queue
-    master? ? 'master' : 'default'
+    master? ? 'master' : 'file'
   end
 
   def build_completion_event
@@ -355,7 +356,7 @@ class FileUpload < ActiveRecord::Base
   def validate_file
     begin
       errors.add(:base, "Invalid file name") unless valid_file_name?
-      #validate_file_row_size
+      validate_file_row_size
       # any more validations?
       errors.add(:base, "Uploading file should be a pipe separated csv file") if check_file_type
       call_importer_validations if errors.blank? && !(["Import Service Lane CSV", "Import Freight Charges CSV"].include?(action))
@@ -526,11 +527,11 @@ class FileUpload < ActiveRecord::Base
   def validate_file_row_size
     action_hash = FileUpload::ACTION_MAP.detect{|k,v| k == self.action}.try(:last)
     max_rows = action_hash.present? ? action_hash[:max_rows] + 1 : 1501 #adding 1 for heading
-    errors.add(:base, "Uploading file should not be more than #{max_rows - 1} Rows") if max_rows < document_file_row_size.to_f
+    errors.add(:base, "The maximum allowed number of rows for file uploads is #{max_rows - 1} Rows.") if max_rows < document_file_row_size.to_f
   end
 
   def document_file_row_size
-    path = self.document.queued_for_write[:original].presence || self.document.path
+    path = self.document.queued_for_write[:original]&.path.presence || self.document.path
     path = path.gsub('.done', '')
     file_ext = File.extname(path)
     return if file_ext.blank? || !File.exist?(path)

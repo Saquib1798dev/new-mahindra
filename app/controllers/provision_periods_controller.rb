@@ -1,6 +1,6 @@
 class ProvisionPeriodsController < DesktopController
-  before_filter :only => [:close, :close_form] {|c| c.authorize_filter(:can_close_provision_period) }
-  before_filter :only => [:index] {|c| c.authorize_filter(:view_provision_dashboard) }
+  before_action :only => [:close, :close_form] {|c| c.authorize_filter(:can_close_provision_period) }
+  before_action :only => [:index] {|c| c.authorize_filter(:view_provision_dashboard) }
 
   def index
     if params[:period_type] == ProvisionPeriod::CLOSED

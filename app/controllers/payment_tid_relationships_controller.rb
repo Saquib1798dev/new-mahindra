@@ -1,6 +1,6 @@
 class PaymentTidRelationshipsController < ApplicationController
-    before_filter :get_facility
-    before_filter :only => [:index, :new, :create, :destroy] {|c| c.authorize_filter([:manage_payment_accounts]) }
+    before_action :get_facility
+    before_action :only => [:index, :new, :create, :destroy] {|c| c.authorize_filter([:manage_payment_accounts]) }
   
   def index
     @payment_tid_relationships = @facility.payment_tid_relationships.preload(:payment_tid).paginate(page: params[:page])

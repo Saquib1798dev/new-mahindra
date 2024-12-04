@@ -1,5 +1,5 @@
 class Location < ActiveRecord::Base
-  stampable
+  # stampable
 
   SYSTEM_LOCATION      = 'SYSTEM'
   belongs_to                  :facility

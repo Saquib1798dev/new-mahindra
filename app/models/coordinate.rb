@@ -1,6 +1,6 @@
 require 'shipx/shipx'
 class Coordinate < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to              :coordinatable, :polymorphic => true
   # dependent destroy should be more intelligent
   #has_many                :outgoing_lanes, :class_name => 'Lane',  :foreign_key => 'origin_coordinate_id',   :dependent => :destroy
@@ -16,7 +16,7 @@ class Coordinate < ActiveRecord::Base
   before_validation       :set_geocode  # works well for before_save in parent
 
   validates_presence_of   :lat,   :lng # these validations are not getting called properly from Facility, City etc.
-  validates_inclusion_of  :state, :in => State.list, :allow_blank => true
+  validates_inclusion_of  :state, :in =>  State.list, :allow_blank => true
 
   attr_accessor    :attr_lat, :attr_lng
 

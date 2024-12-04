@@ -11,6 +11,5 @@ Gem::Specification.new do |s|
   s.files = Dir["{lib}/**/*"] + ["MIT-LICENSE"]
   s.test_files = Dir["test/**/*"]
 
-  s.add_dependency "rails", "~> 3.2.22.2"
-
+  s.add_dependency "rails", "~> 5.0.7"
 end

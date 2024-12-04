@@ -1,10 +1,13 @@
 class Challan < TransportOrder
   include ExtendedProperties
+  include Xmlable
+  
   RATE_ATTRIBUTES = [:distance_ran]
   SELL_SIDE       = 'sell'
   BUY_SIDE        = 'buy'
   BOTH_SIDE       = 'both'
-  PAYMENT_MODE    = [TO_BILL, FOC]
+  #added class here
+  PAYMENT_MODE    = [ Lr::TO_BILL, TransportOrder::FOC]
 
   belongs_to            :request
   belongs_to            :response

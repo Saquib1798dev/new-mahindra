@@ -98,36 +98,36 @@
 #  index_requests_on_status_and_requester_id              (status,requester_id)
 #
 class QuotesController < RequestsController
-  #before_filter :redirect_if_mobile
-  before_filter :login_required,                :only   => [:event_log, :set_quote_invoice_number, :set_consignment_units, :update_reference_number,
+  #before_action :redirect_if_mobile
+  before_action :login_required,                :only   => [:event_log, :set_quote_invoice_number, :set_consignment_units, :update_reference_number,
                                                             :edit_ready_for_pickup_date,:challans, :update, :new_request, :create_request,:dashboard,
                                                             :auto_complete_for_consignment_content_description, :sh_email_form, :send_email_to_sh,
                                                             :sp_sms_form, :send_sms_to_sp,:edit_payment_mode,:update_payment_mode, :reject_booked_response,
                                                             :reject_booked_response_post, :edit_service_option, :update_service_option, :get_response_by_id,
                                                             :edit_consignor_detail, :update_consignor_detail, :edit_consignee_detail, :update_consignee_detail,
                                                             :edit_shipper_detail, :update_shipper_detail,:edit_reference_number]
-  before_filter :shipper_login_required,        :only   => [:responses, :new, :create, :edit, :update, :addons, :confirm,
+  before_action :shipper_login_required,        :only   => [:responses, :new, :create, :edit, :update, :addons, :confirm,
                                                             :assign_new_service_provider, :reassign_service_provider]
-  before_filter :customer_login_required,       :only   => [:index, :bookings, :initiated_quotes, :search, :bookings_search, :consolidation, :consolidate, :show, :print, :booked_responses, :booking_responses_search]
-  before_filter :only => [:initiated_quotes] {|c| c.authorize_filter(:view_initiated_quotes) }
-  before_filter :only => [:booking] {|c| c.authorize_filter(:view_pickup_requests) }
-  before_filter :only => [:index, :dashboard, :edit, :update, :show, :print] {|c| c.authorize_filter([:view_initiated_quotes, :view_received_quotes, :view_pickup_requests]) }
-  before_filter :only => [:new, :create, :new_request, :create_request, :turbo_create_request ] {|c| c.authorize_filter(:create_quote) }
-  before_filter :only => [:booked_responses] {|c| c.authorize_filter(:view_booked_procurement_requests) }
-  before_filter :set_menu_to_quotes,            :except => [:dashboard,:bookings, :close_popup, :track_shipment, :search]
-  before_filter :set_menu_to_bookings,          :only   => [:dashboard,:bookings, :event_log, :track_shipment, :bookings_search, :booking_responses_search]
-  before_filter :localize_ready_for_pickup_at,  :only   => [:process_addons ] # replace "/" with "-" in dates.
+  before_action :customer_login_required,       :only   => [:index, :bookings, :initiated_quotes, :search, :bookings_search, :consolidation, :consolidate, :show, :print, :booked_responses, :booking_responses_search]
+  before_action :only => [:initiated_quotes] {|c| c.authorize_filter(:view_initiated_quotes) }
+  before_action :only => [:booking] {|c| c.authorize_filter(:view_pickup_requests) }
+  before_action :only => [:index, :dashboard, :edit, :update, :show, :print] {|c| c.authorize_filter([:view_initiated_quotes, :view_received_quotes, :view_pickup_requests]) }
+  before_action :only => [:new, :create, :new_request, :create_request, :turbo_create_request ] {|c| c.authorize_filter(:create_quote) }
+  before_action :only => [:booked_responses] {|c| c.authorize_filter(:view_booked_procurement_requests) }
+  before_action :set_menu_to_quotes,            :except => [:dashboard,:bookings, :close_popup, :track_shipment, :search]
+  before_action :set_menu_to_bookings,          :only   => [:dashboard,:bookings, :event_log, :track_shipment, :bookings_search, :booking_responses_search]
+  before_action :localize_ready_for_pickup_at,  :only   => [:process_addons ] # replace "/" with "-" in dates.
 
-  before_filter :get_response_by_id,            :only   => [:edit_payment_mode, :edit_service_option, :edit_consignor_detail, :edit_consignee_detail,
+  before_action :get_response_by_id,            :only   => [:edit_payment_mode, :edit_service_option, :edit_consignor_detail, :edit_consignee_detail,
                                                             :edit_shipper_detail, :update_payment_mode, :update_service_option, :update_consignor_detail,
                                                             :update_consignee_detail, :update_shipper_detail, :edit_ready_for_pickup_date, :update_ready_for_pickup_date]
 
-  before_filter :get_quote,                     :only   => [:show, :addons, :confirm,:update_payment_mode, :edit, :update, :edit_ready_for_pickup_date,:edit_payment_mode, :print,
+  before_action :get_quote,                     :only   => [:show, :addons, :confirm,:update_payment_mode, :edit, :update, :edit_ready_for_pickup_date,:edit_payment_mode, :print,
                                                             :edit_service_option, :update_service_option, :edit_consignor_detail, :update_consignor_detail,:update_reference_number,
                                                             :edit_consignee_detail, :update_consignee_detail, :edit_shipper_detail, :update_shipper_detail, :edit_reference_number]
-  before_filter :get_booked_quote,              :only   => [:consolidation, :consolidate, :assign_new_service_provider, 
+  before_action :get_booked_quote,              :only   => [:consolidation, :consolidate, :assign_new_service_provider, 
                                                             :reassign_service_provider, :reject_booked_response, :reject_booked_response_post, :event_log ]
-  before_filter :set_variables_to_goback
+  before_action :set_variables_to_goback
   filter_access_to [:new_pickup_request, :create_pickup_request, :reassign_service_provider,:reject_booked_response, 
                     :reject_booked_response_post, :assign_new_service_provider]
   #filter_access_to :all

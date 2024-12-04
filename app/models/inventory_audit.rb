@@ -1,6 +1,6 @@
 class InventoryAudit < ActiveRecord::Base
   include FloatHelper
-  stampable
+  # stampable
 
   belongs_to                :manufacturer,        :class_name => 'Company'
   belongs_to                :product

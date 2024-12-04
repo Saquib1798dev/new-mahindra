@@ -7,7 +7,7 @@
         <% if menu[1].is_a?Array -%>
             <li class="nav-item dropdown" id="menu_li_<%= menu[0].gsub(' ','-').gsub('/','zzz')%>">
               <a href="#" class="nav-link " data-toggle="dropdown" style="padding-right:0px;">
-                  <%= menu[0] %><img src="/assets/asc.gif" style="vertical-align:middle;margin-top: -2px;" />
+                  <%= menu[0] %><%= image_tag 'asc.gif', style: 'vertical-align:middle; margin-top: -2px;' %>
               </a> 
               <ul class="dropdown-menu">
                 <% menu[1].each do |sub_menu| -%>

@@ -1,11 +1,13 @@
 require 'zip'
+require 'memoist'
 class Invoice < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  extend Memoist
+  # extend ActiveSupport::Memoizable
   include ExtendedProperties
   include Notifiable
   include AdditionalRefConcern
   
-  stampable
+  # stampable
   belongs_to                  :customer,           :class_name => 'Company',  :foreign_key => :customer_id
   belongs_to                  :vendor,             :class_name => 'Company',  :foreign_key => :vendor_id
   belongs_to                  :shipper,            :class_name => 'Company',  :foreign_key => :shipper_id
@@ -14,7 +16,11 @@ class Invoice < ActiveRecord::Base
   belongs_to                  :provided_service_option
   belongs_to                  :invoice_provided_service_option, :class_name => 'ProvidedServiceOption', :foreign_key => :override_pso_id
   has_many                    :transport_orders
-  has_many                    :transport_orders_with_charges, :include => [:charge_line_items, :payments], :class_name => 'TransportOrder'
+  # has_many                    :transport_orders_with_charges, :include => [:charge_line_items, :payments], :class_name => 'TransportOrder'
+  has_many :transport_orders_with_charges, class_name: 'TransportOrder'
+  scope :with_charges_and_payments, -> {
+    includes(transport_orders_with_charges: [:charge_line_items, :payments])
+  }
   has_many                    :supplementary_service_orders,   :as => :provided_for, :dependent => :destroy
   has_many                    :current_provision_details,  through: :transport_orders, source: :current_provision_detail
   has_many                    :message_details,            :as => :messageable
@@ -24,10 +30,10 @@ class Invoice < ActiveRecord::Base
   has_many                    :ledger_entries, as: :ledger_entry_entity, dependent: :destroy
   has_many                    :payments,        :as => :payment_entity,   :dependent => :destroy
   has_many                    :events,          :as => :eventable,  :dependent => :destroy
-  has_many                    :pcs_events,  class_name: 'Event', foreign_key: 'eventable_id',  conditions: {eventable_type: 'Invoice', event_type: Event::PHYSICAL_COPY_SUBMITTED}
-  has_many                    :pod_zip_attachment,  class_name: 'Attachment', foreign_key: 'attachable_id', conditions: {document_type: Attachment::POD_ZIP_DOCUMENT_TYPE}
+  has_many                    :pcs_events, -> { where(eventable_type: 'Invoice', event_type: Event::PHYSICAL_COPY_SUBMITTED)}, class_name: 'Event', foreign_key: 'eventable_id'
+  has_many                    :pod_zip_attachment, -> { where(document_type: Attachment::POD_ZIP_DOCUMENT_TYPE)}, class_name: 'Attachment', foreign_key: 'attachable_id'
   has_many                    :transport_orders_revision_request_headers, through: :transport_orders, source: :revision_request_headers
-  has_many                    :pending_revisions, through: :transport_orders_revision_request_headers, source: :ct_tasks, conditions: "ct_tasks.status <> '#{Ct::Task::CLOSED}'"
+  has_many                    :pending_revisions,-> { where("ct_tasks.status <> '#{Ct::Task::CLOSED}'")}, through: :transport_orders_revision_request_headers, source: :ct_tasks
   has_many                    :ct_tasks, class_name: "Ct::Task", as: :trackable, dependent: :destroy
   has_many                    :holds, as: :entityable, dependent: :destroy
 

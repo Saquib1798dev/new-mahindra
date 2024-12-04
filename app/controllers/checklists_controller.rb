@@ -1,7 +1,7 @@
 class ChecklistsController < ApplicationController
-  before_filter :login_required
-  before_filter :get_facility_pair_and_partner
-  before_filter :management_or_manage_permission
+  before_action :login_required
+  before_action :get_facility_pair_and_partner
+  before_action :management_or_manage_permission
 
   def index
     @is_self = @current_company_id == @facility.try(:company).try(:id)

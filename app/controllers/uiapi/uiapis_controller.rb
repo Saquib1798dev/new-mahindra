@@ -1,9 +1,9 @@
 class Uiapi::UiapisController < DesktopController
 
-  before_filter :cors_preflight_check
+  before_action :cors_preflight_check
   after_filter :cors_set_access_control_headers
-  around_filter :handle_exceptions
-  skip_before_filter :verify_authenticity_token
+  around_action :handle_exceptions
+  skip_before_action :verify_authenticity_token
   
   protected
 

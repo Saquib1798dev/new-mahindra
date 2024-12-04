@@ -738,14 +738,31 @@ module ApplicationHelper
     end
   end
 
+  def link_to_function(name = nil, options = {}, html_options = {}, &block)
+  if options.is_a?(String) || options.is_a?(Symbol)
+    # Handle the case where options is a string or symbol, typically the function name
+    js_function = options
+    html_options[:href] = '#'
+  else
+    # Handle the case where options is a hash and contains the JavaScript function
+    js_function = options.delete(:onclick) || ''
+  end
+
+  html_options[:onclick] = "#{js_function}; return false;"
+  html_options[:href] = '#' unless html_options.key?(:href)
+
+  # Generate the link manually using content_tag
+  content_tag(:a, name, html_options, &block)
+end
+
 end
 
 #unnecessary
 # hack for facebox_link_to
-module FaceboxRenderHelper
-  alias :orig_facebox_link_to :facebox_link_to
-  def facebox_link_to(name, options = {}, html_options = {})
-    html_options = options[:html] if html_options.blank? && options[:html].present?
-    orig_facebox_link_to(name, options, html_options)
-  end
-end
+# module FaceboxRenderHelper
+#   alias :orig_facebox_link_to :facebox_link_to
+#   def facebox_link_to(name, options = {}, html_options = {})
+#     html_options = options[:html] if html_options.blank? && options[:html].present?
+#     orig_facebox_link_to(name, options, html_options)
+#   end
+# end

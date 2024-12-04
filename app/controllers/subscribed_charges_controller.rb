@@ -1,6 +1,6 @@
 class SubscribedChargesController < DesktopController
-    before_filter :management_login_required
-    before_filter :get_subscribable
+    before_action :management_login_required
+    before_action :get_subscribable
     SUBSCRIBABLE_MODELS = ['service','provided_service']
 
     def index

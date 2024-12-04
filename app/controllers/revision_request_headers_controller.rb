@@ -16,11 +16,11 @@
 #
 
 class RevisionRequestHeadersController < DesktopController
-	# before_filter :management_login_required
-	before_filter :set_menu_to_settings
-	before_filter :set_second_level_menu_to_hold_types
-	before_filter :set_task_type
-    before_filter :get_detail, :only => [:view_weight_revision, :update_weight_revision,:view_charge_revision]
+	# before_action :management_login_required
+	before_action :set_menu_to_settings
+	before_action :set_second_level_menu_to_hold_types
+	before_action :set_task_type
+    before_action :get_detail, :only => [:view_weight_revision, :update_weight_revision,:view_charge_revision]
 
 	def view_weight_revision
 		@consignment_lists = ["weight","volume"]

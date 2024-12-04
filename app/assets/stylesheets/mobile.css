@@ -13,7 +13,7 @@
 
  *= require_self
  *= require shipx.css
- *= require jquery-ui-1.12.1.css
+ *= require jquery-ui-1.13.2.css
  */
 
 input[type="radio"] {

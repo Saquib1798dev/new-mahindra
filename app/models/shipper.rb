@@ -31,21 +31,58 @@ class Shipper < Company
   has_many :quotes,                     :foreign_key => 'requester_id',   :dependent => :destroy
   has_many :proposal_requests,          :foreign_key => 'requester_id',   :dependent => :destroy
   has_many :message_details,            :as => :messageable
-  has_many :subscribed_truck_categories, :dependent => :destroy, :include => :truck_category, :class_name => 'ServicedTruckCategory', :foreign_key =>  'service_provider_id'
+
+  has_many :subscribed_services, -> {
+          includes(service: :service_category)
+            .where(service_categories: { category_type: ServiceCategory::TYPE_TRANSPORTATION }).references(service: :service_category)
+        }, dependent: :destroy, class_name: 'ProvidedService', foreign_key: 'service_provider_id'
+
   has_many :all_subscribed_services, :dependent => :destroy, :class_name => 'ProvidedService', :foreign_key =>  'service_provider_id'
-  has_many :subscribed_services, :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {category_type: ServiceCategory::TYPE_TRANSPORTATION } }, :class_name => 'ProvidedService', :foreign_key =>  'service_provider_id'
-  has_many :subscribed_transportation_services, :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {category_type: ServiceCategory::TYPE_TRANSPORTATION } }, :class_name => 'ProvidedService', :foreign_key =>  'service_provider_id'
-  has_many :subscribed_supplementary_services, :dependent => :destroy, :include => {service: :service_category}, conditions: {service_categories: {name: [ServiceCategory::GENERIC_SUPPLEMENTARY, ServiceCategory::TRANS_SUPPLEMENTARY] } }, :class_name => 'ProvidedService', :foreign_key =>  'service_provider_id'
-  has_many :subscribed_service_options,  through: :subscribed_services, source: 'provided_service_options',  include: {service_option: {service: :service_category} } 
-  has_many :subscribed_transportation_service_options,  through: :subscribed_transportation_services, source: 'provided_service_options',  include: {service_option: {service: :service_category} } 
-  has_many :subscribed_supplementary_service_options,  through: :subscribed_supplementary_services, source: 'provided_service_options',  include: {service_option: {service: :service_category} } 
+
+  has_many :subscribed_truck_categories, -> { includes(:truck_category) },
+         class_name: 'ServicedTruckCategory',
+         foreign_key: 'service_provider_id',
+         dependent: :destroy
+
+  has_many :subscribed_transportation_services,
+         -> {
+           joins(service: :service_category)
+           .where(service_categories: { category_type: ServiceCategory::TYPE_TRANSPORTATION })
+           .includes(service: :service_category).references(service: :service_category)
+         },
+         class_name: 'ProvidedService',
+         foreign_key: 'service_provider_id',
+         dependent: :destroy
+
+  has_many :subscribed_supplementary_services,
+         -> {
+           joins(service: :service_category)
+           .where(service_categories: { name: [ServiceCategory::GENERIC_SUPPLEMENTARY, ServiceCategory::TRANS_SUPPLEMENTARY] })
+           .includes(service: :service_category).references(service: :service_category)
+         },
+         class_name: 'ProvidedService',
+         foreign_key: 'service_provider_id',
+         dependent: :destroy
+
+  has_many :subscribed_service_options,-> { includes(service_option: { service: :service_category }).references(service_option: { service: :service_category }) },
+         through: :subscribed_services,
+         source: :provided_service_options
+
+  has_many :subscribed_transportation_service_options,
+  -> { includes(service_option: { service: :service_category }).references(service_option: { service: :service_category }) },
+         through: :subscribed_transportation_services,
+         source: :provided_service_options
+
+  has_many :subscribed_supplementary_service_options, -> { includes(service_option: { service: :service_category }).references(service_option: { service: :service_category }) },
+         through: :subscribed_supplementary_services,
+         source: :provided_service_options
 
   has_many :allowable_excursions
   extend_properties_with       :shipper_extended_properties, default: { driver_app_label_print_template: "default"}, participants: :participants
   #=============================================#
 
   attr_accessor          :auto_suggested_company_id, :company_already_exist ,:country_code
-  accepts_nested_attributes_for :subscribed_services
+  # accepts_nested_attributes_for :subscribed_services
 
   #validate               :primary_user_should_have_login_on_activate
   validates_inclusion_of :tt_marketing_channel, :in => MARKETING_CHANNELS, :allow_blank => true

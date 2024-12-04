@@ -1,6 +1,7 @@
 class SavedSearch < ActiveRecord::Base
+
   include Rack::Utils
-  stampable
+  # stampable
   XAPIAN                 = 'xapian'
   ENGINE_TYPES           = [XAPIAN]
 
@@ -11,6 +12,13 @@ class SavedSearch < ActiveRecord::Base
   #before_validation      :set_query
 
   before_create          :stamp_facility_and_privilege_group_id
+
+  #this method was overriden and used here derived from the gem source
+  def self.instance_method_already_implemented?(method_name)
+    #we override this method because we have attribute we this name and we want to keep it in rails 5 
+    return false if method_name.to_s == 'model_name'
+  end
+
 
   def entity
     if @entity.blank?
@@ -47,7 +55,9 @@ class SavedSearch < ActiveRecord::Base
     elsif model_name == 'Lr'
       @entity = 'Consignment'
     else
-      @entity = model_name.humanize
+      #o
+      #@entity = model_name.humanize
+      @entity =  model_name.humanize
     end
   end
 
@@ -128,7 +138,8 @@ end
   end
 
   def fetch_and_save_count(user)
-    count = ActsAsXapian::Search.new(model_name.split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
+    #count = ActsAsXapian::Search.new(model_name.split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
+    count = ActsAsXapian::Search.new("Lr".split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
     self.update_attributes(search_count: count, count_recorded_at: Time.now)
   end
 

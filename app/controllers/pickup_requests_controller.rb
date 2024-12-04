@@ -1,10 +1,10 @@
 class PickupRequestsController < DesktopController
-  before_filter :only => [:load_shipper_details]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_filter :service_provider_login_required, :except => [:cancel_form, :cancel,:show]
-  before_filter :login_required, :only => [:cancel_form, :cancel,:show,:edit_reference_number,:update_reference_number]
-  before_filter :only => [:new, :create] {|c| c.authorize_filter(:create_pickup_request) }
-  before_filter :set_menu_to_bookings
-  before_filter :get_quote, :only => [:cancel_form, :cancel, :procure, :edit_reference_number,:update_reference_number, :show_comparison_of_charges]
+  before_action :only => [:load_shipper_details]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :service_provider_login_required, :except => [:cancel_form, :cancel,:show]
+  before_action :login_required, :only => [:cancel_form, :cancel,:show,:edit_reference_number,:update_reference_number]
+  before_action :only => [:new, :create] {|c| c.authorize_filter(:create_pickup_request) }
+  before_action :set_menu_to_bookings
+  before_action :get_quote, :only => [:cancel_form, :cancel, :procure, :edit_reference_number,:update_reference_number, :show_comparison_of_charges]
 
   filter_access_to [:new, :create], :model => 'Quote'
 

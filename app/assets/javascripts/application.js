@@ -13,7 +13,7 @@
 //= require jquery-3.5.1
 //= require jquery_ujs_for_jq3
 //= require dataTables/jquery.dataTables
-//= require jquery-ui-1.12.1
+//= require jquery-ui-1.13.2
 //= require jquery.tablednd.js
 //= require jquery.geolocation
 //= require phone_geolocation
@@ -22,7 +22,7 @@
 //= require offline/pouchdb.find
 //= require offline/callapi
 //= require mobile2/alertify
-//= require offline/underscore
+//= require offline/underscore-umd
 //= require calendar_date_select/jquery/jquery.calendardateselect
 //= require calendar_date_select/format_custom_date_mll
 // require calendar_date_select/jquery/jquery.string.1.0

@@ -1,6 +1,6 @@
 class TagsController < DesktopController
-   before_filter :only => [ :index, :update, :create, :edit, :new] {|c| c.authorize_filter(:manage_tags) }
-   before_filter :has_permission,  :only => [:edit, :create, :update, :destroy]
+   before_action :only => [ :index, :update, :create, :edit, :new] {|c| c.authorize_filter(:manage_tags) }
+   before_action :has_permission,  :only => [:edit, :create, :update, :destroy]
 
   def index
     @tags = current_company.owned_tags

@@ -1,8 +1,8 @@
 class AttachedVehicleReplacementsController < DesktopController
-	before_filter :service_provider_login_required
-	before_filter :set_menu_to_vehicles
-  before_filter :find_attached_vehicle
-  before_filter :set_type
+	before_action :service_provider_login_required
+	before_action :set_menu_to_vehicles
+  before_action :find_attached_vehicle
+  before_action :set_type
 
   def index
   	@attached_vehicle_replacements = @attached_vehicle.attached_vehicle_replacements.order("start_date").paginate page: params[:page], per_page: 30

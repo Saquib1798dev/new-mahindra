@@ -1,5 +1,7 @@
 class Contract < ActiveRecord::Base
   include CommonTaskEventCreation
+  include Xmlable
+  
   include AdditionalRefConcern
   BILLING_CYCLE_PERIOD_NEVER    = 'never'
   BILLING_CYCLE_PERIOD_SINGLE   = 'single'
@@ -48,7 +50,7 @@ class Contract < ActiveRecord::Base
   ROUND_UP    = 'U'
   ROUND_DOWN  = 'D'
 
-  stampable
+  # stampable
   audited                       :allow_mass_assignment => true
   has_associated_audits
   belongs_to                    :provided_service_option
@@ -67,7 +69,11 @@ class Contract < ActiveRecord::Base
   belongs_to                    :bill_processing_facility,    :class_name => 'Facility', :foreign_key => :bill_processing_facility_id
   belongs_to                    :accounting_facility,    :class_name => 'Facility', :foreign_key => :accounting_facility_id
   has_many                      :customer_lanes,  :class_name => 'Lane',     :foreign_key => :customer_contract_id, :dependent => :destroy
-  has_many                      :customer_lane_services, class_name: 'LaneService', through: :customer_lanes, source: :lane_services, include: [:lane, :provided_service_option]
+  #this has
+  has_many :customer_lane_services,-> { includes(:lane, :provided_service_option) }, 
+         class_name: 'LaneService', 
+         through: :customer_lanes, 
+         source: :lane_services
   has_many                      :rating_rules, dependent: :destroy, inverse_of: :contract
   has_many                      :lane_services,   :through    => :rating_rules
   has_many                      :message_details, :as         => :messageable
@@ -418,10 +424,12 @@ class Contract < ActiveRecord::Base
     all_rules = all_rules.select(&:can_be_split_by_product_category?) if product_category_ids.size > 1
     selected_rule_hash = all_rules.group_by(&:product_category_id)
     return [] if (product_category_ids - selected_rule_hash.keys).present?
-
     product_category_ids.map do |pcid|
       rules = selected_rule_hash[pcid]
-      rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).all
+      #old code
+      #rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).all
+      #new code 
+      rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).joins(:contract, :serviced_truck_category, lane: [:origin_coordinate, :destination_coordinate, :lane_addnl_attrs]).all
       rules = rules.select { |r| r.is_selectable?(rateable_obj, RatingRule::FREIGHT_CHARGE, pcid) }
       return [] if rules.size < 1 # exit if no rule for any one of prod category
 
@@ -498,7 +506,10 @@ class Contract < ActiveRecord::Base
   end
 
   def serviced_truck_category_ids_for(truck_category_id)
-    vendor.serviced_truck_categories.where(truck_category_id: truck_category_id).select(:id).map(&:id)
+    #old code
+    # vendor.serviced_truck_categories.where(truck_category_id: truck_category_id).select(:id).map(&:id)
+
+    vendor.serviced_truck_categories.where(truck_category_id: truck_category_id).pluck(:id)
   end
 
   def rate(rateable_obj, criteria='product_categories', selectable_rules={})

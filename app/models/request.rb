@@ -1,39 +1,42 @@
+puts "Loading request.rb outside"
 class Request < ActiveRecord::Base
+puts "Loading request.rb inside"
   stampable
-  #audited
+  audited
   include PermissionedEntity
   include Notifiable
   include ExtendedProperties
+  include Xmlable
 
-  TRUCKS                          = "Trucks"
-  PARCEL_WEIGHT_LIMIT             = 5 # in tonnes
-  ROAD                            = "ROAD"
-  MODE                            = [ROAD]
-  KGS                             = "Kgs"
-  TONNES                          = "Tonnes"
-  LBS                             = "Lbs"
-  CFT                             = "CFT"
-  CBM                             = "CBM"
-  CUDM                            = "CUDM"
-  CANCELED                        = "CANCELED"
-  CONSOLIDATED                    = "CONSOLIDATED"
-  CONSIGNMENTS_CREATED            = "CONSIGNMENTS_CREATED"
-  PROCESSING                      = 'PROCESSING'
-  PROCESSED                       = 'PROCESSED'
-  CLOSED                          = 'CLOSED'
-  PROMPT_TEXT                     = "City, State"
-  PICKUP_PROMPT_TEXT              = "Enter pincode or area"
-  PREPAID                         = "prepaid"
-  TO_PAY                          = "to_pay"
-  CREDIT_CONSIGNOR                = "to_bill-_consignor"
-  CREDIT_CONSIGNEE                = "to_bill-_consignee"
-  TO_BILL                         = "to_bill"
-  PAYMENT_MODE                    = [PREPAID, "collect", TO_PAY, TO_BILL]
-  ROAD_WEIGHT_MEASURES            = [TONNES, KGS, LBS]
-  ROAD_VOLUME_MEASURES            = [CFT, CBM, CUDM]
-  CUBIC_DIM_MAP                   = {CBM => 'meters', CFT => 'feet', CUDM => 'dms'}
-  ROAD_PRODUCT_CATEGORIES         = ["Commercial Goods", "Hazardous Goods", "Household Goods"]
-  PICKUP_AND_DELIVERY_PREFERENCES = ["Door to Door", "Hub to Door", "Door to Hub", "Hub to Hub"]
+  # TRUCKS                          = "Trucks"
+  # PARCEL_WEIGHT_LIMIT             = 5 # in tonnes
+  # ROAD                            = "ROAD"
+  # MODE                            = [ROAD]
+  # KGS                             = "Kgs"
+  # TONNES                          = "Tonnes"
+  # LBS                             = "Lbs"
+  # CFT                             = "CFT"
+  # CBM                             = "CBM"
+  # CUDM                            = "CUDM"
+  # CANCELED                        = "CANCELED"
+  # CONSOLIDATED                    = "CONSOLIDATED"
+  # CONSIGNMENTS_CREATED            = "CONSIGNMENTS_CREATED"
+  # PROCESSING                      = 'PROCESSING'
+  # PROCESSED                       = 'PROCESSED'
+  # CLOSED                          = 'CLOSED'
+  # PROMPT_TEXT                     = "City, State"
+  # PICKUP_PROMPT_TEXT              = "Enter pincode or area"
+  # PREPAID                         = "prepaid"
+  # TO_PAY                          = "to_pay"
+  # CREDIT_CONSIGNOR                = "to_bill-_consignor"
+  # CREDIT_CONSIGNEE                = "to_bill-_consignee"
+  # TO_BILL                         = "to_bill"
+  # PAYMENT_MODE                    = [PREPAID, "collect", TO_PAY, TO_BILL]
+  # ROAD_WEIGHT_MEASURES            = [TONNES, KGS, LBS]
+  # ROAD_VOLUME_MEASURES            = [CFT, CBM, CUDM]
+  # CUBIC_DIM_MAP                   = {CBM => 'meters', CFT => 'feet', CUDM => 'dms'}
+  # ROAD_PRODUCT_CATEGORIES         = ["Commercial Goods", "Hazardous Goods", "Household Goods"]
+  # PICKUP_AND_DELIVERY_PREFERENCES = ["Door to Door", "Hub to Door", "Door to Hub", "Hub to Hub"]
 
   # Don't change the code and reason - if want to add new reason append in the hash.
   OTHER = 5
@@ -67,10 +70,12 @@ class Request < ActiveRecord::Base
   belongs_to  :vehicle_availability
   has_many    :consignment_contents,      :foreign_key=> 'request_id',  :dependent => :destroy
   has_many    :events,                    :as         => :eventable,    :dependent => :destroy
-  has_many    :message_details,           :as         => :messageable,  :dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
+  # has_many    :message_details,           :as         => :messageable,  :dependent => :destroy, :include => [{:received_messages => :recipient}, {:sent_message => :sender}]
+  has_many :message_details, as: :messageable, dependent: :destroy
+  MessageDetail.includes(received_messages: :recipient, sent_message: :sender)
   has_many    :attachments,               :as         => :attachable,   :dependent => :destroy, :class_name => '::Attachment'
   has_many    :contracts ,                :foreign_key => 'request_id', :dependent => :destroy
-  has_many    :booked_responses,  class_name: 'QuoteServiceProviderResponse', foreign_key: 'request_id', conditions: { is_booked: true }
+  has_many    :booked_responses, -> { where({ is_booked: true })}, class_name: 'QuoteServiceProviderResponse', foreign_key: 'request_id'
   has_many    :market_vehicle_auths, :dependent => :destroy
   has_many  :ct_tasks, class_name: "Ct::Task", as: :trackable, dependent: :destroy
   has_many  :holds, as: :entityable, dependent: :destroy
@@ -137,21 +142,21 @@ class Request < ActiveRecord::Base
                 :addnl_country_code,
                 :can_request_create_responses
 
-  attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
-  #=============================================#
-  acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
-                             :consignor_company_name, :consignee_company_name,
-                             :invoice_number, :readable_status, :reference_number,
-                             :consignment_contents_text],
-                 :terms =>   [
-                             [:consignor_company_id_to_s, "S", "sender"],
-                              [:consignee_company_id_to_s, "R", "recipient"],
-                              [:service_provider_id_to_s, "T", "service_provider"],
-                              [:is_booked_status, "B", "booked_status"],
-                              [:pickup_branch_id_to_s, "E", "pickup_branch"],
-                              [:delivery_branch_id_to_s, "D", "delivery_branch"],
-                              [:mediator_id_to_s, "J", "mediator"]
-                              ]
+  # attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
+  # #=============================================#
+  # acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
+  #                            :consignor_company_name, :consignee_company_name,
+  #                            :invoice_number, :readable_status, :reference_number,
+  #                            :consignment_contents_text],
+  #                :terms =>   [
+  #                            [:consignor_company_id_to_s, "S", "sender"],
+  #                             [:consignee_company_id_to_s, "R", "recipient"],
+  #                             [:service_provider_id_to_s, "T", "service_provider"],
+  #                             [:is_booked_status, "B", "booked_status"],
+  #                             [:pickup_branch_id_to_s, "E", "pickup_branch"],
+  #                             [:delivery_branch_id_to_s, "D", "delivery_branch"],
+  #                             [:mediator_id_to_s, "J", "mediator"]
+  #                             ]
   #=============================================#
   def shipper_id;     @shipper_id ||= self.requester_id;end
   def shipper_id=(v); self.requester_id = v ;           end
@@ -1434,6 +1439,7 @@ class Request < ActiveRecord::Base
     end
     methods = [:chargable_weight, :destination_city, :destination_full_name, :origin_city, :origin_full_name, 
                  :number_of_packages, :truck_details, :weight_measure, :reference_number, :requester_name]
+    #causing issue             
     to_xml(skip_instruct: true, only: {}, methods: methods, procs: procs, include: {}, root: 'eventable')
   end
 

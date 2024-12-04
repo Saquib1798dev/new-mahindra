@@ -1,6 +1,6 @@
 class PodsController < ApplicationController
- before_filter :login_required
- before_filter :get_pod_dates
+ before_action :login_required
+ before_action :get_pod_dates
 
  def commercial_dashboard
    @total_to_be_received, @less_than_min_days, @less_than_max_days, @greater_than_max_days, @received, @reached, @dispatched = {},{},{},{},{},{},{}

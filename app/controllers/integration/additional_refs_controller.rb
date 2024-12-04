@@ -1,6 +1,6 @@
 class Integration::AdditionalRefsController < Integration::IntegrationsController
- before_filter :authenticate_api_user
- before_filter :only => [:manage] {|c| c.api_authorize_filter(:execute_additional_ref_manage_apis) }
+ before_action :authenticate_api_user
+ before_action :only => [:manage] {|c| c.api_authorize_filter(:execute_additional_ref_manage_apis) }
 
  def manage
     current_company = @current_user.employed_by

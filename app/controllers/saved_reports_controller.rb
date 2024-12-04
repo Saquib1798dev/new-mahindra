@@ -26,8 +26,8 @@
 #
 
 class SavedReportsController < DesktopController
-  before_filter :set_menu_to_reports,:only=>[:company_report]
-  before_filter :get_schedule_pulse, :only => [:show_metabase_schedule_report, :edit_metabase_schedule_report, :update_metabase_schedule_report, :delete_metabase_schedule_report]
+  before_action :set_menu_to_reports,:only=>[:company_report]
+  before_action :get_schedule_pulse, :only => [:show_metabase_schedule_report, :edit_metabase_schedule_report, :update_metabase_schedule_report, :delete_metabase_schedule_report]
 
   def new
     @report_template   = params[:report_template]
