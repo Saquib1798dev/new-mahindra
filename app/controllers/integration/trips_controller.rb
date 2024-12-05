@@ -834,8 +834,8 @@ class Integration::TripsController < Integration::IntegrationsController
     return false unless indifferent_params[:event_action] == "assign_consignment_invoice"
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
     ActiveRecord::Base.transaction do
-      product_result  = add_update_delete_product_in_lr(lr)
-      if product_result.eql?(true)
+      # product_result  = add_update_delete_product_in_lr(lr)
+      # if product_result.eql?(true)
         @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last  if indifferent_params[:manifest].present?
         if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
           indifferent_params[:consignment_invoices].each do |consignment_invoice|
@@ -847,6 +847,7 @@ class Integration::TripsController < Integration::IntegrationsController
               lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
               lr.save
               if cons_inv.save
+                product_result  = add_update_delete_product_in_lr(lr)
                 render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
@@ -856,7 +857,7 @@ class Integration::TripsController < Integration::IntegrationsController
         else
           render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
-      end
+      # end
     end
   end
 
@@ -1727,7 +1728,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @challan.update_gps_device_id!(params["challan"]["gps_device_id"])
         Rails.logger.info("assign_vehicle_driver: challan saving process started")
         if @challan.save
-          @vehicle.save
+          @vehicle.save(validate:false)
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
           @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
