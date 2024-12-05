@@ -1727,10 +1727,13 @@ class Integration::TripsController < Integration::IntegrationsController
         @challan.driver_country_code = "IN"
         @challan.response_id = response&.id
         @challan.request_id = response&.request_id
-        @vehicle.owners_name = @challan.try(:service_provider).try(:name)
         @challan.update_gps_device_id!(params["challan"]["gps_device_id"])
         Rails.logger.info("assign_vehicle_driver: challan saving process started")
         if @challan.save
+          @challan.reload
+          Rails.logger.info "---------------------challan after save: #{@challan.inspect}----"
+          @vehicle.update_column(:owners_name, @challan.try(:service_provider).try(:name)) if @challan.try(:service_provider).try(:name).present?
+          Rails.logger.info "-----------------owner name assigned----#{@vehicle.owners_name}--------"
           @vehicle.save(validate:false)
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
