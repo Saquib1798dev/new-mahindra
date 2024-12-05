@@ -6,3 +6,6 @@ else
     Delayed::Worker.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '_delayed_job.log'))
 end 
 Delayed::Worker.default_queue_name = 'upgrade'
+
+Delayed::Worker.max_attempts = 25
+
