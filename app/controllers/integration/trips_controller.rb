@@ -845,9 +845,11 @@ class Integration::TripsController < Integration::IntegrationsController
               cons_inv.added_by = "api"
               cons_inv.creator_id = current_user.id if current_user.id.present?
               lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-              lr.save
+              lr.save(validate:false)
               if cons_inv.save
-                product_result  = add_update_delete_product_in_lr(lr)
+                params[:lr][:lr_contents_attributes].each do |lc|
+                  product_result  = add_update_delete_product_in_lr(lr,lc)
+                end
                 render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
@@ -861,9 +863,10 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-  def add_update_delete_product_in_lr(lr)
-    lr_con_attrs = params[:lr][:lr_contents_attributes]
-    lr_con_attrs.each do |lr_con|
+  def add_update_delete_product_in_lr(lr,lc)
+    # lr_con_attrs = params[:lr][:lr_contents_attributes]
+    lr_con = lc
+    # lr_con_attrs.each do |lr_con|
       products_validation_errors = validate_lr_content(lr_con)
       if products_validation_errors.any?
         render_error(message: "Lr Content Validation failed: #{products_validation_errors.join(', ')}") and return
@@ -883,7 +886,7 @@ class Integration::TripsController < Integration::IntegrationsController
           delete_existing_content = lr.lr_contents.where(id: lr_con[:id]).last
             return true if delete_existing_content&.destroy   #### destroy existing lr content
         end
-      end
+      # end
     end
   end
 
