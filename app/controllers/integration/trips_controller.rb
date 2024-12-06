@@ -377,6 +377,9 @@ class Integration::TripsController < Integration::IntegrationsController
     params = params.with_indifferent_access
 
     validation_errors = validate_trip_required_fields(params)
+    validation_errors.map! do |error|
+      error == "Couldn't find Manifest without an ID" ? "Reference has already been present" : error
+    end
       if validation_errors.any?
       render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
