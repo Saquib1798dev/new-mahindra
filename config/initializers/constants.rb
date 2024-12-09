@@ -165,6 +165,7 @@ FACILITY_ROLES_LITERAL   ={ FACILITY_ORIGIN => :origin_facility,
 LOG_MEMORY_USAGE         = false
 LOG_PID_INFO             = true
 DEFAULT_SEARCH_PAGE_SIZE = 100
+DEFAULT_BULK_UNLOAD_SIZE = 50
 
 
 BASE_COUNTRY              = 'India'

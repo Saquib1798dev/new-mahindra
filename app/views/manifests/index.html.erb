@@ -2,17 +2,35 @@
 <div class="primary">
   <h3> Active Trips </h3>
 </div>
+
 <div class="secondary w410 float_right">
   <div style="float:right;">
     <%= form_tag url_for(:action => 'search', :controller => 'manifests', :tab => "manifests", :method => :get), :id => "search" do -%>
       <%=  text_field_tag :q, params[:q], :id => "search_text_field" %>
       <%=  hidden_field_tag :referer, "manifests#index" %>
       <%= submit_tag 'search', :id => "search_submit"%>
+       <%= image_tag '/images/i/Icon-Search.png', id: 'toggleButton', alt: 'Toggle Div', title: 'Search Manifests', class: 'clickable-image' %>
+
     <% end %>
     <% if @search_result -%>
       <%= facebox_link_to image_tag('save.png', :alt => 'save', :title => 'save this search query', :class => 'tipsy_tag back_link'), :url => new_saved_search_path(:model_name => 'Manifest', :display_query => @display_query, :referer => @referer), :method => :get %>
       <%= link_to image_tag('back.png', :alt => 'go back', :title => 'go back to trips', :class => 'tipsy_tag back_link'), manifests_path %>
     <% end -%>
+  </div>
+</div>
+<br>
+
+<%# Filter  Div%>
+<div class="secondary w410 float_right">
+  <div id="toggleDiv" style="float:right;display: none; ">
+  <%# <label>Enter Trips: </label> %>
+    <%# <div className="col-md-3 mb-3 form-row"> %>
+      <%= form_tag url_for(:action => "manifest_numbers_filter", :controller => "manifests", :tab => "manifests", :method => :get), :id => "filter", style: "display: flex; align-items: center;" do %>
+        <%= text_area_tag :numbers, params[:numbers], :id => "filter_text_area", placeholder: "Enter multiple trip numbers, comma-separated" ,style: "height: 50px;width: 188px;border-radius: 10px;" %>
+        <%= hidden_field_tag :referer, "manifests#index" %>
+        <%= submit_tag 'submit', :id => "filter_submit", :className => "button invoice-form-submit"%>
+      <% end %>
+    <%# </div> %>
   </div>
 </div>
 <div class="clear"></div>
@@ -23,9 +41,14 @@
     <%= facebox_link_to content_tag(:span, 'New Pick Up Trip'), :url => new_manifest_path(:lane => "Pick Up"), :method => :get, :html => {:class => 'button'} %></p>
 <% end %>
 <%= tabnav :trips %>
-<div class="table-responsive"><table class="invisible_table zebra data tablesorter" id="manifest_table">
+<%# form_tag url_for(:action => 'bulk_unload_consignment', :controller => 'manifests', :tab => "manifests", :method => :post) do%>
+<%# form_with url: bulk_unload_consignment_mobile2_manifests_path, method: :post, id: "itemsForm" do%>
+<div class="table-responsive">
+  <%= form_tag url_for(:action => 'bulk_unload_consignment', :controller => 'manifests', :tab => "manifests", :method => :post), :id => "bulk_unload_form" do %>
+  <table class="invisible_table zebra data tablesorter" id="manifest_table">
   <thead>
     <tr>
+      <th><input type="checkbox" id="selectAll"></th>
       <th>Number</th>
       <th>V/F#</th>
       <th class="trip-type" style="display: none;">Type</th>
@@ -45,6 +68,11 @@
   <% if @manifests.present? %>
     <% for manifest in @manifests %>
       <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
+        <% if manifest.lane.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
+          <td><input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>"></td>
+        <% else %>
+          <td> <input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>" disabled></td>
+        <%end%>
         <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
         <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
         <td class="trip-type" style="display: none;"><%= manifest.procurement_type.try(:humanize) %></td>
@@ -129,7 +157,18 @@
       </td>
     </tr>
   <% end %>
-</tbody></table></div>
+
+  
+</tbody></table>
+    
+      <div style="margin-top: 20px;">
+        <%= submit_tag 'Bulk Unload LR', id: "submitBtn", style: "padding: 10px; border-radius: 8px; margin-bottom: 13px; margin-top: 10px;", disabled: !!@manifests.first&.lane&.is_delivery_lane %>
+      </div>
+   
+<% end %>
+</div>
+    <!-- Submit button to send selected data to the Rails function -->
+<%#end%>
 
 <%unless @manifests.blank?%>
   <%= will_paginate @manifests %>
@@ -153,6 +192,31 @@
 <% end -%>
 
 <style>
+
+#filter{
+  border: none;
+  background: none;
+  margin-top: 20px;
+  margin-right: 15px;
+}
+#filter_text_area
+{
+  margin-right: 10px;
+  resize: none; /* Prevent resizing */
+  vertical-align: middle; /* Align vertically */
+  height: 35px; /* Set the height to match the button */
+  padding: 5px;
+}
+#filter_submit {
+  text-decoration: underline;
+  background-color: #C0C0C0;
+  border: 1px solid #c3c3c3;
+  background-color: #EAEAE8;
+  padding: 6px;
+  border-radius: 11px;
+  width: 71px;
+  vertical-align: middle; 
+}
 
 .dropdown {
     position: relative;
@@ -194,3 +258,57 @@
 }
 
 </style>
+
+<script type="text/javascript">
+  $(document).ready(function() {
+    // Event listener for the submit button
+    document.getElementById("submitBtn").addEventListener("click", function(event) {
+      // Check if any checkboxes are selected
+      var checkboxes = document.querySelectorAll('.manifest-checkbox:checked');
+      if (checkboxes.length === 0) {
+        // If no checkboxes are selected, show an alert and prevent form submission
+        alert("Please select LR to unload");
+        event.preventDefault();
+      } else {
+        // If at least one checkbox is selected, show confirmation alert
+        var confirmation = confirm("Are you sure you want to proceed with Bulk Unload LR?");
+        if (!confirmation) {
+          event.preventDefault(); // Prevent form submission if user cancels
+        }
+      }
+    });
+
+    // Event listener for the filter submit button
+    document.getElementById("filter_submit").addEventListener("click", function(event) {
+      var textAreaValue = document.getElementById("filter_text_area").value.trim(); // Get the value and remove extra spaces
+      if (textAreaValue === "") {
+        alert("Please, enter bulk unload trips data before unloading LR");
+        event.preventDefault(); // Prevent form submission if textarea is empty
+      }
+    });
+
+    // Event listener for "Select All" checkbox
+    $(document).on('change', '#selectAll', function() {
+      if (this.checked) {
+        // Check all checkboxes except disabled ones
+        $('input[type="checkbox"]:not(:disabled)').prop('checked', true);
+      } else {
+        // Uncheck all checkboxes except disabled ones
+        $('input[type="checkbox"]:not(:disabled)').prop('checked', false);
+      }
+    });
+
+    // Toggle div visibility
+    var toggleButton = document.getElementById("toggleButton");
+    var toggleDiv = document.getElementById("toggleDiv");
+
+    toggleButton.addEventListener("click", function() {
+      // Toggle the visibility of the div
+      if (toggleDiv.style.display === "none") {
+        toggleDiv.style.display = "block";
+      } else {
+        toggleDiv.style.display = "none";
+      }
+    });
+  });
+</script>

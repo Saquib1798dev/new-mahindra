@@ -524,6 +524,23 @@ class ManifestsController < DesktopController
     render :json=> { data: faciliites  }
   end
 
+  def manifest_numbers_filter
+    @filter_result = true
+    @display_query = params[:numbers]
+    @referer = params[:referer]
+    # q  = params[:numbers].try(:dup)
+    q = params[:numbers].split(',').map(&:strip).join(',')
+    if q.present?
+      numbers = q.split(',')
+      filter_results = Manifest.where(:number => numbers, :status => Manifest::ACTIVE).limit(DEFAULT_BULK_UNLOAD_SIZE)
+      @manifests = filter_manifests(filter_results).paginate :per_page => DEFAULT_BULK_UNLOAD_SIZE
+    else
+      @manifests = []
+    end
+    @manifests
+    render :action => 'index'
+  end
+
   def unload_lrs
     unloaded_at_facility = Facility.find_by_id(params[:manifest][:unloaded_at_facility_id]) if params[:manifest][:unloaded_at_facility_id].present?
     unload_time = params[:manifest][:unload_time].presence
@@ -570,7 +587,7 @@ class ManifestsController < DesktopController
                                                        unload_delay_reason_id,
                                                        params[:consignments][:loading_finished_at].presence || {},
                                                        unload_notes,
-                                                       close_notes)
+                                                       close_notes,params[:bulk_unload])
               if flag
                 if params[:consignments].present?
                   flash[:notice] = "Successfully unloaded LRs."
@@ -583,7 +600,7 @@ class ManifestsController < DesktopController
       rescue Exception => e
         flash[:error] = e.to_s
       end
-      redirect_to @manifest
+      redirect_to @manifest unless params[:bulk_unload].present?
     else
       if params[:manifest][:unloaded_at_facility_id].blank?
         flash[:notice] = 'Please select unload facility.'
@@ -1473,7 +1490,87 @@ end
      redirect_to  manifest_path(@manifest.id)
   end
 
+  def bulk_unload_consignment
+    puts "Bulk Unloading started !"
+    params[:unload_action] = "Unload"
+    params[:pickup_at_time] = Time.now.strftime("%d-%b-%Y %I:%M %p")
+    params[:bulk_unload] = true
+    manifest_ids = params[:manifest_ids]
+    m_id = Manifest.find manifest_ids.first
+    @lane = m_id.lane
+    puts "***Bulk unloading for MANIFEST IDS : #{manifest_ids} ***"
+    manifest_ids.each do |manifest_id|
+      m1 = ManifestsController.new
+      m1.delay.manifest_lr(manifest_id, params,current_user)
+    end
+    flash[:notice] = "Unloading is in progress!"
+    @manifests = Manifest.where(:status => Manifest::ACTIVE,:lane_id => @lane.id).paginate :per_page => DEFAULT_BULK_UNLOAD_SIZE, :page => params[:page]
+    @manifests
+    render :action => 'index'
+  end
+
+  def bulk_unload_mrs(manifest_id,params,user=nil)
+    puts "---------IN Bulk Unload MRS : ----m_id : #{manifest_id}-------- #{params}-------------------------"
+    @manifest = Manifest.find manifest_id
+    unloaded_at_facility = Facility.find_by_id(params[:manifest][:unloaded_at_facility_id]) if params[:manifest][:unloaded_at_facility_id].present?
+    unload_time = params[:manifest][:unload_time].presence
+    unload_time = unload_time.present? && Time.zone.parse(unload_time) || Time.current
+    unload_delay_reason_id = params[:manifest][:unload_delay_reason_id]
+    pickup_attempt = params[:consignments].presence && params[:consignments][:notok].presence && params[:consignments][:notok].values.map{|e_h| e_h[:attempt_at]}.compact.presence || []
+    is_seal_intact = 'true' == params[:manifest][:is_seal_intact]
+    is_seal_mismatch = 'true' == params[:manifest][:is_seal_mismatch]
+    actual_seal_number = params[:manifest][:actual_seal_number]
+    dispatch_date = @manifest.last_dispatch_time.presence || unload_time
+    is_valid_attempt = !@manifest.is_out_for_pickup? || pickup_attempt.blank? ? true : ((dispatch_date < Time.zone.parse(pickup_attempt.min)) && (Time.zone.parse(pickup_attempt.max) <= (unload_time + 60))) #senthil :- just added 1 minutes 
+    is_valid_delay = !@manifest.is_unload_delay_reason_required?(unloaded_at_facility, unload_time, params[:manifest][:unload_delay_reason_id])
+    delivery_desc = params[:consignments].present? || @manifest.added_lrs.present?
+    @manifest.reload
+    is_check_out_pending = @manifest.check_gate_check_out_is_pending(params[:manifest][:unloaded_at_facility_id])
+    unload_notes = params[:manifest][:unload_notes].presence
+    close_notes = params[:manifest][:close_notes].presence
+    if unloaded_at_facility.present? && !is_check_out_pending && dispatch_date <= unload_time && is_valid_attempt && is_valid_delay
+          @manifest.raise_seal_number_unload_events(is_seal_intact, is_seal_mismatch, actual_seal_number, unloaded_at_facility.name, unload_time,delivery_desc, false, unload_notes)
+          @manifest.reload
+          @manifest.manifest_lrs.map(&:lr).map{|lr| @manifest.remove_lr(lr.id) if lr.unconfirmed? } if @manifest.lane_consider_draft_lr? && (params[:unload].blank? || params[:unload][:action] != "Pickup Attempt")
+          @manifest.remove_attempted_lrs if @manifest.is_out_for_pickup?
+          @manifest.reload
+          if (params[:consignments].present? && (params[:consignments][:ok].present? || params[:consignments][:notok].present? || params[:consignments][:un_delivered].present?)) ||
+              @manifest.unload_empty_manifest_allowed_at(unloaded_at_facility.id)
+            lr_list = if params[:consignments].present?
+                        Lr.find((params[:consignments][:ok].present? ? params[:consignments][:ok] : []) +
+                                (params[:consignments][:notok].present? ? params[:consignments][:notok].keys : []) +
+                                (params[:consignments][:un_delivered].present? ? params[:consignments][:un_delivered].keys : []))
+                      else
+                        []
+                      end
+  
+            params[:consignments] = {} if params[:consignments].blank?
+            params[:unload] = {} if params[:unload].blank?
+            flag = @manifest.action_based_unload_lrs(lr_list,unloaded_at_facility,user,false,params[:consignments][:notok].presence || {},unload_time,params[:consignments][:un_delivered].presence || {},params[:unload][:action].presence || "Unload",unload_delay_reason_id,params[:consignments][:loading_finished_at].presence || {},unload_notes,close_notes,params[:bulk_unload])
+          end
+    else
+      @unloadable_mlrs = @manifest.unloadable_manifest_lrs_at(current_user.facility_ids)
+    end
+  end 
   private
+
+  def manifest_lr(manifest_id,params,user)
+    puts "MANIFEST ID : #{manifest_id}"
+    manifest = Manifest.find manifest_id
+    params[:id] = manifest.id
+    params[:manifest] = {unloaded_at_facility_id: manifest.final_destination_facility_id,unload_time: Time.now.strftime("%d-%b-%Y %I:%M %p")}
+    manifest_lrs_list = manifest.lrs
+    manifest_lrs_list.each do |lr|
+      check_lr = Lr.find lr
+      unless ManifestLr::UNLOADED_STATUS_LIST.include?(check_lr.manifest_lrs.first.status)
+        puts "LR ID : #{lr}"
+        ok_ids = [lr.id]
+        params[:consignments] = {ok: ok_ids, loading_finished_at: {"#{lr.id}" => Time.now.strftime("%d-%b-%Y %I:%M %p")}}
+        puts "CHECK PARAMS BEFORE SENDING TO BULK UNLOAD: #{params}"
+        bulk_unload_mrs(manifest_id, params,user)
+      end
+    end
+  end
   def include_arr
     [ :consignor_address, :consignee_address, :holds, :consignment_invoice, :lr_contents,
       { outsourced_from_lr: [:holds, :shipper] }, :current_location_facility, :provided_service, 

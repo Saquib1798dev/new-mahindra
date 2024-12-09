@@ -337,7 +337,7 @@ class Manifest < ActiveRecord::Base
     end
   end
 
-  def action_based_unload_lrs(lr_list, unloaded_at_facility, user=nil, force=false, lrs_with_discrepancy={}, unload_time=nil, lrs_delivery_with_exception={}, _action='Unload', unload_delay_reason_id=nil, pickup_dates={}, unload_notes=nil, close_notes=nil)
+  def action_based_unload_lrs(lr_list, unloaded_at_facility, user=nil, force=false, lrs_with_discrepancy={}, unload_time=nil, lrs_delivery_with_exception={}, _action='Unload', unload_delay_reason_id=nil, pickup_dates={}, unload_notes=nil, close_notes=nil,bulk_unload=nil)
     if ["Unload", "Pickup & Unload"].include?(_action)
       if _action == "Pickup & Unload"
         lr_list.map do |lr|
@@ -346,13 +346,13 @@ class Manifest < ActiveRecord::Base
           lr.record_pickup_and_save(user, {loading_finished_at: pickup_time, pickedup_through: 'Browser'})
         end
       end
-      unload_lrs(lr_list, unloaded_at_facility, user, force, lrs_with_discrepancy, unload_time, lrs_delivery_with_exception, is_record_location=false,unloaded_by_mobile=false, unload_delay_reason_id, false, true, unload_notes, close_notes)
+      unload_lrs(lr_list, unloaded_at_facility, user, force, lrs_with_discrepancy, unload_time, lrs_delivery_with_exception, is_record_location=false,unloaded_by_mobile=false, unload_delay_reason_id, false, true, unload_notes, close_notes,bulk_unload)
     elsif _action == "Pickup Attempt"
       record_pickup_attempt(lr_list, unloaded_at_facility, user, force, lrs_with_discrepancy, unload_time)
     end        
   end
 
-  def unload_lrs(lr_list, unloaded_at_facility, user=nil, force=false, lrs_with_discrepancy={}, unload_time=nil, lrs_delivery_with_exception={}, is_record_location=false,unloaded_by_mobile=false, unload_delay_reason_id=nil, complete=false, unload_reason_required=true, unload_notes=nil, close_notes=nil)
+  def unload_lrs(lr_list, unloaded_at_facility, user=nil, force=false, lrs_with_discrepancy={}, unload_time=nil, lrs_delivery_with_exception={}, is_record_location=false,unloaded_by_mobile=false, unload_delay_reason_id=nil, complete=false, unload_reason_required=true, unload_notes=nil, close_notes=nil,bulk_unload=nil)
     return nil unless unloaded_at_facility.present?
     return nil if unload_reason_required && !force && is_unload_delay_reason_required?(unloaded_at_facility, unload_time, unload_delay_reason_id)
     Manifest.transaction do
@@ -366,7 +366,7 @@ class Manifest < ActiveRecord::Base
         discrepancy               = get_unload_discrepancy(lr, lrs_with_discrepancy)
         delivery_with_exception   = get_unload_delivery_with_exception(lr, lrs_delivery_with_exception)
         rto_exist                ||= lr.parent_lr.present? && (lr.parent_lr.request_rto? || lr.parent_lr.rto?)
-        unload_lr(lr, discrepancy, unloaded_at_facility, time_now, user, delivery_with_exception,unloaded_by_mobile,unload_delay_reason_id)
+        unload_lr(lr, discrepancy, unloaded_at_facility, time_now, user, delivery_with_exception,unloaded_by_mobile,unload_delay_reason_id,bulk_unload)
       end
       remove_attempted_lrs if is_out_for_pickup?
       planned_stop = visible_planned_stops.detect{|ps| ps.unload_pending == true && ps.facility_id == unloaded_at_facility.try(:id)}
@@ -1573,7 +1573,7 @@ class Manifest < ActiveRecord::Base
     va = vehicle.vehicle_availability
     last_stop = last_dispatch_event&.event_location_facility
     return false unless last_stop.present?
-
+    last_stop = Facility.find_by_id last_stop.id
     last_check_out_event = events.where('description like ?', "Gate check-out Vehicle #{vehicle.number}").where(event_location: [last_stop&.full_name, last_stop&.inventory_facility&.full_name])
 
     va.present? && va.is_check_in && last_stop.id != current_location_facility_id  && !last_check_out_event.present? && last_stop.inventory_facility.try(:manual_gate_check_out_mandatory)
@@ -7007,12 +7007,12 @@ end
     lrs_delivery_with_exception.to_h.detect { |k, v| k.to_i == lr.id }.try(:last)
   end
 
-  def unload_lr(lr, discrepancy, unloaded_at_facility, time, user, delivery_with_exception=nil, unloaded_by_mobile=false,unload_delay_reason_id=nil)
+  def unload_lr(lr, discrepancy, unloaded_at_facility, time, user, delivery_with_exception=nil, unloaded_by_mobile=false,unload_delay_reason_id=nil,bulk_unload=nil)
     return nil unless lr.present? && unloaded_at_facility.present?
     time = time.presence || Time.current
     user = user.presence || updater
     package_count = unload_packages_count(lr, discrepancy)
-    unload_manifest_lr(lr, package_count, unloaded_at_facility, time, user,unloaded_by_mobile, delivery_with_exception)
+    unload_manifest_lr(lr, package_count, unloaded_at_facility, time, user,unloaded_by_mobile, delivery_with_exception,bulk_unload)
     lr.master_lr.refresh_ewb_ownership_if_required
     update_current_loc_on_unload(lr, unloaded_at_facility, time + 2.seconds, user,unload_delay_reason_id, discrepancy)
     if discrepancy.present?
@@ -7063,8 +7063,11 @@ end
     end
   end
 
-  def unload_manifest_lr(lr, package_count, unloaded_at_facility, time, user,unloaded_by_mobile=false, delivery_with_exception=nil)
-    mlr = active_manifest_lrs.detect { |mlr| mlr.lr_id == lr.id }
+  def unload_manifest_lr(lr, package_count, unloaded_at_facility, time, user,unloaded_by_mobile=false, delivery_with_exception=nil,bulk_unload=nil)
+    puts "** Main manifest LR status update for LR : #{lr.id}"
+    mlrs = active_manifest_lrs(bulk_unload)
+    mlr = mlrs.detect { |mlr| mlr.lr_id == lr.id }
+    # mlr = active_manifest_lrs.detect { |mlr| mlr.lr_id == lr.id }
     return unless mlr.present?
     return if mlr.manifest_lr_pickup? && mlr.status == ManifestLr::STATUS_ATTEMPTED
         if mlr.lr.delivered?

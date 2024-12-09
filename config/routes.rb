@@ -297,6 +297,7 @@ Migration::Application.routes.draw do
         get  :consignor_lrs_count_list
         get  'lrs_list'
         get :place_vehicle
+        get :manifest_numbers_filter
         match 'update_event', via: [:get, :put, :post, :patch, :delete]
         match 'update_close_form', via: [:get, :put, :post, :patch, :delete]
         match 'update_close', via: [:get, :put, :post, :patch, :delete]
@@ -306,6 +307,7 @@ Migration::Application.routes.draw do
         match 'add_lr_dispatch_trip_execute', via: [:get, :put, :post, :patch, :delete]
       end
       collection do
+        post :bulk_unload_consignment
         match 'create_trip', via: [:get, :put, :post, :patch, :delete]
         match 'get_vehicle_number', via: [:get, :put, :post, :patch, :delete]
         match 'eventable_entry_form', via: [:get, :put, :post, :patch, :delete]

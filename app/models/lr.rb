@@ -5629,10 +5629,12 @@ extend Memoist
     active_manifests.last
   end
 
-
-
-  def active_manifest_lrs
-    @active_manifest_lrs ||= manifest_lrs.where('status not in (?)', ManifestLr::UNLOADED_STATUS_LIST).includes(manifest: [:lane]).all
+  def active_manifest_lrs(bulk_unload=nil)
+    if bulk_unload.present?
+      @active_manifest_lrs ||= manifest_lrs.reject { |lr| ManifestLr::UNLOADED_STATUS_LIST.include?(lr.status) }
+    else
+      @active_manifest_lrs ||= manifest_lrs.where('status not in (?)', ManifestLr::UNLOADED_STATUS_LIST).includes(manifest: [:lane]).all
+    end
   end
 
   def active_manifest_lrs_loaded
