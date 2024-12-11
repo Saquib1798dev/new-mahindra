@@ -550,19 +550,18 @@ class Integration::TripsController < Integration::IntegrationsController
       end
       Manifest.transaction do  
         @consignment = current_company.lrs.build(params[:lr])
+        @consignment.skip_invoice_validation = true
+        @consignment.skip_duplicate_invoice_check = true
         repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
         slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
         @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?)
 
-        Rails.logger.info "--------------Kuber for check invoice-----------#{@consignment.valid?}"
-        Rails.logger.info "--------------Kuber for check invoice save- #{@consignment.inspect}"
         @consignment.invoice_number = ""
-         Rails.logger.info "--------------Kuber for check invoice_number-----------#{@consignment.try(:invoice_number).inspect}"
 
         @consignment.update_delivery_slot!({ appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i }) if params[:delivery_appointment].present? && date.present? && slot.present?
 
         _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
-        # @consignment.update_invoice_number! unless _number.present?
+        @consignment.update_invoice_number! unless _number.present?
         @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
