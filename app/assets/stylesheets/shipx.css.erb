@@ -143,7 +143,7 @@ table.tablesorter-default {
 	padding: 4px;
 }*/
 table.tablesorter-default thead tr .tablesorter-headerUnSorted {
-	background-image: url(/assets/bg.gif);
+	background-image: url("<%= asset_path('bg.gif') %>");
 	background-repeat: no-repeat;
 	background-position: center right;
 	cursor: pointer;
@@ -158,13 +158,13 @@ table.tablesorter-default tbody td {
 	background-color:#F0F0F6;
 }*/
 table.tablesorter-default thead tr .tablesorter-headerAsc {
-	background-image: url(/assets/asc.gif);
+	background-image: url("<%= asset_path('asc.gif') %>");
 	background-repeat: no-repeat;
 	background-position: center right;
 	cursor: pointer;
 }
 table.tablesorter-default thead tr .tablesorter-headerDesc {
-	background-image: url(/assets/desc.gif);
+	background-image: url("<%= asset_path('desc.gif') %>");
 	background-repeat: no-repeat;
 	background-position: center right;
 	cursor: pointer;
