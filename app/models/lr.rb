@@ -358,7 +358,7 @@ extend Memoist
   def skip_invoice_validation_active?
     skip_invoice_validation.to_s == 'true'
   end
-
+  
   def self.allowed_delay_reason_list(company_id=nil)
     CategoryCode.list_for(REASON_FOR_DELAY, true, company_id)
   end

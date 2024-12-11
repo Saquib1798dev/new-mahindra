@@ -566,7 +566,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.update_delivery_slot!({ appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i }) if params[:delivery_appointment].present? && date.present? && slot.present?
 
         _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
-        # @consignment.update_invoice_number! unless _number.present?
+        @consignment.update_invoice_number! unless _number.present?
         @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
