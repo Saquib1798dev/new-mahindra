@@ -542,7 +542,6 @@ class Integration::TripsController < Integration::IntegrationsController
       params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
       params[:lr][:manifest_dispatched_at] = @manifest.try(:dispatch_time)
       ### End constant values
-
       lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
       # Clean up params
       [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at, :consignor_code].each do |k|
@@ -554,7 +553,9 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.skip_duplicate_invoice_check = true
         repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
         slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
-        @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?)
+        @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) 
+        # unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
+        ### For create lrs => (m.try(:lane).try(:consider_drop_points_only_consignee?))
 
         @consignment.invoice_number = ""
 
