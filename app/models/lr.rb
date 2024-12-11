@@ -187,7 +187,8 @@ class Lr < TransportOrder
                 :number_generated_from_lr_range_id,
                 :print_format_name,
                 :drop_point,
-                :drop_point_name
+                :drop_point_name,
+                :skip_invoice_validation
   #=============================================#
 
   accepts_nested_attributes_for :lr_contents, :allow_destroy => true,
@@ -345,7 +346,7 @@ class Lr < TransportOrder
   def skip_invoice_validation_active?
     skip_invoice_validation.to_s == 'true'
   end
-  
+
   def self.allowed_delay_reason_list(company_id=nil)
     CategoryCode.list_for(REASON_FOR_DELAY, true, company_id)
   end
