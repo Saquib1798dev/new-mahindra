@@ -904,7 +904,6 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def lr_content_create(lr,lr_con_attr)
-    product = Product.where(id: lr_con_attr["product_id"]).last
       lr.lr_contents.create(
         product_id: lr_con_attr[:product_id],
         product_name: lr_con_attr[:product_name],
