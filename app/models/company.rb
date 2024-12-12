@@ -309,9 +309,17 @@ class Company < ActiveRecord::Base
   end
 
   def company_privilege_symbols
-    #this cache might be giving error 
-    privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)#.references(:company_privilege)
-    privilege_symbols = privilege_records.map   { |p| p.name }.push('misc').sort + custom_privileges.map {|cp| cp.name }.sort
+    #this is the new syntax for the below code
+    @company_privilege_symbols ||= Rails.cache.fetch("company_privileges/#{self.id}", expires_in: 12.hours) do
+  # You can use 'debugger' here to check the data if needed, for debugging
+      privilege_records = SubscribedCompanyPrivilege.where(company_id: self.id).includes(:company_privilege)
+      privilege_symbols = privilege_records.map { |p| p.company_privilege.name } # Assuming you're accessing 'company_privilege' association's 'name'
+      privilege_symbols += ['misc'] # Adding 'misc' to the array
+      privilege_symbols += custom_privileges.map { |cp| cp.name }.sort # Adding custom privileges
+      privilege_symbols.sort # Sorting everything together
+    end
+    #privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)#.references(:company_privilege)
+    #privilege_symbols = privilege_records.map   { |p| p.name }.push('misc').sort + custom_privileges.map {|cp| cp.name }.sort
     #syntax rails syntax cache 
     # @company_privilege_symbols ||= Company.cache_fetch(expires_in=12.hours, nil, self ) do
     #    privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)#.references(:company_privilege)
@@ -326,6 +334,7 @@ class Company < ActiveRecord::Base
   end
 
   def has_company_privilege?(privilege_symbol)
+    #symbols
     company_privilege_symbols.include?(privilege_symbol.to_s)
   end
 

@@ -1,6 +1,7 @@
 class CheckListResponseDetail < ActiveRecord::Base
 	belongs_to :check_list_response_header
 	belongs_to :check_list_header_detail
+	#already the gem is added and its working for all the models its explicity adding creator method
 	#belongs_to :creator, :class_name => "User", foreign_key: :creator_id
 	validate :response_value_by_type
 	has_one  :attachment, :as => :attachable, :dependent => :destroy, :class_name => '::Attachment'

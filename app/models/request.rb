@@ -8,6 +8,9 @@ puts "Loading request.rb inside"
   include ExtendedProperties
   include Xmlable
 
+
+  #here this is not loaded before so we added it in extended_properties
+
   # TRUCKS                          = "Trucks"
   # PARCEL_WEIGHT_LIMIT             = 5 # in tonnes
   # ROAD                            = "ROAD"

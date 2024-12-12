@@ -1,10 +1,6 @@
-puts 'outside rate module loaded lr model'
 load 'request.rb'
 require 'memoist'
-puts 'outside lr model'
 class Lr < TransportOrder
-puts 'inside lr model'
-#require 'quote'
 extend Memoist
   include ExtendedProperties
   include AdditionalRefConcern
@@ -36,7 +32,7 @@ extend Memoist
   OTHER                       = 999
   DRAFT                       = 'draft'
   UNASSIGNED                  = 'Unassigned'
-  # VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
+  #VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
   # Don't change the code and reason - if want to add new reason append in the hash.
   REASONS_FOR_CANCELING_HASH  = { 1 => 'Duplicate entry',
                                   2 => 'Customer canceled request',
@@ -265,8 +261,10 @@ extend Memoist
   after_update                :update_consignment_type, if: Proc.new{|_lr| _lr.consignment_type.blank?}
   before_update :update_invoice_customer, :if => Proc.new { |t|  t.consignor_company_id_changed? || t.consignee_company_id_changed? || t.consignor_address_id_changed? || t.consignee_address_id_changed? }
   #=============================================#
-
-  # validates                 :vehicle_number, format: {with: VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
+  validates :vehicle_number,
+  format: { with: Vehicle::VEHICLE_NUMBER_FORMAT, allow_blank: true, multiline: true },
+  if: Proc.new { |v| v.vehicle_number.present? }
+  #validates                 :vehicle_number, format: {with: Vehicle::VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
   validate                  :check_for_lr_number, :unless => Proc.new { |l| l.canceled? || (!l.read_attribute(:number).present? && l.is_draft?) || l.service_provider.allow_draft_consignment?} #can't use presence_of since number is overridden
   validate                  :validate_address_details
   validate                  :validate_challan_on_lr_import
