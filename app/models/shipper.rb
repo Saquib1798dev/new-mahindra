@@ -82,7 +82,7 @@ class Shipper < Company
   #=============================================#
 
   attr_accessor          :auto_suggested_company_id, :company_already_exist ,:country_code
-  # accepts_nested_attributes_for :subscribed_services
+  accepts_nested_attributes_for :subscribed_services
 
   #validate               :primary_user_should_have_login_on_activate
   validates_inclusion_of :tt_marketing_channel, :in => MARKETING_CHANNELS, :allow_blank => true

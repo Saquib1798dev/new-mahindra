@@ -78,10 +78,10 @@ class User < ActiveRecord::Base
   # is getting populated
   validates_presence_of       :name, :message => "^Your name should be specified"
 #  validates_presence_of       :privilege_group_id, :message => "^Privilege group should be specified"
-  #validate                    :login_or_email_or_mobile_number_must_be_present, :mobile_number_format
+  validate                    :login_or_email_or_mobile_number_must_be_present, :mobile_number_format
   validates_confirmation_of   :password,                   :if => :password_required?
-  #validate                    :password_complexity,        :if => :password_required?
-  #validate                    :password_history_check,     :if => :password_required?
+  validate                    :password_complexity,        :if => :password_required?
+  validate                    :password_history_check,     :if => :password_required?
   validate                    :password_min_change_interval, :if => :password_required?
   validate                    :validate_login_in_email, :unless => Proc.new { |u| u.login.blank? && u.email.blank? }
   validates_length_of         :login, :within => 3..40, :unless => Proc.new { |u| u.login.blank? }

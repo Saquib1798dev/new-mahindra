@@ -1,6 +1,5 @@
-puts 'inside vehicle request'
+
 class VehicleRequest < ActiveForm
-  puts 'outside vehicle request'
 
   MAX_NUMBER_OF_LINES = 5
 
