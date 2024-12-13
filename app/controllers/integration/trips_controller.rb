@@ -1657,7 +1657,13 @@ class Integration::TripsController < Integration::IntegrationsController
 
         Rails.logger.info("assign_vehicle_driver: driver1 validation and creation start")
         @driver1 = process_driver(params, "driver1")
-        return render_error(message: "Driver1 Not Found!") if @driver1.nil?
+        if @driver1.nil? || !@driver1.valid?
+          # Log the validation errors
+          Rails.logger.error("assign_vehicle_driver: driver1 not found or failed validation - #{@driver1.errors.full_messages.join(", ")}")
+
+          # Send error response with validation error messages
+          return render_error(message: "Driver1 Not Found! driver validation failed: #{@driver1.errors.full_messages.join(', ')}")
+        end
         Rails.logger.info("assign_vehicle_driver: driver1 validation and creation end")
 
         Rails.logger.info("assign_vehicle_driver: driver2 validation and creation start")
@@ -1790,13 +1796,19 @@ class Integration::TripsController < Integration::IntegrationsController
                              license: driver_data[:license],
                              date_of_birth: driver_data[:dob],
                              country_code: driver_data[:country_code])
-    if driver.new_record?
-      driver.save && driver.subscribed_drivers.create(company_id: current_company.try(:id))
+    if driver.valid?
+      if driver.save
+        Rails.logger.info("process_driver: #{driver_key} created/updated successfully")
+        return driver
+      else
+        Rails.logger.error("process_driver: Validation failed for #{driver_key} - #{driver.errors.full_messages.join(', ')}")
+        return driver  # Return the driver object with errors attached
+      end
     else
-      driver.save # Save updates for existing driver
+      Rails.logger.error("process_driver: Validation failed for #{driver_key} - #{driver.errors.full_messages.join(', ')}")
+      return driver  # Return the driver object with errors attached
     end
 
-    driver # Inspect driver and params here if needed
   end
 
   def process_vehicle(vehicle_number, truck_category_id)
