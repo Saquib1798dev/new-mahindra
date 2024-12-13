@@ -59,10 +59,10 @@ class Integration::TripsController < Integration::IntegrationsController
           render_error(message: "Error on BA selection: #{ba_result}") 
         end
         ### Assign Vehicle/Driver in Create Trip API
-       vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
+       @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
+       @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
       end
-      render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (vehicle_driver_result.eql?(true) or vehicle_driver_result.class != String)
-
+      render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     elsif
       event_action == "get_trip_details"
       @trip = Manifest.where(number: indifferent_params[:trip_number]).last
@@ -542,7 +542,6 @@ class Integration::TripsController < Integration::IntegrationsController
       params[:lr][:volumetric_weight_input] = params[:lr][:volumetric_weight_input].try(:to_f)
       params[:lr][:manifest_dispatched_at] = @manifest.try(:dispatch_time)
       ### End constant values
-
       lr_con_count.times { @consignment.lr_contents.build(params[:lr][:lr_contents_attributes]) }
       # Clean up params
       [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at, :consignor_code].each do |k|
@@ -554,7 +553,9 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.skip_duplicate_invoice_check = true
         repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
         slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
-        @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?)
+        @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) 
+        # unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
+        ### For create lrs => (m.try(:lane).try(:consider_drop_points_only_consignee?))
 
         @consignment.invoice_number = ""
 
@@ -899,12 +900,12 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def lr_content_create(lr,lr_con_attr)
-    product = Product.where(id: lr_con_attr["product_id"]).last
       lr.lr_contents.create(
-        product_id: product&.id,
-        product_name: product&.name,
+        product_id: lr_con_attr[:product_id],
+        product_name: lr_con_attr[:product_name],
         units: lr_con_attr[:units],
         uom: lr_con_attr[:uom],
+        unit_type: lr_con_attr[:unit_type],
         inventory_reference: lr_con_attr[:inventory_reference]
       )
   end
@@ -1700,19 +1701,24 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def create_trip_assign_vehicle_driver(params)
+    driver_params = [
+        params[:challan][:vehicle_id],
+        params[:challan][:driver1_id]
+      ]
+    @driver1 = Driver.where(id: params[:challan][:driver1_id]).last
+    @driver2 = Driver.where(id: params[:challan][:driver2_id]).last
+    @vehicle = Vehicle.where(id: params[:challan][:vehicle_id]).last
+   return render_error(message: "Driver or vehicle details are incorrect or not found. Please verify and try again") if driver_params.any?(&:blank?) && (@driver1.nil? or @vehicle.nil?)
+
     begin
       user = current_user
       service_provider = user&.company
       return render_error(message: "Invalid Transporter") unless service_provider
       return render_error(message: "Trip Not Found!") if @trips.nil?
-
-
       @challan = @trips&.challan
       return render_error(message: "Challan Not Found!") if @challan.nil?
-
       # Log the essential data for debugging
       Rails.logger.info("assign_vehicle_driver: trip: #{@trips.inspect}, challan: #{@challan.inspect}, user: #{user.inspect}, service_provider: #{service_provider.inspect}")
-
       requestable = @trips
       response = requestable&.procurement_request&.booked_response
       return render_error(message: "BA is not assigned!") if response.nil?  ###
@@ -1722,20 +1728,9 @@ class Integration::TripsController < Integration::IntegrationsController
           service_provider.update_document_from_procurement_response(response)
           Rails.logger.info("Assign_vehicle_driver: challan transaction started")
         end
-        
         # Validate driver and vehicle parameters
-        driver_params = [
-          params[:challan][:vehicle_id],
-          params[:challan][:driver1_id],
-          params[:challan][:driver2_id]
-        ]
-        return render_error(message: "Driver and Vehicle details are not correct") unless driver_params.all?(&:present?)
         # Retrieve drivers and vehicle in a single query when possible
-        @driver1 = Driver.where(id: params[:challan][:driver1_id]).last
-        @driver2 = Driver.where(id: params[:challan][:driver2_id]).last
-        @vehicle = Vehicle.where(id: params[:challan][:vehicle_id]).last
 
-        return render_error(message: "Driver(s) or Vehicle Not Found!") unless @driver1 && @driver2 && @vehicle
         # Assign values to challan
         @challan.driver1_id = @driver1.try(:id)
         @challan.driver2_id = @driver2.try(:id)
