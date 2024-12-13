@@ -1789,7 +1789,7 @@ Migration::Application.routes.draw do
 
   #match '/generate_package_labels' => 'ui_consignments#package_labels', :as => :generate_package_labels, :via => [:get, :post]
   match '/generate_package_labels' => 'consignments#package_labels', :as => :generate_package_labels, :via => [:get, :post]
-  match 'attachment_events/:id' => 'attachments#fetch_attachment_event',  as: 'attachment_events', via: [:get, :put, :post, :patch, :delete]
+  match 'attachment_events/:id' => 'attachments#fetch_attachment_event',  as: 'attachment_events', via: [:get]
 
   resources :manifests, :except => [:destroy] do
     collection do

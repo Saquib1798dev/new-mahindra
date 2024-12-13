@@ -242,8 +242,7 @@ extend Memoist
   before_create               :set_last_event_at_create
   after_commit                :compute_rate_and_save_for_prepaid_lr, if: Proc.new { |l| l.is_prepaid_lr? }, on: :create
   after_create                :call_extension_after_create
-  after_create                :set_charge_line_items_for_multileg
-  after_create                :process_lat_lng_consumer_address
+    after_create                :process_lat_lng_consumer_address
   after_create                :set_recompute_rate_required_flag, if: Proc.new { |l| l.is_prepaid_lr? }
   before_update               :recompute_rate, :unless => Proc.new { |l| l.is_draft? }
   before_update               :reset_current_location_facility_id
@@ -325,25 +324,25 @@ extend Memoist
   extend_properties_with    :eta_base_date_extended_properties, default: {custom_eta_base_date: nil}, participants: :participants
   configure_additional_ref [:service_provider_id, :shipper_id], 'Lr', {manage_privileges: :manage_consignment_additional_ref}
   #=============================================#
-  acts_as_xapian :texts =>  [:number, :invoice_number, :consignor_company_name, :consignee_company_name,
-                             :shipper_name, :service_provider_name,:delivery_order_numbers,
-                             :consignor_city_and_state, :consignee_city_and_state, :readable_state,
-                             :invoice_status, :provided_service_name, :procurement_service_provider_name,
-                             :vehicle_number, :ref1, :ref2, :hold_status, :print_status, :package_print_status,
-                             :pod_status, :delivery_branch_status, :service_lane_status, :inventory_reference,
-                             :confirmation_status, :closed, :delivery_ref1, :delivery_ref2],
-                 :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
-                             [:consignor_company_id_to_s, "S", "sender"],
-                             [:consignee_company_id_to_s, "R", "recipient"],
-                             [:current_location, "L", "location"],
-                             [:serving_facility_at_origin_id_to_s, "E", "pickup_branch"],
-                             [:serving_facility_at_destination_id_to_s, "D", "delivery_branch"],
-                             [:source_inventory_facility_id_to_s, "G", "source_inventory_facility_id"],
-                             [:target_inventory_facility_id_to_s, "H", "target_inventory_facility_id"],
-                             [:mediator_id_to_s, "J", "mediator"],
-                             [:is_secondary_to_s, "W", "reference1"],
-                             [:shipper_id_to_s, "C", "customer"]
-                            ]
+  # acts_as_xapian :texts =>  [:number, :invoice_number, :consignor_company_name, :consignee_company_name,
+  #                            :shipper_name, :service_provider_name,:delivery_order_numbers,
+  #                            :consignor_city_and_state, :consignee_city_and_state, :readable_state,
+  #                            :invoice_status, :provided_service_name, :procurement_service_provider_name,
+  #                            :vehicle_number, :ref1, :ref2, :hold_status, :print_status, :package_print_status,
+  #                            :pod_status, :delivery_branch_status, :service_lane_status, :inventory_reference,
+  #                            :confirmation_status, :closed, :delivery_ref1, :delivery_ref2],
+  #                :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
+  #                            [:consignor_company_id_to_s, "S", "sender"],
+  #                            [:consignee_company_id_to_s, "R", "recipient"],
+  #                            [:current_location, "L", "location"],
+  #                            [:serving_facility_at_origin_id_to_s, "E", "pickup_branch"],
+  #                            [:serving_facility_at_destination_id_to_s, "D", "delivery_branch"],
+  #                            [:source_inventory_facility_id_to_s, "G", "source_inventory_facility_id"],
+  #                            [:target_inventory_facility_id_to_s, "H", "target_inventory_facility_id"],
+  #                            [:mediator_id_to_s, "J", "mediator"],
+  #                            [:is_secondary_to_s, "W", "reference1"],
+  #                            [:shipper_id_to_s, "C", "customer"]
+  #                           ]
   #=============================================#
 
   def self.allowed_delay_reason_list(company_id=nil)
@@ -8380,13 +8379,13 @@ end
 
   def create_serving_facility_changed_event
     return nil unless serving_facility_changed_manually || (!service_lane_id_was.nil? && service_lane_id_previously_changed?)
-    Rails.logger.info("####################### value of the object------------#{self.inspect}--------------------")
+    
     if self.serving_facility_at_origin_id_previously_changed? && self.serving_facility_at_destination_id_previously_changed?
-     Rails.logger.info("####################### object ------------#{self.inspect}--------------------")
+     
      old_origin_id = self.serving_facility_at_origin_id_previous_change.first
      old_origin_branch = Facility.where(id: old_origin_id).last
      #new code 
-     old_destination_id = self.serving_facility_at_destination_id_previous_change.first
+     old_destination_id = self.serving_facility_at_destination_id_previous_change.first   
      #old code previous_change was added
      #old_origin_id = self.serving_facility_at_origin_id_change.first
      old_destination_branch = Facility.where(id: old_destination_id).last

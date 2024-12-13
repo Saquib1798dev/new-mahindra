@@ -138,8 +138,7 @@ end
   end
 
   def fetch_and_save_count(user)
-    #count = ActsAsXapian::Search.new(model_name.split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
-    count = ActsAsXapian::Search.new("Lr".split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
+    count = ActsAsXapian::Search.new(model_name.split(',').map(&:strip).map(&:constantize), execution_query(user)).matches_estimated
     self.update_attributes(search_count: count, count_recorded_at: Time.now)
   end
 
