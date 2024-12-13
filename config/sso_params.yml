@@ -1,0 +1,27 @@
+development:
+  base_url: "https://login.mlldev.com/"
+  check_token_url: "https://login.mlldev.com/oauth/check_token"
+  login_url: "https://login.mlldev.com/sso/token"
+  logout_url: "https://login.mlldev.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mlldev.com/sso/login?client_id=logifreight"
+
+development_env:
+  base_url: "https://login.mlldev.com/"
+  check_token_url: "https://login.mlldev.com/oauth/check_token"
+  login_url: "https://login.mlldev.com/sso/token"
+  logout_url: "https://login.mlldev.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mlldev.com/sso/login?client_id=logifreight"
+
+testing:
+  base_url: "https://login.mllqa.com/"
+  check_token_url: "https://login.mllqa.com/oauth/check_token"
+  login_url: "https://login.mllqa.com/sso/token"
+  logout_url: "https://login.mllqa.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mllqa.com/sso/login?client_id=logifreight"
+
+production:
+  base_url: "https://login.mahindralogistics.com/"
+  check_token_url: "https://login.mahindralogistics.com/oauth/check_token"
+  login_url: "https://login.mahindralogistics.com/sso/token"
+  logout_url: "https://login.mahindralogistics.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mahindralogistics.com/sso/login?client_id=logifreight"
