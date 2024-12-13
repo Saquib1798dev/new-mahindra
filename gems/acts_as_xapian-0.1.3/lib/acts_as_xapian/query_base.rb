@@ -165,20 +165,22 @@ module ActsAsXapian
       return {} unless lhash.is_a?(Hash)
 
       lhash.each_with_object({}) do |(class_name, ids), out|
-        model = class_name.constantize
-        found = model.with_xapian_scope(ids) do |records|
-          records = records.where(@find_options)
-          records
-        end
+        begin
+          model = class_name.constantize
+          found = model.with_xapian_scope(ids) do |records|
+            records = records.where(@find_options)
+            records
+          end
 
-        if found.present?
-          loaded_records = found.limit(10).to_a
-          out[class_name] = loaded_records.index_by(&:id)
-        else
-          out[class_name] = {}
+          if found.present?
+            loaded_records = found.limit(10).to_a
+            out[class_name] = loaded_records.index_by(&:id)
+          else
+            out[class_name] = {}
+          end
+        rescue => e
+          Rails.logger.error("Error processing #{class_name}: #{e.message}")
         end
-      rescue => e
-        Rails.logger.error("Error processing #{class_name}: #{e.message}")
       end
     end
   end
