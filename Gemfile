@@ -57,6 +57,7 @@ group :development do
 end
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
+#
 gem 'tzinfo-data', platforms: [:mingw, :mswin, :x64_mingw, :jruby]
 gem 'nokogiri', '~> 1.8.5'
 gem 'loofah', '~>2.19.1'
@@ -104,7 +105,7 @@ gem 'delayed_job_active_record'
 gem 'aws-sdk', '< 2.0'
 #made changes in these two gems
 #---------------------------------
-gem "acts_as_xapian"
+gem "acts_as_xapian", path: 'gems/acts_as_xapian-0.1.3'
 #/home/dell/.rvm/gems/ruby-2.4.10@mahindra-final-rails5/gems/acts_as_xapian-0.1.3/lib/acts_as_xapian/search.rb:8:in `<class:Search>': uninitialized constant ActsAsXapian::Search::Xapian (NameError)
 #then this gem was added
 gem 'xapian-ruby'
