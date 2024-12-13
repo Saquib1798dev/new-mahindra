@@ -1793,14 +1793,14 @@ class Integration::TripsController < Integration::IntegrationsController
                              country_code: driver_data[:country_code])
     if driver.valid?
       if driver.save
-        Rails.logger.info("process_driver: #{driver_key} created/updated successfully")
+        Rails.logger.info("process_driver: #{driver.inspect} created/updated successfully")
         return driver
       else
-        Rails.logger.error("process_driver: Validation failed for #{driver_key} - #{driver.errors.full_messages.join(', ')}")
+        Rails.logger.error("process_driver: Validation failed for #{driver.inspect} - #{driver.errors.full_messages.join(', ')}")
         return driver  # Return the driver object with errors attached
       end
     else
-      Rails.logger.error("process_driver: Validation failed for #{driver_key} - #{driver.errors.full_messages.join(', ')}")
+      Rails.logger.error("process_driver: Validation failed for #{driver.inspect} - #{driver.errors.full_messages.join(', ')}")
       return driver  # Return the driver object with errors attached
     end
 
