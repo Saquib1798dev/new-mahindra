@@ -387,8 +387,8 @@ $('img[alt="On Hold"]').removeAttr("src");
 $('img[alt="On Hold"]').attr('src', '/theme/default/frontpage/images/lock_button.png');
 $('img[alt="MAHINDRA LOGISTICS LTD"]').removeAttr("src");
 $(document).ready(function() {
-$('img[alt="MAHINDRA LOGISTICS LTD"]').attr('src',"/theme/default/frontpage/images/l_f.png");
-document.getElementById("logo").src = "/theme/default/frontpage/images/l_f.png";
+$('img[alt="MAHINDRA LOGISTICS LTD"]').attr('src',"/theme/default/frontpage/images/Mahinda_logistics.png");
+document.getElementById("logo").src = "/theme/default/frontpage/images/Mahinda_logistics.png";
 $('img[alt="MAHINDRA LOGISTICS LTD"]').attr('height','40');
 $('img[alt="MAHINDRA LOGISTICS LTD"]').removeAttr("style");
 $('img[alt="MAHINDRA LOGISTICS LTD"]').attr('style','max-width: 150px');
