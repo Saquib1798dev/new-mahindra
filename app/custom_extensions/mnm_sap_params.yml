@@ -1,6 +1,6 @@
-:wsdl: '/data/shipx/shared/wsdl/SI_CCA_LRDetails_Sen_Sync.wsdl'
-:basic_auth_user: 'CCA_USER'
-:basic_auth_password: 'Google@321'
+:wsdl: '/data/shipx/shared/wsdl/SI_CCA_LRDetails_Sen_Sync.wsdl_1'
+:basic_auth_user: 'CCA_USER_1'
+:basic_auth_password: 'Google@321_1'
 :skip_ssl_verify: true
 :dispatch_method: :si_cca_lr_details_sen_sync
 :dispatch_response: :mt_cca_lr_details_sen_res
