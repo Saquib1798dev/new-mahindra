@@ -7,5 +7,5 @@ ils:
   :sap_password: "Mahindra@123"
   :trip_sap_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/trip_details"
   :lr_sap_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/lr_details"
-  :trip_json_url: "https://logifreight.mllqa.com"
+  :trip_json_url: "https://logifreightupgrade.mllqa.com"
   :email_ids: ["29003244@mahindralogistics.com"]
