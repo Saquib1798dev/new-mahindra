@@ -91,7 +91,6 @@ class M360unifiedGpsIntegration
   def record_location(params)
     shipment_params = params.try(:[], "TransmissionDetails").try(:[], "Shipment")
     data = GeoLocation.new(company, shipment_params)
-
     PhoneGeolocation.create!(gps_device_id: data.gps_device_id,
                               gps_device_identifier: data.gps_identifier,
                               shipment_identifier: data.shipment_identifier,
@@ -233,7 +232,7 @@ class M360unifiedGpsIntegration::GeoLocation
   end
   
   def vehicle_left?
-    event_code.downcase == 'vehicle left'
+    event_code.present? && event_code.downcase == 'vehicle left'
   end
 
   def stop

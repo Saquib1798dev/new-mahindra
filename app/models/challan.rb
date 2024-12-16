@@ -310,6 +310,13 @@ class Challan < TransportOrder
     trigger_dispatch_notification_audit(dispatch_event)
   end
 
+  # TODO: Need to change the dispatch word from below method LP
+  def trigger_gps_challan_event(challan_event)
+    return if skip_gps_device_disptach?
+    gps_device.try(:send_dispatch_event, self)
+    trigger_dispatch_notification_audit(challan_event)
+  end
+
   def trigger_gps_delivery_event
     return if skip_gps_device_delivery?
     response = gps_device.try(:send_delivery_event, self)
