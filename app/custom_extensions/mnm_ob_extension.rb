@@ -12,23 +12,38 @@ class MnmObExtension
     #unsigned_pdf = invoice.try(:generate_pdf, print_xml, companies)  
     #attachment = invoice.attachments.build(document_type: Attachment::GENERAL_DOCUMENT_TYPE, document: File.open(unsigned_pdf))
     #invoice.save 
-    #File.delete(unsigned_pdf) if unsigned_pdf && File.exist?(unsigned_pdf) 
-    invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
-    send_later(:send_invoice_pdf, invoice)
+    #File.delete(unsigned_pdf) if unsigned_pdf && File.exist?(unsigned_pdf)
+    Rails.logger.info "======== MnmObExtension =======1=="
+    extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
+    unless extensions.map(&:service_id).include?(invoice.service&.id)
+      invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
+      send_later(:send_invoice_pdf, invoice)
+    end
+    Rails.logger.info "======== MnmObExtension ======3==="
   end
 
   def send_invoice_pdf(invoice) 
+    Rails.logger.info "SIGN INVOICE PDF  ........................................................................."
     file_name = "#{invoice.number}_#{invoice.submitted_at.try(:strftime, "%m%d%Y")}_#{invoice.id}.pdf" 
     atc = invoice.attachments.where(document_type: Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE).try(:last)
     return nil if atc.blank?
     document =atc.document
+    Rails.logger.info "In send invoice pdf......"
     filename_with_path= document.path 
     tmp_file = Tempfile.new("#{invoice.id}.pdf") 
     document.copy_to_local_file(document.default_style, tmp_file.path) 
     begin 
       Net::SFTP.start("103.81.88.56", "mpodd", :password => "India@2022") do |sftp| 
-        sftp.remove("/Home/mpodd/#{file_name}")
-        sftp.upload(tmp_file.path,"/Home/mpodd/#{file_name}")
+        Rails.logger.info("MnmObExtension Rails ENV for #{Rails.env}")
+        Rails.logger.info("MnmObExtension filename with path #{filename_with_path}")
+        Rails.logger.info("MnmObExtension document data  #{document}")
+        if Rails.env == "production"
+          sftp.remove("/Home/mpodd/#{file_name}")
+          sftp.upload(tmp_file.path,"/Home/mpodd/#{file_name}")
+        else
+          sftp.remove("/Home/mpodd/logifreight/#{file_name}")
+          sftp.upload(tmp_file.path,"/Home/mpodd/logifreight/#{file_name}")
+        end
       end 
     rescue Net::SFTP::StatusException => e 
       puts "SFTP upload failed with error: #{e.message}" 

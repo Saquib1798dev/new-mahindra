@@ -7,4 +7,4 @@
   :remote_url: "mllsftp.mahindralogistics.com"
   :remote_user_name: "logifreight"
   :remote_password: "P@$$w0rd@2023"
-  :remote_path: "./MESPL/Prod"
+  :remote_path: "./MESPL/Test"
