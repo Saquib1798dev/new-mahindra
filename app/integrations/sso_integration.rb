@@ -77,7 +77,6 @@ class SSOIntegration
         http.use_ssl = (url.scheme == "https")
         request = Net::HTTP::Post.new(url, headers)
         request.body = request_body
-
         http.request(request)
     end
 
