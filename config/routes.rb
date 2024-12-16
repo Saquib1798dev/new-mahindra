@@ -2361,6 +2361,7 @@ Migration::Application.routes.draw do
 
     resources :trips, only: [] do
       match :find, on: :collection, via: [:get, :put, :post, :patch, :delete]
+      match :create_trips, on: :collection, via: [:get, :put, :post, :patch, :delete]
       match :detail, on: :member, via: [:get, :put, :post, :patch, :delete]
       match :detail2, on: :member, via: [:get, :put, :post, :patch, :delete]
       member do

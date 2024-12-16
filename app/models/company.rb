@@ -766,6 +766,125 @@ class Company < ActiveRecord::Base
     document
   end
 
+  def update_document_from_procurement_response(response)
+    request = response.request
+    requestable = request.requestable
+    document = requestable&.challan #we need from_challan_id always in trip
+    return false unless document.present?
+    #consignee_city = request.origin_facility_id == request.destination_facility_id ?
+    consignee_city = requestable.is_a?(Manifest) && requestable.is_delivery_to_customer && !requestable.is_generic_trip? && request.destination_city.blank? ?
+                     'MULTIPLE' : request.destination_city
+    number_of_stops = requestable.is_a?(Manifest) ? requestable.number_of_stops : nil
+    attr_hash =  {:shipper_id => id,
+                  :consignor_company_id => request.consignor_company_id,
+                  :consignor_company_name => request.consignor_company_name.presence || request.origin_facility.try(:company).try(:name),
+                  :consignee_company_id => request.consignee_company_id,
+                  :consignee_company_name => request.consignee_company_name.presence || request.destination_facility.try(:company).try(:name),
+                  :service_provider_id => response.service_provider_id,
+                  :consignor_address_id => request.origin_facility_id,
+                  :consignee_address_id => request.destination_facility_id,
+                  :consignor_city => request.origin_city,
+                  :consignee_city => consignee_city,
+                  :weight         => request.weight,
+                  :weight_measure => request.weight_measure,
+                  :number_of_pieces => requestable.try(:number_of_pieces),
+                  :number_of_stops => number_of_stops,
+                  :request_id        => request.id,
+                  :response_id       => response.id,
+                  :is_full_load      => request.is_full_load,
+                  :truck_category_id => request.truck_category_id,
+                  :serving_facility_at_origin_id => response.serving_facility_id,
+                  :serving_facility_at_destination_id => response.delivery_facility_id,
+                   # copy response, and request
+                   # store number of packages etc..
+                   :payment_mode  => request.payment_mode,
+                   :distance  => request.distance,
+                   :creator_shipper_facility_id =>  request.creator_shipper_facility_id,
+                   :all_documents_for_quote_created => request.last_document_for_request?
+                  }
+    if requestable.is_a?(Lr)
+      if requestable.outsourced?
+        attr_hash[:volumetric_weight_input] = requestable.read_attribute(:volumetric_weight_input)
+        attr_hash[:volumetric_weight_input_measure] = requestable.read_attribute(:volumetric_weight_input_measure)
+      else
+        attr_hash[:volumetric_weight_input] = requestable.volumetric_weight_input
+        attr_hash[:volumetric_weight_input_measure] = requestable.volumetric_weight_input_measure
+      end
+      attr_hash[:volume] = requestable.volume
+      attr_hash[:volume_measure] = requestable.volume_measure
+      attr_hash[:weight_updated_manually] = requestable.weight_updated_manually
+      attr_hash[:weight_per_cft] = requestable.weight_per_cft
+      attr_hash[:is_drop_to_door] = requestable.is_drop_to_door
+      attr_hash[:is_pickup_from_door] = requestable.is_pickup_from_door
+    end
+
+
+    attr_hash[:consignor_name]   = request.display_consignor_name
+    attr_hash[:consignor_phone]  = request.display_consignor_phone
+    attr_hash[:consignor_email]  = request.display_consignor_email
+
+    attr_hash[:consignee_name]   = request.display_consignee_name
+    attr_hash[:consignee_phone]  = request.display_consignee_phone
+    attr_hash[:consignee_email]  = request.display_consignee_email
+
+    if request.origin_facility_id.present?
+      attr_hash[:consignor_address_line1] = request.origin_facility.address_line1
+      attr_hash[:consignor_address_line2] = request.origin_facility.address_line2
+      attr_hash[:consignor_address_line3] = request.origin_facility.address_line3
+      attr_hash[:consignor_city]          = request.origin_facility.city
+      attr_hash[:consignor_state]         = request.origin_facility.state
+      attr_hash[:consignor_pin]           = request.origin_facility.pin
+    elsif request.origin_facility_id.blank? && requestable.respond_to?(:outsourced?) && requestable.outsourced?
+      attr_hash[:consignor_address_line1] = requestable.consignor_address_line1
+      attr_hash[:consignor_address_line2] = requestable.consignor_address_line2
+      attr_hash[:consignor_address_line3] = requestable.consignor_address_line3
+      attr_hash[:consignor_city]          = requestable.consignor_city
+      attr_hash[:consignor_state]         = requestable.consignor_state
+      attr_hash[:consignor_pin]           = requestable.consignor_pin
+    else
+      attr_hash[:consignor_address_line3] = request.pickup_area
+      attr_hash[:consignor_state]         = request.origin_state
+      attr_hash[:consignor_pin]           = request.pickup_pincode
+    end
+
+      attr_hash[:current_location_facility_id] = requestable.current_location_facility_id if requestable.respond_to?(:outsourced?) && requestable.outsourced? && requestable.current_location_facility_id != requestable.consignor_address_id
+
+    if request.destination_facility_id.present?
+      attr_hash[:consignee_address_line1] = request.destination_facility.address_line1
+      attr_hash[:consignee_address_line2] = request.destination_facility.address_line2
+      attr_hash[:consignee_address_line3] = request.destination_facility.address_line3
+      attr_hash[:consignee_city]          = request.destination_facility.city
+      attr_hash[:consignee_state]         = request.destination_facility.state
+      attr_hash[:consignee_pin]           = request.destination_facility.pin
+    elsif request.destination_facility_id.blank? && requestable.respond_to?(:outsourced?) && requestable.outsourced?
+      attr_hash[:consignee_address_line1] = requestable.consignee_address_line1
+      attr_hash[:consignee_address_line2] = requestable.consignee_address_line2
+      attr_hash[:consignee_address_line3] = requestable.consignee_address_line3
+      attr_hash[:consignee_city]          = requestable.consignee_city
+      attr_hash[:consignee_state]         = requestable.consignee_state
+      attr_hash[:consignee_pin]           = requestable.consignee_pin
+    else
+      attr_hash[:consignee_address_line3] = request.delivery_area
+      attr_hash[:consignee_state]         = request.destination_state
+      attr_hash[:consignee_pin]           = request.delivery_pincode
+    end
+    if request.is_full_load
+      begin
+        document.update_attributes!(attr_hash)
+      rescue ActiveRecord::RecordInvalid => e
+         errors.add(:base, e.message)
+      end
+    end
+    document.service_id = request.service.id
+    #document.provided_service_option_id = response.service_provider.default_provided_service_option_for(request.service, request.service_option)
+    document.provided_service_option_id = response.provided_service_option_id
+    if document.is_a?(Challan)
+      document.fleet_owner          = response.service_provider.try(:name)
+      document.fleet_owner_contact  = response.try(:serving_facility).try(:contact_details, '/ ')
+    end
+    document.save! ? document : false
+  end
+
   def self.find_like(str, partner_type=CUSTOMER)
     return [] if str.length < 3
     company_type = case partner_type
@@ -879,13 +998,18 @@ class Company < ActiveRecord::Base
         facility_attributes[:created_through] = THROUGH_API
         # using first in next statement means one can't pass multiple users in facility from API
         user_attributes = facility_attributes[:users_attributes].present? ? facility_attributes.delete(:users_attributes).first : {}
+        user_attributes = facility_attributes[:facility_users_attributes] if user_attributes.blank?
+        user_attributes = user_attributes.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
         user_attributes = {} if user_attributes.blank? # if user tag is also present in the xml
       else
         facility_attributes = params[:facilities_attributes]["0"]
         facility_user_attributes =  facility_attributes.delete(:facility_users_attributes)["0"]
         user_attributes = facility_user_attributes.delete(:user_attributes)
       end
-      facility = Facility.new(facility_attributes)
+      check_zero_attr = facility_attributes["facility_users_attributes"].any? { |user| user.key?("0") } if facility_attributes["facility_users_attributes"].present?
+      facility_attributes.delete("facility_users_attributes")  if check_zero_attr
+      user_attributes = user_attributes[0]["0"]["user_attributes"] if check_zero_attr
+      facility = Facility.new(facility_attributes) 
       facility.city = City.get_city_by_alias(facility.city,facility.state)
       facility.is_primary = false
       facility.name = "" if facility.name.blank?
@@ -897,7 +1021,6 @@ class Company < ActiveRecord::Base
         user = facility.owned_users.build(user_attributes)
       end
       return_value = []
-
       begin
        Company.transaction do
           if !facility.save

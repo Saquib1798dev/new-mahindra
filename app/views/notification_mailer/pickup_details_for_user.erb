@@ -1,0 +1,42 @@
+<p>Dear User,</p>
+
+<p>Please note the details of the pickup coming to your location:</p>
+
+<table border="1">
+  <thead>
+    <tr>
+      <th>LR Number</th>
+      <th>Trip Number</th>
+      <th>Vehicle Type</th>
+      <th>Vehicle Number</th>
+      <th>Pickup Location</th>
+      <th>Delivery Location</th>
+      <th>Estimated Arrival</th>
+      <th>Driver Name</th>
+      <th>Driver Number</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @trip&.lrs.each do |lr|%>
+    <tr>
+      <td><%= lr&.number %></td>
+      <td><%= @trip&.number%></td>
+      <td><%= @challan&.vehicle_type %></td>
+      <td><%= @challan&.vehicle_number %></td>
+      <td><%= lr&.consignor_city %></td>
+      <td><%= lr&.consignee_city %></td>
+      <td><%= lr&.actual_original_eta&.strftime("%d/%m/%Y %H:%M:%S") %></td>
+      <td><%= @challan&.driver1&.name %></td>
+      <td><%= @challan&.driver1&.mobile_number %></td>
+    </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<p>Kindly ensure that the following documents are ready to be handed over to the driver upon arrival:</p>
+<ul>
+  <li>Invoice Document</li>
+  <li>Eway Bill Document</li>
+</ul>
+
+<i>Please note that this is an automated email; do not reply as replies are not tracked.</i>

@@ -265,12 +265,14 @@
           <tr>
             <td> Vehicle </td>
             <td>
-              <%=   facebox_link_to("#{@document.vehicle_number}",
-              alt: "Vehicle",
-              title: "Vehicle",
-              class: 'tipsy_tag',
-              method: :get,
-              url: details_vehicle_path(Vehicle.find_by_id_or_number(@document.vehicle_number)))%>
+              <% if @document&.vehicle_number.present? %>
+                <%=   facebox_link_to("#{@document.vehicle_number}",
+                alt: "Vehicle",
+                title: "Vehicle",
+                class: 'tipsy_tag',
+                method: :get,
+                url: details_vehicle_path(Vehicle.find_by_id_or_number(@document.vehicle_number)))%>
+              <% end %>
                <%= truck_details(@document) %>
               <%= attached_vehicle_icon_if_present(@document) %>
               <% if (current_user.is_management? || current_user.has_privilege?(:trouble_shooter_privilege)|| (current_user.has_privilege?(:edit_vehicle_info) && @document.created?)) && @document.can_edit_vehicle_number? %>

@@ -802,6 +802,14 @@ class Challan < TransportOrder
     primary_requestable.lane_name if primary_requestable.respond_to?(:lane_name)
   end
 
+  def total_weight
+    trip_weight  = []
+    manifest = self.request.try(:requestable)
+    manifest.lrs.map {|lr| lr.lr_contents.map {|lc| trip_weight << lc.weight }} if manifest.lrs.present?
+    trip_weight = trip_weight.map(&:to_f)
+    return trip_weight
+  end
+
   def weight_utilization_percentage
     ((primary_requestable.weight_utilized.to_f/primary_requestable.weight_capacity.to_f)*100).round(2) if primary_requestable.try(:weight_capacity).to_f > 0
   end

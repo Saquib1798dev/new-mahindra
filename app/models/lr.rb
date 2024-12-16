@@ -196,7 +196,8 @@ extend Memoist
                 :number_generated_from_lr_range_id,
                 :print_format_name,
                 :drop_point,
-                :drop_point_name
+                :drop_point_name,
+                :skip_invoice_validation
   #=============================================#
 
   accepts_nested_attributes_for :lr_contents, :allow_destroy => true,
@@ -290,7 +291,8 @@ extend Memoist
   validates_presence_of     :delivered_to_contact_name, :if => Proc.new { |r| (r.state_changed? || r.delivered_to_contact_name_was.present?) && r.state == 'delivered'}, :message => '^Delivered to contact must be provided'
   validates_presence_of     :delivered_at, :if => Proc.new { |r| r.state == 'delivered'}, :message => '^Delivery time must be provided'
   validates_presence_of     :truck_category_id, :if => Proc.new { |r| r.is_full_load == 'true' || r.is_full_load == true}, :message => '^Invalid/blank Truck Category'
-  validate                  :invoice_number_should_be_unique_check
+  # validate                  :invoice_number_should_be_unique_check
+  validate :invoice_number_should_be_unique_check, unless: :skip_invoice_validation_active?
   validate                  :invoice_number_size_validation
   validates_numericality_of :volumetric_weight_input, allow_nil: true
   validate                  :validate_billable_weight
@@ -345,6 +347,17 @@ extend Memoist
   #                            [:shipper_id_to_s, "C", "customer"]
   #                           ]
   #=============================================#
+  def skip_invoice_validation=(value)
+    write_attribute(:skip_invoice_validation, value)
+  end
+
+  def skip_invoice_validation
+    read_attribute(:skip_invoice_validation)
+  end
+
+  def skip_invoice_validation_active?
+    skip_invoice_validation.to_s == 'true'
+  end
 
   def self.allowed_delay_reason_list(company_id=nil)
     CategoryCode.list_for(REASON_FOR_DELAY, true, company_id)
