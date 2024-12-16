@@ -431,7 +431,7 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.company_group_id = nil
       @lane.is_pickup_lane = false
       @lane.is_feeder_lane = false
-      @lane.is_delivery_lane = false
+      @lane.is_delivery_lane = true
       @lane.is_line_haul_lane = false
       @lane.creator_company_id = current_company.id
       @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
