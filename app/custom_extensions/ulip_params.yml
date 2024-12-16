@@ -5,3 +5,11 @@
   :sarathi:
     :url: "https://ulip.settyl.com/api/sarathi"
     :api_key: "b6wdiwsp16wwazyb6t8ms8j9cx6c6y"
+  :new_vahan:
+    :url: "https://ulipapi.mahindralogistics.com/aping/ulip/v1.0.0/VAHAN/01"
+    :api_key: "a7a0d335-4e48-4c45-ba60-365683b00834"
+    :sec_key: "2fb7eec1ee470e32be50aa57a1126e121c8c4b1891f2e399b243c0cd76ba3dd9205aef4d8dbbecf8f6b45a988f3296a0"
+  :new_sarathi:
+    :url: "https://ulipapi.mahindralogistics.com/aping/ulip/v1.0.0/SARATHI/01"
+    :api_key: "a7a0d335-4e48-4c45-ba60-365683b00834"
+    :sec_key: "2fb7eec1ee470e32be50aa57a1126e121c8c4b1891f2e399b243c0cd76ba3dd9205aef4d8dbbecf8f6b45a988f3296a0"

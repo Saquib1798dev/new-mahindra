@@ -27,10 +27,24 @@ class UlipIntegration
       end
     end
 
-    def api_key
-      @api_key ||= ulip_params[:vahan][:api_key]
-      Rails.logger.warn("ULIP: No auth token specified") unless @api_key.present?
-      @api_key
+    def api_key(type = nil)
+      if type.eql?("new_vahan") || type.eql?("new_sarathi")
+        @api_key ||= ulip_params[:new_vahan][:api_key]
+        Rails.logger.warn("ULIP: No auth token specified") unless @api_key.present?
+        @api_key
+      else
+        @api_key ||= ulip_params[:vahan][:api_key]
+        Rails.logger.warn("ULIP: No auth token specified") unless @api_key.present?
+        @api_key
+      end
+    end
+
+    def sec_key(type)
+      if type.eql?("new_vahan") || type.eql?("new_sarathi")
+        @sec_key ||= ulip_params[:new_vahan][:sec_key]
+        Rails.logger.warn("ULIP: No Secret token specified") unless @sec_key.present?
+        @sec_key
+      end
     end
   end
 
@@ -39,20 +53,25 @@ class UlipIntegration
     begin
       request = set_request_for_ulip(type)
       params = params.with_indifferent_access
-      request.body = (type == "vahan") ? vahan_json(params) : sarathi_json(params)
+      request.body = (type == "vahan" || type == "new_vahan") ? vahan_json(params) : sarathi_json(params)
+      puts "Request Headers: #{request.each_header.to_h}"
+      puts "Request Body: #{request.body}"
       Rails.logger.info("########## ULIP Body : #{request.try(:body)} ")
       response = @http.request(request)
-      Rails.logger.info("########## ULIP Response : #{response.try(:body)} ") if response.present?
+      Rails.logger.info("########## ULIP Response : #{response} ") if response.present?
     rescue
       #puts("########## Unable to load fetch_data_vahan config")
       Rails.logger.info("########## Unable to load fetch_data_vahan config")
     end
     if response.present? &&  response.code.to_i == 200
       Rails.logger.info("HTTP POST request successful")
-      Rails.logger.info("Response body: #{response.try(:body)}")
+      Rails.logger.info("Response body: #{response}")
+    elsif response.present? && response.code.to_i == 401
+      Rails.logger.info("HTTP POST request successful but record not found")
+      Rails.logger.info("Response body: #{response}")
     else
       # puts "HTTP POST request failed with response code #{response.code}"
-      Rails.logger.info("Response body: #{response.try(:body)}")
+      Rails.logger.info("Response body: #{response}")
     end
     return response
   end
@@ -74,8 +93,12 @@ class UlipIntegration
     url = ""
     if type == "vahan"
       url = "https://ulip.settyl.com/api/vahan"
+    elsif type.eql? "new_vahan"
+      url = "https://ulipapi.mahindralogistics.com/aping/ulip/v1.0.0/VAHAN/01"
     elsif type == "sarathi"
       url = "https://ulip.settyl.com/api/sarathi"
+    elsif type.eql? "new_sarathi"
+      url = "https://ulipapi.mahindralogistics.com/aping/ulip/v1.0.0/SARATHI/01"
     end
     url = URI.parse(url)
     #url = URI.parse(UlipIntegration.url(type))
@@ -86,7 +109,13 @@ class UlipIntegration
     @http.set_debug_output($stdout)
     request = Net::HTTP::Post.new(url.path)
     request['Content-Type'] = 'application/json'
-    request['x-api-key'] = UlipIntegration.api_key
+    request["Accept"] = "application/json"
+    if type.eql?("new_vahan") || (type.eql?"new_sarathi")
+      request['seckey'] = UlipIntegration.sec_key(type)
+      request['api-key'] = UlipIntegration.api_key(type)
+    else
+      request['x-api-key'] = UlipIntegration.api_key
+    end
     return request
   end
 end
