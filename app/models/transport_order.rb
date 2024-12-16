@@ -1335,7 +1335,7 @@ class TransportOrder < ActiveRecord::Base
     if consignor_company_name.present?
       str << "#{consignor_company_name} "
     end
-    str << consignor_city
+    str << consignor_city if consignor_city.present?
   end
 
   def driver_name
