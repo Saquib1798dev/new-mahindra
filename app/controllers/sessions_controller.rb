@@ -381,7 +381,7 @@ protected
   end
 
   def dashboard
-    (current_user.is_tt? ? messages_path : dashboard_path)
+    (current_user&.is_tt? ? messages_path : dashboard_path)
   end
 
   def calculate_remaining_time(user)
@@ -431,17 +431,33 @@ protected
       sso_integration = SSOIntegration.new(access_token, env_check)
       response = sso_integration.fetch_sso_token
       if response.present? && response["user_name"].present?
-        authenticate_sso_user({login: response["user_name"]})
-        redirect_to dashboard
+        authenticate_sso_user({login: response["user_name"]}, sso_url)
+        redirect_to dashboard and return
       else
-        redirect_to sso_url
+        redirect_to sso_url and return
       end
     else
-      redirect_to sso_url
+      redirect_to sso_url and return
     end
   end
 
-  def authenticate_sso_user(params)
+  def authenticate_sso_user(params, sso_url)
+    custom_url = params[:logout_url]
+    attempt_user = User.find_by_login_or_email(params[:login])
+    if !attempt_user.present?
+      log_json("Invalid user")
+      redirect_to sso_url and return
+    else
+      self.current_user = attempt_user
+      self.custom_logout_url = custom_url if logged_in? && custom_url
+      log_user = attempt_user&.login || params[:login]
+      attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
+      self.mark_user_logged_in!
+      log_json("Successfully logged in", log_user)
+    end
+  end
+
+  def authenticate_sso_user11(params)
     custom_url = params[:logout_url]
     attempt_user = User.find_by_login_or_email(params[:login])
     self.current_user = attempt_user

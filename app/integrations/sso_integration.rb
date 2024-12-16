@@ -49,7 +49,7 @@ class SSOIntegration
 			handle_response(response)
 		rescue => e
 			Rails.logger.error("Error while requesting SSO Token API: #{e.message}")
-			raise ShipxException.new("Error while requesting SSO Token API")
+			raise ShipxException.new("Error while requesting SSO Token API", self)
 		end
 	end
 
@@ -71,7 +71,7 @@ class SSOIntegration
 	def make_delete_request
 		if !logout_api_url.present?
 			Rails.logger.error("SSO Logout API Url is not present, Please check sso_params file.")
-			raise ShipxException.new("SSO Logout API Url is not present.")
+			raise ShipxException.new("SSO Logout API Url is not present.", self)
 			return
 		end
 		url = URI.parse("#{logout_api_url}/#{@access_token}")
@@ -86,7 +86,7 @@ class SSOIntegration
 			Rails.logger.info("Token successfully revoked")
 		else
 			Rails.logger.error("Error revoking token: #{response.body}")
-			raise ShipxException.new("Failed to revoke token: #{response.body}")
+			raise ShipxException.new("Failed to revoke token: #{response.body}", self)
 		end
 	end
 
@@ -96,7 +96,7 @@ class SSOIntegration
 		  return result["error"].present? ? nil : result
 		else
 		  Rails.logger.error("SSO Token API Error: #{response.body}")
-		  raise ShipxException.new("Error while requesting SSO Token API: #{response.body}")
+		  raise ShipxException.new("Error while requesting SSO Token API: #{response.body}", self)
 		end
 	end
 
