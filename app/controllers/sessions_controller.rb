@@ -11,16 +11,23 @@ class SessionsController < ApplicationController
     if current_user
       redirect_to dashboard
     else
-      respond_to do |format|
-        format.html do
-          if ShipxConfig.custom_login_view.present? && template_exists?(ShipxConfig.custom_login_view)
-            render ShipxConfig.custom_login_view, layout: false
-          else
-            render layout: false
+      env_check = request.url.include?("mlldev") ? true : false
+      sso_url = get_sso_custom_url(env_check)
+      if sso_url.present?
+        custom_sso_login(sso_url, env_check)
+      else
+        respond_to do |format|
+          format.html do
+            if ShipxConfig.custom_login_view.present? && template_exists?(ShipxConfig.custom_login_view)
+              render ShipxConfig.custom_login_view, layout: false
+            else
+              render layout: false
+            end
           end
+          format.mobile { render layout: false }
         end
-        format.mobile { render layout: false }
       end
+
     end
   end
 
@@ -354,9 +361,19 @@ protected
   def logout(message, type)
     self.current_user.forget_me if logged_in?
     cookies.delete :auth_token
+    sso_logout
     _custom_url = custom_logout_url
     reset_session
     redirect_to_logout(message, type, _custom_url)
+  end
+
+  def sso_logout
+    env_check = request.url.include?("mlldev") ? true : false
+    access_token = cookies[:access_token]
+    if access_token.present?
+      SSOIntegration.new(access_token, env_check).revoke_token_api
+      cookies.delete(:access_token, domain: :all) if get_sso_custom_url(env_check)
+    end
   end
 
   def dashboard
@@ -394,5 +411,94 @@ protected
   def render_user_disabled
     render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
   end
-  
+
+  def get_sso_custom_url(env_check)
+    if env_check
+      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["development_env"] || {}
+    else
+      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[Rails.env] || {}
+    end
+    sso_params["singal_sign_on_url"] || ""
+  end
+
+  def custom_sso_login(sso_url, env_check)
+    access_token = cookies[:access_token]
+    if access_token.present?
+      sso_integration = SSOIntegration.new(access_token, env_check)
+      response = sso_integration.fetch_sso_token
+      if response.present? && response["user_name"].present?
+        authenticate_sso_user({login: response["user_name"]})
+        redirect_to dashboard
+      else
+        redirect_to sso_url
+      end
+    else
+      redirect_to sso_url
+    end
+  end
+
+  def authenticate_sso_user(params)
+    custom_url = params[:logout_url]
+    attempt_user = User.find_by_login_or_email(params[:login])
+    self.current_user = attempt_user
+    self.custom_logout_url = custom_url if logged_in? && custom_url
+    log_user = attempt_user&.login || params[:login]
+    attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
+    if current_user.present? && current_user.is_password_expired?
+        attempt_user = self.current_user
+        self.current_user = nil
+        log_json("Expired password", log_user)
+        redirect_to reset_expired_password_users_url(id: attempt_user)
+    else
+      if attempt_user.present? && attempt_user.try(:unsuccessful_login_attempts) >= Rails.application.config.shipx_login_attempts_limit
+        self.current_user = nil
+        if Rails.application.config.shipx_lock_user_after_login_attempts_limit
+          unless attempt_user.is_disabled?
+            attempt_user.lock_user!
+            log_json("Exceeded unsuccessful logins. Locking User", log_user)
+          else
+            log_json("Exceeded unsuccessful logins. User is locked", log_user)
+          end
+          error_message = "Account locked due to multiple login failures. Please contact the Admin"
+          logout(error_message, :error)
+        else
+          log_json("Exceeded unsuccessful logins. Redirecting to captcha", log_user)
+          redirect_to new_with_captcha_url(login: params[:login])
+        end
+      elsif !logged_in?
+        log_json("Invalid Password", log_user)
+        redirect_to_logout("Incorrect login or password", :error, custom_url)
+        attempt_user.unsuccessful_login if attempt_user.present?
+      elsif attempt_user.present? && attempt_user.is_disabled
+        log_json("Disabled User", log_user)
+        logout("Account Disabled, Please contact the Admin", :error)
+      elsif current_user.suspended_or_rejected?
+        log_json("Suspended user", log_user)
+        logout("Account suspended", :error)
+      elsif !compatible_browser?
+        log_json("Incompatible browser", log_user)
+        error_message = "Incompatible browser. Please use Chrome, Firefox, or IE 10+"
+        logout(error_message, :error)
+      else
+        if self.current_user.term_acceptance_required?
+          log_json("Acceptance required", log_user)
+          redirect_to :action => :acceptance
+        else
+          if params[:remember_me] == "1"
+            current_user.remember_me unless current_user.remember_token?
+            cookies[:auth_token] = { :value => self.current_user.remember_token , :expires => self.current_user.remember_token_expires_at }
+          end
+          flash.clear
+          if current_user.ui_notify_user?
+            error = "Your password will expire <strong>".html_safe + "#{expires_in_days(current_user.password_expire_date)}" + "</strong>".html_safe  #Safe
+            error += ". Please change the password well before <strong>#{current_user.password_expire_date.to_date}</strong> for continued access. <br/> <strong>Click on Profile -> Change Password. for password change.</strong>".html_safe
+            flash[:error] = error
+          end
+          self.mark_user_logged_in!
+          log_json("Successfully logged in", log_user)
+        end
+      end
+    end
+  end
+
 end
