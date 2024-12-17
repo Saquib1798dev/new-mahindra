@@ -182,7 +182,7 @@ class ContractsController < DesktopController
         contracts = contracts.joins(vendor: :tag_relationships).where(tag_relationships: {tag_id: current_user.company_classification_tags.map(&:id)}) if @contract_type == VENDOR
       end
       contracts = Contract.where(id: contracts) unless (contracts.is_a?(Array) || contracts.is_a?(Contract::ActiveRecord_Relation) )
-      @contracts = contracts.flatten.compact.paginate(per_page: DEFAULT_SEARCH_PAGE_SIZE)
+      @contracts = contracts.to_a.flatten.compact.paginate(per_page: DEFAULT_SEARCH_PAGE_SIZE)
     else
       @contracts = [].paginate(per_page: DEFAULT_SEARCH_PAGE_SIZE)
     end
