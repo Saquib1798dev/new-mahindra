@@ -107,6 +107,37 @@ class AttachedVehiclesController < DesktopController
     render_facebox_block
   end
 
+
+  #older code
+  # def search
+  #   @search_result = true
+  #   @display_query = params[:q]
+  #   @referer = params[:referer]
+  #   expired = params[:expired].present? && params[:expired].to_s == 'true'
+  #   if @display_query.present? && @display_query.length > 3
+  #     if @type.eql?('leased')
+  #         results = AttachedVehicle.joins(:service_provider).where(service_receiver_id: current_company.id).eager_load(:vehicle).where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%","%#{@display_query}%").all
+  #     else
+  #         results = AttachedVehicle.joins(:service_receiver).where(service_provider_id: current_company.id).eager_load(:vehicle).where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%","%#{@display_query}%").all
+  #     end
+  #     if results.blank?
+  #       search = ActsAsXapian::Search.new([AttachedVehicle], @display_query, limit: DEFAULT_SEARCH_PAGE_SIZE, sort_by_ascending: false)
+  #       results = search.results.collect { |r| r[:model] }
+  #     end
+  #   else
+  #     results =[]
+  #   end
+  #   if results.size == 0
+  #     @attached_vehicles = []
+  #   elsif @type.eql?('leased')
+  #     @attached_vehicles = current_user.active_attached_vehicles(expired).where(service_receiver_id: current_company.id).where(id: results)
+  #   else
+  #     @attached_vehicles = current_user.active_provided_vehicles(expired).where(service_provider_id: current_company.id).where(id: results)
+  #   end
+  #   render action: 'index', expired: params[:expired]
+  # end
+
+  #updated search
   def search
     @search_result = true
     @display_query = params[:q]
@@ -114,26 +145,31 @@ class AttachedVehiclesController < DesktopController
     expired = params[:expired].present? && params[:expired].to_s == 'true'
     if @display_query.present? && @display_query.length > 3
       if @type.eql?('leased')
-          results = AttachedVehicle.joins(:service_provider).where(service_receiver_id: current_company.id).eager_load(:vehicle).where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%","%#{@display_query}%").all
+        results = AttachedVehicle.joins(:service_provider)
+                                 .eager_load(:vehicle)
+                                 .where(service_receiver_id: current_company.id)
+                                 .where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%", "%#{@display_query}%")
       else
-          results = AttachedVehicle.joins(:service_receiver).where(service_provider_id: current_company.id).eager_load(:vehicle).where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%","%#{@display_query}%").all
-      end
-      if results.blank?
-        search = ActsAsXapian::Search.new([AttachedVehicle], @display_query, limit: DEFAULT_SEARCH_PAGE_SIZE, sort_by_ascending: false)
-        results = search.results.collect { |r| r[:model] }
+        results = AttachedVehicle.joins(:service_receiver)
+                                 .eager_load(:vehicle)
+                                 .where(service_provider_id: current_company.id)
+                                 .where("vehicles.registration_number like ? OR companies.name like ? OR attached_vehicles.name like ?", "%#{@display_query}%", "%#{@display_query}%", "%#{@display_query}%")
       end
     else
-      results =[]
+      results = []
     end
+  
     if results.size == 0
       @attached_vehicles = []
     elsif @type.eql?('leased')
-      @attached_vehicles = current_user.active_attached_vehicles(expired).where(service_receiver_id: current_company.id).where(id: results)
+      @attached_vehicles = current_user.active_attached_vehicles(expired).where(service_receiver_id: current_company.id).where(id: results.pluck(:id))
     else
-      @attached_vehicles = current_user.active_provided_vehicles(expired).where(service_provider_id: current_company.id).where(id: results)
+      @attached_vehicles = current_user.active_provided_vehicles(expired).where(service_provider_id: current_company.id).where(id: results.pluck(:id))
     end
+  
     render action: 'index', expired: params[:expired]
   end
+  
 
   def vehicle_orders
     @attached_vehicle = AttachedVehicle.find_by_id(params[:attached_vehicle_id])
