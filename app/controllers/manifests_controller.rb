@@ -826,12 +826,12 @@ class ManifestsController < DesktopController
       query = "(customer:(#{current_user.employed_by.id}) AND #{query})"
       search = ActsAsXapian::Search.new([Challan, Lr], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
       #this line is causing the issue
-      if search && search.respond_to?(:results)
+      @challans = if search.cached_results.present?
         challans = search.results.collect { |result| result[:model] }
-        @challans = filter_challans(challans).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+        filter_challans(challans).paginate(per_page: DEFAULT_SEARCH_PAGE_SIZE)
       else
-        @challans = []
-      end 
+        []
+      end
     else
       @challans = []
     end
