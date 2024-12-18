@@ -823,10 +823,15 @@ class ManifestsController < DesktopController
     @referer = params[:referer]
     query    = params[:q].try(:dup)
     if query.present?
-      query = "(customer:(#{current_user.employed_by.id}) AND #{query}"
+      query = "(customer:(#{current_user.employed_by.id}) AND #{query})"
       search = ActsAsXapian::Search.new([Challan, Lr], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
-      challans = search.results.collect { |result| result[:model] }
-      @challans = filter_challans(challans).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      #this line is causing the issue
+      if search && search.respond_to?(:results)
+        challans = search.results.collect { |result| result[:model] }
+        @challans = filter_challans(challans).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      else
+        @challans = []
+      end 
     else
       @challans = []
     end
