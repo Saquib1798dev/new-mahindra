@@ -84,13 +84,19 @@ module ActsAsXapian
     end
 
     # Scope for Xapian-based queries
-    def with_xapian_scope(ids)
-      Rails.logger.info("===================with_xapian_scope: #{ids} ======= inside the method" )
+    #this was updated code removed
+    # def with_xapian_scope(ids)
+    #   Rails.logger.info("===================with_xapian_scope: #{ids} ======= inside the method" )
       
-      # Use Rails 5 compatible chaining
-      where(id: ids)
-        .includes(xapian_options.fetch(:eager_load, []))
-        .yield_self { |scope| block_given? ? yield(scope) : scope }
+    #   # Use Rails 5 compatible chaining
+    #   where(id: ids)
+    #     .includes(xapian_options.fetch(:eager_load, []))
+    #     .yield_self { |scope| block_given? ? yield(scope) : scope }
+    # end
+    def with_xapian_scope(ids)
+      scope = where("#{self.table_name}.#{self.primary_key}" => ids)
+      scope = scope.includes(self.xapian_options[:eager_load]) if self.xapian_options[:eager_load]
+      yield(scope)
     end
 
     # Check if model has Xapian capabilities
