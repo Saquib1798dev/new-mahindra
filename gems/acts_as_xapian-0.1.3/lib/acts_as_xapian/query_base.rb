@@ -39,46 +39,106 @@ module ActsAsXapian
     end
 
     # Fetch and process search results
+    # def results_old_updated
+    #   Rails.logger.info("------------------------- XXXXX--------- inside-results-saquib #{cached_results} ")
+    #   return cached_results if cached_results.present?
+    #   Rails.logger.info("------------------------- XXXXX--------- outside-result-saquib #{cached_results}")
+
+    #   docs = nil
+    #   @runtime += Benchmark.realtime do
+    #     docs = matches.matches.map do |doc|
+    #       {
+    #         data: doc.document.data,
+    #         percent: doc.percent,
+    #         weight: doc.weight,
+    #         collapse_count: doc.collapse_count
+    #       }
+    #     end
+    #   end
+
+    #   Rails.logger.debug("Xapian query (%.5fs) #{log_description}" % @runtime) if Rails.logger
+
+    #   # Group ids by model
+    #   lhash = docs.each_with_object({}) do |doc, s|
+    #     model_name, id = doc[:data].split('-')
+    #     (s[model_name] ||= []) << id
+    #   end
+
+    #   # Handle postponed limit if necessary
+    #   if @postpone_limit
+    #     process_postponed_limit!(docs, lhash)
+    #   end
+
+    #   # Fetch actual model instances
+    #   chash = fetch_model_instances(lhash)
+
+    #   # Attach models to documents
+    #   docs.each do |doc|
+    #     #here
+    #     model_name, id = doc[:data].split('-')
+    #     doc[:model] = chash[model_name][id.to_i]
+    #   end
+
+    #   @cached_results = docs
+    # end
+
     def results
-      Rails.logger.info("------------------------- XXXXX--------- inside-results-saquib #{cached_results} ")
-      return cached_results if cached_results.present?
-      Rails.logger.info("------------------------- XXXXX--------- outside-result-saquib #{cached_results}")
+      # If they've already pulled out the results, just return them.
+      return self.cached_results unless self.cached_results.nil?
 
       docs = nil
-      @runtime += Benchmark.realtime do
-        docs = matches.matches.map do |doc|
-          {
-            data: doc.document.data,
-            percent: doc.percent,
-            weight: doc.weight,
-            collapse_count: doc.collapse_count
-          }
+      self.runtime += Benchmark::realtime do
+        # Pull out all the results
+        docs = self.matches.matches.map {|doc| {:data => doc.document.data, :percent => doc.percent, :weight => doc.weight, :collapse_count => doc.collapse_count} }
+      end
+
+      # Log time taken, excluding database lookups below which will be displayed separately by ActiveRecord
+      ActiveRecord::Base.logger.debug("  Xapian query (%.5fs) #{self.log_description.gsub('%','%%')}" % self.runtime) if ActiveRecord::Base.logger
+
+      # Group the ids by the model they belong to
+      lhash = docs.inject({}) do |s,doc|
+        model_name, id = doc[:data].split('-')
+        (s[model_name] ||= []) << id
+        s
+      end
+
+      if @postpone_limit
+        found = lhash.map do |(class_name, ids)|
+          model = class_name.constantize # constantize is expensive do once
+          model.with_xapian_scope(ids) { model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}")) }.map {|m| m.xapian_document_term }
+        end.flatten
+
+        self.runtime += Benchmark::realtime do
+          found = found.inject({}) {|s,i| s[i] = true; s } # hash key searching is MUCH faster than an array sequential scan
+          docs.delete_if {|doc| !found.delete(doc[:data]) }
+
+          @matches_estimated = docs.size
+
+          docs = docs[@offset,@limit] || []
+
+          lhash = docs.inject({}) do |s,doc|
+            model_name, id = doc[:data].split('-')
+            (s[model_name] ||= []) << id
+            s
+          end
         end
       end
 
-      Rails.logger.debug("Xapian query (%.5fs) #{log_description}" % @runtime) if Rails.logger
-
-      # Group ids by model
-      lhash = docs.each_with_object({}) do |doc, s|
-        model_name, id = doc[:data].split('-')
-        (s[model_name] ||= []) << id
+      # for each class, look up the associated ids
+      chash = lhash.inject({}) do |out, (class_name, ids)|
+        model = class_name.constantize # constantize is expensive do once
+        found = model.with_xapian_scope(ids) { model.find(:all, @find_options) }
+        out[class_name] = found.inject({}) {|s,f| s[f.id] = f; s }
+        out
       end
 
-      # Handle postponed limit if necessary
-      if @postpone_limit
-        process_postponed_limit!(docs, lhash)
-      end
-
-      # Fetch actual model instances
-      chash = fetch_model_instances(lhash)
-
-      # Attach models to documents
+      # add the model to each doc
       docs.each do |doc|
         model_name, id = doc[:data].split('-')
         doc[:model] = chash[model_name][id.to_i]
       end
 
-      @cached_results = docs
+      self.cached_results = docs
     end
 
     protected
