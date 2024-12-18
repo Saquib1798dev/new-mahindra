@@ -35,7 +35,7 @@ module ActsAsXapian
       # Construct model and user queries
       model_query = build_model_query
       user_query = build_user_query
-
+      Rails.logger.info("------------------------- XXXXX--------- inside-gem-saquib #{model_query}")
       # Combine queries
       self.query = Xapian::Query.new(Xapian::Query::OP_AND, model_query, user_query)
 

@@ -40,7 +40,9 @@ module ActsAsXapian
 
     # Fetch and process search results
     def results
+      Rails.logger.info("------------------------- XXXXX--------- inside-results-saquib #{cached_results} ")
       return cached_results if cached_results.present?
+      Rails.logger.info("------------------------- XXXXX--------- outside-result-saquib #{cached_results}")
 
       docs = nil
       @runtime += Benchmark.realtime do
