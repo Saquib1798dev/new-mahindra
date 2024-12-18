@@ -94,8 +94,8 @@ module ActsAsXapian
     #     .yield_self { |scope| block_given? ? yield(scope) : scope }
     # end
     def with_xapian_scope(ids)
-      Rails.logger.info("with_xapian_scope-scope-saquib idssssssss---------------#{ids}----------------sssssssssssssssssssss")
-      Rails.logger.info("with_xapian_ this is self and primary key----------------#{self}--------#{self.primary_key} this is primary key--------sssssssssssssssssssss")
+      Rails.logger.info("this is value of ids from with_xapian_scope ---------------#{ids}-----------")
+      Rails.logger.info("this is value of self----------------#{self}----primary key----#{self.primary_key}")
       scope = where("#{self.table_name}.#{self.primary_key}" => ids)
       scope = scope.includes(self.xapian_options[:eager_load]) if self.xapian_options[:eager_load]
       yield(scope)
