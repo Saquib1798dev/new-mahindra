@@ -88,13 +88,28 @@ module ManifestImportHelper
 				facility_ids = current_user.facility_ids
 				event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
+				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
 				compute_rates(current_user) if @manifest.invalid_lr_present?
+
 				raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid) if @manifest.invalid_lr_present?
 		    event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
 		    							event_type: "DISPATCHED", event_location_facility_id: event_location_facility_id, occurred_at: occurred_at,
 		                  reported_by: current_user.try(:name), description: @manifest.notes}
 		    event_hash[:seal_number] = rand(1..10000) if @manifest.seal_number_required?
 		    @manifest.dispatch(event_hash)
+			end
+		end
+
+		def confirm_before_dispatch_in_import(current_user)
+			Manifest.transaction do
+				TripOrder.transfer_lrs_charges_to_trip_order!(@manifest, Time.now, TransportOrder::CREATED) if @manifest.lane.trip_level_billing?
+				@manifest.send_later(:google_api_trip_distance, true, true) if @manifest.can_record_google_api_distance?
+				@manifest.handle_outsourced_delivery({created_id: current_user.try(:id), occurred_at: Time.current}) if @manifest.outsourced_delivery? && @manifest.secondary_service_provider.present?
+				@manifest.auto_generate_manifest_stops if @manifest.auto_generate_manifest_stops?
+				@manifest.challan.try(:process_attached_vehicle) unless @manifest.challan.try(:delivered?) || @manifest.challan.is_a?(Lr)
+				@manifest.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::CONFIRMED).try(:id), :event_location => current_user.try(:facility).try(:name), :occurred_at => Time.current,:description => "Confirmed the Trip to Dispatch")
+				@manifest.is_confirmed = true
+				@manifest.save!
 			end
 		end
 
@@ -106,6 +121,8 @@ module ManifestImportHelper
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|
 						lr.compute_rate_and_save if lr.contract_id.blank? && lr.automatic_charge_computation_required?
+						sec_challan = lr.secondary_transport_order
+						sec_challan.compute_rate_and_save if sec_challan.present? && sec_challan.contract_id.blank? && sec_challan.automatic_charge_computation_required?
 					end
 				end
 				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 

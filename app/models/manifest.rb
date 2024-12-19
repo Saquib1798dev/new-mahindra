@@ -3064,11 +3064,15 @@ class Manifest < ActiveRecord::Base
     return true if challan.present? && challan&.foc?
     return true unless first_step_vendor_rate_validation_require?
     if !is_full_load || requires_outsourced_delivery_lr?
-      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank?
+      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank? || validate_buy_side_rate
     else
       _challan = challan.is_a?(VehicleOrder) ? challan.secondary_transport_orders.last : challan
       _challan.try(:first_step_rated?) || _challan.try(:attached_vehicle_order_id).present?
     end
+  end
+
+  def validate_buy_side_rate(lr=nil)
+    (lr.present? ? [lr] : lrs).map(&:secondary_transport_order).compact.select(&:automatic_charge_computation_required?).select{|sc| !sc.contract_id.present?}.blank?
   end
 
   def is_vendor_contracts_exists_for_lr_services?
