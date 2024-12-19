@@ -82,53 +82,143 @@ module ActsAsXapian
     #   @cached_results = docs
     # end
 
+    # def results_old
+    #   # If they've already pulled out the results, just return them.
+    #   return self.cached_results unless self.cached_results.nil?
+
+    #   docs = nil
+    #   self.runtime += Benchmark::realtime do
+    #     # Pull out all the results
+    #     docs = self.matches.matches.map {|doc| {:data => doc.document.data, :percent => doc.percent, :weight => doc.weight, :collapse_count => doc.collapse_count} }
+    #   end
+
+    #   # Log time taken, excluding database lookups below which will be displayed separately by ActiveRecord
+    #   ActiveRecord::Base.logger.debug("  Xapian query (%.5fs) #{self.log_description.gsub('%','%%')}" % self.runtime) if ActiveRecord::Base.logger
+
+    #   # Group the ids by the model they belong to
+    #   lhash = docs.inject({}) do |s,doc|
+    #     model_name, id = doc[:data].split('-')
+    #     (s[model_name] ||= []) << id
+    #     s
+    #   end
+
+    #   if @postpone_limit
+    #     found = lhash.map do |(class_name, ids)|
+    #       model = class_name.constantize # constantize is expensive do once
+    #       Rails.logger.info("before with_xapian_scope-------------------primary key----")
+    #       model.with_xapian_scope(ids) { model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}")) }.map {|m| m.xapian_document_term }
+    #     end.flatten
+
+    #     self.runtime += Benchmark::realtime do
+    #       found = found.inject({}) {|s,i| s[i] = true; s } # hash key searching is MUCH faster than an array sequential scan
+    #       docs.delete_if {|doc| !found.delete(doc[:data]) }
+
+    #       @matches_estimated = docs.size
+
+    #       docs = docs[@offset,@limit] || []
+
+    #       lhash = docs.inject({}) do |s,doc|
+    #         model_name, id = doc[:data].split('-')
+    #         (s[model_name] ||= []) << id
+    #         s
+    #       end
+    #     end
+    #   end
+
+    #   # for each class, look up the associated ids
+    #   chash = lhash.inject({}) do |out, (class_name, ids)|
+    #     model = class_name.constantize # constantize is expensive do once
+    #     Rails.logger.info("before found-------------------#{model}----")
+    #     found = model.with_xapian_scope(ids) do |records|
+    #       Rails.logger.debug("Query before @find_options: #{records.to_sql}")
+    #       records = records.where(@find_options)
+    #       Rails.logger.debug("Query after @find_options: #{records.to_sql}")
+    #       records
+    #     end
+    #     Rails.logger.info("Found #{found} records for model #{model}   #{found} 000000000000000000")
+    #     Rails.logger.info("after found-------------------#{found}----")
+    #     out[class_name] = found.inject({}) {|s,f| s[f.id] = f; s }
+    #     Rails.logger.info("after out-------------------#{out}----")
+    #     out
+    #   end
+
+    #   # add the model to each doc
+    #   docs.each do |doc|
+    #     model_name, id = doc[:data].split('-')
+    #     doc[:model] = chash[model_name][id.to_i]
+    #   end
+
+    #   self.cached_results = docs
+    # end
+
     def results
       # If they've already pulled out the results, just return them.
       return self.cached_results unless self.cached_results.nil?
-
+    
       docs = nil
       self.runtime += Benchmark::realtime do
         # Pull out all the results
-        docs = self.matches.matches.map {|doc| {:data => doc.document.data, :percent => doc.percent, :weight => doc.weight, :collapse_count => doc.collapse_count} }
+        docs = self.matches.matches.map do |doc| 
+          { 
+            :data => doc.document.data, 
+            :percent => doc.percent, 
+            :weight => doc.weight, 
+            :collapse_count => doc.collapse_count 
+          }
+        end
       end
-
+    
       # Log time taken, excluding database lookups below which will be displayed separately by ActiveRecord
       ActiveRecord::Base.logger.debug("  Xapian query (%.5fs) #{self.log_description.gsub('%','%%')}" % self.runtime) if ActiveRecord::Base.logger
-
+    
       # Group the ids by the model they belong to
-      lhash = docs.inject({}) do |s,doc|
+      lhash = docs.inject({}) do |s, doc|
         model_name, id = doc[:data].split('-')
         (s[model_name] ||= []) << id
         s
       end
-
+    
       if @postpone_limit
         found = lhash.map do |(class_name, ids)|
-          model = class_name.constantize # constantize is expensive do once
+          model = class_name.constantize # constantize is expensive, so do it once
           Rails.logger.info("before with_xapian_scope-------------------primary key----")
-          model.with_xapian_scope(ids) { model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}")) }.map {|m| m.xapian_document_term }
+          
+          # Fetch the records from the model with xapian_scope and return the full objects
+          model.with_xapian_scope(ids) do 
+            model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}"))
+          end
         end.flatten
-
+    
         self.runtime += Benchmark::realtime do
-          found = found.inject({}) {|s,i| s[i] = true; s } # hash key searching is MUCH faster than an array sequential scan
-          docs.delete_if {|doc| !found.delete(doc[:data]) }
+          # Create a hash where each key is the model object ID and the value is the object itself
 
+          found = found.inject({}) do |s, m|
+            s[m.id] = m
+            s
+          end
+
+          Rails.logger.info("after found with_xapian_scope----#{found}---------------primary key----")
+    
+          # Filter docs based on found objects (using their IDs)
+          docs.delete_if { |doc| !found.delete(doc[:data].split('-')[1].to_i) }
+    
           @matches_estimated = docs.size
-
-          docs = docs[@offset,@limit] || []
-
-          lhash = docs.inject({}) do |s,doc|
+    
+          docs = docs[@offset, @limit] || []
+    
+          lhash = docs.inject({}) do |s, doc|
             model_name, id = doc[:data].split('-')
             (s[model_name] ||= []) << id
             s
           end
         end
       end
-
+    
       # for each class, look up the associated ids
       chash = lhash.inject({}) do |out, (class_name, ids)|
-        model = class_name.constantize # constantize is expensive do once
+        model = class_name.constantize # constantize is expensive, so do it once
         Rails.logger.info("before found-------------------#{model}----")
+        
         found = model.with_xapian_scope(ids) do |records|
           Rails.logger.debug("Query before @find_options: #{records.to_sql}")
           records = records.where(@find_options)
@@ -136,35 +226,24 @@ module ActsAsXapian
           records
         end
         Rails.logger.info("Found #{found} records for model #{model}   #{found} 000000000000000000")
-        #found = model.with_xapian_scope(ids) { model.find(:all, @find_options) }
-        # begin
-        #   found = model.with_xapian_scope(ids) do
-        #     Rails.logger.info("Running Xapian scope for model #{model} with ids: #{ids}")
-        #     model.find(:all, @find_options)
-        #   end
         
-        #   # Log the result (or count of results, if preferred)
-        #   Rails.logger.info("Found #{found.size} records for model #{model}")
-        
-        # rescue => e
-        #   # Log any error that occurs during the find operation
-        #   Rails.logger.error("Error occurred while searching for #{model} with IDs #{ids}: #{e.message}")
-        #   Rails.logger.error(e.backtrace.join("\n"))
-        # end
         Rails.logger.info("after found-------------------#{found}----")
-        out[class_name] = found.inject({}) {|s,f| s[f.id] = f; s }
+        # Add the found objects to the hash using their IDs
+        out[class_name] = found.inject({}) {|s, f| s[f.id] = f; s }
         Rails.logger.info("after out-------------------#{out}----")
         out
       end
-
-      # add the model to each doc
+    
+      # Add the model to each doc
       docs.each do |doc|
         model_name, id = doc[:data].split('-')
         doc[:model] = chash[model_name][id.to_i]
       end
-
+    
+      # Cache the results
       self.cached_results = docs
     end
+    
 
     protected
 
