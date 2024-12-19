@@ -43,58 +43,7 @@ module ActsAsXapian
       # flush your changes. Specifying flush will reduce performance, but
       # make sure that each index update is definitely saved to disk before
       # logging in the database that it has been.
-      #
-
       def update_index(flush = false, verbose = false)
-  # Ensure all model classes are loaded to access their Xapian configurations.
-        model_classes = ActsAsXapianJob.select(:model).distinct.pluck(:model).map(&:constantize)
-  # Return early if there are no models to process.
-        return if model_classes.empty?
-
-        self.writable_init
-
-  # Fetch all job IDs that need processing.
-        ids_to_refresh = ActsAsXapianJob.pluck(:id)
-
-        ids_to_refresh.each do |id|
-        begin
-          ActsAsXapianJob.transaction do
-        # Lock the job record for processing.
-          job = ActsAsXapianJob.lock.find(id)
-          puts "ActsAsXapian::WriteableIndex.update_index #{job.action} #{job.model} #{job.model_id}" if verbose
-        begin
-          case job.action
-          when 'update'
-            # Fetch the model instance and index it.
-            model = job.model.constantize.find(job.model_id)
-            model.xapian_index
-          when 'destroy'
-            # Create a dummy instance with the correct ID for deletion.
-            model = job.model.constantize.new
-            model.id = job.model_id
-            model.xapian_destroy
-          else
-            raise "Unknown ActsAsXapianJob action '#{job.action}'"
-          end
-         rescue ActiveRecord::RecordNotFound => e
-          # If the record is missing, mark the job for deletion.
-          job.action = 'destroy'
-          retry
-        end
-
-        # Remove the completed job.
-        job.destroy
-
-        # Flush the writable DB if requested.
-        @@writable_db.flush if flush
-      end
-    rescue => error
-      # Log errors but continue processing other jobs.
-      STDERR.puts("#{error.backtrace.join("\n")}\nFAILED ActsAsXapian::WriteableIndex.update_index job #{id}: #{error.message}")
-    end
-  end
-end
-      def update_index_old(flush = false, verbose = false)
         # puts "start of self.update_index" if verbose
 
         # Before calling writable_init we have to make sure every model class has been initialized.
