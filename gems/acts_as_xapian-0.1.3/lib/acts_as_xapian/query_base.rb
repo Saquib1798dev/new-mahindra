@@ -105,7 +105,7 @@ module ActsAsXapian
       if @postpone_limit
         found = lhash.map do |(class_name, ids)|
           model = class_name.constantize # constantize is expensive do once
-          Rails.logger.info("before with_xapian_scope----------------#{ids}----primary key----")
+          Rails.logger.info("before with_xapian_scope-------------------primary key----")
           model.with_xapian_scope(ids) { model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}")) }.map {|m| m.xapian_document_term }
         end.flatten
 
@@ -128,8 +128,32 @@ module ActsAsXapian
       # for each class, look up the associated ids
       chash = lhash.inject({}) do |out, (class_name, ids)|
         model = class_name.constantize # constantize is expensive do once
-        found = model.with_xapian_scope(ids) { model.find(:all, @find_options) }
+        Rails.logger.info("before found-------------------#{model}----")
+        found = model.with_xapian_scope(ids) do |records|
+          Rails.logger.debug("Query before @find_options: #{records.to_sql}")
+          records = records.where(@find_options)
+          Rails.logger.debug("Query after @find_options: #{records.to_sql}")
+          records
+        end
+        Rails.logger.info("Found #{found} records for model #{model}   #{found} 000000000000000000")
+        #found = model.with_xapian_scope(ids) { model.find(:all, @find_options) }
+        # begin
+        #   found = model.with_xapian_scope(ids) do
+        #     Rails.logger.info("Running Xapian scope for model #{model} with ids: #{ids}")
+        #     model.find(:all, @find_options)
+        #   end
+        
+        #   # Log the result (or count of results, if preferred)
+        #   Rails.logger.info("Found #{found.size} records for model #{model}")
+        
+        # rescue => e
+        #   # Log any error that occurs during the find operation
+        #   Rails.logger.error("Error occurred while searching for #{model} with IDs #{ids}: #{e.message}")
+        #   Rails.logger.error(e.backtrace.join("\n"))
+        # end
+        Rails.logger.info("after found-------------------#{found}----")
         out[class_name] = found.inject({}) {|s,f| s[f.id] = f; s }
+        Rails.logger.info("after out-------------------#{out}----")
         out
       end
 
