@@ -193,8 +193,8 @@ class FacilitiesController < DesktopController
     if q.present?
       query = "(company:#{current_company.id}) AND (#{q})"
       search = ActsAsXapian::Search.new([Facility], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
-      facilities = search.results.collect { |result| result[:model] }.compact
-      @facilities = facilities.sort_by(&:created_at).reverse.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      facilities = search.results.collect { |result| result[:model] }.compact rescue []
+      @facilities = facilities.sort_by(&:created_at).reverse.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE rescue []
     else
       @facilities = []
     end
