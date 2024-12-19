@@ -97,8 +97,11 @@ module ActsAsXapian
       Rails.logger.info("this is value of ids from with_xapian_scope ---------------#{ids}-----------")
       Rails.logger.info("this is value of self----------------#{self}----primary key----#{self.primary_key}")
       scope = where("#{self.table_name}.#{self.primary_key}" => ids)
+      Rails.logger.info("this is value of self below scope----------------#{self}----primary key----#{self.primary_key}")
       scope = scope.includes(self.xapian_options[:eager_load]) if self.xapian_options[:eager_load]
+      Rails.logger.info("before yield----------------#{self}----primary key----#{self.primary_key}")
       yield(scope)
+      Rails.logger.info("after yield----------------#{scope}----primary key----")
     end
 
     # Check if model has Xapian capabilities

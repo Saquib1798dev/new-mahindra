@@ -105,6 +105,7 @@ module ActsAsXapian
       if @postpone_limit
         found = lhash.map do |(class_name, ids)|
           model = class_name.constantize # constantize is expensive do once
+          Rails.logger.info("before with_xapian_scope----------------#{ids}----primary key----")
           model.with_xapian_scope(ids) { model.find(:all, @find_options.merge(:select => "#{model.table_name}.#{model.primary_key}")) }.map {|m| m.xapian_document_term }
         end.flatten
 
