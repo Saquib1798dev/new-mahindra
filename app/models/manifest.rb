@@ -7,6 +7,7 @@ class Manifest < ActiveRecord::Base
   include Notifiable
   include ExtendedProperties
   include Xmlable
+  include WithScopeConcern
   # stampable
   # require_relative 'lr'
 

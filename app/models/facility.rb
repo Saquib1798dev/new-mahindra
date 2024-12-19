@@ -3,6 +3,7 @@ class Facility < ActiveRecord::Base
   include Notifiable
   include TagConcern
   include Xmlable
+  include WithScopeConcern
 
   PRINTER_NONE= 'none'
   PRINTER_LOCAL = 'local'
@@ -10,6 +11,7 @@ class Facility < ActiveRecord::Base
   PRINTER_OPTIONS = [PRINTER_NONE, PRINTER_LOCAL, PRINTER_SERVER]
   AUTO_UNHOLD = 'Auto Release from HOLD due to facility update'
   HOLD_TYPE = "To-Pay"
+  
 
   # stampable
 
