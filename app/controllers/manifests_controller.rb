@@ -792,8 +792,8 @@ class ManifestsController < DesktopController
     if q.present?
       query = "(service_provider:#{current_company.id}) #{q}"
       search = ActsAsXapian::Search.new([Manifest], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
-      manifests = search.results.collect { |result| result[:model] }
-      @manifests = filter_manifests(manifests).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      manifests = search.results.collect { |result| result[:model] } rescue []
+      @manifests = filter_manifests(manifests).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE rescue []
     else
       @manifests = []
     end
