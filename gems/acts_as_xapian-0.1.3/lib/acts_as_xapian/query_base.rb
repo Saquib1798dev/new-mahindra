@@ -230,7 +230,9 @@ module ActsAsXapian
         begin
           model = class_name.constantize
           found = model.with_xapian_scope(ids) do |records|
+            Rails.logger.debug("Query before @find_options: #{records.to_sql}")
             records = records.where(@find_options)
+            Rails.logger.debug("Query after @find_options: #{records.to_sql}")
             records
           end
 
