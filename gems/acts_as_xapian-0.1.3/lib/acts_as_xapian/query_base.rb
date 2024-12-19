@@ -1,49 +1,87 @@
 module ActsAsXapian
-  # Base class for Search and Similar below
+  # Base class for Search and Similar queries
   class QueryBase
+    # Class-level constant for unlimited results
+    UNLIMITED = 1_000_000
+
     attr_accessor :offset, :limit, :query, :query_models, :runtime, :cached_results
-    @@unlimited = 1000000
+
+    def initialize
+      @runtime = 0.0
+    end
 
     # Return a description of the query
     def description
-      self.query.description
+      query.description
     end
 
-    # Returns the mset for the query
+    # Returns the match set for the query with optional reload
     def matches(reload = false)
       return @matches unless @matches.nil? || reload
 
       begin
-        self.runtime += Benchmark::realtime do
-          # If using find_options conditions have Xapian return the entire match set
-          # TODO Revisit. This is extremely inefficient for large indices
-          @matches = @index.enquire.mset(@postpone_limit ? 0 : @offset, @postpone_limit ? @@unlimited : @limit, @check_at_least)
+        @runtime += Benchmark.realtime do
+          start_offset = @postpone_limit ? 0 : @offset
+          results_limit = @postpone_limit ? UNLIMITED : @limit
+
+          @matches = @index.enquire.mset(start_offset, results_limit, @check_at_least)
         end
         @matches
       rescue IOError => e
-        if @retried.nil? && /DatabaseModifiedError/.match(e.message.to_s)
+        if @retried.nil? && e.message.to_s =~ /DatabaseModifiedError/
           @retried = true
           @index.reset_enquire!
           initialize_enquire
           retry
         end
-        raise e
+        raise
       end
     end
 
-    # Estimate total number of results
-    # Note: Unreliable if using find_options with conditions or joins
-    def matches_estimated
-      @matches_estimated || self.matches.matches_estimated
-    end
+    # Fetch and process search results
+    # def results_old_updated
+    #   Rails.logger.info("------------------------- XXXXX--------- inside-results-saquib #{cached_results} ")
+    #   return cached_results if cached_results.present?
+    #   Rails.logger.info("------------------------- XXXXX--------- outside-result-saquib #{cached_results}")
 
-    # Return query string with spelling correction
-    def spelling_correction
-      correction = @index.query_parser.get_corrected_query_string
-      correction.empty? ? nil : correction
-    end
+    #   docs = nil
+    #   @runtime += Benchmark.realtime do
+    #     docs = matches.matches.map do |doc|
+    #       {
+    #         data: doc.document.data,
+    #         percent: doc.percent,
+    #         weight: doc.weight,
+    #         collapse_count: doc.collapse_count
+    #       }
+    #     end
+    #   end
 
-    # Return array of models found
+    #   Rails.logger.debug("Xapian query (%.5fs) #{log_description}" % @runtime) if Rails.logger
+
+    #   # Group ids by model
+    #   lhash = docs.each_with_object({}) do |doc, s|
+    #     model_name, id = doc[:data].split('-')
+    #     (s[model_name] ||= []) << id
+    #   end
+
+    #   # Handle postponed limit if necessary
+    #   if @postpone_limit
+    #     process_postponed_limit!(docs, lhash)
+    #   end
+
+    #   # Fetch actual model instances
+    #   chash = fetch_model_instances(lhash)
+
+    #   # Attach models to documents
+    #   docs.each do |doc|
+    #     #here
+    #     model_name, id = doc[:data].split('-')
+    #     doc[:model] = chash[model_name][id.to_i]
+    #   end
+
+    #   @cached_results = docs
+    # end
+
     def results
       # If they've already pulled out the results, just return them.
       return self.cached_results unless self.cached_results.nil?
@@ -105,43 +143,44 @@ module ActsAsXapian
 
     protected
 
+    # Initialize database for given models
     def initialize_db(models)
-      self.runtime = 0.0
-
+      @runtime = 0.0
       @index = ReadableIndex.index_for(models)
-
       raise "ActsAsXapian::ReadableIndex not initialized" if @index.nil?
     end
 
-    # Set self.query before calling this
+    # Initialize query with given options
     def initialize_query(options)
-      self.runtime += Benchmark::realtime do
+      @runtime += Benchmark.realtime do
         @offset = options[:offset].to_i
-        @limit = (options[:limit] || @@unlimited).to_i
+        @limit = (options[:limit] || UNLIMITED).to_i
         @check_at_least = (options[:check_at_least] || 100).to_i
         @sort_by_prefix = options[:sort_by_prefix]
-        @sort_by_ascending = options[:sort_by_ascending].nil? ? true : options[:sort_by_ascending]
+        @sort_by_ascending = options.fetch(:sort_by_ascending, true)
         @collapse_by_prefix = options[:collapse_by_prefix]
-        @find_options = options[:find_options]
-        @postpone_limit = !(@find_options.blank? || (@find_options[:conditions].blank? && @find_options[:joins].blank?))
+        @find_options = options[:find_options] || {}
+        @postpone_limit = !(@find_options.blank? ||
+                            (@find_options[:conditions].blank? &&
+                             @find_options[:joins].blank?))
 
-        self.cached_results = nil
+        @cached_results = nil
       end
 
       initialize_enquire
     end
 
+    # Initialize Xapian enquire with sorting and collapsing
     def initialize_enquire
-      self.runtime += Benchmark::realtime do
-        @index.enquire.query = self.query
+      @runtime += Benchmark.realtime do
+        @index.enquire.query = query
 
         if @sort_by_prefix.nil?
           @index.enquire.sort_by_relevance!
         else
           value = @index.values_by_prefix[@sort_by_prefix]
           raise "couldn't find prefix '#{@sort_by_prefix}'" if value.nil?
-          # Xapian has inverted the meaning of ascending order to handle relevence sorting
-          # "keys which sort higher by string compare are better"
+
           @index.enquire.sort_by_value_then_relevance!(value, !@sort_by_ascending)
         end
 
@@ -153,7 +192,58 @@ module ActsAsXapian
           @index.enquire.collapse_key = value
         end
       end
-      true
+    end
+
+    private
+
+    # Process postponed limit
+    def process_postponed_limit!(docs, lhash)
+      found = lhash.flat_map do |class_name, ids|
+        model = class_name.constantize
+        model.with_xapian_scope(ids) do
+          model.where(@find_options.merge(select: "#{model.table_name}.#{model.primary_key}"))
+               .map(&:xapian_document_term)
+        end
+      end
+
+      @runtime += Benchmark.realtime do
+        found_hash = found.each_with_object({}) { |i, s| s[i] = true }
+        docs.delete_if { |doc| !found_hash.delete(doc[:data]) }
+
+        @matches_estimated = docs.size
+        docs.slice!(@offset, @limit)
+
+        lhash = docs.each_with_object({}) do |doc, s|
+          model_name, id = doc[:data].split('-')
+          (s[model_name] ||= []) << id
+        end
+      end
+
+      lhash
+    end
+
+    # Fetch model instances for given ids
+    def fetch_model_instances(lhash)
+      return {} unless lhash.is_a?(Hash)
+
+      lhash.each_with_object({}) do |(class_name, ids), out|
+        begin
+          model = class_name.constantize
+          found = model.with_xapian_scope(ids) do |records|
+            records = records.where(@find_options)
+            records
+          end
+
+          if found.present?
+            loaded_records = found.limit(10).to_a
+            out[class_name] = loaded_records.index_by(&:id)
+          else
+            out[class_name] = {}
+          end
+        rescue => e
+          Rails.logger.error("Error processing #{class_name}: #{e.message}")
+        end
+      end
     end
   end
 end

@@ -1,44 +1,50 @@
 module ActsAsXapian
   class Index
-    @@db_path = nil
-    @@init_values = []
+    # Use thread-safe class attributes
+    mattr_accessor :db_path, :init_values, :config, :stemmer
 
-    cattr_reader :config, :db_path, :stemmer
+    # Initialize class attributes
+    self.init_values = []
 
-    class <<self
+    class << self
       ######################################################################
-      # Initialisation
+      # Initialization
       def init(classname = nil, options = nil)
-        # store class and options for use later, when we open the db in readable_init
-        @@init_values.push([classname,options]) unless classname.nil?
+        # Store class and options for use later, when opening the database in readable_init
+        init_values << [classname, options] unless classname.nil?
       end
 
-      # Reads the config file (if any) and sets up the path to the database we'll be using
+      # Reads the config file (if any) and sets up the path to the database
       def prepare_environment
-        return unless @@db_path.nil?
+        return if db_path.present?
 
-        # barf if we can't figure out the environment
-        environment = (ENV['RAILS_ENV'] || RAILS_ENV)
-        raise "Set RAILS_ENV, so acts_as_xapian can find the right Xapian database" unless environment
+        # Determine the Rails environment
+        environment = Rails.env
+        raise "Rails environment is not set, so ActsAsXapian cannot find the correct database" if environment.blank?
 
-        # check for a config file
-        config_file = File.join(RAILS_ROOT, 'config', 'xapian.yml')
-        @@config = File.exists?(config_file) ? YAML.load_file(config_file)[environment] : {}
-        # figure out where the DBs should go
-        if config['base_db_path']
-          db_parent_path = File.join(RAILS_ROOT, config['base_db_path'])
-        else
-          db_parent_path = File.join(RAILS_ROOT, 'db', 'xapiandbs')
-        end
+        # Load configuration from YAML file if it exists
+        config_file = Rails.root.join('config', 'xapian.yml')
+        self.config = if File.exist?(config_file)
+                        YAML.load_file(config_file).fetch(environment, {})
+                      else
+                        {}
+                      end
 
-        # make the directory for the xapian databases to go in
-        Dir.mkdir(db_parent_path) unless File.exists?(db_parent_path)
+        # Determine the base path for the database
+        db_parent_path = if config['base_db_path'].present?
+                           Rails.root.join(config['base_db_path'])
+                         else
+                           Rails.root.join('db', 'xapiandbs')
+                         end
 
-        @@db_path = File.join(db_parent_path, environment)
+        # Create the directory for Xapian databases if it doesn't exist
+        FileUtils.mkdir_p(db_parent_path) unless Dir.exist?(db_parent_path)
 
-        # make some things that don't depend on the db
-        # XXX this gets made once for each acts_as_xapian. Oh well.
-        @@stemmer = Xapian::Stem.new('english')
+        self.db_path = db_parent_path.join(environment).to_s
+
+        # Initialize the stemmer (defaults to English)
+        stem_language = config.fetch('stem_language', 'english')
+        self.stemmer = Xapian::Stem.new(stem_language)
       end
     end
   end
