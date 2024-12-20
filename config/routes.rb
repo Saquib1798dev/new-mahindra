@@ -2053,6 +2053,8 @@ Migration::Application.routes.draw do
 
   resources :procurements, :only => [:index, :edit, :update] do
     match :reprocure, :on => :collection, via: [:get, :put, :post, :patch, :delete]
+    match :new_ba_add, on: :member, via: [:get]
+    match :create_ba_add, on: :member, via: [:post]
     resources :challans, :except => [:destroy, :edit, :update, :index] do
       match :list_lrs, :on => :member, via: [:get, :put, :post, :patch, :delete]
       match :create_lr, :on => :member, via: [:get, :put, :post, :patch, :delete]

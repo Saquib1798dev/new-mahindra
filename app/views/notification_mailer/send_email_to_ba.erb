@@ -1,0 +1,41 @@
+<p>Dear <%= @ba_email %>,</p>
+
+<p>You have been assigned a Trip with below details. Please add Vehicle Number and Driver details on this trip.</p>
+<table border="1">
+  <thead>
+    <tr>
+      <th>Pickup Date & Time</th>
+      <th>LR Number(s)</th>
+      <th>Trip Number</th>
+      <th>Pickup from</th>
+      <th>Deliver at</th>
+      <th>Vehicle Type</th>
+      <th>Vehicles Required</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><%= pickup_date %></td>
+      <td><%= @procurement_request&.requestable&.lrs&.map(&:number).join(',') %></td>
+      <td><%= @procurement_request&.requestable&.number %></td>
+      <td><%= @procurement_request&.requestable&.lrs&.first&.consignor_city  %></td>
+      <td><%= @procurement_request&.requestable&.lrs&.first&.consignee_city %></td>
+      <td><%= @procurement_request&.requestable&.truck_category&.name  %></td>
+      <td><%= NA %></td>
+    </tr>
+  </tbody>
+</table>
+
+
+<b>Steps to Assign Vehicle and Driver:</b>
+
+<ol>
+	<li>Login to LogiFreight Mobile app. Below are the links to download the app:</li>
+			a. Android: <Play Store Link>
+			b. IOS: <IOS Link>
+  <li>After login, click on "Pending Placements" to find your Trip.</li>
+  <li>Assign Driver and Vehicle to the Trip.</li>
+  <li>In case the vehicle number and driver are not available in the list, click on "Add New Vehicle & Driver".</li>
+</ol>
+
+<p>In case of Login issues, please send an email to:<a href="TMS.support@mllltd.zohodesk.com" target="_blank">. For any other issues, reach out to your MLL Representative.</p>
