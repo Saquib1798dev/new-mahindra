@@ -1,3 +1,4 @@
+require 'http_sender'
 class SapProvisionMaster
   attr_accessor :sap_params, :user
 

@@ -1,3 +1,4 @@
+require 'http_sender'
 class SapInvoiceMaster
   attr_accessor :invoice, :sap_params, :user
 
