@@ -558,7 +558,7 @@ class Lanes2Controller < DesktopController
         lanes = lanes.select(&:is_operation_lane) if _type == "operation"
         lanes = lanes.select(&:is_contract_lane) if _type == "contract"
       end
-      @lanes = lanes.flatten.compact.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      @lanes = lanes.to_a.flatten.compact.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     else
       @lanes = [].paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     end
