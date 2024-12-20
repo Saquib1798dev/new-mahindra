@@ -24,9 +24,9 @@
         <td><%= my_h company_group.description %> </td>
         <td>
           <% if @type == "customer"%>
-            <%= my_h company_group.primary_companies.flatten.map(&:name).join(',') %>
+            <%= my_h company_group.primary_companies.to_a.flatten.map(&:name).join(',') %>
           <% else %>
-            <%= my_h company_group.companies.flatten.map(&:name).join(',') %>
+            <%= my_h company_group.companies.to_a.flatten.map(&:name).join(',') %>
           <% end %>
         </td>
         <td>
