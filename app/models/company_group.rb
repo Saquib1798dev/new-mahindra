@@ -3,7 +3,7 @@ class CompanyGroup < ActiveRecord::Base
   VENDOR  = "vendor"
   COMPANY_TYPES = [CUSTOMER, VENDOR]
 
-  # acts_as_xapian                :texts => [:name, :description]
+  acts_as_xapian                :texts => [:name, :description]
 
   validates_uniqueness_of :name, scope: [:holder_id, :company_type]
   before_validation :trim_name_whitespace
