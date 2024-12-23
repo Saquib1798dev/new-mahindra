@@ -8,7 +8,7 @@ class CitiesController < ApplicationController
     if params[:q].present?
       cities = City.where("name LIKE ?", "#{params[:q]}%").limit(DEFAULT_SEARCH_PAGE_SIZE)
     end
-    @cities = (cities.present? ? cities.flatten.compact : []).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+    @cities = (cities.present? ? cities.to_a.flatten.compact : []).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     render :action => 'index'
   end
 
