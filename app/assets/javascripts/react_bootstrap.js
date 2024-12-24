@@ -10425,7 +10425,7 @@ var Carousel_defaultProps = {
       fileName: Carousel_jsxFileName,
       lineNumber: 125
     },
-    __se  lf: undefined
+    __self: undefined
   }),
   nextLabel: 'Next',
   touch: true
