@@ -24,11 +24,11 @@ class MnmProductWiseInvoiceXml
       _products = Proc.new do |op, rec|
         rec.transport_orders.each do |to|
           if to.is_a?(Lr)
-            to.lr_contents.flatten.map(&:product_name).uniq.each do |l|
+            Array(to.lr_contents).flatten.map(&:product_name).uniq.each do |l|
               op[:builder].tag!('name',l)
             end
           else
-            to.contents.flatten.map(&:product_name).uniq.each do |l|
+            Array(to.contents).flatten.map(&:product_name).uniq.each do |l|
               op[:builder].tag!('name',l)
             end
           end

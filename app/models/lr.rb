@@ -8474,7 +8474,7 @@ end
 
   def process_lat_lng_consumer_address
     toe = transport_order_extension
-    force_update_lat_lng = true if toe.consignor_lat_lng.present? || toe.consignee_lat_lng.present?
+    force_update_lat_lng = true if toe&.consignor_lat_lng.present? || toe&.consignee_lat_lng.present?
 
     send_later(:update_lat_lng_consumer_address, force_update_lat_lng) if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
   end

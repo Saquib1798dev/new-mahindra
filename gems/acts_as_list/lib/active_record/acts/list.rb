@@ -39,7 +39,7 @@ module ActiveRecord
           if configuration[:scope].is_a?(Symbol)
             scope_condition_method = %(
               def scope_condition
-                self.class.send(:sanitize_sql_hash_for_conditions, { :#{configuration[:scope].to_s} => send(:#{configuration[:scope].to_s}) })
+                self.class.send(:sanitize_sql_for_conditions, { :#{configuration[:scope].to_s} => send(:#{configuration[:scope].to_s}) })
               end
             )
           elsif configuration[:scope].is_a?(Array)
@@ -48,7 +48,7 @@ module ActiveRecord
                 attrs = %w(#{configuration[:scope].join(" ")}).inject({}) do |memo,column| 
                   memo[column.intern] = send(column.intern); memo
                 end
-                self.class.send(:sanitize_sql_hash_for_conditions, attrs)
+                self.class.send(:sanitize_sql_for_conditions, attrs)
               end
             )
           else
@@ -200,7 +200,8 @@ module ActiveRecord
           def bottom_item(except = nil)
             conditions = scope_condition
             conditions = "#{conditions} AND #{self.class.primary_key} != #{except.id}" if except
-            acts_as_list_class.find(:first, :conditions => conditions, :order => "#{position_column} DESC")
+            # acts_as_list_class.find(:first, :conditions => conditions, :order => "#{position_column} DESC")
+            acts_as_list_class.where(conditions).order("#{position_column} DESC").first
           end
 
           # Forces item to assume the bottom position in the list.

@@ -46,7 +46,7 @@ class SapInvoiceMaster
         tr_cgst = tr.charge_line_items.find_by_description("cgst_tax")
         tr_sgst_or_ugst = tr.charge_line_items.where(description: ["sgst_tax", "ugst_tax"]).last
         cgst = list.try(:select) {|l| l.try(:[], "TAX_TYPE") == "CGST"}.try(:sum) {|t| t.try(:[], "TAX_AMT").try(:to_f)}
-        sgst_or_ugst = list.try(:select) {|l| l.try(:[], "TAX_TYPE").in?("UGST", "SGST")}.try(:sum) {|t| t.try(:[], "TAX_AMT").try(:to_f)}
+        sgst_or_ugst = list.try(:select) {|l| l.try(:[], "TAX_TYPE").in?(["UGST", "SGST"])}.try(:sum) {|t| t.try(:[], "TAX_AMT").try(:to_f)}
         if tr_cgst.present? && tr_cgst.total_charge.to_f != cgst
           Rails.logger.info("SAP Customer Invoice Updating CGST: #{tr_cgst.total_charge.to_f} To #{cgst}")
           tr_cgst.update_attributes(total_charge: cgst)
