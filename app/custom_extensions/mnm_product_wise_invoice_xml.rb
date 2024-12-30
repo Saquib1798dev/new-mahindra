@@ -157,9 +157,22 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
              Rails.logger.info("BITSGOA1 : oth #{@oth}, reg: #{@reg}, arj: #{@arj}, pd.size: #{pd.size}")
 	  end
           
-	  rec.lr_contents.select(&:inventory_reference).each do |content|
-            content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
+	        # rec.lr_contents.select(&:inventory_reference).each do |content|
+          #   content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
+          # end
+        lr_challan = rec.challan
+
+        filtered_charges = lr_challan.get_charge_line_items.reject { |c| c.description == "igst_tax" }
+        rec.lr_contents.select(&:inventory_reference).each_with_index do |content, index|
+          content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs: [_xml_product_detail], root: 'product_detail')
+
+          charge = filtered_charges[index] # Get the corresponding charge
+          if charge && charge.total_charge != 0
+            op[:builder].tag!("lr-charges") do
+              op[:builder].tag!("charge", charge.total_charge.to_f.round(2))
+            end
           end
+        end
         elsif rec.is_a?(Challan)
           manifest = Manifest.where(number: rec.try(:trip_number)).last
           if manifest.present?
