@@ -250,20 +250,8 @@
         <td><xsl:value-of select='substring(inventory-reference, string-length(inventory-reference) - 7)'/></td>
         <td><xsl:value-of select='../../consignee-city'/></td>
     <!--    <td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td> -->
-        <!-- <td style="text-align: right;">
-          <xsl:value-of select="following-sibling::lr-charges/charge"/>
-        </td> -->
         <td style="text-align: right;">
-          <xsl:choose>
-            <!-- Check if the following-sibling 'lr-charges/charge' exists -->
-            <xsl:when test="following-sibling::lr-charges/charge">
-              <xsl:value-of select="following-sibling::lr-charges/charge"/>
-            </xsl:when>
-            <!-- If 'lr-charges/charge' does not exist, display 'lr-charge' -->
-            <xsl:otherwise>
-              <xsl:value-of select="lr-charge"/>
-            </xsl:otherwise>
-          </xsl:choose>
+          <xsl:value-of select="following-sibling::lr-charges/charge"/>
         </td>
       </tr>
     </xsl:for-each>
