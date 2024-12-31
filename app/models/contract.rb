@@ -427,9 +427,9 @@ class Contract < ActiveRecord::Base
     product_category_ids.map do |pcid|
       rules = selected_rule_hash[pcid]
       #old code is working 
-      rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).all
+      #rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).all
       #new code 
-      #rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).joins(:contract, :serviced_truck_category, lane: [:origin_coordinate, :destination_coordinate, :lane_addnl_attrs]).all
+      rules = RatingRule.where(id: rules).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs]).joins(:contract, :serviced_truck_category, lane: [:origin_coordinate, :destination_coordinate, :lane_addnl_attrs]).all
       rules = rules.select { |r| r.is_selectable?(rateable_obj, RatingRule::FREIGHT_CHARGE, pcid) }
       return [] if rules.size < 1 # exit if no rule for any one of prod category
 
