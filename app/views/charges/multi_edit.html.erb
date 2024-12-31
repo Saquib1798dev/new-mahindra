@@ -87,7 +87,7 @@
   <% end %>
 </div>
 <% if can_enter_charges(@chargeable) %>
-<% @description_wise_seq = @charges.group_by(&:description).map{|k,v| v.first.sequence_number} %>
+<% @description_wise_seq = @charges&.group_by(&:description).map{|k,v| v.first.sequence_number} %>
 
 <%= form_for @chargeable, as: :transport_order, url: multi_update_charges_path(chargeable_params(@chargeable)), html: {class: "full_width"} do |f| -%>
 <div>
