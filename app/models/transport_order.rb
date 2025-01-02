@@ -4950,15 +4950,15 @@ class TransportOrder < ActiveRecord::Base
           if params["challan"]["driver1_id"].present?
             driver1 = Driver.where(id: params["challan"]["driver1_id"]).last
             if driver1.present? && (driver1.date_of_birth != params["challan"]["driver1_dob"]) && (driver1.license != params["challan"]["driver1_license"])
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             else
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             end
           else
-            self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+            res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
           end
         else
-          return "Driver1 Details is Missing"
+          return res_ulip ||= "Driver1 Details is Missing"
         end
 
         # Driver2 Validation
@@ -4966,15 +4966,15 @@ class TransportOrder < ActiveRecord::Base
           if params["challan"]["driver2_id"].present?
             driver2 = Driver.where(id: params["challan"]["driver2_id"]).last
             if driver2.present? && (driver2.date_of_birth != params["challan"]["driver2_dob"]) && (driver2.license != params["challan"]["driver2_license"])
-              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
             else
-              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
             end
           else
-            self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+            res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
           end
-        # else
-        #   return "Driver2 Details is Missing"
+        else
+          return res_ulip ||= "Driver2 Details is Missing"
         end
       end
     end
@@ -5160,7 +5160,7 @@ class TransportOrder < ActiveRecord::Base
 
     elsif (response.code.to_i == 401) || (response.code.to_i == 404)
       # Handle unauthorized response
-      return json_res['response']
+      return json_res['message']
 
     else
       # Log failure with provided message

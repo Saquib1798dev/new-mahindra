@@ -1653,6 +1653,7 @@ class Integration::TripsController < Integration::IntegrationsController
         data = @challan.new_trigger_ulip_validation(params)
         Rails.logger.info("assign_vehicle_driver: ulip Integration end")
         unless data.nil?
+          data = (data == "No such data exist") ? "Sarathi Validation failed Driver data not existing" : data
           return render_error(message: "error", data: data)
         end
 
