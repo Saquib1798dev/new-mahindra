@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class Integration::ConsignmentsController < Integration::IntegrationsController
   #ssl_required :create, :show, :detail, :deliver, :deliveryAttempt, :attach, :track, :list
   before_action :authenticate_api_user, :except => [:show, :track]

@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class LrCancel < BaseImport
 	### CONSIGNMENT CANCEL START ###
 	FIELDS = {

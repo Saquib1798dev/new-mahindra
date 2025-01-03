@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class Integration::PickupRequestsController < Integration::IntegrationsController 
   before_action :authenticate_api_user
   before_action :only => [:create] {|c| c.api_authorize_filter(:execute_pickup_request_manage_apis) }

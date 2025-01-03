@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class LrEventImport < BaseImport
   FIELDS = { 'number'                   	=> {title: 'LRNumber', mandatory: true, primary: true, modifier: proc{|i,x,v| TranstechHelper.sanitize_xlsx_str(x)}},
   					 'service_provider_id'        => {modifier: proc{|i,x,v| i.service_provider.try(:id)}},
