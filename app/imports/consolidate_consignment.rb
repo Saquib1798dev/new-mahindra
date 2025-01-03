@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class ConsolidateConsignment < BaseImport
   FIELDS = { 'consolidate'               => {title: 'Consolidate', mandatory: true, type: :boolean},
              'creator_id'                => {modifier: proc{|i,x,v| i.file_upload_user_id}},

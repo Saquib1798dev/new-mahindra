@@ -1,3 +1,5 @@
+require 'shipx/consignment_import_helper'
+
 class AssignInvoice < BaseImport
   FIELDS = { 'consignment_number'        => {title: 'ConsignmentNumber', type: :string},
              'creator_id'                => {modifier: proc{|i,x,v| i.file_upload_user_id}},
