@@ -74,6 +74,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("inventory-reference", content.inventory_reference)
         op[:builder].tag!("delivery-order-number", content.delivery_order_number)
         lr = content.try(:lr_id).present? ? Lr.where(id: content.lr_id).first : nil
+        op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items.select { |c| c.description == "freight_charge" }.first&.total_charge.to_f)
         if lr.present?
           op[:builder].tag!("lr-number", lr.try(:number))
 	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
@@ -161,7 +162,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
           #   content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
           # end
         lr_challan = rec&.challan
-
+        Rails.logger.info "---------------- bhartee sahare-----------------#{lr_challan.inspect}--------#{rec.inspect}"
         filtered_charges = lr_challan&.get_charge_line_items&.reject { |c| c.description == "igst_tax" } if lr_challan.present?
         if filtered_charges.present? 
           rec.lr_contents.select(&:inventory_reference).each_with_index do |content, index|
