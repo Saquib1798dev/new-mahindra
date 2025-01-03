@@ -17,6 +17,9 @@
  <b>Origin:</b>
 <%= select_tag "facility_id", options_for_select(current_user.facility_list.unshift(['Select',nil]), params[:facility_id]),
            id: "facility_id",  style: "width: 25%", onchange: "this.form.submit()", class: 'chosen'  %>
+<b>Company Group:</b>
+<%= select_tag "company_group_id", options_for_select(current_user.company.lanes.where("coordinate_pairs.company_group_id is not null").uniq.map { |f| [f.company_group_name, f.company_group_id] }.uniq.unshift(['Select',nil]), params[:company_group_id]),
+           id: "company_group_id",  style: "width: 25%", onchange: "this.form.submit()", class: 'chosen'  %>           
 <% if @operation_type == 'is_feeder_lane' || @operation_type == 'is_line_haul_lane' %>
 <b>Stop:</b>
 <%= autocomplete_field_tag :facility_name, @stop&.full_name,

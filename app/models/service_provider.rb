@@ -77,8 +77,7 @@ class ServiceProvider < Company
   #has_many :procurement_requests,             :class_name => 'Request', :foreign_key => 'requester_id', :dependent => :destroy # shipper_id here means whoever is requesting
   #has_many :company_relations,                :class_name => 'CompanyRelation', :foreign_key => 'second_company_id'
   has_many :lane_services, -> { includes(:lane, :provided_service_option) },
-         through: :lanes, 
-         source: :provided_service_option
+         through: :lanes
   has_many :all_provided_service_options,     through: :all_provided_services, source: :provided_service_options
   has_many :provided_service_options, -> { includes(service_option: { service: :service_category }).references(service_option: { service: :service_category }) }, 
   through: :provided_services
