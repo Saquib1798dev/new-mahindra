@@ -7,7 +7,7 @@ class PinCodesController <  ApplicationController
     if params[:q].present?
       pin_codes = PinCode.where("code LIKE ?", "#{params[:q]}%").limit(DEFAULT_SEARCH_PAGE_SIZE)
     end
-    @pin_codes = (pin_codes.present? ? pin_codes.flatten.compact : []).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+    @pin_codes = (pin_codes.present? ? pin_codes.to_a.flatten.compact : []).paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     render :action => 'index'
   end
 
