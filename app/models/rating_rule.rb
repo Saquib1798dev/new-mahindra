@@ -1073,7 +1073,7 @@ class RatingRule < ActiveRecord::Base
 
 
   def self.find_rating_rules(charge_type, contract_ids, lane_service_ids, rateable_obj=nil, facility_category_ids=[nil], product_category_ids=[nil], truck_category_id=[nil])
-    selected_rules = where(:charge_type => charge_type, :contract_id => contract_ids, :lane_service_id => lane_service_ids).preload(:contract, :serviced_truck_category, lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs])
+    selected_rules = where(:charge_type => charge_type, :contract_id => contract_ids, :lane_service_id => lane_service_ids).preload(:contract, :serviced_truck_category, :lane_service,  lane: [{origin_coordinate: :coordinatable}, {destination_coordinate: :coordinatable}, :lane_addnl_attrs])
     selected_rules = selected_rules.where(facility_category_id: (facility_category_ids + [nil]).uniq, product_category_id: (product_category_ids + [nil]).uniq)
 
     rating_category = rateable_obj.rating_category if rateable_obj.respond_to?(:rating_category)
