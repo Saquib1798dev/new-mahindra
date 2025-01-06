@@ -1,4 +1,5 @@
 require 'geokit'
+require 'shipx_geo_coder'
 module ShipX
   MEAN_EARTH_RADIUS = 6371.0
   TOLERANCE_FOR_AVERAGE_DISTANCE_FOR_MULTI_GEO = 10.0

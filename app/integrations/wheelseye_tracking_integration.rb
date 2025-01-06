@@ -1,3 +1,5 @@
+require 'shipx/shipx_geo_coder'
+
 class WheelseyeTrackingIntegration < ServiceProviderTrackingIntegration
   URL = ''
 
