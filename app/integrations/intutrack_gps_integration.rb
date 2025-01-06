@@ -1,3 +1,5 @@
+require 'shipx/shipx_geo_coder'
+
 class IntutrackGpsIntegration 
   GPS_FREQUENCY    = 1800000
   ORIGIN_STOP      = "P"
