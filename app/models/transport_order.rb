@@ -4957,6 +4957,7 @@ class TransportOrder < ActiveRecord::Base
           else
             res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
           end
+          Rails.logger.info("Driver1 Validation Sarti: #{res_ulip.inspect} ")
         else
           return res_ulip ||= "Driver1 Details is Missing"
         end
@@ -4966,15 +4967,15 @@ class TransportOrder < ActiveRecord::Base
           if params["challan"]["driver2_id"].present?
             driver2 = Driver.where(id: params["challan"]["driver2_id"]).last
             if driver2.present? && (driver2.date_of_birth != params["challan"]["driver2_dob"]) && (driver2.license != params["challan"]["driver2_license"])
-              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
             else
-              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+              self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
             end
           else
-            res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
+            self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
           end
-        # else
-          # return res_ulip ||= "Driver2 Details is Missing"
+        else
+          return res_ulip
         end
       end
     end
@@ -5159,6 +5160,7 @@ class TransportOrder < ActiveRecord::Base
       end
 
     elsif (response.code.to_i == 401) || (response.code.to_i == 404)
+      Rails.logger.info "Sarti validation 400 : #{response&.body.inspect}"
       # Handle unauthorized response
       return json_res['message']
 
@@ -5167,7 +5169,7 @@ class TransportOrder < ActiveRecord::Base
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
       return json_res['message']
     end
-    Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
+    # Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
   end
 
   def ulip_vahan_validation
