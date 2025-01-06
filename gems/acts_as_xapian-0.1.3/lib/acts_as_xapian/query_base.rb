@@ -229,7 +229,15 @@ module ActsAsXapian
         
         Rails.logger.info("after found-------------------#{found}----")
         # Add the found objects to the hash using their IDs
-        out[class_name] = found.inject({}) {|s, f| s[f.id] = f; s }
+        if found.is_a?(Array)
+          found = found.inject({}) do |s, m|
+            s[m.id] = m
+            s
+          end
+        else
+          # Handle the case where found is not an array
+          found = {}
+        end
         Rails.logger.info("after out-------------------#{out}----")
         out
       end

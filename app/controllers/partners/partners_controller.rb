@@ -534,7 +534,7 @@ class Partners::PartnersController < Partners::RelationshipsController
     elsif params["entity"] == "subscribed_vendors"
       partners = ServiceProvider.where(id: @partners) 
       @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
-      @partners = @partners.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+      @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
       render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
     else
       @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
