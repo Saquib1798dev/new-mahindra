@@ -1,3 +1,5 @@
+require 'shipx/service_lane_import_helper'
+
 class ServiceLaneImport < BaseImport
 
   attr_accessor :service_name, :origin_company_code, :origin_facility_code, :origin_pin_codes, :destination_company_code,
