@@ -343,7 +343,9 @@ class LanesController < DesktopController
     q  = params[:q]
     query = "(service_provider:#{current_company.id})"
     query = query +" AND (#{q})" if q.present?
+    Rails.logger.debug("Generated Query: #{query}")
     search = ActsAsXapian::Search.new([Lane], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
+    Rails.logger.debug("Search Results: #{search.results.inspect}")
     lanes = search.results.collect { |result| result[:model] }.compact
     @lanes = lanes.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     render :action => 'index'

@@ -245,7 +245,13 @@ module ActsAsXapian
       # Add the model to each doc
       docs.each do |doc|
         model_name, id = doc[:data].split('-')
-        doc[:model] = chash[model_name][id.to_i]
+        # Ensure that chash[model_name] is not nil
+        if chash[model_name] && chash[model_name][id.to_i]
+          doc[:model] = chash[model_name][id.to_i]
+        else
+          # Handle cases where the model is not found (e.g., set doc[:model] to nil or log the error)
+          doc[:model] = nil
+        end
       end
     
       # Cache the results
