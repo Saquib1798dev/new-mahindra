@@ -81,6 +81,12 @@ module ActiveModel::AttributeMethods
   end
 end
 
+module ActiveModel::Dirty
+  def attribute_previously_changed?(attr)
+    attribute_changed?(attr)
+  end
+end
+
 module Barby
   class Code128
      def data=(data)
