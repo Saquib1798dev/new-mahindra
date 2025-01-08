@@ -258,6 +258,9 @@
             <xsl:when test="forward_transportation_charges_per_unit">
               <xsl:value-of select="forward_transportation_charges_per_unit"/>
             </xsl:when>
+            <xsl:when test="main_forward_transportation_charges_per_unit">
+              <xsl:value-of select="main_forward_transportation_charges_per_unit"/>
+            </xsl:when>
             <xsl:otherwise>
               <xsl:value-of select="rate"/>
             </xsl:otherwise>
