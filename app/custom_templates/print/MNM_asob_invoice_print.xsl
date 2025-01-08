@@ -255,13 +255,11 @@
         </td> -->
         <td style="text-align: right;">
           <xsl:choose>
-            <!-- Check if the following-sibling 'lr-charges/charge' exists -->
-            <xsl:when test="following-sibling::lr-charges/charge">
-              <xsl:value-of select="following-sibling::lr-charges/charge"/>
+            <xsl:when test="forward_transportation_charges_per_unit">
+              <xsl:value-of select="forward_transportation_charges_per_unit"/>
             </xsl:when>
-            <!-- If 'lr-charges/charge' does not exist, display 'lr-charge' -->
             <xsl:otherwise>
-              <xsl:value-of select="lr-charge"/>
+              <xsl:value-of select="rate"/>
             </xsl:otherwise>
           </xsl:choose>
         </td>
