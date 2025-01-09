@@ -67,7 +67,7 @@ class Challan < TransportOrder
   #                                   :gps_identifier, :gps_enabled, :gps_service_provider_code, :gps_service_provider_name, :procured_for, :driver1_mobile_number, :driver1_name],
   #                       :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
 	# 			    [:shipper_id_to_s, "C", "customer"]
-				   ]
+	# 			   ]
 
   def fetch_avos_for(_vehicle_or_name, _action_side, c_id, sp_id, shipper_ids, duration_in_months=1)
     _vehicle_id, _name = _vehicle_or_name.is_a?(Vehicle) ? [_vehicle_or_name.try(:id), nil] : _vehicle_or_name.is_a?(String) ? [nil, _vehicle_or_name] : []
