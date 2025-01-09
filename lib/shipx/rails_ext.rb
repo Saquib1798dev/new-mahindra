@@ -99,3 +99,24 @@ module Barby
     end
   end
 end
+
+module ActiveRecord::Querying
+  def method_missing(method, *args, &block)
+    if method.to_s.include?("find_all_by")
+      attr_string = method.to_s.split("find_all_by_").reject(&:blank?)[0]
+      attrs = attr_string.split("_and_")
+
+      raise "Invalid Argument List. Passed arttibutes are #{attrs.count} but passed values are #{args.count}" if attrs.count != args.count
+
+      query = []
+      attrs.each_with_index do |attr_val, index|
+        query << "#{attr_val} = '#{args[index]}'"
+      end
+      final_query = query.join(" AND ")
+      where(final_query)
+
+    else
+      old_method_missing(method, *args, &block)
+    end
+  end
+end
