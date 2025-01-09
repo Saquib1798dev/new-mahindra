@@ -147,19 +147,19 @@ puts "Loading request.rb inside"
 
   # attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
   # #=============================================#
-  acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
-                             :consignor_company_name, :consignee_company_name,
-                             :invoice_number, :readable_status, :reference_number,
-                             :consignment_contents_text],
-                 :terms =>   [
-                             [:consignor_company_id_to_s, "S", "sender"],
-                              [:consignee_company_id_to_s, "R", "recipient"],
-                              [:service_provider_id_to_s, "T", "service_provider"],
-                              [:is_booked_status, "B", "booked_status"],
-                              [:pickup_branch_id_to_s, "E", "pickup_branch"],
-                              [:delivery_branch_id_to_s, "D", "delivery_branch"],
-                              [:mediator_id_to_s, "J", "mediator"]
-                              ]
+  # acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
+  #                            :consignor_company_name, :consignee_company_name,
+  #                            :invoice_number, :readable_status, :reference_number,
+  #                            :consignment_contents_text],
+  #                :terms =>   [
+  #                            [:consignor_company_id_to_s, "S", "sender"],
+  #                             [:consignee_company_id_to_s, "R", "recipient"],
+  #                             [:service_provider_id_to_s, "T", "service_provider"],
+  #                             [:is_booked_status, "B", "booked_status"],
+  #                             [:pickup_branch_id_to_s, "E", "pickup_branch"],
+  #                             [:delivery_branch_id_to_s, "D", "delivery_branch"],
+  #                             [:mediator_id_to_s, "J", "mediator"]
+  #                             ]
   #=============================================#
   def shipper_id;     @shipper_id ||= self.requester_id;end
   def shipper_id=(v); self.requester_id = v ;           end
