@@ -126,7 +126,9 @@ module ManifestImportHelper
 					end
 				end
 				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
-				@manifest.reload
+        @challan.save!
+        @manifest.challan.reload if @manifest.challan.present?
+        @manifest.save!
 			end
 		end
 
