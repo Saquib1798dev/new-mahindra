@@ -62,12 +62,12 @@ class Challan < TransportOrder
                         :is_creation_form, :delivered_with_exception, :current_user_id, :is_pod_copy_received,
                         :attr_gps_device_id
 
-  # acts_as_xapian        :texts =>  [:number, :consignor_company_name, :consignee_company_name, :service_provider_name, :shipper_name,
-  #                                   :consignor_city_and_state, :consignee_city_and_state, :readable_state, :request_number, :searchable_vehicle_registration_number,
-  #                                   :gps_identifier, :gps_enabled, :gps_service_provider_code, :gps_service_provider_name, :procured_for, :driver1_mobile_number, :driver1_name],
-  #                       :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
-	# 			    [:shipper_id_to_s, "C", "customer"]
-	# 			   ]
+  acts_as_xapian        :texts =>  [:number, :consignor_company_name, :consignee_company_name, :service_provider_name, :shipper_name,
+                                    :consignor_city_and_state, :consignee_city_and_state, :readable_state, :request_number, :searchable_vehicle_registration_number,
+                                    :gps_identifier, :gps_enabled, :gps_service_provider_code, :gps_service_provider_name, :procured_for, :driver1_mobile_number, :driver1_name],
+                        :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
+				    [:shipper_id_to_s, "C", "customer"]
+				   ]
 
   def fetch_avos_for(_vehicle_or_name, _action_side, c_id, sp_id, shipper_ids, duration_in_months=1)
     _vehicle_id, _name = _vehicle_or_name.is_a?(Vehicle) ? [_vehicle_or_name.try(:id), nil] : _vehicle_or_name.is_a?(String) ? [nil, _vehicle_or_name] : []
