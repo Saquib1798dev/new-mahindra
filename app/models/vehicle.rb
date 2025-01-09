@@ -37,7 +37,7 @@ class Vehicle < ActiveRecord::Base
   validate               :validate_document_expiry_dates
   attr_accessor          :company_id, :create_or_modify
 
-  # acts_as_xapian texts: [:searchable_vehicle_registration_number, :searchable_companies, :truck_category_name]
+  acts_as_xapian texts: [:searchable_vehicle_registration_number, :searchable_companies, :truck_category_name]
 
   def self.valid_vehicle_number?(vehicle_number) 
     vehicle_number.present? && sanitize(vehicle_number).match(VEHICLE_NUMBER_FORMAT).present?
