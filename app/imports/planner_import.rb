@@ -1,3 +1,5 @@
+require 'shipx/manifest_import_helper'
+
 class PlannerImport < BaseImport
   TRIP_ATTRS = [:id, :number, :reference_number, :manifest_date, :truck_category_id, :service_provider_id, :lane_id,
               :notes, :provided_service_option_id, :schedule_code, :procurement_type]
