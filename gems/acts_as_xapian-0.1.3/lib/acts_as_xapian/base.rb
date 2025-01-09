@@ -49,7 +49,7 @@ module ActsAsXapian
       ActsAsXapian::Index.init(name, options)
 
       # Add callback hooks
-      after_commit :xapian_mark_needs_index
+      after_save :xapian_mark_needs_index
       after_destroy :xapian_mark_needs_destroy
     end
 

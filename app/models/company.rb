@@ -265,8 +265,8 @@ class Company < ActiveRecord::Base
   validate                          :validate_uniqueness_of_pan
   validate                          :validate_uniqueness_of_gst
   #old code
-  #after_save                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
-  after_commit                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
+  after_save                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
+  #after_commit                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
   configure_additional_ref    [:id, :shipx_customer_ids], 'Company', {manage_privileges: :manage_company_additional_ref}
   attr_accessor                     :primary_company_id_for_secondary_customer,:country_code, :parent_company, :regenerate_code
   #=============================================#
