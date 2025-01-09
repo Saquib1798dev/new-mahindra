@@ -178,7 +178,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
           #   content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
           # end
         lr_challan = rec&.challan
-        Rails.logger.info "---------------- bhartee sahare-----------------#{lr_challan.inspect}--------#{rec.inspect}"
+        Rails.logger.info "----------------cost_plus_logic-----------------#{lr_challan.inspect}--------#{rec.inspect}"
         #filtered_charges = lr_challan&.get_charge_line_items&.reject { |c| c.description == "igst_tax" } if lr_challan.present?
         @filtered_charges = lr_challan&.get_charge_line_items&.reject { |c| ["igst_tax", "cgst_tax", "sgst_tax"].include?(c.description) } if lr_challan.present?
         if @filtered_charges.present?
