@@ -62,8 +62,8 @@ class ApplicationController < ActionController::Base
 
   def convert_xml_to_json
     if request.content_type == "application/xml"
-      @xml_params = Hash.from_xml(request.body).with_indifferent_access
-      params[@xml_params.keys.first.to_sym] = @xml_params[@xml_params.keys.first.to_sym]
+      @xml_params = Hash.from_xml(request.raw_post)
+      params[@xml_params.keys.first] = @xml_params[@xml_params.keys.first]
     end
   end
 
