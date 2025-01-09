@@ -2035,7 +2035,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     challans = []
     pod_transport_orders += transport_orders.where(type: 'Lr').all
     challans += transport_orders.where(type: 'Challan').all
-    pod_transport_orders += TripOrder.where(:invoice_id => id).includes(manifest: :lrs).map{|to| to.lrs}.flatten
+    pod_transport_orders += TripOrder.where(:invoice_id => id).includes(manifest: [:manifest_lrs, :lrs]).map{|to| to.lrs}.flatten
     avo = attached_vehicle_orders.preload(:transport_orders).map{|avo| avo.transport_orders}.flatten
     pod_transport_orders += avo.select{|to| to.type == 'Lr'}
     challans += avo.select{|to| to.type == 'Challan'}
