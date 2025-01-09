@@ -150,10 +150,10 @@ class Contract < ActiveRecord::Base
 
   configure_additional_ref       [:customer_id,:vendor_id], 'Contract', {manage_privileges: [:edit_customer_contract, :edit_vendor_contract]}
 
-  # acts_as_xapian                :texts => [:name, :provided_service_option_name, :customer_name, :vendor_name, :status, :customer_code, :vendor_code],
-  #                               :terms => [[:vendor_id_to_s, "T", "service_provider"],
-  #                                          [:customer_id_to_s, "C", "customer"]
-  #                                         ]
+  acts_as_xapian                :texts => [:name, :provided_service_option_name, :customer_name, :vendor_name, :status, :customer_code, :vendor_code],
+                                :terms => [[:vendor_id_to_s, "T", "service_provider"],
+                                           [:customer_id_to_s, "C", "customer"]
+                                          ]
 
   include PermissionedEntity
   [:vendor_id, :customer_id].each do |s|

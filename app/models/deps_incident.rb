@@ -20,7 +20,7 @@ class DepsIncident < ActiveRecord::Base
 
   configure_additional_ref [:company_id], 'DepsIncident', {manage_privileges: :manage_deps_additional_ref}
   
-  # acts_as_xapian :texts => [:deps_number, :status, :facility_name, :incident_type, :lr_number, :manifest_number]
+  acts_as_xapian :texts => [:deps_number, :status, :facility_name, :incident_type, :lr_number, :manifest_number]
   alias_attribute :closed_by_id, :closed_by_uid
 
   STATUS_OPEN        = 'Open'

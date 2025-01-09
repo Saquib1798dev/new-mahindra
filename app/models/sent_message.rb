@@ -17,8 +17,8 @@ class SentMessage < ActiveRecord::Base
     end
   end
 
-  # acts_as_xapian :texts =>  [:message_type, :task_status, :task_or_message, :inbox_or_outbox, :recipient_names],
-  #               :terms =>  [[:sender_facility_id_to_s, "S", "sender"]]
+  acts_as_xapian :texts =>  [:message_type, :task_status, :task_or_message, :inbox_or_outbox, :recipient_names],
+                :terms =>  [[:sender_facility_id_to_s, "S", "sender"]]
 
   def message_type
     message_detail.present? ? message_detail.message_type.try(:humanize) : MessageDetail::GENERAL

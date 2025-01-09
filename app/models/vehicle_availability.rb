@@ -57,11 +57,11 @@ class VehicleAvailability < ActiveRecord::Base
   after_save             :update_gate_out_time_on_trip, if: Proc.new { |va| va.status_changed? }
   after_save             :set_driver_subscription,  if: Proc.new { |va| va.driver_id_previously_changed? }
 
-  # acts_as_xapian :texts =>  [:available_at_city_name, :available_at_state_name, :driver_name, :driver_mobile_number, :status, :truck_category_name, :vehicle_number, :created_by, :created_by_email],
-  #                :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
-  #                            [:creator_company_id_to_s, "A", "company"],
-  #                            [:created_by_email, "U", "user"],
-  #                           ]
+  acts_as_xapian :texts =>  [:available_at_city_name, :available_at_state_name, :driver_name, :driver_mobile_number, :status, :truck_category_name, :vehicle_number, :created_by, :created_by_email],
+                 :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
+                             [:creator_company_id_to_s, "A", "company"],
+                             [:created_by_email, "U", "user"],
+                            ]
   attr_accessor  :driver_number,:country_code, :vendor_name, :vendor_id
 
   def driver_number_format

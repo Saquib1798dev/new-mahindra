@@ -5,10 +5,10 @@ class CompanyRelationship < ActiveRecord::Base
   has_many        :performance_ratings 
   has_many        :invoice_facility_groups, dependent: :destroy
 
-  # acts_as_xapian  :texts =>  [:customer_name, :customer_code, :vendor_name, :vendor_code, :customer_id_to_s, :is_primary_customer, :vendor_id_to_s,
-  #                             :customer_service_category_names, :vendor_service_category_names, :customer_facilities_name,
-  #                             :customer_pan_number, :vendor_pan_number, :customer_gst_number, :vendor_gst_number],
-  #                  :terms =>  [[:customer_id_to_s, "C", "customer"], [:vendor_id_to_s, "V", "vendor"]]
+  acts_as_xapian  :texts =>  [:customer_name, :customer_code, :vendor_name, :vendor_code, :customer_id_to_s, :is_primary_customer, :vendor_id_to_s,
+                              :customer_service_category_names, :vendor_service_category_names, :customer_facilities_name,
+                              :customer_pan_number, :vendor_pan_number, :customer_gst_number, :vendor_gst_number],
+                   :terms =>  [[:customer_id_to_s, "C", "customer"], [:vendor_id_to_s, "V", "vendor"]]
   attr_accessor   :primary_company_id_for_secondary_customer
   attr_accessor   :is_subscribed, :is_new_record
 

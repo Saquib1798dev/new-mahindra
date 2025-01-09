@@ -13,7 +13,7 @@ class PinCode < ActiveRecord::Base
   # NOTE For pincodes we don't want to store coordinates unless required.
   # before_create         :build_new_coordinate
 
-  # acts_as_xapian :texts =>  [:code, :name, :taluk, :city]
+  acts_as_xapian :texts =>  [:code, :name, :taluk, :city]
 
   def self.find_like(str, countries=[], query_state=nil, sanitize_state = true)
     return [] if str.length < 3 || str == Quote::PICKUP_PROMPT_TEXT # don't suggest anything for less than 2 letters

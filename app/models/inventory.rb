@@ -32,11 +32,11 @@ class Inventory < ActiveRecord::Base
 
   before_save               :reset_fifo_if_required, :if => Proc.new { |x| x.changed.include?("fifo_no") }
 
-  # acts_as_xapian :texts =>  RELATED_ENTITIES.map { |entity| "#{entity}_name".to_sym } + [:location, :inventory_reference] ,
-  #                :terms =>  [[:manufacturer_id_to_s, "A", "company"],
-  #                            [:facility_id_to_s,     "F", "facility"],
-  #                            [:owner_id_to_s,        "O", "owner"],
-  #                            [:product_id_to_s,      "P", "product"]]
+  acts_as_xapian :texts =>  RELATED_ENTITIES.map { |entity| "#{entity}_name".to_sym } + [:location, :inventory_reference] ,
+                 :terms =>  [[:manufacturer_id_to_s, "A", "company"],
+                             [:facility_id_to_s,     "F", "facility"],
+                             [:owner_id_to_s,        "O", "owner"],
+                             [:product_id_to_s,      "P", "product"]]
 
 
   def self.find_inventory(product_id, owner_id, facility_id, location, inventory_reference)

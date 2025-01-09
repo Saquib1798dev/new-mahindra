@@ -12,7 +12,7 @@ class MarketVehicleAuth < ActiveRecord::Base
   validates_numericality_of   :freight_charge, on: :create
   validate                    :check_valid_contracts, on: :create 
 
-  # acts_as_xapian :texts => [:requestable_number]
+  acts_as_xapian :texts => [:requestable_number]
 
   extend_properties_with  :market_vehicle_first_auth_extended_properties, default: { extension_task_type_id: nil }, participants: :participants
   extend_properties_with  :market_vehicle_extended_properties, default: { can_generate_second_task: false , extn_second_level_task_type_id: nil}, participants: :participants

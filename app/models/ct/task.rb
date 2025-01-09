@@ -74,16 +74,16 @@ class Ct::Task < ActiveRecord::Base
   LR_EVENT_TYPES = [EVENT_TYPE_INTRANSIT,EVENT_TYPE_REACHED_DESTINATION, EVENT_TYPE_NO_TRACE, EVENT_TYPE_DELIVERY]
   scope :check_tasks,->(hold_type_ids,trackable_type,trackable_id) {where("hold_type_id in (?) and trackable_type = ? and trackable_id =? and status != ?",hold_type_ids,trackable_type,trackable_id, CLOSED)}
 
-  # acts_as_xapian                :texts =>  [:id, :status, :trackable_name, :group_name, :task_type_name, :task_priority,
-  #                                            :creator_id, :reference, :dynamic_display_reference, :task_requested_by],
-  #                               :terms => [[:task_type_id_to_s, "W", "reference1"],
-  #                                          [:group_id_to_s, "O", "owner"], 
-  #                                          [:operator_id_to_s, "U", "user"],
-  #                                          [:creator_id_to_s, "S", "sender"],
-  #                                          [:valid_shifts_to_s, "Y", "shift"],
-  #                                          [:location_id_to_s, "F", "facility"]
-  #                                         ],
-  #                               :eager_load => [:task_type => :not_tracking_category_code]      
+  acts_as_xapian                :texts =>  [:id, :status, :trackable_name, :group_name, :task_type_name, :task_priority,
+                                             :creator_id, :reference, :dynamic_display_reference, :task_requested_by],
+                                :terms => [[:task_type_id_to_s, "W", "reference1"],
+                                           [:group_id_to_s, "O", "owner"], 
+                                           [:operator_id_to_s, "U", "user"],
+                                           [:creator_id_to_s, "S", "sender"],
+                                           [:valid_shifts_to_s, "Y", "shift"],
+                                           [:location_id_to_s, "F", "facility"]
+                                          ],
+                                :eager_load => [:task_type => :not_tracking_category_code]      
   def status_to_s
     status.to_s
   end

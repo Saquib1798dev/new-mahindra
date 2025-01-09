@@ -147,19 +147,19 @@ puts "Loading request.rb inside"
 
   # attr_protected :created_at #Hack so that rest of the parameters will be mass assigned. TODO: unsafe
   # #=============================================#
-  # acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
-  #                            :consignor_company_name, :consignee_company_name,
-  #                            :invoice_number, :readable_status, :reference_number,
-  #                            :consignment_contents_text],
-  #                :terms =>   [
-  #                            [:consignor_company_id_to_s, "S", "sender"],
-  #                             [:consignee_company_id_to_s, "R", "recipient"],
-  #                             [:service_provider_id_to_s, "T", "service_provider"],
-  #                             [:is_booked_status, "B", "booked_status"],
-  #                             [:pickup_branch_id_to_s, "E", "pickup_branch"],
-  #                             [:delivery_branch_id_to_s, "D", "delivery_branch"],
-  #                             [:mediator_id_to_s, "J", "mediator"]
-  #                             ]
+  acts_as_xapian :texts =>   [:origin_input, :destination_input, :id_to_s, :requester_name ,
+                             :consignor_company_name, :consignee_company_name,
+                             :invoice_number, :readable_status, :reference_number,
+                             :consignment_contents_text],
+                 :terms =>   [
+                             [:consignor_company_id_to_s, "S", "sender"],
+                              [:consignee_company_id_to_s, "R", "recipient"],
+                              [:service_provider_id_to_s, "T", "service_provider"],
+                              [:is_booked_status, "B", "booked_status"],
+                              [:pickup_branch_id_to_s, "E", "pickup_branch"],
+                              [:delivery_branch_id_to_s, "D", "delivery_branch"],
+                              [:mediator_id_to_s, "J", "mediator"]
+                              ]
   #=============================================#
   def shipper_id;     @shipper_id ||= self.requester_id;end
   def shipper_id=(v); self.requester_id = v ;           end
@@ -355,92 +355,26 @@ puts "Loading request.rb inside"
     self.permissions.map { |p| p.save! }
   end
 
-  # def initialize_permissions
-  #   of = Facility.find_by_id(origin_facility_id)
-  #   if of.present? && (!procurement_request? || of.company.try(:can_manage_procurements))
-  #     add_participant(of.company_id, origin_facility_id, MANAGE, COMPANY_CONSIGNOR, FACILITY_ORIGIN)
-  #   end
-  #   df = Facility.find_by_id(destination_facility_id)
-  #   if df.present? && (!procurement_request? || df.company.try(:can_manage_procurements))
-  #     add_participant(df.company_id, destination_facility_id, MANAGE, COMPANY_CONSIGNEE, FACILITY_DESTINATION)
-  #   end
-  #   # If origin and destination facilites are not present, then it is created by a shipper. 
-  #   #So request_creator permission would take care of it
-  #   add_participant(request_creator.employed_by_id, request_creator.facility.id, MANAGE, COMPANY_CREATOR, FACILITY_CREATED) if request_creator.present?
-  #   add_participant(requester_id, ANY_FACILITY, MANAGE, COMPANY_REQUESTER)
-    
-  #   if !procurement_request? && ShipxCustomer.shipx_customer?(requester_id)
-  #     r_of_id, r_df_id = serving_facilities_for(requester, nil)
-  #     add_participant(requester_id, r_of_id, MANAGE, COMPANY_REQUESTER, FACILITY_ORIGIN) if r_of_id.present?
-  #     add_participant(requester_id, r_df_id, MANAGE, COMPANY_REQUESTER, FACILITY_DESTINATION) if r_df_id.present?
-  #   end
-  # end
-
   def initialize_permissions
-    # Log when we start the initialization process
-    Rails.logger.debug "Initializing permissions for origin_facility_id: #{origin_facility_id}, destination_facility_id: #{destination_facility_id}, requester_id: #{requester_id}"
-  
-    # Find the origin facility and log the outcome
     of = Facility.find_by_id(origin_facility_id)
-    Rails.logger.debug "Found origin facility: #{of.present? ? of.name : 'Not Found'} (ID: #{origin_facility_id})"
-  
     if of.present? && (!procurement_request? || of.company.try(:can_manage_procurements))
-      Rails.logger.debug "Adding origin facility participant for company_id: #{of.company_id}, facility_id: #{origin_facility_id}"
       add_participant(of.company_id, origin_facility_id, MANAGE, COMPANY_CONSIGNOR, FACILITY_ORIGIN)
-    else
-      Rails.logger.debug "Origin facility not added to participants. Procurement request? #{procurement_request?}, Can manage procurements? #{of.company.try(:can_manage_procurements)}"
     end
-  
-    # Find the destination facility and log the outcome
     df = Facility.find_by_id(destination_facility_id)
-    Rails.logger.debug "Found destination facility: #{df.present? ? df.name : 'Not Found'} (ID: #{destination_facility_id})"
-  
     if df.present? && (!procurement_request? || df.company.try(:can_manage_procurements))
-      Rails.logger.debug "Adding destination facility participant for company_id: #{df.company_id}, facility_id: #{destination_facility_id}"
       add_participant(df.company_id, destination_facility_id, MANAGE, COMPANY_CONSIGNEE, FACILITY_DESTINATION)
-    else
-      Rails.logger.debug "Destination facility not added to participants. Procurement request? #{procurement_request?}, Can manage procurements? #{df.company.try(:can_manage_procurements)}"
     end
-  
-    # Log if the origin and destination facilities are missing, and add participant for request creator
-    if !of.present? || !df.present?
-      Rails.logger.debug "Adding participant for request creator: #{request_creator.present? ? request_creator.name : 'Not Found'}"
-      add_participant(request_creator.employed_by_id, request_creator.facility.id, MANAGE, COMPANY_CREATOR, FACILITY_CREATED) if request_creator.present?
-    else
-      Rails.logger.debug "Origin and destination facilities are present, no need to add request creator participant"
-    end
-  
-    # Log the addition of the requester participant
-    Rails.logger.debug "Adding participant for requester_id: #{requester_id}, facility_id: ANY_FACILITY"
+    # If origin and destination facilites are not present, then it is created by a shipper. 
+    #So request_creator permission would take care of it
+    add_participant(request_creator.employed_by_id, request_creator.facility.id, MANAGE, COMPANY_CREATOR, FACILITY_CREATED) if request_creator.present?
     add_participant(requester_id, ANY_FACILITY, MANAGE, COMPANY_REQUESTER)
-  
-    # Log ShipxCustomer handling
+    
     if !procurement_request? && ShipxCustomer.shipx_customer?(requester_id)
-      Rails.logger.debug "Requester is a Shipx customer, handling serving facilities"
       r_of_id, r_df_id = serving_facilities_for(requester, nil)
-  
-      # Log and add participants for Shipx customer
-      if r_of_id.present?
-        Rails.logger.debug "Adding Shipx customer origin facility participant for requester_id: #{requester_id}, origin_facility_id: #{r_of_id}"
-        add_participant(requester_id, r_of_id, MANAGE, COMPANY_REQUESTER, FACILITY_ORIGIN)
-      else
-        Rails.logger.debug "No Shipx customer origin facility found for requester_id: #{requester_id}"
-      end
-  
-      if r_df_id.present?
-        Rails.logger.debug "Adding Shipx customer destination facility participant for requester_id: #{requester_id}, destination_facility_id: #{r_df_id}"
-        add_participant(requester_id, r_df_id, MANAGE, COMPANY_REQUESTER, FACILITY_DESTINATION)
-      else
-        Rails.logger.debug "No Shipx customer destination facility found for requester_id: #{requester_id}"
-      end
-    else
-      Rails.logger.debug "Requester is not a Shipx customer or procurement request, skipping Shipx handling"
+      add_participant(requester_id, r_of_id, MANAGE, COMPANY_REQUESTER, FACILITY_ORIGIN) if r_of_id.present?
+      add_participant(requester_id, r_df_id, MANAGE, COMPANY_REQUESTER, FACILITY_DESTINATION) if r_df_id.present?
     end
-  
-    # Log end of method
-    Rails.logger.debug "Finished initializing permissions"
   end
-  
 
   def initialize_mediator_permissions_if_required
     if mediator.present?

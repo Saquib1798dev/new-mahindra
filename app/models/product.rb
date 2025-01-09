@@ -34,8 +34,8 @@ class Product < ActiveRecord::Base
   before_destroy            :can_delete?
   validates_uniqueness_of   :name, :scope => [:shipper_id], :case_sensitive => false
 
-  # acts_as_xapian :texts =>  [:name, :shipper_name, :display_name, :allowable_excursion_code],
-  #                :terms =>  [[:shipper_id_to_s, "A", "company"]]
+  acts_as_xapian :texts =>  [:name, :shipper_name, :display_name, :allowable_excursion_code],
+                 :terms =>  [[:shipper_id_to_s, "A", "company"]]
   scope :check_item_exists, ->(name,shipper_id) {where(name:name,shipper_id:shipper_id)}
   def self.get_product(id, shipper_id, name)
     if id.present?

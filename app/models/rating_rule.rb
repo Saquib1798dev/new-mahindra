@@ -113,8 +113,8 @@ class RatingRule < ActiveRecord::Base
   before_save                 :set_range_uom_if_required
   scope  :valid_for_date, lambda { |date| where('rating_rules.start_date <= ? and rating_rules.end_date >= ?', date, date) }
 
-  # acts_as_xapian              :texts => [:lane_name],
-  #                             :terms => [[:contract_id_to_s, "W", "reference1"]]
+  acts_as_xapian              :texts => [:lane_name],
+                              :terms => [[:contract_id_to_s, "W", "reference1"]]
                                         
 
   def self.charge_types

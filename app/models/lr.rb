@@ -327,25 +327,25 @@ extend Memoist
   extend_properties_with    :eta_base_date_extended_properties, default: {custom_eta_base_date: nil}, participants: :participants
   configure_additional_ref [:service_provider_id, :shipper_id], 'Lr', {manage_privileges: :manage_consignment_additional_ref}
   #=============================================#
-  # acts_as_xapian :texts =>  [:number, :invoice_number, :consignor_company_name, :consignee_company_name,
-  #                            :shipper_name, :service_provider_name,:delivery_order_numbers,
-  #                            :consignor_city_and_state, :consignee_city_and_state, :readable_state,
-  #                            :invoice_status, :provided_service_name, :procurement_service_provider_name,
-  #                            :vehicle_number, :ref1, :ref2, :hold_status, :print_status, :package_print_status,
-  #                            :pod_status, :delivery_branch_status, :service_lane_status, :inventory_reference,
-  #                            :confirmation_status, :closed, :delivery_ref1, :delivery_ref2],
-  #                :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
-  #                            [:consignor_company_id_to_s, "S", "sender"],
-  #                            [:consignee_company_id_to_s, "R", "recipient"],
-  #                            [:current_location, "L", "location"],
-  #                            [:serving_facility_at_origin_id_to_s, "E", "pickup_branch"],
-  #                            [:serving_facility_at_destination_id_to_s, "D", "delivery_branch"],
-  #                            [:source_inventory_facility_id_to_s, "G", "source_inventory_facility_id"],
-  #                            [:target_inventory_facility_id_to_s, "H", "target_inventory_facility_id"],
-  #                            [:mediator_id_to_s, "J", "mediator"],
-  #                            [:is_secondary_to_s, "W", "reference1"],
-  #                            [:shipper_id_to_s, "C", "customer"]
-  #                           ]
+  acts_as_xapian :texts =>  [:number, :invoice_number, :consignor_company_name, :consignee_company_name,
+                             :shipper_name, :service_provider_name,:delivery_order_numbers,
+                             :consignor_city_and_state, :consignee_city_and_state, :readable_state,
+                             :invoice_status, :provided_service_name, :procurement_service_provider_name,
+                             :vehicle_number, :ref1, :ref2, :hold_status, :print_status, :package_print_status,
+                             :pod_status, :delivery_branch_status, :service_lane_status, :inventory_reference,
+                             :confirmation_status, :closed, :delivery_ref1, :delivery_ref2],
+                 :terms =>  [[:service_provider_id_to_s, "T", "service_provider"],
+                             [:consignor_company_id_to_s, "S", "sender"],
+                             [:consignee_company_id_to_s, "R", "recipient"],
+                             [:current_location, "L", "location"],
+                             [:serving_facility_at_origin_id_to_s, "E", "pickup_branch"],
+                             [:serving_facility_at_destination_id_to_s, "D", "delivery_branch"],
+                             [:source_inventory_facility_id_to_s, "G", "source_inventory_facility_id"],
+                             [:target_inventory_facility_id_to_s, "H", "target_inventory_facility_id"],
+                             [:mediator_id_to_s, "J", "mediator"],
+                             [:is_secondary_to_s, "W", "reference1"],
+                             [:shipper_id_to_s, "C", "customer"]
+                            ]
   #=============================================#
   def skip_invoice_validation=(value)
     write_attribute(:skip_invoice_validation, value)
