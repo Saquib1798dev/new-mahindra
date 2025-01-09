@@ -49,7 +49,7 @@ module ActsAsXapian
       ActsAsXapian::Index.init(name, options)
 
       # Add callback hooks
-      after_save :xapian_mark_needs_index
+      after_commit :xapian_mark_needs_index
       after_destroy :xapian_mark_needs_destroy
     end
 
@@ -205,20 +205,47 @@ module ActsAsXapian
     end
 
     # Enqueue Xapian indexing job
+    # def enqueue_xapian_job(action)
+    #   ActsAsXapianJob.transaction do
+    #     # Use Rails 5 compatible query methods
+    #     ActsAsXapianJob
+    #       .where(model: self.class.base_class.name, model_id: id)
+    #       .delete_all
+
+    #     ActsAsXapianJob.create!(
+    #       model: self.class.base_class.name,
+    #       model_id: id,
+    #       action: action
+    #     )
+    #   end
+    # end
+
     def enqueue_xapian_job(action)
+      Rails.logger.info "Starting enqueue_xapian_job for model: #{self.class.base_class.name}, model_id: #{id}, action: #{action}"
+    
       ActsAsXapianJob.transaction do
+        Rails.logger.info "Deleting existing Xapian job records for model: #{self.class.base_class.name}, model_id: #{id}"
+    
         # Use Rails 5 compatible query methods
         ActsAsXapianJob
           .where(model: self.class.base_class.name, model_id: id)
           .delete_all
-
+    
+        Rails.logger.info "Creating new Xapian job record for model: #{self.class.base_class.name}, model_id: #{id}, action: #{action}"
+    
         ActsAsXapianJob.create!(
           model: self.class.base_class.name,
           model_id: id,
           action: action
         )
+    
+        Rails.logger.info "Successfully created Xapian job for model: #{self.class.base_class.name}, model_id: #{id}, action: #{action}"
       end
+    rescue => e
+      Rails.logger.error "Error in enqueue_xapian_job for model: #{self.class.base_class.name}, model_id: #{id}. Error: #{e.message}"
+      raise
     end
+    
   end
 
   # Proxy finder for associations with Xapian search
