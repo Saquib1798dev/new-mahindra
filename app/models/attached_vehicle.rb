@@ -51,7 +51,7 @@ class AttachedVehicle < ActiveRecord::Base
   after_create  :generate_attached_vehicle_order, if: Proc.new { |av| av.starts_at.midnight <= Time.zone.now }
   after_save    :set_driver_subscription,         if: Proc.new { |av| av.driver_id_previously_changed? }
 
-  acts_as_xapian texts: [:searchable_vehicle_registration_number, :searchable_companies, :truck_category_name, :facility_name, :searchable_by_company_code]
+  #acts_as_xapian texts: [:searchable_vehicle_registration_number, :searchable_companies, :truck_category_name, :facility_name, :searchable_by_company_code]
 
   scope :active, -> { where("starts_at <= ? AND ends_at > ?", Time.zone.now, Time.zone.now - 1.day) }
 

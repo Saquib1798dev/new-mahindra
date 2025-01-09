@@ -17,7 +17,7 @@ class Driver < ActiveRecord::Base
   validate                :validate_age
   #before_create           :build_creation_event
 
-  acts_as_xapian texts: [:license, :name, :searchable_mobile_number]
+  # acts_as_xapian texts: [:license, :name, :searchable_mobile_number]
 
   def mobile_number_format   
     unless mobile_number.blank?

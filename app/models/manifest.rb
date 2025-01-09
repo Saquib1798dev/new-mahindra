@@ -95,13 +95,13 @@ class Manifest < ActiveRecord::Base
   
   # after_validation          :update_procurement_type  #Commenting out - Seems like doesn't go with any scenario - Subash R
 
-  acts_as_xapian :texts =>  [:number, :lane_name, :status, :pickup_vehicle_number, :lane_type, :stop_codes, :reference_number, :shipper_name,
-                             :gps_identifier, :gps_enabled, :gps_service_provider_name, :gps_service_provider_code],
-                 :terms =>  [[:shipper_id_to_s, "C", "customer"],
-                             [:service_provider_id_to_s, "T", "service_provider"],
-                             [:origin_facility_id_to_s, "E", "pickup_branch"],
-                             [:final_destination_facility_id_to_s, "D", "delivery_branch"],
-                            ]
+  # acts_as_xapian :texts =>  [:number, :lane_name, :status, :pickup_vehicle_number, :lane_type, :stop_codes, :reference_number, :shipper_name,
+  #                            :gps_identifier, :gps_enabled, :gps_service_provider_name, :gps_service_provider_code],
+  #                :terms =>  [[:shipper_id_to_s, "C", "customer"],
+  #                            [:service_provider_id_to_s, "T", "service_provider"],
+  #                            [:origin_facility_id_to_s, "E", "pickup_branch"],
+  #                            [:final_destination_facility_id_to_s, "D", "delivery_branch"],
+  #                           ]
 
   after_create               :create_planned_stops, :if => Proc.new{|m| !m.parent_trip_id.present? }
   after_save                 :send_later_analytics_jobs_for_related_models,  if: Proc.new { |m| m.number_changed? || m.status_changed? }

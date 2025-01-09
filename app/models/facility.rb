@@ -137,9 +137,9 @@ class Facility < ActiveRecord::Base
   before_update                 :facility_update_event
   after_save                    :reindex_company_xapian, if: Proc.new{|f| f.is_primary? && (f.gst_no_changed? || f.tin_changed?)}
 
-  acts_as_xapian                :texts =>  [:name, :company_name, :city, :state, :code],
-                                :terms =>  [[:company_id_to_s, "A", "company"],
-                                            [:primary_user_name, "U", "user"]]
+  # acts_as_xapian                :texts =>  [:name, :company_name, :city, :state, :code],
+  #                               :terms =>  [[:company_id_to_s, "A", "company"],
+  #                                           [:primary_user_name, "U", "user"]]
 
   def default_country_code(user=nil)
     ph_country_code.presence ||

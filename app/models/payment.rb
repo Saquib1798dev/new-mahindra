@@ -57,18 +57,18 @@ class Payment < ActiveRecord::Base
   # attr_accessible :amount, :notes, :payment_date, :payment_mode, :ref1, :ref2, :ref3, :payee_payment_account_id, :tds_percentage, :status, :payment_type, :payor_id, :payee_id, :payor_published, :payee_published, :payor_payment_account_id, :ledger_id, :sequence_number, :tds_amount, :system_payment_mode,
   # :tds_percentage_cc_id, :tds_amount_calculated
 
-  acts_as_xapian :texts => [:payor_company_name, :payee_company_name, :notes, :payment_mode,
-                            :shipx_payment_reference, :display_status, :ref1, :ref2, 
-                            :payee_account_number, :payee_account_name, :payee_account_provider, 
-                            :payee_account_provider_identifier, :payment_entity_class, :payment_type 
-                            ],               
-                 :values => [ [:amount, 0, "amount", :number],
-                             [:payment_date_int, 1, "payment_date", :number] 
-                             ],
-                 :terms => [[:payee_id_to_s, 'R', 'recipient'], 
-                            [:payor_id_to_s, 'S', 'sender'],
-                            [:service_provider_id_to_s, 'T', 'service_provider']
-                           ]
+  # acts_as_xapian :texts => [:payor_company_name, :payee_company_name, :notes, :payment_mode,
+  #                           :shipx_payment_reference, :display_status, :ref1, :ref2, 
+  #                           :payee_account_number, :payee_account_name, :payee_account_provider, 
+  #                           :payee_account_provider_identifier, :payment_entity_class, :payment_type 
+  #                           ],               
+  #                :values => [ [:amount, 0, "amount", :number],
+  #                            [:payment_date_int, 1, "payment_date", :number] 
+  #                            ],
+  #                :terms => [[:payee_id_to_s, 'R', 'recipient'], 
+  #                           [:payor_id_to_s, 'S', 'sender'],
+  #                           [:service_provider_id_to_s, 'T', 'service_provider']
+  #                          ]
           
 attr_accessor :payment_mode_type_category_code_id, :tds_amount_calculated
 

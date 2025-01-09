@@ -112,13 +112,13 @@ class Invoice < ActiveRecord::Base
   extend_properties_with      :einvoice_extended_properties, default: { extn_can_post_einvoice: true }, participants: :participants
  
   configure_additional_ref    [:vendor_id, :customer_id], 'Invoice', {manage_privileges: :manage_invoice_additional_ref}
-  acts_as_xapian              :texts =>  [:status, :vendor_invoice_number, :customer_ref_number, :invoice_facility_group, :billing_cycle_code,
-                                          :invoice_group, :shipx_reference, :vendor_name, :customer_name, :shipper_name,
-                                          :vendor_code, :customer_code, :shipper_code, :published_to_vendor, :published_to_customer],
-                              :terms => [[:vendor_id_to_s, 'S', 'sender'],
-                                         [:shipper_id_to_s, 'C', 'customer'],
-                                         [:customer_id_to_s, 'R', 'recipient']
-                                        ]
+  # acts_as_xapian              :texts =>  [:status, :vendor_invoice_number, :customer_ref_number, :invoice_facility_group, :billing_cycle_code,
+  #                                         :invoice_group, :shipx_reference, :vendor_name, :customer_name, :shipper_name,
+  #                                         :vendor_code, :customer_code, :shipper_code, :published_to_vendor, :published_to_customer],
+  #                             :terms => [[:vendor_id_to_s, 'S', 'sender'],
+  #                                        [:shipper_id_to_s, 'C', 'customer'],
+  #                                        [:customer_id_to_s, 'R', 'recipient']
+  #                                       ]
 
   include StateMethods
   define_state_methods   STATUSES, :status

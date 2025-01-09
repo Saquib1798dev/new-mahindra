@@ -10,7 +10,7 @@ class FuelCharge < ActiveRecord::Base
   belongs_to          :service_provider
   after_save					:check_contracts_against_rate_change
 
-  acts_as_xapian      :texts => [:fuel_location_name]
+  # acts_as_xapian      :texts => [:fuel_location_name]
 
   def fuel_location_name
     fuel_location_type == FuelLocation::FUEL_LOCATION_MULTIPLE ?  FuelLocation.find_by_id(fuel_location_id).try(:name) + " (M)" 

@@ -79,8 +79,8 @@ class Lane < CoordinatePair
   accepts_nested_attributes_for :lane_planning_attribute
   accepts_nested_attributes_for :lane_service_providers
 
-  acts_as_xapian                :texts => [:name, :origin_name, :destination_name, :lane_type, :shipper_name, :shipper_names],
-                                :terms => [[:service_provider_id_to_s, "T", "service_provider"]]
+  # acts_as_xapian                :texts => [:name, :origin_name, :destination_name, :lane_type, :shipper_name, :shipper_names],
+  #                               :terms => [[:service_provider_id_to_s, "T", "service_provider"]]
   
 
   ANY_ENROUTE_LOCATION          = 'any_enroute_location'

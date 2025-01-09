@@ -64,17 +64,17 @@ class SupplementaryServiceOrder < ActiveRecord::Base
   extend_properties_with    :sso_extended_properties, default: { can_complete_task_without_execution: true }, participants: :participants
   extend_properties_with    :sso_analytics_refs, default: Hash[ (0..20).map{ |i|  ["analytics_ref#{i}".to_sym, nil] } ], participants: :participants
 
-  acts_as_xapian :texts => [:customer_name, :service_provider_name, :number, :vendor_reference,
-                        :customer_reference, :provided_service_option_name, :service_category_name,
-                        :status, :executed_facility_code, :executed_facility_name, :provided_for_name,
-                        :customer_facility_code, :customer_facility_name],
-                :terms => [[:customer_id_to_s, "C", "customer" ],
-                        [:service_provider_id_to_s, "T", "service_provider"],
-                        [:facility_id_to_s, "F", "facility"],
-                        [:executed_facility_id_to_s, "L", "location"],
-                        [:customer_facility_id_to_s, "CF", "customer_facility"],
-                        [:company_id_to_s, "A", "company"] ],
-                :eager_load => [:customer, :service_provider, :holds, :provided_for, :facility, :customer_facility, provided_service_option: [:service_option, provided_service: { service: :service_category } ] ]
+  # acts_as_xapian :texts => [:customer_name, :service_provider_name, :number, :vendor_reference,
+  #                       :customer_reference, :provided_service_option_name, :service_category_name,
+  #                       :status, :executed_facility_code, :executed_facility_name, :provided_for_name,
+  #                       :customer_facility_code, :customer_facility_name],
+  #               :terms => [[:customer_id_to_s, "C", "customer" ],
+  #                       [:service_provider_id_to_s, "T", "service_provider"],
+  #                       [:facility_id_to_s, "F", "facility"],
+  #                       [:executed_facility_id_to_s, "L", "location"],
+  #                       [:customer_facility_id_to_s, "CF", "customer_facility"],
+  #                       [:company_id_to_s, "A", "company"] ],
+  #               :eager_load => [:customer, :service_provider, :holds, :provided_for, :facility, :customer_facility, provided_service_option: [:service_option, provided_service: { service: :service_category } ] ]
 
   
   STATUS_CREATED = "Created"

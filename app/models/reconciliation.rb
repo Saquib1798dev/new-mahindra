@@ -19,10 +19,10 @@ class Reconciliation < ActiveRecord::Base
   validate 							:start_date_and_end_date_should_be_in_range, :if => Proc.new { |r| r.new_record? }
   accepts_nested_attributes_for :file_upload
 
-  acts_as_xapian              :texts =>  [:file_name, :status, :vendor_name, :customer_name, :file_import_translation_name],
-                              :terms => [[:vendor_id_to_s, 'S', 'sender'],
-                                         [:customer_id_to_s, 'R', 'recipient']
-                                        ]
+  # acts_as_xapian              :texts =>  [:file_name, :status, :vendor_name, :customer_name, :file_import_translation_name],
+  #                             :terms => [[:vendor_id_to_s, 'S', 'sender'],
+  #                                        [:customer_id_to_s, 'R', 'recipient']
+  #                                       ]
 
   attr_accessor :date_range_type, :vendor_name, :notes
 
