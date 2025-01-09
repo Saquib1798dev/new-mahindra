@@ -270,10 +270,10 @@ class Company < ActiveRecord::Base
   configure_additional_ref    [:id, :shipx_customer_ids], 'Company', {manage_privileges: :manage_company_additional_ref}
   attr_accessor                     :primary_company_id_for_secondary_customer,:country_code, :parent_company, :regenerate_code
   #=============================================#
-  acts_as_xapian :texts =>  [:name, :primary_facility_city, :state, :primary_user_name, :service_category_names, :pan_number, :gst_number],
-                 :terms =>  [[:name, "N", "name"], 
-                             [:id_to_s, "A", "company"],
-                             [:primary_user_name, "U", "user"] ]
+  # acts_as_xapian :texts =>  [:name, :primary_facility_city, :state, :primary_user_name, :service_category_names, :pan_number, :gst_number],
+  #                :terms =>  [[:name, "N", "name"], 
+  #                            [:id_to_s, "A", "company"],
+  #                            [:primary_user_name, "U", "user"] ]
   #=============================================
   def self.consumer_company
     @consumer ||= Company.find_by_name(CONSUMER_COMPANY)
