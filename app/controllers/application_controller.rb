@@ -35,6 +35,7 @@ class ApplicationController < ActionController::Base
   around_action :log_request_to_api_metadata_default
   around_action :restrict_concurrent_request_default
   around_action :change_time_zone, if: :current_user
+  before_action :convert_xml_to_json
 
   rescue_from ActionController::InvalidAuthenticityToken, :with => :redirect_to_root_path
 
@@ -57,6 +58,14 @@ class ApplicationController < ActionController::Base
   # from your application log (in this case, all fields with names like "password"). 
   #filter_parameter_logging :password -- Rails3 moved application.rb
   #include SslRequirement
+
+
+  def convert_xml_to_json
+    if request.content_type == "application/xml"
+      @xml_params = Hash.from_xml(request.body).with_indifferent_access
+      params[@xml_params.keys.first.to_sym] = @xml_params[@xml_params.keys.first.to_sym]
+    end
+  end
 
   def permission_denied
     flash[:error] = "Sorry, you are not allowed to access that page."
