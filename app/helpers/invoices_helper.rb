@@ -195,7 +195,7 @@ module InvoicesHelper
     return if invoice.e_invoice_status == Invoice::NOT_REQUIRED
     if current_user.can_cancel_einvoice?(invoice) && invoice.e_invoice_status == Invoice::SUBMITTED && @invoice.e_invoice_cancel_expire_date.present? && @invoice.e_invoice_cancel_expire_date >= Time.now
       facebox_link_to(image_tag("eta.png", :alt => 'Cancel E-Invoice', :title => 'Cancel E-Invoice', :class => 'tipsy_tag'), url: cancel_e_invoice_invoice_path(invoice, :type => invoice_type), method: :get) if invoice.cancel_e_invoice_allowed?
-    elsif current_user.can_post_einvoice?(invoice) && invoice.e_invoice_number.blank? && (invoice.e_invoice_status.blank? || invoice.e_invoice_status.in?(Invoice::REJECTED, Invoice::CANCELED))
+    elsif current_user.can_post_einvoice?(invoice) && invoice.e_invoice_number.blank? && (invoice.e_invoice_status.blank? || invoice.e_invoice_status.in?([Invoice::REJECTED, Invoice::CANCELED]))
       link_to image_tag("eta.png", :alt => 'Post E-Invoice', :title => 'Post E-Invoice', :class => 'tipsy_tag'), post_e_invoice_invoice_path(invoice, :type => invoice_type)
     end
   end
