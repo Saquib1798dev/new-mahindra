@@ -416,18 +416,11 @@ protected
     render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
   end
 
-  def get_sso_custom_url(env_check)
-    if env_check
-      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["development_env"] || {}
-    else
-      if Rails.env == "testing" && request.url.include?("upgrade")
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["testing_upgrade"] || {}
-      elsif Rails.env == "production" && request.url.include?("upgrade")
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["production_upgrade"] || {}
-      else
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[Rails.env] || {}
-      end
-    end
+  def get_sso_custom_url
+    trigger_set_env_key(true)
+    env_key = AppRequestConcern.env_url_keyword
+    Rails.logger.info("SSO Integration: Session Controller env concern value:: env_key: #{env_key}, request.host:: #{request.host} and Rails.env: #{Rails.env}")
+    sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[env_key] || {}
     sso_params["singal_sign_on_url"] || ""
   end
 
@@ -438,7 +431,7 @@ protected
       response = sso_integration.fetch_sso_token
       if response.present? && response["user_name"].present?
         authenticate_sso_user({login: response["user_name"]}, sso_url)
-        redirect_to dashboard and return
+        # redirect_to dashboard and return
       else
         redirect_to sso_url and return
       end
@@ -450,9 +443,16 @@ protected
   def authenticate_sso_user(params, sso_url)
     custom_url = params[:logout_url]
     attempt_user = User.find_by_login_or_email(params[:login])
+    log_user = attempt_user&.login || params[:login]
     if !attempt_user.present?
       log_json("Invalid user")
       redirect_to sso_url and return
+    elsif attempt_user.present? && attempt_user.is_disabled
+      log_json("Disabled User", log_user)
+      logout("Account Disabled, Please contact the Admin", :error)
+    elsif attempt_user.suspended_or_rejected?
+      log_json("Suspended user", log_user)
+      logout("Account suspended", :error)
     else
       self.current_user = attempt_user
       self.custom_logout_url = custom_url if logged_in? && custom_url
@@ -460,6 +460,7 @@ protected
       attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
       self.mark_user_logged_in!
       log_json("Successfully logged in", log_user)
+      redirect_to dashboard and return
     end
   end
 

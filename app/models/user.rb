@@ -1626,17 +1626,35 @@ class User < ActiveRecord::Base
   end
 
   def enable_user!
-    self.is_disabled = false
-    self.unsuccessful_login_attempts = 0
-    save!
+    begin
+      ActiveRecord::Base.transaction do
+        self.is_disabled = false
+        self.unsuccessful_login_attempts = 0
+        save!
+        sso = SSOIntegration::UserApi.new(self, user_access_token)
+        sso.transmit_add_group_to_sso
+      end
+    rescue => e
+      Rails.logger.error("SSO Integration:: Error while enabling user: #{e.message}")
+      raise e
+    end
   end
 
   def disable_user!(reason=DISABLE_DISABLED_BY_ADMIN)
-    self.api_key = self.crypted_password = self.password = nil
-    self.is_disabled = true
-    self.disabled_at = Time.current
-    self.disable_reason = reason
-    save!
+    begin
+      ActiveRecord::Base.transaction do
+        self.api_key = self.crypted_password = self.password = nil
+        self.is_disabled = true
+        self.disabled_at = Time.current
+        self.disable_reason = reason
+        save!
+        sso = SSOIntegration::UserApi.new(self, user_access_token)
+        sso.transmit_remove_group_from_sso
+      end
+    rescue => e
+      Rails.logger.error("SSO Integration:: Error while disabling user: #{e.message}")
+      raise e
+    end
   end
 
   def lock_user!
