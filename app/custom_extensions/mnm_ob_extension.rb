@@ -14,11 +14,13 @@ class MnmObExtension
     #invoice.save 
     #File.delete(unsigned_pdf) if unsigned_pdf && File.exist?(unsigned_pdf)
     Rails.logger.info "======== MnmObExtension =======1=="
-    extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
-    unless extensions.map(&:service_id).include?(invoice.service&.id)
+    
+    # This code is commented out for temprory purpose because this change is partial , there are many more changes related to this but its not in upgrade for now
+    # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
+    # unless extensions.map(&:service_id).include?(invoice.service&.id)
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       send_later(:send_invoice_pdf, invoice)
-    end
+    # end
     Rails.logger.info "======== MnmObExtension ======3==="
   end
 
