@@ -229,15 +229,7 @@ module ActsAsXapian
         
         Rails.logger.info("after found-------------------#{found}----")
         # Add the found objects to the hash using their IDs
-        if found.is_a?(Array)
-          found = found.inject({}) do |s, m|
-            s[m.id] = m
-            s
-          end
-        else
-          # Handle the case where found is not an array
-          found = {}
-        end
+        out[class_name] = found.inject({}) {|s, f| s[f.id] = f; s }
         Rails.logger.info("after out-------------------#{out}----")
         out
       end
@@ -245,13 +237,7 @@ module ActsAsXapian
       # Add the model to each doc
       docs.each do |doc|
         model_name, id = doc[:data].split('-')
-        # Ensure that chash[model_name] is not nil
-        if chash[model_name] && chash[model_name][id.to_i]
-          doc[:model] = chash[model_name][id.to_i]
-        else
-          # Handle cases where the model is not found (e.g., set doc[:model] to nil or log the error)
-          doc[:model] = nil
-        end
+        doc[:model] = chash[model_name][id.to_i]
       end
     
       # Cache the results
