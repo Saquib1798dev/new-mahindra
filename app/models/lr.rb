@@ -347,13 +347,13 @@ extend Memoist
                              [:shipper_id_to_s, "C", "customer"]
                             ]
   #=============================================#
-  def skip_invoice_validation=(value)
-    write_attribute(:skip_invoice_validation, value)
-  end
+  # def skip_invoice_validation=(value)
+  #   write_attribute(:skip_invoice_validation, value)
+  # end
 
-  def skip_invoice_validation
-    read_attribute(:skip_invoice_validation)
-  end
+  # def skip_invoice_validation
+  #   read_attribute(:skip_invoice_validation)
+  # end
 
   def skip_invoice_validation_active?
     skip_invoice_validation.to_s == 'true'
