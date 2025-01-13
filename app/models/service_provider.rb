@@ -86,7 +86,7 @@ class ServiceProvider < Company
   -> { includes(service_option: { service: :service_category }) },
          through: :provided_transportation_services,
          source: :service_option
-  has_many :provided_supplementary_service_options, -> { includes(service_option: { service: :service_category }) },
+  has_many :provided_supplementary_service_options, -> { includes(service_option: { service: :service_category }).references(service_option: { service: :service_category }) },
          through: :provided_supplementary_services,
          source: :provided_service_options
   has_many :supplementary_service_orders

@@ -1162,7 +1162,7 @@ class RatingRule < ActiveRecord::Base
   end
 
   def new_rating_rule_for_revision(attrs)
-    new_rr = self.contract.rating_rules.new(self.attributes)
+    new_rr = self.dup
     new_rr.forward_transportation_charges_per_unit = attrs[:forward_transportation_charges_per_unit].to_f
     new_rr.min_charges = attrs[:min_charges].to_f
     new_rr.fixed_charges = attrs[:fixed_charges].to_f
