@@ -156,7 +156,7 @@ class ContractsController < DesktopController
 
   def search
     @search_result = true
-    @display_query = params[:q]
+    @display_query = params[:q].gsub(/[\t\n]/, '').strip
     if @display_query.present? && @display_query.length > 3
       query = case @contract_type
               when VENDOR
