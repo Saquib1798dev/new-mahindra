@@ -95,7 +95,7 @@ puts "Loading request.rb inside"
   before_validation             :sanitize_phone_numbers
   before_save                   :set_number_of_pieces
   before_update                 :recompute_weight_if_required
-  before_create                 :initialize_permissions
+  # before_create                 :initialize_permissions
   after_create                  :set_original_request_id_in_consignment_contents
   after_create                  :initialize_responses
 
