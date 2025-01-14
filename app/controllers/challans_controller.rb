@@ -333,6 +333,8 @@ class ChallansController < DesktopController
       @document.request_id = @procurement_request.id
       @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
     end
+    @procurement_request.initialize_permissions if  @procurement_request.is_a?(Quote)
+    @procurement_request.save  if @procurement_request.is_a?(Quote)
     @document.build_transport_order_extension
   end
 
