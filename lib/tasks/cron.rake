@@ -107,12 +107,13 @@ namespace :cron do
     end
   end
 
-  desc "Delete 45 day old Audits"
-  task :delete_old_audits do
-    log_time "running delete old audits script"
-    SCRIPT = Rails.root.to_s + '/lib/cron_jobs/delete_old_audits.rb'
-    system "ruby #{SCRIPT}"
-  end
+## Comment code  as confirm with Rakesh sir and Varghese
+  # desc "Delete 45 day old Audits"
+  # task :delete_old_audits do
+  #   log_time "running delete old audits script"
+  #   SCRIPT = Rails.root.to_s + '/lib/cron_jobs/delete_old_audits.rb'
+  #   system "ruby #{SCRIPT}"
+  # end
 
   desc "auto deliver old consignments"
   task :auto_deliver_old_consignments do
