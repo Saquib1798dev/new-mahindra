@@ -23,9 +23,11 @@ class PickupRequestsController < DesktopController
     @quote.service_option_id = ProvidedServiceOption.find_by_id(params[:quote][:service_option_id]).try(:service_option_id)
     @quote.skip_unit_validation = true if params[:quote][:is_full_load]
     @quote.current_user = current_user
+    consignment_contents = @quote.consignment_contents
     if params[:quote][:requester_id].present?
       if @quote.save
         @quote.reload
+        @quote.consignment_contents << consignment_contents
         _response = @quote.booked_response
         _response.send_later(:get_and_assign_service_lane) if @quote.quote? && _response.present?
         if @quote.is_booked
