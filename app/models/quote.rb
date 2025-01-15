@@ -33,7 +33,7 @@ class Quote < Request
   before_create               :check_uniqueness_for_requestable, if: Proc.new { |q| q.requestable_type.present? }
   after_create                :set_documentation_attributes_offline,  :if => Proc.new { |q| q.quote? }
   after_create                :rate_response_for_pickup_request,      :if => Proc.new { |q| q.quote? && (q.is_pickup_request.present? || q.is_service_provider_created_request.present?) }
-  after_create                :invoke_quote_creation_extension_point
+  after_commit             :invoke_quote_creation_extension_point, on: :create
   after_create                :auto_book_if_required,           :if => Proc.new { |q| q.quote? && q.check_auto_book }
   after_save                  :create_draft_consignment_if_booked
   after_create                :set_number_if_empty
