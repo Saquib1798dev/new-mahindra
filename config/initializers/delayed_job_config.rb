@@ -1,7 +1,8 @@
 
 Delayed::Worker.destroy_failed_jobs = false
 if Rails.env == 'testing'
-    Delayed::Worker.logger = Logger.new(File.join('/shared/shipx/app/shared/', 'log','testing_delayed_job.log'))
+    Delayed::Worker.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + 'delayed_job.log'))
+    #Delayed::Worker.logger = Logger.new(File.join('/shared/shipx/app/shared/', 'log','testing_delayed_job.log'))
 else
     Delayed::Worker.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '_delayed_job.log'))
 end 
