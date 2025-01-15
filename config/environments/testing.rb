@@ -20,7 +20,8 @@ Migration::Application.configure do
 
   # See everything in the log (default is :info)
   config.log_level = :debug
-  config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/testing.log'))
+  config.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '.log'))
+  #config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/testing.log'))
   #config.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '.log'))
   config.logger.level = :debug
   config.logger.formatter = proc do |severity, datetime, progname, msg|
