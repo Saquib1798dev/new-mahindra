@@ -8411,7 +8411,7 @@ end
      old_origin_branch = Facility.where(id: old_origin_id).last
     _description = "Pickup branch changed from (#{old_origin_branch.try(:full_name)}) to (#{serving_facility_at_origin.try(:full_name)})."
     else
-     old_destination_id = self.serving_facility_at_destination_id_previous_change.first
+     old_destination_id = self.serving_facility_at_destination_id_previous_change&.first
      old_destination_branch = Facility.where(id: old_destination_id).last
     _description = "Delivery branch changed from (#{old_destination_branch.try(:full_name)}) to (#{serving_facility_at_destination.try(:name)})."
     end

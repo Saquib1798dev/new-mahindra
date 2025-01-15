@@ -14,6 +14,7 @@ class EtaExtension
     facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
     if lr.try(:original_eta).present? && lr.try(:current_eta).present?
       stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:id)]
+      stop_sequence = stop_sequence || 1
       unloading_hours = lr.shipper.try(:unloading_hours)
       delta = (stop_sequence)*((unloading_hours.present? ? unloading_hours : 24)/24.0).ceil()
       prev_eta = lr.try(:current_eta)
