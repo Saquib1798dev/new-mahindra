@@ -1,6 +1,7 @@
 class Contract < ActiveRecord::Base
   include CommonTaskEventCreation
   include Xmlable
+  include WithScopeConcern
   
   include AdditionalRefConcern
   BILLING_CYCLE_PERIOD_NEVER    = 'never'

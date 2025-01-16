@@ -1,5 +1,7 @@
 class Lane < CoordinatePair
 
+  include WithScopeConcern
+  # include WithScopeConcern
   include TagConcern
   audited allow_mass_assignment: true
   has_associated_audits
