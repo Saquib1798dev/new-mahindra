@@ -205,7 +205,7 @@ class ContractsController < DesktopController
     else
         rating_rules =[]
     end
-    @rating_rules = rating_rules.present? ? rating_rules.flatten.compact.paginate(page: params[:page], per_page: DEFAULT_SEARCH_PAGE_SIZE) : [].paginate
+    @rating_rules = rating_rules.present? ? rating_rules.to_a.flatten.compact.paginate(page: params[:page], per_page: DEFAULT_SEARCH_PAGE_SIZE) : [].paginate
     @additional_rating_rules = @contract.additional_rating_rules
     @audits = @contract.own_and_associated_audits.limit(10)
     @is_edit_rates_action = true
