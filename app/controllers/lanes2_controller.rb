@@ -537,10 +537,39 @@ class Lanes2Controller < DesktopController
     redirect_to service_provider_lanes2_path(@service_provider, @lane, lane_type: @lane_type) 
   end
 
+  # def search
+  #   @search_result = true
+  #   @display_query = params[:q].to_s.strip
+  #   if @display_query.length > 3
+  #     _type = @lane_type.try(&:downcase).try(&:to_s)
+  #     lanes = Lane.where("service_provider_id = ? ", current_company.id).
+  #                         where("name like ?", "%#{@display_query}%")
+  #     lanes = lanes.where(is_service_lane: true) if _type == "service"
+  #     lanes = lanes.where(is_operation_lane: true) if _type == "operation"
+  #     lanes = lanes.where(is_contract_lane: true) if _type == "contract"
+  #     lanes = lanes.limit(DEFAULT_SEARCH_PAGE_SIZE)
+  #     if lanes.blank?
+  #       q = params[:q]
+  #       query = "(service_provider:#{current_company.id})"
+  #       query = query +" AND (#{q}) AND (#{_type})" if q.present?
+  #       search = ActsAsXapian::Search.new([Lane], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
+  #       lanes = search.results.collect { |result| result[:model] }.compact
+  #       lanes = lanes.select(&:is_service_lane) if _type == "service"
+  #       lanes = lanes.select(&:is_operation_lane) if _type == "operation"
+  #       lanes = lanes.select(&:is_contract_lane) if _type == "contract"
+  #     end
+  #     @lanes = lanes.to_a.flatten.compact.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+  #   else
+  #     @lanes = [].paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+  #   end
+  #   render :action => 'index'
+  # end
+
+
   def search
     @search_result = true
-    @display_query = params[:q].to_s
-    if @display_query.length > 3
+    @display_query = params[:q].to_s.strip
+    if @display_query.length > 1
       _type = @lane_type.try(&:downcase).try(&:to_s)
       lanes = Lane.where("service_provider_id = ? ", current_company.id).
                           where("name like ?", "%#{@display_query}%")
@@ -548,22 +577,23 @@ class Lanes2Controller < DesktopController
       lanes = lanes.where(is_operation_lane: true) if _type == "operation"
       lanes = lanes.where(is_contract_lane: true) if _type == "contract"
       lanes = lanes.limit(DEFAULT_SEARCH_PAGE_SIZE)
-      if lanes.blank?
-        q = params[:q]
-        query = "(service_provider:#{current_company.id})"
-        query = query +" AND (#{q}) AND (#{_type})" if q.present?
-        search = ActsAsXapian::Search.new([Lane], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
-        lanes = search.results.collect { |result| result[:model] }.compact
-        lanes = lanes.select(&:is_service_lane) if _type == "service"
-        lanes = lanes.select(&:is_operation_lane) if _type == "operation"
-        lanes = lanes.select(&:is_contract_lane) if _type == "contract"
-      end
+     # if lanes.blank?
+      #  q = params[:q]
+       # query = "(service_provider:#{current_company.id})"
+        #query = query +" AND (#{q}) AND (#{_type})" if q.present?
+       # search = ActsAsXapian::Search.new([Lane], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
+       # lanes = search.results.collect { |result| result[:model] }.compact
+        #lanes = lanes.select(&:is_service_lane) if _type == "service"
+        #lanes = lanes.select(&:is_operation_lane) if _type == "operation"
+        #lanes = lanes.select(&:is_contract_lane) if _type == "contract"
+      #end
       @lanes = lanes.to_a.flatten.compact.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     else
       @lanes = [].paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     end
     render :action => 'index'
   end
+
 
   def add_stops_for_lane
     get_lane
