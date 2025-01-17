@@ -74,7 +74,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("inventory-reference", content.inventory_reference)
         op[:builder].tag!("delivery-order-number", content.delivery_order_number)
         lr = content.try(:lr_id).present? ? Lr.where(id: content.lr_id).first : nil
-        @main_challan_charge_line_items = lr&.manifests&.first&.challan&.get_charge_line_items.select { |c| c.description == "freight_charge" } 
+        @main_challan_charge_line_items = lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" } 
         if @filtered_charges.present?
           matching_charge = @filtered_charges.find do |cl|
             cl&.rating_rule&.product_category_id.eql?(content&.product&.product_category_id)
@@ -90,7 +90,7 @@ _proc = Proc.new do |op, rec|
             op[:builder].tag!("main_forward_transportation_charges_per_unit", matching_charge&.rating_rule&.forward_transportation_charges_per_unit.to_f * content.units.to_f)
           end
         end
-        op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items.select { |c| c.description == "freight_charge" }.first&.total_charge.to_f)
+        op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" }&.first&.total_charge.to_f)
         if lr.present?
           op[:builder].tag!("lr-number", lr.try(:number))
 	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
