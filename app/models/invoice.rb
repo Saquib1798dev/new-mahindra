@@ -6,6 +6,7 @@ class Invoice < ActiveRecord::Base
   include ExtendedProperties
   include Notifiable
   include AdditionalRefConcern
+  include WithScopeConcern
   
   # stampable
   belongs_to                  :customer,           :class_name => 'Company',  :foreign_key => :customer_id
