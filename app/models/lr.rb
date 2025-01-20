@@ -2141,6 +2141,12 @@ extend Memoist
       build_new_lastmile_delivery_request(user_id, from_facility_id, lastmile_service_provider.id, pickup_time).save!  if procurement_request.blank?
       self.reload
 
+      procurement_request = self.procurement_response.request
+      if procurement_request.is_a?(Quote)
+        procurement_request.initialize_permissions
+        procurement_request.save
+      end
+
       if procurement_response.try(:service_provider_id) == lastmile_service_provider.id
         lastmile_to = service_provider.build_document_from_procurement_response(procurement_response)
         lastmile_to.ready_for_pickup_at = pickup_time
