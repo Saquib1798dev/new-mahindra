@@ -1,5 +1,6 @@
 class Reconciliation < ActiveRecord::Base
 
+  include WithScopeConcern
 	INITIAL    							= 'initial'
   IN_PROGRESS 						= 'in_progress'
   COMPLETED               = 'closed'
