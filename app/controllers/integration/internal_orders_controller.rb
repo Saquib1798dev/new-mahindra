@@ -76,7 +76,8 @@ class Integration::InternalOrdersController < Integration::IntegrationsControlle
 
   def validate_and_modify_params
     internal_orders_params = params.present? ? params[:internal_orders] : []
-    internal_orders_params = [internal_orders_params] if internal_orders_params.is_a?(Hash)
+    # internal_orders_params.is_a?(Hash) rails 3 --> true (beacuse it is using plain hash) and  rails 5 --> false (because it is using ActionController::Parameter obj) that's why we have added internal_orders_params.is_a?(ActionController::Parameters)
+    internal_orders_params = [internal_orders_params] if internal_orders_params.is_a?(Hash) || internal_orders_params.is_a?(ActionController::Parameters)
     exception_message("Invalid Data") if internal_orders_params.blank? || !internal_orders_params.is_a?(Array)
     fetch_basic_master_data
     internal_orders_params.each do |io_params|
