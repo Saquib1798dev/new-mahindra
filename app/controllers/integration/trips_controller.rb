@@ -912,6 +912,7 @@ class Integration::TripsController < Integration::IntegrationsController
         unit_type: lr_con_attr[:unit_type],
         inventory_reference: lr_con_attr[:inventory_reference]
       )
+      lr.update_invoice_number!
   end
 
   def lr_content_update(existing_content,lr_con_attr)
