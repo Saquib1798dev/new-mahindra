@@ -5046,7 +5046,9 @@ class TransportOrder < ActiveRecord::Base
         errors << "Vahan Registration Certificate is not Fit"
       end
 
-      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
+      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"].eql?("LTT")
+        valid_fields << "Vahan Registration Certificate Tax is valid"
+      elsif json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate Tax is valid"
       else
         errors << "Vahan Registration Certificate Tax is invalid"
