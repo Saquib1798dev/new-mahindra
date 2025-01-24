@@ -65,9 +65,9 @@ class User < ActiveRecord::Base
   #this is one association
   belongs_to :primary_user, class_name: "User"
   attr_accessor                 :password, :country_code, :landline_country_code, :is_using_generated_password, :company_destroy
-  # attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
-  #                               :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
-  #                               :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
+  attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
+                                :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
+                                :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
   accepts_nested_attributes_for :facility
   accepts_nested_attributes_for :facility_users, :allow_destroy => true,
                                 :reject_if => proc { |attrs| attrs['is_subscribed'] == 'false' && attrs['id'].blank? }
@@ -102,6 +102,7 @@ class User < ActiveRecord::Base
   before_destroy              :ensure_not_primary_user_of_any_facility
   after_create                :record_create_event
   after_update                :record_update_event
+  after_create                :send_user_to_sso
   validates_uniqueness_of     :api_key, :unless => Proc.new { |u| u.api_key.blank? }
   #=============================================#
 
@@ -1631,7 +1632,7 @@ class User < ActiveRecord::Base
         self.is_disabled = false
         self.unsuccessful_login_attempts = 0
         save!
-        sso = SSOIntegration::UserApi.new(self, user_access_token)
+        sso = SSOIntegration::UserApi.new(self, AppRequestConcern.user_access_token)
         sso.transmit_add_group_to_sso
       end
     rescue => e
@@ -1648,7 +1649,7 @@ class User < ActiveRecord::Base
         self.disabled_at = Time.current
         self.disable_reason = reason
         save!
-        sso = SSOIntegration::UserApi.new(self, user_access_token)
+        sso = SSOIntegration::UserApi.new(self, AppRequestConcern.user_access_token)
         sso.transmit_remove_group_from_sso
       end
     rescue => e
@@ -2607,6 +2608,17 @@ class User < ActiveRecord::Base
     save(validate: false)
   end
 
+  def send_user_to_sso
+    User.transaction do
+      if AppRequestConcern.user_access_token.present?
+        sso = SSOIntegration::UserApi.new(self, AppRequestConcern.user_access_token)
+        # sso.transmit_new_user
+        sso.send_later(:transmit_new_user)
+      else
+        generate_user_event({event_type: Event::GENERAL, description:"Invalid/Blank SSO access token."})
+      end
+    end
+  end
 
   protected
 

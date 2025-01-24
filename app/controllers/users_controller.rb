@@ -497,10 +497,6 @@ class UsersController < ApplicationController
 
   protected
 
-  def set_access_token(user)
-    user.user_access_token = cookies[:access_token] if current_user.present?
-  end
-
   def handle_disable_user
     begin
       ActiveRecord::Base.transaction do
