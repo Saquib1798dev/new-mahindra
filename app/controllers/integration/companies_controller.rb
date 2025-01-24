@@ -283,9 +283,9 @@ class Integration::CompaniesController < Integration::IntegrationsController
       user.generate_password
       user.save!
       if company.is_a?(ServiceProvider)
-        NotificationMailer.delay.service_provider_activated(user, user.password)
+        NotificationMailer.delay.service_provider_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
       else
-        NotificationMailer.delay.shipper_activated(user, user.password)
+        NotificationMailer.delay.shipper_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
       end
     end
   end

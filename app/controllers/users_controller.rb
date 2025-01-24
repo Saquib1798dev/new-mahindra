@@ -108,7 +108,7 @@ class UsersController < ApplicationController
         if @user.save
           if @company == current_company # do it only when you create for your own company
             flash[:generated_password] = "Account created. Temporary password for <strong>#{@user.login}</strong> is <strong>#{@user.password}</strong>"
-            NotificationMailer.delay.shipper_activated(@user, @user.password)
+            NotificationMailer.delay.shipper_activated(@user, @user.password, AppRequestConcern.env_url_keyword || Rails.env)
           end
           format.html { redirect_to users_path(:company_id => @company.id) }
           format.xml  { render :xml => @user, :status => :created, :location => @user }
