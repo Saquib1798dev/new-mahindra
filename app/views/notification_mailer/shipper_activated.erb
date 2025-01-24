@@ -1,11 +1,14 @@
 Dear <%= @shipper_user.first_name %>,
-
-Congratulations! Your shipX account has been activated.
-
-Here is your login information:
-username: <%= @shipper_user.email %>
-password: <%= @generated_password %>
-
 <br/><br/>
+Congratulations! Your Logifreight account has been activated.<br/>
+<br/>
+Here is your login information:<br/>
+username: <%= @shipper_user.email %>
+<br/><br/>
+For first login kindly click on "Forgot Password" and reset it.
+<br/>
 Please click here to login and start using the system: 
-<%=ShipxConfig::CURRENT_HOST_NAME%>
+<%= SSO_INTEGRATION_PARAMS[@env_key]["singal_sign_on_url"] if @env_key.present? %>
+<br/><br/>
+Regards,<br/>
+LogiFreight Team

@@ -94,7 +94,7 @@ class Admin::ShippersController < DesktopController
         shipper_user = @shipper.primary_user
         shipper_user.generate_password
         shipper_user.save!
-        NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password)
+        NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password, AppRequestConcern.env_url_keyword || Rails.env)
       end
       flash[:notice] = 'Shipper activated.'
     else
