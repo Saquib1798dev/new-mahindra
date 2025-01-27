@@ -65,9 +65,9 @@ class User < ActiveRecord::Base
   #this is one association
   belongs_to :primary_user, class_name: "User"
   attr_accessor                 :password, :country_code, :landline_country_code, :is_using_generated_password, :company_destroy
-  attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
-                                :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
-                                :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
+  # attr_accessible               :login, :email, :name, :mobile_number, :facility_id, :facility, :facility_attributes, :password, :password_confirmation,
+  #                               :phone_number, :fax_number, :designation, :is_management,:reference_1,:vertical, :landline_number,
+  #                               :captcha_key, :captcha, :notify_by_email, :notify_by_sms, :company_id, :privilege_group_id, :logged_in_at, :current_user_token, :last_sign_in_at, :sign_in_count, :current_sign_in_at, :current_sign_in_ip, :last_sign_in_ip,:country_code, :landline_country_code
   accepts_nested_attributes_for :facility
   accepts_nested_attributes_for :facility_users, :allow_destroy => true,
                                 :reject_if => proc { |attrs| attrs['is_subscribed'] == 'false' && attrs['id'].blank? }
