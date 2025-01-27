@@ -63,7 +63,7 @@ production_upgrade:
   check_token_url: "https://login.mahindralogistics.com/oauth/check_token"
   login_url: "https://login.mahindralogistics.com/sso/token"
   logout_url: "https://login.mahindralogistics.com/oauth/revoke"
-  singal_sign_on_url: "https://login.mahindralogistics.com/sso/login?client_id=logifreight-upgraded"
+  singal_sign_on_url: "https://login.mahindralogistics.com/sso/login?client_id=mycargo360"
   create_user_url: "https://login.mahindralogistics.com/createUserAndMapGroups"
   update_user_url: "https://login.mahindralogistics.com/"
   add_remove_group_url: "https://login.mahindralogistics.com/user-permission"

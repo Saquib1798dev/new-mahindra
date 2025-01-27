@@ -231,7 +231,7 @@ class ApplicationController < ActionController::Base
     elsif request.host.include?("qa")
       AppRequestConcern.env_url_keyword = request.host.include?("upgrade") ? "testing_upgrade" : "testing"
     else
-      AppRequestConcern.env_url_keyword = request.host.include?("upgrade") ? "production_upgrade" : "production"
+      AppRequestConcern.env_url_keyword = request.host.include?("mycargo360") ? "production_upgrade" : "production"
     end
     AppRequestConcern.user_access_token = cookies[:access_token] if current_user.present?
     Rails.logger.info("SSO Integration: Application Controller env concern value:: AppRequestConcern.env_url_keyword: #{AppRequestConcern.env_url_keyword}, request.host:: #{request.host}")
