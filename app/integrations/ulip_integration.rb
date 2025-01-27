@@ -58,20 +58,20 @@ class UlipIntegration
       puts "Request Body: #{request.body}"
       Rails.logger.info("########## ULIP Body : #{request.try(:body)} ")
       response = @http.request(request)
-      Rails.logger.info("########## ULIP Response : #{response} ") if response.present?
+      Rails.logger.info("########## ULIP Response : #{response&.body} ") if response.present?
     rescue
       #puts("########## Unable to load fetch_data_vahan config")
       Rails.logger.info("########## Unable to load fetch_data_vahan config")
     end
     if response.present? &&  response.code.to_i == 200
       Rails.logger.info("HTTP POST request successful")
-      Rails.logger.info("Response body: #{response}")
+      Rails.logger.info("Response body: #{response&.body}")
     elsif response.present? && response.code.to_i == 401
       Rails.logger.info("HTTP POST request successful but record not found")
-      Rails.logger.info("Response body: #{response}")
+      Rails.logger.info("Response body: #{response&.body}")
     else
       # puts "HTTP POST request failed with response code #{response.code}"
-      Rails.logger.info("Response body: #{response}")
+      Rails.logger.info("Response body: #{response&.body}")
     end
     return response
   end

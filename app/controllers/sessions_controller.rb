@@ -420,13 +420,7 @@ protected
     if env_check
       sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["development_env"] || {}
     else
-      if Rails.env == "testing" && request.url.include?("upgrade")
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["testing_upgrade"] || {}
-      elsif Rails.env == "production" && request.url.include?("upgrade")
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["production_upgrade"] || {}
-      else
-        sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[Rails.env] || {}
-      end
+      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[Rails.env] || {}
     end
     sso_params["singal_sign_on_url"] || ""
   end

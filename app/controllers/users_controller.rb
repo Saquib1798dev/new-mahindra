@@ -282,9 +282,9 @@ class UsersController < ApplicationController
     elsif params[:enable_app] == 'false'
       @user.api_disable!
     elsif params[:action_on_user] == 'disable'
-      @user.disable_user!
+      handle_disable_user
     elsif params[:action_on_user] == 'enable'
-      @user.enable_user!
+      handle_enable_user
     else
       _attrs = [:name, :designation, :email, :country_code,:mobile_number, :reference_1, :vertical, :notify_by_email, :notify_by_sms, :landline_country_code, :landline_number]
       if current_user.is_management?
@@ -496,6 +496,28 @@ class UsersController < ApplicationController
   end
 
   protected
+
+  def handle_disable_user
+    begin
+      ActiveRecord::Base.transaction do
+        @user.disable_user!
+      end
+      flash[:success] = "User disabled successfully."
+    rescue ShipxException => e
+      flash[:error] = "Failed to disable user: #{e.message}"
+    end
+  end
+
+  def handle_enable_user
+    begin
+      ActiveRecord::Base.transaction do
+        @user.enable_user!
+      end
+      flash[:success] = "User enable successfully."
+    rescue ShipxException => e
+      flash[:error] = "Failed to enable user: #{e.message}"
+    end
+  end
 
   def get_company
     company_id = params[:company_id]

@@ -216,7 +216,26 @@ class ApplicationController < ActionController::Base
     expiry_date.to_date == Date.today ? "today" : "in #{distance_of_time_in_words(expiry_date, Date.today)}"
   end
 
+  def trigger_set_env_key(force=false)
+    set_env_url_keyword(force)
+  end
+
   protected
+
+  def set_env_url_keyword(force=false)
+    return if !force && AppRequestConcern.env_url_keyword.present? && AppRequestConcern.user_access_token.present?
+    if request.host.include?("localhost") || request.host.include?("0.0.0.0")
+      AppRequestConcern.env_url_keyword = "development"
+    elsif request.host.include?("mlldev")
+      AppRequestConcern.env_url_keyword = "development_env"
+    elsif request.host.include?("qa")
+      AppRequestConcern.env_url_keyword = request.host.include?("upgrade") ? "testing_upgrade" : "testing"
+    else
+      AppRequestConcern.env_url_keyword = request.host.include?("mycargo360") ? "production_upgrade" : "production"
+    end
+    AppRequestConcern.user_access_token = cookies[:access_token] if current_user.present?
+    Rails.logger.info("SSO Integration: Application Controller env concern value:: AppRequestConcern.env_url_keyword: #{AppRequestConcern.env_url_keyword}, request.host:: #{request.host}")
+  end
 
   def has_permission?(permission, object)
     permissioned_object?(object) &&

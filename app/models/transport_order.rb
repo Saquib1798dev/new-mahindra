@@ -4950,15 +4950,16 @@ class TransportOrder < ActiveRecord::Base
           if params["challan"]["driver1_id"].present?
             driver1 = Driver.where(id: params["challan"]["driver1_id"]).last
             if driver1.present? && (driver1.date_of_birth != params["challan"]["driver1_dob"]) && (driver1.license != params["challan"]["driver1_license"])
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             else
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             end
           else
-            self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+            res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
           end
+          Rails.logger.info("Driver1 Validation Sarti: #{res_ulip.inspect} ")
         else
-          return "Driver1 Details is Missing"
+          return res_ulip ||= "Driver1 Details is Missing"
         end
 
         # Driver2 Validation
@@ -4973,8 +4974,8 @@ class TransportOrder < ActiveRecord::Base
           else
             self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
           end
-        # else
-        #   return "Driver2 Details is Missing"
+        else
+          return res_ulip
         end
       end
     end
@@ -5045,7 +5046,9 @@ class TransportOrder < ActiveRecord::Base
         errors << "Vahan Registration Certificate is not Fit"
       end
 
-      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
+      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"].eql?("LTT")
+        valid_fields << "Vahan Registration Certificate Tax is valid"
+      elsif json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate Tax is valid"
       else
         errors << "Vahan Registration Certificate Tax is invalid"
@@ -5159,15 +5162,16 @@ class TransportOrder < ActiveRecord::Base
       end
 
     elsif (response.code.to_i == 401) || (response.code.to_i == 404)
+      Rails.logger.info "Sarti validation 400 : #{response&.body.inspect}"
       # Handle unauthorized response
-      return json_res['response']
+      return json_res['message']
 
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
       return json_res['message']
     end
-    Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
+    # Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
   end
 
   def ulip_vahan_validation

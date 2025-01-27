@@ -912,6 +912,7 @@ class Integration::TripsController < Integration::IntegrationsController
         unit_type: lr_con_attr[:unit_type],
         inventory_reference: lr_con_attr[:inventory_reference]
       )
+      lr.update_invoice_number!
   end
 
   def lr_content_update(existing_content,lr_con_attr)
@@ -1650,8 +1651,9 @@ class Integration::TripsController < Integration::IntegrationsController
 
         Rails.logger.info("assign_vehicle_driver: assign driver1 and driver2 params and ulip Integration start")
         data = @challan.new_trigger_ulip_validation(params)
-        Rails.logger.info("assign_vehicle_driver: ulip Integration end")
+        Rails.logger.info("assign_vehicle_driver: ulip Integration end data: #{data.inspect} ")
         unless data.nil?
+          data = (data == "No such data exist") ? "Sarathi Validation failed Driver data not existing" : data
           return render_error(message: "error", data: data)
         end
 
