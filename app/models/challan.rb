@@ -307,6 +307,9 @@ class Challan < TransportOrder
     read_attribute(:pickup_expected_at).presence || dispatch_date
   end
 
+  def barcode_url
+  end
+
   def trigger_gps_dispatch_event(dispatch_event)
     return if skip_gps_device_disptach?
     gps_device.try(:send_dispatch_event, self)
