@@ -1,6 +1,7 @@
 class Challan < TransportOrder
   include ExtendedProperties
   include Xmlable
+  include WithScopeConcern
   
   RATE_ATTRIBUTES = [:distance_ran]
   SELL_SIDE       = 'sell'
