@@ -113,6 +113,9 @@ class LrContent < ActiveRecord::Base
     @product_volumetric_weight ||= volume_in_cft_from_content * product.try(:unit_weight_per_cft) if volume_in_cft_from_content.present? && product.try(:unit_weight_per_cft).present?
   end
 
+  def secondary_service_provider
+  end
+
   def shipx_customer
     @shipx_customer ||= self.lr.try(:shipx_customer)
   end
