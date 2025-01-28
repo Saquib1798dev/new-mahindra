@@ -10,7 +10,6 @@ class ApplicationController < ActionController::Base
   include AuthenticatedSystem
   include Userstamp
   include SimpleCaptcha::ControllerHelpers
-  helper SimpleCaptcha::ViewHelper  # Include all helpers from SimpleCaptcha::ViewHelper
 
   #uncommented
   include FaceboxRender
