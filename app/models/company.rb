@@ -2,6 +2,7 @@ load 'lib/password/simple_password_validator.rb'
 require 'memoist'
 class Company < ActiveRecord::Base
   # extend ActiveSupport::Memoizable
+  include WithScopeConcern
   extend Memoist
   include TranstechHelper
   include CommonTaskEventCreation
