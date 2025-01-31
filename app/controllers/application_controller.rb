@@ -37,6 +37,7 @@ class ApplicationController < ActionController::Base
   around_action :restrict_concurrent_request_default
   around_action :change_time_zone, if: :current_user
   before_action :convert_xml_to_json
+  before_action :set_env_url_keyword
 
   rescue_from ActionController::InvalidAuthenticityToken, :with => :redirect_to_root_path
 
