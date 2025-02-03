@@ -5030,7 +5030,7 @@ class Manifest < ActiveRecord::Base
   def add_or_update_bulk_lrs_zip_attachement(file)
     Manifest.transaction do
       self.lock!
-      attachment = self.attachments.find_or_create_by_document_type(Attachment::LRS_ZIP)
+      attachment = self.attachments.find_or_create_by(document_type: Attachment::LRS_ZIP)
       attachment.document = file
       attachment.save!
       attachment
