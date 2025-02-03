@@ -414,7 +414,7 @@ class HttpHandler
                  when req_type=="put" && json.present? then HttpSender.new(uri).put_json(json.to_json, headers)
                  when req_type=="post"&& json.present? then HttpSender.new(uri).post_json(json.to_json, headers)
                  end
-      Rails.logger.info("lalit : #{JSON.pretty_generate(response)}")
+     # Rails.logger.info("lalit : #{JSON.pretty_generate(response)}")
       @json_response = JSON.parse(response.body)
       break unless invalid_credential_failure(@json_response, retry_count, company_id)
     end
