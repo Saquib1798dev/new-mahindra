@@ -33,9 +33,10 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
   end
 
-  def shipper_activated(user, generated_password)
+  def shipper_activated(user, generated_password, env_key)
     @shipper_user = user
     @generated_password = generated_password
+    @env_key = env_key
     mail(:from => TranstechHelper.email_sender_id(user), :to => user.email, :subject => "Your account with shipX has been activated", :template_path => user.notification_mailer_template_path) if user.email.present?
   end
 
@@ -57,9 +58,10 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
   end
 
-  def service_provider_activated(user, generated_password)
+  def service_provider_activated(user, generated_password, env_key)
     @service_provider_user = user
     @generated_password = generated_password
+    @env_key = env_key
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Your account with shipX has been activated') if user.email.present?
   end
 
