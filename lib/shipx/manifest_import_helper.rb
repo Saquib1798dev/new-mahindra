@@ -88,7 +88,7 @@ module ManifestImportHelper
 				facility_ids = current_user.facility_ids
 				event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
-				# confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
+				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
 				compute_rates(current_user) if @manifest.invalid_lr_present?
 
 				raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid) if @manifest.invalid_lr_present?
@@ -121,8 +121,8 @@ module ManifestImportHelper
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|
 						lr.compute_rate_and_save if lr.contract_id.blank? && lr.automatic_charge_computation_required?
-						# sec_challan = lr.secondary_transport_order
-						# sec_challan.compute_rate_and_save if sec_challan.present? && sec_challan.contract_id.blank? && sec_challan.automatic_charge_computation_required?
+						sec_challan = lr.secondary_transport_order
+						sec_challan.compute_rate_and_save if sec_challan.present? && sec_challan.contract_id.blank? && sec_challan.automatic_charge_computation_required?
 					end
 				end
 				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
