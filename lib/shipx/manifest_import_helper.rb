@@ -117,6 +117,8 @@ module ManifestImportHelper
 			Manifest.transaction do
 				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
 					@manifest.confirm_before_dispatch(current_user)
+					@manifest.reload
+					@manifest.trip_order.compute_rate_online if @manifest.trip_order.present?
 				else
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|

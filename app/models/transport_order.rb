@@ -640,6 +640,16 @@ class TransportOrder < ActiveRecord::Base
     @compute_rate_offline_submitted = true
   end
 
+  def compute_rate_online
+    return unless confirmed? && automatic_charge_computation_required?
+    return if attached_vehicle_order.present?
+    return if is_rate_copied_from_response && contract_id.present? && charge_line_items.present?
+    return if @compute_rate_offline_submitted
+
+    compute_rate_and_save
+    @compute_rate_offline_submitted = true
+  end
+
   # Delayed job methods should be public
   def compute_rate_and_save
     return unless recompute_charges? && attached_vehicle_order.blank?
