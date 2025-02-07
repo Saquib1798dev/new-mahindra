@@ -3727,7 +3727,7 @@ class TransportOrder < ActiveRecord::Base
       TransportOrder.transaction do
         response.update_attributes!(service_provider_id: new_sp.id, provided_service_option_id: new_pso.id, contract_id: nil, rating_rule_id: nil, serving_facility_id: new_pickup_branch_id, delivery_facility_id: new_delivery_branch_id)
         self.update_attributes!(service_provider_id: new_sp.id, provided_service_option_id: new_pso.id, serving_facility_at_origin_id: new_facility.try(:id), serving_facility_at_destination_id: new_facility.try(:id), fleet_owner_contact: fleet_owner_contact,  fleet_owner: fleet_owner, invoice_id: nil, contract_id: nil, rating_rule_id: nil, total_charge: 0.0)
-        self.revenue_contributers.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
+        self.revenue_contributers.to_a.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
         self.create_ba_change_event(old_sp.name, new_sp.name) if old_sp.id != new_sp.id
         response.charge_line_items.map(&:destroy)
         self.send_later(:delete_and_recompute_charges)
