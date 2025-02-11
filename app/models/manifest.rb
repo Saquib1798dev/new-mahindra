@@ -3055,7 +3055,10 @@ class Manifest < ActiveRecord::Base
     elsif challan&.holds.present?
       "Challan is on Hold."
     else
-       "Invalid Lr is present"
+       errs = "Invalid Lr is present"
+       lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
+       errs << ", "+ lr_level_error.join(",") if lr_level_error.present?
+       errs
     end
   end
 
@@ -3074,7 +3077,7 @@ class Manifest < ActiveRecord::Base
     return true if challan.present? && challan&.foc?
     return true unless first_step_vendor_rate_validation_require?
     if !is_full_load || requires_outsourced_delivery_lr?
-      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank? || validate_buy_side_rate
+      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank? #|| validate_buy_side_rate
     else
       _challan = challan.is_a?(VehicleOrder) ? challan.secondary_transport_orders.last : challan
       _challan.try(:first_step_rated?) || _challan.try(:attached_vehicle_order_id).present?
