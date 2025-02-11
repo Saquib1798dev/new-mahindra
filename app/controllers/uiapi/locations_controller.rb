@@ -1,6 +1,6 @@
 class Uiapi::LocationsController < Uiapi::UiapisController
-  before_filter :management_or_manage_permission
-  before_filter :has_permission
+  before_action :management_or_manage_permission
+  before_action :has_permission
 
   def index
     @locations = @facility.locations.sort_by(&:name)

@@ -1,11 +1,11 @@
 class LrRangesController < DesktopController
-  # before_filter :management_login_required
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu
-  before_filter :get_facility_and_partner, except: [:number_exist_in_the_range]
-  before_filter :set_second_level_menu_to_customers
-  before_filter :management_or_manage_permission
-  before_filter :only => [:audits] {|l| l.authorize_filter([], true)}
+  # before_action :management_login_required
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu
+  before_action :get_facility_and_partner, except: [:number_exist_in_the_range]
+  before_action :set_second_level_menu_to_customers
+  before_action :management_or_manage_permission
+  before_action :only => [:audits] {|l| l.authorize_filter([], true)}
 
 
   def index

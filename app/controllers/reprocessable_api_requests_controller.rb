@@ -1,6 +1,6 @@
 class ReprocessableApiRequestsController < DesktopController
 
-  before_filter :only => [:show, :index] {|c| c.authorize_filter(:manage_reprocessable_api_requests) }
+  before_action :only => [:show, :index] {|c| c.authorize_filter(:manage_reprocessable_api_requests) }
 
   def index
     render layout: "application_react"

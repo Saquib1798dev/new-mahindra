@@ -20,7 +20,7 @@ Migration::Application.configure do
 
   # See everything in the log (default is :info)
   config.log_level = :info
-  config.logger = Logger.new(File.join(Rails.root, 'log', Rails.env + '.log'))
+  config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/staging.log'))
   config.logger.level = :info
   config.logger.formatter = proc do |severity, datetime, progname, msg|
    "[#{datetime.strftime('%Y-%m-%d %H:%M:%S.%6N')} #{severity} #{Process.pid}]- #{progname}: #{msg}\n"

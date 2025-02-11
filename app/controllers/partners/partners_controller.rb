@@ -1,14 +1,14 @@
 class Partners::PartnersController < Partners::RelationshipsController
-  # before_filter :management_login_required, :except => [:ajax_new, :create2] 
-  before_filter :set_partner, :only => [:edit, :show, :update, :add_primary_vendor, :update_primary_vendor, :destroy, :get_all_events, :subscribe_vendor, :unsubscribe_vendor_form, :unsubscribe_vendor]
-  before_filter :set_company_relation, :only => [:edit, :show]
-  before_filter :set_company_relation_both, :only => [:destroy]
-  before_filter :management_or_manage_permission, :except => [:ajax_new, :create2, :advanced_search, :execute_advanced_search, :get_company_details, :get_facility_details, :create_new_branch, :create_new_company ]
-  before_filter :only => [:edit, :new, :destroy]  {|c| vendor? ? c.authorize_filter(check_vendor_privilege, current_user.is_management?) : c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
-  before_filter :only => [:index, :search, :show] {|c| vendor? ? c.authorize_filter([:can_view_vendors, :manage_vendors], current_user.is_management?) : c.authorize_filter(nil, skip_check=true)}
-  before_filter :only => [:subscribed_vendors] {|c| c.authorize_filter([:can_manage_vendor_subscription, :can_view_vendor_subscription], current_user.is_management?) }
-  before_filter :only => [:subscribe_vendor, :unsubscribe_vendor] {|c| c.authorize_filter(:can_manage_vendor_subscription, current_user.is_management?) }
-  before_filter :only => [:subscribed_customers, :add_customer_to_branch] {|c| c.authorize_filter(:can_add_customer_to_branch) }
+  # before_action :management_login_required, :except => [:ajax_new, :create2] 
+  before_action :set_partner, :only => [:edit, :show, :update, :add_primary_vendor, :update_primary_vendor, :destroy, :get_all_events, :subscribe_vendor, :unsubscribe_vendor_form, :unsubscribe_vendor]
+  before_action :set_company_relation, :only => [:edit, :show]
+  before_action :set_company_relation_both, :only => [:destroy]
+  before_action :management_or_manage_permission, :except => [:ajax_new, :create2, :advanced_search, :execute_advanced_search, :get_company_details, :get_facility_details, :create_new_branch, :create_new_company ]
+  before_action :only => [:edit, :new, :destroy]  {|c| vendor? ? c.authorize_filter(check_vendor_privilege, current_user.is_management?) : c.authorize_filter(nil, skip_check=true)} #Log the entry & skip_check
+  before_action :only => [:index, :search, :show] {|c| vendor? ? c.authorize_filter([:can_view_vendors, :manage_vendors], current_user.is_management?) : c.authorize_filter(nil, skip_check=true)}
+  before_action :only => [:subscribed_vendors] {|c| c.authorize_filter([:can_manage_vendor_subscription, :can_view_vendor_subscription], current_user.is_management?) }
+  before_action :only => [:subscribe_vendor, :unsubscribe_vendor] {|c| c.authorize_filter(:can_manage_vendor_subscription, current_user.is_management?) }
+  before_action :only => [:subscribed_customers, :add_customer_to_branch] {|c| c.authorize_filter(:can_add_customer_to_branch) }
 
   #filter_access_to :all, :model => 'Company'
 
@@ -425,7 +425,7 @@ class Partners::PartnersController < Partners::RelationshipsController
         ).pluck(:company_group_id)
 
         # Collect unique group_ids to avoid multiple updates for the same group_id
-        unique_group_ids = service_provider_company_group_ids.uniq
+        unique_group_ids = service_provider_company_group_ids&.uniq || []
 
         # Identify group_ids to delete
         groups_to_delete = existing_groups - unique_group_ids.map(&:to_i)
@@ -478,72 +478,225 @@ class Partners::PartnersController < Partners::RelationshipsController
     end
   end
 
+#old code
+  # def search_for_reference
+  #   @partners = []
+  #   @display_query = params[:q].to_s.strip
+  
+  #   if @display_query.present? && @display_query.size >= 3
+  #     if vendor?
+  #       query = "customer:#{current_company.id} #{@display_query}"
+  #     else
+  #       is_primary = params[:type].try(:downcase) == "primary"
+  #       query = "(vendor:#{current_company.id}) #{@display_query}"
+  #     end
+  
+  #     # Perform Xapian search for company relationships
+  #     search = ActsAsXapian::Search.new([CompanyRelationship], query, limit: DEFAULT_SEARCH_PAGE_SIZE)
+  #     company_relationships = search.results.collect { |result| result[:model] }.select(&:present?)
+  #     Rails.logger.info("here xapian search  #{company_relationships.inspect} --------results------------------------")
+  #     # Handle the "Facility" entity search
+  #     if params[:entity] == "Facility"
+
+  #       if vendor?
+  #         @partners = @current_company.vendor_branches
+  #         Rails.logger.info("here xapian search  #{@current_company.id} --------company------------------------")
+  #         Rails.logger.info("here xapian search  #{@partners.inspect} --------partners------------------------")
+  #       else
+          
+  #         @partners = @current_company.customer_branches(params[:type])
+  #         @partners = @partners.where('is_primary_customer = ?', is_primary) if @partners.present?
+  #         Rails.logger.info("here xapian search else #{@current_company.id} --------company------------------------")
+  #         Rails.logger.info("here xapian search else  #{@partners.inspect} --------partners------------------------")
+  #       end
+  
+  #       @partners_pre = @partners.where("facilities.name like ?", "%#{@display_query}%") if @partners.present?
+  #       Rails.logger.info("here xapian search else  #{ @partners_pre .inspect} --------partners_pre------------------------")
+  #       if @partners_pre.size != 0
+  #         @partners = @partners_pre
+  #       else
+  #         @partners = @partners.where("facilities.code like ?", "%#{@display_query}%") if @partners.present?
+  #       end
+  #     else
+  #       # For other types of entities (not "Facility"), get company relationships (from Xapian search)
+  #       if vendor?
+  #         Rails.logger.info("inside vendore? ")
+  #         @partners =  company_relationships.map(&:vendor) if company_relationships.present? rescue []
+  #       else
+
+  #         @partners = company_relationships.map(&:customer) if company_relationships.present?  rescue []
+  #       end
+  #     end
+  
+  #     # If company_relationships is blank, fall back to database query (as per your original code)
+  
+  #     if company_relationships.blank?
+
+  #       if vendor?
+  #         company_relationships = CompanyRelationship.where('customer_id = ?', current_company.id)
+  #                                                    .where('companies.state IN (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"])
+  #                                                    .joins(:vendor)  # Use joins for filtering by associated vendor
+  #                                                    .where("companies.name LIKE ?", "%#{@display_query}%")
+  #       else
+  #         company_relationships = CompanyRelationship.where('vendor_id = ?', current_company.id)
+  #                                                    .where('is_primary_customer = ?', is_primary)
+  #                                                    .where('companies.state IN (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"])
+  #                                                    .joins(:customer)  # Use joins for filtering by associated customer
+  #                                                    .where("companies.name LIKE ?", "%#{@display_query}%")
+  #       end
+  #       # Now get the partners from the filtered company relationships
+  #       @partners = vendor? ? company_relationships.map(&:vendor) : company_relationships.map(&:customer)
+  #     end
+      
+  #   end
+  
+  #   # Handling for 'subscribed_customers' and 'subscribed_vendors' entities
+  #   if params["entity"] == "subscribed_customers"
+  #     @customer_facilities = @partners.map(&:facilities).compact.flatten.uniq
+  #     @customer_facilities = @customer_facilities.select { |f| current_user.facility_ids.include?(f.inventory_facility_id) }
+  #     @customer_facilities = @customer_facilities.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     render :action => 'subscribed_customers', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #   elsif params["entity"] == "subscribed_vendors"
+  #     partners = ServiceProvider.where(id: @partners)
+  #     @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
+  #     @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #   else
+  #     @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     @search_result = true
+  #     render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #   end
+  # end
+
+  # def search_old
+  #   @partners = []
+  #   @display_query = params[:q].to_s
+  #   @display_query = @display_query.strip
+
+  #   if @display_query.present? && @display_query.size >= 3
+  #     if vendor?
+  #       query = "customer:#{current_company.id} #{@display_query}"
+  #     else
+  #       is_primary = params[:type].try(:downcase) == "primary"
+  #       query = "(vendor:#{current_company.id}) #{@display_query}"
+  #     end
+
+  #     if params[:entity] == "Facility"
+  #       if vendor?
+  #         @partners =  @current_company.vendor_branches
+  #       else
+  #         @partners = @current_company.customer_branches(params[:type]) 
+  #         @partners = @partners.where('is_primary_customer = ?', is_primary) if @partners.present?
+  #       end
+  #      @partners_pre = @partners.where("facilities.name like ?", "%#{@display_query}%") if @partners.present?
+  #       if @partners_pre.size != 0
+  #         @partners = @partners_pre
+  #       else
+  #         @partners = @partners.where("facilities.code like ?", "%#{@display_query}%") if @partners.present?
+  #       end
+
+  #     else
+  #       if vendor?
+  #         company_relationships = CompanyRelationship.eager_load(:vendor).where('customer_id = ?',current_company.id)
+  #         company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
+  #       else
+  #         company_relationships = CompanyRelationship.eager_load(:customer).where('vendor_id = ? ',current_company.id)
+  #         company_relationships = company_relationships.where('is_primary_customer = ?', is_primary) if company_relationships.present?
+
+  #         company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
+  #       end
+  #       company_relationships = CompanyRelationship.where(id: company_relationships) if company_relationships.is_a?(Array)
+  #         @partners = vendor? ? (current_user&.company_classification_tags.present? ? company_relationships.joins(vendor: :tag_relationships).where(tag_relationships: {tag_id: current_user.company_classification_tags.map(&:id)}).map(&:vendor) : company_relationships.map(&:vendor)) 
+  #                     : (current_user&.company_classification_tags.present? ? company_relationships.joins(customer: :tag_relationships).where(tag_relationships: {tag_id: current_user.company_classification_tags.map(&:id)}).map(&:customer) : company_relationships.map(&:customer))
+  #     end
+  #     #query = vendor? ? "customer:#{current_company.id} #{params[:q]}" : "vendor:#{current_company.id} #{params[:q]}"
+  #     if company_relationships.blank?
+  #       search = ActsAsXapian::Search.new([CompanyRelationship], query, limit: DEFAULT_SEARCH_PAGE_SIZE)
+  #       company_relationships = search.results.collect { |result| result[:model] }.select(&:present?)
+  #     end
+  #   end
+
+  #   if params["entity"] == "subscribed_customers"
+  #     @customer_facilities = @partners.map(&:facilities).compact.flatten.uniq
+  #     @customer_facilities = @customer_facilities.select { |f| current_user.facility_ids.include?(f.inventory_facility_id) }
+  #     @customer_facilities = @customer_facilities.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     render :action => 'subscribed_customers', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #   elsif params["entity"] == "subscribed_vendors"
+  #     partners = ServiceProvider.where(id: @partners) 
+  #     @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
+  #     @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #   else
+  #     @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+  #     @search_result = true
+  #     render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
+  #  end
+  # end
+
+
   def search
     @partners = []
-    @display_query = params[:q].to_s
-    @display_query = @display_query.strip
+    @display_query = params[:q].to_s.strip
 
-    if @display_query.present? && @display_query.size >= 3
+    if @display_query.present? && @display_query.size >= 2
       if vendor?
+                #   Rails.logger.info("query #{company_relationships.inspect} ------if condition")
         query = "customer:#{current_company.id} #{@display_query}"
+         Rails.logger.info("query #{query} ------if condition")
       else
         is_primary = params[:type].try(:downcase) == "primary"
         query = "(vendor:#{current_company.id}) #{@display_query}"
+                 Rails.logger.info("query #{query} ------else  condition")
       end
 
+      # Perform Xapian search for company relationships
+      search = ActsAsXapian::Search.new([CompanyRelationship], query, limit: DEFAULT_SEARCH_PAGE_SIZE)
+      company_relationships = search.results.collect { |result| result[:model] }.select(&:present?)
+      # Handle the "Facility" entity search
       if params[:entity] == "Facility"
         if vendor?
-          @partners =  @current_company.vendor_branches
+          @partners = @current_company.vendor_branches
+          Rails.logger.info("here xapian search if   #{@current_company.id} --------company-  -----------------------")
+          Rails.logger.info("here xapian search  if     #{@partners.inspect} --------partners----------- -------------")
         else
-          @partners = @current_company.customer_branches(params[:type]) 
+          @partners = @current_company.customer_branches(params[:type])
           @partners = @partners.where('is_primary_customer = ?', is_primary) if @partners.present?
+          Rails.logger.info("here xapian search else #{@current_company.id} --------partner------------------------")
+          Rails.logger.info("here xapian search else  #{@partners.inspect} --------below else company------------------------")
         end
-       @partners_pre = @partners.where("facilities.name like ?", "%#{@display_query}%") if @partners.present?
+
+        @partners_pre = @partners.where("facilities.name like ?", "%#{@display_query}%") if @partners.present?
+        Rails.logger.info("here xapian search else  #{ @partners_pre.inspect} --------partners_pre------------------------")
         if @partners_pre.size != 0
           @partners = @partners_pre
+
         else
           @partners = @partners.where("facilities.code like ?", "%#{@display_query}%") if @partners.present?
         end
-
       else
         if vendor?
-          company_relationships = CompanyRelationship.eager_load(:vendor).where('customer_id = ?',current_company.id)
-          company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
+          @partners = company_relationships.map(&:vendor)
         else
-          company_relationships = CompanyRelationship.eager_load(:customer).where('vendor_id = ? ',current_company.id)
-          company_relationships = company_relationships.where('is_primary_customer = ?', is_primary) if company_relationships.present?
-
-          company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
+          @partners = company_relationships.map(&:customer)
         end
-        company_relationships = CompanyRelationship.where(id: company_relationships) if company_relationships.is_a?(Array)
-          @partners = vendor? ? (current_user&.company_classification_tags.present? ? company_relationships.joins(vendor: :tag_relationships).where(tag_relationships: {tag_id: current_user.company_classification_tags.map(&:id)}).map(&:vendor) : company_relationships.map(&:vendor)) 
-                      : (current_user&.company_classification_tags.present? ? company_relationships.joins(customer: :tag_relationships).where(tag_relationships: {tag_id: current_user.company_classification_tags.map(&:id)}).map(&:customer) : company_relationships.map(&:customer))
       end
-      #query = vendor? ? "customer:#{current_company.id} #{params[:q]}" : "vendor:#{current_company.id} #{params[:q]}"
-      if company_relationships.blank?
-        search = ActsAsXapian::Search.new([CompanyRelationship], query, limit: DEFAULT_SEARCH_PAGE_SIZE)
-        company_relationships = search.results.collect { |result| result[:model] }.select(&:present?)
+      if params["entity"] == "subscribed_customers"
+        @customer_facilities = @partners.map(&:facilities).compact.flatten.uniq
+        @customer_facilities = @customer_facilities.select { |f| current_user.facility_ids.include?(f.inventory_facility_id) }
+        @customer_facilities = @customer_facilities.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+        render :action => 'subscribed_customers', partner: @partner_type, type: params[:type], entity: params[:entity]
+      elsif params["entity"] == "subscribed_vendors"
+        partners = ServiceProvider.where(id: @partners)
+        @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
+        @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+        render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
+      else
+        @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+        @search_result = true
+        render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
       end
     end
-
-    if params["entity"] == "subscribed_customers"
-      @customer_facilities = @partners.map(&:facilities).compact.flatten.uniq
-      @customer_facilities = @customer_facilities.select { |f| current_user.facility_ids.include?(f.inventory_facility_id) }
-      @customer_facilities = @customer_facilities.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
-      render :action => 'subscribed_customers', partner: @partner_type, type: params[:type], entity: params[:entity]
-    elsif params["entity"] == "subscribed_vendors"
-      partners = ServiceProvider.where(id: @partners) 
-      @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
-      @partners = @partners.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
-      render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
-    else
-      @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
-      @search_result = true
-      render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
-   end
-  end  
-
-
+  end
 
 #  def search
 #    @partners = []
@@ -860,7 +1013,6 @@ class Partners::PartnersController < Partners::RelationshipsController
       render json: false
     end
   end
-
 
   protected
 

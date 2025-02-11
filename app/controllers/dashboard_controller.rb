@@ -1,11 +1,11 @@
 class DashboardController < ApplicationController
-  before_filter :only => [:index, :quick_search]  {|c| c.authorize_filter(nil, skip_check=true)}
-  before_filter :login_required,                    :except => [:feedback, :help, :submit_feedback]
-  before_filter :set_menu_to_settings,              :only   => [:settings, :search, :quick_search]
-  before_filter :set_menu_to_home,                  :except => [:settings, :feedback, :help, :submit_feedback, :search, :quick_search]
-  before_filter :set_second_level_menu_to_settings, :only   => [:settings, :search, :quick_search]
-  before_filter :redirect_if_mobile,                :except => [:feedback]
-  before_filter :set_body_id_for_feedback,          :only   => [:feedback, :submit_feedback]
+  before_action :only => [:index, :quick_search]  {|c| c.authorize_filter(nil, skip_check=true)}
+  before_action :login_required,                    :except => [:feedback, :help, :submit_feedback]
+  before_action :set_menu_to_settings,              :only   => [:settings, :search, :quick_search]
+  before_action :set_menu_to_home,                  :except => [:settings, :feedback, :help, :submit_feedback, :search, :quick_search]
+  before_action :set_second_level_menu_to_settings, :only   => [:settings, :search, :quick_search]
+  before_action :redirect_if_mobile,                :except => [:feedback]
+  before_action :set_body_id_for_feedback,          :only   => [:feedback, :submit_feedback]
 
   def index
 t0 = Time.now
@@ -372,10 +372,16 @@ end
   end
 
   def xapian_search_lrs_for(search_term, _type)
-    search  = ActsAsXapian::Search.new([Lr], search_term, :limit => 10)
+    search = ActsAsXapian::Search.new([Lr], search_term, limit: 10)
     results = search.try(:results).presence
     results = results.collect { |r| r[:model] } if results.present?
-    results.presence && quick_search_lr_results_filter(results, check_for_related_lrs=false)
+    
+    filtered_results = results.presence && quick_search_lr_results_filter(results, check_for_related_lrs: false)
+    return filtered_results
+  
+  rescue => e
+    Rails.logger.error("=========================================================================================================================Error in xapian_search_lrs_for: #{e.message}============================================================================================================")
+    Rails.logger.debug(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>Backtrace:\n#{e.backtrace.join("\n")}>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
   end
 
   def quick_search_results_filter(type, search_results)

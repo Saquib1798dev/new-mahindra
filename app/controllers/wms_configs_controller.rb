@@ -1,6 +1,6 @@
 class WmsConfigsController < DesktopController
-  before_filter :management_or_manage_permission
-  before_filter :get_facility_and_partner
+  before_action :management_or_manage_permission
+  before_action :get_facility_and_partner
   
   def index
   end

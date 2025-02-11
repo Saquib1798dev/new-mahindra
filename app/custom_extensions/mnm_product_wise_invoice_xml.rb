@@ -24,11 +24,11 @@ class MnmProductWiseInvoiceXml
       _products = Proc.new do |op, rec|
         rec.transport_orders.each do |to|
           if to.is_a?(Lr)
-            to.lr_contents.flatten.map(&:product_name).uniq.each do |l|
+            Array(to.lr_contents).flatten.map(&:product_name).uniq.each do |l|
               op[:builder].tag!('name',l)
             end
           else
-            to.contents.flatten.map(&:product_name).uniq.each do |l|
+            Array(to.contents).flatten.map(&:product_name).uniq.each do |l|
               op[:builder].tag!('name',l)
             end
           end
@@ -74,6 +74,23 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("inventory-reference", content.inventory_reference)
         op[:builder].tag!("delivery-order-number", content.delivery_order_number)
         lr = content.try(:lr_id).present? ? Lr.where(id: content.lr_id).first : nil
+        @main_challan_charge_line_items = lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" } 
+        if @filtered_charges.present?
+          matching_charge = @filtered_charges.find do |cl|
+            cl&.rating_rule&.product_category_id.eql?(content&.product&.product_category_id)
+          end
+          if matching_charge.present?
+            op[:builder].tag!("forward_transportation_charges_per_unit", matching_charge&.rating_rule&.forward_transportation_charges_per_unit.to_f * content.units.to_f)
+          end
+        elsif @main_challan_charge_line_items.present?
+          matching_charge = @main_challan_charge_line_items.find do |cl|
+            cl&.rating_rule&.product_category_id.eql?(content&.product&.product_category_id)
+          end
+          if matching_charge.present?
+            op[:builder].tag!("main_forward_transportation_charges_per_unit", matching_charge&.rating_rule&.forward_transportation_charges_per_unit.to_f * content.units.to_f)
+          end
+        end
+        op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" }&.first&.total_charge.to_f)
         if lr.present?
           op[:builder].tag!("lr-number", lr.try(:number))
 	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
@@ -157,9 +174,29 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
              Rails.logger.info("BITSGOA1 : oth #{@oth}, reg: #{@reg}, arj: #{@arj}, pd.size: #{pd.size}")
 	  end
           
-	  rec.lr_contents.select(&:inventory_reference).each do |content|
+	        # rec.lr_contents.select(&:inventory_reference).each do |content|
+          #   content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
+          # end
+        lr_challan = rec&.challan
+        Rails.logger.info "----------------cost_plus_logic-----------------#{lr_challan.inspect}--------#{rec.inspect}"
+        #filtered_charges = lr_challan&.get_charge_line_items&.reject { |c| c.description == "igst_tax" } if lr_challan.present?
+        @filtered_charges = lr_challan&.get_charge_line_items&.reject { |c| ["igst_tax", "cgst_tax", "sgst_tax"].include?(c.description) } if lr_challan.present?
+        if @filtered_charges.present?
+          rec.lr_contents.select(&:inventory_reference).each_with_index do |content, index|
+            content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs: [_xml_product_detail], root: 'product_detail')
+
+            charge = @filtered_charges[index] # Get the corresponding charge
+            if charge && charge&.total_charge != 0
+              op[:builder].tag!("lr-charges") do
+                op[:builder].tag!("charge", charge&.total_charge.to_f.round(2))
+              end
+            end
+          end
+        else
+          rec.lr_contents.select(&:inventory_reference).each do |content|
             content.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_xml_product_detail], root: 'product_detail')
           end
+        end
         elsif rec.is_a?(Challan)
           manifest = Manifest.where(number: rec.try(:trip_number)).last
           if manifest.present?

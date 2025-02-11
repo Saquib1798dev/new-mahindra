@@ -1,7 +1,7 @@
 class LrContent < ActiveRecord::Base
   include AdditionalRefConcern
   include FloatHelper
-  stampable
+  # stampable
   belongs_to                :lr, inverse_of: :lr_contents
   belongs_to                :product
   has_many                  :lr_pick_details
@@ -111,6 +111,9 @@ class LrContent < ActiveRecord::Base
 
   def product_volumetric_weight
     @product_volumetric_weight ||= volume_in_cft_from_content * product.try(:unit_weight_per_cft) if volume_in_cft_from_content.present? && product.try(:unit_weight_per_cft).present?
+  end
+
+  def secondary_service_provider
   end
 
   def shipx_customer

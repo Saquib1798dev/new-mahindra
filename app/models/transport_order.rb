@@ -1,13 +1,16 @@
 require 'shipx/shipx'
 require 'shipx/semaphore'
+require 'memoist'
 class TransportOrder < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  # extend ActiveSupport::Memoizable
+  extend Memoist
   include ExtendedProperties
   include Semaphorizer
   include AdditionalCharges
   include ChargeCalculation
   include Notifiable
-  stampable
+  include Xmlable
+  # stampable
   has_many      :events,                    :as => :eventable,  :dependent => :destroy
   has_many      :attachments,               :as => :attachable, :dependent => :destroy, :class_name => '::Attachment'
   has_many      :charge_line_items,         :as => :chargeable, :dependent => :destroy
@@ -54,9 +57,9 @@ class TransportOrder < ActiveRecord::Base
 #  has_one       :shipper_as_sc, through: :shipper_shipx_customer_record, source: :company
 #  belongs_to    :service_provider_shipx_customer_record, class_name: 'ShipxCustomer', foreign_key: :service_provider_id, primary_key: :company_id
 #  has_one       :service_provider_as_sc, through: :service_provider_shipx_customer_record, source: :company
-  has_one    :current_provision_detail, class_name: 'ProvisionDetail', order: 'created_at DESC'
-  has_one    :active_revenue_provision_detail, class_name: 'RevenueProvisionDetail', conditions: { status: ProvisionDetail::CREATED }
-  has_one    :active_cost_provision_detail, class_name: 'CostProvisionDetail', conditions: { status: ProvisionDetail::CREATED }
+  has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  has_one    :active_revenue_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'RevenueProvisionDetail'
+  has_one    :active_cost_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'CostProvisionDetail'
   has_one    :procurement_request,  :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
   has_one    :booked_procurement_response, through: :procurement_request, source: :booked_responses, class_name: 'QuoteServiceProviderResponse'
   has_many   :secondary_transport_orders,   through: :procurement_request, source: :transport_orders, class_name: 'TransportOrder' 
@@ -66,6 +69,7 @@ class TransportOrder < ActiveRecord::Base
   has_many   :reconcile_details, class_name: 'ReconcileDetail', foreign_key: :reconcilable_id,  :dependent => :destroy
   has_many   :analytics_jobs,            as: :entity, :dependent => :destroy
   has_many   :revision_request_headers,  as: :entityable,  dependent: :destroy
+  #this can be
   has_many   :manifests_from_challan, class_name: 'Manifest', foreign_key: :from_challan_id
   # New relationships
   belongs_to :creator_shipper_facility,        :class_name => 'Facility'
@@ -158,7 +162,7 @@ class TransportOrder < ActiveRecord::Base
   TO_BILL              = Request::TO_BILL
   PAYMENT_MODE                = [PREPAID, TO_PAY, TO_BILL, FOC]
   PAYMENT_MODE_DISPLAY = {PREPAID => "Prepaid", TO_PAY => "To Pay", TO_BILL => "To Bill", FOC => "FOC"}
-  scope :uncanceled, where('state <> ?', CANCELED)
+  scope :uncanceled, -> { where.not(state: CANCELED) }
 
   include StateMethods
   define_state_methods  STATUS_SEQUENCE_ARRAY
@@ -656,7 +660,7 @@ class TransportOrder < ActiveRecord::Base
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
-
+    
     TransportOrder.transaction do
       self.lock!
       blank_out_contract
@@ -2076,7 +2080,6 @@ class TransportOrder < ActiveRecord::Base
       op[:builder].tag!('user-name', event.reported_by.presence || event.creator.try(:name))
       display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: [:product_name, :units, :unit_type, :units_delivered]) if rec.is_a?(Lr)
     end
-
     methods = [:number, :delivered_at_location, :delivered_to_contact_name, :destination, :origin, :is_full_load, :requestable_number,
                  :shipper_name, :service_provider_name,
                  :truck_details, :service_name, :weight,  :weight_measure, :invoice_number, :consignor_city, :consignee_city, :ref1, :ref2, :pod_image_url, :delivery_feedback_url]
@@ -3734,7 +3737,7 @@ class TransportOrder < ActiveRecord::Base
       TransportOrder.transaction do
         response.update_attributes!(service_provider_id: new_sp.id, provided_service_option_id: new_pso.id, contract_id: nil, rating_rule_id: nil, serving_facility_id: new_pickup_branch_id, delivery_facility_id: new_delivery_branch_id)
         self.update_attributes!(service_provider_id: new_sp.id, provided_service_option_id: new_pso.id, serving_facility_at_origin_id: new_facility.try(:id), serving_facility_at_destination_id: new_facility.try(:id), fleet_owner_contact: fleet_owner_contact,  fleet_owner: fleet_owner, invoice_id: nil, contract_id: nil, rating_rule_id: nil, total_charge: 0.0)
-        self.revenue_contributers.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
+        self.revenue_contributers.to_a.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
         self.create_ba_change_event(old_sp.name, new_sp.name) if old_sp.id != new_sp.id
         response.charge_line_items.map(&:destroy)
         self.send_later(:delete_and_recompute_charges)
@@ -4957,15 +4960,16 @@ class TransportOrder < ActiveRecord::Base
           if params["challan"]["driver1_id"].present?
             driver1 = Driver.where(id: params["challan"]["driver1_id"]).last
             if driver1.present? && (driver1.date_of_birth != params["challan"]["driver1_dob"]) && (driver1.license != params["challan"]["driver1_license"])
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             else
-              self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+              res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
             end
           else
-            self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
+            res_ulip = self.new_ulip_sarathi_validation(params["challan"]["driver1_dob"], params["challan"]["driver1_license"], "new_sarathi", "driver1")
           end
+          Rails.logger.info("Driver1 Validation Sarti: #{res_ulip.inspect} ")
         else
-          return "Driver1 Details is Missing"
+          return res_ulip ||= "Driver1 Details is Missing"
         end
 
         # Driver2 Validation
@@ -4980,8 +4984,8 @@ class TransportOrder < ActiveRecord::Base
           else
             self.new_ulip_sarathi_validation(params["challan"]["driver2_dob"], params["challan"]["driver2_license"], "new_sarathi", "driver2")
           end
-        # else
-        #   return "Driver2 Details is Missing"
+        else
+          return res_ulip
         end
       end
     end
@@ -5052,7 +5056,9 @@ class TransportOrder < ActiveRecord::Base
         errors << "Vahan Registration Certificate is not Fit"
       end
 
-      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
+      if json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"].eql?("LTT")
+        valid_fields << "Vahan Registration Certificate Tax is valid"
+      elsif json_res["json"]["rc_tax_upto"].present? && json_res["json"]["rc_tax_upto"] >= Time.now
         valid_fields << "Vahan Registration Certificate Tax is valid"
       else
         errors << "Vahan Registration Certificate Tax is invalid"
@@ -5166,15 +5172,16 @@ class TransportOrder < ActiveRecord::Base
       end
 
     elsif (response.code.to_i == 401) || (response.code.to_i == 404)
+      Rails.logger.info "Sarti validation 400 : #{response&.body.inspect}"
       # Handle unauthorized response
-      return json_res['response']
+      return json_res['message']
 
     else
       # Log failure with provided message
       self.events.create!(eventable_type: "TransportOrder", eventable_id: self.id, description: "Sarathi Failed: #{json_res['message']}", event_type: Event::GENERAL, event_master_record_id: 28)
       return json_res['message']
     end
-    Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
+    # Rails.logger.info "new_ulip_vahan_validation: end #{response.inspect}"
   end
 
   def ulip_vahan_validation

@@ -49,19 +49,19 @@
 #
 
 class LanesController < DesktopController
-  before_filter :management_login_required, :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :consolidate_form,
+  before_action :management_login_required, :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :consolidate_form,
                                                         :consolidate, :show, :procure_attached_vehicle, :create_trip_form, :create_trip, :attached_vehicles_count_list]
-#  before_filter :service_provider_login_required
-  before_filter :get_current_company
-  before_filter :get_service_provider
-  before_filter :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle]
-  before_filter :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
-  before_filter :get_lane, :only => [:show, :audits, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
+#  before_action :service_provider_login_required
+  before_action :get_current_company
+  before_action :get_service_provider
+  before_action :set_second_level_menu_to_corporate_or_vendor, :except => [:lrs, :planner, :active_manifests, :procure_attached_vehicle]
+  before_action :set_menu_to_bookings, :only => [:planner, :active_manifests, :procure_attached_vehicle]
+  before_action :get_lane, :only => [:show, :audits, :set_distance, :stop_sequence, :rearrange_stop_sequence, :delete_stop_sequence, 
                                      :update_stop_sequence, :active_manifests, :schedule, :create_cluster_plans, :update_cluster_plans, 
                                      :attached_vehicles_count_list, :procure_attached_vehicle, :create_trip_form, :create_trip]
-  before_filter :get_my_lane, :only => [:edit, :update, :destory]
-  before_filter :get_filter_type, only: [:index]
-  before_filter :only => [:audits] {|l| l.authorize_filter([], true)} #allowing skip_check true for popups since no privilege req
+  before_action :get_my_lane, :only => [:edit, :update, :destory]
+  before_action :get_filter_type, only: [:index]
+  before_action :only => [:audits] {|l| l.authorize_filter([], true)} #allowing skip_check true for popups since no privilege req
 
   def index
       @lanes = @service_provider.lanes_for(@filter_type).paginate(page: params[:page], per_page: 15)
@@ -337,6 +337,48 @@ class LanesController < DesktopController
     end
   end
 
+  # def search
+  #   @search_result = true
+  #   @display_query = params[:q]
+  #   #q  = params[:q]
+  #   q  = params[:q].strip
+  #   query = "(service_provider:#{current_company.id})"
+  #   query = query +" AND (#{q})" if q.present?
+  #   Rails.logger.debug("Generated Query: #{query}")
+  #   search = ActsAsXapian::Search.new([Lane], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
+  #   Rails.logger.debug("Search Results: #{search.results.inspect}")
+  #   lanes = search.results.collect { |result| result[:model] }.compact
+  #   @lanes = lanes.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+  #   render :action => 'index'
+  # end
+
+
+  # def search
+  #   @search_result = true
+  #   @display_query = params[:q].to_s.strip
+  #   if @display_query.length > 1
+  #     # Start by searching for lanes by service provider ID
+  #     lanes = Lane.where("service_provider_id = ?", current_company.id)
+  #     # Search the name column with a LIKE query for the given search term
+  #     # Wildcards "%" allow for matching any part of the string, including special characters.
+  #     lanes = lanes.where("name LIKE ?", "%#{@display_query}%")
+  #     # Limit the results to the default page size
+  #     lanes = lanes.limit(100)
+  #     # If no results were found in the database query, fallback to search logic (if needed)
+  #     if lanes.blank?
+  #       lanes = Lane.none
+  #     end
+      
+  #     # Paginate with the current page, defaulting to page 1 if not present
+  #     @lanes = lanes.paginate(page: params[:page] || 1, per_page: 100)
+  #   else
+  #     # If query is too short, return an empty array
+  #     @lanes = [].paginate(page: params[:page] || 1, per_page: 100)
+  #   end
+  
+  #   render :action => 'index'
+  # end
+
   def search
     @search_result = true
     @display_query = params[:q]
@@ -348,6 +390,9 @@ class LanesController < DesktopController
     @lanes = lanes.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
     render :action => 'index'
   end
+  
+  
+  
 
   def add_stops_for_lane
     get_lane

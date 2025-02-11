@@ -1,5 +1,7 @@
 class Driver < ActiveRecord::Base
   include TranstechHelper
+  include WithScopeConcern
+   
   validates_presence_of   :name, :mobile_number
   before_validation       :sanitize_numbers
   validates_uniqueness_of :mobile_number, if: Proc.new { |d| d.mobile_number_changed? }

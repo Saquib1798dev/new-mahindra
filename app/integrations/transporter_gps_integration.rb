@@ -1,3 +1,5 @@
+require 'shipx/shipx_geo_coder'
+
 class TransporterGpsIntegration 
   API_NAME = "Transporter API"
   attr_reader :company, :user

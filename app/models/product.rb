@@ -1,5 +1,7 @@
+require 'memoist'
 class Product < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  extend Memoist
+  # extend ActiveSupport::Memoizable
   FIFO_PERIOD_DAILY = 'daily'
   FIFO_PERIOD_WEEKLY = 'weekly'
   FIFO_PERIOD_MONTHLY = 'monthly'

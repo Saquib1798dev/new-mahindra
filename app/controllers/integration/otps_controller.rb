@@ -1,5 +1,5 @@
 class Integration::OtpsController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
 
   def request_otp
     Otp.transaction do

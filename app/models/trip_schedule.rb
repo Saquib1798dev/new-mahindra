@@ -1,5 +1,5 @@
 class TripSchedule < ActiveRecord::Base
-  stampable
+  # stampable
   belongs_to            :origin_facility,      :class_name => 'Facility'
   belongs_to            :destination_facility, :class_name => 'Facility'
   validates_presence_of :origin_facility_id,   :destination_facility_id, :days_of_week

@@ -14,7 +14,7 @@
     <td> <%= facebox_link_to event.description, :url => show_header_detail_check_list_path(va.vehicle.id,:type=> 'Vehicle'), :method => :get %></td>
     
   <% else %>
-    <td><%= event.description %></td>
+    <td><%= event&.description.to_s.gsub(/<br\s*\/?>/, '').strip %></td>
   <% end %>
   <td class="hide_for_phone"><%= event.location(current_company) %></td>
   <% if defined?(show_temp) && show_temp %>

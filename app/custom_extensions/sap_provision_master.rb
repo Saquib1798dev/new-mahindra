@@ -1,3 +1,4 @@
+require 'http_sender'
 class SapProvisionMaster
   attr_accessor :sap_params, :user
 
@@ -52,7 +53,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Revenue BatchID: #{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
+        res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Revenue BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")
@@ -74,7 +75,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Cost BatchID: 9#{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
+        res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Cost BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")
@@ -94,7 +95,7 @@ class SapProvisionMaster
     if @transport_order&.invoice&.submitted?
       generate_general_event("SAP Close: Invoice is Submitted")
       @provision_detail.close!
-    elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
+    elsif @provision_detail.status.in?([ProvisionDetail::REVISE_STATUS])
       # if last_revised
       #   @provision_detail.update_attributes(status: "In_progress")
       #   send_provision(@provision_detail)
@@ -118,7 +119,7 @@ class SapProvisionMaster
         @revenue_provision_detail = provision_detail.revenue_provision_detail
       end
 
-      if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
+      if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
         @req_status = @revenue_provision_detail.status
         @revenue_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
         @transport_order = @revenue_provision_detail.transport_order
@@ -139,7 +140,7 @@ class SapProvisionMaster
         end
       end
 
-      if @cost_provision_detail.present? && !@cost_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
+      if @cost_provision_detail.present? && !@cost_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
         @req_status = @cost_provision_detail.status
         @cost_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
         @transport_order = @cost_provision_detail.transport_order
@@ -296,7 +297,7 @@ class SapProvisionMaster
       end
     end
 
-    if @provision_detail.ref1.in?(SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT)
+    if @provision_detail.ref1.in?([SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT])
       period = mll.provision_periods.where('? BETWEEN start_date AND end_date', 1.month.ago).sort_by(&:start_date)&.first
       provision_date = period&.end_date 
       attrs[:provision_period_id] = period&.id
@@ -476,7 +477,7 @@ class SapProvisionMaster
     #generate_general_event("Stopped Till Apr 3rd", Event::REJECTED)
     #return
     # 
-    if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
+    if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
       @provision_detail.update_attributes(status: "revenue_pending")
       generate_general_event("SAP -> Revenue Submission Pending", Event::REJECTED)
       return
@@ -559,7 +560,7 @@ class SapProvisionMaster
   end
 
   def last_revised
-    @transport_order&.invoice&.events&.reverse_order&.detect{|l| l.event_type.in?(Event::SUBMITTED, Event::REVISE)}&.event_type == Event::REVISE
+    @transport_order&.invoice&.events&.reverse_order&.detect{|l| l.event_type.in?([Event::SUBMITTED, Event::REVISE])}&.event_type == Event::REVISE
   end
 
   def generate_general_event(message = "", event_type = Event::GENERAL)
@@ -734,4 +735,3 @@ class SapProvisionMaster
   end
 
 end
-

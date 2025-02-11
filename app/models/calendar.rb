@@ -10,7 +10,9 @@ class Calendar < ActiveRecord::Base
   :friday_opens_at, :friday_closes_at,
   :saturday_opens_at, :saturday_closes_at,
   :sunday_opens_at, :sunday_closes_at,
-  with: /\d\d:\d\d/, allow_blank: true
+  with: /\A\d{2}:\d{2}\z/,
+  allow_blank: true,
+  message: "must be in the format HH:MM"
 
   validates_presence_of :monday_opens_at, :monday_closes_at, if: Proc.new { |c| c.monday_is_working? }
   validates_presence_of :tuesday_opens_at, :tuesday_closes_at, if: Proc.new { |c| c.tuesday_is_working? }

@@ -1,5 +1,5 @@
 class PutawayPreference < ActiveRecord::Base
-  stampable
+  # stampable
 
   belongs_to  :facility
   belongs_to  :storage_category,    :class_name => 'CategoryCode'

@@ -1,8 +1,8 @@
 class NotificationSubscriptionsController < DesktopController
-  before_filter :management_login_required
-  before_filter :get_company
-  before_filter :get_role_type, :except => [:update_users_notification_attributes]
-  before_filter :set_second_level_menu_to_corporate_or_partner
+  before_action :management_login_required
+  before_action :get_company
+  before_action :get_role_type, :except => [:update_users_notification_attributes]
+  before_action :set_second_level_menu_to_corporate_or_partner
 
   def multi_edit
     @notification_subscriptions = @company.build_notification_subscriptions_for(@role_type, @company_role_type)

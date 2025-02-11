@@ -1,9 +1,10 @@
     # This controller handles the login/logout function of the site.
 class SessionsController < ApplicationController
-  before_filter :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp, :check_conditions_before_generate_otp]
-  skip_before_filter :verify_authenticity_token
-  skip_before_filter :validate_user_accepted_term
-  after_filter :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
+  before_action :login_required,  :except => [:new, :create, :new_with_captcha, :create_with_captcha, :secure, :destroy, :login, :generate_otp, :resend_otp, :verify_otp, :check_conditions_before_generate_otp]
+  skip_before_action :verify_authenticity_token
+  skip_before_action :validate_user_accepted_term
+  after_action :update_tracked_field, :only => [:create, :create_with_captcha, :switch_session]
+
   #ssl_required :secure
 
   def new
@@ -11,10 +12,9 @@ class SessionsController < ApplicationController
     if current_user
       redirect_to dashboard
     else
-      env_check = request.url.include?("mlldev") ? true : false
-      sso_url = get_sso_custom_url(env_check)
+      sso_url = get_sso_custom_url
       if sso_url.present?
-        custom_sso_login(sso_url, env_check)
+        custom_sso_login(sso_url)
       else
         respond_to do |format|
           format.html do
@@ -368,16 +368,16 @@ protected
   end
 
   def sso_logout
-    env_check = request.url.include?("mlldev") ? true : false
+    env_key = AppRequestConcern.env_url_keyword
     access_token = cookies[:access_token]
     if access_token.present?
-      SSOIntegration.new(access_token, env_check).revoke_token_api
-      cookies.delete(:access_token, domain: :all) if get_sso_custom_url(env_check)
+      SSOIntegration.new(access_token).revoke_token_api
+      cookies.delete(:access_token, domain: :all) if get_sso_custom_url
     end
   end
 
   def dashboard
-    (current_user.is_tt? ? messages_path : dashboard_path)
+    (current_user&.is_tt? ? messages_path : dashboard_path)
   end
 
   def calculate_remaining_time(user)
@@ -412,32 +412,55 @@ protected
     render json: { error: 'User Suspended, please contact admin' }, status: :unprocessable_entity
   end
 
-  def get_sso_custom_url(env_check)
-    if env_check
-      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS["development_env"] || {}
-    else
-      sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[Rails.env] || {}
-    end
+  def get_sso_custom_url
+    trigger_set_env_key(true)
+    env_key = AppRequestConcern.env_url_keyword
+    Rails.logger.info("SSO Integration: Session Controller env concern value:: env_key: #{env_key}, request.host:: #{request.host} and Rails.env: #{Rails.env}")
+    sso_params ||= defined?(SSO_INTEGRATION_PARAMS) && SSO_INTEGRATION_PARAMS[env_key] || {}
     sso_params["singal_sign_on_url"] || ""
   end
 
-  def custom_sso_login(sso_url, env_check)
+  def custom_sso_login(sso_url)
     access_token = cookies[:access_token]
     if access_token.present?
-      sso_integration = SSOIntegration.new(access_token, env_check)
+      sso_integration = SSOIntegration.new(access_token)
       response = sso_integration.fetch_sso_token
       if response.present? && response["user_name"].present?
-        authenticate_sso_user({login: response["user_name"]})
-        redirect_to dashboard
+        authenticate_sso_user({login: response["user_name"]}, sso_url)
+        # redirect_to dashboard and return
       else
-        redirect_to sso_url
+        redirect_to sso_url and return
       end
     else
-      redirect_to sso_url
+      redirect_to sso_url and return
     end
   end
 
-  def authenticate_sso_user(params)
+  def authenticate_sso_user(params, sso_url)
+    custom_url = params[:logout_url]
+    attempt_user = User.find_by_login_or_email(params[:login])
+    log_user = attempt_user&.login || params[:login]
+    if !attempt_user.present?
+      log_json("Invalid user")
+      redirect_to sso_url and return
+    elsif attempt_user.present? && attempt_user.is_disabled
+      log_json("Disabled User", log_user)
+      logout("Account Disabled, Please contact the Admin", :error)
+    elsif attempt_user.suspended_or_rejected?
+      log_json("Suspended user", log_user)
+      logout("Account suspended", :error)
+    else
+      self.current_user = attempt_user
+      self.custom_logout_url = custom_url if logged_in? && custom_url
+      log_user = attempt_user&.login || params[:login]
+      attempt_user.enable_user! if attempt_user.present? && attempt_user.unlock_user?
+      self.mark_user_logged_in!
+      log_json("Successfully logged in", log_user)
+      redirect_to dashboard and return
+    end
+  end
+
+  def authenticate_sso_user11(params)
     custom_url = params[:logout_url]
     attempt_user = User.find_by_login_or_email(params[:login])
     self.current_user = attempt_user

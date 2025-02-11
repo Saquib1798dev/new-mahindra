@@ -1,12 +1,16 @@
 class Integration::TripsController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
-  before_filter :get_driver, only: [:for_driver, :end_tracking, :dispatch_trip]
+  before_action :authenticate_api_user
+  before_action :get_driver, only: [:for_driver, :end_tracking, :dispatch_trip]
   #ssl_required :find, :confirm, :detail, :close
-  before_filter :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
-  before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
-  before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
-  before_filter :get_service_provider, only: [:create_trips]
-  before_filter :set_default_format, only: [:create_trips]
+  before_action :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
+  before_action :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
+  before_action :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
+  #older version code
+  #before_filter :only => [:find, :find_all_active_trips_for_driver, :detail, :detail2, :for_driver, :metadata, :secondary_customer_facilities_for_shippers ,:consignment_details] {|c| c.api_authorize_filter(:execute_trip_view_apis) }
+  #before_filter :only => [:confirm, :close, :end_tracking, :dispatch_trip ] {|c| c.api_authorize_filter(:execute_trip_manage_apis) }
+  #before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
+  before_action :get_service_provider, only: [:create_trips]
+  before_action :set_default_format, only: [:create_trips]
   EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
 
   def find
@@ -427,7 +431,7 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.company_group_id = nil
       @lane.is_pickup_lane = false
       @lane.is_feeder_lane = false
-      @lane.is_delivery_lane = false
+      @lane.is_delivery_lane = true
       @lane.is_line_haul_lane = false
       @lane.creator_company_id = current_company.id
       @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
@@ -908,6 +912,7 @@ class Integration::TripsController < Integration::IntegrationsController
         unit_type: lr_con_attr[:unit_type],
         inventory_reference: lr_con_attr[:inventory_reference]
       )
+      lr.update_invoice_number!
   end
 
   def lr_content_update(existing_content,lr_con_attr)
@@ -1646,8 +1651,9 @@ class Integration::TripsController < Integration::IntegrationsController
 
         Rails.logger.info("assign_vehicle_driver: assign driver1 and driver2 params and ulip Integration start")
         data = @challan.new_trigger_ulip_validation(params)
-        Rails.logger.info("assign_vehicle_driver: ulip Integration end")
+        Rails.logger.info("assign_vehicle_driver: ulip Integration end data: #{data.inspect} ")
         unless data.nil?
+          data = (data == "No such data exist") ? "Sarathi Validation failed Driver data not existing" : data
           return render_error(message: "error", data: data)
         end
 

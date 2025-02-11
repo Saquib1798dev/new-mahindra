@@ -1,6 +1,6 @@
 class SavedReportStatistic < ActiveRecord::Base
   belongs_to :saved_report
-  attr_accessible :end_time, :memory_usage, :periodicity, :start_time, :status, :time_taken
+  #attr_accessible :end_time, :memory_usage, :periodicity, :start_time, :status, :time_taken
 end
 
 # == Schema Information

@@ -76,7 +76,7 @@ class MesplTrip
 
     file_name = "#{manifest.number}.csv"
     file_path = "/tmp/#{file_name}"
-    remote_dir = (manifest.shipper.presence || manifest.lrs.first.master_lr.shipper).try(:company_ref1)
+    remote_dir = (manifest.shipper.presence || manifest.lrs&.first&.master_lr&.shipper).try(:company_ref1)
     CSV.open(file_path, "w+") do |csv|
       csv << ["Grouping Id*", "Client Reference No", "Cnote", "Client Code*", "Total boxes*", "Gross Weight(Kg)", "Consignor Name*", "Consignor GSTIN", "Consignor PAN", "From address*", "From Address Floor No", "From Pin Code*", "Consignor Contact Name*", "Consignor Contact Person Number*", "Consignor email", "Consignee Name*", "Consignee GSTIN", "Consignee PAN", "To address*", "To Address Floor No", "To Pin Code*", "Consignee Contact Name*", "Consignee Contact Person Number*", "Consignee email", "Unit of Box Dimensions(IN/CM)", "Box length", "Box breadth", "Box height", "Box count (with this dimension)", "Invoice Number", "Invoice Value", "E-Waybill Number", "Payment Mode (PAID/TO_PAY)", "Payment Amount", "Packaging", "Contents", "Is Fragile", "Is Liquid", "Is Hazardous", "Is DACC", "Barcode List", "Scheduled Booking Date Time", "Delivery Type", "Appointment Id", "Appointment Date Time", "COD Applicable", "COD Type", "COD Amount", "COD In Favour Of"]
       manifest.lrs.preload(:consignment_invoice, :lr_contents, :shipper).find_in_batches(:batch_size => 50) do |lrs|

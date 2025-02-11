@@ -1,0 +1,26 @@
+<h3>Add BA Details</h3> 
+<%= form_for @procurement_request, :url => create_ba_add_procurement_path(@procurement_request&.id, :requestable_type => @requestable.class.name, :requestable_id => @requestable&.id), :method => :post, :html => {:class => 'small_border_form consignment_form full_width'} do |f| %>
+  <span id = "fleet_owner_change"></span>
+  <%= f.hidden_field :is_creation_form, :value => true %>
+  <fieldset class="Left" style="width:auto;">
+    <table class="invisible_table">
+      <tbody>
+        <tr>
+          <td width="90px;" id="transporter_label"> Transporter </td>
+          <td>
+          <%= f.select :service_provider_id, @current_company.valid_vendor_list_for(@procurement_request, @requestable.is_a?(VehicleOrder), true), {}, { class: 'chosen', style: 'width:220px'} %>
+          <% if current_user.has_privilege?(:manage_vendors) %>
+            <%= facebox_link_to image_tag('plus_small.png', :alt => 'add vendor', :title => 'add vendor', :class => 'tipsy_tag'), :url => ajax_new_with_service_partners_path(:partner => VENDOR, :type => PRIMARY, :requestable_type => params[:requestable_type],:requestable_id =>params[:requestable_id]), :method => :get %>
+          <% end %>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <div class="clearfix"></div>
+  <span class="button">
+    <button type="submit">Submit </button>
+  </span>
+
+<% end %>

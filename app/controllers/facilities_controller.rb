@@ -50,15 +50,15 @@
 #
 
 class FacilitiesController < DesktopController
-  # before_filter :management_login_required
-  before_filter :set_menu_to_settings
-  before_filter :get_facility,              :only => [:show,:lanes, :edit, :update, :destroy, :edit_calendar, :update_calendar]
-  before_filter :get_pickup_calendar,       :only => [:edit_calendar, :update_calendar]
-  before_filter :set_is_address_book
-  before_filter :set_second_level_menu
-  before_filter :management_or_manage_permission
-  before_filter :only =>  [:index, :new, :edit, :show, :edit_calendar] {|f| f.authorize_filter([:manage_branches], current_user.is_management?)} 
-  before_filter only: [:dashboard] { |f| f.authorize_filter([:can_access_facility_dashboard]) }
+  # before_action :management_login_required
+  before_action :set_menu_to_settings
+  before_action :get_facility,              :only => [:show,:lanes, :edit, :update, :destroy, :edit_calendar, :update_calendar]
+  before_action :get_pickup_calendar,       :only => [:edit_calendar, :update_calendar]
+  before_action :set_is_address_book
+  before_action :set_second_level_menu
+  before_action :management_or_manage_permission
+  before_action :only =>  [:index, :new, :edit, :show, :edit_calendar] {|f| f.authorize_filter([:manage_branches], current_user.is_management?)} 
+  before_action only: [:dashboard] { |f| f.authorize_filter([:can_access_facility_dashboard]) }
 
   def index
     if current_user.is_management?
@@ -193,8 +193,8 @@ class FacilitiesController < DesktopController
     if q.present?
       query = "(company:#{current_company.id}) AND (#{q})"
       search = ActsAsXapian::Search.new([Facility], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
-      facilities = search.results.collect { |result| result[:model] }.compact
-      @facilities = facilities.sort_by(&:created_at).reverse.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE
+      facilities = search.results.collect { |result| result[:model] }.compact rescue []
+      @facilities = facilities.sort_by(&:created_at).reverse.paginate :per_page => DEFAULT_SEARCH_PAGE_SIZE rescue []
     else
       @facilities = []
     end

@@ -10,22 +10,34 @@ class ApplicationController < ActionController::Base
   include AuthenticatedSystem
   include Userstamp
   include SimpleCaptcha::ControllerHelpers
+
+  #uncommented
   include FaceboxRender
 
   include RequestsHelper
   include ActionView::Helpers::DateHelper
 
-  before_filter :set_body_id
-  before_filter :set_current_user
-  before_filter :set_mobile
-  before_filter :log_additional_data
-  before_filter :validate_user_accepted_term
+  #this is the older syntax
+  
+  # before_filter :set_body_id
+  # before_filter :set_current_user
+  # before_filter :set_mobile
+  # before_filter :log_additional_data
+  # before_filter :validate_user_accepted_term
+
+  before_action :set_body_id
+  before_action :set_current_user
+  before_action :set_mobile
+  before_action :log_additional_data
+  before_action :validate_user_accepted_term
   # Comment following line after ACL exercise is completed. @nkj
-  before_filter :log_request
-  #around_filter :log_statistics
-  around_filter :log_request_to_api_metadata_default
-  around_filter :restrict_concurrent_request_default
-  around_filter :change_time_zone, if: :current_user
+  before_action :log_request
+  #around_action :log_statistics
+  around_action :log_request_to_api_metadata_default
+  around_action :restrict_concurrent_request_default
+  around_action :change_time_zone, if: :current_user
+  before_action :convert_xml_to_json
+  before_action :set_env_url_keyword
 
   rescue_from ActionController::InvalidAuthenticityToken, :with => :redirect_to_root_path
 
@@ -48,6 +60,14 @@ class ApplicationController < ActionController::Base
   # from your application log (in this case, all fields with names like "password"). 
   #filter_parameter_logging :password -- Rails3 moved application.rb
   #include SslRequirement
+
+
+  def convert_xml_to_json
+    if request.content_type == "application/xml"
+      @xml_params = Hash.from_xml(request.raw_post)
+      params[@xml_params.keys.first] = @xml_params[@xml_params.keys.first]
+    end
+  end
 
   def permission_denied
     flash[:error] = "Sorry, you are not allowed to access that page."
@@ -198,7 +218,26 @@ class ApplicationController < ActionController::Base
     expiry_date.to_date == Date.today ? "today" : "in #{distance_of_time_in_words(expiry_date, Date.today)}"
   end
 
+  def trigger_set_env_key(force=false)
+    set_env_url_keyword(force)
+  end
+
   protected
+
+  def set_env_url_keyword(force=false)
+    return if !force && AppRequestConcern.env_url_keyword.present? && AppRequestConcern.user_access_token.present?
+    if request.host.include?("localhost") || request.host.include?("0.0.0.0")
+      AppRequestConcern.env_url_keyword = "development"
+    elsif request.host.include?("mlldev")
+      AppRequestConcern.env_url_keyword = "development_env"
+    elsif request.host.include?("qa")
+      AppRequestConcern.env_url_keyword = request.host.include?("upgrade") ? "testing_upgrade" : "testing"
+    else
+      AppRequestConcern.env_url_keyword = request.host.include?("mycargo360") ? "production_upgrade" : "production"
+    end
+    AppRequestConcern.user_access_token = cookies[:access_token] if current_user.present?
+    Rails.logger.info("SSO Integration: Application Controller env concern value:: AppRequestConcern.env_url_keyword: #{AppRequestConcern.env_url_keyword}, request.host:: #{request.host}")
+  end
 
   def has_permission?(permission, object)
     permissioned_object?(object) &&
@@ -223,6 +262,8 @@ class ApplicationController < ActionController::Base
       PERMISSIONED_MODELS.include?(object.class.base_class.name)
   end
 
+
+  #is this actually commented
 #  def has_company_privilege?(privilege_symbol)
 #    if !current_user.is_management && current_user.designation =~ /store/i
 #      company = Company.find_by_name(CONSUMER_COMPANY)
@@ -485,7 +526,8 @@ class ApplicationController < ActionController::Base
   end
 
  def set_current_user
-   Authorization.current_user = current_user
+  #this worked as well
+  Authorization.current_user = current_user
  end
 
  def print_headers

@@ -1,7 +1,7 @@
 class Admin::ShippersController < DesktopController
-  before_filter :admin_login_required
-  before_filter :set_menu_to_settings
-  before_filter :set_second_level_menu_to_shippers
+  before_action :admin_login_required
+  before_action :set_menu_to_settings
+  before_action :set_second_level_menu_to_shippers
 
   def index
     # Don't select the rejected shippers.
@@ -94,7 +94,7 @@ class Admin::ShippersController < DesktopController
         shipper_user = @shipper.primary_user
         shipper_user.generate_password
         shipper_user.save!
-        NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password)
+        NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password, AppRequestConcern.env_url_keyword || Rails.env)
       end
       flash[:notice] = 'Shipper activated.'
     else

@@ -1,5 +1,5 @@
 class Integration::InternalOrdersController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
   VALID_ATTRS = [:id, :number, :description, :status, :customer_id, :start_date, :end_date, :service_category_id, :provided_service_id, :profit_center, :cost_center, :business_area, :invoice_facility_id, :invoice_facility_name, :invoice_facility_state, :plant, :branch_name, :location_name, :controlling_area, :delivery_address, :company_code, :project_manager_name, :order_type, :order_category, :statistical, :primary_vertical, :secondary_vertical, :network_vertical, :industry, :opportunity, :group, :group_extension, :cluster, :tax_classification_for_output_services, :holds_list,:sub_activity]
 
@@ -76,7 +76,8 @@ class Integration::InternalOrdersController < Integration::IntegrationsControlle
 
   def validate_and_modify_params
     internal_orders_params = params.present? ? params[:internal_orders] : []
-    internal_orders_params = [internal_orders_params] if internal_orders_params.is_a?(Hash)
+    # internal_orders_params.is_a?(Hash) rails 3 --> true (beacuse it is using plain hash) and  rails 5 --> false (because it is using ActionController::Parameter obj) that's why we have added internal_orders_params.is_a?(ActionController::Parameters)
+    internal_orders_params = [internal_orders_params] if internal_orders_params.is_a?(Hash) || internal_orders_params.is_a?(ActionController::Parameters)
     exception_message("Invalid Data") if internal_orders_params.blank? || !internal_orders_params.is_a?(Array)
     fetch_basic_master_data
     internal_orders_params.each do |io_params|

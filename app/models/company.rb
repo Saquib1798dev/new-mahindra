@@ -1,12 +1,17 @@
+load 'lib/password/simple_password_validator.rb'
+require 'memoist'
 class Company < ActiveRecord::Base
-  extend ActiveSupport::Memoizable
+  # extend ActiveSupport::Memoizable
+  include WithScopeConcern
+  extend Memoist
   include TranstechHelper
   include CommonTaskEventCreation
   include Notifiable
   include TagConcern
   include AdditionalRefConcern
   include ExtendedProperties
-  stampable
+  include Xmlable
+  # stampable
   audited except: [:updater_id], allow_mass_assignment: true
   configure_tag manage_privileges: :manage_company_tags
 
@@ -60,8 +65,9 @@ class Company < ActiveRecord::Base
   has_many          :users,                           :dependent => :destroy
   has_many          :customer_relationships,          :class_name => 'CompanyRelationship',   :foreign_key => 'vendor_id',   :dependent => :destroy
   has_many          :customers,                       :through => :customer_relationships,    :source => :customer
-  has_many          :primary_customer_relationships,   class_name: 'CompanyRelationship',  foreign_key: 'vendor_id',   dependent: :destroy,   conditions: { is_primary_customer: true }
-  has_many          :secondary_customer_relationships, class_name: 'CompanyRelationship',  foreign_key: 'vendor_id',   dependent: :destroy,   conditions: { is_primary_customer: false }
+  has_many          :primary_customer_relationships, -> { where(is_primary_customer: true) },   class_name: 'CompanyRelationship',  foreign_key: 'vendor_id',   dependent: :destroy
+  
+  has_many          :secondary_customer_relationships,-> { where(is_primary_customer: false) }, class_name: 'CompanyRelationship',  foreign_key: 'vendor_id',   dependent: :destroy
   has_many          :primary_customers,                through: :primary_customer_relationships,    :source => :customer
   has_many          :secondary_customers,              through: :secondary_customer_relationships,  :source => :customer
   has_many          :secondary_customer_facilities,    through: :secondary_customers,         :source => :facilities
@@ -73,7 +79,7 @@ class Company < ActiveRecord::Base
   end
   has_many          :import_translation_headers
   has_many          :vendors,                         :through => :vendor_relationships,      :source => :vendor
-  has_many          :shipper_vendors, through: :vendor_relationships, source: :vendor, conditions: {type: 'Shipper'}
+  has_many          :shipper_vendors, -> { where(type: 'Shipper')}, through: :vendor_relationships, source: :vendor
   has_many          :shipper_vendor_facilities, through: :shipper_vendors, source: :facilities
   has_many          :challans,                        :foreign_key => 'shipper_id',           :class_name => 'Challan' # TODO rename this properly.
   has_many          :service_provider_challans,       :foreign_key => 'service_provider_id',  :class_name => 'Challan' # TODO rename this properly.
@@ -81,7 +87,7 @@ class Company < ActiveRecord::Base
   has_many          :service_provider_vehicle_orders, :foreign_key => 'service_provider_id',  :class_name => 'VehicleOrder'
 
   has_many          :outgoing_lrs,                    :foreign_key => 'shipper_id',           :class_name => 'Lr'
-  has_many          :challans_or_outgoing_lrs,        :foreign_key => 'shipper_id',           :class_name => 'TransportOrder', conditions: {type: ['Lr', 'Challan', 'VehicleOrder']}
+  has_many          :challans_or_outgoing_lrs, -> { where(type: ['Lr', 'Challan', 'VehicleOrder'])}   ,    :foreign_key => 'shipper_id',           :class_name => 'TransportOrder'
   has_many          :products,                        :foreign_key => 'shipper_id',           :dependent   => :destroy
   has_attached_file :logo,                            styles: { :medium => "300x300>", :small => "234x104>", :thumb => "100x100>"}, 
                                                       url: '/system/logos/:id/:style/:filename', 
@@ -136,16 +142,16 @@ class Company < ActiveRecord::Base
   has_many          :vehicle_availabilities,         :class_name => 'VehicleAvailability',  :foreign_key => 'service_provider_id',:dependent => :destroy
   has_many          :subscribed_drivers,             dependent: :destroy
   has_many          :drivers,                        :through => :subscribed_drivers
-  has_many          :lr_ranges,                      :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_LR}, :dependent => :destroy
-  has_many          :pickup_request_ranges,          :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_PICKUP_REQUEST}, :dependent => :destroy
-  has_many          :manifest_ranges,                :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_MANIFEST}, :dependent => :destroy
-  has_many          :custom_ranges,                  :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_CUSTOM}, :dependent => :destroy
-  has_many          :invoice_reference_ranges,       :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_INVOICE_REFERENCE}, :dependent => :destroy
-  has_many          :vendor_invoice_reference_ranges,          :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_VENDOR_INVOICE_REFERENCE}, :dependent => :destroy
-  has_many          :customer_code_ranges,           :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_CUSTOMER_CODE}, :dependent => :destroy 
-  has_many          :vendor_code_ranges,           :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_VENDOR_CODE}, :dependent => :destroy  
-  has_many          :customer_note_ranges,        :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_CUSTOMER_NOTE}, :dependent => :destroy 
-  has_many          :vendor_note_ranges,        :class_name => 'NumericRange', :conditions => {:range_type => NumericRange::RANGE_TYPE_VENDOR_NOTE}, :dependent => :destroy 
+  has_many          :lr_ranges,  -> { where({:range_type => NumericRange::RANGE_TYPE_LR})},                    :class_name => 'NumericRange', :dependent => :destroy
+  has_many          :pickup_request_ranges, -> { where({:range_type => NumericRange::RANGE_TYPE_PICKUP_REQUEST})},         :class_name => 'NumericRange', :dependent => :destroy
+  has_many          :manifest_ranges,  -> { where({:range_type => NumericRange::RANGE_TYPE_MANIFEST})},              :class_name => 'NumericRange',  :dependent => :destroy
+  has_many          :custom_ranges,    -> { where({:range_type => NumericRange::RANGE_TYPE_CUSTOM})},              :class_name => 'NumericRange', :dependent => :destroy
+  has_many          :invoice_reference_ranges, -> { where({:range_type => NumericRange::RANGE_TYPE_INVOICE_REFERENCE})},      :class_name => 'NumericRange', :dependent => :destroy
+  has_many          :vendor_invoice_reference_ranges,    -> { where({:range_type => NumericRange::RANGE_TYPE_VENDOR_INVOICE_REFERENCE})},      :class_name => 'NumericRange', :dependent => :destroy
+  has_many          :customer_code_ranges,  -> { where({:range_type => NumericRange::RANGE_TYPE_CUSTOMER_CODE})},         :class_name => 'NumericRange', :dependent => :destroy 
+  has_many          :vendor_code_ranges,    -> { where({:range_type => NumericRange::RANGE_TYPE_VENDOR_CODE})},       :class_name => 'NumericRange', :dependent => :destroy  
+  has_many          :customer_note_ranges,   -> { where({:range_type => NumericRange::RANGE_TYPE_CUSTOMER_NOTE})},     :class_name => 'NumericRange', :dependent => :destroy 
+  has_many          :vendor_note_ranges,   -> { where({:range_type => NumericRange::RANGE_TYPE_VENDOR_NOTE})},     :class_name => 'NumericRange', :dependent => :destroy 
   has_many          :privilege_groups,               :dependent => :destroy
   has_many          :custom_templates,               :dependent => :destroy
   has_one           :company_analytics_config,       :dependent => :destroy
@@ -185,20 +191,23 @@ class Company < ActiveRecord::Base
   has_many  :pods,                                :foreign_key => 'customer_id', class_name: "Pod"
   #has_many  :async_requests,      :dependent => :destroy
   has_many  :managed_additional_ref_configs, class_name: "AdditionalRefConfig", foreign_key: :shipx_customer_id, dependent: :destroy
-  has_many  :seal_ranges,                    class_name: "NumericRange", :conditions => {:range_type => NumericRange::RANGE_TYPE_SEAL}, :dependent => :destroy
+  has_many  :seal_ranges,     -> { where({:range_type => NumericRange::RANGE_TYPE_SEAL})},              class_name: "NumericRange",  :dependent => :destroy
   has_many  :provision_periods,   :dependent => :destroy
-  has_many  :active_provision_periods, class_name: 'ProvisionPeriod', conditions: { status: ProvisionPeriod::CREATED, active: true }
-  has_many  :closed_provision_periods, class_name: 'ProvisionPeriod', conditions: { status: ProvisionPeriod::CLOSED, active: false }
-  has_many  :reusable_packages_as_shipper, class_name: 'ReusablePackage', conditions: {company_role: ReusablePackage::COMPANY_ROLE_SHIPPER}
-  has_many  :reusable_packages_as_service_provider, class_name: 'ReusablePackage', conditions: {company_role: ReusablePackage::COMPANY_ROLE_SERVICE_PROVIDER}
+  has_many  :active_provision_periods,  -> { where(status: ProvisionPeriod::CREATED, active: true )}, class_name: 'ProvisionPeriod'
+  has_many  :closed_provision_periods, -> { where(status: ProvisionPeriod::CLOSED, active: false)}, class_name: 'ProvisionPeriod'
+  has_many  :reusable_packages_as_shipper, -> { where(company_role: ReusablePackage::COMPANY_ROLE_SHIPPER)}, class_name: 'ReusablePackage'
+  has_many  :reusable_packages_as_service_provider,  -> { where(company_role: ReusablePackage::COMPANY_ROLE_SERVICE_PROVIDER)}, class_name: 'ReusablePackage'
   has_many  :activity_slas
+  # has_many  :owned_tags, order: :tag, foreign_key: 'shipx_customer_id', class_name: 'Tag', dependent: :destroy
   has_many  :hub_company_relationships,            :class_name => 'HubCompanyRelationship',   :foreign_key => 'vendor_id', :dependent => :destroy
   has_many  :hub_companies,                        :through => :hub_company_relationships,    :source => :hub_company
-  has_many  :owned_tags, order: :tag, foreign_key: 'shipx_customer_id', class_name: 'Tag', dependent: :destroy
-
+  #this is the new syntax older was giving no method error
+  has_many :owned_tags, -> { order(:tag) }, foreign_key: 'shipx_customer_id', class_name: 'Tag', dependent: :destroy
+  #older code
+  #has_many :owned_tags, -> { ordered }, foreign_key: 'shipx_customer_id', class_name: 'Tag', dependent: :destroy
   has_one     :parent_company_relationships, class_name:'HubCompanyRelationship', foreign_key: 'hub_company_id'
   has_one     :master_company ,            :through => :parent_company_relationships, :source => :master_company
-  has_one     :primary_facility,           :class_name => 'Facility', conditions: { is_primary: true }
+  has_one     :primary_facility,  -> { where(is_primary: true )},         :class_name => 'Facility'
   has_one     :primary_user,               :through => :primary_facility
   belongs_to  :sso_config
   has_many    :vendor_branch_relationships, :class_name => 'VendorBranchRelationship',   :foreign_key => 'vendor_id', :dependent => :destroy
@@ -221,7 +230,7 @@ class Company < ActiveRecord::Base
                                 :reject_if => proc { |attrs| attrs['is_subscribed'] == 'false' && attrs['id'].blank? }
   accepts_nested_attributes_for :event_notification_subscriptions, :allow_destroy => true,
                                 :reject_if => proc { |attrs| attrs['id'].blank? && ![attrs['by_email'], attrs['by_sms'], attrs['by_shipx_message'], attrs['by_api'], attrs[:by_custom]].map(&:to_s).include?('true') }
-  attr_protected                :logo_file_name, :logo_content_type, :logo_file_size
+  # attr_protected                :logo_file_name, :logo_content_type, :logo_file_size
   attr_accessor                 :is_secondary
   accepts_nested_attributes_for :hub_company_relationships
   #=============================================#
@@ -256,7 +265,9 @@ class Company < ActiveRecord::Base
   before_validation                 :set_lr_invoice_number_uniqueness_by, if: Proc.new {|c| c.changes['lr_invoice_number_uniqueness_by'].present? && c.lr_invoice_number_uniqueness_by.present?}
   validate                          :validate_uniqueness_of_pan
   validate                          :validate_uniqueness_of_gst
+  #old code
   after_save                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
+  #after_commit                        :initiate_xapian_reindex_for_relationship, :if => Proc.new{ |c| c.changed? }
   configure_additional_ref    [:id, :shipx_customer_ids], 'Company', {manage_privileges: :manage_company_additional_ref}
   attr_accessor                     :primary_company_id_for_secondary_customer,:country_code, :parent_company, :regenerate_code
   #=============================================#
@@ -302,10 +313,23 @@ class Company < ActiveRecord::Base
   end
 
   def company_privilege_symbols
-    @company_privilege_symbols ||= Company.cache_fetch(expires_in=12.hours, nil, self ) do
-      privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)
-      privilege_symbols = privilege_records.map   { |p| p.name }.push('misc').sort + custom_privileges.map {|cp| cp.name }.sort
+    #this is the new syntax for the below code
+    @company_privilege_symbols ||= Rails.cache.fetch("company_privileges/#{self.id}", expires_in: 12.hours) do
+  # You can use 'debugger' here to check the data if needed, for debugging
+      privilege_records = SubscribedCompanyPrivilege.where(company_id: self.id).includes(:company_privilege)
+      privilege_symbols = privilege_records.map { |p| p.company_privilege.name } # Assuming you're accessing 'company_privilege' association's 'name'
+      privilege_symbols += ['misc'] # Adding 'misc' to the array
+      privilege_symbols += custom_privileges.map { |cp| cp.name }.sort # Adding custom privileges
+      privilege_symbols.sort # Sorting everything together
     end
+    #privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)#.references(:company_privilege)
+    #privilege_symbols = privilege_records.map   { |p| p.name }.push('misc').sort + custom_privileges.map {|cp| cp.name }.sort
+    #syntax rails syntax cache 
+    # @company_privilege_symbols ||= Company.cache_fetch(expires_in=12.hours, nil, self ) do
+    #    privilege_records  = SubscribedCompanyPrivilege.where(:company_id => self.id).includes(:company_privilege)#.references(:company_privilege)
+    #privilege_symbols = privilege_records.map   { |p| p.name }.push('misc').sort + custom_privileges.map {|cp| cp.name }.sort
+      #getting all this 
+    # end
   end
 
   def company_privilege_symbols_clear_cache
@@ -314,6 +338,7 @@ class Company < ActiveRecord::Base
   end
 
   def has_company_privilege?(privilege_symbol)
+    #symbols
     company_privilege_symbols.include?(privilege_symbol.to_s)
   end
 
@@ -2470,6 +2495,7 @@ class Company < ActiveRecord::Base
 
   def shipx_customer
     # Cached for 24 hours. Careful
+
     @shipx_customer ||= Company.cache_fetch(expires_in=24.hours, nil, self) do 
       (shipx_customer? && Company.find(self)) ||
         vendors.detect(&:shipx_customer?) ||
@@ -2592,7 +2618,9 @@ class Company < ActiveRecord::Base
   def pr_ranges_for(purpose=:generation, facilities=[], provided_service_id=nil, customers=[])
     fids = [facilities.compact.uniq.compact, nil].flatten
     psids = [provided_service_id, nil].uniq
+
     cids = [customers.compact.map(&:id).uniq.compact, nil].flatten
+    #this needs to be changed
     ranges = pickup_request_ranges.where(facility_id: fids, customer_id: cids, provided_service_id: psids, is_disabled: false).send("for_#{purpose}")
 
     return [] if ranges.blank?
@@ -2873,7 +2901,7 @@ class Company < ActiveRecord::Base
   end
 
   def active_lr_exists_for_company?(shipper_id)
-    self.lrs.where(shipper_id: shipper_id, state: [Lr::SYNCH_STATUS] + [Lr::REQUEST_RTO]).exists?
+    self.lrs.where(shipper_id: shipper_id, state: ([Lr::SYNCH_STATUS] + [Lr::REQUEST_RTO]).flatten).exists?
   end
 
   def plan_trips_for_lane(lane_id, manifest_truck_category_list=[], manifest_date=Time.current, appointment_slot=nil)
@@ -3537,6 +3565,7 @@ class Company < ActiveRecord::Base
   def can_edit_facility?(facility)
     return true unless facility.service_provider_facility.present?
     return true if facility&.company_id == self.id
+
     sp_facility = facility.service_provider_facility
     sp_facility.company.shipx_customer? && sp_facility.company_id == self.id
   end

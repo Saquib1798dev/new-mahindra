@@ -1,5 +1,6 @@
 class ProposalResponse < Response
   include Notifiable
+  include Xmlable
 
   before_save :build_sent_event_if_required
 

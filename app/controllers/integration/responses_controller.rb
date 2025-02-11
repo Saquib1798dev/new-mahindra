@@ -1,8 +1,8 @@
 class Integration::ResponsesController < Integration::IntegrationsController 
-  before_filter :authenticate_api_user
-  before_filter :only => [:record_pickup] {|c| c.api_authorize_filter(:execute_record_pickup_api) }
-  before_filter :service_provider_login_required
-  before_filter :authorize_record_pick_api_user
+  before_action :authenticate_api_user
+  before_action :only => [:record_pickup] {|c| c.api_authorize_filter(:execute_record_pickup_api) }
+  before_action :service_provider_login_required
+  before_action :authorize_record_pick_api_user
 
   include ApplicationHelper
 

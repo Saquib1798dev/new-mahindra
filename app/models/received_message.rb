@@ -1,6 +1,6 @@
 class ReceivedMessage < ActiveRecord::Base
   include AASM
-  stampable
+  # stampable
 
   belongs_to          :message_detail
   belongs_to          :recipient,     :class_name => 'Facility'
@@ -26,8 +26,8 @@ class ReceivedMessage < ActiveRecord::Base
     end
   end
 
-#  acts_as_xapian :texts =>  [:message_type, :task_status, :task_or_message, :inbox_or_outbox, :sender_name],
-#                 :terms =>  [[:recipient_id_to_s, "R", "recipient"]]
+ acts_as_xapian :texts =>  [:message_type, :task_status, :task_or_message, :inbox_or_outbox, :sender_name],
+                :terms =>  [[:recipient_id_to_s, "R", "recipient"]]
 
   def message_type
     message_detail.present? ? message_detail.message_type.try(:humanize) : MessageDetail::GENERAL

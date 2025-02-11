@@ -1,12 +1,13 @@
-  class AttachedVehicleOrder < TransportOrder
+class AttachedVehicleOrder < TransportOrder
   # belongs_to :attached_vehicle
   # belongs_to :invoice
   # has_many :charge_line_items, as: :chargeable, dependent: :destroy
-  PAYMENT_MODE    = [TO_BILL, FOC]
+  PAYMENT_MODE    = [Request::TO_BILL, TransportOrder::FOC]
 
   # list of TransportOrders carried by the attached_vehicle
   # and invoiced through this AttachedVehicleOrder record
   has_many :transport_orders
+  include Xmlable
 
   #validates_presence_of :attached_vehicle_id
   validates :attached_vehicle_id, presence: true, unless: :vehicle_id

@@ -53,11 +53,11 @@ class SapProvision
 
   def can_custom_manage_provision(obj)
     flag = false
-    if obj.service_provider_id.in?(SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id))
+    if obj.service_provider_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       flag = obj.shipper.revenue_provision_required? && SapProvision.can_manage_provision?(obj.current_provision_detail)
     elsif obj.shipper_id == SapProvision.mlln.id
       flag = can_custom_manage_network_provision(obj)
-    elsif obj.shipper_id.in?(SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id))
+    elsif obj.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?)
     end
     Rails.logger.info "SAP Provision: TO ID #{obj.id} Custom Manage Provision Flag --> #{flag}"
@@ -101,9 +101,9 @@ class SapProvision
     return if transport_order.blank?
     return if !is_valid?
     Rails.logger.info "SAP Provision: TO ID #{transport_order.id} Manage Provision Started --> #{Time.now}"
-    if transport_order.service_provider_id.in?(SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id))
+    if transport_order.service_provider_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       manage_sell_side_provision
-    elsif transport_order.shipper_id.in?(SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id))
+    elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       manage_buy_side_provision
     elsif transport_order.shipper_id == SapProvision.mlln.id
       manage_network_buy_side_provision

@@ -1,7 +1,7 @@
 class Integration::ChallansController < Integration::IntegrationsController
-  before_filter :authenticate_api_user
-  before_filter :get_service_provider
-  before_filter :get_shipper
+  before_action :authenticate_api_user
+  before_action :get_service_provider
+  before_action :get_shipper
 
   CREATE_ROOT_NODE_NAME = :challan
   EVENT_ATTRIBUTES = [:event_type, :description, :event_location_display_name, :occurred_at, :recorded_at, :lat, :lng]

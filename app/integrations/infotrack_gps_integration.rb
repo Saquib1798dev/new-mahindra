@@ -1,3 +1,5 @@
+require 'shipx/shipx_geo_coder'
+
 class InfotrackGpsIntegration
   GPS_FREQUENCY    = 120
   attr_reader :company, :user

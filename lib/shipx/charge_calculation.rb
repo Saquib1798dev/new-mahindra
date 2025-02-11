@@ -1,3 +1,4 @@
+load "#{Rails.root.to_s}/lib/shipx/gst.rb"
 module ChargeCalculation
 
   def advance_hire_amount
@@ -243,6 +244,7 @@ module ChargeCalculation
       self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) if self.id.present?
       []
     else
+      
     Gst.is_gst?(tax_service, charges_application_date)  ? gst_tax(charge_line_array) :
                                                      service_tax_with_cess(charge_line_array)
     end

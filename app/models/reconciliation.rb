@@ -1,5 +1,6 @@
 class Reconciliation < ActiveRecord::Base
 
+  include WithScopeConcern
 	INITIAL    							= 'initial'
   IN_PROGRESS 						= 'in_progress'
   COMPLETED               = 'closed'
@@ -9,7 +10,7 @@ class Reconciliation < ActiveRecord::Base
   belongs_to		:file_upload,  			:class_name => 'FileUpload', 			:foreign_key => :file_upload_id, :dependent  => :destroy
   belongs_to    :customer,     			:class_name => 'Company',    			:foreign_key => :customer_id
   belongs_to    :vendor,       			:class_name => 'Company',    			:foreign_key => :vendor_id
-  belongs_to    :creator,      			:class_name => 'User',    			  :foreign_key => :creator_id
+  # belongs_to    :creator,      			:class_name => 'User',    			  :foreign_key => :creator_id
   has_many      :reconcile_details, :class_name => 'ReconcileDetail', :foreign_key => :reconcile_id,  :dependent  => :destroy
   before_create :set_start_and_end_date
   after_create  :offline_process_data

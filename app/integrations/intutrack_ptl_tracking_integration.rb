@@ -1,3 +1,5 @@
+require 'shipx/shipx_geo_coder'
+
 class IntutrackPtlTrackingIntegration 
   API_NAME         = "PTL-Tracking (Sim)"
   GPS_FREQUENCY    = 1800000

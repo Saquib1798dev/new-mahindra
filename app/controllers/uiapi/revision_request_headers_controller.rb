@@ -16,9 +16,9 @@
 #
 
 class Uiapi::RevisionRequestHeadersController < Uiapi::UiapisController
-	#before_filter :management_login_required
-	before_filter :set_task_type
-  before_filter :get_detail, :only => [:update_weight_revision,:view_charge_revision]
+	#before_action :management_login_required
+	before_action :set_task_type
+  before_action :get_detail, :only => [:update_weight_revision,:view_charge_revision]
 
 	
 	def view_charge_revision

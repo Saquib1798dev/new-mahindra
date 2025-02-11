@@ -1,6 +1,6 @@
 module Mobile
   class AttachmentsController < MobileController 
-    before_filter :get_attachable
+    before_action :get_attachable
 
     def new
       @attachment  = @attachable.attachments.build

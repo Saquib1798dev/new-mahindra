@@ -20,7 +20,7 @@ class BasicTest < Test::Unit::TestCase
          attr_accessor :name, :phone, :email, :subject
          validates_presence_of :name, :phone, :email, :subject
          validates_length_of :name, :phone, :subject, :minimum => 3
-         validates_format_of :email, :with => /\A([^@\s]+)@((?:[-a-z0-9]+\.)+[a-z]{2,})\Z/i
+          validates_format_of :email, :with => /\A([^@\s]+)@((?:[-a-z0-9]+\.)+[a-z]{2,})\z/i
        end
      }
 
@@ -166,7 +166,7 @@ class BasicTest < Test::Unit::TestCase
        self.class.class_eval %q{
          class FormatOfTest < ActiveForm
            attr_accessor :email
-           validates_format_of :email, :with => /\A([^@\s]+)@((?:[-a-z0-9]+\.)+[a-z]{2,})\Z/i
+            validates_format_of :email, :with => /\A([^@\s]+)@((?:[-a-z0-9]+\.)+[a-z]{2,})\z/i
          end
        }
      end

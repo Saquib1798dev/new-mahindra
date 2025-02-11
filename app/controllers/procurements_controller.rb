@@ -1,8 +1,13 @@
 class ProcurementsController < DesktopController
-  before_filter :login_required
-  before_filter :set_menu_to_bookings
-  before_filter :get_requestable
-  before_filter :get_or_create_procurement_request
+  before_action :login_required
+  before_action :set_menu_to_bookings, except: [:new_ba_add, :create_ba_add]
+  before_action :get_requestable
+  before_action :get_or_create_procurement_request, except: [:new_ba_add, :create_ba_add]
+  #before_filter :login_required
+  #before_filter :set_menu_to_bookings, except: [:new_ba_add, :create_ba_add]
+  # before_filter :get_requestable
+  #before_filter :get_or_create_procurement_request, except: [:new_ba_add, :create_ba_add]
+  include ApplicationHelper
 
   def index
     @procurement_responses = @procurement_request.responses
@@ -41,6 +46,51 @@ class ProcurementsController < DesktopController
   def reprocure
    @procurement_request.destroy
    redirect_to procurements_path(requestable_params(@requestable))
+  end
+
+  def new_ba_add
+    @procurement_request = @requestable&.procurement_request
+    get_or_create_procurement_request unless @procurement_request.present?
+    respond_to do |format|
+      format.html
+      format.js { render_to_facebox }
+    end
+  end
+
+  def create_ba_add
+    service_provider = ServiceProvider.find_by_id(params[:quote][:service_provider_id])
+    @procurement_request = Request.where(id: params[:id]).last
+    get_or_create_procurement_request unless @procurement_request.present?
+    begin
+      Quote.transaction do
+        if @procurement_request.book_response_now(service_provider)
+          sp_response = @procurement_request.booked_response
+
+          document = current_company.update_document_from_procurement_response(sp_response)
+          if document.present?
+            facility, is_primary_facility = contact_facility(sp_response)
+            ba_email = facility&.contact_user_email
+            ba_name = facility&.contact_user_name
+            NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
+            @requestable.create_general_event({description: "BA: #{service_provider&.name} added.", creator_id: current_user.id})
+            flash[:notice] = "Successfully updated BA details"
+          else
+            flash[:error] = "Could not add BA details. Invalid/Blank challan."
+          end
+          redirect_to manifest_path(@requestable&.id)
+        else
+          if @procurement_request.errors.present?
+            flash[:error] = @procurement_request.errors.full_messages.join(",")
+          else
+            flash[:error] = "Could not add BA details"
+          end
+          render :action => 'new_ba_add'
+        end
+      end
+    rescue ShipxException => exception
+      flash[:error] = "#{exception}"
+      render :action => 'new_ba_add'
+    end
   end
 
   protected
@@ -89,4 +139,5 @@ class ProcurementsController < DesktopController
       end
     end
   end
+
 end

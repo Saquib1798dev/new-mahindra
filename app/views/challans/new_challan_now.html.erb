@@ -59,7 +59,7 @@
 
     <tr id="challan_now_lr_field">
       <td> VHC/LR# <span class="red">*</span></td>
-      <td> <%= f.text_field :number %> </td>
+      <td> <%= f.text_field :number, value: nil %> </td>
       <%= f.hidden_field :should_generate_lr_number, value: true %>
     </tr>
     <tr id="vehicle_number"><td><strong>Vehicle/Flight # </strong></td><td> <%=select_challan_vehicle_availability(@response, f, :vehicle_number, @vehicle) %> </td></tr>
@@ -90,7 +90,7 @@
       <% end %>
         <tr id="challan_number_field_block" <% if not (show_vhc_field?(@document, @attached_vehicle)) || (@requestable.try(:is_a?, Lr) && @requestable.try(:outsourced?)) -%>class='detailed_field' style='display:none'<% end -%>>
           <td id='vhc_change_label_field'> VHC/LR# </td>
-          <td> <%= f.text_field :number %> </td>
+          <td> <%= f.text_field :number, value: nil %> </td>
         </tr>
         <tr class='additional_details'>
           <td> Vehicle # <span class="red">*</span></td>

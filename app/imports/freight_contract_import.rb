@@ -1,3 +1,5 @@
+require 'shipx/freight_contract_import_helper'
+
 class FreightContractImport < BaseImport
 
   attr_accessor :customer_code, :original_customer_code, :service_name, :origin_company_code, :origin_facility_code, :origin_city, :origin_state, :destination_company_code, 

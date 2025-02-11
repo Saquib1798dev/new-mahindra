@@ -1,8 +1,8 @@
 class Integration::CompaniesController < Integration::IntegrationsController
   #ssl_required  :create
-  before_filter :authenticate_api_user
-  before_filter :get_city_param
-  before_filter :only => [:manage, :create] {|c| c.api_authorize_filter(:execute_company_manage_apis) }
+  before_action :authenticate_api_user
+  before_action :get_city_param
+  before_action :only => [:manage, :create] {|c| c.api_authorize_filter(:execute_company_manage_apis) }
 
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
 
@@ -283,9 +283,9 @@ class Integration::CompaniesController < Integration::IntegrationsController
       user.generate_password
       user.save!
       if company.is_a?(ServiceProvider)
-        NotificationMailer.delay.service_provider_activated(user, user.password)
+        NotificationMailer.delay.service_provider_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
       else
-        NotificationMailer.delay.shipper_activated(user, user.password)
+        NotificationMailer.delay.shipper_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
       end
     end
   end

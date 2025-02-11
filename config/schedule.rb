@@ -29,9 +29,10 @@ every '13,34,52 0-7 * * *'  do
   rake "cron:archive_ct_tasks"
 end
 
-every 1.day, :at => '4:55 am' do
-  rake "cron:delete_old_audits"
-end
+## Comment code  as confirm with Rakesh sir and Varghese
+# every 1.day, :at => '4:55 am' do
+#   rake "cron:delete_old_audits"
+# end
 
 every 1.day, :at => '5:45am' do
   rake "cron:expire_old_vehicle_availabilities"

@@ -12,7 +12,7 @@
 //
 //= require jquery-3.5.1
 //= require jquery_ujs_for_jq3
-//= require jquery-ui-1.12.1
+//= require jquery-ui-1.13.2
 //= require autocomplete-rails
 //= require jquery.geolocation
 //= require phone_geolocation
@@ -21,6 +21,6 @@
 //= require offline/pouchdb
 //= require offline/pouchdb.find
 //= require offline/callapi
-//= require offline/underscore
+//= require offline/underscore-umd
 //= require bootstrap.min
 

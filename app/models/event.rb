@@ -1,6 +1,9 @@
+require 'shipx/shipx_geo_coder'
+
 class Event < ActiveRecord::Base
   include EventTypes
-  stampable
+  include Xmlable
+  # stampable
 
   EVENT_SEVERITIES            = ['HIGH', 'MEDIUM', 'LOW']
   ETA_COMPUTATIONAL_EVENTS    = [VEHICLE_LEFT, VEHICLE_REACHED, IN_TRANSIT]
@@ -49,6 +52,10 @@ class Event < ActiveRecord::Base
   # after_create                :mark_eventable_as_returned, if: Proc.new {|e| e.eventable.is_a?(Lr) && (e.event_type == Event::REQUEST_RTO)}
   # after_create                :create_child_lr_for_return_if_required, if: Proc.new { |e| e.event_type == Event::REQUEST_RTO }
   after_create                :extended_validation_after_create
+
+  # def to_xml(options = {})
+  #   'super(options)'
+  # end
 
   def can_send_gps_reached_destination?
     if eventable.is_a?(Manifest)
@@ -630,7 +637,9 @@ class Event < ActiveRecord::Base
   end
 
   def email_content(company_role_type)
+    #logger here 
     template = TemplateHelper.template(EMAIL, template_base_name(company_role_type), template_priority_order(company_role_type))
+    #logger here
     errors.add(:base, 'Template not found') unless template.present?
     new_email_xml = append_event_creator_details_xml(eventable.email_xml(self))
     new_email_xml = append_event_location_details_xml(new_email_xml)
@@ -932,7 +941,6 @@ class Event < ActiveRecord::Base
     self.operational_reason_code_description = CategoryCode.find_by_id(operational_reason_code_id).try(:name) if operational_reason_code_id.present?
     self.description = [operational_reason_code_description, description].reject(&:blank?).join(" - ") if operational_reason_code_description.present?
   end
-
 end
 
 
@@ -971,6 +979,11 @@ class FakeEvent < OpenStruct
       end
     end
   end
+
+  # def to_xml(options = {})
+  #   super(options)
+  # end
+ 
 
   def as_json(options)
     attrs = options[:methods].present? ? options[:methods] : EVENT_ATTRS

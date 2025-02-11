@@ -9,6 +9,7 @@ class ProposalRequestHeader < ActiveRecord::Base
   OUTBOUND = "outbound"
   INBOUND = "inbound"
   RFP_RESPONSE_PERFORMANCE_LIMIT = 15000
+  include Xmlable
 
   validates_uniqueness_of :reference, scope: :requester_id, message: ' must be unique'
   validates_presence_of :reference, :due_at, :starts_at, :ends_at, :requester_id, :service_option_id

@@ -1,6 +1,7 @@
 class FileUpload < ActiveRecord::Base
-  stampable
+  # stampable
   include Notifiable
+  include Xmlable
 
   INCOMING_FILE_DIR     = File.join(Rails.root, 'misc', 'file_uploaded', 'incoming')
   ERROR_FILE_DIR        = File.join(Rails.root, 'misc', 'file_uploaded', 'error')
@@ -101,8 +102,8 @@ class FileUpload < ActiveRecord::Base
                  IMPORT_ADDITIONAL_REFS => { klass: AdditionalRefsImport, type: :transaction, max_rows: 1500, permission: "import_additional_refs_generic" },
                  IMPORT_PAYMENT_TID => { klass: PaymentTidImport, type: :transaction, max_rows: 1500, permission: "import_payment_tid" },
                  IMPORT_DRIVER => { klass: DriverImport, type: :transaction, max_rows: 1500, permission: "import_driver" },
-                 PART_LOAD_TRACKING_IMPORT => {klass: PartLoadTrackingImport, type: transaction, max_rows: 1500, permission: "part_load_tracking_import"},
-                 IMPORT_LR_DELIVERY_APPOINTMENT => {klass: LrDeliveryAppointmentImport, type: transaction, max_rows: 1500, permission: "import_lr_delivery_appointment"},
+                 PART_LOAD_TRACKING_IMPORT => {klass: PartLoadTrackingImport, type: :transaction, max_rows: 1500, permission: "part_load_tracking_import"},
+                 IMPORT_LR_DELIVERY_APPOINTMENT => {klass: LrDeliveryAppointmentImport, type: :transaction, max_rows: 1500, permission: "import_lr_delivery_appointment"},
                  IMPORT_CONTRACT => { klass: ContractImport, type: :master, max_rows: 1500, permission: "import_contract" },
                  CREATE_CHALLAN => { klass: ChallanImport, type: :transaction, max_rows: 1500, permission: "import_create_challan" },
                  CREATE_PAYMENT_ACCOUNTS => {klass: PaymentAccountImport, type: :master, max_rows: 1500, permission: "import_payment_accounts" },
@@ -112,7 +113,7 @@ class FileUpload < ActiveRecord::Base
 
   has_attached_file                 :document, path: ":rails_root/misc/file_uploaded/incoming/:id_:basename.:extension", override_file_permissions: false
   after_post_process                :file_permission_hack
-  attr_protected                    :document_file_name, :document_content_type, :document_file_size
+  # attr_protected                    :document_file_name, :document_content_type, :document_file_size
   validates_inclusion_of            :action,             :in => ACTION_MAP.keys
   validates_presence_of             :document_file_name, :on => :create
   validates_presence_of             :shipper_id, if: proc { |f| ACTIONS_WITH_SHIPPER_ID.include?(f.action) }

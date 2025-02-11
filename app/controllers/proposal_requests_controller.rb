@@ -100,8 +100,8 @@
 
 class ProposalRequestsController < RequestsController
   #filter_access_to :all Need to add security stuff! 
-  before_filter :set_menu_to_proposals
-  before_filter :get_request, :only => [:show, :edit, :update, :done, :by_email, :sp_sms_form, :destroy, :send_requests]
+  before_action :set_menu_to_proposals
+  before_action :get_request, :only => [:show, :edit, :update, :done, :by_email, :sp_sms_form, :destroy, :send_requests]
 
   def index 
     redirect_to :action=> index_action

@@ -1,6 +1,6 @@
 require 'zip'
 class SubManifest < ActiveRecord::Base
-  stampable
+  # stampable
   
   belongs_to      :manifest
   belongs_to      :entry_facility, :class_name => 'Facility'
@@ -9,9 +9,9 @@ class SubManifest < ActiveRecord::Base
   belongs_to      :exit_planned_stop, :class_name => 'PlannedStop'
   has_many        :manifest_lrs
   has_many        :lrs, through: :manifest_lrs
-  has_many        :active_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::ACTIVE_STATUS_LIST }
+  has_many        :active_manifest_lrs, -> { where({ status: ManifestLr::ACTIVE_STATUS_LIST })}, class_name: 'ManifestLr'
   has_many        :added_lrs, class_name: 'Lr', through: :active_manifest_lrs, source: :lr
-  has_many        :unloaded_manifest_lrs, class_name: 'ManifestLr', conditions: { status: ManifestLr::UNLOADED_STATUS_LIST }
+  has_many        :unloaded_manifest_lrs, -> { where({ status: ManifestLr::UNLOADED_STATUS_LIST })}, class_name: 'ManifestLr'
   has_many        :unloaded_lrs, class_name: 'Lr', through: :unloaded_manifest_lrs, source: :lr
   has_many        :eway_apis, dependent: :destroy
 

@@ -1,3 +1,4 @@
+
 class VehicleRequest < ActiveForm
 
   MAX_NUMBER_OF_LINES = 5

@@ -1,5 +1,5 @@
 class ShipxCustomer < ActiveRecord::Base
-  stampable
+  # stampable
 
   belongs_to            :company
   validates_presence_of :company_id

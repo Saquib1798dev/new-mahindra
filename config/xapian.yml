@@ -14,7 +14,7 @@ test:
   base_db_path: 'tmp/xapian'
 
 testing:
-  base_db_path: '../../shared/xapian'
+  base_db_path: '../../../xapiandata'
 
 testing1:
   base_db_path: '../../shared/xapian'
@@ -39,4 +39,3 @@ rack_production:
 
 rack_testing:
   base_db_path: '../../shared/xapian'
-

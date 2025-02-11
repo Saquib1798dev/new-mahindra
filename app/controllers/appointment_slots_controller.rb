@@ -15,9 +15,9 @@
 #
 
 class AppointmentSlotsController < DesktopController
-  before_filter :management_or_manage_permission
-  before_filter :get_shipper_or_partner
-  before_filter :set_second_level_menu_to_customers
+  before_action :management_or_manage_permission
+  before_action :get_shipper_or_partner
+  before_action :set_second_level_menu_to_customers
 
   def index
     @company = @shipper.present? ? @shipper : @service_provider

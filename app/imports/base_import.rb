@@ -402,8 +402,8 @@ class BaseImport
   end
 
   def validate_city_and_state(city, state)
-    selected_cities = City.find_all_by_name(city.downcase)
-    selected_cities = CityAlias.find_all_by_alias(city) if selected_cities.blank?
+    selected_cities = City.where(name: city.downcase)
+    selected_cities = CityAlias.where(alias: city) if selected_cities.blank?
     if selected_cities.present? && selected_cities.collect{|a| a.state.downcase}.compact.uniq.include?(state.downcase)
       return true
     else

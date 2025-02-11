@@ -4,6 +4,11 @@ development:
   login_url: "https://login.mlldev.com/sso/token"
   logout_url: "https://login.mlldev.com/oauth/revoke"
   singal_sign_on_url: "https://login.mlldev.com/sso/login?client_id=logifreight"
+  create_user_url: "https://login.mlldev.com/createUserAndMapGroups"
+  update_user_url: "https://login.mlldev.com/user"
+  add_remove_group_url: "https://login.mlldev.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "xm1itucTpB6dliW@"
 
 development_env:
   base_url: "https://login.mlldev.com/"
@@ -11,6 +16,11 @@ development_env:
   login_url: "https://login.mlldev.com/sso/token"
   logout_url: "https://login.mlldev.com/oauth/revoke"
   singal_sign_on_url: "https://login.mlldev.com/sso/login?client_id=logifreight"
+  create_user_url: "https://login.mlldev.com/createUserAndMapGroups"
+  update_user_url: "https://login.mlldev.com/user"
+  add_remove_group_url: "https://login.mlldev.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "xm1itucTpB6dliW@"
 
 testing:
   base_url: "https://login.mllqa.com/"
@@ -18,6 +28,23 @@ testing:
   login_url: "https://login.mllqa.com/sso/token"
   logout_url: "https://login.mllqa.com/oauth/revoke"
   singal_sign_on_url: "https://login.mllqa.com/sso/login?client_id=logifreight"
+  create_user_url: "https://login.mllqa.com/createUserAndMapGroups"
+  update_user_url: "https://login.mllqa.com/"
+  add_remove_group_url: "https://login.mllqa.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "xm1itucTpB6dliW@"
+
+testing_upgrade:
+  base_url: "https://login.mllqa.com/"
+  check_token_url: "https://login.mllqa.com/oauth/check_token"
+  login_url: "https://login.mllqa.com/sso/token"
+  logout_url: "https://login.mllqa.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mllqa.com/sso/login?client_id=logifreight-upgraded"
+  create_user_url: "https://login.mllqa.com/createUserAndMapGroups"
+  update_user_url: "https://login.mllqa.com/"
+  add_remove_group_url: "https://login.mllqa.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "xm1itucTpB6dliW@"
 
 production:
   base_url: "https://login.mahindralogistics.com/"
@@ -25,3 +52,20 @@ production:
   login_url: "https://login.mahindralogistics.com/sso/token"
   logout_url: "https://login.mahindralogistics.com/oauth/revoke"
   singal_sign_on_url: "https://login.mahindralogistics.com/sso/login?client_id=logifreight"
+  create_user_url: "https://login.mahindralogistics.com/createUserAndMapGroups"
+  update_user_url: "https://login.mahindralogistics.com/"
+  add_remove_group_url: "https://login.mahindralogistics.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "lU3p7dd@7UA6YIIp"
+
+production_upgrade:
+  base_url: "https://login.mahindralogistics.com/"
+  check_token_url: "https://login.mahindralogistics.com/oauth/check_token"
+  login_url: "https://login.mahindralogistics.com/sso/token"
+  logout_url: "https://login.mahindralogistics.com/oauth/revoke"
+  singal_sign_on_url: "https://login.mahindralogistics.com/sso/login?client_id=mycargo360"
+  create_user_url: "https://login.mahindralogistics.com/createUserAndMapGroups"
+  update_user_url: "https://login.mahindralogistics.com/"
+  add_remove_group_url: "https://login.mahindralogistics.com/user-permission"
+  admin_email: "mlllogifreight@mahindralogistics.com"
+  password: "lU3p7dd@7UA6YIIp"

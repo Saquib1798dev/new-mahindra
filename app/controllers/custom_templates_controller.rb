@@ -1,10 +1,10 @@
 class CustomTemplatesController < DesktopController
 
-  before_filter :management_login_required
-  before_filter :has_permission,  :only => [:edit, :create, :update, :destroy, :index] 
-  before_filter :update_params, :only => [:update]
-  before_filter :set_form_params,  :only => [:edit, :new, :update_template_sub_types, :create, :update, :update_master_template ]
-  before_filter :get_companies_list, :only =>[:new, :update_companies_names, :create, :edit, :update] 
+  before_action :management_login_required
+  before_action :has_permission,  :only => [:edit, :create, :update, :destroy, :index] 
+  before_action :update_params, :only => [:update]
+  before_action :set_form_params,  :only => [:edit, :new, :update_template_sub_types, :create, :update, :update_master_template ]
+  before_action :get_companies_list, :only =>[:new, :update_companies_names, :create, :edit, :update] 
 
   # GET /custom_templates/
   def index

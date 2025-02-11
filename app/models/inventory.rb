@@ -2,7 +2,7 @@ class Inventory < ActiveRecord::Base
   include Comparable
   include FloatHelper
 
-  stampable
+  # stampable
 
   SHIPPING             = 'shipping'
   RECEIVING            = 'receiving'

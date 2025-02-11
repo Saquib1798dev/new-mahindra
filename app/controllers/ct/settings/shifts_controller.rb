@@ -1,7 +1,7 @@
 class Ct::Settings::ShiftsController < Ct::BaseController
   filter_access_to :all
 
-  before_filter :find_shift, only: [:edit, :update, :destroy]
+  before_action :find_shift, only: [:edit, :update, :destroy]
 
   def index
     @shifts = Ct::Shift.where(active: true, company_id: current_user.employed_by.id)

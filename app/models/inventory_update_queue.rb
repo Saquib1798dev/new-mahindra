@@ -1,4 +1,5 @@
 class InventoryUpdateQueue < ActiveForm
+  include Xmlable
 
   attr_accessor   :manufacturer_id, :product_id, :owner_id, :facility_id, :location, :inventory_reference #inv identifiers
   attr_accessor   :fifo_no #inv attributes

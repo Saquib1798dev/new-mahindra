@@ -1,6 +1,6 @@
 class Integration::ShipxCustomersController < Integration::IntegrationsController
   #ssl_required  :create
-  before_filter :authenticate_api_user
+  before_action :authenticate_api_user
 
   def list
     companies = current_company.vendors.where("exists (select '1' from shipx_customers where company_id = companies.id)").all

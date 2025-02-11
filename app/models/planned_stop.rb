@@ -1,5 +1,5 @@
 class PlannedStop < ActiveRecord::Base
-  stampable
+  # stampable
   ORIGIN_STOP_SEQUENCE = 0
   DESTINATION_STOP_SEQUENCE = 99999
   MIN_THRESHOLD_FOR_CHANGE = 1.minute
@@ -11,11 +11,15 @@ class PlannedStop < ActiveRecord::Base
   validates_uniqueness_of     :sequence, :scope => [:manifest_id], :on => :create,
                               :message => '^Stop already planned for manifest'
 
-  scope :visible, where(visible: true)
-  scope :sequential, order(:sequence)
-  scope :intermediate, where('sequence > ? and sequence < ?', ORIGIN_STOP_SEQUENCE, DESTINATION_STOP_SEQUENCE)
-  scope :crossed, where(visible: false)
-  scope :previous_stop, lambda {|ps_id, m_id| where('id < ? AND manifest_id = ?', ps_id, m_id).order('id DESC')}
+  scope :visible, -> { where(visible: true) }
+  scope :sequential, -> { order(:sequence) }
+  scope :intermediate, -> {
+    where('sequence > ? AND sequence < ?', ORIGIN_STOP_SEQUENCE, DESTINATION_STOP_SEQUENCE)
+  }
+  scope :crossed, -> { where(visible: false) }
+  scope :previous_stop, ->(ps_id, m_id) {
+    where('id < ? AND manifest_id = ?', ps_id, m_id).order('id DESC')
+  }
 
   def previous_stop(manifest_id)
     PlannedStop.previous_stop(self.id, manifest_id).first

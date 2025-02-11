@@ -1,6 +1,6 @@
 class Partners::SubscribedUsersController < Partners::RelationshipsController
-  before_filter :management_login_required
-  before_filter :set_partner, :set_facility
+  before_action :management_login_required
+  before_action :set_partner, :set_facility
 
   #filter_access_to :all, :model => 'Facility'
 

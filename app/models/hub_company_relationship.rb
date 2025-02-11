@@ -1,5 +1,5 @@
 class HubCompanyRelationship < ActiveRecord::Base
-  attr_accessible :hub_company_id, :vendor_id
+  #attr_accessible :hub_company_id, :vendor_id
   
   belongs_to      :hub_company,             :class_name => 'Company', :foreign_key => :hub_company_id
   belongs_to      :master_company,          :class_name => 'Company', :foreign_key => :vendor_id

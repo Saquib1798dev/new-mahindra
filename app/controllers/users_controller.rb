@@ -44,22 +44,22 @@
 #
 
 class UsersController < ApplicationController
-  before_filter :login_required,                  :except => [:forgot_password, :change_expired_password, :reset_expired_password, :reset_password_by_email, :reset_password_by_mobile_number,
+  before_action :login_required,                  :except => [:forgot_password, :change_expired_password, :reset_expired_password, :reset_password_by_email, :reset_password_by_mobile_number,
                                                           :registration_form, :register, :sp_registration_form, :sp_register]
-  #before_filter :redirect_if_mobile
-  before_filter :management_or_manage_permission, :except => [:profile, :update, :forgot_password, :reset_password_by_email, :reset_expired_password,
+  #before_action :redirect_if_mobile
+  before_action :management_or_manage_permission, :except => [:profile, :update, :forgot_password, :reset_password_by_email, :reset_expired_password,
                                                           :reset_password_by_mobile_number, :change_expired_password, :registration_form, :register,
                                                           :sp_registration_form, :sp_register, :secure_change_password, :change_password]
 # not required as we are checking management user before 
-#  before_filter :only => [:index, :show, :create, :new, :audit ] {|c| c.authorize_filter(:manage_users) }
-  before_filter :get_company,                     :only   => [:index, :show, :new, :create, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
+#  before_action :only => [:index, :show, :create, :new, :audit ] {|c| c.authorize_filter(:manage_users) }
+  before_action :get_company,                     :only   => [:index, :show, :new, :create, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
                                                               :edit_linked_users, :update_linked_users, :delete_linked_user, :fetch_linkable_companies, :fetch_linkable_users, :create_linked_user]
-  before_filter :get_user,                        :only   => [:show, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :show, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
+  before_action :get_user,                        :only   => [:show, :edit, :update, :edit_subscriptions, :update_subscriptions, :edit_tasks_subscriptions, :update_tasks_subscriptions, :edit_groups_subscriptions, :update_groups_subscriptions, :destroy, :change_password, :secure_change_password, :audits, :show, :edit_tags_subscriptions, :update_tags_subscriptions, :event_details, 
                                                               :edit_linked_users, :update_linked_users, :delete_linked_user, :fetch_linkable_companies, :fetch_linkable_users, :create_linked_user]
-  before_filter :management_or_user_required,     :only   => [:profile]
-  before_filter :set_menu_to_settings,            :except => [:registration_form, :register, :sp_registration_form, :sp_register]
-  before_filter :set_second_level_menu,           :only   => [:edit, :new, :profile, :index, :show]
-  before_filter :only => [:edit_tags_subscriptions, :update_tags_subscriptions] {|c| c.authorize_filter(:can_manage_user_tags_subscription) }
+  before_action :management_or_user_required,     :only   => [:profile]
+  before_action :set_menu_to_settings,            :except => [:registration_form, :register, :sp_registration_form, :sp_register]
+  before_action :set_second_level_menu,           :only   => [:edit, :new, :profile, :index, :show]
+  before_action :only => [:edit_tags_subscriptions, :update_tags_subscriptions] {|c| c.authorize_filter(:can_manage_user_tags_subscription) }
   #ssl_required :secure_change_password
 
   def index
@@ -108,7 +108,7 @@ class UsersController < ApplicationController
         if @user.save
           if @company == current_company # do it only when you create for your own company
             flash[:generated_password] = "Account created. Temporary password for <strong>#{@user.login}</strong> is <strong>#{@user.password}</strong>"
-            NotificationMailer.delay.shipper_activated(@user, @user.password)
+            NotificationMailer.delay.shipper_activated(@user, @user.password, AppRequestConcern.env_url_keyword || Rails.env)
           end
           format.html { redirect_to users_path(:company_id => @company.id) }
           format.xml  { render :xml => @user, :status => :created, :location => @user }
@@ -282,9 +282,9 @@ class UsersController < ApplicationController
     elsif params[:enable_app] == 'false'
       @user.api_disable!
     elsif params[:action_on_user] == 'disable'
-      @user.disable_user!
+      handle_disable_user
     elsif params[:action_on_user] == 'enable'
-      @user.enable_user!
+      handle_enable_user
     else
       _attrs = [:name, :designation, :email, :country_code,:mobile_number, :reference_1, :vertical, :notify_by_email, :notify_by_sms, :landline_country_code, :landline_number]
       if current_user.is_management?
@@ -496,6 +496,28 @@ class UsersController < ApplicationController
   end
 
   protected
+
+  def handle_disable_user
+    begin
+      ActiveRecord::Base.transaction do
+        @user.disable_user!
+      end
+      flash[:success] = "User disabled successfully."
+    rescue ShipxException => e
+      flash[:error] = "Failed to disable user: #{e.message}"
+    end
+  end
+
+  def handle_enable_user
+    begin
+      ActiveRecord::Base.transaction do
+        @user.enable_user!
+      end
+      flash[:success] = "User enable successfully."
+    rescue ShipxException => e
+      flash[:error] = "Failed to enable user: #{e.message}"
+    end
+  end
 
   def get_company
     company_id = params[:company_id]

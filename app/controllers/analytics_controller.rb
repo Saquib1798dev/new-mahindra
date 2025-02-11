@@ -1,10 +1,10 @@
 require 'jwt'
 class AnalyticsController < DesktopController
 
-  before_filter :get_company_analytics_config
-  before_filter :get_view
-  before_filter :validate_config
-  before_filter :validate_config_redirect,    :only   => [:redirect]
+  before_action :get_company_analytics_config
+  before_action :get_view
+  before_action :validate_config
+  before_action :validate_config_redirect,    :only   => [:redirect]
 
   def show_view
     

@@ -250,7 +250,22 @@
         <td><xsl:value-of select='substring(inventory-reference, string-length(inventory-reference) - 7)'/></td>
         <td><xsl:value-of select='../../consignee-city'/></td>
     <!--    <td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td> -->
-        <td style="text-align: right;"><xsl:value-of select='rate'/></td>
+        <!-- <td style="text-align: right;">
+          <xsl:value-of select="following-sibling::lr-charges/charge"/>
+        </td> -->
+        <td style="text-align: right;">
+          <xsl:choose>
+            <xsl:when test="forward_transportation_charges_per_unit">
+              <xsl:value-of select="forward_transportation_charges_per_unit"/>
+            </xsl:when>
+            <xsl:when test="main_forward_transportation_charges_per_unit">
+              <xsl:value-of select="main_forward_transportation_charges_per_unit"/>
+            </xsl:when>
+            <xsl:otherwise>
+              <xsl:value-of select="rate"/>
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
       </tr>
     </xsl:for-each>
    </xsl:for-each>

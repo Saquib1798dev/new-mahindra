@@ -1,8 +1,15 @@
+load 'request.rb'
+require 'memoist'
 class Lr < TransportOrder
-#require 'quote'
+extend Memoist
   include ExtendedProperties
   include AdditionalRefConcern
-
+  include WithScopeConcern
+  # include RateFinder
+  # include ContractObject
+  # include RuleObject
+  include Xmlable
+  
   TONNES                      = Request::TONNES
   KGS                         = Request::KGS
   LBS                         = Request::LBS
@@ -25,7 +32,7 @@ class Lr < TransportOrder
   OTHER                       = 999
   DRAFT                       = 'draft'
   UNASSIGNED                  = 'Unassigned'
-  VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
+  #VEHICLE_NUMBER_FORMAT  = /^(?:[A-Z]{2}\d{1,2}\w*|[A-Z]{3})\d{4}$/
   # Don't change the code and reason - if want to add new reason append in the hash.
   REASONS_FOR_CANCELING_HASH  = { 1 => 'Duplicate entry',
                                   2 => 'Customer canceled request',
@@ -118,12 +125,14 @@ class Lr < TransportOrder
   belongs_to :delivered_by_vehicle, :class_name => 'Vehicle'
   belongs_to :delivered_by_driver,  :class_name => 'Driver'
   belongs_to :loading_supervisor,   :class_name => 'User'
+  #here as well
   has_many   :lr_contents,          :dependent  => :destroy, :inverse_of => :lr
   has_many   :barcoded_items,       :dependent  => :destroy, :foreign_key => 'transport_order_id'
   has_many   :package_items,        :dependent  => :destroy
   has_many   :manifest_lrs,         :dependent  => :destroy
   has_many   :manifests,            :through => :manifest_lrs
   has_many   :manifest_deps_packages
+  #consignment invoice
   has_many   :consignment_invoice,  :dependent  => :destroy, :inverse_of => :lr
   has_many   :internal_consignment_pods, :dependent  => :destroy
 
@@ -134,10 +143,10 @@ class Lr < TransportOrder
 
 
   has_many :holds, class_name: 'ConsignmentHold', dependent: :destroy
-  has_many :vehicle_reached_events, class_name: 'Event', conditions: { event_type: Event::VEHICLE_REACHED }, as: :eventable
+  has_many :vehicle_reached_events, -> { where(event_type: Event::VEHICLE_REACHED)},class_name: 'Event', as: :eventable
   has_many :analytics_jobs,            as: :entity, :dependent => :destroy
-  has_many :pod_events, class_name: 'Event', conditions: {event_type: Event::POD_COPY_RECEIVED}, as: :eventable
-  has_many :epod_events, class_name: 'Event', conditions: {event_type: Event::EPOD_COPY_RECEIVED}, as: :eventable
+  has_many :pod_events, -> { where(event_type: Event::POD_COPY_RECEIVED)}, class_name: 'Event', as: :eventable
+  has_many :epod_events,-> { where(event_type: Event::EPOD_COPY_RECEIVED)}, class_name: 'Event', as: :eventable
 
   #=============================================#
 
@@ -235,7 +244,7 @@ class Lr < TransportOrder
   after_commit                :compute_rate_and_save_for_prepaid_lr, if: Proc.new { |l| l.is_prepaid_lr? }, on: :create
   after_create                :call_extension_after_create
   after_create                :set_charge_line_items_for_multileg
-  after_create                :process_lat_lng_consumer_address
+    after_create                :process_lat_lng_consumer_address
   after_create                :set_recompute_rate_required_flag, if: Proc.new { |l| l.is_prepaid_lr? }
   before_update               :recompute_rate, :unless => Proc.new { |l| l.is_draft? }
   before_update               :reset_current_location_facility_id
@@ -253,8 +262,10 @@ class Lr < TransportOrder
   after_update                :update_consignment_type, if: Proc.new{|_lr| _lr.consignment_type.blank?}
   before_update :update_invoice_customer, :if => Proc.new { |t|  t.consignor_company_id_changed? || t.consignee_company_id_changed? || t.consignor_address_id_changed? || t.consignee_address_id_changed? }
   #=============================================#
-
-  validates                 :vehicle_number, format: {with: VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
+  validates :vehicle_number,
+  format: { with: Vehicle::VEHICLE_NUMBER_FORMAT, allow_blank: true, multiline: true },
+  if: Proc.new { |v| v.vehicle_number.present? }
+  #validates                 :vehicle_number, format: {with: Vehicle::VEHICLE_NUMBER_FORMAT, allow_blank: true }, :if => Proc.new { |v| v.vehicle_number.present?} 
   validate                  :check_for_lr_number, :unless => Proc.new { |l| l.canceled? || (!l.read_attribute(:number).present? && l.is_draft?) || l.service_provider.allow_draft_consignment?} #can't use presence_of since number is overridden
   validate                  :validate_address_details
   validate                  :validate_challan_on_lr_import
@@ -336,13 +347,13 @@ class Lr < TransportOrder
                              [:shipper_id_to_s, "C", "customer"]
                             ]
   #=============================================#
-  def skip_invoice_validation=(value)
-    write_attribute(:skip_invoice_validation, value)
-  end
+  # def skip_invoice_validation=(value)
+  #   write_attribute(:skip_invoice_validation, value)
+  # end
 
-  def skip_invoice_validation
-    read_attribute(:skip_invoice_validation)
-  end
+  # def skip_invoice_validation
+  #   read_attribute(:skip_invoice_validation)
+  # end
 
   def skip_invoice_validation_active?
     skip_invoice_validation.to_s == 'true'
@@ -378,6 +389,21 @@ class Lr < TransportOrder
     @reference_type1_list ||= CategoryCode.list_with_name(DELIVERYREFERENCE_TYPE1, select_option, shipx_customer.try(:id))
     @reference_type1_list
   end
+
+  # def to_xml(options)
+  #   options[:indent] ||= 2
+  #   xml = options[:builder] ||= Builder::XmlMarkup.new(:indent => options[:indent])
+  #   xml.instruct! unless options[:skip_instruct]
+  #   attrs = options[:methods].present? ? options[:methods] : EVENT_ATTRS
+  #   xml.event do
+  #     attrs.each do |attr|
+  #       next unless respond_to?(attr)
+  #       value = send(attr)
+  #       value = value.send(:xmlschema) if value.respond_to?(:xmlschema)
+  #       xml.tag!(attr.to_s.gsub("_", "-"), value) if respond_to?(attr)
+  #     end
+  #   end
+  # end
 
   def reference_type2_list(select_option=true)
     return @reference_type2_list if @reference_type2_list.present?
@@ -436,6 +462,14 @@ class Lr < TransportOrder
       lr_contents.map(&:weight_measure).uniq.first
     elsif product_volumetric_weight_in_kgs.present? && product_volumetric_weight_in_kgs.to_f > 0
       lr_contents.map(&:weight_measure).uniq.first
+    end
+  end
+
+  def self.find(*args)
+    if args[0] == :all
+      where(args[1] || {}).to_a  # Handle the find(:all) case
+    else
+      super  # Call the original method for other cases
     end
   end
 
@@ -597,6 +631,12 @@ class Lr < TransportOrder
        create_general_event({description: "Last mile LR closed against #{sp_name}(#{number})."})
       end
     end
+  end
+
+  def call_caller
+    puts "LR CREATED ################################################################################"
+    caller
+    puts "LR ENDED#########################################################################################################################"
   end
 
   def call_extension_after_create
@@ -2100,6 +2140,12 @@ class Lr < TransportOrder
     Lr.transaction do
       build_new_lastmile_delivery_request(user_id, from_facility_id, lastmile_service_provider.id, pickup_time).save!  if procurement_request.blank?
       self.reload
+
+      procurement_request = self.procurement_response.request
+      if procurement_request.is_a?(Quote)
+        procurement_request.initialize_permissions
+        procurement_request.save
+      end
 
       if procurement_response.try(:service_provider_id) == lastmile_service_provider.id
         lastmile_to = service_provider.build_document_from_procurement_response(procurement_response)
@@ -5589,10 +5635,12 @@ class Lr < TransportOrder
     active_manifests.last
   end
 
-
-
-  def active_manifest_lrs
-    @active_manifest_lrs ||= manifest_lrs.where('status not in (?)', ManifestLr::UNLOADED_STATUS_LIST).includes(manifest: [:lane]).all
+  def active_manifest_lrs(bulk_unload=nil)
+    if bulk_unload.present?
+      @active_manifest_lrs ||= manifest_lrs.reject { |lr| ManifestLr::UNLOADED_STATUS_LIST.include?(lr.status) }
+    else
+      @active_manifest_lrs ||= manifest_lrs.where('status not in (?)', ManifestLr::UNLOADED_STATUS_LIST).includes(manifest: [:lane]).all
+    end
   end
 
   def active_manifest_lrs_loaded
@@ -8353,18 +8401,23 @@ end
 
   def create_serving_facility_changed_event
     return nil unless serving_facility_changed_manually || (!service_lane_id_was.nil? && service_lane_id_previously_changed?)
+    
     if self.serving_facility_at_origin_id_previously_changed? && self.serving_facility_at_destination_id_previously_changed?
-     old_origin_id = self.serving_facility_at_origin_id_change.first
+     
+     old_origin_id = self.serving_facility_at_origin_id_previous_change.first
      old_origin_branch = Facility.where(id: old_origin_id).last
-     old_destination_id = self.serving_facility_at_destination_id_change.first
+     #new code 
+     old_destination_id = self.serving_facility_at_destination_id_previous_change.first   
+     #old code previous_change was added
+     #old_origin_id = self.serving_facility_at_origin_id_change.first
      old_destination_branch = Facility.where(id: old_destination_id).last
     _description = "Pickup branch changed from (#{old_origin_branch.try(:name)}) to (#{serving_facility_at_origin.try(:name)}) and Delivery branch changed from (#{old_destination_branch.try(:name)}) to (#{serving_facility_at_destination.try(:name)})."
     elsif self.serving_facility_at_origin_id_previously_changed?
-     old_origin_id = self.serving_facility_at_origin_id_change.first
+     old_origin_id = self.serving_facility_at_origin_id_previous_change.first
      old_origin_branch = Facility.where(id: old_origin_id).last
     _description = "Pickup branch changed from (#{old_origin_branch.try(:full_name)}) to (#{serving_facility_at_origin.try(:full_name)})."
     else
-     old_destination_id = self.serving_facility_at_destination_id_change.first
+     old_destination_id = self.serving_facility_at_destination_id_previous_change&.first
      old_destination_branch = Facility.where(id: old_destination_id).last
     _description = "Delivery branch changed from (#{old_destination_branch.try(:full_name)}) to (#{serving_facility_at_destination.try(:name)})."
     end
@@ -8429,7 +8482,7 @@ end
 
   def process_lat_lng_consumer_address
     toe = transport_order_extension
-    force_update_lat_lng = true if toe.consignor_lat_lng.present? || toe.consignee_lat_lng.present?
+    force_update_lat_lng = true if toe&.consignor_lat_lng.present? || toe&.consignee_lat_lng.present?
 
     send_later(:update_lat_lng_consumer_address, force_update_lat_lng) if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
   end
@@ -8547,11 +8600,13 @@ end
   end
 
   def package_label_print_formats
-    @package_label_print_formats ||= TemplateHelper.template_format_names('labels_print', [original_shipper_id, shipper_id, service_provider_id].compact, select_option = false)
+    #added '::' this to load
+    @package_label_print_formats ||= ::TemplateHelper.template_format_names('labels_print', [original_shipper_id, shipper_id, service_provider_id].compact, select_option = false)
   end
 
   def lr_print_formats(current_company = nil)
-    TemplateHelper.template_format_names(print_template(current_company), [original_shipper_id, shipper_id, service_provider_id].compact, select_option = false)
+    #added '::' this to load
+    ::TemplateHelper.template_format_names(print_template(current_company), [original_shipper_id, shipper_id, service_provider_id].compact, select_option = false)
   end
 
   def get_transit_time_for_inquiry(service_lanes)

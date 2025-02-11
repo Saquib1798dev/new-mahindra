@@ -738,6 +738,26 @@ module ApplicationHelper
     end
   end
 
+
+  #method for link to function  the code is working fine without this so lets check on dev or uat how this works
+  #this method is used in views
+  def link_to_function(name = nil, options = {}, html_options = {}, &block)
+    if options.is_a?(String) || options.is_a?(Symbol)
+      # Handle the case where options is a string or symbol, typically the function name
+      js_function = options
+      html_options[:href] = '#'
+    else
+      # Handle the case where options is a hash and contains the JavaScript function
+      js_function = options.delete(:onclick) || ''
+    end
+
+    html_options[:onclick] = "#{js_function}; return false;"
+    html_options[:href] = '#' unless html_options.key?(:href)
+
+    # Generate the link manually using content_tag
+    content_tag(:a, name, html_options, &block)
+  end
+
 end
 
 #unnecessary

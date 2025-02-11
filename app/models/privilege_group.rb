@@ -1,5 +1,5 @@
 class PrivilegeGroup < ActiveRecord::Base
-  stampable
+  # stampable
   audited                       :allow_mass_assignment => true, except: [:creator_id, :updater_id]
   has_associated_audits
   belongs_to :company

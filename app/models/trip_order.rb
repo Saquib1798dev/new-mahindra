@@ -81,6 +81,10 @@ class TripOrder < TransportOrder
     manifest.try(:actual_chargeable_weight_in_kgs).to_f
   end
 
+  def eway_bill
+    ""
+  end
+
   def sub_rateables
     manifest.lrs
   end
