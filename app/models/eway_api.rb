@@ -226,7 +226,7 @@ class EwayApi < ActiveRecord::Base
 
     EwayApi.transaction do
       self.update_attributes!(api_state:           STATE_PROCESSED,
-                              response:            _response,
+                              response:            _response.to_s[0, 65535],
                               actual_distance:     res_obj.actual_distance.to_f,
                               filter_data_json:    res_obj.filter_data_json,
                               last_known_location: res_obj.last_known_location)
