@@ -70,6 +70,7 @@ class SapInvoiceMaster
     mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
+    valid_emails = valid_emails.presence ||  ["MLLPRODUCT-IT@mahindralogistics.com"]
     CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "SAP Customer Invoice - Request & Response", content.join('<br/>').html_safe, [])
   end
 
