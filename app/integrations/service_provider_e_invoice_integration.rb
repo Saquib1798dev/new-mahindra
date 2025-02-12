@@ -1,11 +1,64 @@
 class ServiceProviderEInvoiceIntegration
   attr_accessor :invoice
 
+  # def post_e_invoice
+  #   begin
+  #     return unless invoice.present?
+  #     res = self.class::Post.new(invoice).submit
+  #     update_e_invoice_status(res)
+  #   rescue Exception => e
+  #     Rails.logger.error("E-Invoice Post Error id #{invoice.id} number #{invoice.number} >>> " + e.inspect)
+  #     Rails.logger.error("backtrace: " + e.backtrace.inspect) if e.respond_to?(:backtrace)
+  #     raise ShipxException.new("Unable to Post E-Invoice #{invoice.number} #{e.message}", invoice)
+  #   end
+  # end
+
   def post_e_invoice
     begin
       return unless invoice.present?
+
+      # Submit the e-invoice
       res = self.class::Post.new(invoice).submit
-      update_e_invoice_status(res)
+      Rails.logger.info "----rec submit e-invoice---#{res.inspect}"
+
+      # Update the invoice status based on the response
+      event = update_e_invoice_status(res) #on event updation we can check it was sucess or not
+      invoice.reload
+      # Check if the response indicates success
+      if res.status == Invoice::SUBMITTED && (res.number.present? || res.qr_code.present?)
+        # event = update_e_invoice_status(res)
+        creator = invoice.events.last.creator
+        Rails.logger.info "==========POSTEINVOICE========1#{creator.inspect}====="
+
+        # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit").where(company_id: 489048)
+        # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
+        first_transport_order = invoice&.transport_orders&.first
+        manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests
+            first_transport_order.manifests
+          elsif first_transport_order&.respond_to?(:manifest)
+            [first_transport_order.manifest].compact
+          else
+            []
+          end
+        if (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048) # && (extensions.map(&:service_id).include?(invoice.service&.id))
+          # Step 1: Sign the invoice PDF immediately
+          sleep 40
+          invoice.reload
+          Rails.logger.info "========start the sign invooice pdf ======"
+          Rails.logger.info "=======start the sign invooice pdf=======#{invoice.inspect}"
+          invoice.reload
+          sleep 20
+          invoice.reload
+          invoice.send_later_at(3.minutes.since, :sign_invoice_pdf, creator, creator.try(:company_id), "PostEInvoice")
+          Rails.logger.info "######################### TEST : #{invoice.e_invoice_number} #####################"
+
+          # Step 2: Delay the sending of the signed invoice PDF
+          send_later_at(4.minutes.since, :send_invoice_pdf, invoice)
+          Rails.logger.info "=================POSTEINVOICE 3#{invoice.inspect}============="
+        end
+      else
+        Rails.logger.error("E-Invoice submission failed for Invoice ID #{invoice.id}: #{res.inspect}")
+      end
     rescue Exception => e
       Rails.logger.error("E-Invoice Post Error id #{invoice.id} number #{invoice.number} >>> " + e.inspect)
       Rails.logger.error("backtrace: " + e.backtrace.inspect) if e.respond_to?(:backtrace)
