@@ -2,6 +2,8 @@ class MnmProductWiseInvoiceXml
     def invoice_custom_print_xml(params)
       role = params[:role]
       @invoice = params[:invoice]
+      @print = params[:action_name]
+      Rails.logger.info "-----------invoice_custom_print_xml---------#{params.inspect}-----#{params[:action_name]}-----processing-----"
       return nil if @invoice.blank? || @invoice.is_a?(ActiveRecord::Relation)
       if role == "vendor"
         print_xml = vendor_print_xml
@@ -64,9 +66,14 @@ _proc = Proc.new do |op, rec|
       end
 
       _xml_product_detail = Proc.new do |op, content|
+        lr = content.try(:lr_id).present? ? Lr.where(id: content&.lr_id).first : nil
+        op[:builder].tag!("consignee-company-name", content&.product_id)
         op[:builder].tag!("product-id", content.product_id)
         op[:builder].tag!("product-name", content.product_name)
         op[:builder].tag!("units", content.units.to_f)
+        op[:builder].tag!("lr-units", content&.units.to_f)
+        op[:builder].tag!("lr-vehicle-number", lr&.manifests&.first&.vehicle_number)
+        op[:builder].tag!("lr-product-name", content&.product_name)
         op[:builder].tag!("unit-type", content.unit_type)
         op[:builder].tag!("category-id", content.product_category_id)
         op[:builder].tag!("product-category-name", content.product_category_name)
@@ -92,11 +99,34 @@ _proc = Proc.new do |op, rec|
         end
         op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" }&.first&.total_charge.to_f)
         if lr.present?
-          op[:builder].tag!("lr-number", lr.try(:number))
+          op[:builder].tag!("lr-number", lr&.try(:number))
+          op[:builder].tag!("lr-units", content&.units.to_f)
+          op[:builder].tag!("lr-truck-type", lr&.manifests&.first&.truck_category&.name )
 	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
-          
+           op[:builder].tag!("lr-vehicle-number", lr&.manifests&.first&.vehicle_number)
+          query = <<~SQL
+            CASE category_codes.name
+              WHEN 'SD_Dealer' THEN 'Dealer'
+              WHEN 'RSY_SD' THEN 'Depot'
+              ELSE category_codes.name
+            END AS type_of_customers
+          SQL
+          result = CategoryCode.select(query).where(id: Facility.select(:facility_category_id).where(id: lr&.consignee_address_id))
+          op[:builder].tag!("lr-type-of-customer", result.map(&:type_of_customers).first)
+          # destination_km = ChargeLineItem.where(chargeable_id: lr&.manifests&.first&.trip_order_id, chargeable_type: 'TransportOrder').sum(:units)
+          # rate_per_km = ChargeLineItem.where(description: 'freight_charge',chargeable_id: lr&.manifests&.first&.trip_order_id,chargeable_type: 'TransportOrder').limit(1).pluck(:unit_charge).first
+          chargeable_id = lr&.manifests&.first&.trip_order_id || lr.id
+          destination_km = ChargeLineItem.where(chargeable_id: chargeable_id, chargeable_type: 'TransportOrder').sum(:units)
+          rate_per_km = ChargeLineItem.where(description: 'freight_charge',chargeable_id: chargeable_id,chargeable_type: 'TransportOrder').limit(1).pluck(:unit_charge).first
+          op[:builder].tag!("destination-km", destination_km)
+          op[:builder].tag!("rate-per-km", rate_per_km)
+          op[:builder].tag!("lr-invoice-number", content.delivery_order_number)
+          op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last&.delivered_at))
 	  op[:builder].tag!("lr-consignor-city", lr.try(:consignor_city)) #new_lp
           op[:builder].tag!("lr-consignee-city", lr.try(:consignee_city)) #new_lp
+          op[:builder].tag!("lr-consignee-state", lr.try(:consignee_state))
+          op[:builder].tag!("lr-dispatch-date", TranstechHelper.notify_date_without_time(lr&.dispatch_date))
+          op[:builder].tag!("product-count", lr&.manifests&.first&.contents&.count)
           op[:builder].tag!("lr-consignor-facility-code", lr.consignor_facility_code) #new_lp
           op[:builder].tag!("lr-consignor-facility-name", lr.consignor_facility_name) #new_lp
           op[:builder].tag!("lr-delivery-date", TranstechHelper.notify_date_without_time(lr.try(:delivered_at))) #new_lp
@@ -332,6 +362,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
         xml.tag!('e-invoice-number', rec.try(:e_invoice_number))
         xml.tag!('nature-of-service', 'Business Support Services')
       end
+      xml.tag!('sdob-print', @print)
       if rec.contract.present?
         xml.tag!('contract-name', @invoice.contract.try(:name))
  xml.tag!('credit-days',@invoice.contract.try(:credit_days))
@@ -361,6 +392,8 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("service-option", rec.try(:provided_service_option).try(:name))
       xml.tag!("comments", rec.delivered_at.present? && rec.eta.present? ? (rec.delivered_at > rec.eta ? "Delayed" : "Ontime") : "-")
       xml.tag!("ref-1", rec.ref1)
+      xml.tag!("lr-invoice-number", rec.contents.first.delivery_order_number)
+      xml.tag!("lr-inventory-reference", rec.contents.first.inventory_reference)
       xml.tag!("lr-number", rec.number)#new
       #xml.tag!("lr-date-of-delivery", rec.number)#
       xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec.contents.first.lr_id).first.delivered_at))#new
