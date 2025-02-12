@@ -645,30 +645,76 @@ class TransportOrder < ActiveRecord::Base
   end
 
   # Delayed job methods should be public
-  def compute_rate_and_save
+  # def compute_rate_and_save
+  #   return unless recompute_charges? && attached_vehicle_order.blank?
+  #   return if foc?
+  #   return unless confirmed?
+  #   return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
+    
+  #   TransportOrder.transaction do
+  #     self.lock!
+  #     blank_out_contract
+  #     if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+  #       spot_vehicle_charge_calculation
+  #     else
+  #       self.base_charge, rules_and_contents_map = rate
+  #       line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+  #       if line_items.blank?
+  #         line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+  #         set_total_charge(line_item_array)
+  #         save!
+  #         create_revision_if_required!(line_item_array)
+  #       elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+  #         new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+  #         set_total_charge(new_charge_lines)
+  #         save!
+  #         create_revision_if_required!(new_charge_lines)
+  #       end
+  #     end
+  #     record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+  #     generate_invoice_offline if contract_id.present?
+  #     update_pickup_and_delivery_distance!
+  #   end
+  # end
+
+  # new code pfizer
+   def compute_rate_and_save
     return unless recompute_charges? && attached_vehicle_order.blank?
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
-    
+
     TransportOrder.transaction do
       self.lock!
       blank_out_contract
       if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
         spot_vehicle_charge_calculation
       else
-        self.base_charge, rules_and_contents_map = rate
-        line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-        if line_items.blank?
-          line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+        if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+          self.base_charge, rules_and_contents_map = rate_distibution_for_group
+          charge = charge.present? ? charge : 0.0
+          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge, rules_and_contents_map)
           set_total_charge(line_item_array)
           save!
           create_revision_if_required!(line_item_array)
-        elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-          new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-          set_total_charge(new_charge_lines)
-          save!
-          create_revision_if_required!(new_charge_lines)
+        else
+          self.base_charge, rules_and_contents_map = rate
+          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+          if line_items.blank?
+            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+              set_total_charge(line_item_array)
+            save!
+            create_revision_if_required!(line_item_array)
+          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+            if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+              set_total_charge(new_charge_lines)
+            else
+              set_total_charge(new_charge_lines)
+            end
+            save!
+            create_revision_if_required!(new_charge_lines)
+          end
         end
       end
       record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
@@ -834,6 +880,14 @@ class TransportOrder < ActiveRecord::Base
       self.base_charge = charge
       array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
     end
+    array
+  end
+
+  def add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge=nil, rules_and_contents_map=nil)
+    array = []
+    self.charge_line_items.destroy_all if self.charge_line_items.present?
+    # Add new charge line items
+    array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
     array
   end
 

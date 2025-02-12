@@ -414,7 +414,8 @@ class Lanes2Controller < DesktopController
       f = Facility.find_by_id(params[:facility_id].to_i) if params[:facility_id].present?
       @stop = Facility.find_by_id(params[:stop_id]) if params[:stop_id].present?
       org_coordinates = [f.coordinate.try(:id), f.inventory_facility.try(:coordinate).try(:id), f.subscribed_facility_coordinates_ids].flatten.uniq.compact if f.present?
-      @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop)
+      company_group_lane_id = params[:company_group_id].to_i if params[:company_group_id].present?
+      @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id)
   end
 
   def planner_content

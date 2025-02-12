@@ -704,6 +704,11 @@ Migration::Application.routes.draw do
       get :fetch_live_details
       get :manage_contracts
       get :fetch_contracts
+      get :fetch_shippers_and_data
+      post :save_draft
+    end
+     member do
+      get 'fetch_saved_data' # This adds a route for the fetch_saved_data action
     end
     resources :rating_rules do
       match :refresh_form, :on => :collection, via: [:get, :put, :post, :patch, :delete]
