@@ -1,5 +1,34 @@
   <%= f.error_messages %>
   <table class="invisible_table">
+     <tr>
+      <td>&nbsp;</td>
+      <td>
+        <div class='row'>
+          <div class="col-6">
+            <%= radio_button_tag :original_shipper, true, false, id: 'original_shipper_true' %>
+            Shipper
+          </div>
+          <div class="col-6">
+            <%= radio_button_tag :company_group, true, false, id: 'company_group_false' %>
+            Company Group
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr id= "original_customer">
+      <td><strong>Original Customer</strong></td>
+      <td>
+        <div style="display: flex; align-items: center; gap: 95px;">
+        <%= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
+        <%= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
+        <% if @contract.id.present? %>
+          <span id="openTablePopupEditSelection" class="eye openTablePopup editSelection">
+            <input type="radio" id="openTablePopupRadio" name="action" value="openTable" data-contract-id="<%= @contract.id %>"> Open Group Info
+          </span></div>
+          <div id="errorContainer" style="display: none; color: red;"></div>
+        <% end %>
+      </td>
+    </tr>
     <% if @contract_type == MEDIATOR -%>
       <%= f.hidden_field :vendor_id, :value => @contract.vendor_id %> 
     <% elsif @contract_type == VENDOR -%>
@@ -20,7 +49,7 @@
       </tr>
       <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
     <% elsif @contract_type ==  CUSTOMER -%>
-      <tr>
+      <tr id="customer_input">
         <td><%= f.label :customer_id, "Customer" %></td>
         <%if @is_edit_action == true -%>
           <td><%= @contract.try(:customer).try(:name)%></td>
@@ -85,23 +114,27 @@
         <td><%= f.select :service_option , @provided_service_options, :id => 'contract_service_option' %></td>
        <% end -%>
     </tr>
+    <tr id= "billing_logic_row">
+      <td><%= f.label :billing_logic_type,"Billing Logic Type", id: 'billing_logic_label'%><span class="red tipsy_tag" title="required field"> *</span></td>
+      <td><%= f.select :billing_logic_type ,Contract::BILLING_LOGIC_MODE.map{ |con| [ con.titleize,con ] }.selectify %><%#= f.select :billing_logic_type, [['Select', 'select']] + Contract::BILLING_LOGIC_TYPES.keys.map { |key| [key.to_s.humanize, key] }, {}, {class: "chosen" , style: "width: 264px;"} %></td>
+    </tr>
     <% if @contract_type ==  CUSTOMER -%>
     <tr>
       <td><%= f.label :payment_mode,"Billing Type" %></td>
       <td><%= f.select :payment_mode,Lr::PAYMENT_MODE.map{ |pay| [ pay.titleize,pay ] }.selectify %></td>
     </tr>
     <% end %>
-    <% if @contract_type == VENDOR -%>
-      <tr>
+    <%# if @contract_type == VENDOR -%>
+      <!--<tr>
         <td>&nbsp;</td>
         <td>
           <div class='row'>
             <div class="col-6">
-              <%= radio_button_tag :original_shipper, true %>
+              <%#= radio_button_tag :original_shipper, true %>
               Shipper
             </div>
             <div class="col-6">
-              <%= radio_button_tag :company_group, false %>
+              <%#= radio_button_tag :company_group, false %>
               Company Group
             </div>
           </div>
@@ -110,11 +143,11 @@
       <tr>
           <td><strong>Original Customer</strong></td>
           <td>
-            <%= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
-            <%= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
+            <%#= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
+            <%#= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
           </td>
-      </tr>
-    <% end %>
+      </tr> -->
+    <%# end %>
     <% unless [Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.defined_by) %>
       <tr>
         <td><%= f.label :lane_id, 'Lane' %></td>
@@ -246,11 +279,11 @@
     </tr>
     
     <% if @contract_type == CUSTOMER %>
-      <tr >
+      <tr id ="invoice_from">
         <td><%= f.label :invoice_from_id, "Invoice From" %><span class="red tipsy_tag"  title="required field"> *</span></td>
         <td><%= f.select :invoice_from_id , current_company.facility_list_with_code_and_gst_no, {}, {:class => 'chosen'} %></td>
       </tr>
-      <tr>
+      <tr id ="invoice_to">
         <td><%= f.label :invoice_to_id, "Invoice To" %><span class="red tipsy_tag"  title="required field"> *</span></td>
         <td>
           <%if @contract.customer.present? -%>
@@ -437,11 +470,11 @@
         </td>
       </tr>
     <% end %>
-      <tr>
+      <tr id ="cost_center">
         <td><%= f.label :cost_center %></td>
         <td><%= f.select "cost_center",CategoryCode.list_for(COST_CENTER, true, @current_company.id,false) , {}, {:class => 'chosen' , style: 'width:250px;'} %><td>
       </tr>
-    <tr>
+    <tr id="profit_center">
       <td><%= f.label :profit_center, "Profit Center" %></td>
       <td>
         <%= f.text_field :profit_center %>
@@ -485,7 +518,50 @@
   <% content_for(:jq) do %>
     $("#invoice_print_layout").find('select').chosen({allow_single_deselect: true, disable_search_threshold: 1, search_contains: true});
   <% end %>
-    <script type="text/javascript">
+
+   <!-- Modal HTML -->
+  <div id="popupModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Select Companies</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive">
+            <table class="table table-striped" id="modalTable">
+              <thead>
+                <tr>
+                  <th>Shipper</th>
+                  <% unless @contract_type == VENDOR %>
+                    <th>Internal Order</th>
+                  <% end %>
+                  <th>Invoice To</th>
+                  <th>Invoice From</th>
+                  <th>Cost Center</th>
+                  <th>Profit Center</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Rows will be populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="error-message" style="display:none; color:red;"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="saveSelection">Save Selection</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="text/javascript">
 $('#contract_inherited_from_contract_id').change(function(){
     hide_and_show();
  });
@@ -523,18 +599,426 @@ $('#contract_inherited_from_contract_id').change(function(){
 
 
    $("#original_shipper_true").change(function(){
+    console.log("shipper true");
     $("#original_shipper_true").prop("checked", true);
     $("#company_group_false").prop("checked", false);
     $("#original_shipper_id_chosen").css("display", "block");
     $("#original_shipper_group_id_chosen").css("display", "none");
+    $("#group_biliing_logic").css("display", "none");
   });
 
   $("#company_group_false").change(function(){
+    console.log("company group true");
     $("#original_shipper_true").prop("checked", false);
     $("#company_group_false").prop("checked", true);
     $("#original_shipper_id_chosen").css("display", "none");
     $("#original_shipper_group_id_chosen").css("display", "block");
   })
+
+
+  $(document).ready(function() {
+    function toggleBillingLogicElements() {
+      var originalShipperTrue = $('#original_shipper_true').is(':checked');
+      var companyGroupFalse = $('#company_group_false').is(':checked');
+
+      if (originalShipperTrue) {
+        $('#billing_logic_row').hide();
+        $('#contract_internal_order').show();
+        $('#invoice_from').show();
+        $('#invoice_to').show();
+        $('#cost_center').show();
+        $('#profit_center').show();
+        $('#openTablePopupEditSelection').hide();
+        $('#customer_input').show();
+        $('#original_customer').hide();
+      } else if (companyGroupFalse) {
+        $('#billing_logic_row').show();
+        $('#contract_internal_order').hide();
+        $('#invoice_from').hide();
+        $('#invoice_to').hide();
+        $('#cost_center').hide();
+        $('#openTablePopupEditSelection').show();
+        $('#customer_input').hide();
+        $('#original_customer').show();
+        // $('#billing_logic_select').show();
+      }
+    }
+
+    // Initial check on page load
+    toggleBillingLogicElements();
+
+    // Event listeners for the radio buttons
+    $('input[name="original_shipper"]').change(function() {
+      toggleBillingLogicElements();
+    });
+
+    $('input[name="company_group"]').change(function() {
+      toggleBillingLogicElements();
+    });
+  });
+
+
+  //practice code
+  $(document).ready(function() {
+  // Handle change event on the dropdown
+  // $('#original_shipper_group_id').on('change', function() {
+  // $('#original_shipper_group_id').on('mouseenter', function() { 
+  $('#original_shipper_group_id').on('input', function() {
+    var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
+    console.log('Input event triggered');
+    var selectedGroupId = $(this).val();
+     $('#error-message').hide();
+    // AJAX request to fetch shippers and related data
+    $.ajax({
+      type: 'GET',
+      url: '/contracts/fetch_shippers_and_data',
+      data: { group_id: selectedGroupId },
+      headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content') },
+      success: function(response) {
+        var shippers = response.shippers || [];
+        if (!isVendor) {
+          var internal_orders = response.internal_orders || [];
+        }
+        var invoice_from = response.invoice_from || [];
+        var invoice_to = response.invoice_to || [];
+        var cost_centers = response.cost_centers || [];
+        var profit_centers = response.profit_centers || [];
+
+        // Build option lists
+        if (!isVendor) {
+          var orderOptionsIo = '<option value="">Select</option>';
+        }
+        var orderOptionsInvoiceFrom = '<option value="">Select</option>';
+        var orderOptionsInvoiceTo = '<option value="">Select</option>';
+        var orderOptionsCostCenter = '<option value="">Select</option>';
+        var orderOptionsProfitCenter = '<option value="">Select</option>';
+        if (!isVendor) {
+          $.each(internal_orders, function(index, internal_order) {
+            orderOptionsIo += `<option value="${internal_order.id}">${internal_order.number}</option>`;
+          });
+        }
+
+        $.each(invoice_from, function(index, invoice_from) {
+          orderOptionsInvoiceFrom += `<option value="${invoice_from.id}">${invoice_from.name}</option>`;
+        });
+
+        $.each(invoice_to, function(index, invoice_to) {
+          orderOptionsInvoiceTo += `<option value="${invoice_to.id}">${invoice_to.name}</option>`;
+        });
+
+        $.each(cost_centers, function(index, cost_center) {
+          orderOptionsCostCenter += `<option value="${cost_center.id}">${cost_center.name}</option>`;
+        });
+
+        $.each(profit_centers, function(index, profit_center) {
+          orderOptionsProfitCenter += `<option value="${profit_center.id}">${profit_center.name}</option>`;
+        });
+
+        // Clear existing table rows
+        $('#modalTable tbody').empty();
+
+        // Populate the table with new rows
+        $.each(shippers, function(index, shipperWrapper) {
+          var shipper = shipperWrapper.shipper;
+          if (shipper && shipper.id) {
+            var row = `
+            <tr id="row-${shipper.id}">
+              <td>
+                <input type="hidden" name="shipper_ids[]" value="${shipper.id}">
+                ${shipper.name}
+              </td>`;
+
+              // Conditionally include the internal order dropdown based on `isVendor`
+              if (!isVendor) {
+                row += `
+                  <td>
+                    <select name="internal_order_ids[]" class="form-control" style="width: 100px;">
+                      ${orderOptionsIo}
+                    </select>
+                  </td>`;
+              }
+
+              row += `
+                  <td>
+                    <select name="invoice_order_from_ids[]" class="form-control" style="width: 100px;">
+                      ${orderOptionsInvoiceFrom}
+                    </select>
+                  </td>
+                  <td>
+                    <select name="invoice_order_to_ids[]" class="form-control" style="width: 100px;">
+                      ${orderOptionsInvoiceTo}
+                    </select>
+                  </td>
+                  <td>
+                    <select name="cost_center_ids[]" class="form-control" style="width: 100px;">
+                      ${orderOptionsCostCenter}
+                    </select>
+                  </td>
+                  <td>
+                    <select name="profit_center_ids[]" class="form-control" style="width: 100px;">
+                      ${orderOptionsProfitCenter}
+                    </select>
+                  </td>
+              </tr>`;
+            $('#modalTable tbody').append(row);
+            if (!isVendor) {
+              var internalOrderSelect = $('#row-' + shipper.id).find('.internal-order-select');
+              $.each(internal_orders, function(index, internal_order) {
+                internalOrderSelect.append(`<option value="${internal_order.id}" ${internal_order.selected ? 'selected' : ''}>${internal_order.number}</option>`);
+              });
+            }
+
+            var invoiceFromSelect = $('#row-' + shipper.id).find('.invoice-order-from-select');
+            $.each(invoice_from, function(index, invoice_from) {
+              invoiceFromSelect.append(`<option value="${invoice_from.id}" ${invoice_from.selected ? 'selected' : ''}>${invoice_from.name}</option>`);
+            });
+
+            var invoiceToSelect = $('#row-' + shipper.id).find('.invoice-order-to-select');
+            $.each(invoice_to, function(index, invoice_to) {
+              invoiceToSelect.append(`<option value="${invoice_to.id}" ${invoice_to.selected ? 'selected' : ''}>${invoice_to.name}</option>`);
+            });
+
+            var costCenterSelect = $('#row-' + shipper.id).find('.cost-center-select');
+            $.each(cost_centers, function(index, cost_center) {
+              costCenterSelect.append(`<option value="${cost_center.id}" ${cost_center.selected ? 'selected' : ''}>${cost_center.name}</option>`);
+            });
+
+            var profitCenterSelect = $('#row-' + shipper.id).find('.profit-center-select');
+            $.each(profit_centers, function(index, profit_center) {
+              profitCenterSelect.append(`<option value="${profit_center.id}" ${profit_center.selected ? 'selected' : ''}>${profit_center.name}</option>`);
+            });
+
+          }
+        });
+
+        // Show the modal with updated content
+        $('#popupModal').modal('show');
+      },
+      error: function(error) {
+        console.log('Error fetching data:', error);
+      }
+    });
+  });
+
+  $('#openTablePopupEditSelection input[type="radio"]').on('click', function() {
+    $('#errorContainer').hide();
+    selectedGroupId = $('#original_shipper_group_id').val();
+    var contractId = '<%= @contract.id %>';
+    var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
+    console.log(contractId);
+    // Fetch the stored JSON data from the server
+    $.ajax({
+      type: 'GET',
+      url: '/contracts/' + contractId + '/fetch_saved_data',
+      data: { group_id: selectedGroupId },
+      headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content') },
+      success: function(response) {
+        var selectedData = response || [];
+        console.log(selectedData)
+
+        // Clear existing table rows
+        $('#modalTable tbody').empty();
+
+        // Populate the table with existing data
+
+
+        $.each(selectedData, function(index, data) {
+          var row = `
+            <tr id="${data.rowId}">
+              <td>
+                <input type="hidden" name="shipper_ids[]" value="${data.rowId.replace('row-', '')}">
+                ${data.shippers.find(shipper => shipper.selected).name}
+              </td>`;
+          if (!isVendor) {
+            row += `
+              <td>
+                <select name="internal_order_ids[]" class="form-control internal-order-select" style="width: 100px;">`;
+
+            $.each(data.internalOrders, function(i, internalOrder) {
+              row += `<option value="${internalOrder.id}" ${internalOrder.selected ? 'selected' : ''}>${internalOrder.number}</option>`;
+            });
+
+            row += `</select>
+              </td>`;
+          }
+
+          row += `
+              <td>
+                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select" style="width: 100px;">`;
+
+          $.each(data.invoiceFrom, function(i, invoice) {
+            row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
+          });
+
+          row += `</select>
+              </td>
+              <td>
+                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select" style="width: 100px;">`;
+
+          $.each(data.invoiceTo, function(i, invoice) {
+            row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
+          });
+
+          row += `</select>
+              </td>
+              <td>
+                <select name="cost_center_ids[]" class="form-control cost-center-select" style="width: 100px;">`;
+
+          $.each(data.costCenters, function(i, costCenter) {
+            row += `<option value="${costCenter.id}" ${costCenter.selected ? 'selected' : ''}>${costCenter.name}</option>`;
+          });
+
+          row += `</select>
+              </td>
+              <td>
+                <select name="profit_center_ids[]" class="form-control profit-center-select" style="width: 100px;">`;
+
+          $.each(data.profitCenters, function(i, profitCenter) {
+            row += `<option value="${profitCenter.id}" ${profitCenter.selected ? 'selected' : ''}>${profitCenter.name}</option>`;
+          });
+
+          row += `</select>
+              </td>
+            </tr>`;
+
+          $('#modalTable tbody').append(row);
+        });
+
+
+        // Show the modal with populated content
+        $('#popupModal').modal('show');
+      },
+      error: function(error) {
+        var errorMessage = error.responseJSON['error'] ? error.responseJSON['error'] : 'An unexpected error occurred.'
+        console.log('Error fetching stored data:', error);
+        $('#errorContainer').text(errorMessage).show();
+      }
+    });
+  });
+
+  // Handle Save button click
+  $('#saveSelection').on('click', function() {
+    // Collect data from modal
+    let selectedData = [];
+    let valid = true;
+    var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
+    $('#error-message').hide();
+    $('#modalTable tbody tr').each(function() {
+      const rowId = $(this).attr('id');
+      const internalOrderValue = $(this).find('select[name="internal_order_ids[]"]').val();
+      const invoiceOrderFromValue = $(this).find('select[name="invoice_order_from_ids[]"]').eq(0).val();
+      const invoiceOrderToValue = $(this).find('select[name="invoice_order_to_ids[]"]').eq(1).val() 
+                            || $(this).find('select[name="invoice_order_to_ids[]"]').eq(0).val();
+
+      const costCenterValue = $(this).find('select[name="cost_center_ids[]"]').val();
+      const profitCenterValue = $(this).find('select[name="profit_center_ids[]"]').val();
+      // Check if mandatory fields are filled
+      if (!isVendor) {
+        if (!internalOrderValue || !invoiceOrderFromValue || !invoiceOrderToValue) {
+          valid = false;
+        }
+      } else {
+        if (!invoiceOrderFromValue || !invoiceOrderToValue) {
+          valid = false;
+        }
+      }
+
+      var data = {
+        rowId: rowId,
+        invoiceOrderFrom: invoiceOrderFromValue,
+        invoiceOrderTo: invoiceOrderToValue,
+        costCenter: costCenterValue,
+        profitCenter: profitCenterValue
+      };
+      if (!isVendor) {
+        data.internalOrder = internalOrderValue;
+      }
+
+     selectedData.push(data);
+    });
+    console.log(valid);
+    if (!isVendor) {
+      if (!valid) {
+        $('#error-message').text('Please fill in all mandatory fields (Internal Order, Invoice From, Invoice To).').show();
+        return; // Stop further execution if validation fails
+      }
+    }else{
+      if (!valid) {
+        $('#error-message').text('Please fill in all mandatory fields (Invoice From, Invoice To).').show();
+        return; // Stop further execution if validation fails
+      }
+    }
+    // Example: Log selected data to console
+    console.log('Selected Data:', selectedData);
+    $.ajax({
+        type: 'POST',
+        url: '/contracts/save_draft', // Replace with your actual controller and action
+        data: { selected_data: selectedData }, // Pass the data here
+        headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content') },
+        success: function(response) {
+          if (response.error) {
+            // Handle the error message if present in the response
+            console.log('Error:', response.error);
+            $('#errorContainer').text('Error: ' + response.error).show();
+          } else {
+              // Handle success
+              console.log('Data successfully sent to the controller:', response);
+              $('#popupModal').modal('hide');
+          }
+        },
+        error: function(xhr, status, error) {
+          var errorMessage = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'An unexpected error occurred.';
+          alert('Error: ' + errorMessage);
+          console.log('Error:', error);
+        }
+    });
+
+
+    // Close the modal
+  });
+
+  $('#openTablePopup').on('click', function() {
+    // AJAX call to fetch data and populate the modal table can be done here
+
+    // Show the modal with the table
+    $('#popupModal').modal('show');
+  });
+
+
+  });
+
+
+
+  $(document).ready(function() {
+    function toggleBillingLogicElements() {
+      var originalShipperTrue = $('#original_shipper_true').is(':checked');
+      var companyGroupFalse = $('#company_group_false').is(':checked');
+
+      if (originalShipperTrue) {
+        $('#billing_logic_row').hide();
+        $('#original_customer').hide();
+        // $('#billing_logic_select').hide();
+      } else if (companyGroupFalse) {
+        $('#billing_logic_row').show();
+        $('#original_customer').show();
+        // $('#billing_logic_select').show();
+      }
+    }
+
+
+    // Initial check on page load
+    toggleBillingLogicElements();
+
+    // Event listeners for the radio buttons
+    $('input[name="original_shipper"]').change(function() {
+      toggleBillingLogicElements();
+    });
+
+    $('input[name="company_group"]').change(function() {
+      toggleBillingLogicElements();
+    });
+  });
+
 
 
 </script>

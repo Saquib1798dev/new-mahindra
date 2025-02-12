@@ -85,10 +85,13 @@ module ChargeCalculation
 
   def build_base_charge_line_items(rules_and_contents_map)
     array = []
+    Rails.logger.info "---------------------1 rules_and_contents_map #{rules_and_contents_map.inspect} -----#{self.inspect}"
     if rules_and_contents_map.present?
       rateable_obj = self.is_a?(Response) ? self.request : self
+      Rails.logger.info "---------------------2 rules_and_contents_map rateable_obj #{rules_and_contents_map.inspect} -----#{rateable_obj.inspect}"
       rules_and_contents_map.each do |rule, rateable_hash|
         rateable_contents = rateable_hash[RATEABLE_CONTENTS]
+        Rails.logger.info "---------------------rules_and_contents_map rateable_contents #{rateable_contents.inspect}"
         orig_total_charge = rateable_hash[RATEABLE_CHARGE]
         unit_measure      = rule.unit
         units             = rule.rateable_units(rateable_obj, rateable_contents)
@@ -108,7 +111,7 @@ module ChargeCalculation
                                      :unit_charge => rev_unit_charge,
                                      :units => units,
                                      :estimated_units => units,
-                                     :total_charge => rev_total_charge,
+                                     :total_charge => orig_total_charge,
                                      :rating_rule_id => rule.id,
                                      :is_minimum_charge => rule.min_charges?(rev_total_charge),
                                      :fixed_charge => rule.fixed_charges,
@@ -318,7 +321,8 @@ module ChargeCalculation
       notes = rules.set_notes(rateable_obj)
     end
 
-    cl = charge_line_items.build(:description => charge_type,
+    # cl = charge_line_items.build(:description => charge_type,
+    cl = charge_line_items.build(:description => "charge_type",
                                   :unit_measure => unit_measure,
                                   :fixed => false,
                                   :unit_charge => unit_charge,
@@ -498,9 +502,75 @@ module ChargeCalculation
     return [c, rules_and_contents_map]
   end
 
+  def rate_distibution_for_group
+    t0 = Time.current
+    logger.info "######### Rating started #{self.class.name} #{self.id}..."
+    rateable_obj            = self.is_a?(Response) ? self.request : self
+    return [nil,nil] if rateable_obj.blank?
+    product_category_ids    = rateable_obj.product_category_ids.presence || []
+
+    c, rules_and_contents_map = nil, nil
+    adhoc_valid_contract = (self.is_a?(TransportOrder) && self.vehicle_id.present? && self.is_full_load ? service_provider.valid_adhoc_attached_vehicle_contract(self) : nil)
+    return rate_by_adhoc_vehicle(adhoc_valid_contract) if adhoc_valid_contract.present?
+    valid_contracts = find_valid_contracts_for_rate
+    valid_contracts = filter_contracts_by_extension(valid_contracts)
+    self.contract_id = valid_contracts.first.id
+    Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect}#{'-' * 20}"
+    self.rating_rule_id = valid_contracts.first.rating_rules&.first&.id
+    rules_and_contents_map = build_rateable_hash_for_group(valid_contracts)
+    Rails.logger.info "#{'-' * 20}rules_and_contents_map:#{rules_and_contents_map.inspect}#{'-' * 20}"
+    return [0.0, rules_and_contents_map]
+  end
+
+  def build_rateable_hash_for_group(valid_contracts)
+    # Fetch the first rating rule
+    rating_rule = valid_contracts.first.rating_rules.first
+
+    # Fetch LR contents from the rating rule
+    lr_contents = self.lr_contents
+    lr_weight = self.weight
+    trip_order = self.manifests&.first&.trip_order
+    trip_weight = (trip_order.weight_measure.eql? "Tonnes") ? trip_order.weight * 1000 : trip_order.weight
+    total_freight =  trip_order&.charge.to_f
+    # Calculate the rateable charge
+    rateable_charge = (lr_weight.to_f / trip_weight.to_f) * total_freight
+    Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect} rateable_charge:#{rateable_charge.inspect}#{'-' * 20} "
+    # Construct the nested hash with the desired structure
+    rateable_contents = {
+      rating_rule => {
+        "rateable_charge" => rateable_charge.round(2), # Rounded to two decimals
+        "rateable_contents" => lr_contents
+      }
+    }
+    return rateable_contents
+  end
+
+  # def find_valid_contracts_for_rate
+  #   customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
+  #   mediator_contracts, mediator_general_contracts = mediator.present? ? mediator.valid_contracts_for(self) : [[],[]]
+  #   customer_contracts + mediator_contracts + mediator_general_contracts + general_contracts
+  # end
+
   def find_valid_contracts_for_rate
-    customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
-    mediator_contracts, mediator_general_contracts = mediator.present? ? mediator.valid_contracts_for(self) : [[],[]]
+    # Check if manifests are present and the company group ID is not present
+    if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+      trip_order = self.manifests&.first&.trip_order
+      return [] if trip_order.blank?
+
+      # Use the manifest as the rateable object for finding contracts
+      customer_contracts, general_contracts = service_provider.valid_contracts_for(trip_order)
+      mediator_contracts, mediator_general_contracts = trip_order.mediator.present? ?
+                                                        trip_order.mediator.valid_contracts_for(trip_order) :
+                                                        [[], []]
+    else
+      # Use the default rateable object
+      customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
+      mediator_contracts, mediator_general_contracts = mediator.present? ?
+                                                        mediator.valid_contracts_for(self) :
+                                                        [[], []]
+    end
+
+    # Combine all the valid contracts
     customer_contracts + mediator_contracts + mediator_general_contracts + general_contracts
   end
 

@@ -3521,7 +3521,12 @@ class Manifest < ActiveRecord::Base
   end
 
   def transfer_lrs_charges_to_trip_order!(dispatch_date=Time.current, state=TransportOrder::DISPATCHED)
-    raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    # raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    if self.lane&.shipper_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    elsif self.lane&.company_group_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless challan.present?
+    end
     Manifest.transaction do
       if trip_order_id.blank?
         origin_city = challan.consignor_address.try(:city) || challan.consignor_city.presence || get_origin_city
@@ -3564,7 +3569,19 @@ class Manifest < ActiveRecord::Base
         #TODO: weight/vol correction for trip order in subsequent dispatch
       end
       #TODO: we should not update lrs that are not yet dispatched
-      lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      # lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      if self.lane&.company_group_id.present?
+        Rails.logger.info "----------bharteesahare-----lr.transport_order_extension.update_attributes-.#{lrs.inspect}"
+        lrs.each do |lr|
+          lr.transport_order_extension.update_attributes!(compute_charges: true)
+          # data = lr.compute_rate_offline
+          data = lr.send_later_with_options({queue: 'oldfile'}, :compute_rate_offline)
+          lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_rated!)
+          Rails.logger.info "----------------bharteesahare---#{data.inspect}-----lr.transport_order_extension.update_attributes-------------#{lr.transport_order_extension.inspect}"
+        end
+      else
+        lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      end
     end
   end
 
@@ -4469,6 +4486,7 @@ class Manifest < ActiveRecord::Base
       challan.try(:compute_rate_offline)
       challan.try(:recompute_distance!) if challan.try(:attached_vehicle_order_id).present?
       trip_order.try(:compute_rate_offline)
+      trip_order.lrs.each { |lr| lr.try(:compute_rate_offline) }
       total_google_distance # return total distance from googlw
     end
   end

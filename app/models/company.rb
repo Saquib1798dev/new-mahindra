@@ -98,7 +98,8 @@ class Company < ActiveRecord::Base
   has_many          :vendor_contracts,                :class_name => 'Contract',              :foreign_key => 'customer_id', :dependent => :destroy
   has_many          :customer_and_general_contracts,  :class_name => 'Contract',              :foreign_key => 'vendor_id',   :dependent => :destroy do
     def customer_contracts
-      where('customer_id IS NOT ?', nil)
+      # where('customer_id IS NOT ?', nil)
+      where('customer_id IS NOT NULL OR original_shipper_group_id IS NOT NULL')
     end
 
     def customer_contracts_for(customer_id)
