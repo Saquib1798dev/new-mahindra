@@ -95,7 +95,7 @@ class SapProvisionMaster
     if @transport_order&.invoice&.submitted?
       generate_general_event("SAP Close: Invoice is Submitted")
       @provision_detail.close!
-    elsif @provision_detail.status.in?([ProvisionDetail::REVISE_STATUS])
+    elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
       # if last_revised
       #   @provision_detail.update_attributes(status: "In_progress")
       #   send_provision(@provision_detail)
@@ -119,7 +119,7 @@ class SapProvisionMaster
         @revenue_provision_detail = provision_detail.revenue_provision_detail
       end
 
-      if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
+      if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
         @req_status = @revenue_provision_detail.status
         @revenue_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
         @transport_order = @revenue_provision_detail.transport_order
@@ -140,7 +140,7 @@ class SapProvisionMaster
         end
       end
 
-      if @cost_provision_detail.present? && !@cost_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
+      if @cost_provision_detail.present? && !@cost_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
         @req_status = @cost_provision_detail.status
         @cost_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
         @transport_order = @cost_provision_detail.transport_order
@@ -477,7 +477,7 @@ class SapProvisionMaster
     #generate_general_event("Stopped Till Apr 3rd", Event::REJECTED)
     #return
     # 
-    if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?([ProvisionDetail::COMPLETED_STATUS])
+    if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
       @provision_detail.update_attributes(status: "revenue_pending")
       generate_general_event("SAP -> Revenue Submission Pending", Event::REJECTED)
       return
