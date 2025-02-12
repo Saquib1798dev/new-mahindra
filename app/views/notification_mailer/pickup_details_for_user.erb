@@ -25,7 +25,15 @@
       <td><%= @challan&.vehicle_number %></td>
       <td><%= lr&.consignor_city %></td>
       <td><%= lr&.consignee_city %></td>
-      <td><%= lr&.actual_original_eta&.strftime("%d/%m/%Y %H:%M:%S") %></td>
+      <td>
+        <% if @pickup_eta.eql?(true) %>
+          <%= lr&.pickup_expected_at&.strftime("%d/%m/%Y %H:%M:%S") %>
+        <% elsif @trip.lrs.count > 1 %>
+          <%= lr&.pickup_expected_at&.strftime("%d/%m/%Y") %>
+        <% elsif @trip&.lrs.count.eql?(1) %>
+          <%= lr&.pickup_expected_at&.strftime("%d/%m/%Y %H:%M:%S") %>
+        <% end %>
+      </td>
       <td><%= @challan&.driver1&.name %></td>
       <td><%= @challan&.driver1&.mobile_number %></td>
     </tr>
