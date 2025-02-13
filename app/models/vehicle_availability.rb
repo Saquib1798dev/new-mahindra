@@ -345,7 +345,7 @@ def approve_or_reject_vehicle_check_in(can_approve_vehicle_check_in)
       vehicle.events.create(description: description,
                             event_location_facility_id:self.available_at_facility_id,
                             event_location: (self.available_at_city.blank? ? nil : (self.available_at_city + "," + self.available_at_state)),
-                            event_master_record_id: EventMasterRecord.find_or_create_by_entity_type_and_name(vehicle.class.name, Event::VEHICLE_REACHED).try(:id),
+                            event_master_record_id: EventMasterRecord.find_or_create_by(entity_type: vehicle.class.name, name: Event::VEHICLE_REACHED).try(:id),
                             occurred_at: occured_at)
     end
   end
