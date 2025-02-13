@@ -390,6 +390,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
     params[:trip][:lane_id] = @lane.id  if @lane.present?
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
+    params[:procurement_type] = params[:trip][:procurement_type]
     params[:trip].delete(:number_of_trip)
     trip_ids = []
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
