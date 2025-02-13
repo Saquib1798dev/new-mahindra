@@ -363,7 +363,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("ref-1", rec.ref1)
       xml.tag!("lr-number", rec.number)#new
       #xml.tag!("lr-date-of-delivery", rec.number)#
-      xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec.contents.first.lr_id).first.delivered_at))#new
+      xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec&.contents&.first&.lr_id)&.first&.delivered_at))#new
       xml.tag!("consignee-facility-name", rec.consignee_facility_name)#new    
  xml.tag!("consignee-city", rec.consignee_city)#new
       xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))

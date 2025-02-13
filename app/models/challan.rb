@@ -2008,6 +2008,9 @@ class Challan < TransportOrder
     @first_dispatch_event ||= events.where(event_type: Event::DISPATCHED).first
   end
 
+  def eway_bill
+  end
+
   private
 
   def requestable_for_billing_is_manifest?
