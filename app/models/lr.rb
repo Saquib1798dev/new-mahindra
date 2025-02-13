@@ -1736,7 +1736,7 @@ extend Memoist
   def create_cod!(attrs)
     if is_cod? && attrs["cod_payment_attributes"].present? || self.cod_payment.present?
       cod_payment = cod.presence || self.cod_payment.presence || primary_lr_value_of(:itself).build_cod_payment
-      cod_payment.assign_attributes(attrs["cod_payment_attributes"])
+      cod_payment.assign_attributes(attrs["cod_payment_attributes"]) if attrs["cod_payment_attributes"].present?
       cod_payment.transport_order_id = primary_lr_value_of(:id) if self.id != primary_lr_value_of(:id)
       cod_payment.save
       self.reload
