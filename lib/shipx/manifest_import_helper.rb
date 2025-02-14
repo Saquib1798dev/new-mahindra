@@ -70,8 +70,12 @@ module ManifestImportHelper
 				raise APIError.new(message: "Can't Procure", status: APIError::RecordInvalid) unless @manifest.can_procure?
 				procurement_request = @manifest.procurement_request.presence || @manifest.build_new_procurement_request
 				procurement_request.can_request_create_responses = false
-    		procurement_request.current_user = current_user
-    		procurement_request.save
+    			procurement_request.current_user = current_user
+    			procurement_request.save
+				if procurement_request.is_a?(Quote) &&  procurement_request.permissions.blank?
+				  procurement_request.initialize_permissions
+				  procurement_request.permissions.map(&:save)				  
+				end
 				service_provider    = current_company.valid_vendors_for_procure(procurement_request).find_by_id(attrs[:service_provider_id])
 				raise APIError.new(message: "Invalid BA", status: APIError::RecordInvalid) if service_provider.blank?
 				response = procurement_request.book_response_now(service_provider)
