@@ -61,8 +61,8 @@ Migration::Application.configure do
    
   # Generate digests for assets URLs
   config.assets.digest = true
-  config.logger = Logger.new(STDOUT)
-  config.log_level = :debug
+  # config.logger = Logger.new(STDOUT)
+  # config.log_level = :debug
 
   # Defaults to Rails.root.join("public/assets")
   # config.assets.manifest = YOUR_PATH
