@@ -189,7 +189,9 @@ module ConsignmentImportHelper
 	  	if lr_attrs[:number].present?
 	      consignment = service_provider.lrs.build(lr_attrs.except(:consignor_facility_name, :consignor_facility_code, :consignee_facility_name, :consignee_facility_code, :is_draft, :consignment_type, :risk_at))
 	    else
-	      lr_attrs[:additional_ref_attributes][:data] = lr_attrs[:additional_ref_attributes][:data].to_h
+	    lr_attrs[:additional_ref_attributes] ||= {}  # handle the nil attributes
+	    lr_attrs[:additional_ref_attributes][:data] = lr_attrs[:additional_ref_attributes].fetch(:data, {}).to_h
+	      # lr_attrs[:additional_ref_attributes][:data] = lr_attrs[:additional_ref_attributes][:data].to_h
 		  lr_attrs[:additional_ref_attributes][:data][:pt_priority] = lr_attrs[:additional_ref_attributes]&.dig(:data, :pt_priority)
         consignment = service_provider.lrs.build(lr_attrs.merge(draft_lr: lr_attrs[:is_draft]).except(:consignor_facility_name, :consignor_facility_code, :consignee_facility_name, :consignee_facility_code, :is_draft, :consignment_type, :risk_at))
 	    end
