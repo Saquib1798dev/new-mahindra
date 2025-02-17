@@ -5120,7 +5120,10 @@ class Manifest < ActiveRecord::Base
       return if can_record_google_api_distance?
       unless lane&.vehicle_request_only?
         if regenerate_stops
-          manifest_stops.destroy_all 
+          # manifest_stops.destroy_all
+          ManifestStop.skip_callback(:destroy, :before, :decrement_positions_on_lower_items)
+          manifest_stops.destroy_all
+          ManifestStop.set_callback(:destroy, :before, :decrement_positions_on_lower_items)
           self.update_attributes!(manually_resequenced: false)
         end
         return if manifest_stops.present?
