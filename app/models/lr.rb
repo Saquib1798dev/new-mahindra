@@ -7945,6 +7945,10 @@ extend Memoist
     consignment_value.try(:to_f)
   end
 
+  def total_charge_in_float
+    total_charge.try(:to_f)
+  end
+
   def pickup_attempt_reason_text
     return "" unless transport_order_extension&.pickup_attempt_count.to_i > 0
 
