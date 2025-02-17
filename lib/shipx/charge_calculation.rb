@@ -37,7 +37,7 @@ module ChargeCalculation
       else
         #weight_method = ("chargable_weight_in_" + rateable.weight_measure.downcase).to_sym
         weight_method = ("chargable_weight_in_" + rateable.weight_measure&.downcase).to_sym if rateable.weight_measure.present?
-        chargable_weight = rateable.send(weight_method)
+        chargable_weight = weight_method.present? ? rateable.send(weight_method) : nil
         array << charge_line_items.build(:description => RatingRule::FREIGHT_CHARGE,
                                 :unit_measure => rateable.weight_measure,
                                 :fixed => false,
