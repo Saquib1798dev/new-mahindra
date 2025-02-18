@@ -1,6 +1,5 @@
 class NotificationMailer < ActionMailer::Base
   default :from => ShipxConfig::DEFAULT_EMAIL_SENDER_ID
-   
   def welcome_shipper(user)
     @shipper_user = user
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
@@ -136,7 +135,8 @@ class NotificationMailer < ActionMailer::Base
         zip_file = File.open(zip_path, 'wb')
         zip_file.write ReportRecord.zip_report(report_name.underscorize, CSV_FORMAT, record_array)
         zip_file.close()
-        @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_path(file_name: zip_name)).to_s
+        # @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_path(file_name: zip_name)).to_s
+        @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS,Rails.application.routes.url_helpers.download_report_zip_path(file_name: zip_name)).to_s
       end
     # mail(to: user.email, subject: name.titleize)
 
