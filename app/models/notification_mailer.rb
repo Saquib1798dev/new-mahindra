@@ -1,5 +1,6 @@
 class NotificationMailer < ActionMailer::Base
   default :from => ShipxConfig::DEFAULT_EMAIL_SENDER_ID
+  include Rails.application.routes.url_helpers
    
   def welcome_shipper(user)
     @shipper_user = user
