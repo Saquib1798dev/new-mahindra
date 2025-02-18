@@ -4772,6 +4772,14 @@ extend Memoist
   def update_last_event_at!
     Lr.transaction do
       set_last_event_at_if_required
+      # Handle the validation
+      if self.volume.present?
+        allowed_max = BigDecimal("999999999.999")
+        if self.volume > allowed_max
+          errors.add(:volume, "exceeds the maximum allowed value of #{allowed_max.to_s('F')}")
+          return false
+        end
+      end
       return if changed.blank?
       self.draft_lr = true if read_attribute(:number).blank?
       save!
