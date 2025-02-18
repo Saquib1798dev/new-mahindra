@@ -4772,14 +4772,12 @@ extend Memoist
   def update_last_event_at!
     Lr.transaction do
       set_last_event_at_if_required
-      # Calculate a scaling factor to bring volume into the allowed range.
+      # Handle the validation
       if self.volume.present?
         allowed_max = BigDecimal("999999999.999")
         if self.volume > allowed_max
-          # This factor will reduce the current volume proportionally.
-          scale_factor = allowed_max / self.volume
-          # Multiply the current volume by the scaling factor and round to 3 decimals.
-          self.volume = (self.volume * scale_factor).round(3)
+          errors.add(:volume, "exceeds the maximum allowed value of #{allowed_max.to_s('F')}")
+          return false
         end
       end
       return if changed.blank?
