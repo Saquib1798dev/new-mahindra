@@ -512,7 +512,12 @@ class Partners::PartnersController < Partners::RelationshipsController
         else
           company_relationships = CompanyRelationship.eager_load(:customer).where('vendor_id = ? ',current_company.id)
           company_relationships = company_relationships.where('is_primary_customer = ?', is_primary) if company_relationships.present?
-
+          company_relationships = Rails.cache.fetch("company_relationships_#{2}_#{true}", expires_in: 5.minutes) do
+          CompanyRelationship.eager_load(:customer)
+                            .where('vendor_id = ?', current_company.id)
+                            .where('is_primary_customer = ?', is_primary)
+        end
+        
           company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
         end
         company_relationships = CompanyRelationship.where(id: company_relationships) if company_relationships.is_a?(Array)
@@ -534,7 +539,7 @@ class Partners::PartnersController < Partners::RelationshipsController
     elsif params["entity"] == "subscribed_vendors"
       partners = ServiceProvider.where(id: @partners) 
       @partners = partners.joins(:subscribed_branches).where("vendor_branch_relationships.facility_id in (?)", current_user.facility_ids)
-      @partners = @partners.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
+      @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
       render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
     else
       @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
