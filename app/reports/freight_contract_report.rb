@@ -171,7 +171,7 @@ class FreightContractReport
     end   
 
     if @included_rating_rules_columns
-      relations_to_preload = [contract: [:customer, :vendor, :internal_order, :provided_service_option], lane: [:origin_coordinate, :destination_coordinate]]
+       relations_to_preload = [:lane_service, contract: [:customer, :vendor, :internal_order, :provided_service_option], lane: [:origin_coordinate, :destination_coordinate]]
       rating_rules_or_contracts = @only_current_rating_rule == 'true' ? query.where("rating_rules.revised = ?", false).order('rating_rules.id ASC').preload(relations_to_preload).all : query.order('rating_rules.id ASC').preload(relations_to_preload).all
     else
       relations_to_preload = [:customer, :vendor, :internal_order, :provided_service_option, rating_rules: {lane: [:origin_coordinate, :destination_coordinate]}]
