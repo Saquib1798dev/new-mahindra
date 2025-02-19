@@ -4471,7 +4471,10 @@ class Manifest < ActiveRecord::Base
 
         if trip_details[:error_message].blank? && (_waypoints.blank? || trip_details[:waypoint_order].present?)
           total_google_distance = trip_details[:total_trip_distances]
+          # manifest_stops.map(&:destroy)
+          ManifestStop.skip_callback(:destroy, :before, :decrement_positions_on_lower_items)
           manifest_stops.map(&:destroy)
+          ManifestStop.set_callback(:destroy, :before, :decrement_positions_on_lower_items)
           create_manifest_stops_for_routing!(_origin, _destination, _waypoints, lr_origins_map, lr_destinations_map, trip_details, calculate_distance=true, true)
           update_attributes!(trip_distance: total_google_distance)
         else
