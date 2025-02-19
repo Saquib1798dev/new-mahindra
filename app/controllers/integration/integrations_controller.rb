@@ -117,7 +117,20 @@ class Integration::IntegrationsController < ApplicationController
   def map_request_response
     preload_api_user unless current_user.present?
 
-    @original_params = params.to_json
+    # @original_params = params.to_json
+    # here the file not convert to the json (error: Encoding::UndefinedConversionError) so for we added the below solution
+    params_without_file = params.except(:file)
+    @original_params = params_without_file.to_json
+
+    params_with_file_info = params.to_h.merge(
+      "file" => {
+        "original_filename" => params[:file].original_filename,
+        "content_type" => params[:file].content_type,
+        "size" => params[:file].size
+      }
+    )
+    @original_params = params_with_file_info.to_json
+    Rails.logger.info "----------map_request_response----#{@original_params.inspect}"
 
     map_request
 
