@@ -477,8 +477,7 @@ class Partners::PartnersController < Partners::RelationshipsController
       format.js
     end
   end
-
-
+  
   def search
     @partners = []
     @display_query = params[:q].to_s
@@ -542,8 +541,7 @@ class Partners::PartnersController < Partners::RelationshipsController
       @search_result = true
       render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
    end
-  end 
-
+  end
 
   def add_primary_vendor
     if current_company_is_a_service_provider? && customer?

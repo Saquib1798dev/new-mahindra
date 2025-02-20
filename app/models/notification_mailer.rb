@@ -1,6 +1,5 @@
 class NotificationMailer < ActionMailer::Base
   default :from => ShipxConfig::DEFAULT_EMAIL_SENDER_ID
-   
   def welcome_shipper(user)
     @shipper_user = user
     mail(:to => user.email, :from => TranstechHelper.email_sender_id(user), :subject => 'Welcome to shipX.in') if user.email.present?
