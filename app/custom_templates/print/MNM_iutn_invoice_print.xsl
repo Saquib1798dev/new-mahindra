@@ -395,7 +395,7 @@
       </tr>
     </xsl:if>
 
-    <p><xsl:value-of select="$delayed-pickup-penalty"/></p>
+    <!-- <p><xsl:value-of select="$delayed-pickup-penalty"/></p> -->
     <xsl:if test="$delayed-pickup-penalty != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px; color:red;">Delayed Pickup Penalty
@@ -406,7 +406,7 @@
       </tr>
     </xsl:if>
 
-    <p><xsl:value-of select="$delayed-placement-penalty"/></p>
+    <!-- <p><xsl:value-of select="$delayed-placement-penalty"/></p> -->
     <xsl:if test="$delayed-placement-penalty != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px; color:red;">Delayed Placement Penalty
@@ -418,7 +418,7 @@
     </xsl:if>
     
 
-    <p><xsl:value-of select="$pod-delivery-delay-penalty"/></p>
+    <!-- <p><xsl:value-of select="$pod-delivery-delay-penalty"/></p> -->
     <xsl:if test="$pod-delivery-delay-penalty != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px; color:red;">POD Delivery Delay Penalty
@@ -430,7 +430,7 @@
     </xsl:if>
 
 
-    <p><xsl:value-of select="$damage-penalty"/></p>
+    <!-- <p><xsl:value-of select="$damage-penalty"/></p> -->
     <xsl:if test="$pod-delivery-delay-penalty != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px; color:red;">Damage Penalty
@@ -442,7 +442,7 @@
     </xsl:if>
 
 
-    <p><xsl:value-of select="$shortage-penalty"/></p>
+    <!-- <p><xsl:value-of select="$shortage-penalty"/></p> -->
     <xsl:if test="$pod-delivery-delay-penalty != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px; color:red;">Shortage Penalty
