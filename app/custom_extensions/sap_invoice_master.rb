@@ -131,7 +131,7 @@ class SapInvoiceMaster
       #odn_no = post_submit
     else
       if event.event_type == Event::SUBMITTED
-        Rails.logger.info  inv #{@invoice.inspect}"
+        Rails.logger.info "invoice : #{@invoice.inspect}"
         post_submit
       elsif event.event_type == Event::PREPARED
         Rails.logger.info "invoice PREPARED : #{@invoice.inspect}"
