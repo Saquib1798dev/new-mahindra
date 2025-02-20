@@ -506,41 +506,31 @@ class Integration::TripsController < Integration::IntegrationsController
     ## Save TransportOrderExtension
   end
 
-  # def map_lr_data(trip, params)
-  #   @manifest = trip
-  #   params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
-  #   @trip.update_attributes(expected_count: params[:lrs].count)
-  #   params[:lrs].each do |lr|
-  #     lr.except!("sequence") if lr.include?("sequence")
-  #     lr_params = lr
-  #     validation_errors = validate_lr_required_fields(lr_params)
-  #     append_error(trip, "errors_#{rand(100..999)}", validation_errors)
-
-  #     if validation_errors.any? && params[:lrs].count == 1
-  #       render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
-  #     end
-  #     validate_and_save_lr(lr_params,@manifest)
-  #   end
-  # end
-
   def map_lr_data(trip, params)
     @manifest = trip
-    params[:lr] = params[:lrs].first
-    validation_errors = validate_lr_required_fields(params[:lr])
-    if validation_errors.any?
-      render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+    params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
+    @trip.update_attributes(expected_count: params[:lrs].count)
+    params[:lrs].each do |lr|
+      lr.except!("sequence") if lr.include?("sequence")
+      lr_params = lr
+      validation_errors = validate_lr_required_fields(lr_params)
+      append_error(trip, "errors_#{rand(100..999)}", validation_errors)
+
+      if validation_errors.any? && params[:lrs].count == 1
+        render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+      end
+      validate_and_save_lr(lr_params,@manifest)
     end
-    validate_and_save_lr(params[:lr],@manifest)
   end
 
-  # def append_error(trip, error_category, new_messages)
-  #   existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
-  #   new_messages_array = new_messages.split(",") # Convert new messages to an array
-  #   # Merge new messages with existing ones (avoid duplicates)
-  #   existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
-  #   trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
-  #   ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
-  # end
+  def append_error(trip, error_category, new_messages)
+    existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
+    new_messages_array = new_messages.split(",") # Convert new messages to an array
+    # Merge new messages with existing ones (avoid duplicates)
+    existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
+    trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+    ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
+  end
 
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
@@ -641,10 +631,9 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
-        #  if @consignment.save
-        #   @trip.update_attributes(actual_count: @trip.actual_count + 1 )
-        # end
-        @consignment.save
+         if @consignment.save
+          @trip.update_attributes(actual_count: @trip.actual_count + 1 )
+        end
         @consignment.reload
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
