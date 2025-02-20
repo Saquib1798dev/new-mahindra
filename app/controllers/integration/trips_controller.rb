@@ -483,6 +483,13 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
     @procurement_request.save  ### Save Quote
+
+
+    if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+      @procurement_request.initialize_permissions
+      @procurement_request.permissions.map(&:save)				  
+    end
+
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.service_provider_id = @service_provider.id
     # @document.save ### Save Challan
@@ -1944,6 +1951,12 @@ class Integration::TripsController < Integration::IntegrationsController
           flash[:error] = "Sorry, could not create procurement request."
           redirect_to @requestable.is_a?(Lr) ? consignment_path(@requestable) :  pickup_request_path(@requestable)
         end
+
+        if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+				  @procurement_request.initialize_permissions
+				  @procurement_request.permissions.map(&:save)				  
+				end
+
       end
     else
       @procurement_request = @requestable.procurement_request
