@@ -630,7 +630,7 @@ $('#contract_inherited_from_contract_id').change(function(){
         $('#profit_center').show();
         $('#openTablePopupEditSelection').hide();
         $('#customer_input').show();
-        $('#original_customer').hide();
+        $('#original_customer').show();
       } else if (companyGroupFalse) {
         $('#billing_logic_row').show();
         $('#contract_internal_order').hide();
@@ -987,21 +987,27 @@ $('#contract_inherited_from_contract_id').change(function(){
 
   });
 
-
-
   $(document).ready(function() {
     function toggleBillingLogicElements() {
+      var urlParams = new URLSearchParams(window.location.search);
+      var type = urlParams.get('type'); // Get the 'type' parameter from the URL
       var originalShipperTrue = $('#original_shipper_true').is(':checked');
       var companyGroupFalse = $('#company_group_false').is(':checked');
 
       if (originalShipperTrue) {
         $('#billing_logic_row').hide();
-        $('#original_customer').hide();
-        // $('#billing_logic_select').hide();
+        if (type === 'vendor') {
+          $('#original_customer').show();
+        } else {
+          $('#original_customer').hide();
+        }
       } else if (companyGroupFalse) {
         $('#billing_logic_row').show();
-        $('#original_customer').show();
-        // $('#billing_logic_select').show();
+        if (type === 'vendor') {
+          $('#original_customer').show();
+        } else {
+          $('#original_customer').hide();
+        }
       }
     }
 
