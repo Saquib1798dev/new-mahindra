@@ -3,7 +3,7 @@ class MnmObExtension
     Rails.logger.info("MNM_OB i = #{event.eventable_id} retry #{retry_count}")
     return if retry_count == 5
     invoice = event.eventable
-    if invoice.number.blank?
+    if invoice&.number.blank?
       return send_later(:send_invoice_on_submit, event, retry_count + 1)
     end
     raise APIError.new(message: "MNM_OB_INVOICE: Invoice is not submitted", status: APIError::RecordInvalid, code: "API00002") if invoice.number.blank?
@@ -18,9 +18,22 @@ class MnmObExtension
     # This code is commented out for temprory purpose because this change is partial , there are many more changes related to this but its not in upgrade for now
     # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
     # unless extensions.map(&:service_id).include?(invoice.service&.id)
+      # invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
+      # send_later(:send_invoice_pdf, invoice)
+    # end
+
+    first_transport_order = invoice&.transport_orders&.first
+      manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests
+          first_transport_order.manifests
+        elsif first_transport_order&.respond_to?(:manifest)
+          [first_transport_order.manifest].compact
+        else
+          []
+        end
+    unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)# && (extensions.map(&:service_id).include?(invoice.service&.id))
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       send_later(:send_invoice_pdf, invoice)
-    # end
+    end
     Rails.logger.info "======== MnmObExtension ======3==="
   end
 

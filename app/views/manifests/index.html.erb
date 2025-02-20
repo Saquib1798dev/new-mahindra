@@ -57,6 +57,9 @@
       <th>Shipper</th>
       <th>#</th>
       <th>Weight</th>
+      <% if current_company.eql?(461511) %>
+        <th>Vehicle Capacity</th>
+      <% end %>
       <th>Date</th>
       <th>Status</th>
       <th class="noprint">Actions</th>
@@ -87,6 +90,9 @@
             0
           <% end -%>
         </td>
+        <% if current_company.eql?(461511) %>
+          <td><%= (manifest&.truck_category&.max_weight.present? ? (manifest&.truck_category&.max_weight.to_f * 1000) : 0) %> <%= Lr::KGS %></td>
+        <% end %>
         <td><%=my_h formatted_date2(manifest.manifest_date) %></td>
         <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
         <td class="noprint">

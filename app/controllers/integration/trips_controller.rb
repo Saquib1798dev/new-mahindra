@@ -84,6 +84,22 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+  def listing_lane
+    @service_provider = current_user.try(:employed_by)
+    Rails.logger.info("Kuber2 listing_lane service_provider: #{@service_provider&.inspect}")
+    @lanes = @service_provider.lanes_for(@filter_type)
+    Rails.logger.info("Kuber2 listing_lane lanes: #{@lanes&.inspect}")
+    if @lanes.present?
+      render json: { status: "success", data: @lanes }, status: :ok
+    else
+      render json: { status: "error", message: "Lanes not found" }, status: :not_found
+    end
+    rescue ActiveRecord::RecordNotFound => e
+      render json: { status: "error", message: message }, status: status
+    rescue StandardError => e
+      render json: { status: "An error occurred", message: message }, status: internal_server_error
+  end
+
   def findv2
     identifier = params[:trip][:identifier]
     is_branch_user = !current_user.is_driver && current_user.has_privilege?(:can_manage_trip_list)
@@ -390,6 +406,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
     params[:trip][:lane_id] = @lane.id  if @lane.present?
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
+    params[:procurement_type] = params[:trip][:procurement_type]
     params[:trip].delete(:number_of_trip)
     trip_ids = []
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
@@ -466,6 +483,13 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
     @procurement_request.save  ### Save Quote
+
+
+    if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+      @procurement_request.initialize_permissions
+      @procurement_request.permissions.map(&:save)				  
+    end
+
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
     @document.service_provider_id = @service_provider.id
     # @document.save ### Save Challan
@@ -482,6 +506,23 @@ class Integration::TripsController < Integration::IntegrationsController
     ## Save TransportOrderExtension
   end
 
+  # def map_lr_data(trip, params)
+  #   @manifest = trip
+  #   params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
+  #   @trip.update_attributes(expected_count: params[:lrs].count)
+  #   params[:lrs].each do |lr|
+  #     lr.except!("sequence") if lr.include?("sequence")
+  #     lr_params = lr
+  #     validation_errors = validate_lr_required_fields(lr_params)
+  #     append_error(trip, "errors_#{rand(100..999)}", validation_errors)
+
+  #     if validation_errors.any? && params[:lrs].count == 1
+  #       render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+  #     end
+  #     validate_and_save_lr(lr_params,@manifest)
+  #   end
+  # end
+
   def map_lr_data(trip, params)
     @manifest = trip
     params[:lr] = params[:lrs].first
@@ -491,6 +532,15 @@ class Integration::TripsController < Integration::IntegrationsController
     end
     validate_and_save_lr(params[:lr],@manifest)
   end
+
+  # def append_error(trip, error_category, new_messages)
+  #   existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
+  #   new_messages_array = new_messages.split(",") # Convert new messages to an array
+  #   # Merge new messages with existing ones (avoid duplicates)
+  #   existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
+  #   trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+  #   ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
+  # end
 
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
@@ -591,6 +641,9 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
+        #  if @consignment.save
+        #   @trip.update_attributes(actual_count: @trip.actual_count + 1 )
+        # end
         @consignment.save
         @consignment.reload
       end
@@ -1898,6 +1951,12 @@ class Integration::TripsController < Integration::IntegrationsController
           flash[:error] = "Sorry, could not create procurement request."
           redirect_to @requestable.is_a?(Lr) ? consignment_path(@requestable) :  pickup_request_path(@requestable)
         end
+
+        if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+				  @procurement_request.initialize_permissions
+				  @procurement_request.permissions.map(&:save)				  
+				end
+
       end
     else
       @procurement_request = @requestable.procurement_request
