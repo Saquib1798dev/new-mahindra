@@ -70,6 +70,12 @@ def create_challan
 
     flag = Quote.shipx_transaction do
       @procurement_request.save
+
+      if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+        @procurement_request.initialize_permissions
+        @procurement_request.permissions.map(&:save)				  
+      end
+
       if @response.blank?
         @response = @procurement_request.book_response_now(service_provider)
         @document = current_company.build_document_from_procurement_response(@response)

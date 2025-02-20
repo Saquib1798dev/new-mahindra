@@ -643,6 +643,10 @@ class Mobile2::ManifestsController < Mobile2::Mobile2Controller
       procurement_request.can_request_create_responses = false
       procurement_request.current_user = current_user
       procurement_request.save!
+      if procurement_request.is_a?(Quote) &&  procurement_request.permissions.blank?
+        procurement_request.initialize_permissions
+        procurement_request.permissions.map(&:save)				  
+      end
       procurement_request
     end
   end

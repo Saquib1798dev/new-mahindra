@@ -205,6 +205,10 @@ module Mobile
         procurement_request.can_request_create_responses = false
         procurement_request.current_user = current_user
         procurement_request.save
+        if procurement_request.is_a?(Quote) &&  procurement_request.permissions.blank?
+				  procurement_request.initialize_permissions
+				  procurement_request.permissions.map(&:save)				  
+				end
         service_provider = ServiceProvider.find_by_id(params[:challan][:service_provider_id]) if params[:challan].present?
         @response = procurement_request.book_response_now(service_provider)
         create_challan if @response.present?
