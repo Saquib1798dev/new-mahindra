@@ -618,6 +618,9 @@ $('#contract_inherited_from_contract_id').change(function(){
 
   $(document).ready(function() {
     function toggleBillingLogicElements() {
+      var urlParams = new URLSearchParams(window.location.search);
+      var type = urlParams.get('type'); // Get the 'type' parameter from the URL
+
       var originalShipperTrue = $('#original_shipper_true').is(':checked');
       var companyGroupFalse = $('#company_group_false').is(':checked');
 
@@ -630,7 +633,13 @@ $('#contract_inherited_from_contract_id').change(function(){
         $('#profit_center').show();
         $('#openTablePopupEditSelection').hide();
         $('#customer_input').show();
-        $('#original_customer').show();
+
+        if (type === 'vendor') {
+          $('#original_customer').show();
+        } else {
+          $('#original_customer').hide();
+        }
+
       } else if (companyGroupFalse) {
         $('#billing_logic_row').show();
         $('#contract_internal_order').hide();
@@ -639,11 +648,14 @@ $('#contract_inherited_from_contract_id').change(function(){
         $('#cost_center').hide();
         $('#openTablePopupEditSelection').show();
         $('#customer_input').hide();
-        $('#original_customer').show();
-        // $('#billing_logic_select').show();
+
+        if (type === 'vendor') {
+          $('#original_customer').show();
+        } else {
+          $('#original_customer').hide();
+        }
       }
     }
-
     // Initial check on page load
     toggleBillingLogicElements();
 
