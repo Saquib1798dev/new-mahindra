@@ -4,7 +4,7 @@ class Integration::PodsController < Integration::IntegrationsController
 
   def list
     company = in_service_provider(params[:lr]).presence || current_user.company
-    params['lr']['pod-document-type'] = params['lr']['pod-document-type'].present? ? params['lr']['pod-document-type'] : 'EPOD'
+    params['lr']['pod_document_type'] = params['lr']['pod_document_type'].present? ? params['lr']['pod_document_type'] : 'EPOD'    
     lrs = get_lrs(params, company)
     if lrs.present?
       parent_attributes, children = get_template
@@ -199,7 +199,7 @@ class Integration::PodsController < Integration::IntegrationsController
 
   def get_proc
     Proc.new do |op, rec|
-      op[:builder].tag!('pod-document-type', rec.pod_attachment_by_type([params['lr']['pod_document_type']]).try(:document_type))
+      op[:builder].tag!('pod-document-type', check_document_type(rec))
       op[:builder].tag!('pod-recorded-at', rec.pod_attachment_by_type([params['lr']['pod_document_type']]).try(:created_at))
       op[:builder].tag!('pod-image-url', pod_image_url(rec))
       op[:builder].tag!('actual-delivered-at', TranstechHelper.notify_date(rec.delivery_event_recorded_at))
@@ -212,7 +212,7 @@ class Integration::PodsController < Integration::IntegrationsController
       hash[:lrs] = lrs.map do |lr|
         lr_hash = lr.as_json(only: {}, methods: parent_attributes, include: children, root: 'lr')
         lr_hash["lr"][:pod_document_type] = check_document_type(lr)
-        lr_hash["lr"][:pod_recorded_at] = lr.pod_attachment_by_type([params['lr']['pod-document-type']]).try(:created_at)
+        lr_hash["lr"][:pod_recorded_at] = lr.pod_attachment_by_type([params['lr']['pod_document_type']]).try(:created_at)
         lr_hash[:pod_recorded_at] = lr.pod_events.try(:last).try(:recorded_at)
         lr_hash[:pod_image_url] = pod_image_url(lr)
         lr_hash[:actual_delivered_at] = TranstechHelper.notify_date(lr.delivery_event_recorded_at)
@@ -223,13 +223,12 @@ class Integration::PodsController < Integration::IntegrationsController
   end
 
   def pod_image_url(lr)
-    pod_doc_param = (request.content_type == 'application/xml') ? params['lr']['pod_document_type'] : params['lr']['pod-document-type']
-    image_uri = lr.pod_attachment_by_type([pod_doc_param])&.document&.url
+    image_uri = lr.pod_attachment_by_type([params['lr']['pod_document_type']])&.document&.url
     image_uri.present? ? URI.join(request.url, image_uri) : ""
   end
 
   def check_document_type(lr)
     pod_types_list = Attachment.document_type_list(lr, [current_user.company.id, nil]).flatten.uniq + [Attachment::EPOD_DOCUMENT_TYPE, Attachment::POD_DOCUMENT_TYPE]
-    pod_types_list.include?(params['lr']['pod-document-type']) ? params['lr']['pod-document-type'] : ''
+    pod_types_list.include?(params['lr']['pod_document_type']) ? params['lr']['pod_document_type'] : ''
   end
 end
