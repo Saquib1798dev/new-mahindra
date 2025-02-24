@@ -25,13 +25,15 @@ class RevisionRequestHeader < ActiveRecord::Base
 				}
 			  end
 				revision.revision_request_details.create!(revision_details)
-				event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(obj.class.name, Event::REVISION, 10).try(:id)
+				#event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(obj.class.name, Event::REVISION, 10).try(:id)
+				event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: obj.class.name, name: Event::REVISION, sequence_number: 10).try(:id)
 				obj.events.create!(event_type: Event::REVISION,
 	                            event_master_record_id: event_master_record_id,
 	                            occurred_at: Time.current,
 	                            description: "#{obj.class.name} #{obj.number} - #{params[:type]} #{Event::REVISION}") if create_revision_event
 
-				_event_master_record_id = EventMasterRecord.find_by_entity_type_and_name(revision.class.name, _revision_type).try(:id)
+				#_event_master_record_id = EventMasterRecord.find_by_entity_type_and_name(revision.class.name, _revision_type).try(:id)
+				_event_master_record_id = EventMasterRecord.find_by(entity_type: revision.class.name, name: _revision_type).try(:id)
 				event = revision.events.create!(event_type: _revision_type,
 	                            event_master_record_id: _event_master_record_id,
 	                            event_location_facility_id: current_user&.facility_id,
