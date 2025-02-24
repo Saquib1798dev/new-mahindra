@@ -56,7 +56,7 @@ class RevisionRequestHeader < ActiveRecord::Base
 			notes = (params.has_key?(:ct_task) ? params[:ct_task][:notes] : "")
 			reason_code = (params.has_key?(:ct_task) && params[:ct_task][:closing_reason_code_id].present? ?  CategoryCode.find_by_id(params[:ct_task][:closing_reason_code_id]).try(:name) : "")
 			event_type = ((params.has_key?(:state) && params[:state] == "rejected") ? Event::REJECTED : Event::APPROVED)
-			event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(self.entityable.class.name, event_type, 10).try(:id)
+			event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: self.entityable.class.name, name: event_type, sequence_number: 10).try(:id)
 			self.entityable.events.create!(event_type: event_type,
                                 event_master_record_id: event_master_record_id,
 	                            occurred_at: Time.current,
