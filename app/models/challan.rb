@@ -2113,6 +2113,7 @@ class Challan < TransportOrder
   end
 
   def mark_vehicle_as_booked
+    process_attached_vehicle if self.attached_vehicle_id.present?
     v = find_or_create_vehicle(attr_vehicle_number, false)
     return if v.blank?
 
