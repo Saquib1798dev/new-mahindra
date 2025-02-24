@@ -434,13 +434,14 @@ class Integration::TripsController < Integration::IntegrationsController
       dest_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", final_destination_facility_id, "Facility").try(:last)
       service_option = @lane.all_service_option_list.find { |option| option[0] == "FTL-Normal" }
       ftl_normal_id = service_option ? service_option[1] : nil
+      shipper_id = params[:lrs]&.first&.dig(:shipper_id) #I1397
       @lane.origin_coordinate_id = origin_coordinate.try(:id)
       @lane.destination_coordinate_id = dest_coordinate.try(:id)
       @lane.origin_region_radius = nil
       @lane.is_service_lane = true
-      @lane.is_operation_lane = false
+      @lane.is_operation_lane = true #I1397
       @lane.is_contract_lane = true
-      @lane.shipper_id = nil
+      @lane.shipper_id = shipper_id #I1397
       @lane.consider_permit_hold = ""
       @lane.consider_draft_lr = "N"
       @lane.default_trip_service_id = ftl_normal_id ### FTL normal
@@ -451,7 +452,9 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.is_delivery_lane = true
       @lane.is_line_haul_lane = false
       @lane.creator_company_id = current_company.id
-      @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
+      # NoMethodError Exception: undefined method +' for nil:NilClass commented the below code and add new code @lane.name
+      # @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
+      @lane.name = "#{origin_coordinate&.facility&.name.to_s} - #{dest_coordinate&.facility&.name.to_s}"
       @lane.save
     end
     return @lane
