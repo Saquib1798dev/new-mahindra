@@ -7151,7 +7151,7 @@ end
   def update_current_loc_on_unload(lr, unloaded_at_facility, time, current_user=nil,unload_delay_reason_id=nil, discrepancy = nil)
     mlr = active_manifest_lrs.detect { |mlr| mlr.lr_id == lr.id }
     return if mlr.present? && mlr.manifest_lr_pickup? && mlr.status == ManifestLr::STATUS_ATTEMPTED
-    if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr.request.destination_facility.id != lr.consignee_address_id)
+    if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr&.request&.destination_facility&.id != lr.consignee_address_id)
       lr.update_attributes!(current_location_facility_id: unloaded_at_facility.try(:id))
     else
       attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name) || events.last.try(:reported),
