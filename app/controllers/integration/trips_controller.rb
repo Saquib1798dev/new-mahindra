@@ -12,6 +12,7 @@ class Integration::TripsController < Integration::IntegrationsController
   before_action :get_service_provider, only: [:create_trips]
   before_action :set_default_format, only: [:create_trips]
   EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
+  MATERIAL_INDENT= "Material Indent"
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -487,14 +488,15 @@ class Integration::TripsController < Integration::IntegrationsController
     params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
     @trip.update_attributes(expected_count: params[:lrs].count)
     params[:lrs].each do |lr|
+      byebug
       lr.except!("sequence") if lr.include?("sequence")
       lr_params = lr
       validation_errors = validate_lr_required_fields(lr_params)
-      if validation_errors.any? && params[:lrs].count == 1
+      if validation_errors.any? && params[:trip][:procurement_type] == MATERIAL_INDENT
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
-      # append_error(trip, "errors_#{rand(100..999)}", validation_errors)
+      append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT
     end
   end
 
@@ -607,13 +609,12 @@ class Integration::TripsController < Integration::IntegrationsController
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
-          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if @consignment_error[:message].present?
+          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if @consignment_error[:message].present? && params[:trip][:procurement_type] == MATERIAL_INDENT
         end
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
-      error_message = error_message << @consignment_error
       combine_error_msg = error_message << @cons_message   if @cons_message.present?
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
