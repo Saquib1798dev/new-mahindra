@@ -4962,19 +4962,21 @@ extend Memoist
     Lr.transaction do
       lr = self
       lr.attributes = all_params[:lr]
-      lr.consignment_holds.each do |hold|
+      lr&.consignment_holds.each do |hold|
         if hold.marked_for_destruction?
           lr.events.create!(creator_id: current_user_id,
                             event_type: Event::RELEASED_FROM_HOLD,
-                            event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(lr.class.name, Event::RELEASED_FROM_HOLD).try(:id),
-                            occurred_at: Time.zone.parse(params[hold.hold_type]),
+                            event_master_record_id: EventMasterRecord.find_by(entity_type: lr.class.name, name: Event::RELEASED_FROM_HOLD)&.id,
+                            # occurred_at: Time.zone.parse(params[hold&.hold_type]),
+                            occurred_at: (params.dig(:hold, :hold_type).present? ? Time.zone.parse(params.dig(:hold, :hold_type)) : nil),
                             event_location_facility_id: current_location_facility_id,
                             description: [ConsignmentHold.release_event_description(hold.hold_type), hold.remarks, hold.reason ].reject(&:blank?).join(' - '))
         elsif hold.new_record?
           lr.events.create!(creator_id: current_user_id,
                             event_type: Event::HOLD,
-                            event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(lr.class.name, Event::HOLD).try(:id),
-                            occurred_at: Time.zone.parse(params[hold.hold_type]),
+                            event_master_record_id: EventMasterRecord.find_by(entity_type: lr.class.name, name: Event::HOLD)&.id,
+                            # occurred_at: Time.zone.parse(params[hold&.hold_type]),
+                            occurred_at: (params.dig(:hold, :hold_type).present? ? Time.zone.parse(params.dig(:hold, :hold_type)) : nil),
                             event_location_facility_id: current_location_facility_id,
                             description: [ConsignmentHold.hold_event_description(hold.hold_type), hold.remarks, hold.reason ].reject(&:blank?).join(' - '))
         end
