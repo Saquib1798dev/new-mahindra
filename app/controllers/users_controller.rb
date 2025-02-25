@@ -440,7 +440,7 @@ class UsersController < ApplicationController
 
   def fetch_linkable_users
     _company = @user.associated_companies.where(id: params[:linkable_company_id]).try(:last)
-    users = _company.users.select([:id, :name, :login]).flatten
+    users = _company.users.select([:id, :name, :login])
     users.present? ? (render json: users) : (head :ok)
   end
 
@@ -448,7 +448,7 @@ class UsersController < ApplicationController
     company_ids = params[:company_ids].present? && params[:company_ids].flatten.reject(&:blank?).map(&:to_i)
     companies = (company_ids.present? ? 
                 @user.associated_companies.where("id not in (?)", company_ids) :
-                @user.associated_companies).select([:id, :name]).flatten
+                @user.associated_companies).select([:id, :name])
     companies.present? ? (render json: companies) : (head :ok)
   end
 
