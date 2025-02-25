@@ -1348,7 +1348,7 @@ class User < ActiveRecord::Base
     TaskAssignment.transaction do
       flag = TaskAssignment.where(conditions.join(" and ")).destroy_all
       params[:task_types].each do |task_id|
-        flag = TaskAssignment.find_or_create_by_user_id_and_task_type_id(self.id,task_id)
+        flag = TaskAssignment.find_or_create_by(user_id: self.id,task_type_id: task_id)
       end unless params[:task_types].blank?
     end
     flag
