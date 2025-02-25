@@ -49,7 +49,7 @@ class ServiceProviderEInvoiceIntegration
           invoice.reload
           sleep 20
           invoice.reload
-          invoice.send_later_at(3.minutes.since, :sign_invoice_pdf, creator, creator.try(:company_id), "PostEInvoice")
+          invoice.send_later_at(3.minutes.since, :sign_invoice_pdf, creator, creator.try(:company_id))
           Rails.logger.info "######################### TEST : #{invoice.e_invoice_number} #####################"
 
           # Step 2: Delay the sending of the signed invoice PDF
@@ -63,6 +63,37 @@ class ServiceProviderEInvoiceIntegration
       Rails.logger.error("E-Invoice Post Error id #{invoice.id} number #{invoice.number} >>> " + e.inspect)
       Rails.logger.error("backtrace: " + e.backtrace.inspect) if e.respond_to?(:backtrace)
       raise ShipxException.new("Unable to Post E-Invoice #{invoice.number} #{e.message}", invoice)
+    end
+  end
+
+  def send_invoice_pdf(invoice)
+    Rails.logger.info "SIGN INVOICE PDF  ........................................................................."
+    file_name = "#{invoice.number}_#{invoice.submitted_at.try(:strftime, "%m%d%Y")}_#{invoice.id}.pdf"
+    atc = invoice.attachments.where(document_type: Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE).try(:last)
+    return nil if atc.blank?
+    document =atc.document
+    Rails.logger.info "In send invoice pdf......"
+    filename_with_path= document.path
+    tmp_file = Tempfile.new("#{invoice.id}.pdf")
+    document.copy_to_local_file(document.default_style, tmp_file.path)
+    begin
+      Net::SFTP.start("103.81.88.56", "mpodd", :password => "India@2022") do |sftp|
+        Rails.logger.info("MnmObExtension Rails ENV for #{Rails.env}")
+        Rails.logger.info("MnmObExtension filename with path #{filename_with_path}")
+        Rails.logger.info("MnmObExtension document data  #{document}")
+        if Rails.env == "production"
+          sftp.remove("/Home/mpodd/#{file_name}")
+          sftp.upload(tmp_file.path,"/Home/mpodd/#{file_name}")
+        else
+          sftp.remove("/Home/mpodd/logifreight/#{file_name}")
+          sftp.upload(tmp_file.path,"/Home/mpodd/logifreight/#{file_name}")
+        end
+      end
+    rescue Net::SFTP::StatusException => e
+      puts "SFTP upload failed with error: #{e.message}"
+    ensure
+      tmp_file.close
+      tmp_file.unlink
     end
   end
 
