@@ -488,7 +488,6 @@ class Integration::TripsController < Integration::IntegrationsController
     params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
     @trip.update_attributes(expected_count: params[:lrs].count)
     params[:lrs].each do |lr|
-      byebug
       lr.except!("sequence") if lr.include?("sequence")
       lr_params = lr
       validation_errors = validate_lr_required_fields(lr_params)
