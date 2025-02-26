@@ -508,10 +508,13 @@ class Partners::PartnersController < Partners::RelationshipsController
       else
         if vendor?
           company_relationships = CompanyRelationship.joins(:vendor).where('customer_id = ?', current_company.id).where('companies.state in (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"]).where("companies.name like ?", "%#{@display_query}%")
+
           #company_relationships = CompanyRelationship.eager_load(:vendor).where('customer_id = ?',current_company.id)
           #company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
         else
-          company_relationships = CompanyRelationship.joins(:customer).where('vendor_id = ?', current_company.id).where('companies.state in (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"]).where("companies.name like ?", "%#{@display_query}%")
+          company_relationships = CompanyRelationship.joins(:customer).where('vendor_id = ?', current_company.id).where('companies.state in (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"]).where("companies.name like ?", "%#{@display_query}%").where(is_primary_customer: is_primary)
+
+          
           #company_relationships = CompanyRelationship.eager_load(:customer).where('vendor_id = ? ',current_company.id)
           #company_relationships = company_relationships.where('is_primary_customer = ?', is_primary) if company_relationships.present?
 
