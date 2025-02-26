@@ -302,8 +302,6 @@
 
             .remarks{
               font-size: 7.4pt;
-              color: red;
-
             }
 
             @page landscape{
