@@ -131,6 +131,7 @@ class ContractsController < DesktopController
     contract_params_with_company_group = params[:contract].merge(company_group: params[:company_group], group_data: session[:draft_data].to_json, billing_logic_type: params[:contract][:billing_logic_type])
     if @contract.editable?(@current_company.id)
       if @contract.update_attributes(contract_params_with_company_group)
+        @contract.inherited_contracts.update_all(end_date: @contract.end_date
         flash[:notice] = 'Contract was successfully updated.'
         redirect_to contracts_path(:type => @contract_type)
       else
