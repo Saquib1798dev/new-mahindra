@@ -511,7 +511,7 @@ class Partners::PartnersController < Partners::RelationshipsController
           #company_relationships = CompanyRelationship.eager_load(:vendor).where('customer_id = ?',current_company.id)
           #company_relationships = company_relationships.where('companies.state in (?)', [Company::CREATED_STATE,Company::ACTIVE_STATE,"suspended"]).where("companies.name like ?", "%#{@display_query}%") if company_relationships.present?
         else
-          company_relationships = CompanyRelationship.joins(:customer).where('vendor_id = ?', current_company.id).where('companies.state in (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"]).where("companies.name like ?", "%#{@display_query}%")
+          company_relationships = CompanyRelationship.joins(:customer).where('vendor_id = ?', current_company.id).where('companies.state in (?)', [Company::CREATED_STATE, Company::ACTIVE_STATE, "suspended"]).where("companies.name like ?", "%#{@display_query}%").where(is_primary_customer: is_primary)
           #company_relationships = CompanyRelationship.eager_load(:customer).where('vendor_id = ? ',current_company.id)
           #company_relationships = company_relationships.where('is_primary_customer = ?', is_primary) if company_relationships.present?
 
@@ -539,6 +539,11 @@ class Partners::PartnersController < Partners::RelationshipsController
       @partners = @partners.to_a.flatten.compact.uniq.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
       render :action => 'subscribed_vendors', partner: @partner_type, type: params[:type], entity: params[:entity]
     else
+      if is_primary
+        @partners = CompanyRelationship.where(id: @partners.pluck(:id)).where(is_primary_customer: true)
+      else
+        @partners = CompanyRelationship.where(id: @partners.pluck(:id)).where(is_primary_customer: false)
+      end 
       @partners = @partners.paginate(page: params[:page], :per_page => DEFAULT_SEARCH_PAGE_SIZE)
       @search_result = true
       render :action => 'index', partner: @partner_type, type: params[:type], entity: params[:entity]
