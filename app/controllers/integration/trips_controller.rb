@@ -518,21 +518,23 @@ class Integration::TripsController < Integration::IntegrationsController
       lr.except!("sequence") if lr.include?("sequence")
       lr_params = lr
       validation_errors = validate_lr_required_fields(lr_params)
-      if validation_errors.any? && params[:trip][:procurement_type] == MATERIAL_INDENT
+      if validation_errors.any? && params[:trip][:procurement_type] != MATERIAL_INDENT
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
-      append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT
+      append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
   end
 
   def append_error(trip, error_category, new_messages)
-    existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
-    new_messages_array = new_messages.split(",") # Convert new messages to an array
-    # Merge new messages with existing ones (avoid duplicates)
-    existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
-    trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
-    ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
+    unless new_messages.blank?
+      existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
+      new_messages_array = new_messages.split(",") # Convert new messages to an array
+      # Merge new messages with existing ones (avoid duplicates)
+      existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
+      trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+      ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
+    end
   end
 
   def validate_and_save_lr(params,manifest)
@@ -599,7 +601,7 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.skip_duplicate_invoice_check = true
         repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
         slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
-        @consignment_error = @consignment.for_api_create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) 
+        @consignment_error = @consignment.for_api_create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date])
         # unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
         ### For create lrs => (m.try(:lane).try(:consider_drop_points_only_consignee?))
         @consignment.invoice_number = ""
@@ -635,7 +637,10 @@ class Integration::TripsController < Integration::IntegrationsController
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
-          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if @consignment_error[:message].present? && params[:trip][:procurement_type] == MATERIAL_INDENT
+          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
+            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+          end
         end
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")

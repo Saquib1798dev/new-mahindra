@@ -154,17 +154,15 @@
         </td>
         <td><%= manifest&.procurement_type %></td>
         <td class="lr-error-content">
-          <% if manifest&.lr_errors.present? %>
-            <% manifest_hash = JSON.parse(manifest&.lr_errors)%>
-            <% filtered_manifest = manifest_hash.reject { |key, value| value.empty? } %>
+          <% if manifest.present? && manifest&.lr_errors.present? %>
+            <% manifest_hash = JSON.parse(manifest&.lr_errors) %>
           <% end %>
-          <%# unless filtered_manifest.blank? %>
-            <span class="lr-error-short"><%= manifest&.lr_errors.to_s.split[0, 5].join(' ') %></span>
+          <%# if manifest&.expected_count != manifest&.actual_count %>
+            <span class="lr-error-short"><%= manifest.lr_errors.to_s.split[0, 5].join(' ') %></span>
           <%# end %>
-            <span class="lr-error-full hidden"><%= manifest&.lr_errors.to_s %></span>
-            <a href="#" class="view-more-link hidden" onclick="toggleErrorContent(this); return false;">View More</a>
-          </td>
-        
+          <span class="lr-error-full hidden"><%= manifest&.lr_errors.to_s %></span>
+          <a href="#" class="view-more-link hidden" onclick="toggleErrorContent(this); return false;">View More</a>
+        </td>
         <td><%= manifest&.expected_count %></td>
         <td><%= manifest&.actual_count %></td>
       </tr>
