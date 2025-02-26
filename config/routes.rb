@@ -1,3 +1,4 @@
+require 'sidekiq/web'
 Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback"
@@ -2784,5 +2785,7 @@ Migration::Application.routes.draw do
       match 'fetch_customer_emails', via: [:get, :put, :post, :patch, :delete]
     end
   end
+
+  mount Sidekiq::Web => '/sidekiq'
 
 end
