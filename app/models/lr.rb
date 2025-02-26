@@ -1,4 +1,5 @@
 load 'request.rb'
+require 'open-uri'
 require 'memoist'
 class Lr < TransportOrder
 extend Memoist
@@ -5150,7 +5151,22 @@ extend Memoist
       self.lock!
       self.attachments.where(document_type: document_type).map(&:destroy) if attrs['replace'] && [Attachment::POD_DOCUMENT_TYPE, Attachment::EPOD_DOCUMENT_TYPE].include?(document_type)
       attachment = self.attachments.new(document_type: document_type, verification_attempted: verification_attempted)
-      attachment.document = file
+
+      #"Caught exception in api! #<Paperclip::AdapterRegistry::NoHandlerError: No handler found" 
+      #for resolving this issue added below solution
+
+      open(file) do |file_data|
+        # Create a temporary file
+        tempfile = Tempfile.new(["file", File.extname(file)]) # Use the extension from the URL
+        tempfile.binmode
+        tempfile.write(file_data.read)
+        tempfile.rewind
+
+        # Now assign the tempfile to the Paperclip attachment
+        attachment.document = tempfile
+      end
+      # attachment.document = file
+
       attachment.assign_attributes(is_verified: true, verified_by: attrs[:reported_by].presence || current_user.try(:name)) if attrs[:is_verified].present? && ['y', 'true', 'yes'].include?(attrs[:is_verified].to_s.downcase)
       attachment.save!
       
