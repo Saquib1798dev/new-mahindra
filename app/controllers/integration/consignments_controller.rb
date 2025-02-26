@@ -1331,7 +1331,7 @@ class Integration::ConsignmentsController < Integration::IntegrationsController
     lr_contents.map{|lc| _pkg_items[lc] = []}
     unit_wise_lr_contents = lr_contents.map{|lc| (lc.no_of_packages - lc.package_items.size).times.map{|i| lc}}.flatten.compact
     _attrs = attrs[:package]
-    _attrs = [_attrs] if _attrs.is_a?(Hash)
+    _attrs = [_attrs] if _attrs.is_a?(Hash) || _attrs.is_a?(ActionController::Parameters)
     PackageItem.transaction do
       _attrs.each_with_index do |_pkg_item_h, index|
         _pkg_item_h = _pkg_item_h.to_h.inject({}) { |m, (k,v)| m[k.gsub('-','_').to_sym] = v; m }

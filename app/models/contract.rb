@@ -2,8 +2,11 @@ class Contract < ActiveRecord::Base
   include CommonTaskEventCreation
   include Xmlable
   include WithScopeConcern
-  
   include AdditionalRefConcern
+
+  # Virtual attributes for the form input
+  attr_accessor :company_group
+
   BILLING_CYCLE_PERIOD_NEVER    = 'never'
   BILLING_CYCLE_PERIOD_SINGLE   = 'single'
   BILLING_CYCLE_PERIOD_DAILY    = 'daily'
@@ -50,6 +53,17 @@ class Contract < ActiveRecord::Base
   ROUND_OFF   = 'O'
   ROUND_UP    = 'U'
   ROUND_DOWN  = 'D'
+
+  BILLING_LOGIC_KM = "Trip km"
+  BILLING_LOGIC_WEIGHT = "Trip weight"
+  BILLING_LOGIC_TYPE = [BILLING_LOGIC_KM, BILLING_LOGIC_WEIGHT]
+
+
+  BILLING_LOGIC_KM = 0
+  BILLING_LOGIC_WEIGHT = 1
+  BILLING_LOGIC_EQUALLY = 3
+
+  BILLING_LOGIC_MODE                = ["Km", "Weight", "Equally"]
 
   # stampable
   audited                       :allow_mass_assignment => true
@@ -141,7 +155,7 @@ class Contract < ActiveRecord::Base
   validates_presence_of         :rate_per_slab, message: "^Charge increase can't be blank",  :if => :validate_auto_revise_attrs? && Proc.new { |c| c.automatic_charge_revision_required? }  
   validates_presence_of         :average_revision_cycle_period, :if => Proc.new { |c| c.automatic_charge_revision_required? }
   validate                      :validate_revision_charge, if: Proc.new { |c| c.revision_charge_type.present? }
-  
+  validate                      :validate_for_billing_logic #, if: Proc.new { |c| (c.original_shipper.nil?)}
   before_validation             :set_attributes, :on => :create
   before_create                 :set_taxable_if_blank, :if => Proc.new { |c| c.is_taxable.nil? }
   before_create                 :set_when_to_invoice_for_service_contract, :if => Proc.new { |c| c.provided_service_option&.service_category_type == ServiceCategory::TYPE_SUPPLEMENTARY}
@@ -1323,13 +1337,13 @@ class Contract < ActiveRecord::Base
       #elsif invoice_from_id.blank? && !vendor.try(:shipx_customer?)
       #  errors.add(:base, "Invoice From can't be blank")
       #end
-      errors.add(:base, "Invoice To can't be blank") if invoice_to_id.blank?
-      errors.add(:base, "Invoice From can't be blank") if invoice_from_id.blank?
+      # errors.add(:base, "Invoice To can't be blank") if invoice_to_id.blank?
+      # errors.add(:base, "Invoice From can't be blank") if invoice_from_id.blank?
     end
   end
 
   def validate_internal_order
-    errors.add(:base, "Internal Order Number can't be blank") if !customer.try(:shipx_customer?) && internal_order_id.blank?
+    # errors.add(:base, "Internal Order Number can't be blank") if !customer.try(:shipx_customer?) && internal_order_id.blank?
   end  
 
   def fuel_effective_date_validation
@@ -1371,6 +1385,26 @@ class Contract < ActiveRecord::Base
   def validate_for_original_shipper_id
     errors.add(:base, "Invalid Original Customer")
   end
+
+  def validate_for_billing_logic
+    if company_group == "true"
+      # # Add your custom validation logic here
+      # # For example, validate if a certain field is present
+      unless billing_logic_type.present?
+        errors.add(:base, "Invalid Billing Logic.")
+      end
+    end
+  end
+
+  def validate_customer_id_presence
+    # Only validate if it's a customer contract and company_group is not true
+    if is_customer_contract.present? && (company_group == "true")
+      if customer_id.blank?
+        errors.add(:customer_id, '^Customer must be selected from auto-suggest')
+      end
+    end
+  end
+
 
   def validate_for_inherited_contract_id
     return nil if inherited_from_contract_id.blank?

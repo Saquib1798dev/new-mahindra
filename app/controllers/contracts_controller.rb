@@ -62,7 +62,7 @@ class ContractsController < DesktopController
   before_action :only => [:update, :edit, :destroy, :edit_rates] {|c| c.authorize_filter(check_privilege) }
   before_action :only => [:manage_contracts, :fetch_contracts] {|c| c.authorize_filter([:view_manage_contract]) }
   before_action :set_contract_type, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :manage_contracts, :fetch_contracts]
-  before_action :get_contract, :except => [:index, :new, :create, :auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search, :inheritable_contracts_list, :fetch_live_details, :manage_contracts, :fetch_contracts]
+  before_action :get_contract, :except => [:index, :new, :create, :auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search, :inheritable_contracts_list, :fetch_live_details, :manage_contracts, :fetch_contracts, :fetch_shippers_and_data, :save_draft, :fetch_saved_data]
   before_action :set_menu_to_settings, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search]
   before_action :set_second_level_menu_to_service_provider, :except => [:auto_complete_for_contract_customer_name, :auto_complete_for_contract_vendor_name, :search] # this uses vendor flag
   before_action :check_if_customer_contract, :only => [:new_customer_lane, :create_customer_lane, :customer_lanes, :destroy_customer_lane, :edit_minimum_charges]
@@ -108,6 +108,7 @@ class ContractsController < DesktopController
   def create
     params[:contract][:original_shipper_group_id] = nil if params[:original_shipper].present?
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
+    params[:contract][:group_data] = session[:draft_data].to_json
 
     @contract = Contract.new(params[:contract])
     if @contract.save
@@ -127,9 +128,10 @@ class ContractsController < DesktopController
   def update
     params[:contract][:original_shipper_group_id] = nil if params[:original_shipper].present?
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
+    contract_params_with_company_group = params[:contract].merge(company_group: params[:company_group], group_data: session[:draft_data].to_json, billing_logic_type: params[:contract][:billing_logic_type])
     if @contract.editable?(@current_company.id)
-      if @contract.update_attributes(params[:contract])
-        @contract.inherited_contracts.update_all(end_date: @contract.end_date)
+      if @contract.update_attributes(contract_params_with_company_group)
+        @contract.inherited_contracts.update_all(end_date: @contract.end_date
         flash[:notice] = 'Contract was successfully updated.'
         redirect_to contracts_path(:type => @contract_type)
       else
@@ -485,6 +487,146 @@ class ContractsController < DesktopController
     end
     respond_to do |format|
       format.json {render json: {contracts: @data_list}, status: 200 }
+    end
+  end
+
+  def save_draft
+    # Optionally, save the draft data to the session or a temporary storage
+    session[:draft_data] = params["selected_data"] if params["selected_data"].values.any?(&:present?)
+
+    render json: session[:draft_data] 
+  end
+
+  def fetch_shippers_and_data
+    group_id = params[:group_id]
+    shippers = CompanyGroup.find(params['group_id']).companies
+    # shippers = Company.where(id: '123052')
+    # internal_orders = shippers.flat_map(&:customer_internal_orders)
+    internal_orders = current_company.customer_internal_orders
+    invoice_from = shippers.flat_map do |company|
+      company.facilities.select(&:is_invoice_facility?).map do |facility|
+        {
+          name: "#{facility.name}(#{facility.code})--#{facility.gst_no}",
+          id: facility.id
+        }
+      end
+    end
+    @internal_orders = internal_orders.map do |io|
+    {
+      id: io.id,
+      number: io.number,
+      cost_center: io.cost_center,
+      profit_center: io.profit_center,
+      business_area: io.business_area,
+      invoice_facility_id: io.invoice_facility_id,
+      shipper_id: io.customer_id
+    }
+  end
+  render json: {
+    shippers: shippers.as_json(only: [:id, :name]),
+    internal_orders: @internal_orders,
+    invoice_from: invoice_from,
+    invoice_to: invoice_from
+  }
+  end
+
+   def fetch_saved_data
+    begin
+      contract = Contract.find(params[:id])
+
+      unless contract&.group_data.blank? || contract.group_data == "null"
+        parsed_data = JSON.parse(contract.group_data)
+        # Fetch shippers and associated data based on group ID
+        group_id = params[:group_id]
+        shippers = CompanyGroup.find(group_id).companies
+        # shippers = Company.where(id: '123052')
+        internal_orders = current_company.customer_internal_orders
+        facilities = shippers.flat_map { |company| company.facilities.select(&:is_invoice_facility?) }
+
+        # Prepare invoice_from and invoice_to data
+        invoice_data = facilities.map do |facility|
+          {
+            id: facility.id,
+            name: "#{facility.name}(#{facility.code})--#{facility.gst_no}"
+          }
+        end
+
+        # Prepare internal orders data
+        internal_orders_data = internal_orders.map do |io|
+          {
+            id: io.id,
+            number: io.number,
+            cost_center: io.cost_center,
+            profit_center: io.profit_center,
+            business_area: io.business_area,
+            invoice_facility_id: io.invoice_facility_id
+          }
+        end
+
+        # Construct response data by merging parsed_data with additional information
+        response_data = parsed_data.values.map do |item|
+
+          facility_to = facilities.find { |f| f.id == item["invoiceOrderTo"].to_i }
+          facility_from = facilities.find { |f| f.id == item["invoiceOrderFrom"].to_i }
+          shipper = Company.find(item["rowId"].gsub('row-', '').to_i)
+
+          {
+            rowId: item["rowId"],
+            costCenter: item["costCenter"],
+            profitCenter: item["profitCenter"],
+            internalOrder: item["internalOrder"],
+            invoiceOrderTo: item["invoiceOrderTo"],
+            invoiceOrderFrom: item["invoiceOrderFrom"],
+
+            # Shippers data
+            shippers: shippers.map { |s| { id: s.id, name: s.name, selected: s.id == shipper&.id } },
+
+            # Internal Orders data
+            internalOrders: internal_orders_data.map do |io|
+              {
+                id: io[:id],
+                number: io[:number],
+                cost_center: io[:cost_center],
+                profit_center: io[:profit_center],
+                business_area: io[:business_area],
+                invoice_facility_id: io[:invoice_facility_id],
+                selected: io[:id].to_s == item["internalOrder"]
+              }
+            end,
+
+            # Invoice From data
+            invoiceFrom: invoice_data.map { |f| { id: f[:id], name: f[:name], selected: f[:id].to_s == item["invoiceOrderFrom"] } },
+
+            # Invoice To data
+            invoiceTo: invoice_data.map { |f| { id: f[:id], name: f[:name], selected: f[:id].to_s == item["invoiceOrderTo"] } },
+
+            # Cost Center data
+            costCenters: internal_orders_data.map do |io|
+              { 
+                id: io[:id], 
+                name: io[:cost_center], 
+                selected: io[:id].to_s == item["costCenter"] 
+              }
+            end,
+
+            # Profit Center data
+            profitCenters: internal_orders_data.map do |io|
+              { 
+                id: io[:id], 
+                name: io[:profit_center], 
+                selected: io[:id].to_s == item["profitCenter"] 
+              }
+            end
+          }
+        end
+
+        # Send only the response_data
+        render json: response_data
+      else
+        render json: { error:  "Group Data not Present" }, status: :unprocessable_entity
+      end
+    rescue => e
+      render json: { error: "An error occurred: #{e.message}" }, status: :internal_server_error
     end
   end
 
