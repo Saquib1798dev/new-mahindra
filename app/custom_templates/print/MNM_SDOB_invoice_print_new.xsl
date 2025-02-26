@@ -262,7 +262,7 @@
       <br/>
       <div class="clear"></div>
       <b class="total-charges">Rupees : </b><u class="total-charges"><xsl:value-of select='total-charge-in-words'/></u><br/>
-        <b class="remarks">Remarks : </b><u class="remarks">MLL being a GTA exempted from issue of e-Invoice</u><br/>
+        <b class="remarks">Remarks : </b><p class="remarks">MLL being a GTA exempted from issue of e-Invoice</p><br/>
         <b style="text-align:right; font-size: 7.4pt;"> Declaration :</b>
         <p class="declaration">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the financial year 2022-2023 under forward charge
         </p>
