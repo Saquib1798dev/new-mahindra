@@ -870,12 +870,13 @@ class Integration::TripsController < Integration::IntegrationsController
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
-                render_trip_challan_lr_response(@manifest) and return
+                # render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
               end
             end
           end
+            render_trip_challan_lr_response(@manifest) and return
         else
           render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
