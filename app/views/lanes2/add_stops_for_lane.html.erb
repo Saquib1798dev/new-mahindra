@@ -1,4 +1,4 @@
-<%= form_for @lane, :url => update_stop_service_provider_lanes2_path(:service_provider_id => @service_provider_id, :id => @lane.id, view: "lane", lane_type: @lane_type, from_customer: params[:from_customer]) do |f| %>
+<%= form_for @lane, :url => update_stop_service_provider_lanes2_path(:service_provider_id => @service_provider_id, :id => @lane.id, view: "lane", lane_type: @lane_type, from_customer: params[:from_customer]), method: :put do |f| %>
   <h2>Route Details</h2>
   <%= f.fields_for :static_route, @lane.create_specific_route do |r| -%>
     <%= r.fields_for :stop_sequences, r.object.stop_sequences.build do |s| -%>
