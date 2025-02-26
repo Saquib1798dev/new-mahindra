@@ -129,6 +129,7 @@ class ContractsController < DesktopController
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
     if @contract.editable?(@current_company.id)
       if @contract.update_attributes(params[:contract])
+        @contract.inherited_contracts.update_all(end_date: @contract.end_date)
         flash[:notice] = 'Contract was successfully updated.'
         redirect_to contracts_path(:type => @contract_type)
       else

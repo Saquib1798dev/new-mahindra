@@ -85,6 +85,7 @@ class Contract < ActiveRecord::Base
   has_many                      :revision_request_headers,    as: :entityable,  dependent: :destroy
   has_many                      :contract_distances, dependent: :destroy
   has_many :attachments, as: :attachable, dependent: :destroy, class_name: '::Attachment'
+  has_many :inherited_contracts,  :class_name => "Contract", :foreign_key => :inherited_from_contract_id
   accepts_nested_attributes_for :contract_distances, :allow_destroy => true
   accepts_nested_attributes_for :rating_rules,    :reject_if  => Proc.new { |attrs| attrs["fixed_charges_per_unit"].blank? &&
                                                                                     attrs["forward_transportation_charges_per_unit"].blank? &&

@@ -74,7 +74,7 @@
     </tr>
     <tr>
       <td><%= f.label :end_date %></td>
-      <td><%= f.text_field :end_date, :value => formatted_date2(f.object.end_date), :class => "datetime"  %></td>
+      <td><%= f.text_field :end_date, :value => formatted_date2(f.object.end_date), :class => "datetime", disabled: params[:action] == "edit" && @contract.inherited_from_contract.present?   %></td>
     </tr>
     <tr>
       <td><%= f.label :provided_service_option_id, "Service" %></td>
