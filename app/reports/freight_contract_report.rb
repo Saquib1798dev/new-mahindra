@@ -122,7 +122,7 @@ class FreightContractReport
     @should_print_detailed_report = (selected_columns - SELECTED_ATTRIBUTES).present?
     @ordered_keys = @should_print_detailed_report ? ALL_ATTRIBUTES : SELECTED_ATTRIBUTES
     @included_rating_rules_columns = (selected_columns & RATING_RULE_ATTRIBUTES).present?
-
+    @current_company_id = user.company_id
     @current_company = Company.find(@current_company_id)
 
     ############
