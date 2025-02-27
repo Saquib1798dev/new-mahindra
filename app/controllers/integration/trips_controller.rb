@@ -865,7 +865,7 @@ class Integration::TripsController < Integration::IntegrationsController
               cons_inv.added_by = "api"
               cons_inv.creator_id = current_user.id if current_user.id.present?
               # lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-              lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]
+              lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
               lr.save(validate:false)
               if cons_inv.save
                 params[:lr][:lr_contents_attributes].each do |lc|
