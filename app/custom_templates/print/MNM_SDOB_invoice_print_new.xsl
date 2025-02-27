@@ -264,7 +264,7 @@
       <b class="total-charges">Rupees : </b><u class="total-charges"><xsl:value-of select='total-charge-in-words'/></u><br/>
         <b class="remarks">Remarks : </b><p class="remarks">MLL being a GTA exempted from issue of e-Invoice</p><br/>
         <b style="text-align:right; font-size: 7.4pt;"> Declaration :</b>
-        <p class="declaration">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the financial year 2022-2023 under forward charge
+        <p class="declaration">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge
         </p>
         <p class="declaration">‘I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more  than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule’
         </p><br/>
