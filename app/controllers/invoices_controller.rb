@@ -829,7 +829,7 @@ class InvoicesController < DesktopController
       print_xml = @invoice.vendor_print_xml
       companies = [@invoice.vendor_id, @invoice.shipper_id].compact.uniq
     else
-      print_xml = @invoice.customer_print_xml
+      print_xml = @invoice.customer_print_xml(nil, "print")
       companies = [@invoice.shipper_id, @invoice.vendor_id].compact.uniq
     end
     @invoice.generate_e_invoice_qrcode if @invoice.e_invoice_code.present?

@@ -1401,8 +1401,10 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     print_xml
   end
 
-  def customer_print_xml(send_pod_zip_link=false)
-    print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link).try(:first)
+  def customer_print_xml(send_pod_zip_link=false, action_name = nil)
+    Rails.logger.info "Action Name: #{action_name}"
+    # print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link).try(:first)
+    print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link, action_name: action_name).try(:first)
     print_xml = invoice_print_xml(false, true, send_pod_zip_link) if print_xml.blank?
     print_xml
   end

@@ -146,7 +146,6 @@ class Integration::IntegrationsController < ApplicationController
       @original_params = params.to_json
     end
     Rails.logger.info "----------map_request_response----#{@original_params.inspect}"
-
     map_request
 
     yield
