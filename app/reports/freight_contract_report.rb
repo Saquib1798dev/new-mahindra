@@ -122,7 +122,7 @@ class FreightContractReport
     @should_print_detailed_report = (selected_columns - SELECTED_ATTRIBUTES).present?
     @ordered_keys = @should_print_detailed_report ? ALL_ATTRIBUTES : SELECTED_ATTRIBUTES
     @included_rating_rules_columns = (selected_columns & RATING_RULE_ATTRIBUTES).present?
-    @current_company_id = user.company_id
+    @current_company_id = user&.company_id
     @current_company = Company.find(@current_company_id)
 
     ############
@@ -174,7 +174,7 @@ class FreightContractReport
        relations_to_preload = [:lane_service, contract: [:customer, :vendor, :internal_order, :provided_service_option], lane: [:origin_coordinate, :destination_coordinate]]
       rating_rules_or_contracts = @only_current_rating_rule == 'true' ? query.where("rating_rules.revised = ?", false).order('rating_rules.id ASC').preload(relations_to_preload).all : query.order('rating_rules.id ASC').preload(relations_to_preload).all
     else
-      relations_to_preload = [:customer, :vendor, :internal_order, :provided_service_option, rating_rules: {lane: [:origin_coordinate, :destination_coordinate]}]
+      relations_to_preload = [:customer, :vendor, :internal_order, :provided_service_option, rating_rules: [:lane_service, lane: [:origin_coordinate, :destination_coordinate]]]
       rating_rules_or_contracts = query.order('contracts.id ASC').preload(relations_to_preload).all
     end
 
