@@ -1,3 +1,5 @@
+require 'open-uri'
+
 class Integration::IntegrationsController < ApplicationController
   require "yaml"
 
@@ -120,13 +122,25 @@ class Integration::IntegrationsController < ApplicationController
     # @original_params = params.to_json
     # here the file not convert to the json (error: Encoding::UndefinedConversionError) so for we added the below solution
     if params[:file].present?
-      params_with_file_info = params.to_h.merge(
-        "file" => {
-          "original_filename" => params[:file].original_filename,
-          "content_type"        => params[:file].content_type,
-          "size"                => params[:file].size
-        }
-      )
+      # getting undefined original_filename & content_type so for resolve this issue added below code
+      params_with_file_info = open(params[:file]) do |file|
+                            # Extract the file's metadata from the open file
+                              params.to_h.merge(
+                                "file" => {
+                                  "original_filename" => File.basename(params[:file]),
+                                  "content_type"        => file.content_type,
+                                  "size"                => file.size  
+                                }
+                              )
+                          end
+
+      # params_with_file_info = params.to_h.merge(
+      #   "file" => {
+      #     "original_filename" => params[:file].original_filename,
+      #     "content_type"        => params[:file].content_type,
+      #     "size"                => params[:file].size
+      #   }
+      # )
       @original_params = params_with_file_info.to_json
     else
       @original_params = params.to_json
