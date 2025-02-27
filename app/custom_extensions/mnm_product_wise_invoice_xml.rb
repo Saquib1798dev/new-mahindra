@@ -304,7 +304,14 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
  def invoice_header_level_xml(xml, rec, is_vendor=false, is_customer=false)
       xml.tag!('show-advance-paid', rec.show_advance_paid?)
       xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
-      xml.tag!('invoice-date-fin-year', "#{rec.try(:invoice_date).year}-#{rec.try(:invoice_date).year + 1}")
+      year = rec.try(:invoice_date)&.year
+      month = rec.try(:invoice_date)&.month
+      if year && month
+        start_year = month >= 4 ? year : year - 1
+        end_year = start_year + 1
+        xml.tag!('invoice-date-fin-year', "#{start_year}-#{end_year}")
+      end
+      # xml.tag!('invoice-date-fin-year', "#{rec.try(:invoice_date).year}-#{rec.try(:invoice_date).year + 1}")
       xml.tag!('number', rec.display_invoice_number)
       override_address_line = [rec.invoice_addressline_1, rec.invoice_addressline_2, rec.invoice_addressline_3, rec.invoice_pincode, rec.invoice_city, rec.invoice_state].select(&:present?).present?
 
