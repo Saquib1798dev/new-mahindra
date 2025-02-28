@@ -5154,18 +5154,20 @@ extend Memoist
 
       #"Caught exception in api! #<Paperclip::AdapterRegistry::NoHandlerError: No handler found" 
       #for resolving this issue added below solution
+      if file.class == String
+        open(file) do |file_data|
+          # Create a temporary file
+          tempfile = Tempfile.new(["file", File.extname(file)]) # Use the extension from the URL
+          tempfile.binmode
+          tempfile.write(file_data.read)
+          tempfile.rewind
 
-      open(file) do |file_data|
-        # Create a temporary file
-        tempfile = Tempfile.new(["file", File.extname(file)]) # Use the extension from the URL
-        tempfile.binmode
-        tempfile.write(file_data.read)
-        tempfile.rewind
-
-        # Now assign the tempfile to the Paperclip attachment
-        attachment.document = tempfile
+          # Now assign the tempfile to the Paperclip attachment
+          attachment.document = tempfile
+        end
+      else
+        attachment.document = file
       end
-      # attachment.document = file
 
       attachment.assign_attributes(is_verified: true, verified_by: attrs[:reported_by].presence || current_user.try(:name)) if attrs[:is_verified].present? && ['y', 'true', 'yes'].include?(attrs[:is_verified].to_s.downcase)
       attachment.save!
