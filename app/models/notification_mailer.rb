@@ -277,7 +277,7 @@ class NotificationMailer < ActionMailer::Base
         lr = @trip.lrs.find { |lr| lr.consignor_email == email }
         next unless lr
 
-        mail(to: consignor_emails, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
       end
     elsif @trip.lrs.count > 1
       consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
@@ -288,7 +288,7 @@ class NotificationMailer < ActionMailer::Base
         lr = @trip.lrs.find { |lr| lr.consignor_email == email }
         next unless lr
 
-        mail(to: consignor_emails, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
       end
     elsif @trip.lrs.count == 1
       mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
