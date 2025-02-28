@@ -99,7 +99,7 @@
     </tr>
     <tr>
       <td><%= f.label :start_date %></td>
-      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime"  %></td>
+      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime", disabled: params[:action] == "edit" && @contract.inherited_from_contract.present? %></td>
     </tr>
     <tr>
       <td><%= f.label :end_date %></td>
@@ -204,6 +204,7 @@
         freight_display = "style=display:table-row;"
       end
     %>
+    
     <tr class="freight_inherited_from_contract" <%=freight_display%> >
         <td><%= f.label :inherited_from_contract_id, "Freight charges inherited from" %></td>
         <td><%= f.select :inherited_from_contract_id, inheritable_freight_contracts ,{}, {class: "chosen"} %></td>
@@ -502,7 +503,7 @@
     <tr>
       <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
       <td>&nbsp;</td>
-      <td><span class="button"><button type="submit">Submit</button></span></td>
+      <td><span class="button"><button type="submit" id="submit_button">Submit</button></span></td>
     </tr>
 
   </table>
@@ -615,6 +616,18 @@ $('#contract_inherited_from_contract_id').change(function(){
     $("#original_shipper_group_id_chosen").css("display", "block");
   })
 
+<%# Start date should be less than end date %>
+$(document).ready(function() {
+  $("form").submit(function(event) {
+    var startDate = new Date($(".datetime[name='contract[start_date]']").val());
+    var endDate = new Date($(".datetime[name='contract[end_date]']").val());
+    if (startDate > endDate) {
+      alert("Start Date cannot be greater than End Date");
+       event.preventDefault();
+       return false; 
+    }
+  });
+});
 
   $(document).ready(function() {
     function toggleBillingLogicElements() {
