@@ -17,13 +17,16 @@ elsif Rails.env.development?
 # Testing environment
 elsif Rails.env == 'testing'
   Sidekiq.configure_server do |config|
-    # Load Redis configuration from the YAML file
-    config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')).deep_symbolize_keys[:redis]
+    redis_config = YAML.load(ERB.new(File.read(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml'))).result)
+    config.redis = redis_config['redis']
     Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
   end
-  
+
   Sidekiq.configure_client do |config|
-    # Use the same configuration for client
-    config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')).deep_symbolize_keys[:redis]
-  end  
+    redis_config = YAML.load(ERB.new(File.read(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml'))).result)
+    config.redis = redis_config['redis']
+  end 
 end
+
+
+

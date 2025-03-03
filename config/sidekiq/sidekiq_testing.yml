@@ -1,3 +1,5 @@
+# config/sidekiq/sidekiq_testing.yml
+
 :concurrency: 25
 :queues:
   - default
