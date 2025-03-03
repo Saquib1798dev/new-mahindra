@@ -37,7 +37,6 @@
     <div class="clear"></div>
 
     <xsl:variable name="customername" select="customer-name" />
-    
     <!-- <p style="page-break-before: always;" /> -->
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
@@ -49,7 +48,6 @@
     <div class="chapter">
       <xsl:apply-templates mode="second-page-heading" select="."/>
       <xsl:for-each select="transport-orders/transport-order">
-        
         <xsl:apply-templates mode="second-page-details" select=".">
           <xsl:with-param name="pos" select="position()"/>
           <xsl:with-param name="consignor" select="$customername"/>
@@ -65,14 +63,12 @@
             </tr>
           </table>
         </xsl:if>
-        
         <xsl:if test= "position() = last()">
           <p style="text-align: right"></p>
         </xsl:if>
       </xsl:for-each>
     </div>
    <!--  <style>
-
       @media print{@page {size: landscape}}
       .first
         {
@@ -183,7 +179,6 @@
         </table>
       </div>
       <div class="clear"></div>
-            
       <table class="visible_table" style="width: 90%;">
         <tr>
           <td><center>SR. No.</center></td>
@@ -200,7 +195,6 @@
           </xsl:for-each>
         </xsl:variable>
         <xsl:variable name="sorted_to" select="ext:node-set($sortedcopy)" />
-        
         <!--<xsl:for-each select="charges">-->
         <xsl:for-each select="$sorted_to/charges">
           <xsl:for-each select="*">
@@ -427,7 +421,6 @@
     <xsl:variable name="totalcharge" select="translate(number(total-charge), 'aN', '0')"/>
     <!--<xsl:variable name="total-weight" select="sum(lrs/lr/weight-in-tonnes)"/>-->
     <xsl:variable name="total-weight" select="sum(lrs/lr/weight-in-kgs)"/>
-    
 
     <table class="visible_table" style="width:190%;">
       <xsl:for-each select="product-details/product-detail">
@@ -455,7 +448,5 @@
         </tr>
       </xsl:for-each>
     </table>
-
-    
   </xsl:template>
 </xsl:stylesheet>

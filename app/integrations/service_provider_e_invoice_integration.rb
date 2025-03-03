@@ -19,6 +19,7 @@ class ServiceProviderEInvoiceIntegration
 
       # Submit the e-invoice
       res = self.class::Post.new(invoice).submit
+      update_e_invoice_status(res)
       Rails.logger.info "----rec submit e-invoice---#{res.inspect}"
 
       # Update the invoice status based on the response
