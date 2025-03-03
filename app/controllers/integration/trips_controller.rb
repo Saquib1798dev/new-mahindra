@@ -417,13 +417,14 @@ class Integration::TripsController < Integration::IntegrationsController
       dest_coordinate = Coordinate.where("coordinatable_id = ? AND coordinatable_type = ?", final_destination_facility_id, "Facility").try(:last)
       service_option = @lane.all_service_option_list.find { |option| option[0] == "FTL-Normal" }
       ftl_normal_id = service_option ? service_option[1] : nil
+      shipper_id = params[:lrs]&.first&.dig(:shipper_id) #I1397
       @lane.origin_coordinate_id = origin_coordinate.try(:id)
       @lane.destination_coordinate_id = dest_coordinate.try(:id)
       @lane.origin_region_radius = nil
       @lane.is_service_lane = true
-      @lane.is_operation_lane = false
+      @lane.is_operation_lane = true #I1397
       @lane.is_contract_lane = true
-      @lane.shipper_id = nil
+      @lane.shipper_id = shipper_id #I1397
       @lane.consider_permit_hold = ""
       @lane.consider_draft_lr = "N"
       @lane.default_trip_service_id = ftl_normal_id ### FTL normal
