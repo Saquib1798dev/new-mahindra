@@ -6,7 +6,6 @@
   - master
 
 :redis:
-  :url: redis://logifreight.redis.cache.windows.net:6380/0
-  :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
-  :ssl: true
-  :namespace: "shipx-prod"
+  :url: <%= ENV['REDIS_URL'] %>
+  :password: <%= ENV['REDIS_PASSWORD'] %>
+  :ssl: <%= ENV['REDIS_SSL'] == 'true' %>
