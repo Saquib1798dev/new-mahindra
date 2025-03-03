@@ -23,7 +23,7 @@
           <td>Pickup <%= s.check_box :is_pickup_point, {},"true","false" %></td>
           <td>Drop <%= s.check_box :is_drop_point, {},"true","false" %></td>
           <td>Transit <%= s.check_box :is_transit_point, {},"true","false" %></td>
-          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this stop', :class => 'tipsy_tag' ), delete_stop_sequence_service_provider_lane_path(@service_provider, @lane, :stop_sequence_id => s.object.id ), {:confirm => 'Are you sure?'} %></td>
+          <td><%= link_to image_tag('i/Icon-Delete.png', :alt => 'delete', :title => 'Remove this stop', :class => 'tipsy_tag' ), delete_stop_sequence_service_provider_lane_path(@service_provider, @lane, :stop_sequence_id => s.object.id ), data: {confirm: 'Are you sure?'} %></td>
         </tr>
       <% end -%>
 	  </tbody>

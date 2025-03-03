@@ -224,9 +224,7 @@ module ActiveRecord
           # This has the effect of moving all the lower items up one.
           def decrement_positions_on_lower_items
             return unless in_list?
-            acts_as_list_class.update_all(
-              "#{position_column} = (#{position_column} - 1)", "#{scope_condition} AND #{position_column} > #{send(position_column).to_i}"
-            )
+            acts_as_list_class.where(scope_condition).where("#{position_column} > ?", send(position_column).to_i).update_all( "#{position_column} = (#{position_column} - 1)")
           end
 
           # This has the effect of moving all the higher items down one.
