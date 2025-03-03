@@ -274,8 +274,8 @@ class NotificationMailer < ActionMailer::Base
         next unless email.present?
 
         # Find the corresponding lr object for the email
-        lr = @trip.lrs.find { |lr| lr.consignor_email == email }
-        next unless lr
+        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
+        next unless @lr
 
         mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
       end
@@ -285,12 +285,13 @@ class NotificationMailer < ActionMailer::Base
         next unless email.present?
 
         # Find the corresponding lr object for the email
-        lr = @trip.lrs.find { |lr| lr.consignor_email == email }
-        next unless lr
+        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
+        next unless @lr
 
         mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
       end
     elsif @trip.lrs.count == 1
+      @lr = @trip.lrs.first
       mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
     end
   end
