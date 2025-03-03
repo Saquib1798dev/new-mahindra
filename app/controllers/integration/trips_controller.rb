@@ -12,6 +12,7 @@ class Integration::TripsController < Integration::IntegrationsController
   before_action :get_service_provider, only: [:create_trips]
   before_action :set_default_format, only: [:create_trips]
   EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
+  MATERIAL_INDENT= "Material Indent"
 
   def find
     if params[:version].present? && params[:version] == "2"
@@ -82,6 +83,22 @@ class Integration::TripsController < Integration::IntegrationsController
       event_action == "assign_consignment_invoice"
         assign_consignment_invoice
     end
+  end
+
+  def listing_lane
+    @service_provider = current_user.try(:employed_by)
+    Rails.logger.info("Kuber2 listing_lane service_provider: #{@service_provider&.inspect}")
+    @lanes = @service_provider.lanes_for(@filter_type)
+    Rails.logger.info("Kuber2 listing_lane lanes: #{@lanes&.inspect}")
+    if @lanes.present?
+      render json: { status: "success", data: @lanes }, status: :ok
+    else
+      render json: { status: "error", message: "Lanes not found" }, status: :not_found
+    end
+    rescue ActiveRecord::RecordNotFound => e
+      render json: { status: "error", message: message }, status: status
+    rescue StandardError => e
+      render json: { status: "An error occurred", message: message }, status: internal_server_error
   end
 
   def findv2
@@ -390,6 +407,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
     params[:trip][:lane_id] = @lane.id  if @lane.present?
     params[:number_of_trip] = params[:trip][:number_of_trip].to_i.presence || 1
+    params[:procurement_type] = params[:trip][:procurement_type]
     params[:trip].delete(:number_of_trip)
     trip_ids = []
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
@@ -435,7 +453,9 @@ class Integration::TripsController < Integration::IntegrationsController
       @lane.is_delivery_lane = true
       @lane.is_line_haul_lane = false
       @lane.creator_company_id = current_company.id
-      @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
+      # NoMethodError Exception: undefined method +' for nil:NilClass commented the below code and add new code @lane.name
+      # @lane.name = "#{origin_coordinate.try(:facility).try(:name)+ "-" +dest_coordinate.try(:facility).try(:name)}"
+      @lane.name = "#{origin_coordinate&.facility&.name.to_s} - #{dest_coordinate&.facility&.name.to_s}"
       @lane.save
     end
     return @lane
@@ -492,12 +512,29 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def map_lr_data(trip, params)
     @manifest = trip
-    params[:lr] = params[:lrs].first
-    validation_errors = validate_lr_required_fields(params[:lr])
-    if validation_errors.any?
-      render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+    params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
+    @trip.update_attributes(expected_count: params[:lrs].count)
+    params[:lrs].each do |lr|
+      lr.except!("sequence") if lr.include?("sequence")
+      lr_params = lr
+      validation_errors = validate_lr_required_fields(lr_params)
+      if validation_errors.any? && params[:trip][:procurement_type] != MATERIAL_INDENT
+        render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
+      end
+      validate_and_save_lr(lr_params,@manifest)
+      append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
-    validate_and_save_lr(params[:lr],@manifest)
+  end
+
+  def append_error(trip, error_category, new_messages)
+    unless new_messages.blank?
+      existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
+      new_messages_array = new_messages.split(",") # Convert new messages to an array
+      # Merge new messages with existing ones (avoid duplicates)
+      existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
+      trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+      ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
+    end
   end
 
   def validate_and_save_lr(params,manifest)
@@ -544,7 +581,6 @@ class Integration::TripsController < Integration::IntegrationsController
         params[:lr][:consignee_company_id] = consignee_add.try(:company_id)
         params[:lr][:consignee_company_name]  = consignee_add.try(:company).try(:name)
       end
-
       params[:lr][:should_generate_lr_number] = true
       params[:lr][:payment_mode] = "to_bill"
       params[:lr][:is_pickup_from_door] = true
@@ -559,23 +595,21 @@ class Integration::TripsController < Integration::IntegrationsController
       [:consignor_facility_name, :consignor_contact_name, :consignee_facility_name, :consignee_contact_name, :reference_number_1, :consignment_type, :toe, :risk_at, :manifest_dispatched_at, :consignor_code].each do |k|
         params[:lr].delete(k)
       end
-      Manifest.transaction do  
+      Manifest.transaction do
         @consignment = current_company.lrs.build(params[:lr])
         @consignment.skip_invoice_validation = true
         @consignment.skip_duplicate_invoice_check = true
         repeated_inv = @consignment.consignment_invoice.map(&:invoice_number).count_by { |e| e }.select { |k, v| v > 1 }.keys
         slot, date = params[:delivery_appointment].present? && params[:delivery_appointment][:slot].split(',')
-        @consignment.create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date]) 
+        @consignment_error = @consignment.for_api_create_and_add_to_manifest!(@manifest, params[:lr_dispatch_date])
         # unless @manifest.try(:lane).try(:consider_drop_points_only_consignee?) 
         ### For create lrs => (m.try(:lane).try(:consider_drop_points_only_consignee?))
-
         @consignment.invoice_number = ""
-
         @consignment.update_delivery_slot!({ appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i }) if params[:delivery_appointment].present? && date.present? && slot.present?
 
         _number = @consignment.read_attribute(:number).gsub(/[[:space:]]+$/, '').gsub(/^[[:space:]]+/, '') if @consignment.read_attribute(:number).present?
         @consignment.update_invoice_number! unless _number.present?
-        @consignment.reload
+        # @consignment.reload
         @consignment.create_or_update_transport_order_extension!(params[:toe])
         check_box_based_lr_unload
         consignor_result = if_consignor_address_not_provided(params)  if params[:lr][:consignor_address_id].blank?
@@ -599,8 +633,15 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
-        @consignment.save
-        @consignment.reload
+         if @consignment.save
+          @trip.update_attributes(actual_count: @trip.actual_count + 1 )
+          @consignment.reload
+        else
+          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
+            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+          end
+        end
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
     else
@@ -872,12 +913,13 @@ class Integration::TripsController < Integration::IntegrationsController
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
-                render_trip_challan_lr_response(@manifest) and return
+                # render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
               end
             end
           end
+            render_trip_challan_lr_response(@manifest) and return
         else
           render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
