@@ -431,7 +431,7 @@ class M360unifiedGpsIntegration::Dispatch
   end
 
   def dispatch_time
-    requestable.respond_to?(:dispatch_time) && requestable.dispatch_time || challan.dispatch_date
+    requestable.respond_to?(:dispatch_time) && requestable.dispatch_time || challan.dispatch_date || challan.challan_vehicle_assigned_date_via_api
   end
 
   def format_time(t)
