@@ -17,20 +17,13 @@ elsif Rails.env.development?
 # Testing environment
 elsif Rails.env == 'testing'
   Sidekiq.configure_server do |config|
-    # Use the Redis connection for testing from the external server (Azure Redis for testing)
-    config.redis = {
-      url: 'redis://logifreight.redis.cache.windows.net:6380/0',
-      password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc=',
-      ssl: true
-    }
+    # Load Redis configuration from the YAML file
+    config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')).deep_symbolize_keys[:redis]
     Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
   end
-
+  
   Sidekiq.configure_client do |config|
-    config.redis = {
-      url: 'redis://logifreight.redis.cache.windows.net:6380/0',
-      password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc=',
-      ssl: true
-    }
-  end
+    # Use the same configuration for client
+    config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')).deep_symbolize_keys[:redis]
+  end  
 end
