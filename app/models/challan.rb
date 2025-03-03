@@ -311,6 +311,13 @@ class Challan < TransportOrder
   def barcode_url
   end
 
+  def challan_vehicle_assigned_date_via_api
+    if requestable.present? && ExtensionManager.extensions_implemented?(:gps_tracking_on_challan_creation_or_updation, requestable.participants)
+      challan_event = self.events.where(description: "Via API: Challan details have been added successfully.").last
+      challan_event.created_at
+    end
+  end
+
   def trigger_gps_dispatch_event(dispatch_event)
     return if skip_gps_device_disptach?
     gps_device.try(:send_dispatch_event, self)
