@@ -317,8 +317,7 @@ module ChargeCalculation
       fixed_charge = rules.fixed_charges
       notes = rules.set_notes(rateable_obj)
     end
-
-    # Charge Type is a method
+    
     cl = charge_line_items.build(:description => charge_type,
                                   :unit_measure => unit_measure,
                                   :fixed => false,
