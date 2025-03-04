@@ -110,7 +110,7 @@ class SapProvision
     @transport_order = event.try(:[], :transport_order)
     return if transport_order.blank?
     return if !is_valid?
-    Rails.logger.info "AyushiProvision ->  SAP Provision: TO ID #{transport_order.id} Manage Provision Started --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} Manage Provision Started --> #{Time.now}"
     if transport_order.service_provider_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id),SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "AyushiProvision 02 : manage_sell_side_provision TP : #{transport_order.id}"
       manage_sell_side_provision
@@ -124,7 +124,7 @@ class SapProvision
       Rails.logger.info "AyushiProvision 04 : manage_network_buy_side_provision : #{transport_order.id}"
       manage_network_buy_side_provision
     end
-    Rails.logger.info "AyushiProvision SAP Provision: TO ID #{transport_order.id} Manage Provision Ended --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} Manage Provision Ended --> #{Time.now}"
   end
 
   def is_valid?
@@ -150,7 +150,7 @@ class SapProvision
     Rails.logger.info "AyushiProvision 05 : Inside manage_sell_side_provision : #{transport_order.id}"
     return unless transport_order.shipper.revenue_provision_required?
     current_pd = transport_order.current_provision_detail
-    Rails.logger.info "AyushiProvision 06 -> SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Manage Sell Side Provision started --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Manage Sell Side Provision started --> #{Time.now}"
     if SapProvision.can_create_provision?(current_pd)
       Rails.logger.info "AyushiProvision 07 : Current_pd : #{current_pd}"
       SapProvision::Create.new(transport_order, nil, request_for_type2).create_provision
@@ -172,17 +172,17 @@ class SapProvision
   def manage_sell_based_buy_side_provision_for(lr, cost_challan=nil)
     Rails.logger.info "AyushiProvision Inside manage_sell_based_buy_side_provision_for lr : #{lr.inspect}, cost_challan : #{cost_challan.inspect}"
     cost_pd = lr.current_provision_detail.try(:reload).try(:cost_provision_detail)
-    Rails.logger.info "AyushiProvision sell by side01 :: SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
     if SapProvision.can_create_provision?(cost_pd)
-      Rails.logger.info "AyushiProvision sell by side02 ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
+      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
       SapProvision::Create.new(lr, cost_challan, request_for_type2).create_provision
     elsif cost_pd.transport_order_id != SapProvision.get_cost_transport_order_for(lr).try(:id)
-      Rails.logger.info "AyushiProvision sell by side03 ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr because Delivery challan changed to #{SapProvision.get_cost_transport_order_for(lr).try(:id)}--> #{Time.now}"
+      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr because Delivery challan changed to #{SapProvision.get_cost_transport_order_for(lr).try(:id)}--> #{Time.now}"
       cost_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
       Rails.logger.info "AyushiProvision :: cos_pd : #{cost_pd.inspect} before post_data !!!!!!!!"
       cost_pd.post_data
     else
-      Rails.logger.info "AyushiProvision sell by side_final ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr --> #{Time.now}"
+      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr --> #{Time.now}"
       SapProvision::Revise.new(cost_pd).revise_provision
     end
   end
@@ -194,7 +194,7 @@ class SapProvision
     if revenues.present?
       Rails.logger.info "AyushiProvision Inside manage_network_buy_side_provision 003: #{revenues.inspect}"
       revenues.each do |lr|
-        Rails.logger.info "AyushiProvision 004 manage_network_buy_side_provision : SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
+        Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
         self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
       end
     else
@@ -202,10 +202,10 @@ class SapProvision
       current_pd = transport_order.current_provision_detail
       Rails.logger.info "AyushiProvision 006 else part #{current_pd.inspect}"
       if SapProvision.can_create_provision?(current_pd)
-        Rails.logger.info " AyushiProvision 006 :: SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Create Network Provision started --> #{Time.now}"
+        Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Create Network Provision started --> #{Time.now}"
         SapProvision::Create.new(nil, transport_order).create_provision
       else
-        Rails.logger.info "AyushiProvision :: SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Revise Network Provision started --> #{Time.now}"
+        Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Revise Network Provision started --> #{Time.now}"
         SapProvision::Revise.new(current_pd).revise_provision
       end
     end
@@ -270,7 +270,7 @@ class SapProvision::Create
     Rails.logger.info "AyushiProvision 08 Inside create_provision"
     provision_details_reversal_for_child
     if revenue_contributer.present?
-      Rails.logger.info "AyushiProvision 09 -> SAP Provision: TO ID #{revenue_contributer.id} status--> #{revenue_contributer.state} Created MLL Provision started --> #{Time.now}"
+      Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} status--> #{revenue_contributer.state} Created MLL Provision started --> #{Time.now}"
       create_mll_provision
       reconfirm_mll_cost_provision if cost_contributer.blank? #ugly way to check cost provision once again Ticket# 11987
     elsif cost_contributer.present? #Network movement
@@ -339,7 +339,7 @@ class SapProvision::Create
 
   def create_mll_network_provision
     if get_ref1(:cost).blank? || get_ref2.blank?
-      Rails.logger.info "AyushiProvision BA NAME:  SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) BA name #{cost_contributer.service_provider_name} --> #{Time.now}"
+      Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) BA name #{cost_contributer.service_provider_name} --> #{Time.now}"
       # if cost_contributer&.requestable&.procurement_type == "MULTILEG"
       #   Rails.logger.info "AyushiProvision create_mll_network_provision 001"
       #   cost = build_provision_detail_for(:cost)
@@ -445,7 +445,7 @@ class SapProvision::Revise
   end
 
   def revise_provision
-    Rails.logger.info "AyushiProvision 007 SAP Provision: Revise Current Provision started #{current_pd.try(:transport_order_id)} PD #{current_pd.try(:id)}--> #{current_pd.try(:status)}"
+    Rails.logger.info "SAP Provision: Revise Current Provision started #{current_pd.try(:transport_order_id)} PD #{current_pd.try(:id)}--> #{current_pd.try(:status)}"
     return if current_pd.blank? || current_pd.created?
     if current_pd.submitted? || current_pd.revise_failed?
       Rails.logger.info "AyushiProvision 0008 : current_pd #{current_pd.inspect}"
@@ -454,14 +454,14 @@ class SapProvision::Revise
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
         current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
       else
-        Rails.logger.info "AyushiProvision 0010 SAP Provision: Revise fields are same value so skipped for #{current_pd.id}"
+        Rails.logger.info "SAP Provision: Revise fields are same value so skipped for #{current_pd.id}"
       end
     elsif current_pd.submit_failed? || (current_pd.closed? && current_pd.transport_order.try(:invoice).try(:prepared?) && current_pd.transport_order.try(:invoice).try(:revision_count).to_i > 0)
       current_pd.update_attributes(status: ProvisionDetail::IN_PROGRESS)
       Rails.logger.info "AyushiProvision 0011"
       current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
     elsif !current_pd.completed?
-      Rails.logger.info "AyushiProvision 0012 SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"
+      Rails.logger.info "SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"
       current_pd.generate_provision_detail_event!({description: "Auto Retrigger"})
       current_pd.send_later_with_options({queue: 'provision', run_at: 1.minutes.since}, :post_data)
     end
