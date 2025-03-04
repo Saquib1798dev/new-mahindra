@@ -1,6 +1,6 @@
 /* LogiFreight changes starts*/
 .menu-active {
-    background-color: #D6223A !important;
+    background-color: #8600C1 !important;
 }
 
 .menu-link, .navbar-nav>li>.dropdown-menu {
@@ -16,7 +16,7 @@ div.nav-link, div.nav-link a {
 }
 
 .bookings_tabnav a.active, .action_links a:hover, .bookings_tabnav a:hover, .buttons button:hover, .links button:hover, .links a:hover {
-    background: #D6223A;
+    background: #8600C1;
     color: #FFF;
 }
 
@@ -32,7 +32,7 @@ table th {
 }
 
 #search:hover #search_submit:hover{
-    background-color: #D6223A;
+    background-color: #8600C1;
 }
 
 .action_links a, .bookings_tabnav a{
@@ -40,11 +40,11 @@ table th {
 }
 
 .button-color, .home-icon, .hvr-radial-in, .user-name-highlight {
-    background: #D6223A !important;
+    background: #8600C1 !important;
   }
 
 .navbar-dark {
-    background: #D6223A !important;
+    background: #8600C1 !important;
 }
 
 .navbar-expand-md>.container, .navbar-expand-md>.container-fluid{
@@ -52,19 +52,19 @@ table th {
 }
 
 .container-fluid .login-panel{
-    background-color: #D6223A !important;
+    background-color: #8600C1 !important;
 }
 
 #login-button {
-    background: #D6223A !important;
+    background: #8600C1 !important;
 }
 
 .forgot_password, .download_apks{
-    color: #D6223A !important;
+    color: #8600C1 !important;
 }
 
 #search:hover #search_submit:hover{
-    background-color: #D6223A;
+    background-color: #8600C1;
     text-decoration: none;
 }
 
