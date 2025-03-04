@@ -339,7 +339,16 @@ class SapProvision::Create
 
   def create_mll_network_provision
     if get_ref1(:cost).blank? || get_ref2.blank?
-      Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) BA name #{cost_contributer.service_provider_name} --> #{Time.now}"
+      Rails.logger.info "AyushiProvision BA NAME:  SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) BA name #{cost_contributer.service_provider_name} --> #{Time.now}"
+      if transport_order&.requestable&.procurement_type == "MULTILEG"
+        Rails.logger.info "AyushiProvision create_mll_network_provision 001"
+        cost = build_provision_detail_for(:cost)
+        Rails.logger.info "AyushiProvision create_mll_network_provision 002 #{cost.inspect}"
+        if cost.present?
+          Rails.logger.info "AyushiProvision :: inside create_mll_network_provision :: SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
+          cost.send_later_with_options({queue: 'provision'}, :post_data)
+        end
+      end
     else
       cost = build_provision_detail_for(:cost)
       if cost.present?
@@ -370,7 +379,9 @@ class SapProvision::Create
   end
 
   def get_ref1(type=:revenue)
+    Rails.logger.info "AyushiProvision get_ref1 001#{type}"
     if type == :cost
+      Rails.logger.info "AyushiProvision get_ref1 002"
       (is_type2? ? CP_TYPE2_DT : CP_TYPE1_DT)
     else
       (is_type2? ? RR_TYPE2_DT : RR_TYPE1_DT)
@@ -378,12 +389,19 @@ class SapProvision::Create
   end
 
   def get_ref2
+    Rails.logger.info "AyushiProvision get_ref2 001"
     return @ref2 if @ref2.present?
+    Rails.logger.info "AyushiProvision get_ref2 after present 002"
     @ref2 = if revenue_contributer.blank?
+      Rails.logger.info "AyushiProvision get_ref2 003 #{@ref2.inspect}"
       return NWFEDED if cost_contributer.is_a?(AttachedVehicleOrder)
+      Rails.logger.info "AyushiProvision get_ref2 004"
       return nil if !cost_contributer.try(:requestable_for_billing_is_manifest?) || cost_contributer.is_delivery_trip
+      Rails.logger.info "AyushiProvision get_ref2 005 "
       (cost_contributer.is_line_haul_trip || cost_contributer.is_feeder_trip) ? NWLHTRIP : NWFEADHOC
+      Rails.logger.info "AyushiProvision get_ref2 006 #{cost_contributer.inspect}"
     else
+      Rails.logger.info "AyushiProvision get_ref2 007"
       case revenue_contributer.type
         when "AttachedVehicleOrder" then SHIPXVEH
         when "TripOrder" then SHIPXTRIP
