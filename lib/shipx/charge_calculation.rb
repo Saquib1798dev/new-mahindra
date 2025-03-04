@@ -321,8 +321,9 @@ module ChargeCalculation
       notes = rules.set_notes(rateable_obj)
     end
 
-    # cl = charge_line_items.build(:description => charge_type,
-    cl = charge_line_items.build(:description => "charge_type",
+    # NOTE : Charge type is afuncton not a string 
+    # cl = charge_line_items.build(:description => "charge_type",
+    cl = charge_line_items.build(:description => charge_type,
                                   :unit_measure => unit_measure,
                                   :fixed => false,
                                   :unit_charge => unit_charge,
