@@ -340,17 +340,19 @@ class SapProvision::Create
   def create_mll_network_provision
     if get_ref1(:cost).blank? || get_ref2.blank?
       Rails.logger.info "AyushiProvision BA NAME:  SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) BA name #{cost_contributer.service_provider_name} --> #{Time.now}"
-      if transport_order&.requestable&.procurement_type == "MULTILEG"
-        Rails.logger.info "AyushiProvision create_mll_network_provision 001"
-        cost = build_provision_detail_for(:cost)
-        Rails.logger.info "AyushiProvision create_mll_network_provision 002 #{cost.inspect}"
-        if cost.present?
-          Rails.logger.info "AyushiProvision :: inside create_mll_network_provision :: SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
-          cost.send_later_with_options({queue: 'provision'}, :post_data)
-        end
-      end
+      # if cost_contributer&.requestable&.procurement_type == "MULTILEG"
+      #   Rails.logger.info "AyushiProvision create_mll_network_provision 001"
+      #   cost = build_provision_detail_for(:cost)
+      #   Rails.logger.info "AyushiProvision create_mll_network_provision 002 #{cost.inspect}"
+      #   if cost.present?
+      #     Rails.logger.info "AyushiProvision :: inside create_mll_network_provision :: SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
+      #     cost.send_later_with_options({queue: 'provision'}, :post_data)
+      #   end
+      # end
     else
+      Rails.logger.info "AyushiProvision else part 01"
       cost = build_provision_detail_for(:cost)
+      Rails.logger.info "AyushiProvision #{cost.inspect}"
       if cost.present?
         Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
         cost.send_later_with_options({queue: 'provision'}, :post_data)
@@ -396,6 +398,8 @@ class SapProvision::Create
       Rails.logger.info "AyushiProvision get_ref2 003 #{@ref2.inspect}"
       return NWFEDED if cost_contributer.is_a?(AttachedVehicleOrder)
       Rails.logger.info "AyushiProvision get_ref2 004"
+      return SHIPXTRIP if cost_contributer&.requestable&.procurement_type == "MULTILEG"
+      Rails.logger.info "AyushiProvision get_ref2 0044"
       return nil if !cost_contributer.try(:requestable_for_billing_is_manifest?) || cost_contributer.is_delivery_trip
       Rails.logger.info "AyushiProvision get_ref2 005 "
       (cost_contributer.is_line_haul_trip || cost_contributer.is_feeder_trip) ? NWLHTRIP : NWFEADHOC
