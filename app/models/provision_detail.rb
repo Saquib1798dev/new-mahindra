@@ -53,7 +53,9 @@ class ProvisionDetail < ActiveRecord::Base
   serialize :line_items, Array
 
   def post_data
+    Rails.logger.info "AyushiProvision post_data: provision detail.rb"
     ExtensionManager.call_extension(:provision_detail_post_data, participants, self)
+    #send_provision in sap_provision_master
   end
 
   def service_provider
