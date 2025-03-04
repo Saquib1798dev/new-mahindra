@@ -66,6 +66,7 @@ class ProvisionHeader < ActiveRecord::Base
   end
 
   def post_data
+    Rails.logger.info "AyushiProvision : ProvisionHeader"
     ProvisionHeader.transaction do
       self.update_attributes!(status: BATCHING)
       create_batches_for_details

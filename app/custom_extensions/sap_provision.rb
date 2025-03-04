@@ -64,7 +64,7 @@ class SapProvision
       flag = can_custom_manage_network_provision(obj)
     elsif obj.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?)
-      if obj.requestable.procurement_type == "MULTILEG"
+      if obj&.requestable&.procurement_type == "MULTILEG"
         Rails.logger.info "AyushiProvision 0024"
         flag = true
       end
@@ -117,6 +117,9 @@ class SapProvision
     elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "AyushiProvision 03 : manage_buy_side_provision : #{transport_order.id}"
       manage_buy_side_provision
+      if transport_order&.requestable&.procurement_type == "MULTILEG"
+        manage_network_buy_side_provision
+      end
     elsif transport_order.shipper_id == SapProvision.mlln.id
       Rails.logger.info "AyushiProvision 04 : manage_network_buy_side_provision : #{transport_order.id}"
       manage_network_buy_side_provision
@@ -167,55 +170,75 @@ class SapProvision
   end
 
   def manage_sell_based_buy_side_provision_for(lr, cost_challan=nil)
+    Rails.logger.info "AyushiProvision Inside manage_sell_based_buy_side_provision_for lr : #{lr.inspect}, cost_challan : #{cost_challan.inspect}"
     cost_pd = lr.current_provision_detail.try(:reload).try(:cost_provision_detail)
-    Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
+    Rails.logger.info "AyushiProvision sell by side01 :: SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
     if SapProvision.can_create_provision?(cost_pd)
-      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
+      Rails.logger.info "AyushiProvision sell by side02 ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
       SapProvision::Create.new(lr, cost_challan, request_for_type2).create_provision
     elsif cost_pd.transport_order_id != SapProvision.get_cost_transport_order_for(lr).try(:id)
-      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr because Delivery challan changed to #{SapProvision.get_cost_transport_order_for(lr).try(:id)}--> #{Time.now}"
+      Rails.logger.info "AyushiProvision sell by side03 ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr because Delivery challan changed to #{SapProvision.get_cost_transport_order_for(lr).try(:id)}--> #{Time.now}"
       cost_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
+      Rails.logger.info "AyushiProvision :: cos_pd : #{cost_pd.inspect} before post_data !!!!!!!!"
       cost_pd.post_data
     else
-      Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr --> #{Time.now}"
+      Rails.logger.info "AyushiProvision sell by side_final ::SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr --> #{Time.now}"
       SapProvision::Revise.new(cost_pd).revise_provision
     end
   end
 
   def manage_network_buy_side_provision
+    Rails.logger.info "AyushiProvision Inside : manage_network_buy_side_provision 001"
     revenues, cost = get_revenues_network_buy_side_provision
+    Rails.logger.info "AyushiProvision Inside : manage_network_buy_side_provision 002 Revenue : #{revenues.inspect} , Cost : #{cost.inspect}"
     if revenues.present?
+      Rails.logger.info "AyushiProvision Inside manage_network_buy_side_provision 003: #{revenues.inspect}"
       revenues.each do |lr|
-        Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
+        Rails.logger.info "AyushiProvision 004 manage_network_buy_side_provision : SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
         self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
       end
     else
+      Rails.logger.info "AyushiProvision 005 else part"
       current_pd = transport_order.current_provision_detail
+      Rails.logger.info "AyushiProvision 006 else part #{current_pd.inspect}"
       if SapProvision.can_create_provision?(current_pd)
-        Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Create Network Provision started --> #{Time.now}"
+        Rails.logger.info " AyushiProvision 006 :: SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Create Network Provision started --> #{Time.now}"
         SapProvision::Create.new(nil, transport_order).create_provision
       else
-        Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Revise Network Provision started --> #{Time.now}"
+        Rails.logger.info "AyushiProvision :: SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} Cost Challan# #{cost.try(:id)} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Revise Network Provision started --> #{Time.now}"
         SapProvision::Revise.new(current_pd).revise_provision
       end
     end
   end
 
   def get_revenues_network_buy_side_provision
+    Rails.logger.info "AyushiProvision Inside : get_revenues_network_buy_side_provision 001"
     revenues, cost = [], nil
     if transport_order.is_a?(AttachedVehicleOrder) && transport_order.transport_orders.all?{|to| to.is_a?(Challan) && to.is_delivery_trip }
+      Rails.logger.info "AyushiProvision Inside get revenues 002 : transport_order #{transport_order} 002"
       transport_order.transport_orders.select{|ch| ch.active_cost_provision_detail.present? }.map(&:close_provision)
+      Rails.logger.info "AyushiProvision Inside get revenues 003"
       revenues = transport_order.transport_orders.map{|ch| ch.try(:requestable_for_billing_is_manifest?) ? ch.requestable_for_billing.lrs : ch.requestable_for_billing}
+      Rails.logger.info "AyushiProvision Inside get revenues 004 : #{revenues.inspect}"
     elsif transport_order.is_a?(Lr)
+      Rails.logger.info "AyushiProvision Inside get revenues 005: #{transport_order.inspect}"
       revenues = transport_order.revenue_contributers.map{|rc| rc.revenue_contributer.try(:master_lr) }.uniq.compact
+      Rails.logger.info "AyushiProvision Inside get revenues 006: #{revenues.inspect}"
     elsif transport_order.is_a?(AttachedVehicleOrder)
     elsif transport_order.try(:requestable_for_billing_is_manifest?) && transport_order.is_delivery_trip
+      Rails.logger.info "AyushiProvision Inside get revenues 007"
       revenues = transport_order.requestable_for_billing.lrs
+      Rails.logger.info "AyushiProvision Inside get revenues 008: #{revenues.inspect}"
     elsif transport_order.is_a?(VehicleOrder)
+      Rails.logger.info "AyushiProvision Inside get revenues 009"
       revenues = transport_order.revenue_contributers.map(&:revenue_contributer)
+      Rails.logger.info "AyushiProvision Inside get revenues 0010: #{revenues.inspect}"
     elsif transport_order.requestable.is_a?(VehicleOrder)
+      Rails.logger.info "AyushiProvision Inside get revenues 0011"
       revenues = (transport_order.primary_requestable.is_a?(Manifest) ? transport_order.primary_requestable.lrs : [transport_order.primary_requestable])
+      Rails.logger.info "AyushiProvision Inside get revenues 0012: #{revenues.inspect}"
       cost = transport_order
+      Rails.logger.info "AyushiProvision Inside get revenues 0013: #{cost.inspect}"
     end
     return [revenues.flatten.compact.uniq.map(&:master_lr).compact.uniq.select{|lr| can_custom_manage_revenue_based_buy_side_provision(lr, cost) }, cost]
   end
