@@ -4718,15 +4718,21 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def manage_provision_offline
+    Rails.logger.info "AyushiProvision 001 : manage_provision_offline #{self.inspect}"
     return close_provision_offline if can_close_provision?
+    Rails.logger.info "AyushiProvision 002 : manage_provision_offline"
     return unless can_manage_provision?
+    Rails.logger.info "AyushiProvision 002 second : manage_provision_offline"
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
+      Rails.logger.info "AyushiProvision 003 : extension #{participants}"
       self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
     end
   end
 
   def manage_provision(force=false)
+    Rails.logger.info "AyushiProvision 004 : manage_provision #{force}, #{self.inspect}"
     return unless can_manage_provision?(force)
+    Rails.logger.info "AyushiProvision 004 second : manage_provision #{force}, #{self.inspect}"
     ExtensionManager.call_extension(:transport_order_manage_provision, participants, transport_order: self, force: force)
   end
 
