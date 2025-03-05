@@ -276,7 +276,12 @@ class Event < ActiveRecord::Base
 
   def update_eventable_if_required
     eventable.xapian_mark_needs_index if eventable.respond_to?(:xapian_mark_needs_index)
-    send_later :offline_eventable_updates
+
+    #here job test case 1 
+    #send_later :offline_eventable_updates
+
+    #sidekiq
+    OfflineEventableWorker.perform_async(self.id)
     return unless [POD_COPY_RECEIVED_FOR_INVOICING, EPOD_COPY_VERIFIED, POD_COPY_RECEIVED, POD_DISPATCH_TO_COMMERCIAL, EPOD_COPY_RECEIVED, DISPATCHED, READY_FOR_INVOICE, SKIP_MANIFEST_STOP, CLOSE, RECEIVED_BY_CONSIGNEE].include?(event_type)
     online_eventable_updates
   end
@@ -363,6 +368,7 @@ class Event < ActiveRecord::Base
     eventable.build_consignment_created_event if status == Request::CONSIGNMENTS_CREATED
   end
 
+  
   def offline_eventable_updates
     Lr.transaction do
       create_eta_computation_job if ETA_COMPUTATIONAL_EVENTS.include?(event_type)

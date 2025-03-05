@@ -276,7 +276,12 @@ class Response < ActiveRecord::Base
   def compute_rate_offline(for_booked=false)
     return if Rails.application.config.disable_response_rating
     if for_booked || request.is_booked != true
-      self.send_later_at(1.minutes.since, :compute_rate_and_save)
+
+      #test case 1
+      #self.send_later_at(1.minutes.since, :compute_rate_and_save)
+
+      #sidekiq
+      ComputeRateAndSaveWorker.perform_in(1.minute, self.class.name, self.id)
     end
   end
 

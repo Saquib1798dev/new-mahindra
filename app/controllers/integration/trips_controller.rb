@@ -1699,8 +1699,19 @@ class Integration::TripsController < Integration::IntegrationsController
         if @challan.save!
           @challan.reload
           @challan.create_and_propagate!(true)
-          @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-          @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+          #test case 1
+          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+
+          #sidekiq
+          if @vehicle.present?
+            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+          end
+                    #testcase1 
+          #@driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+          if @driver1.present?
+            DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+          end
+          
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
@@ -1761,7 +1772,13 @@ class Integration::TripsController < Integration::IntegrationsController
           @vehicle.save(validate:false)
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
-          @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+          #test case 1
+          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+
+          if @vehicle.present?
+            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+          end
+
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           # NotificationMailer.delay.pickup_details_for_user(user, @challan, @trip)
           return true
