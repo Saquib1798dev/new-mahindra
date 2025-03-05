@@ -83,7 +83,7 @@ module ChargeCalculation
     array = generate_sequence_number(array)
   end
 
-  def build_base_charge_line_items(rules_and_contents_map)
+  def build_base_charge_line_items_old(rules_and_contents_map)
     array = []
     Rails.logger.info "---------------------1 rules_and_contents_map #{rules_and_contents_map.inspect} -----#{self.inspect}"
     if rules_and_contents_map.present?
@@ -112,6 +112,58 @@ module ChargeCalculation
                                      :units => units,
                                      :estimated_units => units,
                                      :total_charge => orig_total_charge,
+                                     :rating_rule_id => rule.id,
+                                     :is_minimum_charge => rule.min_charges?(rev_total_charge),
+                                     :fixed_charge => rule.fixed_charges,
+                                     :read_only => true)
+        cl.build_content_and_charge_line(rateable_contents, rateable_obj)
+        array << cl
+      end
+    end
+    array
+  end
+
+  def build_base_charge_line_items(rules_and_contents_map)
+    array = []
+    Rails.logger.info "---------------------bharteesahare rules_and_contents_map #{rules_and_contents_map.inspect} -----#{self.inspect}"
+    if rules_and_contents_map.present?
+      rateable_obj = self.is_a?(Response) ? self.request : self
+      Rails.logger.info "---------------------bharteesahare rules_and_contents_map rateable_obj #{rules_and_contents_map.inspect} -----#{rateable_obj.inspect}"
+      rules_and_contents_map.each do |rule, rateable_hash|
+        Rails.logger.info "---------------------rules_and_contents_map each loop #{rule.inspect} -----#{rateable_hash.inspect}"
+        rateable_contents = rateable_hash[RATEABLE_CONTENTS]
+        Rails.logger.info "---------------------rules_and_contents_map rateable_contents #{rateable_contents.inspect}"
+        orig_total_charge = rateable_hash[RATEABLE_CHARGE]
+        Rails.logger.info "---------------------rules_and_contents_map rateable_contents #{orig_total_charge.inspect}"
+        unit_measure      = rule.unit
+        Rails.logger.info "---------------------rules_and_contents_map unit_measure #{unit_measure.inspect}"
+        units             = rule.rateable_units(rateable_obj, rateable_contents)
+        Rails.logger.info "---------------------rules_and_contents_map unit_measure #{units.inspect}"
+
+        effective_date    = rateable_obj.respond_to?(:transaction_date) ? rateable_obj.transaction_date : Time.now
+        _contract         = contract.inherited_from_contract.presence || contract
+        Rails.logger.info "---------------------rules_and_contents_map unit_measure #{_contract.inspect}"
+
+        total_charge_without_min = rule.min_charges?(orig_total_charge) ? units.to_f * rule.charge_per_unit.to_f + rule.fixed_charges.to_f : orig_total_charge
+        Rails.logger.info "---------------------rules_and_contents_map total_charge_without_min #{total_charge_without_min.inspect} -- #{rule.min_charges?(orig_total_charge.inspect)}"
+        rev_total_charge  = _contract.freight_revision_charge_for(total_charge_without_min, effective_date, units)
+        Rails.logger.info "---------------------rules_and_contents_map rev_total_charge #{rev_total_charge.inspect}"
+        rev_total_charge  = rule.min_charges.to_f.round(2) if rev_total_charge.to_f.round(2) <= rule.min_charges.to_f.round(2)
+        Rails.logger.info "---------------------rules_and_contents_map rev_total_charge 1 #{rev_total_charge.inspect}"
+        rev_total_charge  = rule.max_charges.to_f.round(2) if rule.max_charges.to_f > 0.0 && rev_total_charge.to_f.round(2) >= rule.max_charges.to_f.round(2)
+        Rails.logger.info "---------------------rules_and_contents_map rev_total_charge 2 #{rev_total_charge.inspect}"
+        rev_unit_charge   = orig_total_charge.to_f.round(2) != rev_total_charge.to_f.round(2) && units > 0 ? ((rev_total_charge - rule.fixed_charges.to_f)/ units).to_f.round(2) : rule.unit_charge
+        Rails.logger.info "---------------------rules_and_contents_map rev_total_charge 3 #{rev_total_charge.inspect}---------#{rule.unit_charge}"
+
+        Rails.logger.info "---------------------rules_and_contents_map rev_total_charge 3 #{orig_total_charge.inspect}---------#{rev_total_charge.inspect}"
+        cl = charge_line_items.build(:description => RatingRule::FREIGHT_CHARGE,
+                                     :unit_measure => unit_measure,
+                                     :fixed => false,
+                                     :unit_charge => rev_unit_charge,
+                                     :unit_charge => orig_total_charge,
+                                     :units => units,
+                                     :estimated_units => units,
+                                     :total_charge => rev_total_charge,
                                      :rating_rule_id => rule.id,
                                      :is_minimum_charge => rule.min_charges?(rev_total_charge),
                                      :fixed_charge => rule.fixed_charges,
@@ -515,9 +567,9 @@ module ChargeCalculation
     return rate_by_adhoc_vehicle(adhoc_valid_contract) if adhoc_valid_contract.present?
     valid_contracts = find_valid_contracts_for_rate
     valid_contracts = filter_contracts_by_extension(valid_contracts)
-    self.contract_id = valid_contracts.first.id
+    self.contract_id = valid_contracts.last.id
     Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect}#{'-' * 20}"
-    self.rating_rule_id = valid_contracts.first.rating_rules&.first&.id
+    self.rating_rule_id = valid_contracts.last.rating_rules&.first&.id
     rules_and_contents_map = build_rateable_hash_for_group(valid_contracts)
     Rails.logger.info "#{'-' * 20}rules_and_contents_map:#{rules_and_contents_map.inspect}#{'-' * 20}"
     return [0.0, rules_and_contents_map]
@@ -555,7 +607,7 @@ module ChargeCalculation
   def find_valid_contracts_for_rate
     # Check if manifests are present and the company group ID is not present
     if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-      trip_order = self.manifests&.first&.trip_order
+      trip_order = self.manifests&.last&.trip_order
       return [] if trip_order.blank?
 
       # Use the manifest as the rateable object for finding contracts

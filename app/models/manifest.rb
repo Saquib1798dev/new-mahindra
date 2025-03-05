@@ -3574,8 +3574,7 @@ class Manifest < ActiveRecord::Base
         Rails.logger.info "----------bharteesahare-----lr.transport_order_extension.update_attributes-.#{lrs.inspect}"
         lrs.each do |lr|
           lr.transport_order_extension.update_attributes!(compute_charges: true)
-          # data = lr.compute_rate_offline
-          data = lr.send_later_with_options({queue: 'oldfile'}, :compute_rate_offline)
+          data = lr.compute_rate_offline
           lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_rated!)
           Rails.logger.info "----------------bharteesahare---#{data.inspect}-----lr.transport_order_extension.update_attributes-------------#{lr.transport_order_extension.inspect}"
         end
