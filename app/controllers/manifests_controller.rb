@@ -222,12 +222,13 @@ class ManifestsController < DesktopController
   end
   
   def lrs
+    ### one we click on + button add consigmnets
     if @manifest.closed?
       flash[:notice] = "This manifest is closed, please create a new one."
       redirect_to manifests_path
     else
-      @lrs         = @manifest.all_eligible_lrs(include_arr, current_user)
-      @added_lrs  = @manifest.added_lrs.includes(include_arr).all
+      @lrs = @manifest.all_eligible_lrs(include_arr, current_user)
+      @added_lrs = @manifest.added_lrs.includes(include_arr).all
     end
   end
 
@@ -257,7 +258,8 @@ class ManifestsController < DesktopController
         case params[:theme]
           when 'LR No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest(lr_numbers, current_user.facility_id, current_user)
-            update_lr_for_multileg_movements(params)
+            Rails.logger.info "Multileg Check eligible count : #{lr_added_count.inspect}"
+            update_lr_for_multileg_movements(params) if lr_added_count > 0
           when 'DO No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest_do_number_wise(lr_numbers, current_user.facility_id, current_user)
           when 'Inv Ref No.'
@@ -285,6 +287,7 @@ class ManifestsController < DesktopController
           format.js { js_redirect_to(lrs_manifest_path(@manifest)) }
       else
         begin
+          update_lr_for_multileg_movements(params)
           @manifest.add_lrs!(get_ids(params[:lrs]), current_user.facility_id)
           @manifest.reload
         format.html { flash[:notice] = "Successfully added LRs."
@@ -1746,13 +1749,15 @@ end
   def update_lr_for_multileg_movements(params)
     return unless current_company.name == "MLL M&M INBOUND"
     error_lrs_count = []
-    
     params_manifest_id = params["id"].to_i
     manifest = Manifest.find_by_id(params_manifest_id)
     
-    lr_numbers = params.dig(:manifest, :lrs_numbers)&.split(",")
+    lr_numbers = params.dig(:manifest, :lrs_numbers)&.split(",") unless params[:action] == "add_lrs"
+    lr_numbers = params.dig(:lrs).keys  if params[:action] == "add_lrs" ### For + button Add consimt
+    Rails.logger.info "LR numbers for multileg: #{lr_numbers}"
     return if lr_numbers.blank?
-    lrs = Lr.where("number IN (?)",lr_numbers)
+    lrs = Lr.where("number IN (?)",lr_numbers) unless params[:action] == "add_lrs"
+    lrs = Lr.where("id IN (?)",lr_numbers)  if params[:action] == "add_lrs" ### For +btn add_lrs action
     lrs.each do |lr|
       facility = manifest.try(:lane).try(:destination_coordinate).try(:coordinatable)
       if validate_lr(lr, error_lrs_count, params_manifest_id) && facility.present?
