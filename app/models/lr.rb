@@ -3149,7 +3149,7 @@ extend Memoist
     self.assign_service_lane_offline if consignor_address_key_attributes_changed? || consignee_address_key_attributes_changed?
     if consignor_address_id_changed? ||  consignee_address_id_changed?
       self.current_location_facility_id = nil if self.created?
-      self.try(:set_current_location_facility_id) if self.created?
+      set_current_location_facility_id if self.created?
       if challan.present?
         self.send_later(:update_challan,challan)
       end
