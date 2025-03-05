@@ -113,8 +113,8 @@ class Contract < ActiveRecord::Base
   validates_presence_of         :provided_service_option_id, :message => '^Service must be selected'
   validates_presence_of         :vendor_id,       :on => :create, :message => '^Vendor must be selected from auto-suggest',
                                                   :if => Proc.new { |c| c.is_vendor_contract.present? }
-  validates_presence_of         :customer_id,     :on => :create, :message => '^Customer must be selected from auto-suggest',
-                                                  :if => Proc.new { |c| c.is_customer_contract.present? }
+  # validates_presence_of         :customer_id,     :on => :create, :message => '^Customer must be selected from auto-suggest',
+                                                  # :if => Proc.new { |c| c.is_customer_contract.present? }
   validate                      :vendor_provides_service_option
   validate                      :validate_invoice_from_to
   validate			:validate_internal_order
@@ -156,6 +156,7 @@ class Contract < ActiveRecord::Base
   validates_presence_of         :average_revision_cycle_period, :if => Proc.new { |c| c.automatic_charge_revision_required? }
   validate                      :validate_revision_charge, if: Proc.new { |c| c.revision_charge_type.present? }
   validate                      :validate_for_billing_logic #, if: Proc.new { |c| (c.original_shipper.nil?)}
+  validate                      :validate_customer_id_presence
   before_validation             :set_attributes, :on => :create
   before_create                 :set_taxable_if_blank, :if => Proc.new { |c| c.is_taxable.nil? }
   before_create                 :set_when_to_invoice_for_service_contract, :if => Proc.new { |c| c.provided_service_option&.service_category_type == ServiceCategory::TYPE_SUPPLEMENTARY}
@@ -1390,7 +1391,7 @@ class Contract < ActiveRecord::Base
     if company_group == "true"
       # # Add your custom validation logic here
       # # For example, validate if a certain field is present
-      unless billing_logic_type.present?
+      unless self.billing_logic_type.present?
         errors.add(:base, "Invalid Billing Logic.")
       end
     end
@@ -1400,7 +1401,7 @@ class Contract < ActiveRecord::Base
     # Only validate if it's a customer contract and company_group is not true
     if is_customer_contract.present? && (company_group == "true")
       if customer_id.blank?
-        errors.add(:customer_id, '^Customer must be selected from auto-suggest')
+        errors.add(:customer_id, 'Customer must be selected from auto-suggest')
       end
     end
   end
