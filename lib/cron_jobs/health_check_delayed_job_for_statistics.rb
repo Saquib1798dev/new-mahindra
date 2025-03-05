@@ -175,6 +175,7 @@ end
   - No of pid files <=> #{@response6}
   - Memory cpu use <=> #{@response7}
   - CPU use <=> #{@response8}
+  - Server name <=> #{Socket.gethostname}
   - End delayed jobs at <=> #{Time.current}
 BODY
 
