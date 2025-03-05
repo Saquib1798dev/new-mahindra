@@ -15,7 +15,7 @@ class NotificationMailer < ActionMailer::Base
     mail(
       :to => user, 
       :from => "mllintgr@emailmahindralogistics.com",
-      :subject => "Mahindra Logifreight DJ data for statistics: #{Time.now.strftime('file_%Y%m%d_%H%M')}",
+      :subject => "Mahindra Logifreight DJ data for statistics: #{Time.now.strftime('file_%Y%m%d_%H%M')} - Server #{Socket.gethostname}",
       :body =>  "#{email_body}"
       ) if user.present?
   end
