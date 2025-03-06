@@ -2718,6 +2718,9 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
   
   def xml_and_companies_for_invoice_print(current_company_id, include_pod_zip_in_email=false)
+    self.generate_e_invoice_qrcode if self.e_invoice_code.present?
+    self.save!
+    self.reload
     if current_company_id == shipper_id
       print_xml = vendor_print_xml(include_pod_zip_in_email)
       companies = [vendor_id, shipper_id].compact.uniq
