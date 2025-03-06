@@ -230,14 +230,16 @@
     <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
       <tr>
         <td><%= f.label :is_cost_plus_model, 'Cost Plus Model' %></td>
-        <td><%= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
+        <td><%#= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
+           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: (@contract.inherited_from_contract.present? ? true : false)}, "true", "false" %>
+
           [In cost plus model, procurement charges would be visible to customer]
         </td>
       </tr>
     <% end %>
     <tr id="cost_plus_percentage" style="display:none">
       <td><%= f.label :cost_plus_percentage, 'Cost Plus %' %></td>
-      <td><%= f.text_field :cost_plus_percentage, :size => 3 %>&nbsp; % &nbsp;(applies to freight charge)</td>
+      <td><%= f.text_field :cost_plus_percentage, :size => 3,disabled: (@contract.inherited_from_contract.present? ? true : false)   %>&nbsp; % &nbsp;(applies to freight charge)</td>
     </tr>
     <% unless @is_edit_action && [Contract::DEFINED_BY_ATTACHED_VEHICLE].include?(@contract.defined_by) %>
       <tr id="hide_or_show_weight_per_cft">
@@ -572,14 +574,15 @@ $('#contract_inherited_from_contract_id').change(function(){
   {
     $('#hide_or_show_weight_per_cft').show();
     $('#rounding_logic_hide_or_show').show();
+    $('#is_cost_plus_model').prop('disabled', false).prop('checked', false);
   }
   else
   {
     $('#hide_or_show_weight_per_cft').hide();
     $('#rounding_logic_hide_or_show').hide();
+    $('#is_cost_plus_model').prop('disabled', true).prop('checked', true);
   }
  }
-
    $(document).ready(function() {
     if ( <%= @contract.original_shipper_group_id.present? %> ){
         $("#original_shipper_true").prop("checked", false);
