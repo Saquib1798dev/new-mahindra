@@ -64,9 +64,11 @@ class SapProvision
       flag = can_custom_manage_network_provision(obj)
     elsif obj.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?)
-      if obj&.requestable&.procurement_type == "MULTILEG"
-        Rails.logger.info "AyushiProvision 0024"
-        flag = true
+      if obj.is_a?(Challan)
+        if obj&.requestable&.procurement_type == "MULTILEG"
+          Rails.logger.info "AyushiProvision 0024"
+          flag = true
+        end
       end
     end
     Rails.logger.info "SAP Provision: TO ID #{obj.id} Custom Manage Provision Flag --> #{flag}"
