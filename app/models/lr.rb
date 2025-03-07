@@ -4420,7 +4420,8 @@ extend Memoist
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
         #send_later :create_cost_revenue_for_requestable if requestable.present?
-        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+
+        CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
