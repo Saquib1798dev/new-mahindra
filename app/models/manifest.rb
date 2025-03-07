@@ -7022,6 +7022,7 @@ end
                                              is_direct_pickup: is_direct_pickup_lr
                                             )
        @cached_sub_manifests.to_a << sub_manifest
+       @cached_sub_manifests.reload
       end
       return sub_manifest
     end
