@@ -85,6 +85,9 @@ class AttachedVehicleOrder < TransportOrder
     }
   end
 
+  def eway_bill
+  end
+
   def record_additional_hours(duration, date=nil)
     additional_hours_line_items = self.charge_line_items.select{|cl| cl.description == TransportOrder::ADDITIONAL_HOURS_CHARGE[:description]}
     return if additional_hours_line_items.blank?
