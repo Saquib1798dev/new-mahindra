@@ -300,7 +300,8 @@ class SapProvisionMaster
         internal_order_id = nil
         facility_id = @revenue_provision_detail.transport_order.outsourced_lr.try(:serving_facility_at_destination_id)
       elsif @revenue_provision_detail.present? && @revenue_provision_detail.transport_order.cost_contributers.present?
-        charges = @revenue_provision_detail.transport_order.cost_contributers.map(&:cost_charges).inject{|memo, el| memo.merge( el ){|k, old_v, new_v| old_v + new_v}}.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
+        # charges = @revenue_provision_detail.transport_order.cost_contributers.map(&:cost_charges).inject{|memo, el| memo.merge( el ){|k, old_v, new_v| old_v + new_v}}.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
+        charges = @transport_order.charges.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
       else
         charges = @transport_order.charges.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
       end
