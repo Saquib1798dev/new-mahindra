@@ -34,9 +34,9 @@ class ManifestLr < ActiveRecord::Base
   belongs_to      :sub_manifest
   has_many        :manifest_packages, dependent: :destroy
   #can be changed here 
-  #has_one :manifest_stop, ->(record) { where(transport_order_id: record.lr_id) }, through: :manifest, source: :manifest_stops, dependent: :destroy
+  has_one :manifest_stop, ->(record) { where(transport_order_id: record.lr_id) }, through: :manifest, source: :manifest_stops, dependent: :destroy
   #old code
-   has_one         :manifest_stop,-> { where(proc {"transport_order_id = #{self.lr_id}"})}, through: :manifest, source: :manifest_stops, dependent: :destroy
+  # has_one         :manifest_stop,-> { where(proc {"transport_order_id = #{self.lr_id}"})}, through: :manifest, source: :manifest_stops, dependent: :destroy
   before_create   :set_purpose
   after_update    :update_return_lr, if: Proc.new{|m| m.status_previously_changed? && m.status.in?(UNLOADED_STATUS_LIST) && (m.lr.request_rto? || m.lr.return_reason_code.present?)}
 
