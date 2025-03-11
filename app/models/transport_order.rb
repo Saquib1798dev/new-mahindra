@@ -3774,6 +3774,7 @@ class TransportOrder < ActiveRecord::Base
           # Update availability
           new_vehicle.record_availability!(status: VehicleAvailability::BOOKED) if new_vehicle.try(:vehicle_availability).present?
           add_attached_vehicle_id(new_vehicle)
+          flag = true
         end
         if new_truck_category_id.present? && new_truck_category_id != self.truck_category_id
           self.truck_category_id = new_truck_category_id
@@ -3786,7 +3787,8 @@ class TransportOrder < ActiveRecord::Base
         if (new_driver2_id.present? && self.driver2_id != new_driver2_id) || (self.driver2_id.present? && self.driver2_id != new_driver2_id)
           self.driver2_id = new_driver2_id
         end
-        flag = self.truck_category_id_changed?
+        # flag = self.truck_category_id_changed?  
+        flag = flag || self.truck_category_id_changed?
         self.save!
         self.compute_rate_offline if flag.present?
         if driver_changed
