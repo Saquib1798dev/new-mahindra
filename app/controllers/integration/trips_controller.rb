@@ -1742,6 +1742,7 @@ class Integration::TripsController < Integration::IntegrationsController
         Rails.logger.info("assign_vehicle_driver: challan saving process start")
         if @challan.save!
           @challan.reload
+          @challan.compute_rate_offline
           @challan.create_and_propagate!(true)
           @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
           @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
