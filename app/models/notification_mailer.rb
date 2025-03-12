@@ -271,24 +271,22 @@ class NotificationMailer < ActionMailer::Base
     if pickup_eta.eql?(true)
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
       consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
-      consignor_emails.each do |email|
+      @trip.lrs.each do |lr|
+        email = lr.consignor_email
         next unless email.present?
+
         Rails.logger.info "------------------------pickup_detail_for_user----------#{email.inspect}------------"
-        # Find the corresponding lr object for the email
-        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
-        next unless @lr
 
         mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver!
       end
     elsif @trip.lrs.count > 1
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
       consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
-      consignor_emails.each do |email|
+      @trip.lrs.each do |lr|
+        email = lr.consignor_email
         next unless email.present?
+
         Rails.logger.info "------------------------pickup_detail_for_user----------#{email.inspect}------------"
-        # Find the corresponding lr object for the email
-        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
-        next unless @lr
 
         mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver!
       end
