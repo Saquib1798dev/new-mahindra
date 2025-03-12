@@ -16,8 +16,9 @@ elsif Rails.env.development?
 
 # Testing environment
 elsif Rails.env == 'testing'
+  CONFIG = YAML.load_file(Rails.root.join('config', 'sidekiq_configurations.yml'))
   server_ip = Socket.ip_address_list.detect(&:ipv4_private?).ip_address
-  if server_ip = "10.70.80.12"
+  if server_ip == CONFIG['testing']['testing_ip']
     Sidekiq.configure_server do |config|
       # Explicitly load the YAML configuration file
       redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
