@@ -16,64 +16,100 @@ elsif Rails.env.development?
 
 # Testing environment
 elsif Rails.env == 'testing'
-  # Sidekiq.configure_server do |config|
-  #   redis_config = YAML.load(ERB.new(File.read(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml'))).result)
-  #   config.redis = redis_config['redis']
-  #   Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
-  # end
-
-  # Sidekiq.configure_client do |config|
-  #   redis_config = YAML.load(ERB.new(File.read(Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml'))).result)
-  #   config.redis = redis_config['redis']
-  # end
-
-  # config/initializers/sidekiq.rb
-Sidekiq.configure_server do |config|
-  # Explicitly load the YAML configuration file
-  redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
-
-  if File.exist?(redis_config_path)
-    # Read the file and process it with ERB to substitute environment variables
-    redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+  server_ip = Socket.ip_address_list.detect(&:ipv4_private?).ip_address
+  if server_ip = "10.70.80.12"
+    Sidekiq.configure_server do |config|
+      # Explicitly load the YAML configuration file
+      redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
     
-    if redis_config && redis_config['redis']
-      # Assign the redis configuration to Sidekiq
-      config.redis = redis_config['redis']
-      Rails.logger.info "Sidekiq redis configuration loaded successfully."
-    else
-      # Log the error if redis config is missing in the YAML file
-      Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+      if File.exist?(redis_config_path)
+        # Read the file and process it with ERB to substitute environment variables
+        redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+        
+        if redis_config && redis_config['redis']
+          # Assign the redis configuration to Sidekiq
+          config.redis = redis_config['redis']
+          Rails.logger.info "Sidekiq redis configuration loaded successfully."
+        else
+          # Log the error if redis config is missing in the YAML file
+          Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+        end
+      else
+        # If the file doesn't exist, log an error
+        Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
+      end
+    
+      # Configure Sidekiq's logging (optional)
+      Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
+    end
+    
+    Sidekiq.configure_client do |config|
+      # Explicitly load the YAML configuration file
+      redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
+    
+      if File.exist?(redis_config_path)
+        # Read the file and process it with ERB to substitute environment variables
+        redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+        
+        if redis_config && redis_config['redis']
+          # Assign the redis configuration to Sidekiq
+          config.redis = redis_config['redis']
+        else
+          # Log the error if redis config is missing in the YAML file
+          Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+        end
+      else
+        # If the file doesn't exist, log an error
+        Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
+      end
     end
   else
-    # If the file doesn't exist, log an error
-    Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
-  end
-
-  # Configure Sidekiq's logging (optional)
-  Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
-end
-
-Sidekiq.configure_client do |config|
-  # Explicitly load the YAML configuration file
-  redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
-
-  if File.exist?(redis_config_path)
-    # Read the file and process it with ERB to substitute environment variables
-    redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+    Sidekiq.configure_server do |config|
+      # Explicitly load the YAML configuration file
+      redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
     
-    if redis_config && redis_config['redis']
-      # Assign the redis configuration to Sidekiq
-      config.redis = redis_config['redis']
-    else
-      # Log the error if redis config is missing in the YAML file
-      Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+      if File.exist?(redis_config_path)
+        # Read the file and process it with ERB to substitute environment variables
+        redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+        
+        if redis_config && redis_config['redis']
+          # Assign the redis configuration to Sidekiq
+          config.redis = redis_config['redis']
+          Rails.logger.info "Sidekiq redis configuration loaded successfully."
+        else
+          # Log the error if redis config is missing in the YAML file
+          Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+        end
+      else
+        # If the file doesn't exist, log an error
+        Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
+      end
+    
+      # Configure Sidekiq's logging (optional)
+      Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
     end
-  else
-    # If the file doesn't exist, log an error
-    Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
+    
+    Sidekiq.configure_client do |config|
+      # Explicitly load the YAML configuration file
+      redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
+    
+      if File.exist?(redis_config_path)
+        # Read the file and process it with ERB to substitute environment variables
+        redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
+        
+        if redis_config && redis_config['redis']
+          # Assign the redis configuration to Sidekiq
+          config.redis = redis_config['redis']
+        else
+          # Log the error if redis config is missing in the YAML file
+          Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
+        end
+      else
+        # If the file doesn't exist, log an error
+        Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
+      end
+    end   
   end
-end
-
 end
 
 
