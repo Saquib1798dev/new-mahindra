@@ -44,7 +44,7 @@ class Event < ActiveRecord::Base
   before_validation           :set_lat_lng, :on => :create, :if =>  Proc.new{|e| e.lat.blank? && e.lng.blank? }
   after_create                :set_actual_arrival_time, :if => Proc.new{|e| [Event::VEHICLE_REACHED, Event::VEHICLE_PLACED].include?(e.event_type) } 
   after_create                :set_actual_departure_time, :if => Proc.new{|e| e.event_type == Event::VEHICLE_LEFT } 
-  after_commit :update_eventable_if_required, on: :create
+  after_commit                :update_eventable_if_required, on: :create
   after_create                :create_operational_reason_obj, :if => Proc.new{|e| e.operational_reason_code_id.present? && OPERATIONAL_EVENTS.include?(e.event_type) }
   #validate                    :eventable_specific_validations
   validates_numericality_of   :temperature, :lat, :lng, allow_nil: true
