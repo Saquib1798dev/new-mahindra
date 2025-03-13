@@ -44,7 +44,7 @@ class Event < ActiveRecord::Base
   before_validation           :set_lat_lng, :on => :create, :if =>  Proc.new{|e| e.lat.blank? && e.lng.blank? }
   after_create                :set_actual_arrival_time, :if => Proc.new{|e| [Event::VEHICLE_REACHED, Event::VEHICLE_PLACED].include?(e.event_type) } 
   after_create                :set_actual_departure_time, :if => Proc.new{|e| e.event_type == Event::VEHICLE_LEFT } 
-  after_create                :update_eventable_if_required
+  after_commit :update_eventable_if_required, on: :create
   after_create                :create_operational_reason_obj, :if => Proc.new{|e| e.operational_reason_code_id.present? && OPERATIONAL_EVENTS.include?(e.event_type) }
   #validate                    :eventable_specific_validations
   validates_numericality_of   :temperature, :lat, :lng, allow_nil: true
@@ -267,7 +267,6 @@ class Event < ActiveRecord::Base
     self.creator&.name
   end
 
-
   def notification_master_record
     if is_notifiable
       @notification_master_record ||= event_master_record.notification_master_record
@@ -275,11 +274,10 @@ class Event < ActiveRecord::Base
   end
 
   def update_eventable_if_required
+    #after save callback
     eventable.xapian_mark_needs_index if eventable.respond_to?(:xapian_mark_needs_index)
-
     #here job test case 1 
     #send_later :offline_eventable_updates
-
     #sidekiq
     OfflineEventableWorker.perform_async(self.id)
     return unless [POD_COPY_RECEIVED_FOR_INVOICING, EPOD_COPY_VERIFIED, POD_COPY_RECEIVED, POD_DISPATCH_TO_COMMERCIAL, EPOD_COPY_RECEIVED, DISPATCHED, READY_FOR_INVOICE, SKIP_MANIFEST_STOP, CLOSE, RECEIVED_BY_CONSIGNEE].include?(event_type)
@@ -410,6 +408,7 @@ class Event < ActiveRecord::Base
             (_to.is_a?(Manifest) && !_to.dispatched?) ? _to.dispatch(dispatch_attributes) : _to.dispatch!(dispatch_attributes)
           end
         elsif eventable.is_a?(Lr) && !(eventable.delivered? || eventable.canceled?)
+          
           eventable.dispatch!(dispatch_attributes, create_event=false) if !eventable.dispatched? || eventable.dispatch_date.blank? || occurred_at.blank? || (eventable.dispatch_date - occurred_at).abs > 1.minute
           if eventable.manifests.count.zero?
             Ct::Task.setup_tracking(eventable, dispatch_attributes[:occurred_at])
