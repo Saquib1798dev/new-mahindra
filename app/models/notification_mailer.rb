@@ -103,7 +103,7 @@ class NotificationMailer < ActionMailer::Base
       zip_file = File.open(zip_path, 'wb')
       zip_file.write ReportRecord.zip_report(report_name.underscorize, CSV_FORMAT, record_array)
       zip_file.close()
-      @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_path(file_name: zip_name)).to_s
+      @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_url(file_name: zip_name)).to_s
     end
 
     mail(to: TranstechHelper.email_sender_id(user), from: TranstechHelper.email_sender_id(user), bcc: email_ids, subject: report_name)
