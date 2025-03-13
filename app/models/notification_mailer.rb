@@ -272,6 +272,7 @@ class NotificationMailer < ActionMailer::Base
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
       consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
       @trip.lrs.each do |lr|
+        @lr = lr
         email = lr.consignor_email
         next unless email.present?
 
@@ -283,6 +284,7 @@ class NotificationMailer < ActionMailer::Base
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
       consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
       @trip.lrs.each do |lr|
+        @lr = lr
         email = lr.consignor_email
         next unless email.present?
 
