@@ -510,15 +510,33 @@ class ContractsController < DesktopController
         }
       end
     end
-    @internal_orders = internal_orders.map do |io|
+  #   @internal_orders = internal_orders.map do |io|
+  #   {
+  #     id: io.id,
+  #     number: io.number,
+  #     cost_center: io.cost_center,
+  #     profit_center: io.profit_center,
+  #     business_area: io.business_area,
+  #     invoice_facility_id: io.invoice_facility_id,
+  #     shipper_id: io.customer_id
+  #   }
+  # end
+
+  # Map internal orders to their respective shippers
+  @internal_orders = shippers.map do |shipper|
     {
-      id: io.id,
-      number: io.number,
-      cost_center: io.cost_center,
-      profit_center: io.profit_center,
-      business_area: io.business_area,
-      invoice_facility_id: io.invoice_facility_id,
-      shipper_id: io.customer_id
+      id: shipper.id,
+      name: shipper.name,
+      internal_orders: internal_orders.where(customer_id: shipper.id).map do |io|
+        {
+          id: io.id,
+          number: io.number,
+          cost_center: io.cost_center,
+          profit_center: io.profit_center,
+          business_area: io.business_area,
+          invoice_facility_id: io.invoice_facility_id
+        }
+      end
     }
   end
   render json: {

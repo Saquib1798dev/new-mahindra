@@ -521,7 +521,7 @@
 
    <!-- Modal HTML -->
   <div id="popupModal" class="modal fade" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg modal-lg-custom" role="document">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">Select Companies</h5>
@@ -693,22 +693,15 @@ $('#contract_inherited_from_contract_id').change(function(){
         }
         var invoice_from = response.invoice_from || [];
         var invoice_to = response.invoice_to || [];
-        var cost_centers = response.cost_centers || [];
         var profit_centers = response.profit_centers || [];
 
         // Build option lists
         if (!isVendor) {
-          var orderOptionsIo = '<option value="">Select</option>';
+          var orderOptionsIoDefault = '<option value="">Select</option>';
         }
         var orderOptionsInvoiceFrom = '<option value="">Select</option>';
         var orderOptionsInvoiceTo = '<option value="">Select</option>';
-        var orderOptionsCostCenter = '<option value="">Select</option>';
         var orderOptionsProfitCenter = '<option value="">Select</option>';
-        if (!isVendor) {
-          $.each(internal_orders, function(index, internal_order) {
-            orderOptionsIo += `<option value="${internal_order.id}">${internal_order.number}</option>`;
-          });
-        }
 
         $.each(invoice_from, function(index, invoice_from) {
           orderOptionsInvoiceFrom += `<option value="${invoice_from.id}">${invoice_from.name}</option>`;
@@ -716,10 +709,6 @@ $('#contract_inherited_from_contract_id').change(function(){
 
         $.each(invoice_to, function(index, invoice_to) {
           orderOptionsInvoiceTo += `<option value="${invoice_to.id}">${invoice_to.name}</option>`;
-        });
-
-        $.each(cost_centers, function(index, cost_center) {
-          orderOptionsCostCenter += `<option value="${cost_center.id}">${cost_center.name}</option>`;
         });
 
         $.each(profit_centers, function(index, profit_center) {
@@ -733,6 +722,14 @@ $('#contract_inherited_from_contract_id').change(function(){
         $.each(shippers, function(index, shipperWrapper) {
           var shipper = shipperWrapper.shipper;
           if (shipper && shipper.id) {
+            var shipperInternalOrders = internal_orders.find(order => order.id === shipper.id);
+            var orderOptionsIo = orderOptionsIoDefault;
+
+            if (shipperInternalOrders && shipperInternalOrders.internal_orders.length > 0) {
+              $.each(shipperInternalOrders.internal_orders, function (index, internal_order) {
+                orderOptionsIo += `<option value="${internal_order.id}">${internal_order.number}</option>`;
+              });
+            }
             var row = `
             <tr id="row-${shipper.id}">
               <td>
@@ -744,7 +741,7 @@ $('#contract_inherited_from_contract_id').change(function(){
               if (!isVendor) {
                 row += `
                   <td>
-                    <select name="internal_order_ids[]" class="form-control" style="width: 100px;">
+                    <select name="internal_order_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsIo}
                     </select>
                   </td>`;
@@ -752,22 +749,17 @@ $('#contract_inherited_from_contract_id').change(function(){
 
               row += `
                   <td>
-                    <select name="invoice_order_from_ids[]" class="form-control" style="width: 100px;">
+                    <select name="invoice_order_from_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsInvoiceFrom}
                     </select>
                   </td>
                   <td>
-                    <select name="invoice_order_to_ids[]" class="form-control" style="width: 100px;">
+                    <select name="invoice_order_to_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsInvoiceTo}
                     </select>
                   </td>
                   <td>
-                    <select name="cost_center_ids[]" class="form-control" style="width: 100px;">
-                      ${orderOptionsCostCenter}
-                    </select>
-                  </td>
-                  <td>
-                    <select name="profit_center_ids[]" class="form-control" style="width: 100px;">
+                    <select name="profit_center_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsProfitCenter}
                     </select>
                   </td>
@@ -788,11 +780,6 @@ $('#contract_inherited_from_contract_id').change(function(){
             var invoiceToSelect = $('#row-' + shipper.id).find('.invoice-order-to-select');
             $.each(invoice_to, function(index, invoice_to) {
               invoiceToSelect.append(`<option value="${invoice_to.id}" ${invoice_to.selected ? 'selected' : ''}>${invoice_to.name}</option>`);
-            });
-
-            var costCenterSelect = $('#row-' + shipper.id).find('.cost-center-select');
-            $.each(cost_centers, function(index, cost_center) {
-              costCenterSelect.append(`<option value="${cost_center.id}" ${cost_center.selected ? 'selected' : ''}>${cost_center.name}</option>`);
             });
 
             var profitCenterSelect = $('#row-' + shipper.id).find('.profit-center-select');
@@ -844,7 +831,7 @@ $('#contract_inherited_from_contract_id').change(function(){
           if (!isVendor) {
             row += `
               <td>
-                <select name="internal_order_ids[]" class="form-control internal-order-select" style="width: 100px;">`;
+                <select name="internal_order_ids[]" class="form-control internal-order-select select2" style="width: 100px;">`;
 
             $.each(data.internalOrders, function(i, internalOrder) {
               row += `<option value="${internalOrder.id}" ${internalOrder.selected ? 'selected' : ''}>${internalOrder.number}</option>`;
@@ -856,7 +843,7 @@ $('#contract_inherited_from_contract_id').change(function(){
 
           row += `
               <td>
-                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select" style="width: 100px;">`;
+                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select select2" style="width: 100px;">`;
 
           $.each(data.invoiceFrom, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -865,7 +852,7 @@ $('#contract_inherited_from_contract_id').change(function(){
           row += `</select>
               </td>
               <td>
-                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select" style="width: 100px;">`;
+                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select select2" style="width: 100px;">`;
 
           $.each(data.invoiceTo, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -874,16 +861,7 @@ $('#contract_inherited_from_contract_id').change(function(){
           row += `</select>
               </td>
               <td>
-                <select name="cost_center_ids[]" class="form-control cost-center-select" style="width: 100px;">`;
-
-          $.each(data.costCenters, function(i, costCenter) {
-            row += `<option value="${costCenter.id}" ${costCenter.selected ? 'selected' : ''}>${costCenter.name}</option>`;
-          });
-
-          row += `</select>
-              </td>
-              <td>
-                <select name="profit_center_ids[]" class="form-control profit-center-select" style="width: 100px;">`;
+                <select name="profit_center_ids[]" class="form-control profit-center-select select2" style="width: 100px;">`;
 
           $.each(data.profitCenters, function(i, profitCenter) {
             row += `<option value="${profitCenter.id}" ${profitCenter.selected ? 'selected' : ''}>${profitCenter.name}</option>`;
@@ -922,7 +900,6 @@ $('#contract_inherited_from_contract_id').change(function(){
       const invoiceOrderToValue = $(this).find('select[name="invoice_order_to_ids[]"]').eq(1).val() 
                             || $(this).find('select[name="invoice_order_to_ids[]"]').eq(0).val();
 
-      const costCenterValue = $(this).find('select[name="cost_center_ids[]"]').val();
       const profitCenterValue = $(this).find('select[name="profit_center_ids[]"]').val();
       // Check if mandatory fields are filled
       if (!isVendor) {
@@ -939,7 +916,6 @@ $('#contract_inherited_from_contract_id').change(function(){
         rowId: rowId,
         invoiceOrderFrom: invoiceOrderFromValue,
         invoiceOrderTo: invoiceOrderToValue,
-        costCenter: costCenterValue,
         profitCenter: profitCenterValue
       };
       if (!isVendor) {
@@ -1038,5 +1014,13 @@ $('#contract_inherited_from_contract_id').change(function(){
   });
 
 
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Select an option',
+    allowClear: true
+  });
+
 
 </script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
