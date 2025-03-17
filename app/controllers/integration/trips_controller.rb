@@ -503,6 +503,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
     params[:lr] = params.dup
+    @consignments_data = params[:lr].delete(:consignment_invoices)
     if @manifest.present? && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
@@ -601,11 +602,37 @@ class Integration::TripsController < Integration::IntegrationsController
         ### Save consignment
         @consignment.save
         @consignment.reload
+        if @consignments_data.present?
+          @lr_consignment_invoices = @consignments_data.map do |consignment_data|
+            cons_inv = @consignment.consignment_invoices.new
+              cons_inv.eway_bill_status = "not_required"
+              cons_inv.added_by = "api"
+              cons_inv.creator_id = current_user.id if current_user.id.present?
+              cons_inv.delivery_order_number = consignment_data[:delivery_order_number]
+              cons_inv.invoice_number = "#{consignment_data[:invoice_number]}"
+              cons_inv.invoice_date = consignment_data[:invoice_date]
+              cons_inv.invoice_value = consignment_data[:invoice_value]
+              cons_inv.cod_amount = consignment_data[:cod_amount]
+              cons_inv.pickable_units = consignment_data[:pickable_units]
+              cons_inv.weight = consignment_data[:weight]
+              cons_inv.weight_measure = consignment_data[:weight_measure]
+              cons_inv.volumetric_weight = consignment_data[:volumetric_weight]
+              cons_inv.eway_bill_number = consignment_data[:eway_bill_number]
+              cons_inv.eway_bill_expiry_date = consignment_data[:eway_bill_expiry_date]
+              cons_inv.save
+          end
+        end
+        unless @consignment.save
+          render_error(message: "Validation failed", data: @consignment.errors.full_messages) and return
+        end
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @cons_message   if @cons_message.present?
+      combine_error_msg = error_message << @consignment.errors.full_messages   if @consignment.present?
+      combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg
+
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
   end
