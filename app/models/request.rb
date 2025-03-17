@@ -754,8 +754,12 @@ puts "Loading request.rb inside"
     else
       Request.transaction do
         response.update_attributes!(:is_booked => true)
-        ExtensionManager.call_extension(:after_request_booking, participants, self) if self.is_a?(Quote) 
-        response.send_later(:get_and_assign_service_lane) if quote?
+        ExtensionManager.call_extension(:after_request_booking, participants, self) if self.is_a?(Quote)
+
+        #here is the delayed job change
+        #response.send_later(:get_and_assign_service_lane) if quote?
+        #sidekiq
+        GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
         return true if can_book_with_multiple_service_providers?
         close_booking
         build_booking_event

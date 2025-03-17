@@ -8,7 +8,10 @@ class EventCustomNotifier
       company_ids   = facilities.map(&:company_id).compact.uniq
 
       if company_ids.present?
-        send(:invoke_custom_notifier, company_ids, company_role_type, event)
+        #testcase1
+        #send(:invoke_custom_notifier, company_ids, company_role_type, event)
+        #sidekiq
+        InvokeCustomNotifierWorker.perform_async(company_ids, company_role_type, event.id)
       end
     end
   end

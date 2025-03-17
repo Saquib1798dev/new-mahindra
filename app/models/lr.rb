@@ -1402,8 +1402,8 @@ extend Memoist
       manifests.map { |m| m.auto_close_on_unload?(consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       # record delivery for associated transport orders
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan].compact.uniq.each do |_to|
         if !_to.rto?
@@ -1543,8 +1543,9 @@ extend Memoist
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
 
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       _vo_challan = challan.try(:secondary_transport_orders) if challan.is_a?(VehicleOrder)
       _requestable = requestable.is_a?(Lr) && !(requestable.request_rto? || requestable.closed?) ? requestable : nil
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan, _vo_challan, _requestable].flatten.compact.uniq.select{|l| !l.delivered?}.map(&:reload).each do |_to|
@@ -4419,7 +4420,9 @@ extend Memoist
         update_pod_status(emr) if self.internal?
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
-        send_later :create_cost_revenue_for_requestable if requestable.present?
+        #send_later :create_cost_revenue_for_requestable if requestable.present?
+
+        CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
@@ -7033,7 +7036,10 @@ extend Memoist
   end
 
   def send_later_analytics_jobs_for_related_models_for_lr
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+    #self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+
+    #sidekiq
+    TriggerAnalyticsWorker.perform_async(self.id)
   end
 
   def trigger_analytics_jobs_for_related_models_for_lr
