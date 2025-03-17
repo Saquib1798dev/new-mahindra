@@ -90,17 +90,17 @@ class SapProvisionMaster
   end
 
   def send_provision(provision_detail)
-    Rails.logger.info "SAPProvision Inside send_provision in SapProvisionMaster"
+    Rails.logger.info "SAP Provision Inside send_provision in SapProvisionMaster"
     @provision_detail = provision_detail
-    Rails.logger.info "SAPProvision Inside send_provision 001 : #{@provision_detail.inspect}"
+    Rails.logger.info "SAP Provision Inside send_provision 001 : #{@provision_detail.inspect}"
     @transport_order = @provision_detail.transport_order
-    Rails.logger.info "SAPProvision Inside send_provision 002 : #{@transport_order.inspect}"
+    Rails.logger.info "SAP Provision Inside send_provision 002 : #{@transport_order.inspect}"
     if @transport_order&.invoice&.submitted?
-      Rails.logger.info "SAPProvision Inside send_provision 003 : #{@transport_order.inspect}"
+      Rails.logger.info "SAP Provision Inside send_provision 003 : #{@transport_order.inspect}"
       generate_general_event("SAP Close: Invoice is Submitted")
       @provision_detail.close!
     elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
-      Rails.logger.info "SAPProvision Inside send_provision 004 "
+      Rails.logger.info "SAP Provision Inside send_provision 004 "
       # if last_revised
       #   @provision_detail.update_attributes(status: "In_progress")
       #   send_provision(@provision_detail)
@@ -115,50 +115,50 @@ class SapProvisionMaster
         #send_provision(@provision_detail)
       # end
     else
-      Rails.logger.info "SAPProvision Inside send_provision 005 : #{@provision_detail.inspect}"
+      Rails.logger.info "SAP Provision Inside send_provision 005 : #{@provision_detail.inspect}"
       return unless @transport_order.edit_charge?
-      Rails.logger.info "SAPProvision Inside send_provision 006"
+      Rails.logger.info "SAP Provision Inside send_provision 006"
       if @provision_detail.is_revenue?
-        Rails.logger.info "SAPProvision Inside send_provision 007"
+        Rails.logger.info "SAP Provision Inside send_provision 007"
         @revenue_provision_detail = provision_detail
-        Rails.logger.info "SAPProvision Inside send_provision 008 : #{@revenue_provision_detail.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 008 : #{@revenue_provision_detail.inspect}"
         @cost_provision_detail = provision_detail.cost_provision_detail
-        Rails.logger.info "SAPProvision Inside send_provision 009 : #{@cost_provision_detail.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 009 : #{@cost_provision_detail.inspect}"
       elsif @provision_detail.is_cost?
-        Rails.logger.info "SAPProvision Inside send_provision 0010 "
+        Rails.logger.info "SAP Provision Inside send_provision 0010 "
         @cost_provision_detail = provision_detail
-        Rails.logger.info "SAPProvision Inside send_provision 0011 : #{@cost_provision_detail.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 0011 : #{@cost_provision_detail.inspect}"
         @revenue_provision_detail = provision_detail.revenue_provision_detail
-        Rails.logger.info "SAPProvision Inside send_provision 0012 : #{@revenue_provision_detail.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 0012 : #{@revenue_provision_detail.inspect}"
       end
 
       if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
-        Rails.logger.info "SAPProvision Inside send_provision 0013 : #{@revenue_provision_detail.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 0013 : #{@revenue_provision_detail.inspect}"
         @req_status = @revenue_provision_detail.status
-        Rails.logger.info "SAPProvision Inside send_provision 0014 : #{@req_status}"
+        Rails.logger.info "SAP Provision Inside send_provision 0014 : #{@req_status}"
         @revenue_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
-        Rails.logger.info "SAPProvision Inside send_provision 0015"
+        Rails.logger.info "SAP Provision Inside send_provision 0015"
         @transport_order = @revenue_provision_detail.transport_order
-        Rails.logger.info "SAPProvision Inside send_provision 0016 TO : #{@transport_order.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 0016 TO : #{@transport_order.inspect}"
         @contract = @transport_order.contract
-        Rails.logger.info "SAPProvision Inside send_provision 0017 : #{@contract.inspect}"
+        Rails.logger.info "SAP Provision Inside send_provision 0017 : #{@contract.inspect}"
         if @contract.present?
-          Rails.logger.info "SAPProvision Inside send_provision 0018 : #{@contract.inspect}"
+          Rails.logger.info "SAP Provision Inside send_provision 0018 : #{@contract.inspect}"
           @provision_detail = @revenue_provision_detail
-          Rails.logger.info "SAPProvision Inside send_provision 0019 : #{@provision_detail.inspect}"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 : #{@provision_detail.inspect}"
           @revenue_provision_detail.update_attributes(get_attrs)
-          Rails.logger.info "SAPProvision Inside send_provision 0020"
+          Rails.logger.info "SAP Provision Inside send_provision 0020"
           @revenue_provision_detail.set_provision_period_id
-          Rails.logger.info "SAPProvision Inside send_provision 0021"
+          Rails.logger.info "SAP Provision Inside send_provision 0021"
           @revenue_provision_detail.save
-          Rails.logger.info "SAPProvision Inside send_provision 0022"
+          Rails.logger.info "SAP Provision Inside send_provision 0022"
           @provision_detail = @revenue_provision_detail.reload
-          Rails.logger.info "SAPProvision Inside send_provision 0019 : #{@provision_detail.inspect}"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 : #{@provision_detail.inspect}"
           send_revenue_provision
         else
-          Rails.logger.info "SAPProvision Inside send_provision 0020 "
+          Rails.logger.info "SAP Provision Inside send_provision 0020 "
           @provision_detail = @revenue_provision_detail
-          generate_general_event("SAPProvision :: SAP Revenue: No Contract is defined", Event::REJECTED)
+          generate_general_event("SAP Provision :: SAP Revenue: No Contract is defined", Event::REJECTED)
           @provision_detail.update_attributes(status: "submit_failed")
           return
           #raise ShipxException.new("SAP Revenue: No Contract is defined", @revenue_provision_detail)
@@ -442,7 +442,7 @@ class SapProvisionMaster
   end
 
   def send_revenue_provision
-    Rails.logger.info "SAPProvision :: send_revenue_provision "
+    Rails.logger.info "SAP Provision :: send_revenue_provision "
     #if @provision_detail.provision_date.month != Time.now.month && (@provision_detail.provision_date.to_datetime.end_of_month + 3.days).end_of_day < Time.now
      # @provision_detail.update_attributes(status: "closed")
      # generate_general_event("SAP-Revenue Failed - Provision Period closed", Event::REJECTED)
@@ -456,10 +456,10 @@ class SapProvisionMaster
       #generate_general_event("Stopped Till Apr 3rd", Event::REJECTED)
       #return
       #
-      Rails.logger.info("SAPProvision :: SAP Revenue Request: #{revenue_json}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Request: #{revenue_json}")
       a = Time.now
       res = HttpSender.new(provision_url).post_json(revenue_json)
-      Rails.logger.info "SAPProvision sap provision : #{res}"
+      Rails.logger.info "SAP Provision sap provision : #{res}"
       b = Time.at(Time.now - a).utc.strftime "%M:%S"
       response_hash = JSON.parse(res.body.presence || "{}").to_h
       #notify_users("REVENUE PST", revenue_json, response_hash)
@@ -467,27 +467,27 @@ class SapProvisionMaster
       actual_record = response_hash.try(:[],"Record").try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first)
       doc_no = actual_record.try(:[], "PROVISION_DOC_NUM").presence || doc_no if doc_type == "ZF"
       fisc_year = actual_record.try(:[], "FISC_YEAR").presence || ""
-      Rails.logger.info("SAPProvision :: SAP Revenue Response: #{response_hash}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Response: #{response_hash}")
       if doc_no.to_i.zero?
         message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS")&.detect{|msg| msg["MSG_SNO"] == 0}.try(:[], "MESSAGE")
         doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
       end
-      generate_general_event("SAPProvision :: SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
+      generate_general_event("SAP Provision :: SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
       update_csv_file(revenue_json, doc_no, b)
       #raise ShipxException.new("code: #{res.code} body: #{res.body}", @provision_detail) 
       if doc_no.to_i.zero?
-        generate_general_event("SAPProvision :: SAP Response -> #{response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map) {|m| m["MESSAGE"]}.try(:join)}", Event::REJECTED)
+        generate_general_event("SAP Provision :: SAP Response -> #{response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map) {|m| m["MESSAGE"]}.try(:join)}", Event::REJECTED)
         status = doc_type == "ZF" ? "eta_failed" : "submit_failed"
         @provision_detail.update_attributes(status: status)
         notify_users("REVENUE PST", revenue_json, response_hash)
         return
       end
       status = doc_type == "ZF" ? "eta_submitted" : "submitted"
-      Rails.logger.info "SAPProvision :: #{status}"
+      Rails.logger.info "SAP Provision :: #{status}"
       @provision_detail.update_attributes(ref4: doc_no, ref6: fisc_year, status: status)
       #@provision_detail.transport_order.revenue_provision_details.where('status not in (?)', ProvisionDetail::COMPLETED_STATUS).update_all(status: ProvisionDetail::CANCELLED)
     rescue Exception => e
-      Rails.logger.info("SAPProvision :: SAP Revenue Failed : #{e.message}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Failed : #{e.message}")
       notify_users("REVENUE PST", revenue_json, res)
       @provision_detail.update_attributes(status: "request_for_correction") if @req_status == "request_for_correction"
       raise ShipxException.new("SAP Revenue: Unable to send revenue data. #{e.to_s} At: #{Time.now}", @provision_detail)

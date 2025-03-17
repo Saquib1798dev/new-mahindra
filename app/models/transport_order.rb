@@ -1570,7 +1570,7 @@ class TransportOrder < ActiveRecord::Base
     # if this record is already inclued in an invoice
     # either directly or through a AVO, skip it
     return if attached_vehicle_order_id.present? || invoice_id.present?
-
+    Rails.logger.info "Invoice Trigger 001 Inside generate_invoice_offline #{self.inspect}"
     return if !automatic_charge_computation_required?
 
     # if this record is under a "never" contract,
@@ -1580,10 +1580,12 @@ class TransportOrder < ActiveRecord::Base
 
     # if this record does not have all the conditions
     # required for an invoice, skip it
+    Rails.logger.info "Invoice Trigger 002 Inside generate_invoice_offline contract: #{contract.inspect} service_date: #{service_date.inspect}"
     return unless contract_id.present? &&
       !canceled? &&
       invoice_trigger_state.present?
 
+    Rails.logger.info "Invoice Trigger 003 Inside generate_invoice_offline contract: #{contract.inspect} service_date: #{service_date.inspect}"
     self.send_later :generate_invoice, service_date
   end
 
@@ -1592,8 +1594,11 @@ class TransportOrder < ActiveRecord::Base
     # received by consignee and epod-verified are not sequential events. We will do special check
     case
     when contract.invoiced_when_received_by_consignee? then received_by_consignee?
+    Rails.logger.info "Invoice Trigger 004 Inside invoicing_condition_reached?: #{contract.inspect}---#{contract.invoiced_when_received_by_consignee?}"
     when pod_applicable? && contract.invoiced_when_epod_verified? then epod_verified?
+    Rails.logger.info "Invoice Trigger 005 Inside invoicing_condition_reached?: #{pod_applicable? && contract.invoiced_when_epod_verified?}"
     else contract.event_satisfies_when_to_invoice(invoice_trigger_state)
+    Rails.logger.info "Invoice Trigger 006 Inside invoicing_condition_reached?: #{contract.event_satisfies_when_to_invoice(invoice_trigger_state)}"
     end
   end
 
@@ -1602,25 +1607,32 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def generate_invoice(service_date=nil, invoice_attrs={})
+    Rails.logger.info "Invoice Trigger 007 Inside generate_invoice start: #{attached_vehicle_order.inspect}---#{invoice_id.inspect}"
     return if attached_vehicle_order.present? || invoice_id.present?
-
     return if not automatic_charge_computation_required?
 
+    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice: #{contract.inspect}---#{invoice_trigger_state.present?}---#{invoicing_condition_reached?}"
     return if contract.present? &&
       contract.billing_cycle_period.eql?(Contract::BILLING_CYCLE_PERIOD_NEVER)
     return unless contract.present? &&
       requires_invoice? &&
       invoice_trigger_state.present? &&
       invoicing_condition_reached?
+    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice serice_date: #{service_date.inspect}---#{self.is_a?(AttachedVehicleOrder)}"
     service_date = service_date.presence || (self.is_a?(AttachedVehicleOrder) ? self.vehicle_arrived_at.try(:to_date) : Date.current)
     invoice_attrs = invoice_attrs.merge({service_date: service_date.presence || Date.current}) if invoice_attrs[:service_date].blank?
+    Rails.logger.info "Invoice Trigger 011 Inside generate_invoice invoice_attrs: #{invoice_attrs.inspect}---#{self.inspect}"
     invoice_attrs = invoice_attrs.merge({skip_recompute_tax: true}) if self.is_a?(Lr) && self.is_prepaid_lr?
     #invoice_attrs = invoice_attrs.merge({generic_customer_invoice: shipper.is_generic_customer?})
     TransportOrder.transaction do
+      Rails.logger.info "Invoice Trigger 012 Inside generate_invoice transaction: #{self.changes.present?}"
       self.lock! unless self.changes.present?
+      Rails.logger.info "Invoice Trigger 013 Inside generate_invoice invoice return: #{Invoice.fetch_or_create_from_transport_order(self, invoice_attrs).inspect}"
       invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
+      Rails.logger.info "Invoice Trigger 014 Inside generate_invoice invoice: #{invoice.inspect} ---#{self.inspect}"
       invoice.add_consignment(self)
       invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
+      Rails.logger.info "Invoice Trigger 015 Inside generate_invoice end: #{invoice.inspect}"
     end
   end
 
@@ -4720,21 +4732,21 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def manage_provision_offline
-    Rails.logger.info "SAPProvision 001 : manage_provision_offline #{self.inspect}"
+    Rails.logger.info "SAP Provision 001 : manage_provision_offline #{self.inspect}"
     return close_provision_offline if can_close_provision?
-    Rails.logger.info "SAPProvision 002 : manage_provision_offline"
+    Rails.logger.info "SAP Provision 002 : manage_provision_offline"
     return unless can_manage_provision?
-    Rails.logger.info "SAPProvision 002 second : manage_provision_offline"
+    Rails.logger.info "SAP Provision 002 second : manage_provision_offline"
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
-      Rails.logger.info "SAPProvision 003 : extension #{participants}"
+      Rails.logger.info "SAP Provision 003 : extension #{participants}"
       self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
     end
   end
 
   def manage_provision(force=false)
-    Rails.logger.info "SAPProvision 004 : manage_provision #{force}, #{self.inspect}"
+    Rails.logger.info "SAP Provision 004 : manage_provision #{force}, #{self.inspect}"
     return unless can_manage_provision?(force)
-    Rails.logger.info "SAPProvision 004 second : manage_provision #{force}, #{self.inspect}"
+    Rails.logger.info "SAP Provision 004 second : manage_provision #{force}, #{self.inspect}"
     ExtensionManager.call_extension(:transport_order_manage_provision, participants, transport_order: self, force: force)
   end
 
