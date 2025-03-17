@@ -289,6 +289,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def prepare!
+    Rails.logger.info "Invoice Trigger 035 Inside prepare! invoice: #{invoice.inspect}--#{in_progress?}---#{self.inspect}"
     return true unless in_progress?
     Invoice.shipx_transaction do 
       create_invoice_lines
@@ -774,23 +775,33 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def self.fetch_or_create_from_transport_order(transport_order, attrs={}, check_basic_condition_only=false, only_create=false)
+    Rails.logger.info "Invoice Trigger 016 Inside fetch_or_create_from_transport_order start: #{transport_order.inspect}--#{attrs.inspect}--#{check_basic_condition_only}---#{only_create}"
     opts, _build_attrs = get_find_and_build_attrs_by_transport_order(transport_order, attrs, check_basic_condition_only)
+    Rails.logger.info "Invoice Trigger 017 Inside fetch_or_create_from_transport_order: #{opts.inspect}--#{_build_attrs.inspect}"
     return nil if opts.blank? || _build_attrs.blank?
+    Rails.logger.info "Invoice Trigger 018 Inside fetch_or_create_from_transport_order: #{only_create}--#{transport_order.contract.try(:billing_cycle_period).inspect}---#{transport_order.shipper.is_generic_customer?}---#{transport_order.is_prepaid_or_to_pay_lr?}"
     return Invoice.create!(_build_attrs) if only_create || transport_order.contract.try(:billing_cycle_period) == Contract::BILLING_CYCLE_PERIOD_SINGLE || transport_order.shipper.is_generic_customer? || transport_order.is_prepaid_or_to_pay_lr?
+    Rails.logger.info "Invoice Trigger 018 Inside fetch_or_create_from_transport_order end: #{Invoice.where(opts).first.inspect}"
     Invoice.where(opts).first.presence || Invoice.create!(_build_attrs)
   end
 
   def self.get_find_and_build_attrs_by_transport_order(transport_order, attrs={}, check_basic_condition_only=false)
+    Rails.logger.info "Invoice Trigger 019 Inside get_find_and_build_attrs_by_transport_order start: #{transport_order.inspect}--#{attrs.inspect}--#{check_basic_condition_only}---#{transport_order.try(:contract)}---#{attrs[:number]}"
     contract, _addl_find_attrs = transport_order.try(:contract), {}
     return [nil, nil] if transport_order.blank? || contract.blank? || (check_basic_condition_only && attrs[:number].blank?)
+    Rails.logger.info "Invoice Trigger 020 Inside get_find_and_build_attrs_by_transport_order: #{attrs.inspect}--#{transport_order.try(:service_provider_id).inspect}--#{transport_order.try(:get_invoice_customer_id).inspect}---#{transport_order.try(:shipper_id)}"
+    contract, _addl_find_attrs = transport_order.try(:contract), {}
     _find_attrs = {vendor_id: attrs[:vendor_id].presence || transport_order.try(:service_provider_id), 
                    customer_id: attrs[:customer_id].presence || transport_order.try(:get_invoice_customer_id),
                    shipper_id: attrs[:shipper_id].presence || transport_order.try(:shipper_id)}
+    Rails.logger.info "Invoice Trigger 022 Inside get_find_and_build_attrs_by_transport_order: #{transport_order.is_prepaid_or_to_pay_lr?}--#{transport_order.transaction_date.to_date.inspect}----#{transport_order.try(:shipper).try(:is_generic_customer).inspect}"
     if transport_order.is_prepaid_or_to_pay_lr?
+      Rails.logger.info "Invoice Trigger 023 Inside get_find_and_build_attrs_by_transport_order if conditions #{transport_order.inspect}"
       invoice_starting_date, invoice_ending_date = transport_order.transaction_date.to_date, transport_order.transaction_date.to_date
       _addl_find_attrs[:company_name] = transport_order.consignor_company_name if transport_order.try(:shipper).try(:is_generic_customer) == true && transport_order.is_prepaid_lr?
       _addl_find_attrs[:company_name] = transport_order.consignee_company_name if transport_order.try(:shipper).try(:is_generic_customer) == true && transport_order.to_pay?
     else
+      Rails.logger.info "Invoice Trigger 024 Inside get_find_and_build_attrs_by_transport_order else conditions : #{attrs[:billing_cycle_code].blank?}---#{attrs[:invoice_date].blank?}---#{attrs[:invoice_due_date].blank?}---#{contract.try(:invoice_duration_dates_per_billing_cycle, attrs[:service_date].presence || Date.current)}"
       invoice_starting_date, invoice_ending_date = contract.try(:invoice_duration_dates_per_billing_cycle, attrs[:service_date].presence || Date.current) if attrs[:billing_cycle_code].blank? || attrs[:invoice_date].blank? || attrs[:invoice_due_date].blank?
     end
      contract_billing_period = transport_order.shipper.is_generic_customer? || transport_order.is_prepaid_or_to_pay_lr? ? "single_#{invoice_starting_date}_#{invoice_ending_date}" : "#{contract.billing_cycle_period}_#{invoice_starting_date}_#{invoice_ending_date}"
@@ -807,8 +818,10 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     invoice_from_facility = Facility.where(id: transport_order.invoice_from_facility_id).last
     _addl_find_attrs[:customer_gst_number] = transport_order.try(:shipper).is_generic_customer? ? transport_order.transport_order_extension.try(:gst_number) : invoice_to_facility.try(:gst_no)
     _addl_find_attrs[:vendor_gst_number] = invoice_from_facility.try(:gst_no).presence
+    Rails.logger.info "Invoice Trigger 026 Inside get_find_and_build_attrs_by_transport_order: #{_addl_find_attrs.inspect}---#{transport_order.try(:get_invoice_customer_id)}---#{Company.consumer_company&.id}---#{transport_order.is_prepaid_or_to_pay_lr?}---#{attrs[:customer_id].presence}---#{transport_order.is_prepaid_lr?}---#{transport_order.try(:shipper).is_generic_customer?}"
     if (attrs[:customer_id].presence || transport_order.try(:get_invoice_customer_id)) == Company.consumer_company&.id && (transport_order.is_prepaid_or_to_pay_lr?)
       s= transport_order.is_prepaid_lr? ? "consignor" : "consignee"
+      Rails.logger.info "Invoice Trigger 027 Inside get_find_and_build_attrs_by_transport_order if condition: #{s.inspect} ---#{transport_order.inspect}"
       _addl_find_attrs[:invoice_addressline_1] = transport_order.try("#{s}_address_line1".to_sym)
       _addl_find_attrs[:invoice_addressline_2] = transport_order.try("#{s}_address_line2".to_sym)
       _addl_find_attrs[:invoice_addressline_3] = transport_order.try("#{s}_address_line3".to_sym)
@@ -817,6 +830,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       _addl_find_attrs[:invoice_city] = transport_order.try("#{s}_city".to_sym)
     elsif transport_order.try(:shipper).is_generic_customer? && transport_order.is_prepaid_or_to_pay_lr?
       s = transport_order.is_prepaid_lr? ? "consignor" : "consignee"
+      Rails.logger.info "Invoice Trigger 028 Inside get_find_and_build_attrs_by_transport_order else condition: #{s.inspect} ---#{transport_order.inspect}"
       _addl_find_attrs[:invoice_addressline_1] = transport_order.try("#{s}_address_line1".to_sym)
       _addl_find_attrs[:invoice_addressline_2] = transport_order.try("#{s}_address_line2".to_sym)
       _addl_find_attrs[:invoice_addressline_3] = transport_order.try("#{s}_address_line3".to_sym)
@@ -824,20 +838,22 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       _addl_find_attrs[:invoice_state] = transport_order.try("#{s}_state".to_sym)
       _addl_find_attrs[:invoice_city] = transport_order.try("#{s}_city".to_sym)
     end
+      Rails.logger.info "Invoice Trigger 028 Inside get_find_and_build_attrs_by_transport_order : #{_addl_find_attrs.inspect} ---#{check_basic_condition_only}--#{attrs[:number].inspect}"
     _find_attrs[:number] = attrs[:number] if attrs[:number].present?
     _find_attrs = _find_attrs.merge(_addl_find_attrs) unless check_basic_condition_only
-
+    Rails.logger.info "Invoice Trigger 029 Inside get_find_and_build_attrs_by_transport_order : #{_addl_find_attrs.inspect} ---#{_find_attrs.inspect}--"
     _build_attrs = _find_attrs.merge(_addl_find_attrs)
+    Rails.logger.info "Invoice Trigger 030 Inside get_find_and_build_attrs_by_transport_order : #{_build_attrs.inspect} ---#{attrs[:provided_service_option_id].presence.inspect}--#{transport_order.try(:provided_service_option_id).inspect}"
     _build_attrs[:provided_service_option_id] = attrs[:provided_service_option_id].presence || transport_order.try(:provided_service_option_id)
     _build_attrs[:due_date] = attrs[:due_date].presence || (transport_order.is_prepaid_or_to_pay_lr? ? invoice_ending_date  : transport_order.try(:invoice_due_date_for, invoice_ending_date) )
     _build_attrs[:payment_terms] = attrs[:payment_terms].presence || contract.try(:payment_terms).presence || invoice_to_facility.try(:payment_terms).presence || invoice_from_facility.try(:payment_terms).presence
     _build_attrs[:skip_recompute_tax] = attrs[:skip_recompute_tax] if attrs[:skip_recompute_tax].present?
-
+    Rails.logger.info "Invoice Trigger 031 Inside get_find_and_build_attrs_by_transport_order : #{_build_attrs.inspect} ---#{_find_attrs.inspect} --#{[:customer_gst_number, :vendor_gst_number].inspect}"
     [:customer_gst_number, :vendor_gst_number].each do |attr|
       next unless _find_attrs.keys.include?(attr)
       _find_attrs[attr] = [nil, ""] if _find_attrs[attr].blank?
     end
-
+    Rails.logger.info "Invoice Trigger 031 Inside get_find_and_build_attrs_by_transport_order end: #{_build_attrs.inspect} ---#{_find_attrs.inspect}"
     return _find_attrs, _build_attrs
   end
 
@@ -851,6 +867,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       tax_line.update_attributes!("total_charge" => tax, "unit_charge" => tax)
     end
 =end
+    Rails.logger.info "Invoice Trigger 032 Inside add_consignment start: #{consignment.inspect}--#{id.inspect}--#{invoice_date.inspect}---#{consignment.try(:transport_order_extension).try(:invoice_eligible_date).present?}"
     consignment.update_attributes!(invoice_id: id)
     consignment.create_or_update_transport_order_extension!(invoice_eligible_date: invoice_date) unless consignment.try(:transport_order_extension).try(:invoice_eligible_date).present?
     consignment.delete_and_recompute_tax_charges
@@ -859,6 +876,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     _h[:transport_order_contract_id] = consignment&.contract_id if transport_order_contract_id.blank? && consignment&.contract_id.present?
     _h[:invoice_group] = consignment&.invoice_group if invoice_group.blank? && consignment&.invoice_group.present?
     _h[:provided_service_option_id] = consignment&.provided_service_option_id if provided_service_option_id.blank? && consignment&.provided_service_option_id.present?
+    Rails.logger.info "Invoice Trigger 033 Inside add_consignment end: #{consignment.inspect}--#{h.inspect}--#{self.inspect}"
     _h.present? ? self.update_attributes(_h) : true
   end
 
@@ -881,6 +899,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def find_eligible_challans_and_add_to_invoice(number)
+    Rails.logger.info "Invoice Trigger 034 Inside find_eligible_challans_and_add_to_invoice start: #{number.inspect}"
      _transport_order = find_eligible_challans_or_lrs(number)
      @transport_order  = _transport_order&.select(&:contract_id).select { |lr| lr.automatic_charge_computation_required? && lr.edit_charge? } if _transport_order.present?
      @transport_order = @transport_order.first if @transport_order.present? && @transport_order.size == 1
@@ -899,6 +918,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def find_eligible_challans_or_lrs(number)
+    Rails.logger.info "Invoice Trigger 035 Inside find_eligible_challans_or_lrs start: #{number.inspect}"
     _transport_orders = TransportOrder.where(number: number).uncanceled
     _transport_orders = _transport_orders.map { |tr| [tr, tr.outsourced_from_lr, find_last_mile_child_lr(tr)]}.flatten.uniq.compact
     _transport_orders = _transport_orders.reject(&:canceled?).select{|tr| tr.service_provider_id == self.vendor_id && tr.shipper_id == self.shipper_id}
@@ -2943,6 +2963,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_to_charges(charges_hash, description, amount, is_tax_line)
+     Rails.logger.info "Invoice Trigger 043 Inside add_to_charges invoice start: #{charges_hash.inspect}--#{description.inspect}----#{amount.inspect}---#{is_tax_line.inspect}"
     charges_hash[description] ||= {:type => description, :display_name => ChargeHelperMethods.display_description(description), is_tax_line: is_tax_line.present?} 
     charges_hash[description][:amount] = charges_hash[description][:amount].to_f + amount
     if description  == "cgst_tax"
@@ -2957,6 +2978,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_invoice_charge_line_to_charges(charges_hash, charge_line)
+    Rails.logger.info "Invoice Trigger 044 Inside add_invoice_charge_line_to_charges invoice start: #{charges_hash.inspect}--#{charge_line.inspect}----#{charge_line.inspect}"
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.additional_charge, true) if charge_line.additional_charge > 0
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.tax_amount, true) if RatingRule::TAXES.include?(charge_line.charge_type) && charge_line.tax_amount > 0
     add_to_charges(charges_hash, charge_line.cess1_name, charge_line.cess1_amount, true) if charge_line.cess1_name.present? && charge_line.cess1_amount > 0
@@ -2964,12 +2986,14 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def create_invoice_lines
+    Rails.logger.info "Invoice Trigger 036 Inside create_invoice_lines invoice start: #{minimum_charges.inspect}--#{self.inspect}"
     Invoice.transaction do 
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
+        Rails.logger.info "Invoice Trigger 037 Inside create_invoice_lines invoice: #{m.inspect}--#{current_charge.inspect}----#{additional_charge.inspect}"
         if additional_charge >= 0
+          Rails.logger.info "Invoice Trigger 038 Inside create_invoice_lines if conditions: #{m.charge_type.inspect}--#{additional_charge.inspect}----#{self.inspect}"
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge
                                                      )
@@ -2977,6 +3001,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
         end
       end
     end
+    Rails.logger.info "Invoice Trigger 040 Inside create_invoice_lines invoice end: #{m.inspect}--#{current_charge.inspect}----#{additional_charge.inspect}"
   end
 
   def allowed_charge_types
