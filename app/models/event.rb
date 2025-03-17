@@ -35,6 +35,7 @@ class Event < ActiveRecord::Base
   validate                    :validate_pod_dispatched_date, :if => Proc.new{|e| e.event_type == Event::POD_DISPATCH_TO_COMMERCIAL }
 
   before_create               :set_occurred_at_if_nil
+  before_create
   before_save                 :limit_description_size, :if => Proc.new{|e| e.description_changed? && e.description.to_s.size > 255 }
   before_save                 :limit_event_location, :if => Proc.new{|e|  e.event_location.to_s.size > 100 }
   before_save                 :get_event_description_for_operational_reason, :if => Proc.new{|e| e.operational_reason_code_id.present? && e.event_type == OPERATIONAL}
@@ -52,6 +53,7 @@ class Event < ActiveRecord::Base
   # after_create                :mark_eventable_as_returned, if: Proc.new {|e| e.eventable.is_a?(Lr) && (e.event_type == Event::REQUEST_RTO)}
   # after_create                :create_child_lr_for_return_if_required, if: Proc.new { |e| e.event_type == Event::REQUEST_RTO }
   after_create                :extended_validation_after_create
+  after_create                :trigger_pickup_eta_at_first_intransit_event
 
   # def to_xml(options = {})
   #   'super(options)'
@@ -464,6 +466,11 @@ class Event < ActiveRecord::Base
         auto_close_check = event_type != DELIVERED # do not check auto close for DELIVERED
         Ct::Task.auto_close_tracking_task(_trackable, auto_close_check) if _trackable.present?
       end
+
+      if (event_type == VEHICLE_LEFT || event_type == DELIVERED) && eventable.is_a?(Lr)
+        send_later_with_options({queue: 'ETA', run_at: 5.minutes.since}, :calculate_next_pickup_delivery_eta_based_on_vehicle_event)
+      end
+
       _entity_type = case eventable&.class&.name
           when "ServiceProvider" then "Company"
           when "Shipper" then "Company"
@@ -814,6 +821,38 @@ class Event < ActiveRecord::Base
     EtaComputationJob.where(status:                  EtaComputationJob::STATUS_INITIAL,
                             eta_computable_obj_id:   primary_eventable_obj.try(:id),
                             eta_computable_obj_type: primary_eventable_obj.try(:class).try(:name)).last
+  end
+
+  def trigger_pickup_eta_at_first_intransit_event
+    # this condition need to fix like count event ==1, it can break everything, need to add something else condition
+    return unless event_type == IN_TRANSIT
+    if eventable.is_a?(Manifest) && eventable.automatic_pickup_eta_computation_required && eventable.events.where(event_type: Event::IN_TRANSIT).count == 1 
+      send_later_with_options({queue: 'ETA', run_at: 5.minutes.since}, :calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+    end
+  end
+
+  def calculate_next_pickup_delivery_eta_based_on_vehicle_event(first_pickup=false)
+    trip = eventable.is_a?(Lr) ? eventable.manifests.where(status: "active").last : eventable
+    return unless trip.present? && trip.automatic_pickup_eta_computation_required
+    next_lrs = first_pickup ? trip.get_first_pickup_lrs : trip.get_next_lrs_based_on_vehicle_event(event_location_facility_id)
+    if next_lrs.present?
+      current_coordinate = Coordinate.new(lat: lat.to_f, lng: lng.to_f)
+      next_lrs.each do |lr|
+        # 13 march work
+        # this below condition will not work when you get vehicle left event because first it should auto dispatch the Lr then it
+        # should calculate delivery eta. first go and work on auto dispatch and make sure it should run before this always.
+
+        # to run that, run the failed job in delayed one or trigger vehicle left event again.
+
+        # 17 march: I should add here condition for auto dispatch like is extension property present then i will call auto dispatch
+        # from here because at the end auto dispatch is depending on vehicle left event.
+        if lr.dispatched?
+          lr.recompute_eta_from_intransit(current_coordinate, occurred_at, trip.truck_category_id, [], true) #calculate delivery eta
+        else
+          lr.compute_pickup_eta(current_coordinate, occurred_at, trip.truck_category_id) #add this in delayed job
+        end
+      end
+    end
   end
 
   def event_location_facility_for(company_ids)

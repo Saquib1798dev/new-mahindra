@@ -1,18 +1,36 @@
 class AutoDispatch
 	def trigger_auto_dispatch(event)
-		auto_dispatch_shipment(event) if event.event_type == Event::VEHICLE_LEFT
+		auto_dispatch_shipment(event) if can_event_auto_dispatch?(event)
 	end
 
 	def auto_dispatch_shipment(event)
 		eventable = event.eventable
 		user = eventable.creator
-		return unless valid_for_dispatch?(eventable, event)
+		trip = eventable.manifests.where(status: "active").last
+		# Need to return from here because auto dispatch code need to change and need to implement at Lr level.
+		# when all Lr get dispatch through auto dispatch then at last Lr dispatch need to dispatch the trip as well.
+		# 
+		# doubt : will this auto dispatch need for all, like lr level pickup and delivery eta task i created as dependent on auto dispatch
+		# so is it good to make dependency or need to create independent, like for every task need one custom extension.
+
+		# 1. find out trip from eventable Lr
+		# 2. remodify the get_dispatch_facility method based on manifest stops instead of visible planned stops.
+		# 3. remodify the generate failed event method as well for Lr level error
+		# 4. build_dispatch_params => need to check and test if multiple lrs present in trip then how can we dispatch particular
+		# 		lr without impacting other operations.
+		# 5. Need to handle exception when Lr is having issues like missing rate or invoice or anything, then in that case, vehicle left
+		# 		event job will get failed and not stamp on Lr, and also we will not get next lr pickup at that time.
+		# 		Then handle this error and in rescue need to generate event on that lr to show error or invalid lr having this error.
+
+		return
+
+		return unless valid_for_dispatch?(eventable, event, trip)
 
 		reasons = []
 
 		reasons << "User not present" unless user.present?
-		reasons << "BA not assigned" unless eventable.procurement_request.present? && eventable.procurement_request.booked_response.present?
-		reasons << "Vehicle not assigned" unless eventable.challan.present? && eventable.challan.vehicle_id.present?
+		reasons << "BA not assigned" unless trip.procurement_request.present? && trip.procurement_request.booked_response.present?
+		reasons << "Vehicle not assigned" unless trip.challan.present? && trip.challan.vehicle_id.present?
 
 		fc_id = get_dispatch_facility(eventable, user.try(:facility_ids))
 		reasons << "Invalid/Blank dispached branch" unless fc_id.present?
@@ -55,9 +73,9 @@ class AutoDispatch
 
 	private
 
-	def valid_for_dispatch?(eventable, event)
-		if eventable.is_a?(Manifest) && !eventable.dispatched?
-			if !valid_challan?(eventable)
+	def valid_for_dispatch?(eventable, event, trip)
+		if !eventable.dispatched?
+			if !valid_challan?(eventable, trip)
 				generate_failed_event(eventable, ["Valid challan is not present"])
 				return false
 			else
@@ -68,12 +86,13 @@ class AutoDispatch
 		end
 	end
 
-	def valid_challan?(eventable)
-		eventable&.procurement_request.present? && eventable&.procurement_request&.transport_order.present? &&
-				eventable&.procurement_request&.transport_order.class.name == "Challan"
+	def valid_challan?(eventable, trip)
+		trip&.procurement_request.present? && trip&.procurement_request&.transport_order.present? &&
+				trip&.procurement_request&.transport_order.class.name == "Challan"
 	end
 
-	def get_dispatch_facility(eventable, sp_facility_ids=[])
+	def get_dispatch_facility(eventable, sp_facility_ids=[]) # this will get changed because now manifest stops will come instead of planned stops
+		# need to check diff bw manfiest stops and visible planned stops, when it get created.
 		planned_stop = eventable.visible_planned_stops.select { |s| s.dispatchable?(sp_facility_ids) }.first
 		planned_stop.try(:facility_id)
 	end
@@ -89,5 +108,9 @@ class AutoDispatch
 			:dispatch_delay_reason_id=>"",
 			:description=>"AUTO Dispached"
 		}
+	end
+
+	def can_event_auto_dispatch?(event)
+    	event.event_type == Event::VEHICLE_LEFT && (event.eventable_type.is_a?(Lr) || event.eventable_type.is_a?(TransportOrder)) && event.eventable.manifests.present?
 	end
 end

@@ -30,12 +30,25 @@ class PhoneGeolocation < ActiveRecord::Base
 
   def record_event(re_record=false)
     return unless eventable.present? && (!event_recorded? || re_record)
-
     if !eventable.respond_to?(:can_record_tracking_update?) || eventable.can_record_tracking_update?(logged_at, event_type)
+      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && get_extension_flag_for_lr_level_event
+        valid_lrs = get_eventable_for_event_based_on_location_id
+        valid_lrs.each do |lr|
+          generate_event_from_phone_geolocation(lr)
+        end
+      else
+        generate_event_from_phone_geolocation
+      end
+    end
+  end
+
+  private
+
+  def generate_event_from_phone_geolocation(eventable_obj=eventable)
       PhoneGeolocation.transaction do
         curr_time = Time.current
         occurred_at = (logged_at.present? && logged_at < curr_time) ? logged_at : curr_time
-        eventable.events.create!(description: event_description,
+        eventable_obj.events.create!(description: event_description,
                                occurred_at: occurred_at,
                                reported_by: reported_by || 'GPS Tracking',
                                creator_id: recorded_by.presence || "",
@@ -47,10 +60,7 @@ class PhoneGeolocation < ActiveRecord::Base
                                temperature: temperature)
         self.update_attributes(event_recorded: true) unless event_recorded?
       end
-    end
   end
-
-  private
 
   def event_master_record_id
     return nil unless eventable.present?
@@ -86,7 +96,7 @@ class PhoneGeolocation < ActiveRecord::Base
         phone_number.gsub(/\D+/, '').gsub(/^91/, '').gsub(/^0/, '').length != 10
         errors.add(:phone_number, "seems to be incorrect. Please check the number of digits")
     end
-	end
+  end
 
   def set_vehicle_service_provider_id
     if vehicle_service_provider_id.blank? && vehicle_service_provider_code.present?
@@ -123,6 +133,15 @@ class PhoneGeolocation < ActiveRecord::Base
     query = query.select('id, vehicle_id')
 
     return query.detect { |c| c.vehicle_number == vehicle_number }
+  end
+
+  def get_eventable_for_event_based_on_location_id
+    eventable.lrs.select{|lr| lr.consignor_address_id == event_location_facility_id || lr.consignee_address_id == event_location_facility_id }
+  end
+
+  def get_extension_flag_for_lr_level_event
+    # here need to change this static value of extension name to a dynamic type like "trip_type"
+    ([eventable.shipper_id, eventable.service_provider_id] & Extension.where(extension_point: ["service_provider_consignment_vehicle_left", "shipper_consignment_vehicle_left"], class_name: "AutoDispatch").map(&:company_id)).any?
   end
 
   def get_manifest

@@ -113,7 +113,7 @@ class Manifest < ActiveRecord::Base
                                                                       can_enter_payment_mode_for_new_consignments: true, can_change_payment_mode_for_draft_and_copied_consignments: true,
                                                                       pod_verification_tries: 0}, participants: :participants
 
-  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false }, participants: :participants
+  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false, extended_trip_type: "GENERAL" }, participants: :participants
   serialize              :device_tokens, Array
 
   # Deprecated method.
@@ -4011,14 +4011,14 @@ class Manifest < ActiveRecord::Base
       if delivery? || pickup?
         if dispatched?
           recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
-        else
-          if !(events.where(event_type: Event::VEHICLE_REACHED).present?)
-            lrs.each do |lr|
-              destination = lr.origin_coordinate
-              new_eta = service_provider.eta_from_intransit(current_coordinate, current_time, destination, truck_category_id)
-              lr.update_eta_from_intransit(new_eta, current_time, 0, false, 0, true)
-            end
-          end
+          # else
+          # if !(events.where(event_type: Event::VEHICLE_REACHED).present?)
+            # lrs.each do |lr|
+            #   destination = lr.origin_coordinate
+            #   new_eta = service_provider.eta_from_intransit(current_coordinate, current_time, destination, truck_category_id)
+            #   lr.update_eta_from_intransit(new_eta, current_time, 0, false, 0, true)
+            # end
+          # end
         end
       else
         challan.recompute_eta_from_intransit(current_coordinate, current_time, nil, visible_planned_stops) if challan.present?
@@ -4077,6 +4077,61 @@ class Manifest < ActiveRecord::Base
       end
     end
   end
+
+  def get_first_pickup_lrs
+    first_m_stop = manifest_stops.where(stop_type: "pickup", stop_sequence: 1).first
+    # here we can call generate manifest_stops method if manifest_stops not present
+    return unless first_m_stop.present?
+    if first_m_stop&.number_of_consignments == 0
+      # it means there are multiple pickup present, need to pick +1 stop_sequence stop and get the facility id and group it and get
+      # all the stops of pickup which have that first pickup facility
+      first_pickup_stop = manifest_stops.where(stop_sequence: first_m_stop.stop_sequence+1).first
+      manifest_stops.where(facility_id: first_pickup_stop&.facility_id, stop_type: "pickup").map(&:transport_order) || []
+    else
+      # it means there is single pickup present, and need to pick all consignment which have consignment count == 1 and stop_type=="D"
+      # doubt: what if there are multiple pickup like [P(3), D, D, D, P(2), D, D] or [P(3), P(1), D, D, D, D]
+      # NOW i am assuming, there is only one pickup and and we will traverse through count.
+      # need to check this below query what if multiple pickup come with multiple delivery
+      # manifest_stops.where(stop_type: "pickup").where.not(id: first_m_stop&.id).where("number_of_consignments > ?", 1).present?
+      fc_id = first_m_stop.facility_id
+      manifest_stops.where(stop_type: "drop", number_of_consignments: 1).includes(:transport_order).where(transport_orders: { consignor_address_id: fc_id }).map(&:transport_order).compact
+    end
+  end
+
+  def get_next_lrs_based_on_vehicle_event(fc_id)
+    new_sequence_hash = get_new_manifest_stop_sequence_by_facility
+    left_stop_seq = new_sequence_hash.select { |_, (facility, _)| facility == fc_id }.keys.first
+
+    return [] unless left_stop_seq
+
+    next_stop_seq = left_stop_seq + 1
+    next_facility_id = new_sequence_hash[next_stop_seq]&.first
+    transport_order_ids = new_sequence_hash[next_stop_seq]&.second
+    
+    return [] unless next_facility_id
+    manifest_stops.where(facility_id: next_facility_id, transport_order_id: transport_order_ids).map(&:transport_order).compact
+  end
+
+  def get_new_manifest_stop_sequence_by_facility
+    new_sequence_hash = {}
+    stop_seq = 1
+    stops = manifest_stops.where.not(number_of_consignments: 0).order(:stop_sequence)
+    facility_seen = {}
+    stops.each do |stop|
+      facility_id = stop.facility_id
+      if facility_seen[facility_id]
+        seq = facility_seen[facility_id]
+        new_sequence_hash[seq][1] << stop.transport_order_id unless stop.transport_order_id.nil?
+      else
+        new_sequence_hash[stop_seq] = [facility_id, []]
+        new_sequence_hash[stop_seq][1] << stop.transport_order_id unless stop.transport_order_id.nil?
+        facility_seen[facility_id] = stop_seq
+        stop_seq += 1
+      end
+    end
+    new_sequence_hash
+  end
+
 
   def is_full_load?
     is_full_load.present?

@@ -17,4 +17,8 @@ class MllExtendedProperty
  def custom_lr_pickup_eta_extended_properities(lr)
   {automatic_pickup_eta_computation_required: true}
  end
+
+ def custom_trip_type_extended_property(trip) #need to add this on shipper level
+  {extended_trip_type: "KUBER"}
+ end
 end
