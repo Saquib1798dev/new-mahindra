@@ -619,6 +619,7 @@ class Integration::TripsController < Integration::IntegrationsController
               cons_inv.volumetric_weight = consignment_data[:volumetric_weight]
               cons_inv.eway_bill_number = consignment_data[:eway_bill_number]
               cons_inv.eway_bill_expiry_date = consignment_data[:eway_bill_expiry_date]
+              @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
               cons_inv.save
           end
         end
