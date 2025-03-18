@@ -6,6 +6,12 @@
   - master
 
 redis:
-  url:  "redis://logifreight.redis.cache.windows.net:6380/0"
-  password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
-  ssl: true
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true
+
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true

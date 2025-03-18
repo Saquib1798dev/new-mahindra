@@ -29,7 +29,7 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']
+          config.redis = redis_config['redis']['qa']
           Rails.logger.info "Sidekiq redis configuration loaded successfully."
         else
           # Log the error if redis config is missing in the YAML file
@@ -54,7 +54,7 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']
+          config.redis = redis_config['redis']['qa']
         else
           # Log the error if redis config is missing in the YAML file
           Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
@@ -75,7 +75,7 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']
+          config.redis = redis_config['redis']['dev']
           Rails.logger.info "Sidekiq redis configuration loaded successfully."
         else
           # Log the error if redis config is missing in the YAML file
@@ -100,7 +100,7 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']
+          config.redis = redis_config['redis']['dev']
         else
           # Log the error if redis config is missing in the YAML file
           Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
@@ -109,9 +109,6 @@ elsif Rails.env == 'testing'
         # If the file doesn't exist, log an error
         Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
       end
-    end   
+    end 
   end
-end
-
-
-
+end 
