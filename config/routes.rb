@@ -1,5 +1,9 @@
 require 'sidekiq/web'
 Migration::Application.routes.draw do
+  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
+  # Sidekiq::Web.use Rack::Auth::Basic do |username, password|
+  #   username == 'mll' && password == 'mll@123' # Use environment variables for production
+  # end
 
   get "delivery_feedbacks/feedback"
 
