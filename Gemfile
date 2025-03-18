@@ -213,4 +213,5 @@ gem 'memoist'
 gem 'dalli', '~> 2.7.10'
 gem "activemodel-serializers-xml"
 gem 'sidekiq'
+gem 'sidekiq-statistic'
 
