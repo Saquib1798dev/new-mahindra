@@ -1,4 +1,6 @@
 require 'sidekiq/web'
+require 'sidekiq-statistic'
+
 Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback"
@@ -2787,5 +2789,5 @@ Migration::Application.routes.draw do
   end
 
   mount Sidekiq::Web => '/sidekiq'
-
+  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
 end
