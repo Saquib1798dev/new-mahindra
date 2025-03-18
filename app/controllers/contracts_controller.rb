@@ -502,7 +502,7 @@ class ContractsController < DesktopController
     # shippers = Company.where(id: '123052')
     # internal_orders = shippers.flat_map(&:customer_internal_orders)
     internal_orders = current_company.customer_internal_orders
-    invoice_from = shippers.flat_map do |company|
+    invoice_to = shippers.flat_map do |company|
       company.facilities.select(&:is_invoice_facility?).map do |facility|
         {
           name: "#{facility.name}(#{facility.code})--#{facility.gst_no}",
@@ -510,17 +510,13 @@ class ContractsController < DesktopController
         }
       end
     end
-  #   @internal_orders = internal_orders.map do |io|
-  #   {
-  #     id: io.id,
-  #     number: io.number,
-  #     cost_center: io.cost_center,
-  #     profit_center: io.profit_center,
-  #     business_area: io.business_area,
-  #     invoice_facility_id: io.invoice_facility_id,
-  #     shipper_id: io.customer_id
-  #   }
-  # end
+
+    invoice_from = current_company.facility_list_with_code_and_gst_no.map do |facility|
+      {
+        name: "#{facility[0]}(#{facility[1]})", # Assuming facility[0] is name & facility[1] is id
+        id: facility[1]
+      }
+    end
 
   # Map internal orders to their respective shippers
   @internal_orders = shippers.map do |shipper|
@@ -543,11 +539,11 @@ class ContractsController < DesktopController
     shippers: shippers.as_json(only: [:id, :name]),
     internal_orders: @internal_orders,
     invoice_from: invoice_from,
-    invoice_to: invoice_from
+    invoice_to: invoice_to
   }
   end
 
-   def fetch_saved_data
+  def fetch_saved_data
     begin
       contract = Contract.find(params[:id])
 
@@ -568,15 +564,39 @@ class ContractsController < DesktopController
           }
         end
 
-        # Prepare internal orders data
-        internal_orders_data = internal_orders.map do |io|
+        invoice_from = current_company.facility_list_with_code_and_gst_no.map do |facility|
           {
-            id: io.id,
-            number: io.number,
-            cost_center: io.cost_center,
-            profit_center: io.profit_center,
-            business_area: io.business_area,
-            invoice_facility_id: io.invoice_facility_id
+            name: "#{facility[0]}(#{facility[1]})", # Assuming facility[0] is name & facility[1] is id
+            id: facility[1]
+          }
+        end
+        # # Prepare internal orders data
+        # internal_orders_data = internal_orders.map do |io|
+        #   {
+        #     id: io.id,
+        #     number: io.number,
+        #     cost_center: io.cost_center,
+        #     profit_center: io.profit_center,
+        #     business_area: io.business_area,
+        #     invoice_facility_id: io.invoice_facility_id
+        #   }
+        # end
+
+        # Map internal orders to their respective shippers
+        @internal_orders = shippers.map do |shipper|
+          {
+            id: shipper.id,
+            name: shipper.name,
+            internal_orders: internal_orders.where(customer_id: shipper.id).map do |io|
+              {
+                id: io.id,
+                number: io.number,
+                cost_center: io.cost_center,
+                profit_center: io.profit_center,
+                business_area: io.business_area,
+                invoice_facility_id: io.invoice_facility_id
+              }
+            end
           }
         end
 
@@ -599,35 +619,39 @@ class ContractsController < DesktopController
             shippers: shippers.map { |s| { id: s.id, name: s.name, selected: s.id == shipper&.id } },
 
             # Internal Orders data
-            internalOrders: internal_orders_data.map do |io|
-              {
-                id: io[:id],
-                number: io[:number],
-                cost_center: io[:cost_center],
-                profit_center: io[:profit_center],
-                business_area: io[:business_area],
-                invoice_facility_id: io[:invoice_facility_id],
-                selected: io[:id].to_s == item["internalOrder"]
-              }
-            end,
+            # internalOrders: @internal_orders.map do |io|
+            #   {
+            #     id: io[:id],
+            #     number: io[:number],
+            #     cost_center: io[:cost_center],
+            #     profit_center: io[:profit_center],
+            #     business_area: io[:business_area],
+            #     invoice_facility_id: io[:invoice_facility_id],
+            #     selected: io.[:id].to_s == item["internalOrder"]
+            #   }
+            # end,
 
+            internalOrders: @internal_orders.flat_map do |shipper|
+              shipper[:internal_orders].map do |io|
+                {
+                  id: io[:id],
+                  number: io[:number],
+                  cost_center: io[:cost_center],
+                  profit_center: io[:profit_center],
+                  business_area: io[:business_area],
+                  invoice_facility_id: io[:invoice_facility_id],
+                  selected: io[:id].to_s == item["internalOrder"]
+                }
+              end
+            end,
             # Invoice From data
-            invoiceFrom: invoice_data.map { |f| { id: f[:id], name: f[:name], selected: f[:id].to_s == item["invoiceOrderFrom"] } },
+            invoiceFrom: invoice_from.map { |f| { id: f[:id], name: f[:name], selected: f[:id].to_s == item["invoiceOrderFrom"] } },
 
             # Invoice To data
             invoiceTo: invoice_data.map { |f| { id: f[:id], name: f[:name], selected: f[:id].to_s == item["invoiceOrderTo"] } },
 
-            # Cost Center data
-            costCenters: internal_orders_data.map do |io|
-              { 
-                id: io[:id], 
-                name: io[:cost_center], 
-                selected: io[:id].to_s == item["costCenter"] 
-              }
-            end,
-
             # Profit Center data
-            profitCenters: internal_orders_data.map do |io|
+            profitCenters: @internal_orders.map do |io|
               { 
                 id: io[:id], 
                 name: io[:profit_center], 

@@ -22,9 +22,13 @@
         <%= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
         <%= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
         <% if @contract.id.present? %>
-          <span id="openTablePopupEditSelection" class="eye openTablePopup editSelection">
+          <!--<span id="openTablePopupEditSelection" class="eye openTablePopup editSelection">
             <input type="radio" id="openTablePopupRadio" name="action" value="openTable" data-contract-id="<%= @contract.id %>"> Open Group Info
-          </span></div>
+          </span>-->
+          <button id="openTablePopupEditSelection" class="eye openTablePopup editSelection" type="button" data-contract-id="<%= @contract.id %>">
+            Open Group Info
+          </button>
+        </div>
           <div id="errorContainer" style="display: none; color: red;"></div>
         <% end %>
       </td>
@@ -538,9 +542,8 @@
                   <% unless @contract_type == VENDOR %>
                     <th>Internal Order</th>
                   <% end %>
-                  <th>Invoice To</th>
                   <th>Invoice From</th>
-                  <th>Cost Center</th>
+                  <th>Invoice To</th>
                   <th>Profit Center</th>
                 </tr>
               </thead>
@@ -810,7 +813,8 @@ $('#contract_inherited_from_contract_id').change(function(){
     });
   });
 
-  $('#openTablePopupEditSelection input[type="radio"]').on('click', function() {
+  // $('#openTablePopupEditSelection input[type="radio"]').on('click', function() {
+  $('#openTablePopupEditSelection').on('click', function() {
     $('#errorContainer').hide();
     selectedGroupId = $('#original_shipper_group_id').val();
     var contractId = '<%= @contract.id %>';
@@ -883,6 +887,11 @@ $('#contract_inherited_from_contract_id').change(function(){
             </tr>`;
 
           $('#modalTable tbody').append(row);
+          $('.select2').select2({
+            width: '100%',
+            placeholder: 'Select an option',
+            allowClear: true
+          });
         });
 
 
