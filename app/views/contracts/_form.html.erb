@@ -79,7 +79,7 @@
     <% if @contract_type ==  CUSTOMER && ![Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.try(:defined_by))-%>
       <tr id="contract_internal_order">
         <td><%= f.label :internal_order_id, "Internal Order" %><span class="red tipsy_tag"  title="required field"> *</span></td>
-        <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-cost_center": _io.cost_center, "data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
+        <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
       </tr>
     <% end %>
     <tr id="contract_category">
@@ -688,6 +688,12 @@ $(document).ready(function() {
 
   //practice code
   $(document).ready(function() {
+
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Select an option',
+    allowClear: true
+  });
   // Handle change event on the dropdown
   // $('#original_shipper_group_id').on('change', function() {
   // $('#original_shipper_group_id').on('mouseenter', function() { 
@@ -781,6 +787,11 @@ $(document).ready(function() {
                   </td>
               </tr>`;
             $('#modalTable tbody').append(row);
+            $('.select2').select2({
+              width: '100%',
+              placeholder: 'Select an option',
+              allowClear: true
+            });
             if (!isVendor) {
               var internalOrderSelect = $('#row-' + shipper.id).find('.internal-order-select');
               $.each(internal_orders, function(index, internal_order) {
