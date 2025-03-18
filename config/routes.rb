@@ -1,9 +1,7 @@
 require 'sidekiq/web'
+require 'sidekiq-statistic'
+
 Migration::Application.routes.draw do
-  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
-  # Sidekiq::Web.use Rack::Auth::Basic do |username, password|
-  #   username == 'mll' && password == 'mll@123' # Use environment variables for production
-  # end
 
   get "delivery_feedbacks/feedback"
 
@@ -2791,5 +2789,5 @@ Migration::Application.routes.draw do
   end
 
   mount Sidekiq::Web => '/sidekiq'
-
+  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
 end
