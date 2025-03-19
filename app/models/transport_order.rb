@@ -1611,18 +1611,18 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def generate_invoice(service_date=nil, invoice_attrs={})
-    Rails.logger.info "Invoice Trigger 007 Inside generate_invoice start: #{attached_vehicle_order.inspect}---#{invoice_id.inspect}"
+    Rails.logger.info "Invoice Trigger 007 Inside generate_invoice start: ---#{invoice_attrs.inspect}"
     return if attached_vehicle_order.present? || invoice_id.present?
     return if not automatic_charge_computation_required?
 
-    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice: #{contract.inspect}---#{invoice_trigger_state.present?}---#{invoicing_condition_reached?}"
+    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice: #{contract.inspect}"
     return if contract.present? &&
       contract.billing_cycle_period.eql?(Contract::BILLING_CYCLE_PERIOD_NEVER)
     return unless contract.present? &&
       requires_invoice? &&
       invoice_trigger_state.present? &&
       invoicing_condition_reached?
-    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice serice_date: #{service_date.inspect}---#{self.is_a?(AttachedVehicleOrder)}"
+    Rails.logger.info "Invoice Trigger 009 Inside generate_invoice serice_date: #{service_date.inspect}---"
     service_date = service_date.presence || (self.is_a?(AttachedVehicleOrder) ? self.vehicle_arrived_at.try(:to_date) : Date.current)
     invoice_attrs = invoice_attrs.merge({service_date: service_date.presence || Date.current}) if invoice_attrs[:service_date].blank?
     Rails.logger.info "Invoice Trigger 011 Inside generate_invoice invoice_attrs: #{invoice_attrs.inspect}---#{self.inspect}"
@@ -1631,7 +1631,7 @@ class TransportOrder < ActiveRecord::Base
     TransportOrder.transaction do
       Rails.logger.info "Invoice Trigger 012 Inside generate_invoice transaction: #{self.changes.present?}"
       self.lock! unless self.changes.present?
-      Rails.logger.info "Invoice Trigger 013 Inside generate_invoice invoice return: #{Invoice.fetch_or_create_from_transport_order(self, invoice_attrs).inspect}"
+      Rails.logger.info "Invoice Trigger 013 Inside generate_invoice invoice return:"
       invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
       Rails.logger.info "Invoice Trigger 014 Inside generate_invoice invoice: #{invoice.inspect} ---#{self.inspect}"
       invoice.add_consignment(self)
