@@ -98,7 +98,8 @@ class Company < ActiveRecord::Base
   has_many          :vendor_contracts,                :class_name => 'Contract',              :foreign_key => 'customer_id', :dependent => :destroy
   has_many          :customer_and_general_contracts,  :class_name => 'Contract',              :foreign_key => 'vendor_id',   :dependent => :destroy do
     def customer_contracts
-      where('customer_id IS NOT ?', nil)
+      # where('customer_id IS NOT ?', nil)
+      where('customer_id IS NOT NULL OR original_shipper_group_id IS NOT NULL')
     end
 
     def customer_contracts_for(customer_id)
@@ -1805,7 +1806,7 @@ class Company < ActiveRecord::Base
         where(status: Contract::CREATED).
         where(defined_by: _defined_by).
         where(customer_id: _company_group_companies_ids.uniq).
-        where("start_date <= ? AND end_date >= ? ", _start_date, _end_date)
+        where("start_date <= ? AND end_date = ? ", _start_date, _end_date)
 
       customer_contracts_list = for_addnl ? customer_contracts_list.where(additional_charge_inherited_from_contract_id: nil) :
         customer_contracts_list.where(inherited_from_contract_id: nil)
@@ -1815,7 +1816,7 @@ class Company < ActiveRecord::Base
      general_contracts_list = general_contracts.
       where(status: Contract::CREATED).
       where(defined_by: _defined_by).
-      where("start_date <= ? AND end_date >= ? ", _start_date, _end_date).
+      where("start_date <= ? AND end_date = ? ", _start_date, _end_date).
       preload(:customer, :vendor, :provided_service_option).
       select(&:active?)
      vendor_contracts_list = []
@@ -1828,8 +1829,8 @@ class Company < ActiveRecord::Base
           where('id != ?',contract_id).
           where(status: Contract::CREATED).
           where(defined_by: _defined_by).
-          where(vendor_id: _company_group_companies_ids).
-          where("start_date <= ? AND end_date >= ? ", _start_date, _end_date)
+          where("start_date <= ? AND end_date = ? ", _start_date, _end_date)
+          # where(vendor_id: _company_group_companies_ids)
 
         vendor_contracts_list = for_addnl ? vendor_contracts_list.where(additional_charge_inherited_from_contract_id: nil) :
             vendor_contracts_list.where(inherited_from_contract_id: nil)

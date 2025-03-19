@@ -1,8 +1,18 @@
 module EventBaseNotifier
   def schedule_notify(event)
     if event.is_notifiable
-      send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
-      send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      #here another delayed job called for test case 1
+      #send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      #here another job was called
+      #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      #testcase1
+      #send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      #sidekiq
+      NotifyCustomersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      
+      #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      #sidekiq
+      NotifyServiceProvidersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
     end
   end
 
@@ -28,6 +38,8 @@ module EventBaseNotifier
   def notify_service_providers(event)
     notify(event, EventNotificationSubscription::SERVICE_PROVIDER)
   end
+
+  
 
   def users_to_notify(event, company_role_type, channel)
     _notification_master_record = event.try(:notification_master_record)
