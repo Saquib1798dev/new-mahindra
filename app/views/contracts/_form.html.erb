@@ -690,8 +690,8 @@ $('#contract_inherited_from_contract_id').change(function(){
     var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
     console.log('Input event triggered');
     var selectedGroupId = $(this).val();
-    var selectSameValue =  $(this).val('');
-    console.log(selectedGroupId);
+    // var selectSameValue =  $(this).val('');
+    // console.log(selectedGroupId);
      $('#error-message').hide();
     // AJAX request to fetch shippers and related data
     $.ajax({
