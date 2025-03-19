@@ -6934,6 +6934,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def create_and_add_to_manifest!(manifest, dispatch_date=nil)
     return false if manifest.blank?
     Lr.transaction do

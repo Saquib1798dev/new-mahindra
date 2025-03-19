@@ -637,23 +637,24 @@ class Integration::TripsController < Integration::IntegrationsController
         ### Start Assign invoice in trip API
         if @consignments_data.present?
            @lr_consignment_invoices = @consignments_data.map do |consignment_data|
-             cons_inv = @consignment.consignment_invoices.new
-               cons_inv.eway_bill_status = "not_required"
-               cons_inv.added_by = "api"
-               cons_inv.creator_id = current_user.id if current_user.id.present?
-               cons_inv.delivery_order_number = consignment_data[:delivery_order_number]
-               cons_inv.invoice_number = "#{consignment_data[:invoice_number]}"
-               cons_inv.invoice_date = consignment_data[:invoice_date]
-               cons_inv.invoice_value = consignment_data[:invoice_value]
-               cons_inv.cod_amount = consignment_data[:cod_amount]
-               cons_inv.pickable_units = consignment_data[:pickable_units]
-               cons_inv.weight = consignment_data[:weight]
-               cons_inv.weight_measure = consignment_data[:weight_measure]
-               cons_inv.volumetric_weight = consignment_data[:volumetric_weight]
-               cons_inv.eway_bill_number = consignment_data[:eway_bill_number]
-               cons_inv.eway_bill_expiry_date = consignment_data[:eway_bill_expiry_date]
-               @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
-               cons_inv.save
+             @cons_inv = @consignment.consignment_invoices.new
+               @cons_inv.eway_bill_status = "not_required"
+               @cons_inv.added_by = "api"
+               @cons_inv.creator_id = current_user.id if current_user.id.present?
+               @cons_inv.delivery_order_number = consignment_data[:delivery_order_number]
+               @cons_inv.invoice_number = "#{consignment_data[:invoice_number]}"
+               @cons_inv.invoice_date = consignment_data[:invoice_date]
+               @cons_inv.invoice_value = consignment_data[:invoice_value]
+               @cons_inv.cod_amount = consignment_data[:cod_amount]
+               @cons_inv.pickable_units = consignment_data[:pickable_units]
+               @cons_inv.weight = consignment_data[:weight]
+               @cons_inv.weight_measure = consignment_data[:weight_measure]
+               @cons_inv.volumetric_weight = consignment_data[:volumetric_weight]
+               @cons_inv.eway_bill_number = consignment_data[:eway_bill_number]
+               @cons_inv.eway_bill_expiry_date = consignment_data[:eway_bill_expiry_date]
+               if @cons_inv.save
+                @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+               end
            end
          end
          ### END Assign invoice in trip API
@@ -662,7 +663,11 @@ class Integration::TripsController < Integration::IntegrationsController
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
-          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
+          append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present? && @consignment_error != true
+          #  unless @cons_inv.save
+          #   render_error(message: "Validation failed", data: @cons_inv.errors.full_messages)
+          #   return
+          # end
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
 
             render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
@@ -673,6 +678,7 @@ class Integration::TripsController < Integration::IntegrationsController
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @consignment.errors.full_messages   if @consignment.present?
+      combine_error_msg = combine_error_msg << @cons_inv.errors.full_messages if @cons_inv.errors.present?
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
