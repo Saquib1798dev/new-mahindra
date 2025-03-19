@@ -491,7 +491,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
     if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
       @procurement_request.initialize_permissions
-      @procurement_request.permissions.map(&:save)				  
+      @procurement_request.permissions.map(&:save)          
     end
 
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
@@ -540,6 +540,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
     params[:lr] = params.dup
+    @consignments_data = params[:lr].delete(:consignment_invoices)
     if @manifest.present? && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
@@ -633,12 +634,37 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
+        ### Start Assign invoice in trip API
+        if @consignments_data.present?
+           @lr_consignment_invoices = @consignments_data.map do |consignment_data|
+             cons_inv = @consignment.consignment_invoices.new
+               cons_inv.eway_bill_status = "not_required"
+               cons_inv.added_by = "api"
+               cons_inv.creator_id = current_user.id if current_user.id.present?
+               cons_inv.delivery_order_number = consignment_data[:delivery_order_number]
+               cons_inv.invoice_number = "#{consignment_data[:invoice_number]}"
+               cons_inv.invoice_date = consignment_data[:invoice_date]
+               cons_inv.invoice_value = consignment_data[:invoice_value]
+               cons_inv.cod_amount = consignment_data[:cod_amount]
+               cons_inv.pickable_units = consignment_data[:pickable_units]
+               cons_inv.weight = consignment_data[:weight]
+               cons_inv.weight_measure = consignment_data[:weight_measure]
+               cons_inv.volumetric_weight = consignment_data[:volumetric_weight]
+               cons_inv.eway_bill_number = consignment_data[:eway_bill_number]
+               cons_inv.eway_bill_expiry_date = consignment_data[:eway_bill_expiry_date]
+               @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+               cons_inv.save
+           end
+         end
+         ### END Assign invoice in trip API
+
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
-          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
+
             render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
           end
         end
@@ -646,7 +672,8 @@ class Integration::TripsController < Integration::IntegrationsController
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
-      combine_error_msg = error_message << @cons_message   if @cons_message.present?
+      combine_error_msg = error_message << @consignment.errors.full_messages   if @consignment.present?
+      combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
   end
@@ -1969,9 +1996,9 @@ class Integration::TripsController < Integration::IntegrationsController
         end
 
         if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
-				  @procurement_request.initialize_permissions
-				  @procurement_request.permissions.map(&:save)				  
-				end
+          @procurement_request.initialize_permissions
+          @procurement_request.permissions.map(&:save)          
+        end
 
       end
     else
