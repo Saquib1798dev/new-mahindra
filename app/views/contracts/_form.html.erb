@@ -684,10 +684,14 @@ $('#contract_inherited_from_contract_id').change(function(){
   // Handle change event on the dropdown
   // $('#original_shipper_group_id').on('change', function() {
   // $('#original_shipper_group_id').on('mouseenter', function() { 
-  $('#original_shipper_group_id').on('input', function() {
+  // $('#original_shipper_group_id').on('input', function() {
+  $('#original_shipper_group_id').on('change', function(event) {
+    console.log('Selection changed: ' + $(this).val());
     var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
     console.log('Input event triggered');
     var selectedGroupId = $(this).val();
+    var selectSameValue =  $(this).val('');
+    console.log(selectedGroupId);
      $('#error-message').hide();
     // AJAX request to fetch shippers and related data
     $.ajax({
