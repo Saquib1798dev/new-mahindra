@@ -289,7 +289,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def prepare!
-    Rails.logger.info "Invoice Trigger 035 Inside prepare! invoice: #{invoice.inspect}--#{in_progress?}---#{self.inspect}"
+    Rails.logger.info "Invoice Trigger 035 Inside prepare! invoice: #{self.inspect}"
     return true unless in_progress?
     Invoice.shipx_transaction do 
       create_invoice_lines
@@ -876,7 +876,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     _h[:transport_order_contract_id] = consignment&.contract_id if transport_order_contract_id.blank? && consignment&.contract_id.present?
     _h[:invoice_group] = consignment&.invoice_group if invoice_group.blank? && consignment&.invoice_group.present?
     _h[:provided_service_option_id] = consignment&.provided_service_option_id if provided_service_option_id.blank? && consignment&.provided_service_option_id.present?
-    Rails.logger.info "Invoice Trigger 033 Inside add_consignment end: #{consignment.inspect}--#{h.inspect}--#{self.inspect}"
+    Rails.logger.info "Invoice Trigger 033 Inside add_consignment end: #{consignment.inspect}--#{_h.inspect}--#{self.inspect}"
     _h.present? ? self.update_attributes(_h) : true
   end
 
@@ -2986,7 +2986,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def create_invoice_lines
-    Rails.logger.info "Invoice Trigger 036 Inside create_invoice_lines invoice start: #{minimum_charges.inspect}--#{self.inspect}"
+    Rails.logger.info "Invoice Trigger 036 Inside create_invoice_lines invoice start"
     Invoice.transaction do 
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
@@ -3001,7 +3001,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
         end
       end
     end
-    Rails.logger.info "Invoice Trigger 040 Inside create_invoice_lines invoice end: #{m.inspect}--#{current_charge.inspect}----#{additional_charge.inspect}"
+    Rails.logger.info "Invoice Trigger 040 Inside create_invoice_lines invoice end"
   end
 
   def allowed_charge_types
