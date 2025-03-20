@@ -29,7 +29,11 @@ class PickupRequestsController < DesktopController
         @quote.reload
         @quote.consignment_contents << consignment_contents
         _response = @quote.booked_response
-        _response.send_later(:get_and_assign_service_lane) if @quote.quote? && _response.present?
+        #testcase1
+
+        # _response.send_later(:get_and_assign_service_lane) if @quote.quote? && _response.present?
+        #sidekiq
+        GetAndAssignServiceLaneWorker.perform_async(_response.id) if @quote.quote? && _response.present?
         if @quote.is_booked
           flash[:notice] = create_safe_text_with_link("Pickup request", @quote.pickup_request_number, pickup_request_path(@quote), "was created successfully.")
           #flash[:notice] = "Pickup request #{ActionController::Base.helpers.link_to(@quote.number, quote_path(@quote))} was created successfully."

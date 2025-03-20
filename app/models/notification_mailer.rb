@@ -103,7 +103,7 @@ class NotificationMailer < ActionMailer::Base
       zip_file = File.open(zip_path, 'wb')
       zip_file.write ReportRecord.zip_report(report_name.underscorize, CSV_FORMAT, record_array)
       zip_file.close()
-      @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_path(file_name: zip_name)).to_s
+      @url = URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, download_report_zip_url(file_name: zip_name)).to_s
     end
 
     mail(to: TranstechHelper.email_sender_id(user), from: TranstechHelper.email_sender_id(user), bcc: email_ids, subject: report_name)
@@ -262,11 +262,39 @@ class NotificationMailer < ActionMailer::Base
     mail(:to => @ba_email, :from => "mllintgr@emailmahindralogistics.com" , :subject => "Mahindra Logistics Limited - Details of your Pickup") if @ba_email.present?
   end
 
-  def pickup_details_for_user(user, challan, trip)
+  def pickup_details_for_user(user, challan, trip, pickup_eta = false)
     @user = user
     @challan = challan
     @trip = trip
-    mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
+    # mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
+    @pickup_eta = pickup_eta
+    if pickup_eta.eql?(true)
+      consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
+      consignor_emails.each do |email|
+       next unless email.present?
+
+       # Find the corresponding lr object for the email
+       @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
+       next unless lr
+
+       mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+      end
+    elsif @trip&.lrs&.count > 1
+      Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
+      consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
+      consignor_emails.each do |email|
+        next unless email.present?
+
+        # Find the corresponding lr object for the email
+        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
+        next unless @lr
+
+        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+      end
+    elsif @trip&.lrs&.count == 1
+      @lr = @trip.lrs.first
+      mail(:to => @trip&.lrs&.first&.consignor_email, :from => TranstechHelper.email_sender_id(@user), :subject => 'Mahindra Logistics Limited - Details of your Pickup') if @trip&.lrs&.first&.consignor_email.present?
+    end
   end
 
   private

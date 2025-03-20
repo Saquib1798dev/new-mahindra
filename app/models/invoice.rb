@@ -289,6 +289,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def prepare!
+    Rails.logger.info "Invoice Trigger 035 Inside prepare! invoice: #{self.inspect}"
     return true unless in_progress?
     Invoice.shipx_transaction do 
       create_invoice_lines
@@ -851,6 +852,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       tax_line.update_attributes!("total_charge" => tax, "unit_charge" => tax)
     end
 =end
+    Rails.logger.info "Invoice Trigger 032 Inside add_consignment start: #{consignment.inspect}"
     consignment.update_attributes!(invoice_id: id)
     consignment.create_or_update_transport_order_extension!(invoice_eligible_date: invoice_date) unless consignment.try(:transport_order_extension).try(:invoice_eligible_date).present?
     consignment.delete_and_recompute_tax_charges
@@ -859,6 +861,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     _h[:transport_order_contract_id] = consignment&.contract_id if transport_order_contract_id.blank? && consignment&.contract_id.present?
     _h[:invoice_group] = consignment&.invoice_group if invoice_group.blank? && consignment&.invoice_group.present?
     _h[:provided_service_option_id] = consignment&.provided_service_option_id if provided_service_option_id.blank? && consignment&.provided_service_option_id.present?
+    Rails.logger.info "Invoice Trigger 033 Inside add_consignment end: #{consignment.inspect}--#{_h.inspect}--#{self.inspect}"
     _h.present? ? self.update_attributes(_h) : true
   end
 
@@ -881,6 +884,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def find_eligible_challans_and_add_to_invoice(number)
+    Rails.logger.info "Invoice Trigger 034 Inside find_eligible_challans_and_add_to_invoice start: #{number.inspect}"
      _transport_order = find_eligible_challans_or_lrs(number)
      @transport_order  = _transport_order&.select(&:contract_id).select { |lr| lr.automatic_charge_computation_required? && lr.edit_charge? } if _transport_order.present?
      @transport_order = @transport_order.first if @transport_order.present? && @transport_order.size == 1
@@ -899,6 +903,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def find_eligible_challans_or_lrs(number)
+    Rails.logger.info "Invoice Trigger 035 Inside find_eligible_challans_or_lrs start: #{number.inspect}"
     _transport_orders = TransportOrder.where(number: number).uncanceled
     _transport_orders = _transport_orders.map { |tr| [tr, tr.outsourced_from_lr, find_last_mile_child_lr(tr)]}.flatten.uniq.compact
     _transport_orders = _transport_orders.reject(&:canceled?).select{|tr| tr.service_provider_id == self.vendor_id && tr.shipper_id == self.shipper_id}
@@ -2943,6 +2948,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_to_charges(charges_hash, description, amount, is_tax_line)
+     Rails.logger.info "Invoice Trigger 043 Inside add_to_charges invoice start: #{charges_hash.inspect}--#{description.inspect}----#{amount.inspect}---#{is_tax_line.inspect}"
     charges_hash[description] ||= {:type => description, :display_name => ChargeHelperMethods.display_description(description), is_tax_line: is_tax_line.present?} 
     charges_hash[description][:amount] = charges_hash[description][:amount].to_f + amount
     if description  == "cgst_tax"
@@ -2957,6 +2963,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_invoice_charge_line_to_charges(charges_hash, charge_line)
+    Rails.logger.info "Invoice Trigger 044 Inside add_invoice_charge_line_to_charges invoice start: #{charges_hash.inspect}--#{charge_line.inspect}"
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.additional_charge, true) if charge_line.additional_charge > 0
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.tax_amount, true) if RatingRule::TAXES.include?(charge_line.charge_type) && charge_line.tax_amount > 0
     add_to_charges(charges_hash, charge_line.cess1_name, charge_line.cess1_amount, true) if charge_line.cess1_name.present? && charge_line.cess1_amount > 0
@@ -2964,12 +2971,14 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def create_invoice_lines
+    Rails.logger.info "Invoice Trigger 036 Inside create_invoice_lines invoice start"
     Invoice.transaction do 
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
+        Rails.logger.info "Invoice Trigger 037 Inside create_invoice_lines invoice: #{m.inspect}--#{current_charge.inspect}----#{additional_charge.inspect}"
         if additional_charge >= 0
+          Rails.logger.info "Invoice Trigger 038 Inside create_invoice_lines if conditions: #{m.charge_type.inspect}--#{additional_charge.inspect}----#{self.inspect}"
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge
                                                      )
@@ -2977,6 +2986,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
         end
       end
     end
+    Rails.logger.info "Invoice Trigger 040 Inside create_invoice_lines invoice end"
   end
 
   def allowed_charge_types

@@ -644,7 +644,7 @@ class Integration::TripsController < Integration::IntegrationsController
           end
         end
          ### END Assign invoice in trip API
-        if @consignment.save
+         if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
           @consignment.reload
@@ -652,7 +652,6 @@ class Integration::TripsController < Integration::IntegrationsController
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
 
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
-
             render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return if @consignment_error != true
           end
         end

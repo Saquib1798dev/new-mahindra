@@ -1,7 +1,8 @@
 <%= tabnav :contract %>
 <h2>
   <%=@contract_type.humanize%> Contracts
-  <%= facebox_link_to 'Add new contract', :url => new_contract_path(:type => @contract_type), :html => {:class=>"highlight"}, :method => :get %>
+  <%#= facebox_link_to 'Add new contract', :url => new_contract_path(:type => @contract_type), :html => {:class=>"highlight"}, :method => :get %>
+  <%= link_to 'Add new contract', new_contract_path(:type => @contract_type), class: "highlight", method: :get %>
 
   <div class="secondary float_right">
   <div style="float:right;">
@@ -22,7 +23,7 @@
   <thead>
     <tr>
       <% if @contract_type == CUSTOMER || @contract_type == MEDIATOR -%>
-        <th>Customer Name </th>
+        <th>Customer Name/Group Name</th>
         <th class="contract_index_customer_code">Customer Code </th>
         <th class="contract_index_internal_order", style="display: none;">Internal Order</th>
       <% end -%>
@@ -62,7 +63,7 @@
 <% @contracts.each do |contract| %>
   <tr class="<%= cycle('odd', 'even')%>">
     <% if @contract_type == CUSTOMER  || @contract_type == MEDIATOR -%>
-      <td><%= contract.customer.try(:name) %> <%= common_hold_status_icon(contract) %></td>
+       <td><%= contract.customer.present? ? contract.customer.try(:name) : CompanyGroup.where(id: contract&.original_shipper_group_id).first&.name %> <%= common_hold_status_icon(contract) %></td>
       <td class="contract_index_customer_code"><%= contract.customer_code %>
 
       <td class="contract_index_internal_order", style="display: none;"><%=my_h contract.try(:internal_order).try(:number) %></td>
@@ -160,7 +161,7 @@
 <% if params[:action] == "search" -%>
   <%= show_search_note_if_required(@contracts) %>
 <% end -%>
-<%= facebox_link_to content_tag(:span, 'New contract'), :url => new_contract_path(:type => @contract_type), :html => {:class=>"button"}, :method => :get %>
+<%#= facebox_link_to content_tag(:span, 'New contract'), :url => new_contract_path(:type => @contract_type), :html => {:class=>"button"}, :method => :get %>
 <%= render 'form_js' %>
 <%= render 'defined_by_consignment_js' %>
 <% content_for(:jq) do %>
