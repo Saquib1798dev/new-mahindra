@@ -2943,7 +2943,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_to_charges(charges_hash, description, amount, is_tax_line)
-     Rails.logger.info "Invoice Trigger 043 Inside add_to_charges invoice start: #{charges_hash.inspect}--#{description.inspect}----#{amount.inspect}---#{is_tax_line.inspect}"
     charges_hash[description] ||= {:type => description, :display_name => ChargeHelperMethods.display_description(description), is_tax_line: is_tax_line.present?} 
     charges_hash[description][:amount] = charges_hash[description][:amount].to_f + amount
     if description  == "cgst_tax"
@@ -2958,7 +2957,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def add_invoice_charge_line_to_charges(charges_hash, charge_line)
-    Rails.logger.info "Invoice Trigger 044 Inside add_invoice_charge_line_to_charges invoice start: #{charges_hash.inspect}--#{charge_line.inspect}"
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.additional_charge, true) if charge_line.additional_charge > 0
     add_to_charges(charges_hash, charge_line.charge_type, charge_line.tax_amount, true) if RatingRule::TAXES.include?(charge_line.charge_type) && charge_line.tax_amount > 0
     add_to_charges(charges_hash, charge_line.cess1_name, charge_line.cess1_amount, true) if charge_line.cess1_name.present? && charge_line.cess1_amount > 0
@@ -2966,14 +2964,11 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def create_invoice_lines
-    Rails.logger.info "Invoice Trigger 036 Inside create_invoice_lines invoice start"
     Invoice.transaction do 
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-        Rails.logger.info "Invoice Trigger 037 Inside create_invoice_lines invoice: #{m.inspect}--#{current_charge.inspect}----#{additional_charge.inspect}"
         if additional_charge >= 0
-          Rails.logger.info "Invoice Trigger 038 Inside create_invoice_lines if conditions: #{m.charge_type.inspect}--#{additional_charge.inspect}----#{self.inspect}"
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge
                                                      )
@@ -2981,7 +2976,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
         end
       end
     end
-    Rails.logger.info "Invoice Trigger 040 Inside create_invoice_lines invoice end"
   end
 
   def allowed_charge_types
