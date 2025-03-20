@@ -171,7 +171,6 @@ class ReconcileDetail < ActiveRecord::Base
 
   def charges_hash
     return {} if charge_attrs.blank?
-    Rails.logger.info "Invoice Trigger 045 Inside charges_hash invoice start: #{charge_attrs.inspect}"
     ActiveSupport::JSON.decode(charge_attrs)
   end
 
