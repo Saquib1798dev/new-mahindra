@@ -242,7 +242,6 @@ class Invoice < ActiveRecord::Base
     return unless submitted?
     self.total_charge = nil
     self.total_charge = total_charge_summary.to_f
-Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.charges.inspect}: #{self.total_charge}")
     save!
   end
 
