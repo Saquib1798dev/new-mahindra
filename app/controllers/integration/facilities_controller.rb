@@ -10,18 +10,13 @@ class Integration::FacilitiesController < Integration::IntegrationsController
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
   
   def listing_facilities
-    if current_user.nil?
+    unless current_user
       render json: { status: "error", message: "User not logged in" }, status: :not_found and return
     end
 
     begin
-      if current_user.is_management?
-        facilities = current_user.employed_by.branches_or_addresses(@is_address_book)&.sort_by(&:created_at)
+        facilities = current_user.facilities.to_a.sort_by(&:created_at)
         render json: { status: "success", data: facilities }, status: :ok
-      else
-        facilities = current_user.facilities&.sort_by(&:created_at)
-        render json: { status: "success", data: facilities }, status: :ok
-      end
     rescue StandardError => e
       render json: { status: "error", message: e.message }, status: :internal_server_error
     end
