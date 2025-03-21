@@ -11,8 +11,7 @@ class Integration::ProductsController < Integration::IntegrationsController
       if @company.nil?
         render json: { status: "error", message: "Company not found" }, status: :not_found and return
       end
-
-      @products = @company.products.where(:active => true)
+      @products = @company.products.where(:active => true)&.sort_by(&:id)
       render json: { status: "success", data: @products }, status: :ok
     rescue ActiveRecord::RecordNotFound => e
       render json: { status: "error", message: e.message }, status: :not_found
