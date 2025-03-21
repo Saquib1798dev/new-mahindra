@@ -14,8 +14,8 @@ class Integration::ProductsController < Integration::IntegrationsController
       end
 
       product_params = params.with_indifferent_access
-      if product_params[:shipper].present?
-        @shipper = Shipper.find_by(id: product_params[:shipper])
+      if product_params[:shipper_id].present?
+        @shipper = Shipper.find_by(id: product_params[:shipper_id])
         unless @shipper
           render json: { status: "error", message: "Shipper not found" }, status: :not_found and return
         end
