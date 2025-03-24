@@ -35,6 +35,7 @@
       <xsl:with-param name="invoicename" select='"Original for Recipient"'/>
     </xsl:apply-templates>
     <div class="clear"></div>
+    <p style="page-break-before: always;"/>
     <xsl:apply-templates mode="first-page" select=".">
       <xsl:with-param name="invoicename" select='"Duplicate for Supplier"'/>
     </xsl:apply-templates>
@@ -42,13 +43,13 @@
 
     <xsl:variable name="customername" select="customer-name" />
 
-    <p style="page-break-before: always;" />
+    <!-- <p style="page-break-before: always;" /> -->
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
     <!--<xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>-->
     <xsl:variable name="total-charges" select="(*/../total-charge)"/>
-
+    <div class="chapter">
     <xsl:apply-templates mode="second-page-heading" select="."/>
     <xsl:for-each select="transport-orders/transport-order">
 
@@ -82,19 +83,18 @@
         <p style="text-align: right">---- END ----</p>
       </xsl:if>
     </xsl:for-each>
-
+    </div>
     <style>
-
+    <!--
       @media print{@page {size: landscape}}
       .first
       { width: 100%;
       height: 820px;
       padding: 80px 70px 70px 100px;
-      <!--border: solid 1px #000;-->
       -webkit-transform: rotate(-90deg);
       -moz-transform:rotate(-90deg);
       filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
-      }
+      }-->
     </style>
   </xsl:template>
 
@@ -264,10 +264,52 @@
         2. No Claims and / or discrepancy if any shall be considered unless brought to the notice of the company in writing within 3 days of the receipt of the bill.<br/>
         3. Dispute if any shall be subjected to the jurisdiction of Mumbai Courts only.
       </p><br/><!--<br/>-->
+      <style>
+        /* CSS styles */
+        .declaration-content {
+          font-size: 9.4pt;
+        }
+
+        .declaration{
+          font-size: 9.4pt;
+        }
+
+        .head-offc-address{
+          font-size: 9pt;
+        }
+
+        .terms-condition-content{
+          font-size: 7.4pt;
+          width: 92%;
+        }
+
+        .total-charges{
+          font-size: 7.4pt;
+        }
+
+        @page landscape{
+          size: a4 landscape;
+        }
+
+        @media print {
+
+          .header {
+            <!-- padding: 30px; -->
+          }
+
+          .chapter{
+            page: landscape;
+            width: 80%;
+            height: 820px;
+            padding: 80px 70px 70px 100px;
+          }  
+        }
+
+      </style>
       <b>Declaration :</b><br/>
-      <p style="font-size: 9.4pt;">'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.
+      <p class="declaration" style="font-size: 9.4pt;">'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.
       </p>
-      <p style="font-size: 9.4pt;">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the Financial year 2022-2023 under forward charge"
+      <p class="declaration" style="font-size: 9.4pt;">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the Financial year 2022-2023 under forward charge"
       </p><br/>
       For <b><xsl:value-of select="vendor-name"/>.</b><br/><br/><br/><br/><br/><br/><br/><br/><br/>
       (Authorised Signatory)<br/><br/>
