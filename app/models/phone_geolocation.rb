@@ -31,7 +31,7 @@ class PhoneGeolocation < ActiveRecord::Base
   def record_event(re_record=false)
     return unless eventable.present? && (!event_recorded? || re_record)
     if !eventable.respond_to?(:can_record_tracking_update?) || eventable.can_record_tracking_update?(logged_at, event_type)
-      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && get_extension_flag_for_lr_level_event
+      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && eventable.get_extension_flag_for_lr_level_event
         valid_lrs = get_eventable_for_event_based_on_location_id
         valid_lrs.each do |lr|
           generate_event_from_phone_geolocation(lr)
@@ -54,7 +54,7 @@ class PhoneGeolocation < ActiveRecord::Base
                                creator_id: recorded_by.presence || "",
                                event_location: event_location_description,
                                event_location_facility_id: event_location_facility_id,
-                               event_master_record_id: event_master_record_id,
+                               event_master_record_id: event_master_record_id(eventable_obj),
                                lat: lat,
                                lng: lng,
                                temperature: temperature)
@@ -62,9 +62,9 @@ class PhoneGeolocation < ActiveRecord::Base
       end
   end
 
-  def event_master_record_id
-    return nil unless eventable.present?
-    EventMasterRecord.where(entity_type: eventable.class.name).
+  def event_master_record_id(eventable_obj=eventable)
+    return nil unless eventable_obj.present?
+    EventMasterRecord.where(entity_type: eventable_obj.class.name).
                       where(name: event_type.presence || Event::VEHICLE_REACHED).
                       select(:id).map(&:id).first
   end
@@ -137,11 +137,6 @@ class PhoneGeolocation < ActiveRecord::Base
 
   def get_eventable_for_event_based_on_location_id
     eventable.lrs.select{|lr| lr.consignor_address_id == event_location_facility_id || lr.consignee_address_id == event_location_facility_id }
-  end
-
-  def get_extension_flag_for_lr_level_event
-    # here need to change this static value of extension name to a dynamic type like "trip_type"
-    ([eventable.shipper_id, eventable.service_provider_id] & Extension.where(extension_point: ["service_provider_consignment_vehicle_left", "shipper_consignment_vehicle_left"], class_name: "AutoDispatch").map(&:company_id)).any?
   end
 
   def get_manifest

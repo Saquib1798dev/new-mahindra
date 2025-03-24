@@ -113,7 +113,7 @@ class Manifest < ActiveRecord::Base
                                                                       can_enter_payment_mode_for_new_consignments: true, can_change_payment_mode_for_draft_and_copied_consignments: true,
                                                                       pod_verification_tries: 0}, participants: :participants
 
-  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false, extended_trip_type: "GENERAL" }, participants: :participants
+  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false}, participants: :participants
   serialize              :device_tokens, Array
 
   # Deprecated method.
@@ -129,7 +129,7 @@ class Manifest < ActiveRecord::Base
     # query = query.where('events.occurred_at > DATE_SUB(IFNULL(mlr.dispatched_at, mlr.created_at), interval 2 minute)')
     query = query.where('events.occurred_at > DATE_SUB(mlr.created_at, interval 2 minute)')
     query = query.where('(mlr.unloaded_at is null or events.occurred_at < DATE_SUB(mlr.unloaded_at, interval 1 minute))')
-    event_types = [Event::DISPATCHED]
+    event_types = [Event::DISPATCHED] #here need to add condition that trip dispatch event should not come on Lr level for kuber trip type
     event_types += external_tracking ? Lr::EXTERNAL_TRACKING_EVENT_TYPES : Lr::INTERNAL_TRACKING_EVENT_TYPES
     query = query.where(event_type: event_types)
   end
@@ -3370,7 +3370,7 @@ class Manifest < ActiveRecord::Base
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:dispatch!, dispatch_attributes, true)
       challan.try(:sync_lr_data) if challan.is_a?(Challan)
-      update_manifest_lr_status(dispatch_attributes[:occurred_at]) if !is_out_for_pickup?
+      update_manifest_lr_status(dispatch_attributes[:occurred_at]) if !is_out_for_pickup? && !get_extension_flag_for_lr_level_event #need to change to trip type kuber
       trigger_eway_part_b_process(dispatch_attributes[:event_location_facility_id], _lrs)
       compute_eta_for_linehaul_trip(dispatch_attributes)
     end
@@ -3507,6 +3507,11 @@ class Manifest < ActiveRecord::Base
 
   def auto_track_manually
     can_track_manually? && challan.send_later(:auto_track_manually)
+  end
+
+  def get_extension_flag_for_lr_level_event
+    # here need to change, this static value of extension name to a dynamic type like "trip_type"
+    ([shipper_id, service_provider_id] & Extension.where(extension_point: ["service_provider_consignment_vehicle_left", "shipper_consignment_vehicle_left"], class_name: "AutoDispatch").map(&:company_id)).any?
   end
 
   def can_record_geoarc_distance?
@@ -4132,6 +4137,14 @@ class Manifest < ActiveRecord::Base
     new_sequence_hash
   end
 
+  def blank_out_lrs_expected_pickup_eta
+    # This will not work because in call back we are setting this column again from ready_for_pickup_at.
+    # we can't remove/set pickup_expected_at to nil because there are dependencies of this column at many places
+    lrs.each do |_lr|
+      _lr.pickup_expected_at = nil
+      _lr.save!
+    end
+  end
 
   def is_full_load?
     is_full_load.present?
