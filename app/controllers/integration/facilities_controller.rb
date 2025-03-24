@@ -22,7 +22,8 @@ class Integration::FacilitiesController < Integration::IntegrationsController
           end
           @facilities = @shipper.facilities.to_a.sort_by(&:created_at)
         else
-          @facilities = current_user.facilities.to_a.sort_by(&:created_at)
+          @company = current_user.try(:employed_by)
+          @facilities = @company.facilities.to_a.sort_by(&:created_at)
         end
         render json: { status: "success", data: @facilities }, status: :ok
     rescue StandardError => e
