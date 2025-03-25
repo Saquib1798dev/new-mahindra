@@ -160,7 +160,6 @@ module ChargeCalculation
                                      :unit_measure => unit_measure,
                                      :fixed => false,
                                      :unit_charge => rev_unit_charge,
-                                     :unit_charge => orig_total_charge,
                                      :units => units,
                                      :estimated_units => units,
                                      :total_charge => rev_total_charge,
