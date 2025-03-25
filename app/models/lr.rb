@@ -795,7 +795,7 @@ extend Memoist
         evnts.push(manifest_lr.load_event) if manifest_lr.loaded_lr? && !external_tracking && manifest_lr.loaded_at.present?
         evnts.push(manifest_lr.unload_event) if manifest_lr.unloaded_lr? && manifest_lr.unloaded_at.present? && manifest_lr.unloaded_at < Rails.application.config.generate_fake_events_date
       end
-      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking))
+      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking)) # this line is returning event of trip dispatch
     end
   end
 
@@ -4398,6 +4398,7 @@ extend Memoist
   end
 
   def dispatch!(dispatch_attributes={}, create_event=true, manifest_id=nil, force_dispatch=false)
+    return if dispatched?
     raise ShipxException.new("LR# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?))
     date = dispatch_attributes[:occurred_at].presence || Time.current
     set_seal_number(dispatch_attributes[:seal_number], dispatch_attributes[:seal_number2]) if seal_number_required? && dispatch_attributes.key?(:seal_number)

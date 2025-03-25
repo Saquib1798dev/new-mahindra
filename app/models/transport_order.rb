@@ -387,6 +387,7 @@ class TransportOrder < ActiveRecord::Base
         elsif requestable.is_a?(VehicleOrder)
           requestable.update_attributes!(vehicle_id: challan_vehicle.id)
         end
+
       end
       self.update_manage_by_facility
       create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
@@ -3213,25 +3214,38 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
-  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[])
-    old_eta = current_eta.presence || original_eta.presence
-    return unless old_eta.present? && recompute_eta_from_intransit?
-    stop_points = []
+  def compute_pickup_eta(current_coordinate, event_time, truck_category_id)
+    recompute_eta_from_intransit(current_coordinate, event_time, truck_category_id, [], true)
+  end
+
+  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[], is_pickup=false)
+    if !is_pickup
+      old_eta = current_eta.presence || original_eta.presence
+      return unless old_eta.present? && recompute_eta_from_intransit?
+      stop_points = []
+    end
     tc_id = tc_id.presence || truck_category_id
     company = requestable.is_a?(Manifest) ? requestable.service_provider : shipx_customer
     current_time = current_time.present? && current_time.is_a?(String) ? Time.zone.parse(current_time) : current_time
     current_time = current_time.in_time_zone if current_time.present?
 
-    if stops.size == 0
-      destination = destination_geo_vector
+    if dispatched?
+      if stops.size == 0
+        destination = destination_geo_vector
+        new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
+      elsif stops.size >= 1
+        new_eta = requires_schedule_based_eta_computation?(stops) ?
+          recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
+          recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      end
+      update_eta_from_intransit(new_eta, current_time) if new_eta.present?
+    else
+      return if pickup_expected_at.present? && pickup_expected_at != ready_for_pickup_at
+      destination = origin_coordinate
+      company = service_provider if company.blank?
       new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
-    elsif stops.size >= 1
-      new_eta = requires_schedule_based_eta_computation?(stops) ?
-        recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
-        recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      update_eta_from_intransit(new_eta, current_time, 0, false, nil, is_pickup) if new_eta.present?
     end
-
-    update_eta_from_intransit(new_eta, current_time) if new_eta.present?
   end
 
   def requires_schedule_based_eta_computation?(stops)
@@ -3324,7 +3338,8 @@ class TransportOrder < ActiveRecord::Base
     if is_pickup
       old_eta = pickup_expected_at
       new_eta = new_eta + unloading_hours.try(:hours)
-      return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      #return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      return if new_eta.try(:to_date) == old_eta.try(:to_date)
 
       calendar = provided_service_option.calendar
       new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
