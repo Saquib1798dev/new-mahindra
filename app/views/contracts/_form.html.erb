@@ -22,9 +22,13 @@
         <%= f.select :original_shipper_id, current_company.original_customers, {:prompt => 'Select'}, {:class => 'chosen', :style => "width:350px", id: 'original_shipper_id'} %>
         <%= f.select :original_shipper_group_id, current_company.company_group_and_shipx_customers_company_group_list, {},{:class => 'chosen', :style => "width:350px", id: 'original_shipper_group_id'} %>
         <% if @contract.id.present? %>
-          <span id="openTablePopupEditSelection" class="eye openTablePopup editSelection">
+          <!--<span id="openTablePopupEditSelection" class="eye openTablePopup editSelection">
             <input type="radio" id="openTablePopupRadio" name="action" value="openTable" data-contract-id="<%= @contract.id %>"> Open Group Info
-          </span></div>
+          </span>-->
+          <button id="openTablePopupEditSelection" class="eye openTablePopup editSelection" type="button" data-contract-id="<%= @contract.id %>">
+            Open Group Info
+          </button>
+        </div>
           <div id="errorContainer" style="display: none; color: red;"></div>
         <% end %>
       </td>
@@ -79,7 +83,7 @@
     <% if @contract_type ==  CUSTOMER && ![Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.try(:defined_by))-%>
       <tr id="contract_internal_order">
         <td><%= f.label :internal_order_id, "Internal Order" %><span class="red tipsy_tag"  title="required field"> *</span></td>
-        <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-cost_center": _io.cost_center, "data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
+        <td><%= f.select :internal_order_id , @internal_orders.to_a.map{|_io| [_io.number , _io.id, {"data-profit_center": _io.profit_center, "data-business_area": _io.business_area, "data-invoice_facility_id": _io.invoice_facility_id, "data-provided_service_id": _io.provided_service_id}] }.unshift(["Select", nil]), {}, {:class => 'chosen'} %></td>
       </tr>
     <% end %>
     <tr id="contract_category">
@@ -524,7 +528,7 @@
 
    <!-- Modal HTML -->
   <div id="popupModal" class="modal fade" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg modal-lg-custom" role="document">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">Select Companies</h5>
@@ -541,9 +545,8 @@
                   <% unless @contract_type == VENDOR %>
                     <th>Internal Order</th>
                   <% end %>
-                  <th>Invoice To</th>
                   <th>Invoice From</th>
-                  <th>Cost Center</th>
+                  <th>Invoice To</th>
                   <th>Profit Center</th>
                 </tr>
               </thead>
@@ -688,13 +691,23 @@ $(document).ready(function() {
 
   //practice code
   $(document).ready(function() {
+
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Select an option',
+    allowClear: true
+  });
   // Handle change event on the dropdown
   // $('#original_shipper_group_id').on('change', function() {
   // $('#original_shipper_group_id').on('mouseenter', function() { 
-  $('#original_shipper_group_id').on('input', function() {
+  // $('#original_shipper_group_id').on('input', function() {
+  $('#original_shipper_group_id').on('change', function(event) {
+    console.log('Selection changed: ' + $(this).val());
     var isVendor = '<%= @contract_type %>' === '<%= VENDOR %>';
     console.log('Input event triggered');
     var selectedGroupId = $(this).val();
+    // var selectSameValue =  $(this).val('');
+    // console.log(selectedGroupId);
      $('#error-message').hide();
     // AJAX request to fetch shippers and related data
     $.ajax({
@@ -709,22 +722,15 @@ $(document).ready(function() {
         }
         var invoice_from = response.invoice_from || [];
         var invoice_to = response.invoice_to || [];
-        var cost_centers = response.cost_centers || [];
         var profit_centers = response.profit_centers || [];
 
         // Build option lists
         if (!isVendor) {
-          var orderOptionsIo = '<option value="">Select</option>';
+          var orderOptionsIoDefault = '<option value="">Select</option>';
         }
         var orderOptionsInvoiceFrom = '<option value="">Select</option>';
         var orderOptionsInvoiceTo = '<option value="">Select</option>';
-        var orderOptionsCostCenter = '<option value="">Select</option>';
         var orderOptionsProfitCenter = '<option value="">Select</option>';
-        if (!isVendor) {
-          $.each(internal_orders, function(index, internal_order) {
-            orderOptionsIo += `<option value="${internal_order.id}">${internal_order.number}</option>`;
-          });
-        }
 
         $.each(invoice_from, function(index, invoice_from) {
           orderOptionsInvoiceFrom += `<option value="${invoice_from.id}">${invoice_from.name}</option>`;
@@ -732,10 +738,6 @@ $(document).ready(function() {
 
         $.each(invoice_to, function(index, invoice_to) {
           orderOptionsInvoiceTo += `<option value="${invoice_to.id}">${invoice_to.name}</option>`;
-        });
-
-        $.each(cost_centers, function(index, cost_center) {
-          orderOptionsCostCenter += `<option value="${cost_center.id}">${cost_center.name}</option>`;
         });
 
         $.each(profit_centers, function(index, profit_center) {
@@ -749,6 +751,14 @@ $(document).ready(function() {
         $.each(shippers, function(index, shipperWrapper) {
           var shipper = shipperWrapper.shipper;
           if (shipper && shipper.id) {
+            var shipperInternalOrders = internal_orders.find(order => order.id === shipper.id);
+            var orderOptionsIo = orderOptionsIoDefault;
+
+            if (shipperInternalOrders && shipperInternalOrders.internal_orders.length > 0) {
+              $.each(shipperInternalOrders.internal_orders, function (index, internal_order) {
+                orderOptionsIo += `<option value="${internal_order.id}">${internal_order.number}</option>`;
+              });
+            }
             var row = `
             <tr id="row-${shipper.id}">
               <td>
@@ -760,7 +770,7 @@ $(document).ready(function() {
               if (!isVendor) {
                 row += `
                   <td>
-                    <select name="internal_order_ids[]" class="form-control" style="width: 100px;">
+                    <select name="internal_order_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsIo}
                     </select>
                   </td>`;
@@ -768,27 +778,27 @@ $(document).ready(function() {
 
               row += `
                   <td>
-                    <select name="invoice_order_from_ids[]" class="form-control" style="width: 100px;">
+                    <select name="invoice_order_from_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsInvoiceFrom}
                     </select>
                   </td>
                   <td>
-                    <select name="invoice_order_to_ids[]" class="form-control" style="width: 100px;">
+                    <select name="invoice_order_to_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsInvoiceTo}
                     </select>
                   </td>
                   <td>
-                    <select name="cost_center_ids[]" class="form-control" style="width: 100px;">
-                      ${orderOptionsCostCenter}
-                    </select>
-                  </td>
-                  <td>
-                    <select name="profit_center_ids[]" class="form-control" style="width: 100px;">
+                    <select name="profit_center_ids[]" class="form-control select2" style="width: 100px;">
                       ${orderOptionsProfitCenter}
                     </select>
                   </td>
               </tr>`;
             $('#modalTable tbody').append(row);
+            $('.select2').select2({
+              width: '100%',
+              placeholder: 'Select an option',
+              allowClear: true
+            });
             if (!isVendor) {
               var internalOrderSelect = $('#row-' + shipper.id).find('.internal-order-select');
               $.each(internal_orders, function(index, internal_order) {
@@ -804,11 +814,6 @@ $(document).ready(function() {
             var invoiceToSelect = $('#row-' + shipper.id).find('.invoice-order-to-select');
             $.each(invoice_to, function(index, invoice_to) {
               invoiceToSelect.append(`<option value="${invoice_to.id}" ${invoice_to.selected ? 'selected' : ''}>${invoice_to.name}</option>`);
-            });
-
-            var costCenterSelect = $('#row-' + shipper.id).find('.cost-center-select');
-            $.each(cost_centers, function(index, cost_center) {
-              costCenterSelect.append(`<option value="${cost_center.id}" ${cost_center.selected ? 'selected' : ''}>${cost_center.name}</option>`);
             });
 
             var profitCenterSelect = $('#row-' + shipper.id).find('.profit-center-select');
@@ -828,7 +833,8 @@ $(document).ready(function() {
     });
   });
 
-  $('#openTablePopupEditSelection input[type="radio"]').on('click', function() {
+  // $('#openTablePopupEditSelection input[type="radio"]').on('click', function() {
+  $('#openTablePopupEditSelection').on('click', function() {
     $('#errorContainer').hide();
     selectedGroupId = $('#original_shipper_group_id').val();
     var contractId = '<%= @contract.id %>';
@@ -860,7 +866,7 @@ $(document).ready(function() {
           if (!isVendor) {
             row += `
               <td>
-                <select name="internal_order_ids[]" class="form-control internal-order-select" style="width: 100px;">`;
+                <select name="internal_order_ids[]" class="form-control internal-order-select select2" style="width: 100px;">`;
 
             $.each(data.internalOrders, function(i, internalOrder) {
               row += `<option value="${internalOrder.id}" ${internalOrder.selected ? 'selected' : ''}>${internalOrder.number}</option>`;
@@ -872,7 +878,7 @@ $(document).ready(function() {
 
           row += `
               <td>
-                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select" style="width: 100px;">`;
+                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select select2" style="width: 100px;">`;
 
           $.each(data.invoiceFrom, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -881,7 +887,7 @@ $(document).ready(function() {
           row += `</select>
               </td>
               <td>
-                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select" style="width: 100px;">`;
+                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select select2" style="width: 100px;">`;
 
           $.each(data.invoiceTo, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -890,16 +896,7 @@ $(document).ready(function() {
           row += `</select>
               </td>
               <td>
-                <select name="cost_center_ids[]" class="form-control cost-center-select" style="width: 100px;">`;
-
-          $.each(data.costCenters, function(i, costCenter) {
-            row += `<option value="${costCenter.id}" ${costCenter.selected ? 'selected' : ''}>${costCenter.name}</option>`;
-          });
-
-          row += `</select>
-              </td>
-              <td>
-                <select name="profit_center_ids[]" class="form-control profit-center-select" style="width: 100px;">`;
+                <select name="profit_center_ids[]" class="form-control profit-center-select select2" style="width: 100px;">`;
 
           $.each(data.profitCenters, function(i, profitCenter) {
             row += `<option value="${profitCenter.id}" ${profitCenter.selected ? 'selected' : ''}>${profitCenter.name}</option>`;
@@ -910,6 +907,11 @@ $(document).ready(function() {
             </tr>`;
 
           $('#modalTable tbody').append(row);
+          $('.select2').select2({
+            width: '100%',
+            placeholder: 'Select an option',
+            allowClear: true
+          });
         });
 
 
@@ -938,7 +940,6 @@ $(document).ready(function() {
       const invoiceOrderToValue = $(this).find('select[name="invoice_order_to_ids[]"]').eq(1).val() 
                             || $(this).find('select[name="invoice_order_to_ids[]"]').eq(0).val();
 
-      const costCenterValue = $(this).find('select[name="cost_center_ids[]"]').val();
       const profitCenterValue = $(this).find('select[name="profit_center_ids[]"]').val();
       // Check if mandatory fields are filled
       if (!isVendor) {
@@ -955,7 +956,6 @@ $(document).ready(function() {
         rowId: rowId,
         invoiceOrderFrom: invoiceOrderFromValue,
         invoiceOrderTo: invoiceOrderToValue,
-        costCenter: costCenterValue,
         profitCenter: profitCenterValue
       };
       if (!isVendor) {
@@ -1054,5 +1054,13 @@ $(document).ready(function() {
   });
 
 
+  $('.select2').select2({
+    width: '100%',
+    placeholder: 'Select an option',
+    allowClear: true
+  });
+
 
 </script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>

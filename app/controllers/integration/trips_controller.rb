@@ -491,7 +491,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
     if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
       @procurement_request.initialize_permissions
-      @procurement_request.permissions.map(&:save)				  
+      @procurement_request.permissions.map(&:save)          
     end
 
     @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
@@ -522,6 +522,10 @@ class Integration::TripsController < Integration::IntegrationsController
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
+      ##### Start Update assign invoice
+      @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
+      ##### END Update assign invoice
+      render_error(message: "Validation failed: #{@lr_cons_inv.errors.full_messages.join(', ')}") and return if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
       append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
   end
@@ -533,13 +537,13 @@ class Integration::TripsController < Integration::IntegrationsController
       # Merge new messages with existing ones (avoid duplicates)
       existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
       trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
-      ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
     end
   end
 
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
     params[:lr] = params.dup
+    @consignments_data = params[:lr].delete(:consignment_invoices)
     if @manifest.present? && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
@@ -633,21 +637,58 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
+        ### Start Assign invoice in trip API
+        if @consignments_data.present?
+          @consignments_data.each do |consignment_data|
+            create_consignment_invoice(consignment_data)
+          end
+        end
+         ### END Assign invoice in trip API
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
+          @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
-          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
-            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
+            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return if @consignment_error != true
           end
         end
       end
       Rails.logger.info("Kuber lr save:  #{@consignment.inspect}")
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
-      combine_error_msg = error_message << @cons_message   if @cons_message.present?
+      combine_error_msg = error_message << @consignment.errors.full_messages   if @consignment.present?
+      combine_error_msg = combine_error_msg << @cons_inv.errors.full_messages if @cons_inv.errors.present?
+      combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
+    end
+  end
+
+  def create_consignment_invoice(consignment_data)
+    @lr_cons_inv = @consignment.consignment_invoices.new(
+      eway_bill_status: "not_required",
+      added_by: "api",
+      creator_id: current_user.id.presence,
+      delivery_order_number: consignment_data[:delivery_order_number],
+      invoice_number: consignment_data[:invoice_number].to_s,
+      invoice_date: consignment_data[:invoice_date],
+      invoice_value: consignment_data[:invoice_value],
+      cod_amount: consignment_data[:cod_amount],
+      pickable_units: consignment_data[:pickable_units],
+      weight: consignment_data[:weight],
+      weight_measure: consignment_data[:weight_measure],
+      volumetric_weight: consignment_data[:volumetric_weight],
+      eway_bill_number: consignment_data[:eway_bill_number],
+      eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
+    )
+    if @lr_cons_inv.save
+      @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+      @consignment.save
+      @consignment.reload
+    else
+      Rails.logger.error "Rendering error response:#{@lr_cons_inv.errors.full_messages.inspect}"
     end
   end
 
@@ -1744,8 +1785,19 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.reload
           @challan.compute_rate_offline
           @challan.create_and_propagate!(true)
-          @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-          @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+          #test case 1
+          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+
+          #sidekiq
+          if @vehicle.present?
+            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+          end
+                    #testcase1 
+          #@driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+          if @driver1.present?
+            DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+          end
+          
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
@@ -1806,7 +1858,13 @@ class Integration::TripsController < Integration::IntegrationsController
           @vehicle.save(validate:false)
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
-          @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+          #test case 1
+          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+
+          if @vehicle.present?
+            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+          end
+
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
           # NotificationMailer.delay.pickup_details_for_user(user, @challan, @trip)
           return true
@@ -1952,9 +2010,9 @@ class Integration::TripsController < Integration::IntegrationsController
         end
 
         if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
-				  @procurement_request.initialize_permissions
-				  @procurement_request.permissions.map(&:save)				  
-				end
+          @procurement_request.initialize_permissions
+          @procurement_request.permissions.map(&:save)          
+        end
 
       end
     else

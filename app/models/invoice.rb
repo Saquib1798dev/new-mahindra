@@ -242,7 +242,6 @@ class Invoice < ActiveRecord::Base
     return unless submitted?
     self.total_charge = nil
     self.total_charge = total_charge_summary.to_f
-Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.charges.inspect}: #{self.total_charge}")
     save!
   end
 
@@ -2968,7 +2967,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
         if additional_charge >= 0
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge

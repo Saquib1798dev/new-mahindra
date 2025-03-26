@@ -10,18 +10,22 @@ class Integration::FacilitiesController < Integration::IntegrationsController
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
   
   def listing_facilities
-    if current_user.nil?
+    unless current_user
       render json: { status: "error", message: "User not logged in" }, status: :not_found and return
     end
-
     begin
-      if current_user.is_management?
-        facilities = current_user.employed_by.branches_or_addresses(@is_address_book)&.sort_by(&:created_at)
-        render json: { status: "success", data: facilities }, status: :ok
-      else
-        facilities = current_user.facilities&.sort_by(&:created_at)
-        render json: { status: "success", data: facilities }, status: :ok
-      end
+      facilities_params = params.with_indifferent_access
+        if facilities_params[:shipper_id].present?
+          @shipper = Shipper.find_by(id: facilities_params[:shipper_id])
+          unless @shipper
+            render json: { status: "error", message: "Shipper not found" }, status: :not_found and return
+          end
+          @facilities = @shipper.facilities.to_a.sort_by(&:created_at)
+        else
+          @company = current_user.try(:employed_by)
+          @facilities = @company.facilities.to_a.sort_by(&:created_at)
+        end
+        render json: { status: "success", data: @facilities }, status: :ok
     rescue StandardError => e
       render json: { status: "error", message: e.message }, status: :internal_server_error
     end

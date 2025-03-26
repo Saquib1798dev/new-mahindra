@@ -3570,14 +3570,14 @@ class Company < ActiveRecord::Base
     sp_facility = facility.service_provider_facility
     sp_facility.company.shipx_customer? && sp_facility.company_id == self.id
   end
-  
-  protected
 
   def average_kms_per_day(truck_category_id)
     return if truck_category_id.blank? || default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
   end
+
+  protected
 
   def eta_based_on_validity
     if !Company::ETA_BASED_ON.include?(eta_based_on)

@@ -795,7 +795,7 @@ extend Memoist
         evnts.push(manifest_lr.load_event) if manifest_lr.loaded_lr? && !external_tracking && manifest_lr.loaded_at.present?
         evnts.push(manifest_lr.unload_event) if manifest_lr.unloaded_lr? && manifest_lr.unloaded_at.present? && manifest_lr.unloaded_at < Rails.application.config.generate_fake_events_date
       end
-      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking))
+      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking)) # this line is returning event of trip dispatch
     end
   end
 
@@ -1402,8 +1402,8 @@ extend Memoist
       manifests.map { |m| m.auto_close_on_unload?(consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       # record delivery for associated transport orders
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan].compact.uniq.each do |_to|
         if !_to.rto?
@@ -1543,8 +1543,9 @@ extend Memoist
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
 
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       _vo_challan = challan.try(:secondary_transport_orders) if challan.is_a?(VehicleOrder)
       _requestable = requestable.is_a?(Lr) && !(requestable.request_rto? || requestable.closed?) ? requestable : nil
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan, _vo_challan, _requestable].flatten.compact.uniq.select{|l| !l.delivered?}.map(&:reload).each do |_to|
@@ -4397,6 +4398,7 @@ extend Memoist
   end
 
   def dispatch!(dispatch_attributes={}, create_event=true, manifest_id=nil, force_dispatch=false)
+    return if dispatched?
     raise ShipxException.new("LR# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?))
     date = dispatch_attributes[:occurred_at].presence || Time.current
     set_seal_number(dispatch_attributes[:seal_number], dispatch_attributes[:seal_number2]) if seal_number_required? && dispatch_attributes.key?(:seal_number)
@@ -4419,7 +4421,9 @@ extend Memoist
         update_pod_status(emr) if self.internal?
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
-        send_later :create_cost_revenue_for_requestable if requestable.present?
+        #send_later :create_cost_revenue_for_requestable if requestable.present?
+
+        CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
@@ -6931,6 +6935,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def create_and_add_to_manifest!(manifest, dispatch_date=nil)
     return false if manifest.blank?
     Lr.transaction do
@@ -7033,7 +7074,10 @@ extend Memoist
   end
 
   def send_later_analytics_jobs_for_related_models_for_lr
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+    #self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+
+    #sidekiq
+    TriggerAnalyticsWorker.perform_async(self.id)
   end
 
   def trigger_analytics_jobs_for_related_models_for_lr

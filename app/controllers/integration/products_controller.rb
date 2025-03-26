@@ -8,17 +8,27 @@ class Integration::ProductsController < Integration::IntegrationsController
     begin
       @company = current_user.try(:employed_by)
       Rails.logger.info("Kuber2 listing_product company: #{@company.inspect}")
+
       if @company.nil?
         render json: { status: "error", message: "Company not found" }, status: :not_found and return
       end
 
-      @products = @company.products.where(:active => true)
-      render json: { status: "success", data: @products }, status: :ok
-    rescue ActiveRecord::RecordNotFound => e
-      render json: { status: "error", message: e.message }, status: :not_found
-    rescue StandardError => e
-      render json: { status: "error", message: "An error occurred: #{e.message}" }, status: :internal_server_error
-    end
+      product_params = params.with_indifferent_access
+      if product_params[:shipper_id].present?
+        @shipper = Shipper.find_by(id: product_params[:shipper_id])
+        unless @shipper
+          render json: { status: "error", message: "Shipper not found" }, status: :not_found and return
+        end
+        @products = @shipper.products.where(:active => true).order(:id)
+      else
+        @products = @company.products.where(:active => true).order(:id)
+      end
+        render json: { status: "success", data: @products }, status: :ok
+      rescue ActiveRecord::RecordNotFound => e
+        render json: { status: "error", message: e.message }, status: :not_found
+      rescue StandardError => e
+        render json: { status: "error", message: "An error occurred: #{e.message}" }, status: :internal_server_error
+      end
   end
 
   def manage
