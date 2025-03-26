@@ -106,9 +106,15 @@ class ContractsController < DesktopController
   end
 
   def create
+    if session[:draft_data].blank?
+      flash[:alert] = "Please select data in the modal before proceeding."
+      redirect_to new_contract_path(type: @contract_type) and return
+    end
+     # Retrieve stored draft data if available
+    selected_data = session[:draft_data]
+
     params[:contract][:original_shipper_group_id] = nil if params[:original_shipper].present?
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
-    params[:contract][:group_data] = session[:draft_data].to_json
     
     if params[:contract]["inherited_from_contract_id"].present?
       @inherited_contract = Contract.find params[:contract]["inherited_from_contract_id"]
@@ -116,6 +122,8 @@ class ContractsController < DesktopController
       params[:contract][:cost_plus_percentage] = @inherited_contract.cost_plus_percentage
     end
 
+    params[:contract][:group_data] = selected_data.to_json if selected_data.present?
+    session[:draft_data] = nil
     @contract = Contract.new(params[:contract])
     if @contract.save
       flash[:notice] = 'Contract was created successfully.'
@@ -132,12 +140,18 @@ class ContractsController < DesktopController
   end
 
   def update
+    # Use draft data if available
+    selected_data = session[:draft_data].present? ? session[:draft_data] : @contract.group_data
+
+    # Convert to JSON only if selected_data is from session (since @contract.group_data is already JSON)
+    params[:contract][:group_data] = selected_data.is_a?(String) ? selected_data : selected_data.to_json
     params[:contract][:original_shipper_group_id] = nil if params[:original_shipper].present?
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
-    contract_params_with_company_group = params[:contract].merge(company_group: params[:company_group], group_data: session[:draft_data].to_json, billing_logic_type: params[:contract][:billing_logic_type])
+    contract_params_with_company_group = params[:contract].merge(company_group: params[:company_group], billing_logic_type: params[:contract][:billing_logic_type])
     if @contract.editable?(@current_company.id)
       if @contract.update_attributes(contract_params_with_company_group)
         @contract.inherited_contracts.update_all(end_date: @contract.end_date,is_cost_plus_model: @contract.is_cost_plus_model,cost_plus_percentage: @contract.cost_plus_percentage)
+        session[:draft_data] = nil
         flash[:notice] = 'Contract was successfully updated.'
         redirect_to contracts_path(:type => @contract_type)
       else
@@ -497,10 +511,14 @@ class ContractsController < DesktopController
   end
 
   def save_draft
-    # Optionally, save the draft data to the session or a temporary storage
-    session[:draft_data] = params["selected_data"] if params["selected_data"].values.any?(&:present?)
+    # Reset session[:draft_data] before storing new values
+    session[:draft_data] = nil
 
-    render json: session[:draft_data] 
+    if params["selected_data"].present? && params["selected_data"].values.any?(&:present?)
+      session[:draft_data] = params["selected_data"]
+    end
+
+    render json: { success: true, draft_data: session[:draft_data] }
   end
 
   def fetch_shippers_and_data
