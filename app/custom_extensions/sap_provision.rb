@@ -66,7 +66,8 @@ class SapProvision
       flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?)
       
       if (obj.is_a?(Challan) && !obj.requestable.is_a?(Quote)) && !obj.requestable.is_a?(Lr)
-        if obj&.requestable&.procurement_type == "MULTILEG"
+        consignment_type = obj&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
           Rails.logger.info "SAPProvision 0024"
           flag = true
         end
@@ -122,7 +123,8 @@ class SapProvision
       manage_buy_side_provision
       
       if transport_order.is_a?(Challan)
-        if transport_order&.requestable&.procurement_type == "MULTILEG"
+        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
           manage_network_buy_side_provision
         end
       end
@@ -404,7 +406,8 @@ class SapProvision::Create
       Rails.logger.info "SAPProvision get_ref2 003 #{@ref2.inspect}"
       return NWFEDED if cost_contributer.is_a?(AttachedVehicleOrder)
       Rails.logger.info "SAPProvision get_ref2 004"
-      return SHIPXTRIP if cost_contributer&.requestable&.procurement_type == "MULTILEG"
+      consignment_type = cost_contributer&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+      return SHIPXTRIP if consignment_type.present? && consignment_type.include?("MULTILEG")
       Rails.logger.info "SAPProvision get_ref2 0044"
       return nil if !cost_contributer.try(:requestable_for_billing_is_manifest?) || cost_contributer.is_delivery_trip
       Rails.logger.info "SAPProvision get_ref2 005 "
