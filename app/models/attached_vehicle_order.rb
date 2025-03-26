@@ -85,6 +85,9 @@ class AttachedVehicleOrder < TransportOrder
     }
   end
 
+  def eway_bill
+  end
+
   def record_additional_hours(duration, date=nil)
     additional_hours_line_items = self.charge_line_items.select{|cl| cl.description == TransportOrder::ADDITIONAL_HOURS_CHARGE[:description]}
     return if additional_hours_line_items.blank?
@@ -286,9 +289,9 @@ class AttachedVehicleOrder < TransportOrder
       else
         factor = 1 # For Adhoc Attached vehicle Order rate
       end
-      base_line_item.total_charge = base_line_item.unit_charge = (base_line_item.rating_rule.min_charges.to_f * factor).round(2)
+      base_line_item.total_charge = base_line_item.unit_charge = ((base_line_item.rating_rule&.min_charges&.to_f * factor) rescue 0.0).round(2)
       base_line_item.save!
-      self.distance, self.distance_ran = (base_line_item.rating_rule.higher_unit_limit.to_f * factor), 0.0
+      self.distance, self.distance_ran = ((base_line_item.rating_rule&.higher_unit_limit&.to_f * factor)  rescue 0.0), 0.0
       recompute_distance!(false)
       additional_km_charge_line_items = self.charge_line_items.select{|cl| cl.description == TransportOrder::ADDITIONAL_KMS_CHARGE[:description]}
       if additional_km_charge_line_items.size > 1
@@ -327,7 +330,7 @@ class AttachedVehicleOrder < TransportOrder
 
     additional_rules = additional_rules.select { |r| r.matches_truck_category?(truck_category_id) }.group_by(&:charge_type)
     additional_rules = additional_rules.map do |charge_type, rules|
-                        if charge_type.in?(ADDITIONAL_KMS_CHARGE[:description], ADDITIONAL_HOURS_CHARGE[:description])
+                        if charge_type.in?([ADDITIONAL_KMS_CHARGE[:description], ADDITIONAL_HOURS_CHARGE[:description]])
                           rules
                         else
                           rules.detect { |r| r.serviced_truck_category.present? } || rules.first

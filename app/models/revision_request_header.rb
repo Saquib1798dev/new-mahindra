@@ -25,13 +25,15 @@ class RevisionRequestHeader < ActiveRecord::Base
 				}
 			  end
 				revision.revision_request_details.create!(revision_details)
-				event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(obj.class.name, Event::REVISION, 10).try(:id)
+				#event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(obj.class.name, Event::REVISION, 10).try(:id)
+				event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: obj.class.name, name: Event::REVISION, sequence_number: 10).try(:id)
 				obj.events.create!(event_type: Event::REVISION,
 	                            event_master_record_id: event_master_record_id,
 	                            occurred_at: Time.current,
 	                            description: "#{obj.class.name} #{obj.number} - #{params[:type]} #{Event::REVISION}") if create_revision_event
 
-				_event_master_record_id = EventMasterRecord.find_by_entity_type_and_name(revision.class.name, _revision_type).try(:id)
+				#_event_master_record_id = EventMasterRecord.find_by_entity_type_and_name(revision.class.name, _revision_type).try(:id)
+				_event_master_record_id = EventMasterRecord.find_by(entity_type: revision.class.name, name: _revision_type).try(:id)
 				event = revision.events.create!(event_type: _revision_type,
 	                            event_master_record_id: _event_master_record_id,
 	                            event_location_facility_id: current_user&.facility_id,
@@ -54,7 +56,7 @@ class RevisionRequestHeader < ActiveRecord::Base
 			notes = (params.has_key?(:ct_task) ? params[:ct_task][:notes] : "")
 			reason_code = (params.has_key?(:ct_task) && params[:ct_task][:closing_reason_code_id].present? ?  CategoryCode.find_by_id(params[:ct_task][:closing_reason_code_id]).try(:name) : "")
 			event_type = ((params.has_key?(:state) && params[:state] == "rejected") ? Event::REJECTED : Event::APPROVED)
-			event_master_record_id = EventMasterRecord.find_or_create_by_entity_type_and_name_and_sequence_number(self.entityable.class.name, event_type, 10).try(:id)
+			event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: self.entityable.class.name, name: event_type, sequence_number: 10).try(:id)
 			self.entityable.events.create!(event_type: event_type,
                                 event_master_record_id: event_master_record_id,
 	                            occurred_at: Time.current,
@@ -128,8 +130,19 @@ class RevisionRequestHeader < ActiveRecord::Base
 					sos = self.entityable.supplementary_service_orders if self.entityable.respond_to?(:supplementary_service_orders)
 					if sos.present?
 						sos.each do |so|
-							so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
-							so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
+							#sidekiq
+							if so.customer_supplementary_service_order_bill.present?
+								customer_bill = so.customer_supplementary_service_order_bill
+								ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+							end
+							if so.vendor_supplementary_service_order_bill.present?
+								vendor_order_bill = so.vendor_supplementary_service_order_bill
+								ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+							end
+
+							#delayedjob
+							#so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
+							#so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
 						end
 					end
 				end

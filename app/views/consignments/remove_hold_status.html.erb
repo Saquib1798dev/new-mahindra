@@ -2,7 +2,7 @@
 
 <p class="bigger_font">Reference: <%= @consignment.number %>/ <%= consignment_summary(@consignment) %> </p>
 
-<%= form_for @consignment, :url => update_hold_status_consignment_path(@consignment), :html => {:class => 'small_border_form'} do |f| %>
+<%= form_for @consignment, :url => update_hold_status_consignment_path(@consignment), method: :put, :html => {:class => 'small_border_form'} do |f| %>
 	<table class="invisible_table holds"><tbody>
   <%= f.fields_for :holds, @holds.first do |hold_form| %>
   	<tr id=consignment_hold_<%= hold_form.object.hold_type.try(:downcase).try(:underscorize)%>>

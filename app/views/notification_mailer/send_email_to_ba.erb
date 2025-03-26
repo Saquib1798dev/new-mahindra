@@ -15,13 +15,13 @@
   </thead>
   <tbody>
     <tr>
-      <td><%= pickup_date %></td>
+      <td><%= @procurement_request&.requestable&.lrs&.first&.pickup_expected_at&.strftime("%d/%m/%Y") %></td>
       <td><%= @procurement_request&.requestable&.lrs&.map(&:number).join(',') %></td>
       <td><%= @procurement_request&.requestable&.number %></td>
       <td><%= @procurement_request&.requestable&.lrs&.first&.consignor_city  %></td>
       <td><%= @procurement_request&.requestable&.lrs&.first&.consignee_city %></td>
       <td><%= @procurement_request&.requestable&.truck_category&.name  %></td>
-      <td><%= NA %></td>
+      <td><%= "NA" %></td>
     </tr>
   </tbody>
 </table>

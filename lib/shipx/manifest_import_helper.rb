@@ -70,8 +70,12 @@ module ManifestImportHelper
 				raise APIError.new(message: "Can't Procure", status: APIError::RecordInvalid) unless @manifest.can_procure?
 				procurement_request = @manifest.procurement_request.presence || @manifest.build_new_procurement_request
 				procurement_request.can_request_create_responses = false
-    		procurement_request.current_user = current_user
-    		procurement_request.save
+    			procurement_request.current_user = current_user
+    			procurement_request.save
+				if procurement_request.is_a?(Quote) &&  procurement_request.permissions.blank?
+				  procurement_request.initialize_permissions
+				  procurement_request.permissions.map(&:save)				  
+				end
 				service_provider    = current_company.valid_vendors_for_procure(procurement_request).find_by_id(attrs[:service_provider_id])
 				raise APIError.new(message: "Invalid BA", status: APIError::RecordInvalid) if service_provider.blank?
 				response = procurement_request.book_response_now(service_provider)
@@ -86,7 +90,8 @@ module ManifestImportHelper
 		def dispatch_trip(occurred_at, current_user)
 			Manifest.transaction do
 				facility_ids = current_user.facility_ids
-				event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
+				# event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
+				event_location_facility_id = check_dispatch_pending_facilities(facility_ids).to_a.first
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
 				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
 				compute_rates(current_user) if @manifest.invalid_lr_present?
@@ -117,6 +122,8 @@ module ManifestImportHelper
 			Manifest.transaction do
 				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
 					@manifest.confirm_before_dispatch(current_user)
+					@manifest.reload
+					@manifest.trip_order.compute_rate_online if @manifest.trip_order.present?
 				else
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|
@@ -126,9 +133,8 @@ module ManifestImportHelper
 					end
 				end
 				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
-        @challan.save!
+        @manifest.reload
         @manifest.challan.reload if @manifest.challan.present?
-        @manifest.save!
 			end
 		end
 
@@ -357,9 +363,13 @@ module ManifestImportHelper
 			@lane_facilities.detect{|f| [f.code.try(:strip).try(:downcase), f.name.try(:strip).try(:downcase)].include?(TranstechHelper.sanitize_xlsx_str(name.downcase))}
 		end
 
-                def can_add_to_manifest?(lr, manifest)
-                        lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
-                end		
+    def can_add_to_manifest?(lr, manifest)
+      lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
+    end
+
+    def check_dispatch_pending_facilities(sp_facility_ids=[])
+      @manifest.visible_planned_stops.select { |s| s.dispatchable?(sp_facility_ids) }.map(&:facility_id)
+    end
 	end
 
 end

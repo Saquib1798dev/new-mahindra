@@ -1,4 +1,5 @@
 load 'request.rb'
+require 'open-uri'
 require 'memoist'
 class Lr < TransportOrder
 extend Memoist
@@ -794,7 +795,7 @@ extend Memoist
         evnts.push(manifest_lr.load_event) if manifest_lr.loaded_lr? && !external_tracking && manifest_lr.loaded_at.present?
         evnts.push(manifest_lr.unload_event) if manifest_lr.unloaded_lr? && manifest_lr.unloaded_at.present? && manifest_lr.unloaded_at < Rails.application.config.generate_fake_events_date
       end
-      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking))
+      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking)) # this line is returning event of trip dispatch
     end
   end
 
@@ -1401,8 +1402,8 @@ extend Memoist
       manifests.map { |m| m.auto_close_on_unload?(consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       # record delivery for associated transport orders
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan].compact.uniq.each do |_to|
         if !_to.rto?
@@ -1542,8 +1543,9 @@ extend Memoist
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
 
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       _vo_challan = challan.try(:secondary_transport_orders) if challan.is_a?(VehicleOrder)
       _requestable = requestable.is_a?(Lr) && !(requestable.request_rto? || requestable.closed?) ? requestable : nil
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan, _vo_challan, _requestable].flatten.compact.uniq.select{|l| !l.delivered?}.map(&:reload).each do |_to|
@@ -1736,7 +1738,7 @@ extend Memoist
   def create_cod!(attrs)
     if is_cod? && attrs["cod_payment_attributes"].present? || self.cod_payment.present?
       cod_payment = cod.presence || self.cod_payment.presence || primary_lr_value_of(:itself).build_cod_payment
-      cod_payment.assign_attributes(attrs["cod_payment_attributes"])
+      cod_payment.assign_attributes(attrs["cod_payment_attributes"]) if attrs["cod_payment_attributes"].present?
       cod_payment.transport_order_id = primary_lr_value_of(:id) if self.id != primary_lr_value_of(:id)
       cod_payment.save
       self.reload
@@ -3148,7 +3150,7 @@ extend Memoist
     self.assign_service_lane_offline if consignor_address_key_attributes_changed? || consignee_address_key_attributes_changed?
     if consignor_address_id_changed? ||  consignee_address_id_changed?
       self.current_location_facility_id = nil if self.created?
-      self.try(:set_current_location_facility_id) if self.created?
+      set_current_location_facility_id if self.created?
       if challan.present?
         self.send_later(:update_challan,challan)
       end
@@ -4396,6 +4398,7 @@ extend Memoist
   end
 
   def dispatch!(dispatch_attributes={}, create_event=true, manifest_id=nil, force_dispatch=false)
+    return if dispatched?
     raise ShipxException.new("LR# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?))
     date = dispatch_attributes[:occurred_at].presence || Time.current
     set_seal_number(dispatch_attributes[:seal_number], dispatch_attributes[:seal_number2]) if seal_number_required? && dispatch_attributes.key?(:seal_number)
@@ -4418,7 +4421,9 @@ extend Memoist
         update_pod_status(emr) if self.internal?
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
-        send_later :create_cost_revenue_for_requestable if requestable.present?
+        #send_later :create_cost_revenue_for_requestable if requestable.present?
+
+        CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
@@ -4772,6 +4777,14 @@ extend Memoist
   def update_last_event_at!
     Lr.transaction do
       set_last_event_at_if_required
+      # Handle the validation
+      if self.volume.present?
+        allowed_max = BigDecimal("999999999.999")
+        if self.volume > allowed_max
+          errors.add(:volume, "exceeds the maximum allowed value of #{allowed_max.to_s('F')}")
+          return false
+        end
+      end
       return if changed.blank?
       self.draft_lr = true if read_attribute(:number).blank?
       save!
@@ -4954,19 +4967,21 @@ extend Memoist
     Lr.transaction do
       lr = self
       lr.attributes = all_params[:lr]
-      lr.consignment_holds.each do |hold|
+      lr&.consignment_holds.each do |hold|
         if hold.marked_for_destruction?
           lr.events.create!(creator_id: current_user_id,
                             event_type: Event::RELEASED_FROM_HOLD,
-                            event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(lr.class.name, Event::RELEASED_FROM_HOLD).try(:id),
-                            occurred_at: Time.zone.parse(params[hold.hold_type]),
+                            event_master_record_id: EventMasterRecord.find_by(entity_type: lr.class.name, name: Event::RELEASED_FROM_HOLD)&.id,
+                            # occurred_at: Time.zone.parse(params[hold&.hold_type]),
+                            occurred_at: (params.dig(:hold, :hold_type).present? ? Time.zone.parse(params.dig(:hold, :hold_type)) : nil),
                             event_location_facility_id: current_location_facility_id,
                             description: [ConsignmentHold.release_event_description(hold.hold_type), hold.remarks, hold.reason ].reject(&:blank?).join(' - '))
         elsif hold.new_record?
           lr.events.create!(creator_id: current_user_id,
                             event_type: Event::HOLD,
-                            event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(lr.class.name, Event::HOLD).try(:id),
-                            occurred_at: Time.zone.parse(params[hold.hold_type]),
+                            event_master_record_id: EventMasterRecord.find_by(entity_type: lr.class.name, name: Event::HOLD)&.id,
+                            # occurred_at: Time.zone.parse(params[hold&.hold_type]),
+                            occurred_at: (params.dig(:hold, :hold_type).present? ? Time.zone.parse(params.dig(:hold, :hold_type)) : nil),
                             event_location_facility_id: current_location_facility_id,
                             description: [ConsignmentHold.hold_event_description(hold.hold_type), hold.remarks, hold.reason ].reject(&:blank?).join(' - '))
         end
@@ -5140,7 +5155,24 @@ extend Memoist
       self.lock!
       self.attachments.where(document_type: document_type).map(&:destroy) if attrs['replace'] && [Attachment::POD_DOCUMENT_TYPE, Attachment::EPOD_DOCUMENT_TYPE].include?(document_type)
       attachment = self.attachments.new(document_type: document_type, verification_attempted: verification_attempted)
-      attachment.document = file
+
+      #"Caught exception in api! #<Paperclip::AdapterRegistry::NoHandlerError: No handler found" 
+      #for resolving this issue added below solution
+      if file.class == String
+        open(file) do |file_data|
+          # Create a temporary file
+          tempfile = Tempfile.new(["file", File.extname(file)]) # Use the extension from the URL
+          tempfile.binmode
+          tempfile.write(file_data.read)
+          tempfile.rewind
+
+          # Now assign the tempfile to the Paperclip attachment
+          attachment.document = tempfile
+        end
+      else
+        attachment.document = file
+      end
+
       attachment.assign_attributes(is_verified: true, verified_by: attrs[:reported_by].presence || current_user.try(:name)) if attrs[:is_verified].present? && ['y', 'true', 'yes'].include?(attrs[:is_verified].to_s.downcase)
       attachment.save!
       
@@ -6903,6 +6935,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def create_and_add_to_manifest!(manifest, dispatch_date=nil)
     return false if manifest.blank?
     Lr.transaction do
@@ -6937,6 +7006,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def pickup_attempt_reason_code
     CategoryCode.find_by_id(transport_order_extension.try(:pickup_attempt_reason_code_id)).try(:name)
   end
@@ -6968,7 +7074,10 @@ extend Memoist
   end
 
   def send_later_analytics_jobs_for_related_models_for_lr
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+    #self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+
+    #sidekiq
+    TriggerAnalyticsWorker.perform_async(self.id)
   end
 
   def trigger_analytics_jobs_for_related_models_for_lr
@@ -7943,6 +8052,10 @@ extend Memoist
 
   def consignment_value_in_float
     consignment_value.try(:to_f)
+  end
+
+  def total_charge_in_float
+    total_charge.try(:to_f)
   end
 
   def pickup_attempt_reason_text

@@ -242,7 +242,6 @@ class Invoice < ActiveRecord::Base
     return unless submitted?
     self.total_charge = nil
     self.total_charge = total_charge_summary.to_f
-Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.charges.inspect}: #{self.total_charge}")
     save!
   end
 
@@ -1401,8 +1400,10 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     print_xml
   end
 
-  def customer_print_xml(send_pod_zip_link=false)
-    print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link).try(:first)
+  def customer_print_xml(send_pod_zip_link=false, action_name = nil)
+    Rails.logger.info "Action Name: #{action_name}"
+    # print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link).try(:first)
+    print_xml = ExtensionManager.call_extension(:fetch_custom_print_xml, participants, role: "customer", invoice: self, send_pod_zip_link: send_pod_zip_link, action_name: action_name).try(:first)
     print_xml = invoice_print_xml(false, true, send_pod_zip_link) if print_xml.blank?
     print_xml
   end
@@ -2716,6 +2717,9 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
   
   def xml_and_companies_for_invoice_print(current_company_id, include_pod_zip_in_email=false)
+    self.generate_e_invoice_qrcode if self.e_invoice_code.present?
+    self.save!
+    self.reload
     if current_company_id == shipper_id
       print_xml = vendor_print_xml(include_pod_zip_in_email)
       companies = [vendor_id, shipper_id].compact.uniq
@@ -2963,7 +2967,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
         if additional_charge >= 0
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge

@@ -4,6 +4,7 @@ Migration::Application.configure do
   # The production environment is meant for finished, "live" apps.
   # Code is not reloaded between requests
   config.cache_classes = true
+  config.eager_load = true
 
   # Full error reports are disabled and caching is turned on
   config.consider_all_requests_local       = false
@@ -61,7 +62,9 @@ Migration::Application.configure do
    
   # Generate digests for assets URLs
   config.assets.digest = true
-   
+  # config.logger = Logger.new(STDOUT)
+  # config.log_level = :debug
+
   # Defaults to Rails.root.join("public/assets")
   # config.assets.manifest = YOUR_PATH
    

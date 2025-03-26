@@ -109,6 +109,12 @@ class ContractsController < DesktopController
     params[:contract][:original_shipper_group_id] = nil if params[:original_shipper].present?
     params[:contract][:original_shipper_id] = nil if params[:company_group].present?
     params[:contract][:group_data] = session[:draft_data].to_json
+    
+    if params[:contract]["inherited_from_contract_id"].present?
+      @inherited_contract = Contract.find params[:contract]["inherited_from_contract_id"]
+      params[:contract][:is_cost_plus_model] = @inherited_contract.is_cost_plus_model
+      params[:contract][:cost_plus_percentage] = @inherited_contract.cost_plus_percentage
+    end
 
     @contract = Contract.new(params[:contract])
     if @contract.save
@@ -131,6 +137,7 @@ class ContractsController < DesktopController
     contract_params_with_company_group = params[:contract].merge(company_group: params[:company_group], group_data: session[:draft_data].to_json, billing_logic_type: params[:contract][:billing_logic_type])
     if @contract.editable?(@current_company.id)
       if @contract.update_attributes(contract_params_with_company_group)
+        @contract.inherited_contracts.update_all(end_date: @contract.end_date,is_cost_plus_model: @contract.is_cost_plus_model,cost_plus_percentage: @contract.cost_plus_percentage)
         flash[:notice] = 'Contract was successfully updated.'
         redirect_to contracts_path(:type => @contract_type)
       else

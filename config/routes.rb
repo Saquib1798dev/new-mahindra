@@ -1,3 +1,6 @@
+require 'sidekiq/web'
+require 'sidekiq-statistic'
+
 Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback"
@@ -2220,6 +2223,10 @@ Migration::Application.routes.draw do
     end
   end
 
+  ###########Kuber Phase2
+  match '/integration/facilities/listing_facilities' => 'integration/facilities#listing_facilities', :as => :listing_facilities_integration_facilities, :via => [:get]
+  match '/integration/products/listing_product' => 'integration/products#listing_product', as: :listing_product_integration_products, via: [:get]
+  ###############
   match "*all" => "integration/integrations#cors_preflight_check", :constraints => { :method => "OPTIONS" }, via: [:get, :put, :post, :patch, :delete]
   match '/integration/pickup_requests/create' => 'integration/pickup_requests#create', :as => :create_integration_pickup_requests, :via => [:post]
   match '/integration/requests/create' => 'integration/requests#create', :as => :create_integration_requests, :via => [:post]
@@ -2771,6 +2778,7 @@ Migration::Application.routes.draw do
 
   match '/task_dashboards/tasks_summary' => 'task_dashboards#tasks_summary', :as => :tasks_summary_task_dashboards, via: [:get, :put, :post, :patch, :delete]
   match '/task_dashboards/bulk_approval_or_reject_form' => 'task_dashboards#bulk_approval_or_reject_form', :as => :bulk_approval_or_reject_form_task_dashboards, via: [:get]
+  match '/integration/lanes/listing_lane', to: 'integration/trips#listing_lane', via: [:get]
 
   resources :support_utils, :only => [:new, :index] do
     collection do
@@ -2790,4 +2798,6 @@ Migration::Application.routes.draw do
     end
   end
 
+  mount Sidekiq::Web => '/sidekiq'
+  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
 end

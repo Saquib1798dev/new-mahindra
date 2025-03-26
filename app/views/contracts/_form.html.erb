@@ -103,11 +103,11 @@
     </tr>
     <tr>
       <td><%= f.label :start_date %></td>
-      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime"  %></td>
+      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime", disabled: params[:action] == "edit" && @contract.inherited_from_contract.present? %></td>
     </tr>
     <tr>
       <td><%= f.label :end_date %></td>
-      <td><%= f.text_field :end_date, :value => formatted_date2(f.object.end_date), :class => "datetime"  %></td>
+      <td><%= f.text_field :end_date, :value => formatted_date2(f.object.end_date), :class => "datetime", disabled: params[:action] == "edit" && @contract.inherited_from_contract.present?   %></td>
     </tr>
     <tr>
       <td><%= f.label :provided_service_option_id, "Service" %></td>
@@ -208,6 +208,7 @@
         freight_display = "style=display:table-row;"
       end
     %>
+    
     <tr class="freight_inherited_from_contract" <%=freight_display%> >
         <td><%= f.label :inherited_from_contract_id, "Freight charges inherited from" %></td>
         <td><%= f.select :inherited_from_contract_id, inheritable_freight_contracts ,{}, {class: "chosen"} %></td>
@@ -233,14 +234,16 @@
     <% unless @is_edit_action && @contract.defined_by == Contract::DEFINED_BY_ATTACHED_VEHICLE %>
       <tr>
         <td><%= f.label :is_cost_plus_model, 'Cost Plus Model' %></td>
-        <td><%= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
+        <td><%#= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
+           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: (@contract.inherited_from_contract.present? ? true : false)}, "true", "false" %>
+
           [In cost plus model, procurement charges would be visible to customer]
         </td>
       </tr>
     <% end %>
     <tr id="cost_plus_percentage" style="display:none">
       <td><%= f.label :cost_plus_percentage, 'Cost Plus %' %></td>
-      <td><%= f.text_field :cost_plus_percentage, :size => 3 %>&nbsp; % &nbsp;(applies to freight charge)</td>
+      <td><%= f.text_field :cost_plus_percentage, :size => 3,disabled: (@contract.inherited_from_contract.present? ? true : false)   %>&nbsp; % &nbsp;(applies to freight charge)</td>
     </tr>
     <% unless @is_edit_action && [Contract::DEFINED_BY_ATTACHED_VEHICLE].include?(@contract.defined_by) %>
       <tr id="hide_or_show_weight_per_cft">
@@ -506,7 +509,7 @@
     <tr>
       <%= hidden_field_tag :authenticity_token, form_authenticity_token -%>
       <td>&nbsp;</td>
-      <td><span class="button"><button type="submit">Submit</button></span></td>
+      <td><span class="button"><button type="submit" id="submit_button">Submit</button></span></td>
     </tr>
 
   </table>
@@ -574,14 +577,15 @@ $('#contract_inherited_from_contract_id').change(function(){
   {
     $('#hide_or_show_weight_per_cft').show();
     $('#rounding_logic_hide_or_show').show();
+    $('#is_cost_plus_model').prop('disabled', false).prop('checked', false);
   }
   else
   {
     $('#hide_or_show_weight_per_cft').hide();
     $('#rounding_logic_hide_or_show').hide();
+    $('#is_cost_plus_model').prop('disabled', true).prop('checked', true);
   }
  }
-
    $(document).ready(function() {
     if ( <%= @contract.original_shipper_group_id.present? %> ){
         $("#original_shipper_true").prop("checked", false);
@@ -618,6 +622,18 @@ $('#contract_inherited_from_contract_id').change(function(){
     $("#original_shipper_group_id_chosen").css("display", "block");
   })
 
+<%# Start date should be less than end date %>
+$(document).ready(function() {
+  $("form").submit(function(event) {
+    var startDate = new Date($(".datetime[name='contract[start_date]']").val());
+    var endDate = new Date($(".datetime[name='contract[end_date]']").val());
+    if (startDate > endDate) {
+      alert("Start Date cannot be greater than End Date");
+       event.preventDefault();
+       return false; 
+    }
+  });
+});
 
   $(document).ready(function() {
     function toggleBillingLogicElements() {
