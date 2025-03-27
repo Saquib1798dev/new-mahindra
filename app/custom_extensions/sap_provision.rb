@@ -72,6 +72,13 @@ class SapProvision
 
           flag = true
         end
+      elsif ((obj.is_a?(Lr) && !obj.requestable.is_a?(Quote)) && obj.requestable.line_haul?)
+        consignment_type = obj&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
+          Rails.logger.info "SAPProvision 0024"
+
+          flag = true
+        end
       end
     end
     Rails.logger.info "SAP Provision: TO ID #{obj.id} Custom Manage Provision Flag --> #{flag}"
