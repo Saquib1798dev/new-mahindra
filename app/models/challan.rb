@@ -320,7 +320,7 @@ class Challan < TransportOrder
   def challan_vehicle_assigned_date_via_api
     if requestable.present? && ExtensionManager.extensions_implemented?(:gps_tracking_on_challan_creation_or_updation, requestable.participants)
       challan_event = self.events.where(description: "Via API: Challan details have been added successfully.").last
-      challan_event.created_at
+      challan_event&.created_at || created_at
     end
   end
 
