@@ -10,16 +10,16 @@ class AutoDispatch
 		eventable = event.eventable
 		if eventable.is_a?(TransportOrder)
 			user = eventable.creator
+			# || event.creator || User.find(160796)  #user we are not getting in tracking event, then which user for auto dispatch
 			trip = eventable.manifests.where(status: "active").last
 			lr_disptach_facility_id = event.event_location_facility_id
 			return unless valid_for_dispatch?(eventable, event, trip)
-
 			reasons = []
 			reasons << "User not present" unless user.present?
 			reasons << "BA not assigned" unless trip.procurement_request.present? && trip.procurement_request.booked_response.present?
 			reasons << "Vehicle not assigned" unless trip.challan.present? && trip.challan.vehicle_id.present?
 
-			trip_dispatch_fc_id = get_trip_dispatch_facility(trip, user.try(:facility_ids))
+			trip_dispatch_fc_id = get_trip_dispatch_facility(trip, user.try(:facility_ids)) || lr_disptach_facility_id
 			if !trip.dispatched?
 				reasons << "Invalid/Blank Trip dispached branch" unless trip_dispatch_fc_id.present?
 			end
@@ -33,7 +33,6 @@ class AutoDispatch
 				end
 			end
 			return generate_failed_event(eventable, reasons) if reasons.any?
-
 			unless eventable.dispatched?
 				dispatch_lr_params = build_lr_dispatch_params(event, lr_disptach_facility_id)
 				auto_dispatch_lr(eventable, dispatch_lr_params, trip)
