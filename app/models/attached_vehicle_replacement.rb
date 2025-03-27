@@ -45,7 +45,13 @@ class AttachedVehicleReplacement < ActiveRecord::Base
     v = Vehicle.find_by_registration_number(vehicle_number)
     v = v ? v : Vehicle.create!(registration_number: vehicle_number, truck_category_id: attached_vehicle.vehicle.try(:truck_category_id))
     self.vehicle_id = v.try(:id)
-    v.send_later(:vehicle_subscription, [attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id]) if v.present?
+    #testcase 1
+    #v.send_later(:vehicle_subscription, [attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id]) if v.present?
+
+    if v.present?
+      VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
+    end
+
   end
 
   def validate_vehicle

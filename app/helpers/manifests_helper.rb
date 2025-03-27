@@ -50,15 +50,16 @@ module ManifestsHelper
         _requestable = manifest.find_requestable_of_transloading
         trip_id = manifest.id if _requestable.is_a?(Quote)
         if manifest.can_procure? && !manifest.procurement_request_booked?
+          out << link_to(image_tag('ba_assignment.png', :alt => 'BA Assignment', :title => 'BA Assignment', :class => 'tipsy_tag'), new_ba_add_procurement_path(_requestable&.procurement_request&.id, :requestable_type => _requestable.class.name, :requestable_id => _requestable&.id)) if _requestable&.procurement_request&.id
           if has_privilege?(:create_challan_against_trip) &&  !manifest.spot_authorization_required? && (current_user.can_create_trip?(manifest.lane) || can_procure_transloading_trip(manifest))
             out << link_to(image_tag('create_challan_now.png', :alt => 'Create Challan', :title => 'Create Challan Now', :class => 'tipsy_tag'),
                                                                             new_challan_now_path(requestable_params(_requestable).merge({:trip_id => trip_id})))
 
+            # out << link_to(image_tag('ba_assignment.png', :alt => 'BA Assignment', :title => 'BA Assignment', :class => 'tipsy_tag'), new_ba_add_procurement_path(_requestable&.procurement_request&.id, :requestable_type => _requestable.class.name, :requestable_id => _requestable&.id)) if _requestable&.procurement_request&.id
             # TODO: Add privilege for this below condition.
-            if _requestable.procurement_request.present?
-              out << link_to(image_tag('ba_assignment.png', :alt => 'BA Assignment', :title => 'BA Assignment', :class => 'tipsy_tag'),
-                                                                            new_ba_add_procurement_path(_requestable.procurement_request&.id, :requestable_type => _requestable.class.name, :requestable_id => _requestable&.id))
-            end
+            # if _requestable.procurement_request.present?
+            #   # out << link_to(image_tag('ba_assignment.png', :alt => 'BA Assignment', :title => 'BA Assignment', :class => 'tipsy_tag'), new_ba_add_procurement_path(_requestable.procurement_request&.id, :requestable_type => _requestable.class.name, :requestable_id => _requestable&.id))
+            # end
           elsif manifest.spot_authorization_required? && !can_procure_transloading_trip(manifest)
             out << facebox_link_to(image_tag('create_challan_now.png', :alt => 'Create Challan', :title => 'Create Challan Now', :class => 'tipsy_tag'), 
                                                         :url => new_market_vehicle_auth_path(manifest_id: manifest.id), :method => :get)

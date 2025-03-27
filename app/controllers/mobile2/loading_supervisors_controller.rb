@@ -70,6 +70,12 @@ def create_challan
 
     flag = Quote.shipx_transaction do
       @procurement_request.save
+
+      if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+        @procurement_request.initialize_permissions
+        @procurement_request.permissions.map(&:save)				  
+      end
+
       if @response.blank?
         @response = @procurement_request.book_response_now(service_provider)
         @document = current_company.build_document_from_procurement_response(@response)
@@ -104,7 +110,10 @@ def find_or_create_driver(name, license_number, mobile_number,country_code)
     else
       d = Driver.create!(:name => name, :mobile_number => mobile_number,:country_code => country_code ,:license => license_number)
     end
-    d.send_later(:driver_subscription, [current_company_id, params[:service_provider_id]])
+    #test case 1 
+    #d.send_later(:driver_subscription, [current_company_id, params[:service_provider_id]])
+    #sidekiq
+    DriverSubscriptionWorker.perform_async(d.id, current_company_id, params[:service_provider_id])
     d
   end
 end

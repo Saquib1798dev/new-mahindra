@@ -85,6 +85,9 @@ class AttachedVehicleOrder < TransportOrder
     }
   end
 
+  def eway_bill
+  end
+
   def record_additional_hours(duration, date=nil)
     additional_hours_line_items = self.charge_line_items.select{|cl| cl.description == TransportOrder::ADDITIONAL_HOURS_CHARGE[:description]}
     return if additional_hours_line_items.blank?
@@ -288,7 +291,7 @@ class AttachedVehicleOrder < TransportOrder
       end
       base_line_item.total_charge = base_line_item.unit_charge = ((base_line_item.rating_rule&.min_charges&.to_f * factor) rescue 0.0).round(2)
       base_line_item.save!
-      self.distance, self.distance_ran = (base_line_item.rating_rule&.higher_unit_limit&.to_f * factor), 0.0
+      self.distance, self.distance_ran = ((base_line_item.rating_rule&.higher_unit_limit&.to_f * factor)  rescue 0.0), 0.0
       recompute_distance!(false)
       additional_km_charge_line_items = self.charge_line_items.select{|cl| cl.description == TransportOrder::ADDITIONAL_KMS_CHARGE[:description]}
       if additional_km_charge_line_items.size > 1
