@@ -135,6 +135,11 @@ class SapProvision
         if consignment_type.present? && consignment_type.include?("MULTILEG")
           manage_network_buy_side_provision
         end
+      elsif (transport_order.is_a?(Lr) && transport_order&.requestable.line_haul?)
+        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
+          manage_network_buy_side_provision
+        end
       end
     elsif transport_order.shipper_id == SapProvision.mlln.id
       Rails.logger.info "SAP Provision 04 : manage_network_buy_side_provision : #{transport_order.id}"
