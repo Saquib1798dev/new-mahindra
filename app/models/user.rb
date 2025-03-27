@@ -1410,7 +1410,7 @@ class User < ActiveRecord::Base
     TaskAssignment.transaction do
       flag = GroupAssignment.where(conditions.join(" and ")).destroy_all
       params[:groups].each do |group_id|
-        flag = GroupAssignment.find_or_create_by_user_id_and_group_id(self.id,group_id)
+        flag = GroupAssignment.find_or_create_by(user_id: self.id, group_id: group_id)
       end unless params[:groups].blank?
     end
     flag
