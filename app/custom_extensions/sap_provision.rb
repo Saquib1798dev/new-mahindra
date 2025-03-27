@@ -63,11 +63,11 @@ class SapProvision
     elsif obj.shipper_id == SapProvision.mlln.id
       flag = can_custom_manage_network_provision(obj)
     elsif obj.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
-      flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?)
+      flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?) ### need to stop for 3 case.
       
       if (obj.is_a?(Challan) && !obj.requestable.is_a?(Quote)) && !obj.requestable.is_a?(Lr)
         consignment_type = obj&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG")
+        if consignment_type.present? && consignment_type.include?("MULTILEG") && !obj&.requestable&.delivery?
           Rails.logger.info "SAPProvision 0024"
 
           flag = true
@@ -132,7 +132,7 @@ class SapProvision
       
       if transport_order.is_a?(Challan)
         consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG")
+        if consignment_type.present? && consignment_type.include?("MULTILEG") && !transport_order&.requestable&.delivery?
           manage_network_buy_side_provision
         end
       elsif (transport_order.is_a?(Lr) && transport_order&.requestable.line_haul?)
