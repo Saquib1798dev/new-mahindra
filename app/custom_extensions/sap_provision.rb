@@ -420,7 +420,7 @@ class SapProvision::Create
       return NWFEDED if cost_contributer.is_a?(AttachedVehicleOrder)
       Rails.logger.info "SAPProvision get_ref2 004"
       consignment_type = cost_contributer&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-      return SHIPXTRIP if consignment_type.present? && consignment_type.include?("MULTILEG")
+      return SHIPXTRIP if consignment_type.present? && consignment_type.include?("MULTILEG") && !cost_contributer&.requestable&.delivery?
       Rails.logger.info "SAPProvision get_ref2 0044"
       return nil if !cost_contributer.try(:requestable_for_billing_is_manifest?) || cost_contributer.is_delivery_trip
       Rails.logger.info "SAP Provision get_ref2 005 "
