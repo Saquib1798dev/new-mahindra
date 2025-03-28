@@ -53,7 +53,7 @@ class Event < ActiveRecord::Base
   # after_create                :mark_eventable_as_returned, if: Proc.new {|e| e.eventable.is_a?(Lr) && (e.event_type == Event::REQUEST_RTO)}
   # after_create                :create_child_lr_for_return_if_required, if: Proc.new { |e| e.event_type == Event::REQUEST_RTO }
   after_create                :extended_validation_after_create
-  # after_create                :trigger_pickup_eta_at_first_intransit_event
+  after_create                :trigger_pickup_eta_at_first_intransit_event
 
   # def to_xml(options = {})
   #   'super(options)'
@@ -827,17 +827,15 @@ class Event < ActiveRecord::Base
   def trigger_pickup_eta_at_first_intransit_event
     return unless event_type == IN_TRANSIT
     if eventable.is_a?(Manifest) && eventable.automatic_pickup_eta_computation_required && eventable.events.where(event_type: Event::IN_TRANSIT).count == 1 
-      send_later_with_options({queue: 'ETA'}, :calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+      send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
     end
   end
 
   def calculate_next_pickup_delivery_eta_based_on_vehicle_event(first_pickup=false)
     trip = eventable.is_a?(Lr) ? eventable.manifests.where(status: "active").last : eventable
-    # trip.blank_out_lrs_expected_pickup_eta if first_pickup #same you need to do for delivery eta, because requirement no need to show delivery eta
 
     return unless trip.present? && trip.automatic_pickup_eta_computation_required
     trip.auto_generate_manifest_stops unless trip.manifest_stops.present?
-    # assumming vehicle left event come recent delivered Lr  as well, will get used in next pickup/delivery eta calculation.
     next_lrs = first_pickup ? trip.get_first_pickup_lrs : trip.get_next_lrs_based_on_vehicle_event(event_location_facility_id)
     if next_lrs.present?
       current_coordinate = Coordinate.new(lat: lat.to_f, lng: lng.to_f)

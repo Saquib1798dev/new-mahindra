@@ -2,7 +2,7 @@ class AutoDispatch
 	def trigger_auto_dispatch(event)
 		if can_event_auto_dispatch?(event)
 			auto_dispatch_shipment(event)
-			# event.send_later_with_options({queue: 'ETA'}, :calculate_next_pickup_delivery_eta_based_on_vehicle_event) #this need to comment for now 24March
+			event.send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event)
 		end
 	end
 
@@ -10,7 +10,6 @@ class AutoDispatch
 		eventable = event.eventable
 		if eventable.is_a?(TransportOrder)
 			user = eventable.creator
-			# || event.creator || User.find(160796)  #user we are not getting in tracking event, then which user for auto dispatch
 			trip = eventable.manifests.where(status: "active").last
 			lr_disptach_facility_id = event.event_location_facility_id
 			return unless valid_for_dispatch?(eventable, event, trip)
