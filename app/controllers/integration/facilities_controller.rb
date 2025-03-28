@@ -1,14 +1,36 @@
 class Integration::FacilitiesController < Integration::IntegrationsController
   #ssl_required :create, :update
-  before_action :authenticate_api_user
+  before_filter :authenticate_api_user
 
-  before_action :validate_company_and_get_customer, :except => [:manage]
-  before_action :get_facility, :except => [:create, :manage]
-  before_action :only => [:create, :update, :manage ] {|c| c.api_authorize_filter(:execute_facility_manage_apis) }
+  before_filter :validate_company_and_get_customer, :except => [:manage,:listing_facilities]
+  before_filter :get_facility, :except => [:create, :manage, :listing_facilities]
+  before_filter :only => [:create, :update, :manage ] {|c| c.api_authorize_filter(:execute_facility_manage_apis) }
 
   FACILITY_UPDATE_ATTRIBUTES = [:name, :address_line1, :address_line2, :address_line3, :city, :district, :pin, :state, :is_ship_from_address, :is_ship_to_address, :phone_number, :fax_number, :gst_no, :tin, :facility_ref1, :facility_ref2, :facility_ref3,:is_invoice_facility]
   HOLD_TYPE_INCLUDE_LIST= [:hold_type]
   
+  def listing_facilities
+    unless current_user
+      render json: { status: "error", message: "User not logged in" }, status: :not_found and return
+    end
+    begin
+      facilities_params = params.with_indifferent_access
+        if facilities_params[:shipper_id].present?
+          @shipper = Shipper.find_by(id: facilities_params[:shipper_id])
+          unless @shipper
+            render json: { status: "error", message: "Shipper not found" }, status: :not_found and return
+          end
+          @facilities = @shipper.facilities.to_a.sort_by(&:created_at)
+        else
+          @company = current_user.try(:employed_by)
+          @facilities = @company.facilities.to_a.sort_by(&:created_at)
+        end
+        render json: { status: "success", data: @facilities }, status: :ok
+    rescue StandardError => e
+      render json: { status: "error", message: e.message }, status: :internal_server_error
+    end
+  end
+
   def create
     params[:facility][:created_for] = current_company.shipx_customer_company_relation(@customer)
     status, error, facility, user = @current_company.add_facility_user_and_relationship(sanitize_multi_child_nodes(params[:facility]), @customer, CUSTOMER, from_api=true)

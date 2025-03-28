@@ -387,6 +387,7 @@ class TransportOrder < ActiveRecord::Base
         elsif requestable.is_a?(VehicleOrder)
           requestable.update_attributes!(vehicle_id: challan_vehicle.id)
         end
+
       end
       self.update_manage_by_facility
       create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
@@ -640,35 +641,95 @@ class TransportOrder < ActiveRecord::Base
     return if is_rate_copied_from_response && contract_id.present? && charge_line_items.present?
     return if @compute_rate_offline_submitted
 
-    self.send_later_at(1.minutes.since, :compute_rate_and_save)
+    #test case 1 
+    #self.send_later_at(1.minutes.since, :compute_rate_and_save)
+
+    #sidekiq
+    ComputeRateAndSaveWorker.perform_in(1.minute, self.class.name, self.id)
+    @compute_rate_offline_submitted = true
+  end
+
+  def compute_rate_online
+    return unless confirmed? && automatic_charge_computation_required?
+    return if attached_vehicle_order.present?
+    return if is_rate_copied_from_response && contract_id.present? && charge_line_items.present?
+    return if @compute_rate_offline_submitted
+
+    compute_rate_and_save
     @compute_rate_offline_submitted = true
   end
 
   # Delayed job methods should be public
-  def compute_rate_and_save
+  # def compute_rate_and_save
+  #   return unless recompute_charges? && attached_vehicle_order.blank?
+  #   return if foc?
+  #   return unless confirmed?
+  #   return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
+    
+  #   TransportOrder.transaction do
+  #     self.lock!
+  #     blank_out_contract
+  #     if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+  #       spot_vehicle_charge_calculation
+  #     else
+  #       self.base_charge, rules_and_contents_map = rate
+  #       line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+  #       if line_items.blank?
+  #         line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+  #         set_total_charge(line_item_array)
+  #         save!
+  #         create_revision_if_required!(line_item_array)
+  #       elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+  #         new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+  #         set_total_charge(new_charge_lines)
+  #         save!
+  #         create_revision_if_required!(new_charge_lines)
+  #       end
+  #     end
+  #     record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+  #     generate_invoice_offline if contract_id.present?
+  #     update_pickup_and_delivery_distance!
+  #   end
+  # end
+
+  # new code pfizer
+   def compute_rate_and_save
     return unless recompute_charges? && attached_vehicle_order.blank?
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
-    
+
     TransportOrder.transaction do
       self.lock!
       blank_out_contract
       if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
         spot_vehicle_charge_calculation
       else
-        self.base_charge, rules_and_contents_map = rate
-        line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-        if line_items.blank?
-          line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+        if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+          self.base_charge, rules_and_contents_map = rate_distibution_for_group
+          charge = charge.present? ? charge : 0.0
+          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge, rules_and_contents_map)
           set_total_charge(line_item_array)
           save!
           create_revision_if_required!(line_item_array)
-        elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-          new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-          set_total_charge(new_charge_lines)
-          save!
-          create_revision_if_required!(new_charge_lines)
+        else
+          self.base_charge, rules_and_contents_map = rate
+          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+          if line_items.blank?
+            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+              set_total_charge(line_item_array)
+            save!
+            create_revision_if_required!(line_item_array)
+          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+            if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+              set_total_charge(new_charge_lines)
+            else
+              set_total_charge(new_charge_lines)
+            end
+            save!
+            create_revision_if_required!(new_charge_lines)
+          end
         end
       end
       record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
@@ -834,6 +895,14 @@ class TransportOrder < ActiveRecord::Base
       self.base_charge = charge
       array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
     end
+    array
+  end
+
+  def add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge=nil, rules_and_contents_map=nil)
+    array = []
+    self.charge_line_items.destroy_all if self.charge_line_items.present?
+    # Add new charge line items
+    array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
     array
   end
 
@@ -1502,7 +1571,9 @@ class TransportOrder < ActiveRecord::Base
     facility_pair_distance
   end
 
-  def generate_invoice_offline(service_date=nil)
+ 
+
+ def generate_invoice_offline(service_date=nil)
     # if this record is already inclued in an invoice
     # either directly or through a AVO, skip it
     return if attached_vehicle_order_id.present? || invoice_id.present?
@@ -1522,7 +1593,7 @@ class TransportOrder < ActiveRecord::Base
 
     self.send_later :generate_invoice, service_date
   end
-
+  
   def invoicing_condition_reached?
     return false unless contract.present?
     # received by consignee and epod-verified are not sequential events. We will do special check
@@ -1532,6 +1603,7 @@ class TransportOrder < ActiveRecord::Base
     else contract.event_satisfies_when_to_invoice(invoice_trigger_state)
     end
   end
+
 
   def pod_applicable?
     false
@@ -2224,7 +2296,11 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def assign_service_lane_offline
-    self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+    #testcase 1
+    #self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+
+    #sidekiq
+    AssignServiceWorker.perform_async(self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
   end
 
   def empty_extn_attrs_if_required
@@ -2657,7 +2733,13 @@ class TransportOrder < ActiveRecord::Base
         (refresh && @update_extn_attr_fired_with_refresh)
     @update_extn_attr_fired = true
     @update_extn_attr_fired_with_refresh = true if refresh
-    send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+
+    #testcase1
+    #send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+
+    #sidekiq
+    UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+
   end
 
   def default_extn_attrs?
@@ -3132,25 +3214,38 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
-  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[])
-    old_eta = current_eta.presence || original_eta.presence
-    return unless old_eta.present? && recompute_eta_from_intransit?
-    stop_points = []
+  def compute_pickup_eta(current_coordinate, event_time, truck_category_id)
+    recompute_eta_from_intransit(current_coordinate, event_time, truck_category_id, [], true)
+  end
+
+  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[], is_pickup=false)
+    if !is_pickup
+      old_eta = current_eta.presence || original_eta.presence
+      return unless old_eta.present? && recompute_eta_from_intransit?
+      stop_points = []
+    end
     tc_id = tc_id.presence || truck_category_id
     company = requestable.is_a?(Manifest) ? requestable.service_provider : shipx_customer
     current_time = current_time.present? && current_time.is_a?(String) ? Time.zone.parse(current_time) : current_time
     current_time = current_time.in_time_zone if current_time.present?
 
-    if stops.size == 0
-      destination = destination_geo_vector
+    if dispatched?
+      if stops.size == 0
+        destination = destination_geo_vector
+        new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
+      elsif stops.size >= 1
+        new_eta = requires_schedule_based_eta_computation?(stops) ?
+          recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
+          recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      end
+      update_eta_from_intransit(new_eta, current_time) if new_eta.present?
+    else
+      return if pickup_expected_at.present? && pickup_expected_at != ready_for_pickup_at
+      destination = origin_coordinate
+      company = service_provider if company.blank?
       new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
-    elsif stops.size >= 1
-      new_eta = requires_schedule_based_eta_computation?(stops) ?
-        recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
-        recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      update_eta_from_intransit(new_eta, current_time, 0, false, nil, is_pickup) if new_eta.present?
     end
-
-    update_eta_from_intransit(new_eta, current_time) if new_eta.present?
   end
 
   def requires_schedule_based_eta_computation?(stops)
@@ -3243,7 +3338,8 @@ class TransportOrder < ActiveRecord::Base
     if is_pickup
       old_eta = pickup_expected_at
       new_eta = new_eta + unloading_hours.try(:hours)
-      return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      #return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      return if new_eta.try(:to_date) == old_eta.try(:to_date)
 
       calendar = provided_service_option.calendar
       new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
@@ -3731,6 +3827,7 @@ class TransportOrder < ActiveRecord::Base
         self.create_ba_change_event(old_sp.name, new_sp.name) if old_sp.id != new_sp.id
         response.charge_line_items.map(&:destroy)
         self.send_later(:delete_and_recompute_charges)
+        #test case 1 
         self.send_later(:assign_service_lane) if self.is_a?(Lr)
       end
     end
@@ -4478,7 +4575,11 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def send_later_analytics_jobs_for_related_models_for_to
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_to)
+    #testcase1
+    #self.send_later(:trigger_analytics_jobs_for_related_models_for_to)
+
+    #sidekiq
+    TriggerAnalyticsWorker.perform_async(self.id)
   end
 
   def trigger_analytics_jobs_for_related_models_for_to
@@ -5365,8 +5466,13 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def set_driver_subscription
-    driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
-    driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?
+    #testcase1
+    #driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
+    #driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?
+
+    #sidekiq
+    DriverSubscriptionWorker.perform_async(driver1.id, service_provider_id, shipper_id) if driver1.present?
+    DriverSubscriptionWorker.perform_async(driver2.id, service_provider_id, shipper_id) if driver2.present?
   end
 
   # def set_drivers

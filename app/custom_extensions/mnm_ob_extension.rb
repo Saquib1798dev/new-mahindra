@@ -30,7 +30,6 @@ class MnmObExtension
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       send_later(:send_invoice_pdf, invoice)
     end
-    # end
     Rails.logger.info "======== MnmObExtension ======3==="
   end
 

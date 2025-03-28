@@ -793,7 +793,12 @@ class Quote < Request
   end
 
   def set_documentation_attributes_offline
-    send_later :set_documentation_attributes
+
+    #here is another test case 1 delayed job
+    #send_later :set_documentation_attributes
+
+    #sidekiq
+    SetDocumentationWorker.perform_async(self.id)
   end
 
   def set_documentation_attributes
@@ -1152,7 +1157,13 @@ class Quote < Request
         lr.invoice_number = nil
         flag = lr.create_and_record_pickup_if_required(user)
         break unless flag
-        lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
+
+        #test case 1 
+        #lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
+
+        #sidekiq
+        # Schedule the job to run after 1 minute
+        ComputeRateAndSaveWorker.perform_in(1.minute, lr.class.name, lr.id) if flag && draft_lrs && compute_charge
         lr.close_pickup_request_only
         flag
       end

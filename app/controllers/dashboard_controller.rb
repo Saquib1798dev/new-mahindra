@@ -408,11 +408,11 @@ end
   end
 
   def quick_search_lr_results_filter(search_results, check_for_related_lrs=true)
-    search_results = search_results.select(&:present?).reject(&:canceled?)
+    search_results = search_results.select(&:present?)
     if check_for_related_lrs
       search_results = search_results.map{|lr| quick_search_related_lr_results(lr) }.compact
                         .uniq.flatten.select{|lr| lr.is_a?(Lr)} 
-      search_results = search_results.select(&:present?).reject(&:canceled?)
+      search_results = search_results.select(&:present?)
     end
 
     obj = nil
