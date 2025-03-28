@@ -1466,6 +1466,7 @@ extend Memoist
     raise ShipxException.new("#{errors.full_messages.join(",")}", self) unless validate_for_delivery(is_dispatched)
     
     Lr.transaction do
+      self.delivered_at_location = self.delivered_at_location.to_s[0,100]
       save!
       if self.can_record_pod? && !self.pod.present?  
         self.send_later(:create_pod_record,is_pod_copy_received,current_user_id,self.delivered_at)
