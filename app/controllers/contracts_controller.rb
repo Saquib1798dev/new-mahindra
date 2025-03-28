@@ -106,9 +106,11 @@ class ContractsController < DesktopController
   end
 
   def create
-    if session[:draft_data].blank?
-      flash[:alert] = "Please select data in the modal before proceeding."
-      redirect_to new_contract_path(type: @contract_type) and return
+    if params[:company_group].present?
+      if session[:draft_data].blank?
+        flash[:alert] = "Please select data in the modal before proceeding."
+        redirect_to new_contract_path(type: @contract_type) and return
+      end
     end
      # Retrieve stored draft data if available
     selected_data = session[:draft_data]
