@@ -128,8 +128,12 @@ class SapProvision
       manage_sell_side_provision
     elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "SAP Provision 03 : manage_buy_side_provision : #{transport_order.id}"
-      manage_buy_side_provision
-      
+      consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+      if !consignment_type.present?
+        if !consignment_type.include?("MULTILEG")
+          manage_buy_side_provision
+        end
+      end
       if transport_order.is_a?(Challan)
         consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
         if consignment_type.present? && consignment_type.include?("MULTILEG")
@@ -318,18 +322,18 @@ class SapProvision::Create
   def create_mll_provision
     Rails.logger.info "SAP Provision 10 Inside create_mll_provision"
     active_revenue = revenue_contributer.current_provision_detail
-    Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue}"
+    Rails.logger.info "SAP Provision 111 Active Revenue : #{active_revenue.inspect}"
     active_cost = active_revenue.try(:cost_provision_detail)
-    Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost}"
+    Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost.inspect}"
     ProvisionDetail.transaction do
       if SapProvision.can_create_provision?(active_revenue)
         Rails.logger.info "SAP Provision 13"
         active_revenue = build_provision_detail_for
-        Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue}"
+        Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
         active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
       end
-      Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer}"
-      if revenue_contributer&.consignment_type == "MULTILEG"
+      Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer.inspect}"
+      if revenue_contributer&.consignment_type != "MULTILEG"
         if cost_contributer.present? && SapProvision.can_create_provision?(active_cost)
           Rails.logger.info "SAP Provision 13 inside Cost contributer : #{cost_contributer}"
           active_cost = build_provision_detail_for(:cost)
