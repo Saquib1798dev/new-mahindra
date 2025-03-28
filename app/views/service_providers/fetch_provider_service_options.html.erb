@@ -7,7 +7,7 @@
 
 <h3>Available Service Options</h3>
 <% j = 0 %>
-<%= form_for  @service_provider, url: create_provider_service_options_service_provider_path(@service_provider, service_category_id: @service_category.id), :html => {:class => "primary box", :style => "width: 100%", id: "post_form"} do |f| %>
+<%= form_for  @service_provider, url: create_provider_service_options_service_provider_path(@service_provider, service_category_id: @service_category.id), method: :put, :html => {:class => "primary box", :style => "width: 100%", id: "post_form"} do |f| %>
   <%= f.error_messages %>
   <table class="data invisible_table" id="form_table">
     <thead>
