@@ -67,7 +67,7 @@ class SapProvision
       
       if (obj.is_a?(Challan) && !obj.requestable.is_a?(Quote)) && !obj.requestable.is_a?(Lr)
         consignment_type = obj&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG") && !obj&.requestable&.delivery?
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
           Rails.logger.info "SAPProvision 0024"
 
           flag = true
@@ -132,7 +132,7 @@ class SapProvision
       
       if transport_order.is_a?(Challan)
         consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG") && !transport_order&.requestable&.delivery?
+        if consignment_type.present? && consignment_type.include?("MULTILEG")
           manage_network_buy_side_provision
         end
       elsif (transport_order.is_a?(Lr) && transport_order&.requestable.line_haul?)
@@ -329,31 +329,33 @@ class SapProvision::Create
         active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
       end
       Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer}"
-      if cost_contributer.present? && SapProvision.can_create_provision?(active_cost)
-        Rails.logger.info "SAP Provision 13 inside Cost contributer : #{cost_contributer}"
-        active_cost = build_provision_detail_for(:cost)
-        Rails.logger.info "SAP Provision 14 Active Cost : #{active_cost}"
-      elsif cost_contributer.blank?
-        Rails.logger.info "SAP Provision 15"
-        ch = SapProvision.get_cost_transport_order_for(revenue_contributer)
-        Rails.logger.info "SAP Provision 16 : ch #{ch.inspect}"
-        if ch.present? && ch.delivered? && Delayed::Job.where(queue: "provision").where("failed_at is null AND handler like ?", '%#{ch.id}%').pluck(:id).blank?
-          Rails.logger.info "SAP Provision 21 : ch #{ch.delivered?}"
-          ch.send_later_with_options({queue: 'provision', run_at: 2.minutes.since}, :manage_provision_offline)
-        elsif ch.blank? && revenue_contributer.is_a?(Lr) && revenue_contributer.delivered? && revenue_contributer.delivery_event_recorded_at.present? && revenue_contributer.dispatch_event_created_at.present? && ((revenue_contributer.delivery_event_recorded_at - revenue_contributer.dispatch_event_created_at) / 1.hour).round == 0
-          Rails.logger.info "SAP Provision 22 : ch #{ch.inspect}"
-          ch = SapProvision.get_buy_side_linked_shipment(revenue_contributer).procurement_challans.select{|ch| ch.send(:requestable_for_billing_is_manifest?) ? ch.send(:requestable_for_billing).try(:delivery?) : true}.last
-          Rails.logger.info "SAP Provision 23 : ch #{ch.inspect}"
-          ch.send_later_with_options({queue: 'provision', run_at: 5.minutes.since}, :manage_provision_offline) if ch.present? && ch.delivered?
+      if revenue_contributer&.consignment_type == "MULTILEG"
+        if cost_contributer.present? && SapProvision.can_create_provision?(active_cost)
+          Rails.logger.info "SAP Provision 13 inside Cost contributer : #{cost_contributer}"
+          active_cost = build_provision_detail_for(:cost)
+          Rails.logger.info "SAP Provision 14 Active Cost : #{active_cost}"
+        elsif cost_contributer.blank?
+          Rails.logger.info "SAP Provision 15"
+          ch = SapProvision.get_cost_transport_order_for(revenue_contributer)
+          Rails.logger.info "SAP Provision 16 : ch #{ch.inspect}"
+          if ch.present? && ch.delivered? && Delayed::Job.where(queue: "provision").where("failed_at is null AND handler like ?", '%#{ch.id}%').pluck(:id).blank?
+            Rails.logger.info "SAP Provision 21 : ch #{ch.delivered?}"
+            ch.send_later_with_options({queue: 'provision', run_at: 2.minutes.since}, :manage_provision_offline)
+          elsif ch.blank? && revenue_contributer.is_a?(Lr) && revenue_contributer.delivered? && revenue_contributer.delivery_event_recorded_at.present? && revenue_contributer.dispatch_event_created_at.present? && ((revenue_contributer.delivery_event_recorded_at - revenue_contributer.dispatch_event_created_at) / 1.hour).round == 0
+            Rails.logger.info "SAP Provision 22 : ch #{ch.inspect}"
+            ch = SapProvision.get_buy_side_linked_shipment(revenue_contributer).procurement_challans.select{|ch| ch.send(:requestable_for_billing_is_manifest?) ? ch.send(:requestable_for_billing).try(:delivery?) : true}.last
+            Rails.logger.info "SAP Provision 23 : ch #{ch.inspect}"
+            ch.send_later_with_options({queue: 'provision', run_at: 5.minutes.since}, :manage_provision_offline) if ch.present? && ch.delivered?
+          end
+          Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} #{ch.try(:id)} | #{ch.try(:state)} Auto Re-Triggered Cost when RP creation--> #{ch.try(:can_manage_provision?)}"
         end
-        Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} #{ch.try(:id)} | #{ch.try(:state)} Auto Re-Triggered Cost when RP creation--> #{ch.try(:can_manage_provision?)}"
-      end
-      active_revenue = revenue_contributer.current_provision_detail if active_revenue.blank?
-      Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} (#{revenue_contributer.transport_order_reference}) status--> #{revenue_contributer.state} --> [Revenue:- #{active_revenue.id}, Cost:- #{active_cost.try(:id)}] --> #{Time.now}"
-      if active_cost.present?
-        active_revenue.update_attributes({linked_detail_id: active_cost.id})
-        active_cost.update_attributes({linked_detail_id: active_revenue.id})
-        active_cost.send_later_with_options({queue: 'provision'}, :post_data) unless active_revenue.created?
+        active_revenue = revenue_contributer.current_provision_detail if active_revenue.blank?
+        Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} (#{revenue_contributer.transport_order_reference}) status--> #{revenue_contributer.state} --> [Revenue:- #{active_revenue.id}, Cost:- #{active_cost.try(:id)}] --> #{Time.now}"
+        if active_cost.present?
+          active_revenue.update_attributes({linked_detail_id: active_cost.id})
+          active_cost.update_attributes({linked_detail_id: active_revenue.id})
+          active_cost.send_later_with_options({queue: 'provision'}, :post_data) unless active_revenue.created?
+        end
       end
     end
   end
@@ -420,7 +422,7 @@ class SapProvision::Create
       return NWFEDED if cost_contributer.is_a?(AttachedVehicleOrder)
       Rails.logger.info "SAPProvision get_ref2 004"
       consignment_type = cost_contributer&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-      return SHIPXTRIP if consignment_type.present? && consignment_type.include?("MULTILEG") && !cost_contributer&.requestable&.delivery?
+      return NWFEADHOC if consignment_type.present? && consignment_type.include?("MULTILEG")
       Rails.logger.info "SAPProvision get_ref2 0044"
       return nil if !cost_contributer.try(:requestable_for_billing_is_manifest?) || cost_contributer.is_delivery_trip
       Rails.logger.info "SAP Provision get_ref2 005 "
