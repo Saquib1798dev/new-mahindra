@@ -98,7 +98,8 @@ class TransportOrder < ActiveRecord::Base
   after_save    :manage_provision_offline, if: Proc.new { |l| l.state_previously_changed? || l.contract_id_previously_changed? || l.total_charge_previously_changed? || l.number_previously_changed? || l.dispatch_date_previously_changed? || l.delivered_at_previously_changed? || l.shipper_id_previously_changed? || l.service_provider_id_previously_changed?}
   # after_save    :generate_provision_offline, if: Proc.new { |l| l.state_changed? || l.contract_id_changed? || l.rating_rule_id_changed? }
   # after_save    :revise_provision_offline, if: Proc.new { |l| l.total_charge_changed? || l.number_changed? || l.dispatch_date_changed? || l.delivered_at_changed? || l.shipper_id_changed? || l.service_provider_id_changed?}
-  after_create  :assign_service_lane_offline
+  # after_create  :assign_service_lane_offline
+  after_commit :assign_service_lane_offline, on: :create
   before_save   :update_closed_flag, if: Proc.new { |l| CLOSED_STATUSES.include?(l.state) }
   after_create  :trigger_analytics_job_for_analytics_invoice_detail
   before_update :trigger_analytics_job_for_analytics_invoice_detail
