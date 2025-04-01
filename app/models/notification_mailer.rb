@@ -277,7 +277,7 @@ class NotificationMailer < ActionMailer::Base
        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
        next unless lr
 
-       mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+       mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver_now
       end
     elsif @trip&.lrs&.count > 1
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
@@ -289,7 +289,7 @@ class NotificationMailer < ActionMailer::Base
         @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
         next unless @lr
 
-        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver_now
       end
     elsif @trip&.lrs&.count == 1
       @lr = @trip.lrs.first
