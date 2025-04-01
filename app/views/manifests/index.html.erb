@@ -60,11 +60,6 @@
       <th>Date</th>
       <th>Status</th>
       <th class="noprint">Actions</th>
-      <th>Procurement Type</th>
-      <th>LR Errors</th>
-      <th>LR Expected Count</th>
-      <th>LR Actual Count</th>
-
     </tr>
   </thead>
 
@@ -146,19 +141,6 @@
                 :html => {:id => "remove_manifest_#{manifest.id}", :title => "Click here to cancel this manifest"}, :confirm => 'Do you really want to cancel this manifest?' %>
           <% end -%>
         </td>
-        <td><%= manifest&.procurement_type %></td>
-        <td class="lr-error-content">
-          <% if manifest.present? && manifest&.lr_errors.present? %>
-            <% manifest_hash = JSON.parse(manifest&.lr_errors) %>
-          <% end %>
-          <%# if manifest&.expected_count != manifest&.actual_count %>
-            <span class="lr-error-short"><%= manifest.lr_errors.to_s.split[0, 5].join(' ') %></span>
-          <%# end %>
-          <span class="lr-error-full hidden"><%= manifest&.lr_errors.to_s %></span>
-          <a href="#" class="view-more-link hidden" onclick="toggleErrorContent(this); return false;">View More</a>
-        </td>
-        <td><%= manifest&.expected_count %></td>
-        <td><%= manifest&.actual_count %></td>
       </tr>
     <% end %>
   <% elsif @search_result -%>
@@ -275,10 +257,6 @@
     }
 }
 
-.hidden {
-    display: none;
-  }
-
 </style>
 
 <script type="text/javascript">
@@ -333,34 +311,4 @@
       }
     });
   });
-
-  document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll(".lr-error-content").forEach(function(td) {
-      var shortText = td.querySelector('.lr-error-short');
-      var viewMoreLink = td.querySelector('.view-more-link');
-
-      // Hide "View More" if shortText is empty
-      if (!shortText.textContent.trim()) {
-        viewMoreLink.classList.add('hidden');
-      } else {
-        viewMoreLink.classList.remove('hidden');
-      }
-    });
-  });
-
-  function toggleErrorContent(link) {
-    var td = link.closest('.lr-error-content');
-    var shortText = td.querySelector('.lr-error-short');
-    var fullText = td.querySelector('.lr-error-full');
-
-    if (fullText.classList.contains('hidden')) {
-      shortText.classList.add('hidden');
-      fullText.classList.remove('hidden');
-      link.textContent = 'View Less';
-    } else {
-      fullText.classList.add('hidden');
-      shortText.classList.remove('hidden');
-      link.textContent = 'View More';
-    }
-  }
 </script>
