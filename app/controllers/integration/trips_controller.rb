@@ -84,6 +84,22 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+  def listing_lane
+    @service_provider = current_user.try(:employed_by)
+    Rails.logger.info("Kuber2 listing_lane service_provider: #{@service_provider&.inspect}")
+    @lanes = @service_provider.lanes_for(@filter_type)
+    Rails.logger.info("Kuber2 listing_lane lanes: #{@lanes&.inspect}")
+    if @lanes.present?
+      render json: { status: "success", data: @lanes }, status: :ok
+    else
+      render json: { status: "error", message: "Lanes not found" }, status: :not_found
+    end
+    rescue ActiveRecord::RecordNotFound => e
+      render json: { status: "error", message: message }, status: status
+    rescue StandardError => e
+      render json: { status: "An error occurred", message: message }, status: internal_server_error
+  end
+
   def findv2
     identifier = params[:trip][:identifier]
     is_branch_user = !current_user.is_driver && current_user.has_privilege?(:can_manage_trip_list)
