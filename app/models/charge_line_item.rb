@@ -184,7 +184,6 @@ class ChargeLineItem < ActiveRecord::Base
   end
 
   def validate_total_charge
-    byebug
      Rails.logger.info("validate_total_charge update_attributes:#{total_charge.inspect}")
      Rails.logger.info("validate_total_charge update_attributes1:#{description.inspect}")
     if ChargeHelperMethods.is_penalty?(description)
