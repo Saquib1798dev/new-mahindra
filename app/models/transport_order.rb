@@ -1918,9 +1918,18 @@ class TransportOrder < ActiveRecord::Base
     _tax_exempt, _tax_exempt_reason_code = [false, ""]
     Rails.logger.info("inside  update_charges28:#{_tax_exempt.inspect}")
     Rails.logger.info("inside  update_charges29:#{_tax_exempt_reason_code.inspect}")
+    Rails.logger.info("inside  update_charges29-0:#{participants.inspect}")
     if ExtensionManager.extensions_implemented?(:tax_exempt_required, participants)
+      Rails.logger.info("inside  update_charges29-1:#{participants.inspect}")
+
        charges = charge_lines.inject({}) { |hash, cl| hash[cl.description] = hash[cl.description].to_f + cl.total_charge.to_f; hash }
+
+       Rails.logger.info("inside  update_charges29-2:#{charges.inspect}")
+       
       _tax_exempt, _tax_exempt_reason_code = ExtensionManager.call_extension(:tax_exempt_required, participants, transport_order: self, charges: charges)&.flatten
+
+      Rails.logger.info("inside  update_charges29-3:#{_tax_exempt.inspect}")
+      Rails.logger.info("inside  update_charges29-4:#{_tax_exempt_reason_code.inspect}")
     end
     [_tax_exempt, _tax_exempt_reason_code]
     Rails.logger.info("inside  update_charges30:#{_tax_exempt.inspect}")
