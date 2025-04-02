@@ -1925,11 +1925,15 @@ class TransportOrder < ActiveRecord::Base
 
   def can_exempt_tax?(charge_lines = [])
     _tax_exempt, _tax_exempt_reason_code = [false, ""]
+    Rails.logger.info("inside  update_charges28:#{_tax_exempt.inspect}")
+    Rails.logger.info("inside  update_charges29:#{_tax_exempt_reason_code.inspect}")
     if ExtensionManager.extensions_implemented?(:tax_exempt_required, participants)
        charges = charge_lines.inject({}) { |hash, cl| hash[cl.description] = hash[cl.description].to_f + cl.total_charge.to_f; hash }
       _tax_exempt, _tax_exempt_reason_code = ExtensionManager.call_extension(:tax_exempt_required, participants, transport_order: self, charges: charges)&.flatten
     end
     [_tax_exempt, _tax_exempt_reason_code]
+    Rails.logger.info("inside  update_charges30:#{_tax_exempt.inspect}")
+    Rails.logger.info("inside  update_charges31:#{_tax_exempt_reason_code.inspect}")
   end
 
   # def tax_rate(charge_type)

@@ -706,7 +706,7 @@ module ChargeCalculation
             _chargeable.create_general_event({description: "#{line_item.display_description} total changed from #{line_item.total_charge} to #{v['total_charge']}", creator_id: user.try(:id)}, Event::UPDATED) if line_item.total_charge.to_f != v['total_charge'].to_f && _chargeable.respond_to?(:create_general_event)
             Rails.logger.info("inside  update_charges13:#{line_item.inspect}")
             Rails.logger.info("inside  update_charges14:#{v.inspect}")
-            line_item.update_attributes!(v)
+            line_item.update_attributes!(v)  ### Fail
           else
             #self.charge_line_items.create!(v)
             line_item = self.charge_line_items.build(v)
@@ -718,6 +718,7 @@ module ChargeCalculation
       end
       self.base_charge = new_base_charge.round(2) if self.respond_to?(:base_charge=)
       #if freight has changed..then we should recompute other line items which are % Freight
+      Rails.logger.info("inside  update_charges27:#{freight_charge_changed.inspect}")
       if freight_charge_changed
         recompute_percentage_freight_lines!(self.charge_line_items)
         #should also recompute associated SO charges when freight is updated on transport order
