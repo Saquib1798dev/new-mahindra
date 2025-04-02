@@ -657,6 +657,7 @@ module ChargeCalculation
             # undoing that here. business rules are weird no? or my charge calculation techinque is weird :D
             v['units'] = 1 if v['units'].blank? || v['units'].to_f > 0
             new_total_charge = v['unit_charge'].to_f
+            new_total_charge = v['total_charge'].to_f  if v['description'] == RatingRule::FREIGHT_CHARGE ###Update
             Rails.logger.info("inside  update_charges6:#{new_total_charge.inspect}")
           elsif RatingRule.percentage_unit_types.include?(v['unit_measure'])
             v['units'] = 0 if v['units'].blank?
@@ -753,11 +754,14 @@ module ChargeCalculation
          tax_exempt, tax_exempt_reason  = self.can_exempt_tax?(charge_lines_without_tax_lines) if self.respond_to?(:can_exempt_tax?)
          Rails.logger.info("inside  update_charges19:#{tax_exempt.inspect}")
          Rails.logger.info("inside  update_charges20:#{tax_exempt_reason.inspect}")
-         if tax_exempt
+         if tax_exempt && !tax_exempt_reason.nil?
+          Rails.logger.info("inside if update_charges20-1: #{tax_lines.inspect}")
           self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"})
           tax_lines.map(&:destroy)
           self.charge_line_items.reject!{|cl| tax_lines.map(&:id).include?(cl.id) }
          else
+          Rails.logger.info("inside else update_charges20-2")
+          Rails.logger.info("inside else update_charges20-2: #{self.charge_line_items.inspect}")
           recompute_tax!(self.charge_line_items)
           Rails.logger.info("inside  update_charges21")
          end
@@ -780,6 +784,7 @@ module ChargeCalculation
       generate_sequence_number(self.charge_line_items)
       Rails.logger.info("inside  update_charges24:#{params.inspect}")
       update_attributes!(params)
+      recompute_tax!(self.charge_line_items)
       Rails.logger.info("inside  update_charges25:#{params.inspect}")
     end
   end
@@ -951,6 +956,7 @@ module ChargeCalculation
   end
 
   def igst_tax_for(charge_line_items)
+    Rails.logger.info("inside  update_charges30-1:#{charge_line_items.inspect}")
     charge_line_items.map{ |cl| ChargeHelperMethods.igst_tax_amount_for(cl.total_charge, self, cl.description) }.sum.round(2)
   end
 
@@ -1037,6 +1043,9 @@ module ChargeCalculation
       end
 
       igst_line = charge_line_items.select { |c| c.description == RatingRule::IGST_TAX }.first
+      Rails.logger.info("inside  update_charges31-1:#{igst_line.inspect}")
+      Rails.logger.info("inside  update_charges31-2:#{charge_line_items.inspect}")
+      Rails.logger.info("inside  update_charges31-3:#{_charge_line_items.inspect}")
       if igst_line.present?
         tax = igst_tax_for(_charge_line_items).to_f
         tax_added += tax - igst_line.total_charge.to_f
