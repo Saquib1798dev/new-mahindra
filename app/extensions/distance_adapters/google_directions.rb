@@ -59,6 +59,7 @@ class GoogleDirection
   end
 
   def get_google_api_key(company_id=nil, client_side=false)
+    return "AIzaSyDvJcE6f1Uu2PrN_V5sw65CxD8KMwCFTAU"
     GoogleDirection.get_google_api_key(company_id, client_side)
   end
 

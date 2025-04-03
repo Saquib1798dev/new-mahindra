@@ -37,7 +37,6 @@
     <div class="clear"></div>
 
     <xsl:variable name="customername" select="customer-name" />
-
     <!-- <p style="page-break-before: always;" /> -->
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
@@ -49,7 +48,6 @@
     <div class="chapter">
       <xsl:apply-templates mode="second-page-heading" select="."/>
       <xsl:for-each select="transport-orders/transport-order">
-
         <xsl:apply-templates mode="second-page-details" select=".">
           <xsl:with-param name="pos" select="position()"/>
           <xsl:with-param name="consignor" select="$customername"/>
@@ -65,7 +63,6 @@
             </tr>
           </table>
         </xsl:if>
-
         <xsl:if test= "position() = last()">
           <p style="text-align: right"></p>
         </xsl:if>
@@ -182,7 +179,6 @@
         </table>
       </div>
       <div class="clear"></div>
-
       <table class="visible_table" style="width: 90%;">
         <tr>
           <td><center>SR. No.</center></td>
@@ -199,7 +195,6 @@
           </xsl:for-each>
         </xsl:variable>
         <xsl:variable name="sorted_to" select="ext:node-set($sortedcopy)" />
-
         <!--<xsl:for-each select="charges">-->
         <xsl:for-each select="$sorted_to/charges">
           <xsl:for-each select="*">
@@ -401,13 +396,7 @@
         <td style="width:15px;  word-break: break-all;"><b>qty</b></td>
         <td style="width:40px;  word-break: break-all;"><b>Destination KM</b></td>
         <td style="width:50px;  word-break: break-all;"><b>Vehicle Category</b></td>
-        <xsl:for-each select="charges">
-          <xsl:for-each select="*">
-            <xsl:if test="is-tax-line = 'false'">
-              <td style="width:60px; word-break: break-all;"><b>RATE PER K.M</b></td>
-            </xsl:if>
-          </xsl:for-each>
-        </xsl:for-each>
+        <td style="width:60px; word-break: break-all;"><b>RATE PER K.M</b></td>
         <td style="width:60px;  word-break: break-all;"><b>T.Amount. </b></td>
       </tr>
     </table>
@@ -420,13 +409,13 @@
     <xsl:variable name="lr-type-of-customer" select="product-details/product-detail/lr-type-of-customer"/>
     <xsl:variable name="destination-km" select="product-details/product-detail/destination-km"/>
     <xsl:variable name="lr-truck-type" select="product-details/product-detail/lr-truck-type"/>
+    <xsl:variable name="lr-truck-max-weight" select="product-details/product-detail/lr-truck-max-weight"/>
     <xsl:variable name="freight-charge" select="translate(number(charges/freight-charge), 'aN', '0')"/>
     <xsl:variable name="loading-charge" select="translate(number(charges/loading-charge), 'aN', '0')"/>
     <xsl:variable name="rate-per-km" select="translate(number(product-details/product-detail/rate-per-km), 'aN', '0')"/>
     <xsl:variable name="totalcharge" select="translate(number(total-charge), 'aN', '0')"/>
     <!--<xsl:variable name="total-weight" select="sum(lrs/lr/weight-in-tonnes)"/>-->
     <xsl:variable name="total-weight" select="sum(lrs/lr/weight-in-kgs)"/>
-
 
     <table class="visible_table" style="width:190%;">
       <xsl:for-each select="product-details/product-detail">
@@ -445,7 +434,18 @@
         <td style="width:15px;  word-break: break-all;"><xsl:value-of select='lr-units'/></td>
         <td style="width:40px;  word-break: break-all;"><xsl:value-of select='$destination-km'/></td>
         <td style="width:50px;  word-break: break-all;"><xsl:value-of select='$lr-truck-type'/></td>
-        <td style="width:60px;  word-break: break-all; text-align: center;"><xsl:value-of select='$rate-per-km'/></td>
+        <xsl:choose>
+          <xsl:when test="$lr-truck-max-weight = 0.0">
+            <td style="width:60px; word-break: break-all; text-align: center;">
+              <xsl:value-of select="$rate-per-km"/>
+            </td>
+          </xsl:when>
+          <xsl:otherwise>
+            <td style="width:60px; word-break: break-all; text-align: center;">
+              <xsl:value-of select="format-number($rate-per-km div $lr-truck-max-weight, '0.00')"/>
+            </td>
+          </xsl:otherwise>
+        </xsl:choose>
         <xsl:if test="position() = 1">
           <td style="width:60px; word-break: break-all; text-align: center;" rowspan="{ $product-count }">
             <xsl:value-of select='$freight-charge'/>
@@ -454,7 +454,5 @@
         </tr>
       </xsl:for-each>
     </table>
-
-
   </xsl:template>
 </xsl:stylesheet>
