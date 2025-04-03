@@ -14,7 +14,7 @@ class GoogleDirection
     waypoints = waypoints.map { |w| w.is_a?(Array) ? w.join(",") : w }
     @options[:query][:origin] = origin if origin.present? 
     @options[:query][:destination] = destination if destination.present? 
-    if waypoints.present? && optimizeWaypoints.in?(nil, true)
+    if waypoints.present? && optimizeWaypoints.in?([nil, true])
       @options[:query][:waypoints] = (["optimize:true"] + waypoints).join("|")
     elsif waypoints.present?
       @options[:query][:waypoints] = (["optimize:false"] + waypoints).join("|")

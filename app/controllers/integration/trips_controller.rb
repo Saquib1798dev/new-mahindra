@@ -522,10 +522,6 @@ class Integration::TripsController < Integration::IntegrationsController
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
-      ##### Start Update assign invoice
-      @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
-      ##### END Update assign invoice
-      render_error(message: "Validation failed: #{@lr_cons_inv.errors.full_messages.join(', ')}") and return if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
       append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
   end
@@ -537,6 +533,7 @@ class Integration::TripsController < Integration::IntegrationsController
       # Merge new messages with existing ones (avoid duplicates)
       existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
       trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+      ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
     end
   end
 
@@ -637,22 +634,13 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Save consignment
-        ### Start Assign invoice in trip API
-        if @consignments_data.present?
-          @consignments_data.each do |consignment_data|
-            create_consignment_invoice(consignment_data)
-          end
-        end
-         ### END Assign invoice in trip API
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
-          @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
-
-          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
-            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return if @consignment_error != true
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
+            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
           end
         end
       end
