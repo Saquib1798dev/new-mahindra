@@ -702,7 +702,7 @@ class TransportOrder < ActiveRecord::Base
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
 
     TransportOrder.transaction do
-      Rails.logger.info "Transaction started for compute_rate_and_save"
+      Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
       self.lock!
       blank_out_contract
       if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
