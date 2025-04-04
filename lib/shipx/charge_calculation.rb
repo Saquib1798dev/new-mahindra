@@ -17,14 +17,19 @@ module ChargeCalculation
   end
 
   def add_new_charge_line_items(charge, rules_and_contents_map, for_full_load=nil)
+    Rails.logger.info "end charge line items---------"
+    Rails.logger.info "---------add_new_charge_line_items 1-----------#{rules_and_contents_map.inspect}"
     rateable = self.is_a?(TransportOrder) ? self : self.request
+    Rails.logger.info "---------add_new_charge_line_items 2-----------#{rateable.inspect}"
     array = []
     for_full_load = rateable.is_full_load if for_full_load.nil?
     # add base freight charge lines
     if charge.present? && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 3-----------#{charge.inspect}---#{contract_id.inspect}"
       array.push(*build_base_charge_line_items(rules_and_contents_map))
     elsif !self.is_a?(SuppServiceOrderBill)
       if for_full_load
+        Rails.logger.info "---------add_new_charge_line_items 4-----------#{for_full_load.inspect}"
         d = rateable.distance_with_no_precision
         array << charge_line_items.build(:description => RatingRule::FREIGHT_CHARGE,
                                 :unit_measure => RatingRule::ABSOLUTE,
@@ -35,6 +40,7 @@ module ChargeCalculation
                                 :total_charge => 0,
                                 :read_only => false)
       else
+        Rails.logger.info "---------add_new_charge_line_items 5-----------#{rateable.inspect}"
         #weight_method = ("chargable_weight_in_" + rateable.weight_measure.downcase).to_sym
         weight_method = ("chargable_weight_in_" + rateable.weight_measure&.downcase).to_sym if rateable.weight_measure.present?
         chargable_weight = weight_method.present? ? rateable.send(weight_method) : nil
@@ -65,22 +71,26 @@ module ChargeCalculation
 
     # add addnl charges from contract
     if charge.present? && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 6-----------#{charge.inspect}---#{contract_id.inspect}"
       array.push(*build_addnl_charge_line_items_from_contract(additional_charge_types))
       array.push(*detention_charge_if_required(array)) if rateable.is_like_ftl?
       array.push(*shipment_minimum_charge_offset(array)) if self.is_a?(TransportOrder)
     elsif self.is_a?(SuppServiceOrderBill) && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 7----------#{contract_id.inspect}"
       array.push(*build_addnl_charge_line_items_from_contract(additional_charge_types))
       array.push(*shipment_minimum_charge_offset(array)) if self.is_a?(TransportOrder)
     else
+      Rails.logger.info "---------add_new_charge_line_items 8----------#{rateable.inspect}"
       # add non contract charges
       array.push(*build_non_contract_charge_line_items(additional_charge_types)) # if no contract add all charges
       array.push(*detention_charge_if_required(array)) if rateable.is_like_ftl?
     end
-
-
+    Rails.logger.info "end charge line items---------"
+    Rails.logger.info "---------add_new_charge_line_items 9----------#{rateable.inspect}"
     array.push(*build_tax_charge_line_item(array)) if self.respond_to?(:tax_line_item_required?) && self.tax_line_item_required?
 
     array = generate_sequence_number(array)
+
   end
 
   def build_base_charge_line_items_old(rules_and_contents_map)
