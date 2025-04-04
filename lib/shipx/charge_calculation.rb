@@ -605,7 +605,7 @@ module ChargeCalculation
             # undoing that here. business rules are weird no? or my charge calculation techinque is weird :D
             v['units'] = 1 if v['units'].blank? || v['units'].to_f > 0
             new_total_charge = v['unit_charge'].to_f
-            new_total_charge = v['total_charge'].to_f  if v['description'] == RatingRule::FREIGHT_CHARGE ###Update
+            # new_total_charge = v['total_charge'].to_f  if v['description'] == RatingRule::FREIGHT_CHARGE ###Update by sandeep
             Rails.logger.info("inside  update_charges6:#{new_total_charge.inspect}")
           elsif RatingRule.percentage_unit_types.include?(v['unit_measure'])
             v['units'] = 0 if v['units'].blank?
@@ -692,7 +692,8 @@ module ChargeCalculation
          tax_exempt, tax_exempt_reason  = self.can_exempt_tax?(charge_lines_without_tax_lines) if self.respond_to?(:can_exempt_tax?)
          Rails.logger.info("inside  update_charges19:#{tax_exempt.inspect}")
          Rails.logger.info("inside  update_charges20:#{tax_exempt_reason.inspect}")
-         if tax_exempt && !tax_exempt_reason.nil?
+         if tax_exempt
+         # if tax_exempt && !tax_exempt_reason.nil? ##Rolback by sandeep
           Rails.logger.info("inside if update_charges20-1: #{tax_lines.inspect}")
           self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"})
           tax_lines.map(&:destroy)
@@ -722,7 +723,7 @@ module ChargeCalculation
       generate_sequence_number(self.charge_line_items)
       Rails.logger.info("inside  update_charges24:#{params.inspect}")
       update_attributes!(params)
-      recompute_tax!(self.charge_line_items)
+      # recompute_tax!(self.charge_line_items)  ###Rolback by sandeep
       Rails.logger.info("inside  update_charges25:#{params.inspect}")
     end
   end
