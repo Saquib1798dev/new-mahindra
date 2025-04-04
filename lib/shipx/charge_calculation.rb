@@ -17,7 +17,7 @@ module ChargeCalculation
   end
 
   def add_new_charge_line_items(charge, rules_and_contents_map, for_full_load=nil)
-    Rails.logger.info "end charge line items---------"
+    Rails.logger.info "start charge line items---------"
     Rails.logger.info "---------add_new_charge_line_items 1-----------#{rules_and_contents_map.inspect}"
     rateable = self.is_a?(TransportOrder) ? self : self.request
     Rails.logger.info "---------add_new_charge_line_items 2-----------#{rateable.inspect}"
@@ -588,15 +588,14 @@ module ChargeCalculation
     c, rules_and_contents_map = nil, nil
     adhoc_valid_contract = (self.is_a?(TransportOrder) && self.vehicle_id.present? && self.is_full_load ? service_provider.valid_adhoc_attached_vehicle_contract(self) : nil)
     return rate_by_adhoc_vehicle(adhoc_valid_contract) if adhoc_valid_contract.present?
-    valid_contracts = find_valid_contracts_for_rate
-    valid_contracts = filter_contracts_by_extension(valid_contracts)
-    valid_contracts = valid_contracts.find { |obj| obj == trip_order.contract }
+    valid_contracts = trip_order.contract
     self.contract_id = valid_contracts.id
     Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect}#{'-' * 20}"
     self.rating_rule_id = valid_contracts.rating_rules&.first&.id
     rules_and_contents_map = build_rateable_hash_for_group(valid_contracts)
+    rateable_charge = rules_and_contents_map.dig(rating_rule, "rateable_charge")
     Rails.logger.info "#{'-' * 20}rules_and_contents_map:#{rules_and_contents_map.inspect}#{'-' * 20}"
-    return [0.0, rules_and_contents_map]
+    return [rateable_charge, rules_and_contents_map]
   end
 
   def build_rateable_hash_for_group(valid_contracts)

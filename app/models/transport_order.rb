@@ -713,6 +713,7 @@ class TransportOrder < ActiveRecord::Base
           Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
           charge = charge.present? ? charge : 0.0
           line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge, rules_and_contents_map)
+          Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
           set_total_charge(line_item_array)
           save!
           Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
@@ -907,12 +908,68 @@ class TransportOrder < ActiveRecord::Base
     array
   end
 
-  def add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge=nil, rules_and_contents_map=nil)
-    array = []
+  # def add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge=nil, rules_and_contents_map=nil)
+  #   array = []
+  #   self.charge_line_items.destroy_all if self.charge_line_items.present?
+  #   # Add new charge line items
+  #   array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
+  #   array
+  # end
+
+  def add_group_wise_new_charge_line_items(build_from_rating_rule = false, charge = nil, rules_and_contents_map = nil)
+    Rails.logger.info "New charge line items started for LR ID: #{charge.inspect}"
+    trip_order = self.manifests&.first&.trip_order
+    charges = trip_order.charges
+    return [] unless trip_order.present?
+
+    # Destroy old items
     self.charge_line_items.destroy_all if self.charge_line_items.present?
-    # Add new charge line items
-    array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
-    array
+
+    lr_count = self.manifests&.first&.lrs&.count.to_i
+    lr_count = 1 if lr_count.zero?
+
+    new_items = []
+
+    trip_order.charge_line_items.each do |item|
+      new_charge = item.total_charge.to_f
+
+      # Apply new freight charge
+      if item.description.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
+       new_charge = charge
+
+      # Apply detention charge (split across LRs)
+      elsif item.description.to_s.downcase.include?("detention") && charges&.dig("detention_charge")
+       detention_total = charges["detention_charge"].to_f
+       new_charge = (detention_total / lr_count).round(2)
+      end
+
+      units = item.units.to_f
+      unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
+
+      # ✅ Build the new item attached to LR
+      new_item = self.charge_line_items.build(
+        description: item.description,
+        unit_measure: RatingRule::PROPORTIONATE,
+        fixed: false,
+        unit_charge: unit_charge,
+        units: units,
+        estimated_units: item.estimated_units,
+        total_charge: new_charge,
+        read_only: false,
+        currency: item.currency || "INR",
+        sequence_number: item.sequence_number,
+        is_minimum_charge: item.is_minimum_charge,
+        rating_rule_id: item.rating_rule_id,
+        notes: item.notes,
+        is_tax_line: item.is_tax_line,
+        fixed_charge: item.fixed_charge
+        )
+      new_items << new_item
+    end
+
+    self.save! # Save all at once
+    Rails.logger.info "New charge line items saved for LR ID: #{self.id} | Items: #{new_items.map(&:description)}"
+    new_items
   end
 
   def set_total_charge(line_items_array=nil)
