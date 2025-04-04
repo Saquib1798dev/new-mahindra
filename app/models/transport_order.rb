@@ -694,32 +694,40 @@ class TransportOrder < ActiveRecord::Base
   # end
 
   # new code pfizer
-   def compute_rate_and_save
+  def compute_rate_and_save
+    Rails.logger.info "========== compute_rate_and_save STARTED =========="
     return unless recompute_charges? && attached_vehicle_order.blank?
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
 
     TransportOrder.transaction do
+      Rails.logger.info "Transaction started for compute_rate_and_save"
       self.lock!
       blank_out_contract
       if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
         spot_vehicle_charge_calculation
       else
         if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+           Rails.logger.info "Detected company group - applying group-wise rate distribution"
           self.base_charge, rules_and_contents_map = rate_distibution_for_group
+          Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
           charge = charge.present? ? charge : 0.0
           line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge, rules_and_contents_map)
           set_total_charge(line_item_array)
           save!
+          Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
           create_revision_if_required!(line_item_array)
         else
+          Rails.logger.info "Default charge computation path"
           self.base_charge, rules_and_contents_map = rate
+          Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
           line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
           if line_items.blank?
             line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
               set_total_charge(line_item_array)
             save!
+            Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
             create_revision_if_required!(line_item_array)
           elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
             new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
@@ -728,6 +736,7 @@ class TransportOrder < ActiveRecord::Base
             else
               set_total_charge(new_charge_lines)
             end
+            Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
             save!
             create_revision_if_required!(new_charge_lines)
           end
