@@ -917,7 +917,7 @@ class TransportOrder < ActiveRecord::Base
   # end
 
   def add_group_wise_new_charge_line_items(build_from_rating_rule = false, charge = nil, rules_and_contents_map = nil)
-    Rails.logger.info "New charge line items started for LR ID: #{charge.inspect}"
+    Rails.logger.info "start the add group wise charge line items started for charge: #{charge.inspect}"
     trip_order = self.manifests&.first&.trip_order
     charges = trip_order.charges
     return [] unless trip_order.present?
@@ -946,7 +946,7 @@ class TransportOrder < ActiveRecord::Base
       units = item.units.to_f
       unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
 
-      # ✅ Build the new item attached to LR
+      # Build the new item attached to LR
       new_item = self.charge_line_items.build(
         description: item.description,
         unit_measure: RatingRule::PROPORTIONATE,
