@@ -72,7 +72,7 @@ class SapProvision
 
           flag = true
         end
-      elsif ((obj.is_a?(Lr) && !obj.requestable.is_a?(Quote)) && obj&.requestable&.line_haul?)
+      elsif (obj.is_a?(Lr) && obj&.requestable.present? && !obj.requestable.is_a?(Quote))  && (obj&.requestable&.try(:line_haul?) || obj&.manifests&.last.try(:line_haul?))
         consignment_type = obj&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
         if consignment_type.present? && consignment_type.include?("MULTILEG")
           Rails.logger.info "SAPProvision 0024"
@@ -139,7 +139,7 @@ class SapProvision
         if consignment_type.present? && consignment_type.include?("MULTILEG")
           manage_network_buy_side_provision
         end
-      elsif (transport_order.is_a?(Lr) && transport_order&.requestable&.line_haul?)
+      elsif (transport_order.is_a?(Lr) && transport_order&.requestable.try(:line_haul?))
         consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
         if consignment_type.present? && consignment_type.include?("MULTILEG")
           manage_network_buy_side_provision
