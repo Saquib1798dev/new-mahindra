@@ -713,7 +713,7 @@ class TransportOrder < ActiveRecord::Base
           self.base_charge, rules_and_contents_map = rate_distibution_for_group
           Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
           charge = charge.present? ? charge : 0.0
-          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge, rules_and_contents_map)
+          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
           Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
           set_total_charge(line_item_array)
           save!
@@ -918,7 +918,7 @@ class TransportOrder < ActiveRecord::Base
   # end
 
   def add_group_wise_new_charge_line_items(build_from_rating_rule = false, charge = nil, rules_and_contents_map = nil)
-    Rails.logger.info "New charge line items started for LR ID: #{charge.inspect}"
+    Rails.logger.info "start the add group wise charge line items started for charge: #{charge.inspect}"
     trip_order = self.manifests&.first&.trip_order
     charges = trip_order.charges
     return [] unless trip_order.present?
@@ -947,7 +947,7 @@ class TransportOrder < ActiveRecord::Base
       units = item.units.to_f
       unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
 
-      # ✅ Build the new item attached to LR
+      # Build the new item attached to LR
       new_item = self.charge_line_items.build(
         description: item.description,
         unit_measure: RatingRule::PROPORTIONATE,
