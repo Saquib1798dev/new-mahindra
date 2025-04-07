@@ -2479,7 +2479,8 @@ Migration::Application.routes.draw do
         post :prepare_invoices
         post :submit_invoices
         post :email_invoices
-        post :close_invoices        
+        post :close_invoices
+        post :revise_invoices
       end
     end
     resources :provision_manage, only: [] do
