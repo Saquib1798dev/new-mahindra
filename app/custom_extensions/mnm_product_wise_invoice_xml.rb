@@ -102,6 +102,7 @@ _proc = Proc.new do |op, rec|
           op[:builder].tag!("lr-number", lr&.try(:number))
           op[:builder].tag!("lr-units", content&.units.to_f)
           op[:builder].tag!("lr-truck-type", lr&.manifests&.first&.truck_category&.name )
+          op[:builder].tag!("lr-truck-max-weight", lr&.manifests&.first&.truck_category&.max_weight.to_f)
 	  op[:builder].tag!("new-date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id: lr.try(:id)).last.delivered_at))
           op[:builder].tag!("lr-vehicle-number", lr&.manifests&.first&.vehicle_number)
           query = <<~SQL
