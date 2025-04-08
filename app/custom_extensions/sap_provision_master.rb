@@ -245,13 +245,20 @@ class SapProvisionMaster
       contract_id = @provision_detail.transport_order.try(:contract_id)
       facility_id = @provision_detail.transport_order.try(:contract).try(:invoice_from_id)
     elsif @transport_order.is_a?(Lr)
+      Rails.logger.info "Logger 1  transport_order-> Provision: get_attrs: #{@transport_order.inspect}"
       transport_order_number = @transport_order.number
+      Rails.logger.info "Logger 2 -> Provision: get_attrs: #{transport_order_number.inspect}"
       _transaction_date = transaction_date.presence || @transport_order.original_eta
+      Rails.logger.info "Logger 3 -> Provision: get_attrs: #{_transaction_date.inspect}"
       provision_date = get_provision_date([@transport_order.dispatch_date, @transport_order.dispatch_event_created_at], [@transport_order.delivered_at, @transport_order.delivery_event_recorded_at])
+      Rails.logger.info "Logger 4 -> Provision: get_attrs: #{provision_date.inspect}"
       contract_id = @transport_order.try(:contract_id)
+      Rails.logger.info "Logger 5 -> Provision: get_attrs: #{contract_id.inspect}"
       internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      Rails.logger.info "Logger 6 -> Provision: get_attrs: #{internal_order_id.inspect}"
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(TripOrder)
+      Rails.logger.info "Logger 1 TripOrder -> Provision: get_attrs: #{@transport_order.inspect}"
       dispatch_created = @transport_order.manifest.dispatch_event.try(:created_at)
       delivery_created = @transport_order.manifest.challan.events.detect { |e| e.event_type == Event::DELIVERED }.try(:created_at)
       transport_order_number = @transport_order.transport_order_reference
