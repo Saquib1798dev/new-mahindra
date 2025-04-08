@@ -14,6 +14,7 @@
   email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
+  can_reverse_invoices_privilege: current_user.has_privilege?(:reverse_invoice),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
   						map{|c| {label: c.humanize, value: c}},
   facility_list: @facility_list_for_customer,
@@ -37,6 +38,7 @@
   email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices)) || (params[:type] == INTERNAL && current_user.has_privilege?(:view_internal_invoices))),
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices)) || (params[:type] == INTERNAL && current_user.has_privilege?(:view_internal_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice) || (params[:type] == INTERNAL && current_user.has_privilege?(:can_edit_internal_invoice))),
+  can_reverse_invoices_privilege: current_user.has_privilege?(:reverse_invoice),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
               map{|c| {label: c.humanize, value: c}},
   numbers: "",
@@ -57,6 +59,7 @@
   email_privilege: current_user.has_privilege?('email_invoice') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_submit_invoices_privilege: current_user.has_privilege?('can_submit_invoices') && ((params[:type] == CUSTOMER && current_user.has_privilege?(:view_customer_invoices)) || (params[:type] == VENDOR && current_user.has_privilege?(:view_vendor_invoices))),
   can_prepare_invoices_privilege: (params[:type] == CUSTOMER && current_user.has_privilege?(:can_edit_customer_invoice)) || (params[:type] == VENDOR && current_user.has_privilege?(:can_edit_vendor_invoice)),
+  can_reverse_invoices_privilege: current_user.has_privilege?(:reverse_invoice),
   status_list: [Invoice::IN_PROGRESS,Invoice::PREPARED, Invoice::SUBMITTED, Invoice::CLOSED].
   						map{|c| {label: c.humanize, value: c}},
   facility_list: @facility_list_with_company,

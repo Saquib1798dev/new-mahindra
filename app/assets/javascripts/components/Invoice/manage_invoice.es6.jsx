@@ -26,6 +26,7 @@ class ManageInvoices extends React.Component {
     this.state.internal_invoices_privilege = this.props.internal_invoices_privilege;
     this.state.can_submit_invoices_privilege = this.props.can_submit_invoices_privilege;
     this.state.can_prepare_invoices_privilege = this.props.can_prepare_invoices_privilege;
+    this.state.can_reverse_invoices_privilege = this.props.can_reverse_invoices_privilege;
     this.state.invoice_list = [];
     this.state.select_all_checkbox = false;
     this.handleGroupSelect = this.handleGroupSelect.bind(this);
@@ -480,7 +481,7 @@ class ManageInvoices extends React.Component {
              {this.state.status == "in_progress" && this.state.can_prepare_invoices_privilege ? (<span className="button"><button id="ask_prepare" type="submit" onClick= {this.handleSubmit.bind(this)}>Prepare Invoices</button></span>) : ""}
 
              {this.state.status == "submitted" ? (<span className="button"><button id="close_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Close Invoices</button></span>) : ""}
-             {this.state.status == "submitted" ? (<span className="button"><button id="revise_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Revise Invoices</button></span>) : ""}
+             {this.state.status == "submitted" && this.state.can_reverse_invoices_privilege ? (<span className="button"><button id="revise_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Reverse Invoices</button></span>) : ""}
           </span>) : ''}
         </div>
       </div>
