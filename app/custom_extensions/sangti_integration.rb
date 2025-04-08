@@ -63,7 +63,6 @@ class SangtiIntegration
 	private
 
 	def post_call_to_sangti(json_data)
-		debugger
 		Rails.logger.info("Sangti: inside post_call_to_sangti method")
 		trip_id = json_data[:trip_id]
   	url = "#{sangti_params[:sangti][:sangti_url]}?api_key=#{sangti_params[:sangti][:api_key]}"
