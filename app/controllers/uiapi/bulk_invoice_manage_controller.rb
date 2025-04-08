@@ -71,7 +71,7 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 			end
 		end
 		respond_to do |format|
-			format.json{render json: {message: "#{invoices.size} Invoices Revised successfully"}, status: :ok}
+			format.json{render json: {message: "#{ids.count} Invoices Revised successfully"}, status: :ok}
 		end
 	end
 end

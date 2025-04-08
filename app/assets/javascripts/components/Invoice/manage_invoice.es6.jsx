@@ -247,7 +247,6 @@ class ManageInvoices extends React.Component {
           return response.json().then(res => ({ body: res, id: response.id, ok: response.ok }))
          })
          .then(response => {
-          debugger;
           if(response.ok) {
             $("#select_all").prop("checked", false);
             if(target == 'email_invoices'){
