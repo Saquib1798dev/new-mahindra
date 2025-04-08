@@ -254,7 +254,7 @@ class SapProvisionMaster
       Rails.logger.info "Logger 4 -> Provision: get_attrs: #{provision_date.inspect}"
       contract_id = @transport_order.try(:contract_id)
       Rails.logger.info "Logger 5 -> Provision: get_attrs: #{contract_id.inspect}"
-      if @transport_order.try(:contract_id)&.original_shipper_group_id.present? && @transport_order.try(:contract_id)&.group_data.present?
+      if @transport_order.try(:contract)&.original_shipper_group_id.present? && @transport_order.try(:contract)&.group_data.present?
         Rails.logger.info "Logger 5 if -> Provision: for the company group level: #{contract_id.inspect}"
         internal_order_id = fetch_io_for_company_group_shipper(@transport_order)
       else
