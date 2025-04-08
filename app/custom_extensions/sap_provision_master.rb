@@ -254,7 +254,11 @@ class SapProvisionMaster
       Rails.logger.info "Logger 4 -> Provision: get_attrs: #{provision_date.inspect}"
       contract_id = @transport_order.try(:contract_id)
       Rails.logger.info "Logger 5 -> Provision: get_attrs: #{contract_id.inspect}"
-      internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      if @transport_order.try(:contract_id)&.original_shipper_group_id.present? && @transport_order.try(:contract_id)&.group_data.present?
+        internal_order_id = fetch_io_for_company_group_shipper(@transport_order)
+      else
+        internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      end
       Rails.logger.info "Logger 6 -> Provision: get_attrs: #{internal_order_id.inspect}"
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(TripOrder)
@@ -768,6 +772,18 @@ class SapProvisionMaster
 
   def cost_other_charge_gl_code
     @cost_other_charge_gl_code ||= cost_gl_codes.where(reference_1: "Other Charges").last.try(:name)
+  end
+
+  def fetch_io_for_company_group_shipper(transport_order)
+    transport_order = transport_order
+    contract = transport_order&.contract
+    group_data = contract&.group_data
+    shipper = transport_order&.shipper
+    group_data_json = JSON.parse(group_data)
+    matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+    internal_order = matching_row["internalOrder"]
+    internal_order_id = InternalOrder.find_by(id: internal_order_id)&.id
+    return internal_order_id
   end
 
 end
