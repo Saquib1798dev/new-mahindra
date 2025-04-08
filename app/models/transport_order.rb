@@ -4823,24 +4823,31 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def manage_provision_offline
+    Rails.logger.info "Logger 1 -> Provision: Checking if manage_provision_offline: #{self.inspect}"
     return close_provision_offline if can_close_provision?
     return unless can_manage_provision?
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
+      Rails.logger.info "Logger 2 -> Provision: Checking manage_provision_offline: #{self.inspect}"
       self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
+      Rails.logger.info "Logger 3 -> Provision: Checking manage_provision_offline: #{self.inspect}"
     end
   end
 
   def manage_provision(force=false)
     return unless can_manage_provision?(force)
+    Rails.logger.info "Logger 1 -> Provision: Checking if manage_provision: #{self.inspect}"
     ExtensionManager.call_extension(:transport_order_manage_provision, participants, transport_order: self, force: force)
   end
 
   def can_manage_provision?(force=false)
+    Rails.logger.info "Logger 1 -> can_manage_provision?: Starting can_manage_provision? manage check for ID: #{self.inspect}"
     return false if created? || pickup_recorded? || unconfirmed?
     return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
+    Rails.logger.info "Logger 2 -> can_manage_provision?: Checking conditions with can_manage_provision? date: #{contract.inspect}"
     @can_manage_provision ||= (can_custom_manage_provision && contract.present? && 
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
+    Rails.logger.info "Logger 3 -> can_manage_provision?: ending conditions with can_manage_provision? date: #{force.inspect}"
   end
 
   def generate_provision_offline
@@ -4879,12 +4886,15 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def can_create_provision?(force=false)
+    Rails.logger.info "Logger 1 -> can_create_provision?: Starting manage check for ID: #{self.inspect}"
     return false if created? || pickup_recorded? || unconfirmed?
     return false if !shipper.revenue_provision_required?
     return false if service_provider.shipx_customer? && shipper.shipx_customer?#MLL Network
+    Rails.logger.info "Logger 2 -> can_create_provision?: manage check for ID: #{self.inspect}"
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) && 
     automatic_charge_computation_required? && !foc? && edit_charge? &&
     (provision_details.blank? || current_provision_detail.completed?)
+    Rails.logger.info "Logger 3 -> ending can_create_provision?: ending manage check for ID: #{force.inspect}"
   end
 
   def can_revise_provision?
