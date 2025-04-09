@@ -1008,7 +1008,12 @@ end
 
 def send_report
   attributes = ActiveSupport::JSON.decode(params[:attributes])
-  NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, params[:report_name], attributes["attributes"])
+  #here to migrate
+  if is_worker_active?(MailReportForUserWorker)
+    MailReportForUserWorker.perform_async(current_user.id, referer, attrs, emails)
+  else
+    NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
+  end
   render nothing: true
 end
 
@@ -1466,7 +1471,13 @@ def render_report_by_action(attrs, referer, emails=current_user.try(:email))
   elsif attrs[:report_delivery] == SEND_REPORT
     attrs[:report_format] = CSV_FORMAT
     emails = emails if emails.present?
-    NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
+    #MIGRATE THIS 
+    if is_worker_active?(MailReportForUserWorker)
+      MailReportForUserWorker.perform_async(current_user.id, referer, attrs, emails)
+    else
+      NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
+    end
+
     # redirect_to request.referer, notice: "Report will be send to #{current_user.try(:email)}"
     redirect_to request.referer, notice: "Report will be send to #{emails}"
   end
