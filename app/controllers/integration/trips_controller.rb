@@ -646,7 +646,7 @@ class Integration::TripsController < Integration::IntegrationsController
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
-          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error[:message].present?
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
             render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
           end
         end
