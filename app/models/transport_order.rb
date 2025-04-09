@@ -935,18 +935,24 @@ class TransportOrder < ActiveRecord::Base
       new_charge = item.total_charge.to_f
 
       # Apply new freight charge
-      if item.description.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
+      if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
        new_charge = charge
 
       # Apply detention charge (split across LRs)
-      elsif item.description.to_s.downcase.include?("detention") && charges&.dig("detention_charge")
-       detention_total = charges["detention_charge"].to_f
-       new_charge = (detention_total / lr_count).round(2)
+      else
+        # All other charges split across LRs
+        total = charges[item_desc].to_f
+        new_charge = (total / lr_count).round(2)
       end
 
       units = item.units.to_f
       unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
 
+      # Special condition: "LR charge" => units = 1
+      if item&.description&.to_s.downcase == "lr charge"
+        units = 1
+      end
+      Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}"
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
         description: item.description,
