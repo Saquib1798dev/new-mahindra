@@ -782,11 +782,13 @@ class SapProvisionMaster
   def fetch_io_for_company_group_shipper(transport_order)
     contract = transport_order&.contract
     group_data = contract&.group_data
-    shipper = transport_order&.shipper
+    shipper_id = transport_order&.shipper&.id
     group_data_json = JSON.parse(group_data)
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
     matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
     internal_order = matching_row["internalOrder"]
     internal_order_id = InternalOrder.find_by(id: internal_order_id)&.id
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"
     return internal_order_id
   end
 
