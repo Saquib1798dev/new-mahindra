@@ -538,6 +538,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def validate_and_save_lr(params,manifest)
     @manifest = manifest
     params[:lr] = params.dup
+    @consignments_data = params[:lr].delete(:consignment_invoices)
     if @manifest.present? && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
@@ -630,6 +631,13 @@ class Integration::TripsController < Integration::IntegrationsController
 
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
+        ### Start Assign invoice in trip API
+        if @consignments_data.present?
+          @consignments_data.each do |consignment_data|
+            create_consignment_invoice(consignment_data)
+          end
+        end
+         ### END Assign invoice in trip API
         ### Save consignment
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
@@ -646,6 +654,32 @@ class Integration::TripsController < Integration::IntegrationsController
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @cons_message   if @cons_message.present?
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
+    end
+  end
+
+  def create_consignment_invoice(consignment_data)
+    @lr_cons_inv = @consignment.consignment_invoices.new(
+      eway_bill_status: "not_required",
+      added_by: "api",
+      creator_id: current_user.id.presence,
+      delivery_order_number: consignment_data[:delivery_order_number],
+      invoice_number: consignment_data[:invoice_number].to_s,
+      invoice_date: consignment_data[:invoice_date],
+      invoice_value: consignment_data[:invoice_value],
+      cod_amount: consignment_data[:cod_amount],
+      pickable_units: consignment_data[:pickable_units],
+      weight: consignment_data[:weight],
+      weight_measure: consignment_data[:weight_measure],
+      volumetric_weight: consignment_data[:volumetric_weight],
+      eway_bill_number: consignment_data[:eway_bill_number],
+      eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
+    )
+    if @lr_cons_inv.save
+      @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+      @consignment.save
+      @consignment.reload
+    else
+      Rails.logger.error "Rendering error response:#{@lr_cons_inv.errors.full_messages.inspect}"
     end
   end
 
@@ -911,12 +945,13 @@ class Integration::TripsController < Integration::IntegrationsController
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
-                render_trip_challan_lr_response(@manifest) and return
+                #render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
               end
             end
           end
+            render_trip_challan_lr_response(@manifest) and return
         else
           render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
