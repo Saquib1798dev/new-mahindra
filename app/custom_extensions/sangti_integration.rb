@@ -1,5 +1,6 @@
 require 'logger'
 require 'csv'
+require 'httparty'
 ### event = 5525108
 class SangtiIntegration
 	Rails.logger.info("Sangti start time: #{Time.current}")

@@ -19,7 +19,7 @@
       <td><%= @procurement_request&.requestable&.lrs&.map(&:number).join(',') %></td>
       <td><%= @procurement_request&.requestable&.number %></td>
       <td><%= @procurement_request&.requestable&.lrs&.first&.consignor_city  %></td>
-      <td><%= @procurement_request&.requestable&.lrs&.first&.consignee_city %></td>
+      <td><%= (@procurement_request&.requestable&.lrs > 1) ? @procurement_request&.requestable&.lrs&.first&.consignee_city : @procurement_request&.requestable&.lrs&.last&.consignee_city%></td>
       <td><%= @procurement_request&.requestable&.truck_category&.name  %></td>
       <td><%= "NA" %></td>
     </tr>

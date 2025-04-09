@@ -1,0 +1,17 @@
+:concurrency: 25
+:queues:
+  - default
+  - mailers
+  - file
+  - master
+
+redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true
+
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true

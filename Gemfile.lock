@@ -264,6 +264,9 @@ GEM
       builder (>= 2.1.2)
       rexml (~> 3.0)
     highline (2.1.0)
+    httparty (0.21.0)
+      mini_mime (>= 1.0.0)
+      multi_xml (>= 0.5.2)
     httpclient (2.8.3)
     httpi (2.5.0)
       rack
@@ -304,6 +307,7 @@ GEM
     mini_portile2 (2.3.0)
     minitest (5.15.0)
     multi_json (1.15.0)
+    multi_xml (0.6.0)
     multipart-post (2.3.0)
     mustermann (2.0.2)
       ruby2_keywords (~> 0.0.1)
@@ -393,6 +397,7 @@ GEM
       execjs
       railties (>= 3.2)
       tilt
+    redis (4.5.1)
     ref (2.0.0)
     request_store (1.7.0)
       rack (>= 1.4)
@@ -455,6 +460,14 @@ GEM
       nori (~> 2.4)
       wasabi (~> 3.4)
     sexp_processor (4.16.1)
+    sidekiq (5.2.10)
+      connection_pool (~> 2.2, >= 2.2.2)
+      rack (~> 2.0)
+      rack-protection (>= 1.5.0)
+      redis (~> 4.5, < 4.6.0)
+    sidekiq-statistic (1.4.0)
+      sidekiq (>= 5.0)
+      tilt (~> 2.0)
     simple_captcha2 (0.4.3)
       rails (>= 4.1)
     sinatra (2.2.4)
@@ -577,6 +590,7 @@ DEPENDENCIES
   galetahub-simple_captcha (~> 0.1.5)
   geokit
   googlecharts
+  httparty
   httpclient
   in_place_editing!
   jbuilder (~> 2.5)
@@ -621,6 +635,8 @@ DEPENDENCIES
   rvm-capistrano
   sass-rails (~> 5.0)
   savon
+  sidekiq
+  sidekiq-statistic
   simple_captcha2 (~> 0.4.0)
   spreadsheet
   spring

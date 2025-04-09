@@ -16,7 +16,6 @@
 #  updated_at            :datetime
 #  error_file_path       :string(255)
 #
-
 class FileUploadsController < DesktopController
   before_action :only => [:create, :index, :new, :translation_templates ]  {|c| c.authorize_filter(nil, skip_check=true)}
 
@@ -42,7 +41,10 @@ class FileUploadsController < DesktopController
     if @file_upload.save
       sp_id = params["file_upload"]["service_provider_id"]
       file_upload = @file_upload
-      @file_upload.send_later_with_options({queue: @file_upload.delayed_queue}, :process_uploaded_file, true, current_user, sp_id, file_upload)
+      #job changed 1 
+      #@file_upload.send_later_with_options({queue: @file_upload.delayed_queue}, :process_uploaded_file, true, current_user, sp_id, file_upload)
+      FileUploadProcessorWorker.set(queue: @file_upload.delayed_queue).perform_async(@file_upload.id,true,current_user.id,sp_id)
+
       flash[:notice] = "Successfully accepted file for processing."
       redirect_to new_file_upload_path(upload_type: params[:upload_type])
     else

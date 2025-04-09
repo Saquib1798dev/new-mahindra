@@ -17,14 +17,19 @@ module ChargeCalculation
   end
 
   def add_new_charge_line_items(charge, rules_and_contents_map, for_full_load=nil)
+    Rails.logger.info "start charge line items---------"
+    Rails.logger.info "---------add_new_charge_line_items 1-----------#{rules_and_contents_map.inspect}"
     rateable = self.is_a?(TransportOrder) ? self : self.request
+    Rails.logger.info "---------add_new_charge_line_items 2-----------#{rateable.inspect}"
     array = []
     for_full_load = rateable.is_full_load if for_full_load.nil?
     # add base freight charge lines
     if charge.present? && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 3-----------#{charge.inspect}---#{contract_id.inspect}"
       array.push(*build_base_charge_line_items(rules_and_contents_map))
     elsif !self.is_a?(SuppServiceOrderBill)
       if for_full_load
+        Rails.logger.info "---------add_new_charge_line_items 4-----------#{for_full_load.inspect}"
         d = rateable.distance_with_no_precision
         array << charge_line_items.build(:description => RatingRule::FREIGHT_CHARGE,
                                 :unit_measure => RatingRule::ABSOLUTE,
@@ -35,6 +40,7 @@ module ChargeCalculation
                                 :total_charge => 0,
                                 :read_only => false)
       else
+        Rails.logger.info "---------add_new_charge_line_items 5-----------#{rateable.inspect}"
         #weight_method = ("chargable_weight_in_" + rateable.weight_measure.downcase).to_sym
         weight_method = ("chargable_weight_in_" + rateable.weight_measure&.downcase).to_sym if rateable.weight_measure.present?
         chargable_weight = weight_method.present? ? rateable.send(weight_method) : nil
@@ -65,30 +71,37 @@ module ChargeCalculation
 
     # add addnl charges from contract
     if charge.present? && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 6-----------#{charge.inspect}---#{contract_id.inspect}"
       array.push(*build_addnl_charge_line_items_from_contract(additional_charge_types))
       array.push(*detention_charge_if_required(array)) if rateable.is_like_ftl?
       array.push(*shipment_minimum_charge_offset(array)) if self.is_a?(TransportOrder)
     elsif self.is_a?(SuppServiceOrderBill) && contract_id.present?
+      Rails.logger.info "---------add_new_charge_line_items 7----------#{contract_id.inspect}"
       array.push(*build_addnl_charge_line_items_from_contract(additional_charge_types))
       array.push(*shipment_minimum_charge_offset(array)) if self.is_a?(TransportOrder)
     else
+      Rails.logger.info "---------add_new_charge_line_items 8----------#{rateable.inspect}"
       # add non contract charges
       array.push(*build_non_contract_charge_line_items(additional_charge_types)) # if no contract add all charges
       array.push(*detention_charge_if_required(array)) if rateable.is_like_ftl?
     end
-
-
+    Rails.logger.info "end charge line items---------"
+    Rails.logger.info "---------add_new_charge_line_items 9----------#{rateable.inspect}"
     array.push(*build_tax_charge_line_item(array)) if self.respond_to?(:tax_line_item_required?) && self.tax_line_item_required?
 
     array = generate_sequence_number(array)
+
   end
 
-  def build_base_charge_line_items(rules_and_contents_map)
+  def build_base_charge_line_items_old(rules_and_contents_map)
     array = []
+    Rails.logger.info "---------------------1 rules_and_contents_map #{rules_and_contents_map.inspect} -----#{self.inspect}"
     if rules_and_contents_map.present?
       rateable_obj = self.is_a?(Response) ? self.request : self
+      Rails.logger.info "---------------------2 rules_and_contents_map rateable_obj #{rules_and_contents_map.inspect} -----#{rateable_obj.inspect}"
       rules_and_contents_map.each do |rule, rateable_hash|
         rateable_contents = rateable_hash[RATEABLE_CONTENTS]
+        Rails.logger.info "---------------------rules_and_contents_map rateable_contents #{rateable_contents.inspect}"
         orig_total_charge = rateable_hash[RATEABLE_CHARGE]
         unit_measure      = rule.unit
         units             = rule.rateable_units(rateable_obj, rateable_contents)
@@ -108,12 +121,77 @@ module ChargeCalculation
                                      :unit_charge => rev_unit_charge,
                                      :units => units,
                                      :estimated_units => units,
-                                     :total_charge => rev_total_charge,
+                                     :total_charge => orig_total_charge,
                                      :rating_rule_id => rule.id,
                                      :is_minimum_charge => rule.min_charges?(rev_total_charge),
                                      :fixed_charge => rule.fixed_charges,
                                      :read_only => true)
         cl.build_content_and_charge_line(rateable_contents, rateable_obj)
+        array << cl
+      end
+    end
+    array
+  end
+
+  def build_base_charge_line_items(rules_and_contents_map)
+    array = []
+    Rails.logger.info "Logger 1 ➜ Starting build_base_charge_line_items | rules_and_contents_map: #{rules_and_contents_map.inspect}"
+    if rules_and_contents_map.present?
+      rateable_obj = self.is_a?(Response) ? self.request : self
+      Rails.logger.info "Logger 2 ➜ rateable_obj determined: #{rateable_obj.inspect}"
+      rules_and_contents_map.each do |rule, rateable_hash|
+        Rails.logger.info "Logger 3 ➜ Processing rule: #{rule.inspect} | rateable_hash: #{rateable_hash.inspect}"
+        rateable_contents = rateable_hash[RATEABLE_CONTENTS]      
+        orig_total_charge = rateable_hash[RATEABLE_CHARGE]
+        unit_measure      = rule&.unit
+        units             = rule&.rateable_units(rateable_obj, rateable_contents)
+
+        Rails.logger.info "Logger 4 ➜ rateable_contents: #{rateable_contents.inspect}"
+        Rails.logger.info "Logger 5 ➜ orig_total_charge: #{orig_total_charge.inspect}"
+        Rails.logger.info "Logger 6 ➜ unit_measure: #{unit_measure.inspect}, units: #{units.inspect}"
+
+
+        effective_date    = rateable_obj.respond_to?(:transaction_date) ? rateable_obj.transaction_date : Time.now
+        _contract         = contract.inherited_from_contract.presence || contract
+        Rails.logger.info "Logger 7 ➜ effective_date: #{effective_date} | _contract: #{_contract.inspect}"
+
+        total_charge_without_min = rule&.min_charges?(orig_total_charge) ? units.to_f * rule&.charge_per_unit.to_f + rule&.fixed_charges.to_f : orig_total_charge
+        Rails.logger.info "Logger 8 ➜ total_charge_without_min: #{total_charge_without_min.inspect} | min_charges?: #{rule&.min_charges?(orig_total_charge).inspect}"
+
+        rev_total_charge  = _contract.freight_revision_charge_for(total_charge_without_min, effective_date, units)
+        Rails.logger.info "Logger 9 ➜ rev_total_charge (before min/max cap): #{rev_total_charge.inspect}"
+
+        # rev_total_charge  = rule&.min_charges.to_f.round(2) if rev_total_charge.to_f.round(2) <= rule&.min_charges.to_f.round(2)
+        # rev_total_charge  = rule&.max_charges.to_f.round(2) if rule&.max_charges.to_f > 0.0 && rev_total_charge.to_f.round(2) >= rule&.max_charges.to_f.round(2)
+        # rev_unit_charge   = orig_total_charge.to_f.round(2) != rev_total_charge.to_f.round(2) && units > 0 ? ((rev_total_charge - rule&.fixed_charges.to_f)/ units).to_f.round(2) : rule&.unit_charge
+
+        if rev_total_charge.to_f.round(2) <= rule&.min_charges.to_f.round(2)
+          rev_total_charge = rule&.min_charges.to_f.round(2)
+          Rails.logger.info "Logger 10 ➜ Applied min_charges: #{rev_total_charge.inspect}"
+        end
+
+        if rule&.max_charges.to_f > 0.0 && rev_total_charge.to_f.round(2) >= rule&.max_charges.to_f.round(2)
+          rev_total_charge = rule&.max_charges.to_f.round(2)
+          Rails.logger.info "Logger 11 ➜ Applied max_charges: #{rev_total_charge.inspect}"
+        end
+
+        rev_unit_charge = (orig_total_charge.to_f.round(2) != rev_total_charge.to_f.round(2) && units > 0) ?
+                            ((rev_total_charge - rule&.fixed_charges.to_f)/ units).to_f.round(2) :
+                            rule&.unit_charge
+        Rails.logger.info "Logger 12 ➜ rev_unit_charge: #{rev_unit_charge.inspect} | rule.unit_charge: #{rule&.unit_charge.inspect}"
+        cl = charge_line_items.build(:description => RatingRule::FREIGHT_CHARGE,
+                                     :unit_measure => unit_measure,
+                                     :fixed => false,
+                                     :unit_charge => rev_unit_charge,
+                                     :units => units,
+                                     :estimated_units => units,
+                                     :total_charge => rev_total_charge,
+                                     :rating_rule_id => rule&.id,
+                                     :is_minimum_charge => rule&.min_charges?(rev_total_charge),
+                                     :fixed_charge => rule&.fixed_charges,
+                                     :read_only => true)
+        cl.build_content_and_charge_line(rateable_contents, rateable_obj)
+        Rails.logger.info "Logger 13 ➜ Created charge_line_item: #{cl.inspect}"
         array << cl
       end
     end
@@ -318,6 +396,7 @@ module ChargeCalculation
       notes = rules.set_notes(rateable_obj)
     end
 
+    # cl = charge_line_items.build(:description => "charge_type",
     cl = charge_line_items.build(:description => charge_type,
                                   :unit_measure => unit_measure,
                                   :fixed => false,
@@ -498,13 +577,86 @@ module ChargeCalculation
     return [c, rules_and_contents_map]
   end
 
+  def rate_distibution_for_group
+    trip_order = self.manifests&.first&.trip_order
+    t0 = Time.current
+    logger.info "######### Rating started #{self.class.name} #{self.id}..."
+    rateable_obj            = self.is_a?(Response) ? self.request : self
+    return [nil,nil] if rateable_obj.blank?
+    product_category_ids    = rateable_obj.product_category_ids.presence || []
+
+    c, rules_and_contents_map = nil, nil
+    adhoc_valid_contract = (self.is_a?(TransportOrder) && self.vehicle_id.present? && self.is_full_load ? service_provider.valid_adhoc_attached_vehicle_contract(self) : nil)
+    return rate_by_adhoc_vehicle(adhoc_valid_contract) if adhoc_valid_contract.present?
+    valid_contracts = trip_order.contract
+    self.contract_id = valid_contracts.id
+    Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect}#{'-' * 20}"
+    self.rating_rule_id = valid_contracts.rating_rules&.first&.id
+    rules_and_contents_map = build_rateable_hash_for_group(valid_contracts)
+    rateable_charge = rules_and_contents_map.dig(rating_rule, "rateable_charge")
+    Rails.logger.info "#{'-' * 20}rules_and_contents_map:#{rules_and_contents_map.inspect}#{'-' * 20}"
+    return [rateable_charge, rules_and_contents_map]
+  end
+
+  def build_rateable_hash_for_group(valid_contracts)
+    # Fetch the first rating rule
+    rating_rule = valid_contracts.rating_rules.first
+
+    # Fetch LR contents from the rating rule
+    lr_contents = self.lr_contents
+    lr_weight = self.weight
+    trip_order = self.manifests&.first&.trip_order
+    trip_weight = (trip_order.weight_measure.eql? "Tonnes") ? trip_order.weight * 1000 : trip_order.weight
+    total_freight =  trip_order&.charges
+    total_freight = if total_freight.is_a?(Hash)
+                      total_freight["freight_charge"].to_f
+                    else
+                      total_freight.to_f
+                    end
+    # Calculate the rateable charge
+    rateable_charge = (lr_weight.to_f / trip_weight.to_f) * total_freight
+    Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect} rateable_charge:#{rateable_charge.inspect}#{'-' * 20} "
+    # Construct the nested hash with the desired structure
+    rateable_contents = {
+      rating_rule => {
+        "rateable_charge" => rateable_charge.round(2), # Rounded to two decimals
+        "rateable_contents" => lr_contents
+      }
+    }
+    return rateable_contents
+  end
+
+  # def find_valid_contracts_for_rate
+  #   customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
+  #   mediator_contracts, mediator_general_contracts = mediator.present? ? mediator.valid_contracts_for(self) : [[],[]]
+  #   customer_contracts + mediator_contracts + mediator_general_contracts + general_contracts
+  # end
+
   def find_valid_contracts_for_rate
-    customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
-    mediator_contracts, mediator_general_contracts = mediator.present? ? mediator.valid_contracts_for(self) : [[],[]]
+    # Check if manifests are present and the company group ID is not present
+    if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+      trip_order = self.manifests&.last&.trip_order
+      return [] if trip_order.blank?
+
+      # Use the manifest as the rateable object for finding contracts
+      customer_contracts, general_contracts = service_provider.valid_contracts_for(trip_order)
+      mediator_contracts, mediator_general_contracts = trip_order.mediator.present? ?
+                                                        trip_order.mediator.valid_contracts_for(trip_order) :
+                                                        [[], []]
+    else
+      # Use the default rateable object
+      customer_contracts, general_contracts = service_provider.valid_contracts_for(self)
+      mediator_contracts, mediator_general_contracts = mediator.present? ?
+                                                        mediator.valid_contracts_for(self) :
+                                                        [[], []]
+    end
+
+    # Combine all the valid contracts
     customer_contracts + mediator_contracts + mediator_general_contracts + general_contracts
   end
 
   def update_charges(params, user=nil)
+    Rails.logger.info("inside  update_charges1:#{params.inspect}")
     self.class.shipx_transaction do
       tc = 0.0
       new_base_charge = 0.0
@@ -514,11 +666,15 @@ module ChargeCalculation
       charge_line_items_attributes = params.delete('charge_line_items_attributes')
       if charge_line_items_attributes.present?
         cl_ids_from_screen = charge_line_items_attributes.values.map{|arr| arr["id"]}.select(&:present?).map(&:to_i)
+        Rails.logger.info("inside  update_charges2:#{charge_line_items.inspect}")
+        Rails.logger.info("inside  update_charges3:#{cl_ids_from_screen.inspect}")
+        Rails.logger.info("inside  update_charges4:#{charge_line_items.inspect}")
         if charge_line_items.present? && (cl_ids_from_screen - charge_line_items.map(&:id)).present?
           raise ShipxException.new("Error while updating the charges. Please try again", self)
         end
       end
       if charge_line_items_attributes.present?
+        Rails.logger.info("inside  update_charges5:#{charge_line_items_attributes.inspect}")
         charge_line_items_attributes.each do |k, v|
           line_item = charge_line_items.detect {|cl| cl.id == v["id"].to_i}
           v['unit_charge'] = 0 if v['unit_charge'].blank?
@@ -529,14 +685,20 @@ module ChargeCalculation
             # undoing that here. business rules are weird no? or my charge calculation techinque is weird :D
             v['units'] = 1 if v['units'].blank? || v['units'].to_f > 0
             new_total_charge = v['unit_charge'].to_f
+            # new_total_charge = v['total_charge'].to_f  if v['description'] == RatingRule::FREIGHT_CHARGE ###Update by sandeep
+            Rails.logger.info("inside  update_charges6:#{new_total_charge.inspect}")
           elsif RatingRule.percentage_unit_types.include?(v['unit_measure'])
             v['units'] = 0 if v['units'].blank?
             new_total_charge = v['unit_charge'].to_f * v['units'].to_f / 100.0
+            Rails.logger.info("inside  update_charges7:#{new_total_charge.inspect}")
           else
             v['units'] = 0 if v['units'].blank?
             new_total_charge = v['unit_charge'].to_f * v['units'].to_f
+            Rails.logger.info("inside  update_charges8:#{new_total_charge.inspect}")
           end
           new_total_charge += v['fixed_charge'].to_f
+          Rails.logger.info("inside  update_charges9:#{orig_total_charge.inspect}")
+          Rails.logger.info("inside  update_charges10:#{new_total_charge.inspect}")
           if orig_total_charge.round(2) != new_total_charge.round(2)
             if v['is_minimum_charge'] == '1' || v['is_minimum_charge'] == true
               if orig_total_charge > new_total_charge
@@ -559,33 +721,52 @@ module ChargeCalculation
             end
           end
           new_total_charge = -1 * new_total_charge if ChargeHelperMethods.is_penalty?(line_item.try(:description).presence||v[:description])
+          Rails.logger.info("inside  update_charges11:#{new_total_charge.inspect}")
           v.merge!('total_charge' => new_total_charge.round(2))
           if self.is_a?(TransportOrder) && v['description'] == RatingRule::FREIGHT_CHARGE
             new_base_charge += new_total_charge
             freight_charge_changed = true 
+            Rails.logger.info("inside  update_charges26:#{new_base_charge.inspect}")
           end
           if line_item.present?
+            Rails.logger.info("inside  update_charges12:#{line_item.inspect}")
             v.delete('id')
             _chargeable = line_item.chargeable.is_a?(TripOrder) ? line_item.chargeable.manifest : line_item.chargeable
             _chargeable.create_general_event({description: "#{line_item.display_description} total changed from #{line_item.total_charge} to #{v['total_charge']}", creator_id: user.try(:id)}, Event::UPDATED) if line_item.total_charge.to_f != v['total_charge'].to_f && _chargeable.respond_to?(:create_general_event)
-            line_item.update_attributes!(v)
+            Rails.logger.info("inside  update_charges13:#{line_item.inspect}")
+            Rails.logger.info("inside  update_charges14:#{v.inspect}")
+            line_item.update_attributes!(v)  ### Fail
           else
             #self.charge_line_items.create!(v)
             line_item = self.charge_line_items.build(v)
+            Rails.logger.info("inside  update_charges15:#{line_item.inspect}")
           end
           tax_lines << line_item if RatingRule::TAXES.include?(line_item.description)
+          Rails.logger.info("inside  update_charges16:#{tax_lines.inspect}")
         end
       end
       self.base_charge = new_base_charge.round(2) if self.respond_to?(:base_charge=)
       #if freight has changed..then we should recompute other line items which are % Freight
+      Rails.logger.info("inside  update_charges27:#{freight_charge_changed.inspect}")
       if freight_charge_changed
         recompute_percentage_freight_lines!(self.charge_line_items)
         #should also recompute associated SO charges when freight is updated on transport order
         sos = self.supplementary_service_orders if self.respond_to?(:supplementary_service_orders)
+        Rails.logger.info("inside  update_charges17:#{sos.inspect}")
         if sos.present?
           sos.each do |so|
-              so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
-              so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
+          #sidekiq
+            if so.customer_supplementary_service_order_bill.present?
+              customer_bill = so.customer_supplementary_service_order_bill
+              ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+            end
+            if so.vendor_supplementary_service_order_bill.present?
+              vendor_order_bill = so.vendor_supplementary_service_order_bill
+              ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+            end
+            #delayedjobold code
+              #so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
+              #so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
           end
         end
       end
@@ -593,22 +774,31 @@ module ChargeCalculation
       #Tax should be recalculated
       if self.respond_to?(:tax_line_item_required?) && self.tax_line_item_required?
         tax_lines = self.charge_line_items.select(&:is_tax_line?) if tax_lines.empty?
+        Rails.logger.info("inside  update_charges18:#{tax_lines.inspect}")
        if tax_lines.empty?
         build_tax_charge_line_item(self.charge_line_items)
        else
          charge_lines_without_tax_lines = self.charge_line_items - tax_lines
          tax_exempt, tax_exempt_reason  = self.can_exempt_tax?(charge_lines_without_tax_lines) if self.respond_to?(:can_exempt_tax?)
+         Rails.logger.info("inside  update_charges19:#{tax_exempt.inspect}")
+         Rails.logger.info("inside  update_charges20:#{tax_exempt_reason.inspect}")
          if tax_exempt
+         # if tax_exempt && !tax_exempt_reason.nil? ##Rolback by sandeep
+          Rails.logger.info("inside if update_charges20-1: #{tax_lines.inspect}")
           self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"})
           tax_lines.map(&:destroy)
           self.charge_line_items.reject!{|cl| tax_lines.map(&:id).include?(cl.id) }
          else
+          Rails.logger.info("inside else update_charges20-2")
+          Rails.logger.info("inside else update_charges20-2: #{self.charge_line_items.inspect}")
           recompute_tax!(self.charge_line_items)
+          Rails.logger.info("inside  update_charges21")
          end
        end
       end
       #calculate the total charge here
       tc = self.charge_line_items.map{|line_item| line_item&.total_charge.to_f}.sum.round(2)
+      Rails.logger.info("inside  update_charges22:#{tc.inspect}")
       if self.is_a?(TransportOrder)
         #self.create_or_update_transport_order_extension!({is_market_vehicle: true}) if (self.total_charge != tc) && !self.market_vehicle?
         params.merge!(:total_charge => tc)
@@ -617,10 +807,14 @@ module ChargeCalculation
         self.complete! if self.initialized?
         params.merge!(:total => tc)
       end
+      Rails.logger.info("inside  update_charges23:#{params.inspect}")
       params.merge!(:draft_lr => self.draft?) if self.is_a?(Lr)
       #always call this at the end after all charges are updated/added
       generate_sequence_number(self.charge_line_items)
+      Rails.logger.info("inside  update_charges24:#{params.inspect}")
       update_attributes!(params)
+      # recompute_tax!(self.charge_line_items)  ###Rolback by sandeep
+      Rails.logger.info("inside  update_charges25:#{params.inspect}")
     end
   end
 
@@ -791,6 +985,7 @@ module ChargeCalculation
   end
 
   def igst_tax_for(charge_line_items)
+    Rails.logger.info("inside  update_charges30-1:#{charge_line_items.inspect}")
     charge_line_items.map{ |cl| ChargeHelperMethods.igst_tax_amount_for(cl.total_charge, self, cl.description) }.sum.round(2)
   end
 
@@ -877,6 +1072,9 @@ module ChargeCalculation
       end
 
       igst_line = charge_line_items.select { |c| c.description == RatingRule::IGST_TAX }.first
+      Rails.logger.info("inside  update_charges31-1:#{igst_line.inspect}")
+      Rails.logger.info("inside  update_charges31-2:#{charge_line_items.inspect}")
+      Rails.logger.info("inside  update_charges31-3:#{_charge_line_items.inspect}")
       if igst_line.present?
         tax = igst_tax_for(_charge_line_items).to_f
         tax_added += tax - igst_line.total_charge.to_f
