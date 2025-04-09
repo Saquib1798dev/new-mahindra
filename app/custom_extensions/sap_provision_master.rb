@@ -145,9 +145,10 @@ class SapProvisionMaster
         if @contract.present?
           Rails.logger.info "SAP Provision Inside send_provision 0018 : #{@contract.inspect}"
           @provision_detail = @revenue_provision_detail
-          Rails.logger.info "SAP Provision Inside send_provision 0019 : #{@provision_detail.inspect}"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 1 : #{@provision_detail.inspect}---"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 2 : #{get_attrs.inspect}---"
           @revenue_provision_detail.update_attributes(get_attrs)
-          Rails.logger.info "SAP Provision Inside send_provision 0020"
+          Rails.logger.info "SAP Provision Inside send_provision 0020 #{get_attrs.inspect}"
           @revenue_provision_detail.set_provision_period_id
           Rails.logger.info "SAP Provision Inside send_provision 0021"
           @revenue_provision_detail.save
@@ -355,10 +356,11 @@ class SapProvisionMaster
     attrs[:provision_date] = provision_date if @provision_detail.provision_date != provision_date
     #attrs[:provision_date]  = @provision_detail.transport_order.delivered_at if @provision_detail.transport_order.try(:shipx_customer_id) == 485033 && @provision_detail.transport_order.delivered_at.present?
     attrs[:internal_order_id] = internal_order_id if @provision_detail.internal_order_id != internal_order_id
-    Rails.logger.info "Logger 10 attrs creation -> Provision: get_attrs: #{attrs.inspect}"
+    Rails.logger.info "Logger 10 attrs creation -> Provision: get_attrs:---#{@transport_order.inspect}-- #{attrs.inspect}"
     attrs[:contract_id] = contract_id if @provision_detail.contract_id != contract_id
     attrs[:facility_id] = facility_id if @provision_detail.facility_id != facility_id
     attrs[:internal_order_number] = internal_order_number if @provision_detail.internal_order_number.to_s != internal_order_number
+    Rails.logger.info "Logger 11 attrs end -> Provision: get_attrs: --#{@transport_order.inspect}---#{attrs.inspect}"
     attrs
   end
 
