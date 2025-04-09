@@ -790,5 +790,4 @@ logger.info "Redirecting to new_sessions_path"
     worker = SidekiqWorker.where(worker_name: worker_name&.to_s).last
     worker.present? && worker.is_active
   end
-
 end
