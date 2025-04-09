@@ -8757,6 +8757,14 @@ end
     end
   end
 
+  def invoice_number_validation_by_consignor_address?
+    ["Consignor Facility", "Consignor Facility Financial year"].include?(shipper&.lr_invoice_number_uniqueness_by)
+  end
+
+  def invoice_number_validation_by_financial_year?
+    ["Shipper Financial year", "Consignor Facility Financial year"].include?(shipper&.lr_invoice_number_uniqueness_by)
+  end
+
   private
 
   def update_consignor_consumer_address_on_challan
@@ -10350,14 +10358,6 @@ end
     _inv_array = invoice_no.split(", ")
     _inv_array.pop if _inv_array.last.ends_with?(".....")
     _inv_array
-  end
-
-  def invoice_number_validation_by_consignor_address?
-    ["Consignor Facility", "Consignor Facility Financial year"].include?(shipper&.lr_invoice_number_uniqueness_by)
-  end
-
-  def invoice_number_validation_by_financial_year?
-    ["Shipper Financial year", "Consignor Facility Financial year"].include?(shipper&.lr_invoice_number_uniqueness_by)
   end
 
   def invoice_number_should_be_unique_check
