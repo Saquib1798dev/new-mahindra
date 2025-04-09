@@ -1,3 +1,6 @@
+require 'sidekiq/web'
+require 'sidekiq-statistic'
+
 Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback"
@@ -704,6 +707,11 @@ Migration::Application.routes.draw do
       get :fetch_live_details
       get :manage_contracts
       get :fetch_contracts
+      get :fetch_shippers_and_data
+      post :save_draft
+    end
+     member do
+      get 'fetch_saved_data' # This adds a route for the fetch_saved_data action
     end
     resources :rating_rules do
       match :refresh_form, :on => :collection, via: [:get, :put, :post, :patch, :delete]
@@ -2471,7 +2479,8 @@ Migration::Application.routes.draw do
         post :prepare_invoices
         post :submit_invoices
         post :email_invoices
-        post :close_invoices        
+        post :close_invoices
+        post :revise_invoices
       end
     end
     resources :provision_manage, only: [] do
@@ -2790,4 +2799,6 @@ Migration::Application.routes.draw do
     end
   end
 
+  mount Sidekiq::Web => '/sidekiq'
+  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
 end

@@ -28,13 +28,17 @@ class MnmObExtension
       end
     unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
-      send_later(:send_invoice_pdf, invoice)
+      #sidekiq delayed job change
+      if is_worker_active?(InvoicePdfWorker)
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class)
+      else
+        send_later(:send_invoice_pdf, invoice)
+      end
     end
-    # end
     Rails.logger.info "======== MnmObExtension ======3==="
   end
 
-  def send_invoice_pdf(invoice) 
+  def send_invoice_pdf(invoice)
     Rails.logger.info "SIGN INVOICE PDF  ........................................................................."
     file_name = "#{invoice.number}_#{invoice.submitted_at.try(:strftime, "%m%d%Y")}_#{invoice.id}.pdf" 
     atc = invoice.attachments.where(document_type: Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE).try(:last)
