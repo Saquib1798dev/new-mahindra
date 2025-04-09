@@ -633,6 +633,13 @@ class Integration::TripsController < Integration::IntegrationsController
 
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
+        ### Start Assign invoice in trip API
+        if @consignments_data.present?
+          @consignments_data.each do |consignment_data|
+            create_consignment_invoice(consignment_data)
+          end
+        end
+         ### END Assign invoice in trip API
         ### Save consignment
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
@@ -942,7 +949,7 @@ class Integration::TripsController < Integration::IntegrationsController
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
-                # render_trip_challan_lr_response(@manifest) and return
+                #render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
               end
