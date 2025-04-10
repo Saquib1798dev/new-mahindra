@@ -2386,7 +2386,7 @@ class TransportOrder < ActiveRecord::Base
 
   def assign_service_lane_offline
     #testcase 1
-    if is_worker_active?(AssignServiceWorker)
+    if SidekiqWorker.is_worker_active?(AssignServiceWorker)
       AssignServiceWorker.perform_async(self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
     else
       self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
