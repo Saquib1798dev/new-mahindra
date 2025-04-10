@@ -932,7 +932,7 @@ class TransportOrder < ActiveRecord::Base
 
     trip_order.charge_line_items.each do |item|
       new_charge = item.total_charge.to_f
-
+      Rails.logger.info "Logger 1 each -> add_group_wise_new_charge_line_items #{item.inspect}----#{charges.inspect}"
       # Apply new freight charge
       if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
        new_charge = charge
@@ -940,17 +940,20 @@ class TransportOrder < ActiveRecord::Base
       # Apply detention charge (split across LRs)
       else
         # All other charges split across LRs
-        total = charges[item_desc].to_f
+        total = charges["#{item&.description}"].to_f
         new_charge = (total / lr_count).round(2)
       end
 
-      units = item.units.to_f
-      unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
-
+      
       # Special condition: "LR charge" => units = 1
-      if item&.description&.to_s.downcase == "lr charge"
+      if item&.description&.to_s.downcase == "lr_charge"
         units = 1
+        estimated_units = 1
+      else
+        units = item.units.to_f
+        estimated_units = item&.estimated_units
       end
+      unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}"
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
@@ -959,7 +962,7 @@ class TransportOrder < ActiveRecord::Base
         fixed: false,
         unit_charge: unit_charge,
         units: units,
-        estimated_units: item.estimated_units,
+        estimated_units: estimated_units,
         total_charge: new_charge,
         read_only: false,
         currency: item.currency || "INR",
