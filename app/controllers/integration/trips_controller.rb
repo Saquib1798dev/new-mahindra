@@ -522,6 +522,7 @@ class Integration::TripsController < Integration::IntegrationsController
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
+      render_error(message: "Validation failed: #{@lr_cons_inv.errors.full_messages.join(', ')}") and return if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
       append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
   end
