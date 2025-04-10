@@ -3886,9 +3886,10 @@ extend Memoist
       else
         ba_lr = ba_lr_number.try(:strip)
       end
+      Rails.logger.info("Determining whether to create normal LR : #{!read_attribute(:number).present? && !is_draft?}")
       if !read_attribute(:number).present? && !is_draft?
          self.should_generate_lr_number = 'true'
-      elsif is_draft? 
+      elsif is_draft?
         self.try(:transport_order_extension).update_attributes!(:draft => true, consolidate: true)
       end
       remove_lr_contents_with_zero_units
