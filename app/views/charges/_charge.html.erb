@@ -17,7 +17,12 @@
     <%= c.hidden_field :estimated_units %>
   </td>
 
-  <% unless @response.is_a?(ProposalResponse) %>
+  <% if (c.object.unit_measure == RatingRule::PROPORTIONATE)%>
+    <td class="units" style="visibility:<%=visibility%>">
+      <%= two_digit_precision(c.object.units) %>
+      <%= c.hidden_field :units %>
+    </td>
+  <% elsif !(@response.is_a?(ProposalResponse)) %>
     <td class="units" id="<%=get_charge_id('units', c.object.sequence_number)%>" style="visibility:<%=visibility%>">
       <%= c.text_field :units, size: 6 %>
     </td>
