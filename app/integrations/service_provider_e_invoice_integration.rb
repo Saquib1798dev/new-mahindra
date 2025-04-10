@@ -54,7 +54,7 @@ class ServiceProviderEInvoiceIntegration
           Rails.logger.info "######################### TEST : #{invoice.e_invoice_number} #####################"
 
           # Step 2: Delay the sending of the signed invoice PDF
-          if is_worker_active?(InvoicePdfWorker)
+          if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
             InvoicePdfWorker.perform_in(4.minutes, invoice.id, invoice.class)
           else
             send_later_at(4.minutes.since, :send_invoice_pdf, invoice)

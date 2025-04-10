@@ -29,9 +29,12 @@ class MnmObExtension
     unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       #sidekiq delayed job change
-      if is_worker_active?(InvoicePdfWorker)
+      Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
+      if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
+        Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
         InvoicePdfWorker.perform_async(invoice.id, invoice.class)
       else
+        Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
         send_later(:send_invoice_pdf, invoice)
       end
     end
