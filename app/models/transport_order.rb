@@ -947,7 +947,7 @@ class TransportOrder < ActiveRecord::Base
 
       
       # Special condition: "LR charge" => units = 1
-      if item&.description&.to_s.downcase == "lr_charge"
+      if item&.description&.to_s.downcase == "lr_charge" || item&.description&.to_s.downcase == "documentation_charge"
         units = 1
         estimated_units = 1
       else
