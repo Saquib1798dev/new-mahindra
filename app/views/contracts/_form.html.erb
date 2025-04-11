@@ -751,7 +751,9 @@ $(document).ready(function() {
         $.each(shippers, function(index, shipperWrapper) {
           var shipper = shipperWrapper.shipper;
           if (shipper && shipper.id) {
-            var shipperInternalOrders = internal_orders.find(order => order.id === shipper.id);
+            if (!isVendor) {
+              var shipperInternalOrders = internal_orders.find(order => order.id === shipper.id);
+            }
             var orderOptionsIo = orderOptionsIoDefault;
 
             if (shipperInternalOrders && shipperInternalOrders.internal_orders.length > 0) {
