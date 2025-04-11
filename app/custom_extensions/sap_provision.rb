@@ -128,9 +128,14 @@ class SapProvision
       manage_sell_side_provision
     elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "SAP Provision 03 : manage_buy_side_provision : #{transport_order.id}"
-      consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-      if !consignment_type.present?
-        if !consignment_type.include?("MULTILEG")
+      if transport_order&.requestable.present? && transport_order&.requestable&.consignment_type == "MULTILEG"
+        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+      Rails.logger.info "SAP Provision 0333 : consignment_type : #{consignment_type&.inspect}"
+      end
+      Rails.logger.info "SAP Provision 0334 : consignment_type : #{consignment_type&.inspect}"
+
+       if consignment_type.present?
+        if consignment_type.present? && !consignment_type.include?("MULTILEG")
           manage_buy_side_provision
         end
       end
