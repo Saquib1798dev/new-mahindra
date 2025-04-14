@@ -28,7 +28,6 @@ class ManageInvoices extends React.Component {
     this.state.can_prepare_invoices_privilege = this.props.can_prepare_invoices_privilege;
     this.state.can_reverse_invoices_privilege = this.props.can_reverse_invoices_privilege;
     this.state.invoice_list = [];
-    this.state.select_all_checkbox = false;
     this.handleGroupSelect = this.handleGroupSelect.bind(this);
     this.state.includePodZip = false;
     this.state.updateInvoiceDateOnSubmit = false;
@@ -148,11 +147,9 @@ class ManageInvoices extends React.Component {
           this.state.invoice_list.map(function(task){ if(task.can_submit == true && task.revision_pending != true && task.invalid_customer_gst != true && task.invalid_vendor_gst != true && task.facility_in_hold != true && task.check_book_closure == true){task.is_checked = true}; return task; }) :
           this.state.invoice_list.map(function(task){ task.is_checked = true; return task; }) 
       this.setState({invoice_list: tasks})
-      this.setState({select_all_checkbox: true})
     }else{
       tasks = this.state.invoice_list.map(function(task){ task.is_checked = false; return task; })
       this.setState({invoice_list: tasks})
-      this.setState({select_all_checkbox: false})
     }
 
   }
@@ -464,7 +461,6 @@ class ManageInvoices extends React.Component {
         handleSelectAll={(e)=>this.handleSelectAll.bind(this)}
         handleCheckChieldElement={this.handleCheckChieldElement.bind(this)}
         updateDataOnSort = {(sortedData)=> this.updateDataOnSort(sortedData)}
-        select_all_checkbox={this.state.select_all_checkbox}
         />
         <div>
         {
@@ -718,7 +714,6 @@ class InvoiceHead extends React.Component {
           handleOnClick={(e)=>this.props.handleSelectAll(this)}
           items = {this.props.invoice_list}
           body = {product}
-          select_all_checkbox = {this.props.select_all_checkbox}
         />
         </div>
     );
