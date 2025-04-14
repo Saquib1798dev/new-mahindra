@@ -80,7 +80,7 @@
             this.props.columns.map((col)=>
               <th key={Math.random()}>
               {
-                col.input_field ? (<input id={col.key} type={col.input_type} defaultChecked={this.props.select_all_checkbox} onClick={(e)=>col.onClick(this)} />)
+                col.input_field ? (<input id={col.key} type={col.input_type} onClick={(e)=>col.onClick(this)} />)
                     :
                     (
                       col.sortable ? (<span onClick = {(e)=>this.onSort(col.key, col.sorting_type)}>{col.column_name} &nbsp;<i className={this.setArrow(col.key)}/></span>) :(<span>{col.column_name} &nbsp;</span>)
