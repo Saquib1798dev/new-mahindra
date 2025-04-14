@@ -264,6 +264,9 @@ GEM
       builder (>= 2.1.2)
       rexml (~> 3.0)
     highline (2.1.0)
+    httparty (0.21.0)
+      mini_mime (>= 1.0.0)
+      multi_xml (>= 0.5.2)
     httpclient (2.8.3)
     httpi (2.5.0)
       rack
@@ -304,6 +307,7 @@ GEM
     mini_portile2 (2.3.0)
     minitest (5.15.0)
     multi_json (1.15.0)
+    multi_xml (0.6.0)
     multipart-post (2.3.0)
     mustermann (2.0.2)
       ruby2_keywords (~> 0.0.1)
@@ -577,6 +581,7 @@ DEPENDENCIES
   galetahub-simple_captcha (~> 0.1.5)
   geokit
   googlecharts
+  httparty
   httpclient
   in_place_editing!
   jbuilder (~> 2.5)
