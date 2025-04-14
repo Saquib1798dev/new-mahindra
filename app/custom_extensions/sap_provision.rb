@@ -63,6 +63,7 @@ class SapProvision
     elsif obj.shipper_id == SapProvision.mlln.id
       flag = can_custom_manage_network_provision(obj)
     elsif obj.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
+      Rails.logger.info "SAP Provision 1234 Inside can_custom_manage_provision #{obj.inspect}"
       flag = (obj.revenue_contributers.present? && obj.revenue_contributers.map(&:revenue_contributer).detect{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }.present?) ### need to stop for 3 case.
       
       if (obj.is_a?(Challan) && !obj.requestable.is_a?(Quote)) && !obj.requestable.is_a?(Lr)
@@ -108,11 +109,14 @@ class SapProvision
     return false unless lr.shipper.try(:revenue_provision_required?)
     return lr.can_manage_provision?(request_for_type2) if lr.current_provision_detail.blank?
     challan = cost.presence || SapProvision.get_cost_transport_order_for(lr)
-    if lr.current_provision_detail.cost_provision_detail.blank?
+    if lr.current_provision_detail.cost_provision_detail.blank?      
       challan.present? && (challan.get_provision_transaction_date.present? || SapProvision.is_type2?(lr.current_provision_detail))
+      Rails.logger.info "SAP Provision 1235 Inside can_custom_manage_provision #{challan.get_provision_transaction_date.inspect}"
     elsif challan.present? && lr.current_provision_detail.cost_provision_detail.transport_order_id != challan.id
+      Rails.logger.info "SAP Provision 1236 Inside can_custom_manage_provision #{lr.current_provision_detail.cost_provision_detail.transport_order_id.inspect}"
       true
     else
+      Rails.logger.info "SAP Provision 1237 Inside can_custom_manage_provision #{lr.current_provision_detail.cost_provision_detail.inspect}"
       SapProvision.can_manage_provision?(lr.current_provision_detail.cost_provision_detail)
     end
   end
@@ -128,28 +132,24 @@ class SapProvision
       manage_sell_side_provision
     elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "SAP Provision 03 : manage_buy_side_provision : #{transport_order.id}"
-      if transport_order&.requestable.present? && transport_order&.requestable&.consignment_type == "MULTILEG"
-        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-      Rails.logger.info "SAP Provision 0333 : consignment_type : #{consignment_type&.inspect}"
-      end
-      Rails.logger.info "SAP Provision 0334 : consignment_type : #{consignment_type&.inspect}"
+      @consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
+      Rails.logger.info "SAP Provision 0333 : consignment_type : #{@consignment_type&.inspect}"
 
-       if consignment_type.present?
-        if consignment_type.present? && !consignment_type.include?("MULTILEG")
-          manage_buy_side_provision
-        end
-      end
+    if @consignment_type.blank? || @consignment_type.nil?
+      Rails.logger.info "SAP Provision 00335 : #{@consignment_type&.inspect}"
+      manage_buy_side_provision
+    elsif @consignment_type.present? && @consignment_type.include?("MULTILEG")
       if transport_order.is_a?(Challan)
-        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG")
-          manage_network_buy_side_provision
-        end
+        Rails.logger.info "SAP Provision 00336 : #{@consignment_type&.inspect}"
+        manage_network_buy_side_provision
       elsif (transport_order.is_a?(Lr) && transport_order&.requestable.try(:line_haul?))
-        consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        if consignment_type.present? && consignment_type.include?("MULTILEG")
-          manage_network_buy_side_provision
-        end
+        Rails.logger.info "SAP Provision 00337 : #{transport_order&.inspect}"
+        manage_network_buy_side_provision
       end
+    else
+      Rails.logger.info "SAP Provision 000337 neither multileg nor Regular : #{@consignment_type&.inspect}"
+      manage_buy_side_provision
+    end
     elsif transport_order.shipper_id == SapProvision.mlln.id
       Rails.logger.info "SAP Provision 04 : manage_network_buy_side_provision : #{transport_order.id}"
       manage_network_buy_side_provision
