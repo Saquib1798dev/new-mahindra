@@ -4,6 +4,7 @@
   - mailers
   - file
   - master
+  - reports
 
 redis:
   qa:
