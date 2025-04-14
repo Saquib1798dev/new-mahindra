@@ -1,5 +1,6 @@
 class InvoicePdfWorker
     include Sidekiq::Worker
+    sidekiq_options queue: 'invoicepdf'
     
   def perform(i_id, i_class)
     invoice = i_class.constantize.find_by(id: i_id)

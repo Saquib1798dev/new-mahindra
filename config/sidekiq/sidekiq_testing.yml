@@ -1,6 +1,7 @@
-:concurrency: 25
+:concurrency: 30
 :queues:
   - default
+  - invoicepdf
   - mailers
   - file
   - master
