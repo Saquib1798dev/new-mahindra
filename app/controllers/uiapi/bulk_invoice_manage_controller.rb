@@ -65,9 +65,9 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 		ids.each do |id|
 			invoice = Invoice.find_by(id: id)
 			if invoice.present?
-				invoice.update_attributes!({publish_to_vendor: false, publish_to_customer: false})
-				invoice.revise
-				invoice.request_revise
+				invoice.revise(true)
+				invoice.update_attributes!({status: Invoice::SUBMITTED})
+				invoice.reload.request_revise(true)
 			end
 		end
 		respond_to do |format|
