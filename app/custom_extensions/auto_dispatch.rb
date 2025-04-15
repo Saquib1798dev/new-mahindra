@@ -27,7 +27,7 @@ class AutoDispatch
 
 			if trip.invalid_lr_present?
 				trip.lrs.each do |lr|
-					errors = eventable.first_step_common_errors(lr)
+					errors = eventable.first_step_common_errors
 					reasons << "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}" if errors.present?
 				end
 			end
