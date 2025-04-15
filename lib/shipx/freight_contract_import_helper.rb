@@ -7,14 +7,22 @@ module FreightContractImportHelper
 
     def create_or_update_freight_contract(data, creator, sp, pc, current_user_id, contract_type = nil)
       begin
+        Rails.logger.info "Logger 1 -> create_or_update_freight_contract"
         shipx_customer = pc.try(:shipx_customer).presence || sp.try(:shipx_customer).presence || sp
+        Rails.logger.info "Logger 2 -> create_or_update_freight_contract--#{shipx_customer.inspect}"
         modify_data(data, creator, sp, pc, current_user_id, shipx_customer, contract_type)
+        Rails.logger.info "Logger 3 -> create_or_update_freight_contract--#{data.inspect}--sp: #{sp.inspect}"
         validate_data(data,shipx_customer, sp, creator, pc, contract_type)
         l = Lane.find_by_id(data[:lane_id]) if data[:lane_id].present?
+        Rails.logger.info "Logger 4 -> create_or_update_freight_contract--#{l.inspect}"
         lane_data = data.merge(name: data[:lane_name], contract_customer_id: get_customer(sp, data).try(:id))
+        Rails.logger.info "Logger 5 -> create_or_update_freight_contract--#{lane_data.inspect}"
         lane_service = add_or_modify_lane(sp, lane_data, l) unless is_attached_vehicle_contract?(data) || is_supplementary_service_contract?(data, sp)
+        Rails.logger.info "Logger 6 -> create_or_update_freight_contract--#{lane_service.inspect}"
         current_user = User.where(id: current_user_id).last
+        Rails.logger.info "Logger 7 -> create_or_update_freight_contract--#{current_user.inspect}"
         add_or_modify_contract(sp,lane_service,data, current_user.try(:employed_by), contract_type)
+        Rails.logger.info "Logger 8 -> create_or_update_freight_contract--#{current_user.inspect}"
         puts "#{@counter}|Success|#{difftime(Time.current , @t0)}"
       rescue Exception => ex
         error_message = ex.present? && ex.message || "Exception during import "
