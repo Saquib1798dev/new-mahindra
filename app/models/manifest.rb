@@ -113,7 +113,7 @@ class Manifest < ActiveRecord::Base
                                                                       can_enter_payment_mode_for_new_consignments: true, can_change_payment_mode_for_draft_and_copied_consignments: true,
                                                                       pod_verification_tries: 0}, participants: :participants
 
-  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false }, participants: :participants
+  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false}, participants: :participants
   serialize              :device_tokens, Array
 
   # Deprecated method.
@@ -129,7 +129,7 @@ class Manifest < ActiveRecord::Base
     # query = query.where('events.occurred_at > DATE_SUB(IFNULL(mlr.dispatched_at, mlr.created_at), interval 2 minute)')
     query = query.where('events.occurred_at > DATE_SUB(mlr.created_at, interval 2 minute)')
     query = query.where('(mlr.unloaded_at is null or events.occurred_at < DATE_SUB(mlr.unloaded_at, interval 1 minute))')
-    event_types = [Event::DISPATCHED]
+    event_types = [Event::DISPATCHED] #here need to add condition that trip dispatch event should not come on Lr level for kuber trip type
     event_types += external_tracking ? Lr::EXTERNAL_TRACKING_EVENT_TYPES : Lr::INTERNAL_TRACKING_EVENT_TYPES
     query = query.where(event_type: event_types)
   end
@@ -3055,7 +3055,10 @@ class Manifest < ActiveRecord::Base
     elsif challan&.holds.present?
       "Challan is on Hold."
     else
-       "Invalid Lr is present"
+       errs = "Invalid Lr is present"
+       lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
+       errs << ", "+ lr_level_error.join(",") if lr_level_error.present?
+       errs
     end
   end
 
@@ -3074,7 +3077,7 @@ class Manifest < ActiveRecord::Base
     return true if challan.present? && challan&.foc?
     return true unless first_step_vendor_rate_validation_require?
     if !is_full_load || requires_outsourced_delivery_lr?
-      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank? || validate_buy_side_rate
+      (lr.present? ? [lr] : lrs).detect{|lr| !first_step_vendor_charge_for_ptl_trip_lr_is_valid?(lr)}.blank? #|| validate_buy_side_rate
     else
       _challan = challan.is_a?(VehicleOrder) ? challan.secondary_transport_orders.last : challan
       _challan.try(:first_step_rated?) || _challan.try(:attached_vehicle_order_id).present?
@@ -3370,7 +3373,7 @@ class Manifest < ActiveRecord::Base
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:dispatch!, dispatch_attributes, true)
       challan.try(:sync_lr_data) if challan.is_a?(Challan)
-      update_manifest_lr_status(dispatch_attributes[:occurred_at]) if !is_out_for_pickup?
+      update_manifest_lr_status(dispatch_attributes[:occurred_at]) if !is_out_for_pickup? && !get_extension_flag_for_lr_level_event #need to change to trip type kuber
       trigger_eway_part_b_process(dispatch_attributes[:event_location_facility_id], _lrs)
       compute_eta_for_linehaul_trip(dispatch_attributes)
     end
@@ -3509,6 +3512,11 @@ class Manifest < ActiveRecord::Base
     can_track_manually? && challan.send_later(:auto_track_manually)
   end
 
+  def get_extension_flag_for_lr_level_event
+    # here need to change, this static value of extension name to a dynamic type like "trip_type"
+    ([shipper_id, service_provider_id] & Extension.where(extension_point: ["service_provider_consignment_vehicle_left", "shipper_consignment_vehicle_left"], class_name: "AutoDispatch").map(&:company_id)).any?
+  end
+
   def can_record_geoarc_distance?
     manifest_stops.present? && !lane.try(:compute_trip_distance?)
   end
@@ -3518,7 +3526,12 @@ class Manifest < ActiveRecord::Base
   end
 
   def transfer_lrs_charges_to_trip_order!(dispatch_date=Time.current, state=TransportOrder::DISPATCHED)
-    raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    # raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    if self.lane&.shipper_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless challan.present? && shipper_ids.size == 1
+    elsif self.lane&.company_group_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless challan.present?
+    end
     Manifest.transaction do
       if trip_order_id.blank?
         origin_city = challan.consignor_address.try(:city) || challan.consignor_city.presence || get_origin_city
@@ -3561,7 +3574,18 @@ class Manifest < ActiveRecord::Base
         #TODO: weight/vol correction for trip order in subsequent dispatch
       end
       #TODO: we should not update lrs that are not yet dispatched
-      lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      # lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      if self.lane&.company_group_id.present?
+        Rails.logger.info "----------bharteesahare-----lr.transport_order_extension.update_attributes-.#{lrs.inspect}"
+        lrs.each do |lr|
+          lr.transport_order_extension.update_attributes!(compute_charges: true)
+          data = lr.compute_rate_offline
+          lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_rated!)
+          Rails.logger.info "----------------bharteesahare---#{data.inspect}-----lr.transport_order_extension.update_attributes-------------#{lr.transport_order_extension.inspect}"
+        end
+      else
+        lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
+      end
     end
   end
 
@@ -4011,14 +4035,14 @@ class Manifest < ActiveRecord::Base
       if delivery? || pickup?
         if dispatched?
           recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
-        else
-          if !(events.where(event_type: Event::VEHICLE_REACHED).present?)
-            lrs.each do |lr|
-              destination = lr.origin_coordinate
-              new_eta = service_provider.eta_from_intransit(current_coordinate, current_time, destination, truck_category_id)
-              lr.update_eta_from_intransit(new_eta, current_time, 0, false, 0, true)
-            end
-          end
+          # else
+          # if !(events.where(event_type: Event::VEHICLE_REACHED).present?)
+            # lrs.each do |lr|
+            #   destination = lr.origin_coordinate
+            #   new_eta = service_provider.eta_from_intransit(current_coordinate, current_time, destination, truck_category_id)
+            #   lr.update_eta_from_intransit(new_eta, current_time, 0, false, 0, true)
+            # end
+          # end
         end
       else
         challan.recompute_eta_from_intransit(current_coordinate, current_time, nil, visible_planned_stops) if challan.present?
@@ -4075,6 +4099,66 @@ class Manifest < ActiveRecord::Base
           unloading_hours: ( (lrs.last.consignee_address.respond_to?(:unloading_hours) && lrs.last.consignee_address.unloading_hours).presence || (shipper.present? && shipper.unloading_hours).presence || shipx_customer.unloading_hours.presence || 0)
         )
       end
+    end
+  end
+
+  def get_first_pickup_lrs
+    auto_generate_manifest_stops unless manifest_stops.present?
+    first_m_stop = manifest_stops.where(stop_type: "pickup", stop_sequence: 1).first
+    return unless first_m_stop.present?
+    return [first_m_stop.transport_order] if first_m_stop.number_of_consignments == 1
+    if first_m_stop&.number_of_consignments == 0
+      first_pickup_stop = manifest_stops.where(stop_sequence: first_m_stop.stop_sequence+1).first
+      manifest_stops.where(facility_id: first_pickup_stop&.facility_id, stop_type: "pickup").map(&:transport_order) || []
+    else
+      fc_id = first_m_stop.facility_id
+      manifest_stops.where(stop_type: "drop", number_of_consignments: 1).includes(:transport_order).where(transport_orders: { consignor_address_id: fc_id }).map(&:transport_order).compact
+    end
+  end
+
+  def get_next_lrs_based_on_vehicle_event(fc_id)
+    new_sequence_hash = get_new_manifest_stop_sequence_by_facility
+    left_stop_seq = new_sequence_hash.select { |_, (facility, _)| facility == fc_id }.keys.first
+
+    return [] unless left_stop_seq
+
+    next_stop_seq = left_stop_seq + 1
+    next_facility_id = new_sequence_hash[next_stop_seq]&.first
+    transport_order_ids = new_sequence_hash[next_stop_seq]&.second
+    
+    return [] unless next_facility_id
+    next_lrs = manifest_stops.where(facility_id: next_facility_id, transport_order_id: transport_order_ids).map(&:transport_order).compact
+    next_lrs = manifest_lrs.where(status: ManifestLr::LOADED_STATUS_LIST).map(&:lr) unless next_lrs
+    next_lrs
+  end
+
+  def get_new_manifest_stop_sequence_by_facility
+    auto_generate_manifest_stops unless manifest_stops.present?
+    new_sequence_hash = {}
+    stop_seq = 1
+    stops = manifest_stops.where.not(number_of_consignments: 0).order(:stop_sequence)
+    facility_seen = {}
+    stops.each do |stop|
+      facility_id = stop.facility_id
+      if facility_seen[facility_id]
+        seq = facility_seen[facility_id]
+        new_sequence_hash[seq][1] << stop.transport_order_id unless stop.transport_order_id.nil?
+      else
+        new_sequence_hash[stop_seq] = [facility_id, []]
+        new_sequence_hash[stop_seq][1] << stop.transport_order_id unless stop.transport_order_id.nil?
+        facility_seen[facility_id] = stop_seq
+        stop_seq += 1
+      end
+    end
+    new_sequence_hash
+  end
+
+  def blank_out_lrs_expected_pickup_eta
+    # This will not work because in call back we are setting this column again from ready_for_pickup_at.
+    # we can't remove/set pickup_expected_at to nil because there are dependencies of this column at many places
+    lrs.each do |_lr|
+      _lr.pickup_expected_at = nil
+      _lr.save!
     end
   end
 
@@ -4469,6 +4553,7 @@ class Manifest < ActiveRecord::Base
       challan.try(:compute_rate_offline)
       challan.try(:recompute_distance!) if challan.try(:attached_vehicle_order_id).present?
       trip_order.try(:compute_rate_offline)
+      trip_order.lrs.each { |lr| lr.try(:compute_rate_offline) }
       total_google_distance # return total distance from googlw
     end
   end
@@ -7131,7 +7216,7 @@ end
   def update_current_loc_on_unload(lr, unloaded_at_facility, time, current_user=nil,unload_delay_reason_id=nil, discrepancy = nil)
     mlr = active_manifest_lrs.detect { |mlr| mlr.lr_id == lr.id }
     return if mlr.present? && mlr.manifest_lr_pickup? && mlr.status == ManifestLr::STATUS_ATTEMPTED
-    if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr.request.destination_facility.id != lr.consignee_address_id)
+    if (!lr.auto_delivery_on_manifest_unload?(unloaded_at_facility.try(:id)) || lr.prevent_auto_delivery?) || (lr&.request&.destination_facility&.id != lr&.consignee_address_id)
       lr.update_attributes!(current_location_facility_id: unloaded_at_facility.try(:id))
     else
       attrs = {:delivered_to_contact_name => unloaded_at_facility.try(:primary_user).try(:name) || events.last.try(:reported),

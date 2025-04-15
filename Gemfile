@@ -213,3 +213,7 @@ gem 'memoist'
 gem 'dalli', '~> 2.7.10'
 gem "activemodel-serializers-xml"
 gem 'httparty'
+gem 'sidekiq'
+gem 'sidekiq-statistic'
+gem 'httparty'
+

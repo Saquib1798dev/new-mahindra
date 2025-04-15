@@ -397,6 +397,7 @@ GEM
       execjs
       railties (>= 3.2)
       tilt
+    redis (4.5.1)
     ref (2.0.0)
     request_store (1.7.0)
       rack (>= 1.4)
@@ -459,6 +460,14 @@ GEM
       nori (~> 2.4)
       wasabi (~> 3.4)
     sexp_processor (4.16.1)
+    sidekiq (5.2.10)
+      connection_pool (~> 2.2, >= 2.2.2)
+      rack (~> 2.0)
+      rack-protection (>= 1.5.0)
+      redis (~> 4.5, < 4.6.0)
+    sidekiq-statistic (1.4.0)
+      sidekiq (>= 5.0)
+      tilt (~> 2.0)
     simple_captcha2 (0.4.3)
       rails (>= 4.1)
     sinatra (2.2.4)
@@ -626,6 +635,8 @@ DEPENDENCIES
   rvm-capistrano
   sass-rails (~> 5.0)
   savon
+  sidekiq
+  sidekiq-statistic
   simple_captcha2 (~> 0.4.0)
   spreadsheet
   spring
