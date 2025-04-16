@@ -49,14 +49,14 @@ class BaseImport
     processed_rows = []
     incoming_rows = []
     import_action = @file_uploader.try(:action)
-    Rails.logger.info("process_document 1: #{import_action.inspect}")
-     Rails.logger.info("process_document 12: #{last_row.inspect}")
+    puts("process_document 1: #{import_action.inspect}")
+     puts("process_document 12: #{last_row.inspect}")
     first_data_row.upto(last_row) do |row_num|
-      Rails.logger.info("process_document 20: #{row_num.inspect}")
+      puts("process_document 20: #{row_num.inspect}")
       incoming_row = get_row(row_num)
-      Rails.logger.info("process_document 21: #{incoming_row.inspect}")
+      puts("process_document 21: #{incoming_row.inspect}")
       processed_row = process_row(incoming_row)
-      Rails.logger.info("process_document 30: #{processed_row.inspect}")
+      puts("process_document 30: #{processed_row.inspect}")
       next if processed_row.blank?
 
       if ["Create Customer/Facility", "Create Service Provider/Facility"].include?(import_action)
@@ -67,25 +67,25 @@ class BaseImport
         transit_update_by_file_upload(processed_row, incoming_row, import_action, sp_id, current_user.id) if processed_row.present?
       else
         tail_flush = true
-        Rails.logger.info("process_document 31")
-        Rails.logger.info("process_document 32: #{processed_rows.first.inspect}")
-        Rails.logger.info("process_document 33: #{processed_row.inspect}")
+        puts("process_document 31")
+        puts("process_document 32: #{processed_rows.first.inspect}")
+        puts("process_document 33: #{processed_row.inspect}")
         if entity_change?(processed_rows.first, processed_row)
           flush_entity(processed_rows, incoming_rows, live_run)
-          Rails.logger.info("process_document 331: #{processed_row.inspect}")
-          Rails.logger.info("process_document 332: #{incoming_rows.inspect}")
-          Rails.logger.info("process_document 333: #{live_run.inspect}")
+          puts("process_document 331: #{processed_row.inspect}")
+          puts("process_document 332: #{incoming_rows.inspect}")
+          puts("process_document 333: #{live_run.inspect}")
           processed_rows = []
           incoming_rows = []
         end
-        Rails.logger.info("process_document 34: #{processed_row.inspect}")
+        puts("process_document 34: #{processed_row.inspect}")
         processed_rows << processed_row
         incoming_rows << incoming_row
-        Rails.logger.info("process_document 35: #{processed_rows.inspect}")
-        Rails.logger.info("process_document 36: #{incoming_rows.inspect}")
+        puts("process_document 35: #{processed_rows.inspect}")
+        puts("process_document 36: #{incoming_rows.inspect}")
       end
     end
-    Rails.logger.info("process_document 37: #{live_run.inspect}")
+    puts("process_document 37: #{live_run.inspect}")
     flush_entity(processed_rows, incoming_rows, live_run) if tail_flush
     unstamp_user
   end
