@@ -2793,6 +2793,6 @@ Migration::Application.routes.draw do
   end
 
   mount Sidekiq::Web => '/sidekiq'
-  Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
+  #Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
 
 end
