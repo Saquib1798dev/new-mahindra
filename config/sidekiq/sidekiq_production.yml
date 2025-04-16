@@ -10,5 +10,5 @@
 
 redis:
   production:
-    url: "rediss://:j9eJ2NIw3rkmUJcxQ14s3mm5oHlsFfsvNAzCaIwstWQ@Logifreight-Prod.redis.cache.windows.net:6380"
+    url: "rediss://:j9eJ2NIw3rkmUJcxQ14s3mm5oHlsFfsvNAzCaIwstWQ=@Logifreight-Prod.redis.cache.windows.net:6380"
 
