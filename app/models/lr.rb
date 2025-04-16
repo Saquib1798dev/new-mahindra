@@ -3489,19 +3489,23 @@ extend Memoist
 
   def get_or_build_procurement(user, create_responses=true)
     pr = procurement_request
+    Rails.logger.info("Value of pr in get_or_build_procurement #{pr.inspect}")
     Lr.transaction do
       if pr.present? && pr.requires_reprocurement?
+        Rails.logger.info("Value of pr in if condition on get_or_build_procurement #{pr.inspect}")
         pr.destroy
         pr = nil
       end
 
       if pr.blank?
+        Rails.logger.info("PR blank in if condition on get_or_build_procurement")
         pr = build_new_procurement_request
         pr.can_request_create_responses = create_responses
         pr.current_user = user
         pr.save!
       end
       pr
+      Rails.logger.info("PR value in if condition on get_or_build_procurement #{pr.inspect}")
     end
   end
 
@@ -3879,6 +3883,9 @@ extend Memoist
   def create_with_secondary!
     Lr.transaction do
       check_attributes
+      Rails.logger.info("LR attributes : #{self}")
+      Rails.logger.info("LR  consignment_invoice attributes : #{self.consignment_invoice.as_json}")
+
       if outsourced?
         ba_lr = read_attribute(:number).try(:strip)
         write_attribute(:number, nil)
@@ -3901,11 +3908,15 @@ extend Memoist
       else
         self.vehicle_number = nil
       end
+      Rails.logger.info("LR  consignment_invoice attributes 1 : #{self.consignment_invoice.as_json}")
       save!
       self.update_delivery_slot!({appointment_slot_date: self.transport_order_extension.attributes['appointment_slot_date'].to_date, appointment_slot_id: self.transport_order_extension.attributes['appointment_slot_id'].to_i}) if self.transport_order_extension.attributes['appointment_slot_date'].present? && self.transport_order_extension.attributes['appointment_slot_id'].present?
       self.reload
+      Rails.logger.info("LR Value after reload #{self.as_json}")
       update_invoice_number! if requestable.blank? && consignment_invoice.present?
       if outsourced? || secondary_service_provider_id.present?
+        Rails.logger.info("if condition for create secondary where outsourced #{outsourced?}")
+        Rails.logger.info("secondary_service_provider_id present? #{secondary_service_provider_id.present?}")
         pr = get_or_build_procurement(creator || service_provider.primary_user, create_responses=false)
         create_secondary!(secondary_service_provider_id, ba_lr, ba_lr.blank?, pr.try(:requester))
       end
@@ -4015,6 +4026,7 @@ extend Memoist
   end
 
   def create_secondary!(secondary_sp_id, secondary_lr_number, should_generate_lr_number, current_company)
+    Rails.logger.info("Creating secondary LR check : #{self.as_json}")
     Lr.transaction do
       secondary_lr = nil
       if secondary_sp_id.present? && current_company.present? && (secondary_lr_number.present? || should_generate_lr_number.present?)

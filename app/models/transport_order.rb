@@ -359,7 +359,6 @@ class TransportOrder < ActiveRecord::Base
                             requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
         raise ShipxException.new("Already created lr/challan for #{requestable.number}", self)
       end
-
       primary_lr = get_outsourced_from_lr
       if primary_lr.present?
         self.outsourced_from_lr_id = primary_lr.id
@@ -2889,6 +2888,7 @@ class TransportOrder < ActiveRecord::Base
       ci = ConsignmentInvoice.where(lr_id: self.id)
       invoice_num = ci.map(&:invoice_number).compact.join(', ')
       invoice_val = ci.map{|a| a.invoice_value}.map(&:to_f).reduce(:+)
+      Rails.logger.info("Read attributes number in update_invoice_number! : #{self.read_attribute(:number)} ")
       self.update_attributes!(:invoice_number => invoice_num, :draft_lr => self.read_attribute(:number).blank?, :consignment_value => invoice_val)
       new_volwi = self.reload.volumetric_weight_input
       if old_volwi != new_volwi
