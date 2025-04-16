@@ -49,10 +49,14 @@ class BaseImport
     processed_rows = []
     incoming_rows = []
     import_action = @file_uploader.try(:action)
+    Rails.logger.info("process_document 1: #{import_action.inspect}")
+     Rails.logger.info("process_document 12: #{last_row.inspect}")
     first_data_row.upto(last_row) do |row_num|
+      Rails.logger.info("process_document 20: #{row_num.inspect}")
       incoming_row = get_row(row_num)
-
+      Rails.logger.info("process_document 21: #{incoming_row.inspect}")
       processed_row = process_row(incoming_row)
+      Rails.logger.info("process_document 30: #{processed_row.inspect}")
       next if processed_row.blank?
 
       if ["Create Customer/Facility", "Create Service Provider/Facility"].include?(import_action)
@@ -63,17 +67,25 @@ class BaseImport
         transit_update_by_file_upload(processed_row, incoming_row, import_action, sp_id, current_user.id) if processed_row.present?
       else
         tail_flush = true
+        Rails.logger.info("process_document 31")
+        Rails.logger.info("process_document 32: #{processed_rows.first.inspect}")
+        Rails.logger.info("process_document 33: #{processed_row.inspect}")
         if entity_change?(processed_rows.first, processed_row)
           flush_entity(processed_rows, incoming_rows, live_run)
+          Rails.logger.info("process_document 331: #{processed_row.inspect}")
+          Rails.logger.info("process_document 332: #{incoming_rows.inspect}")
+          Rails.logger.info("process_document 333: #{live_run.inspect}")
           processed_rows = []
           incoming_rows = []
         end
-
+        Rails.logger.info("process_document 34: #{processed_row.inspect}")
         processed_rows << processed_row
         incoming_rows << incoming_row
+        Rails.logger.info("process_document 35: #{processed_rows.inspect}")
+        Rails.logger.info("process_document 36: #{incoming_rows.inspect}")
       end
     end
-
+    Rails.logger.info("process_document 37: #{live_run.inspect}")
     flush_entity(processed_rows, incoming_rows, live_run) if tail_flush
     unstamp_user
   end
@@ -1097,7 +1109,6 @@ class BaseImport
     entity_obj.destination_facility_id= Facility.find_by_company_id(entity_obj.consignee_company_id).id
     entity_obj.is_booked = true
     pickup, delivery = service_provider.serving_facilities(Facility.find(entity_obj.origin_facility_id), Facility.find(entity_obj.destination_facility_id), Coordinate.find_by_city(Facility.find(entity_obj.origin_facility_id).city), Coordinate.find_by_city(Facility.find(entity_obj.destination_facility_id).city),possible_facilities=nil, only_ship_from=false, only_ship_to=true,  deliver_from_pickup_for_same_state=false, User.find(entity_obj.creator_id), entity_obj.requester_id, Facility.find(entity_obj.origin_facility_id).try(:pin), Facility.find(entity_obj.destination_facility_id).try(:pin))
-    #logger.info "############################### inside pick up request and delivery #{pickup}, #{delivery}"
     #logger.info "############################### inside  requester_id #{entity_obj.requester_id}"
 
     entity_obj.quote_service_provider_responses.build(:serving_facility_id   => pickup,:delivery_facility_id  => delivery,:is_booked => true,:is_full_load_response => entity_obj.is_full_load,:number_of_trucks_suggested => entity_obj.number_of_trucks_required,:option_number => 1,:service_provider_id  => service_provider.id)
