@@ -1,0 +1,15 @@
+:concurrency: 30
+
+:queues:
+  - default
+  - invoicepdf
+  - mailers
+  - file
+  - master
+  - reports
+
+redis:
+  production:
+    :url: "redis://Logifreight-Prod.redis.cache.windows.net:6380"
+    :password: 'j9eJ2NIw3rkmUJcxQ14s3mm5oHlsFfsvNAzCaIwstWQ'
+    :ssl: true
