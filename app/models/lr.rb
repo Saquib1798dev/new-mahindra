@@ -3884,49 +3884,68 @@ extend Memoist
   def create_with_secondary!
     Lr.transaction do
       check_attributes
-      Rails.logger.info("LR attributes : #{self}")
-      Rails.logger.info("LR  consignment_invoice attributes : #{self.consignment_invoice.as_json}")
+      Rails.logger.info("LR attributes : #{self&.inspect}")
+      Rails.logger.info("LR  consignment_invoice attributes : #{self&.consignment_invoice&.inspect}")
 
       if outsourced?
         ba_lr = read_attribute(:number).try(:strip)
+        Rails.logger.info("case in create_with_secondary! 1 : #{ba_lr&.inspect}")
         write_attribute(:number, nil)
         self.should_generate_lr_number = 'true'
+        Rails.logger.info("case in create_with_secondary! 2 : #{self&.inspect}")
       else
         ba_lr = ba_lr_number.try(:strip)
+        Rails.logger.info("case in create_with_secondary! 3 : #{ba_lr&.inspect}")
       end
       Rails.logger.info("Determining whether to create normal LR : #{!read_attribute(:number).present? && !is_draft?}")
       if !read_attribute(:number).present? && !is_draft?
          self.should_generate_lr_number = 'true'
+         Rails.logger.info("case in create_with_secondary! 4 : #{self&.inspect}")
       elsif is_draft?
         self.try(:transport_order_extension).update_attributes!(:draft => true, consolidate: true)
+        Rails.logger.info("case in create_with_secondary! 5 : #{self&.transport_order_extension&.inspect}")
       end
       remove_lr_contents_with_zero_units
+      Rails.logger.info("case in create_with_secondary! 6 #{self&.consignment_invoice&.inspect}")
       if vehicle_number.present? && truck_category_id.present? && (outsourced? || secondary_service_provider_id.present?)
+        Rails.logger.info("case in create_with_secondary! 7 #{self&.consignment_invoice&.inspect}")
+        Rails.logger.info("case in create_with_secondary! 71 #{outsourced?}")
+        Rails.logger.info("case in create_with_secondary! 72 #{secondary_service_provider_id.present?}")
         validate_for_import(vehicle_number)
+        Rails.logger.info("case in create_with_secondary! 73 #{self&.consignment_invoice.inspect}")
         v = Vehicle.find_by_registration_number(vehicle_number)
         vehicle = v.present? ? v : Vehicle.create!(registration_number: vehicle_number, truck_category_id: truck_category_id)
         vehicle_id = vehicle.try(&:id)
+        Rails.logger.info("case in create_with_secondary! 8 #{vehicle&.inspect}")
       else
+        Rails.logger.info("case in create_with_secondary! 9 #{self&.consignment_invoice&.inspect}")
         self.vehicle_number = nil
       end
-      Rails.logger.info("LR  consignment_invoice attributes 1 : #{self.consignment_invoice.as_json}")
+      Rails.logger.info("LR  consignment_invoice attributes 10 : #{self&.consignment_invoice&.inspect}")
       save!
+      Rails.logger.info("case in create_with_secondary! 11 #{self&.inspect}")
       self.update_delivery_slot!({appointment_slot_date: self.transport_order_extension.attributes['appointment_slot_date'].to_date, appointment_slot_id: self.transport_order_extension.attributes['appointment_slot_id'].to_i}) if self.transport_order_extension.attributes['appointment_slot_date'].present? && self.transport_order_extension.attributes['appointment_slot_id'].present?
       self.reload
-      Rails.logger.info("LR Value after reload #{self.as_json}")
+      Rails.logger.info("LR Value after reload 12 #{self&.inspect}")
       update_invoice_number! if requestable.blank? && consignment_invoice.present?
+      Rails.logger.info("case in create_with_secondary! 13 #{requestable&.inspect}")
+      Rails.logger.info("case in create_with_secondary! 14 #{consignment_invoice&.inspect}")
+
       if outsourced? || secondary_service_provider_id.present?
-        Rails.logger.info("if condition for create secondary where outsourced #{outsourced?}")
-        Rails.logger.info("secondary_service_provider_id present? #{secondary_service_provider_id.present?}")
+        Rails.logger.info("if condition for create secondary where outsourced 15 #{outsourced?}")
+        Rails.logger.info("secondary_service_provider_id present? 16 #{secondary_service_provider_id.present?}")
         pr = get_or_build_procurement(creator || service_provider.primary_user, create_responses=false)
+        Rails.logger.info("case in create_with_secondary! 17 #{pr&.inspect}")
         create_secondary!(secondary_service_provider_id, ba_lr, ba_lr.blank?, pr.try(:requester))
       end
 
       if dispatch_date_and_time.present?
         self.reload
+        Rails.logger.info("case in create_with_secondary! 18 #{self&.consignment_invoice&.inspect}")
         raise ShipxException.new("LR cannot be dispatched", self) unless can_be_dispatched?
         raise ShipxException.new("Driver details blank or Invalid", self) if is_full_load && challan.present? && challan.driver1_id.blank?
         da = get_dispatch_attributes(dispatch_date_and_time.to_datetime)
+        Rails.logger.info("case in create_with_secondary! 19 #{da&.inspect}")
         dispatch!(da)
       end
     end
@@ -4027,7 +4046,7 @@ extend Memoist
   end
 
   def create_secondary!(secondary_sp_id, secondary_lr_number, should_generate_lr_number, current_company)
-    Rails.logger.info("Creating secondary LR check : #{self.as_json}")
+    Rails.logger.info("Creating secondary LR check : #{self.inspect}")
     Lr.transaction do
       secondary_lr = nil
       if secondary_sp_id.present? && current_company.present? && (secondary_lr_number.present? || should_generate_lr_number.present?)
