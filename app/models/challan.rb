@@ -244,10 +244,13 @@ class Challan < TransportOrder
       end
       close_driver_tracking_status_records! if delivered? # let us do ASAP!
       #testcase1
-      #send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      
       #sidekiq
-      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      else
+        send_later :create_cost_revenue_for_requestable if requestable.present?
+      end
       send_later :trigger_gps_delivery_event if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
     end
   end
@@ -304,9 +307,11 @@ class Challan < TransportOrder
         update_attributes!(current_location_facility_id: nil) if void_current_location_facility?(dispatch_location_id, manifest_id)
       end
       process_attached_vehicle unless delivered?      
-      #send_later :create_cost_revenue_for_requestable if requestable.present? && (requestable_for_billing.is_a?(Lr) || (requestable_for_billing.is_a?(Manifest) && requestable_for_billing.delivery?))
-
-      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?  && (requestable_for_billing.is_a?(Lr) || (requestable_for_billing.is_a?(Manifest) && requestable_for_billing.delivery?))
+      if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?  && (requestable_for_billing.is_a?(Lr) || (requestable_for_billing.is_a?(Manifest) && requestable_for_billing.delivery?))
+      else
+        send_later :create_cost_revenue_for_requestable if requestable.present? && (requestable_for_billing.is_a?(Lr) || (requestable_for_billing.is_a?(Manifest) && requestable_for_billing.delivery?))
+      end
     end
   end
 
@@ -519,9 +524,11 @@ class Challan < TransportOrder
         response.close! if response.present?
       end
       close_driver_tracking_status_records! if delivered? || closed?# let us do ASAP!
-      #send_later :create_cost_revenue_for_requestable if requestable.present?
-
-      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      else
+        send_later :create_cost_revenue_for_requestable if requestable.present?
+      end
       send_later :trigger_gps_delivery_event if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
     end
   end
@@ -565,10 +572,14 @@ class Challan < TransportOrder
 
   def sync_lr_data
     #testcase1
-    #self.send_later(:recompute_weight_based_on_lrs)
-
+    
     #sidekiq
-    RecomputeWeightedWorker.perform_async(self.id)
+    
+    if SidekiqWorker.is_worker_active?(RecomputeWeightedWorker)
+      RecomputeWeightedWorker.perform_async(self.id)
+    else
+      self.send_later(:recompute_weight_based_on_lrs)
+    end
   end
 
   def recompute_weight_based_on_lrs
@@ -2098,10 +2109,13 @@ class Challan < TransportOrder
 
   def set_vehicle_subscription
     #test case 1 
-    #vehicle.send_later(:vehicle_subscription, [service_provider_id, shipper_id]) if vehicle.present?
 
     if @vehicle.present?
-      VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
+      if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+        VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
+      else
+        vehicle.send_later(:vehicle_subscription, [service_provider_id, shipper_id]) if vehicle.present?
+      end
     end
   end
 

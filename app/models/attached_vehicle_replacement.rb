@@ -46,12 +46,14 @@ class AttachedVehicleReplacement < ActiveRecord::Base
     v = v ? v : Vehicle.create!(registration_number: vehicle_number, truck_category_id: attached_vehicle.vehicle.try(:truck_category_id))
     self.vehicle_id = v.try(:id)
     #testcase 1
-    #v.send_later(:vehicle_subscription, [attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id]) if v.present?
-
+    
     if v.present?
-      VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
+      if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+        VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
+      else
+        v.send_later(:vehicle_subscription, [attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id]) if v.present?
+      end
     end
-
   end
 
   def validate_vehicle

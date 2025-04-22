@@ -757,9 +757,12 @@ puts "Loading request.rb inside"
         ExtensionManager.call_extension(:after_request_booking, participants, self) if self.is_a?(Quote)
 
         #here is the delayed job change
-        #response.send_later(:get_and_assign_service_lane) if quote?
         #sidekiq
-        GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
+        if SidekiqWorker.is_worker_active?(GetAndAssignServiceLaneWorker)
+          GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
+        else
+          response.send_later(:get_and_assign_service_lane) if quote?
+        end
         return true if can_book_with_multiple_service_providers?
         close_booking
         build_booking_event

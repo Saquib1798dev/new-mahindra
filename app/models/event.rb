@@ -278,10 +278,12 @@ class Event < ActiveRecord::Base
   def update_eventable_if_required
     #after save callback
     eventable.xapian_mark_needs_index if eventable.respond_to?(:xapian_mark_needs_index)
-    #here job test case 1 
-    #send_later :offline_eventable_updates
-    #sidekiq
-    OfflineEventableWorker.perform_async(self.id)
+    
+    if SidekiqWorker.is_worker_active?(OfflineEventableWorker)
+      OfflineEventableWorker.perform_async(self.id)
+    else
+      send_later :offline_eventable_updates
+    end
     return unless [POD_COPY_RECEIVED_FOR_INVOICING, EPOD_COPY_VERIFIED, POD_COPY_RECEIVED, POD_DISPATCH_TO_COMMERCIAL, EPOD_COPY_RECEIVED, DISPATCHED, READY_FOR_INVOICE, SKIP_MANIFEST_STOP, CLOSE, RECEIVED_BY_CONSIGNEE].include?(event_type)
     online_eventable_updates
   end

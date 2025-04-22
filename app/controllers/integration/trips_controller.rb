@@ -1782,16 +1782,21 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.compute_rate_offline
           @challan.create_and_propagate!(true)
           #test case 1
-          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-
+          
           #sidekiq
           if @vehicle.present?
-            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            else
+              @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+            end
           end
-                    #testcase1 
-          #@driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
           if @driver1.present?
-            DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+              DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+            else
+              @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+            end
           end
           
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
@@ -1858,7 +1863,11 @@ class Integration::TripsController < Integration::IntegrationsController
           #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
 
           if @vehicle.present?
-            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            else
+              @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+            end
           end
 
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")

@@ -336,7 +336,20 @@ class BelNotifier
       else
         email_ids = [] #["HENRIQUES.KOSTNER1@mahindra.com", "senthil.p@shipx.in", "BAKSHI.PARVINDER@mahindra.com", "OMBASE.BHAGWAT@mahindra.com"]
       end
-      CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+
+      if SidekiqWorker.is_worker_active?(CustomNotificationMailerWorker)
+        subject = "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response"
+
+        CustomNotificationMailerWorker.perform_async(
+          2, # Company ID
+          email_ids,
+          subject,
+          content.to_str # .html_safe happens in the worker
+        )
+
+      else
+        CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+      end 
     end
     return params
   end

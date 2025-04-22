@@ -299,13 +299,15 @@ class ChargesController < DesktopController
       #test case 1 
       @chargeable.send_later(:delete_and_recompute_charges)
     else
-
+      if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+        ComputeRateAndSaveWorker.perform_async(@chargeable.class.name, @chargeable.id)
+      else
+        @chargeable.send_later(:compute_rate_and_save)
+      end
       #test case 1
-      # @chargeable.send_later(:compute_rate_and_save)
 
       #sidekiq
       # Assuming @chargeable is an object of any type (e.g., Chargeable)
-        ComputeRateAndSaveWorker.perform_async(@chargeable.class.name, @chargeable.id)
     end
     flash[:notice] = "Recomputation of charges may take some time, please comeback later."
     redirect_to params[:return_url].present? ? params[:return_url] : chargeable_path
