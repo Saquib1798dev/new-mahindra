@@ -1931,9 +1931,10 @@ class TransportOrder < ActiveRecord::Base
       Rails.logger.info("inside  update_charges29-3:#{_tax_exempt.inspect}")
       Rails.logger.info("inside  update_charges29-4:#{_tax_exempt_reason_code.inspect}")
     end
-    [_tax_exempt, _tax_exempt_reason_code]
     Rails.logger.info("inside  update_charges30:#{_tax_exempt.inspect}")
     Rails.logger.info("inside  update_charges31:#{_tax_exempt_reason_code.inspect}")
+    [_tax_exempt, _tax_exempt_reason_code]
+  
   end
 
   # def tax_rate(charge_type)
