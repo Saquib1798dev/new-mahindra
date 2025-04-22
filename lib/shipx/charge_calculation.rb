@@ -318,11 +318,14 @@ module ChargeCalculation
   def build_tax_charge_line_item(charge_line_array)
     return [] unless self.respond_to?(:tax_line_item_required?) && self.tax_line_item_required?
     tax_exempt, tax_exempt_reason = self.can_exempt_tax?(charge_line_array) if self.respond_to?(:can_exempt_tax?)
+    logger.info "######### build_tax_charge_line_item line 318 #{tax_exempt.inspect} #{tax_exempt_reason.inspect}..."
     if tax_exempt
+      logger.info "######### build_tax_charge_line_item line 325 inside if"
       self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) if self.id.present?
       []
     else
-      
+      logger.info "######### build_tax_charge_line_item line 327 inside else"
+
     Gst.is_gst?(tax_service, charges_application_date)  ? gst_tax(charge_line_array) :
                                                      service_tax_with_cess(charge_line_array)
     end
