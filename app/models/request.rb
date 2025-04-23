@@ -759,8 +759,10 @@ puts "Loading request.rb inside"
         #here is the delayed job change
         #sidekiq
         if SidekiqWorker.is_worker_active?(GetAndAssignServiceLaneWorker)
+          Rails.logger.info("request---GetAndAssignServiceLaneWorker---")
           GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
         else
+          Rails.logger.info("request---get_and_assign_service_lane---")
           response.send_later(:get_and_assign_service_lane) if quote?
         end
         return true if can_book_with_multiple_service_providers?

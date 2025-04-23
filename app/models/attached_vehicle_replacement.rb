@@ -49,8 +49,10 @@ class AttachedVehicleReplacement < ActiveRecord::Base
     
     if v.present?
       if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+        Rails.logger.info("attached vehicle replacement---VehicleSubscriptionWorker---")
         VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
       else
+        Rails.logger.info("attached vehicle replacement---vehicle_subscription---")
         v.send_later(:vehicle_subscription, [attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id]) if v.present?
       end
     end

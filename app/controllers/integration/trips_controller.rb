@@ -1786,15 +1786,19 @@ class Integration::TripsController < Integration::IntegrationsController
           #sidekiq
           if @vehicle.present?
             if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              Rails.logger.info("trips-controller---VehicleSubscriptionWorker---")
               VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
             else
+              Rails.logger.info("trips-controller---delayed---")
               @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
             end
           end
           if @driver1.present?
             if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+              Rails.logger.info("trips-controller---DriverSubscriptionWorker---")
               DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
             else
+              Rails.logger.info("trips-controller---delayed driver_subscription---")
               @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
             end
           end
@@ -1861,11 +1865,13 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.create_and_propagate!(true)
           #test case 1
           #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-
           if @vehicle.present?
             if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              Rails.logger.info("trips-controller---VehicleSubscriptionWorker---")
               VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
             else
+              Rails.logger.info("trips-delayed-job---VehicleSubscriptionWorker---")
+
               @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
             end
           end

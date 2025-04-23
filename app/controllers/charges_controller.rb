@@ -300,7 +300,9 @@ class ChargesController < DesktopController
       @chargeable.send_later(:delete_and_recompute_charges)
     else
       if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+        Rails.logger.info("charges-controller---ComputeRateAndSaveWorker---")
         ComputeRateAndSaveWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        Rails.logger.info("charges-controller---delayed-job---")
       else
         @chargeable.send_later(:compute_rate_and_save)
       end

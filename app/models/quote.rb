@@ -796,8 +796,10 @@ class Quote < Request
     #send_later :set_documentation_attributes
     #sidekiq
     if SidekiqWorker.is_worker_active?(SetDocumentationWorker)
+      Rails.logger.info("quote---SetDocumentationWorker---")
       SetDocumentationWorker.perform_async(self.id)
     else
+      Rails.logger.info("quote---set_documentation_attributes---")
       send_later :set_documentation_attributes
     end 
   end
@@ -1160,8 +1162,10 @@ class Quote < Request
         break unless flag
 
         if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+          Rails.logger.info("quote-model---ComputeRateAndSaveWorker---")
           ComputeRateAndSaveWorker.perform_in(1.minute, lr.class.name, lr.id) if flag && draft_lrs && compute_charge
         else
+          Rails.logger.info("quote---compute_rate_and_save---")
           lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
         end
         #test case 1 

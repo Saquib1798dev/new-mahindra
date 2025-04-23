@@ -6,6 +6,7 @@
   - file
   - master
   - reports
+  - custom_mail
 
 redis:
   qa:

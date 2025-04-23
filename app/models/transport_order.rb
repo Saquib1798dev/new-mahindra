@@ -645,8 +645,10 @@ class TransportOrder < ActiveRecord::Base
     
     #sidekiq
     if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+      Rails.logger.info("transport_order.rb---ComputeRateAndSaveWorker---")
       ComputeRateAndSaveWorker.perform_in(1.minute, self.class.name, self.id)
     else
+      Rails.logger.info("transport_order.rb---compute_rate_and_save---")
       self.send_later_at(1.minutes.since, :compute_rate_and_save)
     end
     @compute_rate_offline_submitted = true
@@ -2389,8 +2391,10 @@ class TransportOrder < ActiveRecord::Base
   def assign_service_lane_offline
     #testcase 1
     if SidekiqWorker.is_worker_active?(AssignServiceWorker)
+      Rails.logger.info("transport_order.rb---AssignServiceWorker---")
       AssignServiceWorker.perform_async(self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
     else
+      Rails.logger.info("transport_order.rb---assign_service_lane---")
       self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
     end
   end
@@ -2828,8 +2832,10 @@ class TransportOrder < ActiveRecord::Base
     
     #sidekiq
     if SidekiqWorker.is_active?(UpdateExtnWorker)
+      Rails.logger.info("transport_order.rb---UpdateExtnWorker---")
       UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     else
+      Rails.logger.info("transport_order.rb---UpdateExtnWorker---")
       send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     end 
   end
@@ -4670,8 +4676,10 @@ class TransportOrder < ActiveRecord::Base
   def send_later_analytics_jobs_for_related_models_for_to
 
     if SidekiqWorker.is_active?(TriggerAnalyticsWorker)
+      Rails.logger.info("transport_order.rb---TriggerAnalyticsWorker---")
       TriggerAnalyticsWorker.perform_async(self.id)
     else
+      Rails.logger.info("transport_order.rb---trigger_analytics_jobs_for_related_models_for_lr---")
       self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
     end
   end
@@ -5577,9 +5585,11 @@ class TransportOrder < ActiveRecord::Base
     #sidekiq
           
     if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+      Rails.logger.info("transport_order.rb---DriverSubscriptionWorker---")
       DriverSubscriptionWorker.perform_async(driver1.id, service_provider_id, shipper_id) if driver1.present?
       DriverSubscriptionWorker.perform_async(driver2.id, service_provider_id, shipper_id) if driver2.present?
     else
+      Rails.logger.info("transport_order.rb---driver_subscription---")
       driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
       driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?    
     end  

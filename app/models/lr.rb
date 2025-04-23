@@ -1403,8 +1403,10 @@ extend Memoist
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
       if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        Rails.logger.info("lr---CreateCostRevenueRequestWorker---")
         CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       else
+        Rails.logger.info("lr---create_cost_revenue_for_requestable---")
         send_later :create_cost_revenue_for_requestable if requestable.present?
         #send_later :create_cost_revenue_for_requestable if requestable.present?
       end
@@ -1550,8 +1552,10 @@ extend Memoist
       
       
       if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        Rails.logger.info("lr-model---CreateCostRevenueRequestWorker---")
         CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       else
+        Rails.logger.info("lr-model---CreateCostRevenueRequestWorker---")
         send_later :create_cost_revenue_for_requestable if requestable.present?
       end
 
@@ -4444,8 +4448,10 @@ extend Memoist
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
         if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+          Rails.logger.info("lr---CreateCostRevenueRequestWorker---")
           CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         else
+          Rails.logger.info("lr---create_cost_revenue_for_requestable---")
           send_later :create_cost_revenue_for_requestable if requestable.present?
         end
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
@@ -7100,7 +7106,9 @@ extend Memoist
   def send_later_analytics_jobs_for_related_models_for_lr
     #sidekiq
     if SidekiqWorker.is_active?(TriggerAnalyticsWorker)
+      Rails.logger.info("lr---TriggerAnalyticsWorker---")
       TriggerAnalyticsWorker.perform_async(self.id)
+      Rails.logger.info("lr---trigger_analytics_jobs_for_related_models_for_lr---")
     else
       self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
     end

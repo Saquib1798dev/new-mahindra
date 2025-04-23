@@ -2112,8 +2112,10 @@ class Challan < TransportOrder
 
     if @vehicle.present?
       if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+        Rails.logger.info("challan---VehicleSubscriptionWorker---")
         VehicleSubscriptionWorker.perform_async(v.id, attached_vehicle.service_provider_id, attached_vehicle.service_receiver_id)
       else
+        Rails.logger.info("challan---vehicle_subscription---")
         vehicle.send_later(:vehicle_subscription, [service_provider_id, shipper_id]) if vehicle.present?
       end
     end
