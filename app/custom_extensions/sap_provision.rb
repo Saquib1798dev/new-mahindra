@@ -109,9 +109,9 @@ class SapProvision
     return false unless lr.shipper.try(:revenue_provision_required?)
     return lr.can_manage_provision?(request_for_type2) if lr.current_provision_detail.blank?
     challan = cost.presence || SapProvision.get_cost_transport_order_for(lr)
-    if lr.current_provision_detail.cost_provision_detail.blank?      
+    if lr.current_provision_detail.cost_provision_detail.blank?
+      Rails.logger.info "SAP Provision 1235 Inside can_custom_manage_provision #{challan&.get_provision_transaction_date}"
       challan.present? && (challan.get_provision_transaction_date.present? || SapProvision.is_type2?(lr.current_provision_detail))
-      Rails.logger.info "SAP Provision 1235 Inside can_custom_manage_provision #{challan.get_provision_transaction_date.inspect}"
     elsif challan.present? && lr.current_provision_detail.cost_provision_detail.transport_order_id != challan.id
       Rails.logger.info "SAP Provision 1236 Inside can_custom_manage_provision #{lr.current_provision_detail.cost_provision_detail.transport_order_id.inspect}"
       true
