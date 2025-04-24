@@ -89,7 +89,14 @@ class BelNotifier
     emails += [quote.additional_email, quote.consignor_email].compact
     if emails.present?
       Rails.logger.info "BEL: Email trigger for challan creation #{ch.number} | Quote #{ch.requestable.number} #{Time.current} #{emails.join(', ')}"
-      ch.delay.generate_pdf_and_send_email(emails, quote.shipper, ch.creator)
+
+      if SidekiqWorker.is_worker_active?(GeneratePdfSendMailChallanWorker)
+        Rails.logger.info("bel-notifier---GeneratePdfSendMailWorker---")
+        GeneratePdfSendMailChallanWorker.perform_async(ch.class.name, ch.id, emails, quote.shipper.id, ch.creator.id)
+      else
+        Rails.logger.info("challan-controller---delayed-job---")
+        ch.delay.generate_pdf_and_send_email(emails, quote.shipper, ch.creator)
+      end
     end
 
     mobile_nos = users.select{|u| u.notify_by_sms? }.map(&:mobile_number).compact
@@ -336,7 +343,14 @@ class BelNotifier
       else
         email_ids = [] #["HENRIQUES.KOSTNER1@mahindra.com", "senthil.p@shipx.in", "BAKSHI.PARVINDER@mahindra.com", "OMBASE.BHAGWAT@mahindra.com"]
       end
-      CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+
+      if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+        Rails.logger.info("custom-extension-ba_notifier sidekiq-success---SendCustomNotificationEmailWorker---")
+        SendCustomNotificationEmailWorker.perform_async("Company",2, email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content) if email_ids.present?
+      else
+        Rails.logger.info("custom-extension-ba_notifier-success---delayed-job---")
+        CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+      end 
     end
     return params
   end
@@ -347,7 +361,28 @@ class BelNotifier
     if param[:original_params]["company"].present?
       email_ids << "M360SHIPX.SUPPORT@mllltd.zohodesk.com"
     end
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",
+        2, 
+        email_ids, 
+        "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", 
+        content
+      ) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+      CustomNotificationMailer.send_later_with_options(
+        {queue: 'custom_mail'}, 
+        :mail_with_attachments, 
+        Company.find(2), 
+        email_ids, 
+        "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", 
+        content.html_safe, 
+        []
+      ) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    end
+    
     response = param[:response_body]
   end
 

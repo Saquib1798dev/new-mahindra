@@ -355,7 +355,11 @@ def approve_or_reject_vehicle_check_in(can_approve_vehicle_check_in)
     #driver.send_later(:driver_subscription, [service_provider_id, creator_company_id])
 
     #sidekiq
-    DriverSubscriptionWorker.perform_async(driver.id, service_provider_id, creator_company_id)
+    if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+      DriverSubscriptionWorker.perform_async(driver.id, service_provider_id, creator_company_id)
+    else
+      driver.send_later(:driver_subscription, [service_provider_id, creator_company_id])
+    end  
   end
 
   def update_gate_out_time_on_trip

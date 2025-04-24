@@ -31,6 +31,7 @@ class MnmObExtension
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       #sidekiq delayed job change
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
+      #this is the condition
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
         InvoicePdfWorker.perform_async(invoice.id, invoice.class) unless extension&.company&.name == "MLL M&M INBOUND"

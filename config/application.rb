@@ -60,6 +60,7 @@ module Migration
     # Dir[Rails.root.join('lib', 'shipx', '*.rb')].each do |file|
     #   load file
     # end
+    config.autoload_paths += %W(#{config.root}/app/custom_extensions)
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration should go into files in config/initializers

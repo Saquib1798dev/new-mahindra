@@ -1,4 +1,4 @@
-:concurrency: 30
+:concurrency: 10
 :queues:
   - default
   - invoicepdf
@@ -6,6 +6,7 @@
   - file
   - master
   - reports
+  - custom_mail
 
 redis:
   qa:

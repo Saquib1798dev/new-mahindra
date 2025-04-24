@@ -708,7 +708,13 @@ class ChallansController < DesktopController
       if params[:email_ids].present?
         email_ids = [params[:email_ids]].flatten
         TransportOrder.transaction do
-          @document.delay.generate_pdf_and_send_email(email_ids, current_company, current_user)
+          if SidekiqWorker.is_worker_active?(GeneratePdfSendMailChallanWorker)
+            Rails.logger.info("challan-controller---GeneratePdfSendMailWorker---")
+            GeneratePdfSendMailChallanWorker.perform_async(@document.class.name, @document.id, email_ids, current_company.id, current_user.id)
+          else
+            Rails.logger.info("challan-controller---delayed-job---")
+            @document.delay.generate_pdf_and_send_email(email_ids, current_company, current_user)
+          end
         end
         flash[:notice] = "Job was successfully submitted to send email"
       else
