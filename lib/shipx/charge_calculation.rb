@@ -670,10 +670,9 @@ module ChargeCalculation
       params['charge_line_items_attributes'].delete_if{|k,v| v['description'].blank?}
       charge_line_items_attributes = params.delete('charge_line_items_attributes')
       if charge_line_items_attributes.present?
+        Rails.logger.info("inside update_charges2:#{charge_line_items.inspect}")
         cl_ids_from_screen = charge_line_items_attributes.values.map{|arr| arr["id"]}.select(&:present?).map(&:to_i)
-        Rails.logger.info("inside  update_charges2:#{charge_line_items.inspect}")
-        Rails.logger.info("inside  update_charges3:#{cl_ids_from_screen.inspect}")
-        Rails.logger.info("inside  update_charges4:#{charge_line_items.inspect}")
+        Rails.logger.info("inside update_charges3:#{cl_ids_from_screen.inspect}")
         if charge_line_items.present? && (cl_ids_from_screen - charge_line_items.map(&:id)).present?
           raise ShipxException.new("Error while updating the charges. Please try again", self)
         end

@@ -36,7 +36,7 @@ class ChargesController < DesktopController
     if params[:transport_order].present? && @chargeable.update_charges(params[:transport_order], current_user)
       redirect_to params[:return_url].present? ? params[:return_url] : chargeable_path
     else
-      flash[:error] = "Could not update charges. please try again"
+      flash[:error] = "Error while updating the charges. Please try again"
       @charges = @chargeable.return_or_build_charge_line_items
       render :action => 'multi_edit'
     end
