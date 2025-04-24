@@ -2832,7 +2832,7 @@ class TransportOrder < ActiveRecord::Base
     @update_extn_attr_fired_with_refresh = true if refresh
     
     #sidekiq
-    if SidekiqWorker.is_active?(UpdateExtnWorker)
+    if SidekiqWorker.is_worker_active?(UpdateExtnWorker)
       Rails.logger.info("transport_order.rb---UpdateExtnWorker---")
       UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     else
@@ -4676,7 +4676,7 @@ class TransportOrder < ActiveRecord::Base
 
   def send_later_analytics_jobs_for_related_models_for_to
 
-    if SidekiqWorker.is_active?(TriggerAnalyticsWorker)
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsWorker)
       Rails.logger.info("transport_order.rb---TriggerAnalyticsWorker---")
       TriggerAnalyticsWorker.perform_async(self.id)
     else
