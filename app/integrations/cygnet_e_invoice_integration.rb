@@ -199,8 +199,8 @@ class CygnetEInvoiceIntegration < ServiceProviderEInvoiceIntegration
         @cancel_expire_date = (Time.now + 24.hours)
         ActiveRecord::Base.cache_delete('cygnet_invoice_reference',  "2 - #{invoice.id} - #{invoice.number}")
       else
-        _message = response_hash["validationReport"].try(:map) {|j| j.try(:[], "propertyErrors").try(:map) {|l| l.try(:[], "errors").try(:map) {|k| k.try(:[], "message") }.join(', ') }.join(', ')}.join(', ')
-        @message = "E-Invoice Submit Status request failed - Response: #{_message}"
+        _message = response_hash["validationReport"].try(:map) {|j| j.try(:[], "propertyErrors").try(:map) {|l| l.try(:[], "errors").try(:map) {|k| k.try(:[], "message") }.join(', ') }.join(', ')}.join(', ') if response_hash["validationReport"].present?
+        @message = "E-Invoice Submit Status request failed - Response: #{_message.presence || nil}"
         @status = Invoice::REJECTED
       end
     end

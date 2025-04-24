@@ -212,5 +212,7 @@ gem 'memoist'
 # gem 'dalli',  :path => 'gems/dalli'  # or a more recent version if available
 gem 'dalli', '~> 2.7.10'
 gem "activemodel-serializers-xml"
+gem 'httparty'
 gem 'sidekiq'
+gem 'sidekiq-statistic'
 gem 'httparty'

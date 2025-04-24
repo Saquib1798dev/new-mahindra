@@ -1008,6 +1008,8 @@ end
 
 def send_report
   attributes = ActiveSupport::JSON.decode(params[:attributes])
+  #here to migrate
+  Rails.logger.info("before the if statement-MailReportForUserWorker-xxxx")
   if SidekiqWorker.is_worker_active?(MailReportForUserWorker)
     Rails.logger.info("after the if statement-MailReportForUserWorker-xxxx-here the worker running MailReportForUserWorker")
     MailReportForUserWorker.perform_async(current_user.id, referer, attrs, emails)
@@ -1015,7 +1017,6 @@ def send_report
     Rails.logger.info("after the if statement-delayed job for mail report-xxxx-here the delayed job is running")
     NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
   end
-  
   render nothing: true
 end
 
@@ -1473,6 +1474,8 @@ def render_report_by_action(attrs, referer, emails=current_user.try(:email))
   elsif attrs[:report_delivery] == SEND_REPORT
     attrs[:report_format] = CSV_FORMAT
     emails = emails if emails.present?
+    #MIGRATE THIS
+    Rails.logger.info("before the if statement-MailReportForUserWorker-xxxx")
     if SidekiqWorker.is_worker_active?(MailReportForUserWorker)
       Rails.logger.info("after the if statement-MailReportForUserWorker-xxxx-here the worker running MailReportForUserWorker")
       MailReportForUserWorker.perform_async(current_user.id, referer, attrs, emails)
@@ -1480,6 +1483,8 @@ def render_report_by_action(attrs, referer, emails=current_user.try(:email))
       Rails.logger.info("after the if statement-delayed job for mail report-xxxx-here the delayed job is running")
       NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
     end
+
+    # redirect_to request.referer, notice: "Report will be send to #{current_user.try(:email)}"
     redirect_to request.referer, notice: "Report will be send to #{emails}"
   end
 end

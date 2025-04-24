@@ -71,7 +71,7 @@ class ProcurementsController < DesktopController
             facility, is_primary_facility = contact_facility(sp_response)
             ba_email = facility&.contact_user_email
             ba_name = facility&.contact_user_name
-            NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
+            NotificationMailer.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name).deliver!
             @requestable.create_general_event({description: "BA: #{service_provider&.name} added.", creator_id: current_user.id})
             flash[:notice] = "Successfully updated BA details"
           else

@@ -795,7 +795,7 @@ extend Memoist
         evnts.push(manifest_lr.load_event) if manifest_lr.loaded_lr? && !external_tracking && manifest_lr.loaded_at.present?
         evnts.push(manifest_lr.unload_event) if manifest_lr.unloaded_lr? && manifest_lr.unloaded_at.present? && manifest_lr.unloaded_at < Rails.application.config.generate_fake_events_date
       end
-      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking))
+      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking)) # this line is returning event of trip dispatch
     end
   end
 
@@ -1402,8 +1402,8 @@ extend Memoist
       manifests.map { |m| m.auto_close_on_unload?(consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       # record delivery for associated transport orders
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan].compact.uniq.each do |_to|
         if !_to.rto?
@@ -1544,8 +1544,9 @@ extend Memoist
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
+      #send_later :create_cost_revenue_for_requestable if requestable.present?
 
+      CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
       _vo_challan = challan.try(:secondary_transport_orders) if challan.is_a?(VehicleOrder)
       _requestable = requestable.is_a?(Lr) && !(requestable.request_rto? || requestable.closed?) ? requestable : nil
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan, _vo_challan, _requestable].flatten.compact.uniq.select{|l| !l.delivered?}.map(&:reload).each do |_to|
@@ -3489,19 +3490,23 @@ extend Memoist
 
   def get_or_build_procurement(user, create_responses=true)
     pr = procurement_request
+    Rails.logger.info("Value of pr in get_or_build_procurement #{pr.inspect}")
     Lr.transaction do
       if pr.present? && pr.requires_reprocurement?
+        Rails.logger.info("Value of pr in if condition on get_or_build_procurement #{pr.inspect}")
         pr.destroy
         pr = nil
       end
 
       if pr.blank?
+        Rails.logger.info("PR blank in if condition on get_or_build_procurement")
         pr = build_new_procurement_request
         pr.can_request_create_responses = create_responses
         pr.current_user = user
         pr.save!
       end
       pr
+      Rails.logger.info("PR value in if condition on get_or_build_procurement #{pr.inspect}")
     end
   end
 
@@ -3879,41 +3884,68 @@ extend Memoist
   def create_with_secondary!
     Lr.transaction do
       check_attributes
+      Rails.logger.info("LR attributes : #{self&.inspect}")
+      Rails.logger.info("LR  consignment_invoice attributes : #{self&.consignment_invoice&.inspect}")
+
       if outsourced?
         ba_lr = read_attribute(:number).try(:strip)
+        Rails.logger.info("case in create_with_secondary! 1 : #{ba_lr&.inspect}")
         write_attribute(:number, nil)
         self.should_generate_lr_number = 'true'
+        Rails.logger.info("case in create_with_secondary! 2 : #{self&.inspect}")
       else
         ba_lr = ba_lr_number.try(:strip)
+        Rails.logger.info("case in create_with_secondary! 3 : #{ba_lr&.inspect}")
       end
+      Rails.logger.info("Determining whether to create normal LR : #{!read_attribute(:number).present? && !is_draft?}")
       if !read_attribute(:number).present? && !is_draft?
          self.should_generate_lr_number = 'true'
-      elsif is_draft? 
+         Rails.logger.info("case in create_with_secondary! 4 : #{self&.inspect}")
+      elsif is_draft?
         self.try(:transport_order_extension).update_attributes!(:draft => true, consolidate: true)
+        Rails.logger.info("case in create_with_secondary! 5 : #{self&.transport_order_extension&.inspect}")
       end
       remove_lr_contents_with_zero_units
+      Rails.logger.info("case in create_with_secondary! 6 #{self&.consignment_invoice&.inspect}")
       if vehicle_number.present? && truck_category_id.present? && (outsourced? || secondary_service_provider_id.present?)
+        Rails.logger.info("case in create_with_secondary! 7 #{self&.consignment_invoice&.inspect}")
+        Rails.logger.info("case in create_with_secondary! 71 #{outsourced?}")
+        Rails.logger.info("case in create_with_secondary! 72 #{secondary_service_provider_id.present?}")
         validate_for_import(vehicle_number)
+        Rails.logger.info("case in create_with_secondary! 73 #{self&.consignment_invoice.inspect}")
         v = Vehicle.find_by_registration_number(vehicle_number)
         vehicle = v.present? ? v : Vehicle.create!(registration_number: vehicle_number, truck_category_id: truck_category_id)
         vehicle_id = vehicle.try(&:id)
+        Rails.logger.info("case in create_with_secondary! 8 #{vehicle&.inspect}")
       else
+        Rails.logger.info("case in create_with_secondary! 9 #{self&.consignment_invoice&.inspect}")
         self.vehicle_number = nil
       end
+      Rails.logger.info("LR  consignment_invoice attributes 10 : #{self&.consignment_invoice&.inspect}")
       save!
+      Rails.logger.info("case in create_with_secondary! 11 #{self&.inspect}")
       self.update_delivery_slot!({appointment_slot_date: self.transport_order_extension.attributes['appointment_slot_date'].to_date, appointment_slot_id: self.transport_order_extension.attributes['appointment_slot_id'].to_i}) if self.transport_order_extension.attributes['appointment_slot_date'].present? && self.transport_order_extension.attributes['appointment_slot_id'].present?
       self.reload
+      Rails.logger.info("LR Value after reload 12 #{self&.inspect}")
       update_invoice_number! if requestable.blank? && consignment_invoice.present?
+      Rails.logger.info("case in create_with_secondary! 13 #{requestable&.inspect}")
+      Rails.logger.info("case in create_with_secondary! 14 #{consignment_invoice&.inspect}")
+
       if outsourced? || secondary_service_provider_id.present?
+        Rails.logger.info("if condition for create secondary where outsourced 15 #{outsourced?}")
+        Rails.logger.info("secondary_service_provider_id present? 16 #{secondary_service_provider_id.present?}")
         pr = get_or_build_procurement(creator || service_provider.primary_user, create_responses=false)
+        Rails.logger.info("case in create_with_secondary! 17 #{pr&.inspect}")
         create_secondary!(secondary_service_provider_id, ba_lr, ba_lr.blank?, pr.try(:requester))
       end
 
       if dispatch_date_and_time.present?
         self.reload
+        Rails.logger.info("case in create_with_secondary! 18 #{self&.consignment_invoice&.inspect}")
         raise ShipxException.new("LR cannot be dispatched", self) unless can_be_dispatched?
         raise ShipxException.new("Driver details blank or Invalid", self) if is_full_load && challan.present? && challan.driver1_id.blank?
         da = get_dispatch_attributes(dispatch_date_and_time.to_datetime)
+        Rails.logger.info("case in create_with_secondary! 19 #{da&.inspect}")
         dispatch!(da)
       end
     end
@@ -4014,6 +4046,7 @@ extend Memoist
   end
 
   def create_secondary!(secondary_sp_id, secondary_lr_number, should_generate_lr_number, current_company)
+    Rails.logger.info("Creating secondary LR check : #{self.inspect}")
     Lr.transaction do
       secondary_lr = nil
       if secondary_sp_id.present? && current_company.present? && (secondary_lr_number.present? || should_generate_lr_number.present?)
@@ -4398,6 +4431,7 @@ extend Memoist
   end
 
   def dispatch!(dispatch_attributes={}, create_event=true, manifest_id=nil, force_dispatch=false)
+    return if dispatched?
     raise ShipxException.new("LR# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?))
     date = dispatch_attributes[:occurred_at].presence || Time.current
     set_seal_number(dispatch_attributes[:seal_number], dispatch_attributes[:seal_number2]) if seal_number_required? && dispatch_attributes.key?(:seal_number)
@@ -4420,7 +4454,9 @@ extend Memoist
         update_pod_status(emr) if self.internal?
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
-        send_later :create_cost_revenue_for_requestable if requestable.present?
+        #send_later :create_cost_revenue_for_requestable if requestable.present?
+
+        CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
@@ -6932,6 +6968,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def create_and_add_to_manifest!(manifest, dispatch_date=nil)
     return false if manifest.blank?
     Lr.transaction do
@@ -7034,7 +7107,10 @@ extend Memoist
   end
 
   def send_later_analytics_jobs_for_related_models_for_lr
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+    #self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+
+    #sidekiq
+    TriggerAnalyticsWorker.perform_async(self.id)
   end
 
   def trigger_analytics_jobs_for_related_models_for_lr

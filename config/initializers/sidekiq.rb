@@ -2,51 +2,7 @@
 
 # Production environment
 if Rails.env.production?
-  Sidekiq.configure_server do |config|
-    # Explicitly load the YAML configuration file
-    redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_production.yml')
-  
-    if File.exist?(redis_config_path)
-      # Read the file and process it with ERB to substitute environment variables
-      redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
-      
-      if redis_config && redis_config['redis']
-        # Assign the redis configuration to Sidekiq
-        config.redis = redis_config['redis']['production']
-        Rails.logger.info "Sidekiq redis configuration loaded successfully."
-      else
-        # Log the error if redis config is missing in the YAML file
-        Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
-      end
-    else
-      # If the file doesn't exist, log an error
-      Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
-    end
-  
-    # Configure Sidekiq's logging (optional)
-    Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_production.log'))
-  end
-  
-  Sidekiq.configure_client do |config|
-    # Explicitly load the YAML configuration file
-    redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_production.yml')
-  
-    if File.exist?(redis_config_path)
-      # Read the file and process it with ERB to substitute environment variables
-      redis_config = YAML.load(ERB.new(File.read(redis_config_path)).result)
-      
-      if redis_config && redis_config['redis']
-        # Assign the redis configuration to Sidekiq
-        config.redis = redis_config['redis']['production']
-      else
-        # Log the error if redis config is missing in the YAML file
-        Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
-      end
-    else
-      # If the file doesn't exist, log an error
-      Rails.logger.error "Sidekiq config file not found at #{redis_config_path}"
-    end
-  end
+# Development environment
 elsif Rails.env.development?
   Sidekiq.configure_server do |config|
     # Use specific Redis configuration for development from a YAML file (if needed)
@@ -57,8 +13,7 @@ elsif Rails.env.development?
   Sidekiq.configure_client do |config|
     config.redis = { url: 'redis://localhost:6379/0' }  # Use local Redis for development
   end
-    
-    # Testing environment
+# Testing environment
 elsif Rails.env == 'testing'
   CONFIG = YAML.load_file(Rails.root.join('config', 'sidekiq_configurations.yml'))
   server_ip = Socket.ip_address_list.detect(&:ipv4_private?).ip_address

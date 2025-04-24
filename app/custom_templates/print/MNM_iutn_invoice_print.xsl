@@ -65,18 +65,29 @@
     <xsl:variable name="total-unloading-charge" select="sum(transport-orders/transport-order/charges/unloading-charge)"/>
     <xsl:variable name="total-miscellaneous-charges" select="sum(transport-orders/transport-order/charges/miscellaneous-charge)"/>
     <xsl:variable name="total-delivery-charges" select="sum(transport-orders/transport-order/charges/delivery-charge)"/>
+
+    <xsl:variable name="delayed-placement-penalty" select="sum(transport-orders/transport-order/charges/delayed-placement-penalty)"/>
+    <xsl:variable name="delayed-pickup-penalty" select="sum(transport-orders/transport-order/charges/delayed-pickup-penalty)"/>
+    <xsl:variable name="pod-delivery-delay-penalty" select="sum(transport-orders/transport-order/charges/pod-delivery-delay-penalty)"/>
     <xsl:variable name="total-other-penalty" select="sum(transport-orders/transport-order/charges/other-penalty)"/>
+    <xsl:variable name="damage-penalty" select="sum(transport-orders/transport-order/charges/damage-penalty)"/>
+    <xsl:variable name="shortage-penalty" select="sum(transport-orders/transport-order/charges/shortage-penalty)"/>
+    
+
     <xsl:variable name="total-additional-stop-charge" select="sum(transport-orders/transport-order/charges/additional-stop-charge)"/>
     <xsl:variable name="total-weight" select="sum(transport-orders/transport-order/product-details/product-detail/weight-per-unit)"/>
     <xsl:variable name="total-gds-charge" select="sum(transport-orders/transport-order/charges/GDS-Charge)"/>
     <xsl:variable name="total-plywood-charge" select="sum(transport-orders/transport-order/charges/Plywood-Charge)"/>
+    
+    <xsl:variable name="total-documentation-charge" select="sum(transport-orders/transport-order/charges/documentation-charge)"/>
+
     <xsl:variable name="total-charge-in-words" select='total-charge-in-words'/>
 
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
 
-    <xsl:variable name="total-charges-sum" select="$total-freight-charges + $total-loading-charges + $total-unloading-charge + $total-delivery-charges + $total-detention-charge + $total-additional-stop-charge + $total-miscellaneous-charges + $total-other-penalty + $total-lr-charges"/>
+    <xsl:variable name="total-charges-sum" select="$total-freight-charges + $total-loading-charges + $total-unloading-charge + $total-delivery-charges + $total-detention-charge + $total-additional-stop-charge + $total-miscellaneous-charges + $total-other-penalty + $delayed-placement-penalty + $delayed-pickup-penalty + $pod-delivery-delay-penalty + $damage-penalty + $shortage-penalty + $total-lr-charges + $total-documentation-charge"/>
 
     <xsl:variable name="igst-charge-amount" select="igst-amount"/>
     <xsl:variable name="igst-percentage" select="igst-percentage"/>
@@ -359,6 +370,19 @@
         <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-additional-stop-charge, "##,##0.00")'/></td>
       </tr>
     </xsl:if>
+    <!-- Documentation Charge -->
+    
+    <!-- <p><xsl:value-of select="$total-documentation-charge"/></p> -->
+    <xsl:if test="$total-documentation-charge != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px #fff;">Documentation Charge
+          <xsl:if test="$total-documentation-charge!=''">
+            (<xsl:value-of select="$total-documentation-charge"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-documentation-charge, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
     <xsl:if test="$total-plywood-charge != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px #fff;">Plywood Charge
@@ -379,13 +403,71 @@
     </xsl:if>
     <xsl:if test="$total-other-penalty != 0">
       <tr style="font-size:8.5px;">
-        <td style="border-top: solid 1.2px; color:red;">Penalty
+        <td style="border-top: solid 1.2px; color:red;">Other Penalty
           <xsl:if test="$penalty-charge-note!=''">
             (<xsl:value-of select="$penalty-charge-note"/>)
           </xsl:if> </td>
         <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-other-penalty, "##,##0.00")'/></td>
       </tr>
     </xsl:if>
+
+    <!-- <p><xsl:value-of select="$delayed-pickup-penalty"/></p> -->
+    <xsl:if test="$delayed-pickup-penalty != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px; color:red;">Delayed Pickup Penalty
+          <xsl:if test="$penalty-charge-note!=''">
+            (<xsl:value-of select="$penalty-charge-note"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($delayed-pickup-penalty, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
+    <!-- <p><xsl:value-of select="$delayed-placement-penalty"/></p> -->
+    <xsl:if test="$delayed-placement-penalty != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px; color:red;">Delayed Placement Penalty
+          <xsl:if test="$penalty-charge-note!=''">
+            (<xsl:value-of select="$penalty-charge-note"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($delayed-placement-penalty, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+    
+
+    <!-- <p><xsl:value-of select="$pod-delivery-delay-penalty"/></p> -->
+    <xsl:if test="$pod-delivery-delay-penalty != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px; color:red;">POD Delivery Delay Penalty
+          <xsl:if test="$penalty-charge-note!=''">
+            (<xsl:value-of select="$penalty-charge-note"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($pod-delivery-delay-penalty, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
+
+    <!-- <p><xsl:value-of select="$damage-penalty"/></p> -->
+    <xsl:if test="$damage-penalty != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px; color:red;">Damage Penalty
+          <xsl:if test="$penalty-charge-note!=''">
+            (<xsl:value-of select="$penalty-charge-note"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($damage-penalty, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
+    <!-- <p><xsl:value-of select="$shortage-penalty"/></p> -->
+    <xsl:if test="$shortage-penalty != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px; color:red;">Shortage Penalty
+          <xsl:if test="$penalty-charge-note!=''">
+            (<xsl:value-of select="$penalty-charge-note"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($shortage-penalty, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
     <xsl:if test="$total-lr-charges != 0">
       <tr style="font-size:8.5px;">
         <td style="border-top: solid 1.2px #fff;">Lr Charge

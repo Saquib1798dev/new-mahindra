@@ -242,7 +242,6 @@ class Invoice < ActiveRecord::Base
     return unless submitted?
     self.total_charge = nil
     self.total_charge = total_charge_summary.to_f
-Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.charges.inspect}: #{self.total_charge}")
     save!
   end
 
@@ -350,16 +349,16 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     end
   end
 
-  def revise
-    return false unless can_revise?
+  def revise(force=false)
+    return false if !force && !can_revise?
     Invoice.shipx_transaction do 
       self.update_attributes!({status: PREPARED, publish_to_vendor: false, publish_to_customer: false, total_charge: nil, submission_notes: nil, e_invoice_status: nil})
       generate_invoice_event!({event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
     end
   end
 
-  def request_revise
-    return false unless can_revise?
+  def request_revise(force=false)
+    return false if !force && !can_revise?
     Invoice.shipx_transaction do 
       if ExtensionManager.extensions_implemented?(:invoice_request_revise, participants)
         if ExtensionManager.call_extension(:invoice_request_revise, participants, invoice: self).try(:last)
@@ -2968,7 +2967,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
         if additional_charge >= 0
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge
