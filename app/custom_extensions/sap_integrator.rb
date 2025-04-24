@@ -54,7 +54,31 @@ class SapIntegrator
     mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "SAP Internal Order -Request & Response", content.join('<br/>').html_safe, [])
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+    
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",                              # Class name as string
+        2,                                      # Company ID
+        valid_emails,                           # Recipient emails
+        "SAP Internal Order -Request & Response", # Subject
+        content.join('<br/>'),                  # Body (HTML content as string)
+        []                                      # Attachments (empty)
+      )
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+    
+      CustomNotificationMailer.send_later_with_options(
+        { queue: 'custom_mail' },
+        :mail_with_attachments,
+        Company.find(2),
+        valid_emails,
+        "SAP Internal Order -Request & Response",
+        content.join('<br/>').html_safe,
+        []
+      )
+    end
+    
     param[:response_body] = {"Records": attrs}.to_json
   end
 
@@ -136,7 +160,34 @@ class SapIntegrator
     mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "SAP Customer Master - Response", content.join('<br/>').html_safe, [])
+    subject = "SAP Customer Master - Response"
+    body = content.join('<br/>') # Do not use `.html_safe` here for Sidekiq
+    
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+    
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",          # Object class name as string
+        2,                  # Object ID (Company ID)
+        valid_emails,       # Email recipients
+        subject,            # Email subject
+        body,               # Email body (plain string)
+        []                  # Attachments (empty array)
+      )
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+    
+      CustomNotificationMailer.send_later_with_options(
+        { queue: 'custom_mail' },
+        :mail_with_attachments,
+        Company.find(2),
+        valid_emails,
+        subject,
+        body.html_safe,     # Only here use `.html_safe` if needed for rendering
+        []
+      )
+    end
+    
     param[:response_body] = attrs.to_json
   end
 

@@ -381,9 +381,14 @@ class AttachedVehicle < ActiveRecord::Base
 
   def set_driver_subscription
     #testcase 1 
-    #driver.send_later(:driver_subscription, [service_provider_id, service_receiver_id])
     #sidekiq
-    DriverSubscriptionWorker.perform_async(driver.id, service_provider_id, service_receiver_id)
+    if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+      Rails.logger.info("attached-vehilce-model---DriverSubscriptionWorker---")
+      DriverSubscriptionWorker.perform_async(driver.id, service_provider_id, service_receiver_id)
+    else
+      Rails.logger.info("attached-vehilce-model---driver_subscription---")
+      driver.send_later(:driver_subscription, [service_provider_id, service_receiver_id])
+    end 
   end
 end
 

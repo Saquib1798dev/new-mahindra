@@ -635,7 +635,14 @@ class Mobile2::ManifestsController < Mobile2::Mobile2Controller
       #testcase 1 
       #d.send_later(:driver_subscription, [current_company_id, params[:service_provider_id]])
       #sidekiq
-      DriverSubscriptionWorker.perform_async(d.id, current_company_id, params[:service_provider_id])
+      
+      if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+        Rails.logger.info("manifests-mobile2-controller---DriverSubscriptionWorker---")
+        DriverSubscriptionWorker.perform_async(d.id, current_company_id, params[:service_provider_id])
+      else
+        Rails.logger.info("manifests-mobile2-controller---driver_subscription---")
+        d.send_later(:driver_subscription, [current_company_id, params[:service_provider_id]])
+      end  
       d
     end
   end

@@ -42,7 +42,7 @@ class FileUploadsController < DesktopController
       sp_id = params["file_upload"]["service_provider_id"]
       file_upload = @file_upload
       Rails.logger.info("before the if statement-FileUploadProcessorWorker-xxxx")
-      if SidekiqWorker.is_worker_active?(FileUploadProcessorWorker)
+      if SidekiqWorker.is_worker_active?(FileUploadProcessorWorker) &&  @file_upload.delayed_queue == 'master'
         Rails.logger.info("after the statement-FileUploadProcessorWorker-xxxx")
         FileUploadProcessorWorker.set(queue: @file_upload.delayed_queue).perform_async(@file_upload.id,true,current_user.id,sp_id)
       else

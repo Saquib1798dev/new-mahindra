@@ -31,9 +31,14 @@ class PickupRequestsController < DesktopController
         _response = @quote.booked_response
         #testcase1
 
-        # _response.send_later(:get_and_assign_service_lane) if @quote.quote? && _response.present?
         #sidekiq
-        GetAndAssignServiceLaneWorker.perform_async(_response.id) if @quote.quote? && _response.present?
+        if SidekiqWorker.is_worker_active?(GetAndAssignServiceLaneWorker)
+          Rails.logger.info("pickuprequest-controller---GetAndAssignServiceLaneWorker---")
+          GetAndAssignServiceLaneWorker.perform_async(_response.id) if @quote.quote? && _response.present?
+        else
+          Rails.logger.info("pickuprequest-controller---get_and_assign_service_lane---")
+          _response.send_later(:get_and_assign_service_lane) if @quote.quote? && _response.present?
+        end
         if @quote.is_booked
           flash[:notice] = create_safe_text_with_link("Pickup request", @quote.pickup_request_number, pickup_request_path(@quote), "was created successfully.")
           #flash[:notice] = "Pickup request #{ActionController::Base.helpers.link_to(@quote.number, quote_path(@quote))} was created successfully."
