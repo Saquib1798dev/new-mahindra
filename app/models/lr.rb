@@ -7124,7 +7124,7 @@ extend Memoist
 
   def send_later_analytics_jobs_for_related_models_for_lr
     #sidekiq
-    if SidekiqWorker.is_active?(TriggerAnalyticsWorker)
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsWorker)
       Rails.logger.info("lr---TriggerAnalyticsWorker---")
       TriggerAnalyticsWorker.perform_async(self.id)
       Rails.logger.info("lr---trigger_analytics_jobs_for_related_models_for_lr---")
