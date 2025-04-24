@@ -216,4 +216,3 @@ gem 'httparty'
 gem 'sidekiq'
 gem 'sidekiq-statistic'
 gem 'httparty'
-

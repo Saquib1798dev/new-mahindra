@@ -13,7 +13,6 @@ elsif Rails.env.development?
   Sidekiq.configure_client do |config|
     config.redis = { url: 'redis://localhost:6379/0' }  # Use local Redis for development
   end
-
 # Testing environment
 elsif Rails.env == 'testing'
   CONFIG = YAML.load_file(Rails.root.join('config', 'sidekiq_configurations.yml'))
