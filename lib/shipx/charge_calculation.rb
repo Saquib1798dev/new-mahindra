@@ -662,7 +662,7 @@ module ChargeCalculation
           else
             #self.charge_line_items.create!(v)
             line_item = self.charge_line_items.build(v)
-            Rails.logger.info("inside  update_charges15:#{line_item.inspect}")
+            # Rails.logger.info("inside  update_charges15:#{line_item.inspect}")
           end
           tax_lines << line_item if RatingRule::TAXES.include?(line_item.description)
           Rails.logger.info("inside  update_charges16:#{tax_lines.inspect}")
@@ -705,7 +705,7 @@ module ChargeCalculation
           Rails.logger.info("inside else update_charges20-2")
           Rails.logger.info("inside else update_charges20-2: #{self.charge_line_items.inspect}")
           recompute_tax!(self.charge_line_items)
-          Rails.logger.info("inside  update_charges21")
+          # Rails.logger.info("inside  update_charges21")
          end
        end
       end
