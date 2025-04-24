@@ -32,8 +32,10 @@ class MnmObExtension
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
         InvoicePdfWorker.perform_async(invoice.id, invoice.class)
       else
+        extension = Extension.find_by(extension_point_type:"Property Extension", extension_point: 'invoice_extended_properties', class_name:"MnmObExtension", method_name: "send_invoice_pdf")
+
         Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
-        send_later(:send_invoice_pdf, invoice)
+        send_later(:send_invoice_pdf, invoice) unless extension&.company&.name == "MLL M&M INBOUND"
       end
       
     end
