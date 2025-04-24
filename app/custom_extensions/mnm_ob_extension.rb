@@ -27,15 +27,14 @@ class MnmObExtension
         []
       end
     unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)
+      extension = Extension.find_by(extension_point_type:"Property Extension", extension_point: 'invoice_extended_properties', class_name:"MnmObExtension", method_name: "send_invoice_pdf")
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       #sidekiq delayed job change
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
-        InvoicePdfWorker.perform_async(invoice.id, invoice.class)
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class) unless extension&.company&.name == "MLL M&M INBOUND"
       else
-        extension = Extension.find_by(extension_point_type:"Property Extension", extension_point: 'invoice_extended_properties', class_name:"MnmObExtension", method_name: "send_invoice_pdf")
-
         Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
         send_later(:send_invoice_pdf, invoice) unless extension&.company&.name == "MLL M&M INBOUND"
       end
