@@ -33,10 +33,10 @@ class MnmObExtension
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
-        InvoicePdfWorker.perform_async(invoice.id, invoice.class) unless extension&.company&.name == "MLL M&M INBOUND"
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if extension&.company&.name != invoice&.shipper.name
       else
         Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
-        send_later(:send_invoice_pdf, invoice) unless extension&.company&.name == "MLL M&M INBOUND"
+        send_later(:send_invoice_pdf, invoice) if extension&.company&.name != invoice&.shipper.name
       end
     end
     Rails.logger.info "======== MnmObExtension ======3==="
