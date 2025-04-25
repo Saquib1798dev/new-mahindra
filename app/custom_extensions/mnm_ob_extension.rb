@@ -4,7 +4,13 @@ class MnmObExtension
     return if retry_count == 5
     invoice = event.eventable
     if invoice&.number.blank?
-      return send_later(:send_invoice_on_submit, event, retry_count + 1)
+      if SidekiqWorker.is_worker_active?(InvoiceSenderWorker)
+        Rails.logger.info("after the if statement-InvoiceSenderWorker-xxxx")
+        return InvoiceSenderWorker.perform_async(event.id, retry_count + 1)
+      else
+        Rails.logger.info("after the if statement-delayedsend_invoice_on_submit--xxxx")
+        return send_later(:send_invoice_on_submit, event, retry_count + 1)
+      end
     end
     raise APIError.new(message: "MNM_OB_INVOICE: Invoice is not submitted", status: APIError::RecordInvalid, code: "API00002") if invoice.number.blank?
     creator = event.creator 
