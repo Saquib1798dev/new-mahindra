@@ -42,7 +42,40 @@ class BaseImport
     @errors.blank?
   end
 
-  def process_document(live_run = true, current_user, service_provider_id)
+  def process_document(live_run=true, current_user, service_provider_id)
+    stamp_user(current_user)
+    @service_provider = ServiceProvider.find_by_id(service_provider_id) if service_provider_id.present?
+    tail_flush = false
+    processed_rows = []
+    incoming_rows = []
+    import_action = @file_uploader.try(:action)
+    first_data_row.upto(last_row) do |row_num|
+      incoming_row = get_row(row_num)
+      processed_row = process_row(incoming_row)
+      next if processed_row.blank?
+ 
+      if ["Create Customer/Facility", "Create Service Provider/Facility"].include?(import_action)
+        processed_row["creator"] = current_user.id
+        create_customer_or_facility(processed_row, incoming_row, import_action,current_user) if processed_row.present?
+      elsif import_action == "Transit Update"
+        sp_id = service_provider_id
+        transit_update_by_file_upload(processed_row, incoming_row, import_action, sp_id, current_user.id) if processed_row.present?
+      else
+        tail_flush = true
+        if entity_change?(processed_rows.first, processed_row)
+          flush_entity(processed_rows, incoming_rows, live_run)
+          processed_rows = []
+          incoming_rows = []
+        end
+        processed_rows << processed_row
+        incoming_rows << incoming_row
+      end
+    end
+    flush_entity(processed_rows, incoming_rows, live_run) if tail_flush
+    unstamp_user
+  end
+
+  def group_process_document(live_run = true, current_user, service_provider_id)
     stamp_user(current_user)
     @service_provider = ServiceProvider.find_by_id(service_provider_id) if service_provider_id.present?
     import_action = @file_uploader.try(:action)

@@ -157,6 +157,8 @@ class FileUpload < ActiveRecord::Base
         @error_file_path = @error_file_path.to_s.gsub('"', '\"')
         @error_file_name = @error_file_name.to_s.gsub('"', '\"')
         import_scripts(current_user, service_provider_id, @file_path)
+      elsif ["Import Company Group Contract"].include?(action)
+        importer(uploaded_file).group_process_document(live_run, current_user, service_provider_id)
       else
         importer(uploaded_file).process_document(live_run, current_user, service_provider_id)
       end
