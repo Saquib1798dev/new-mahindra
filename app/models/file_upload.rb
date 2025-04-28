@@ -542,9 +542,8 @@ class FileUpload < ActiveRecord::Base
     case file_ext
     when '.xlsx'
       # Roo::Excelx.new(path).count
-      xlsx = Roo::Excelx.new(path)
-
       if self.action == "Import Company Group Contract"
+        xlsx = Roo::Excelx.new(path)
         total_rows = xlsx.sheets.sum do |sheet_name|
           sheet = xlsx.sheet(sheet_name)
           last_row = sheet.last_row.to_i
@@ -554,7 +553,7 @@ class FileUpload < ActiveRecord::Base
         end
         return total_rows
       else
-        return xlsx.sheet(xlsx.sheets.first).last_row.to_i
+        return Roo::Excelx.new(path).count
       end
     when '.csv'
       Roo::CSV.new(path).count
