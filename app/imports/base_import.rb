@@ -42,39 +42,68 @@ class BaseImport
     @errors.blank?
   end
 
-  def process_document(live_run=true, current_user, service_provider_id)
+  def process_document(live_run = true, current_user, service_provider_id)
     stamp_user(current_user)
     @service_provider = ServiceProvider.find_by_id(service_provider_id) if service_provider_id.present?
+    import_action = @file_uploader.try(:action)
+    @spreadsheet = @document
     tail_flush = false
     processed_rows = []
     incoming_rows = []
-    import_action = @file_uploader.try(:action)
-    first_data_row.upto(last_row) do |row_num|
-      incoming_row = get_row(row_num)
+    Rails.logger.info "Sheet names: #{@spreadsheet.sheets.inspect}"
+    raise "Spreadsheet not loaded" unless @spreadsheet
+    # Iterate through each sheet
+    @spreadsheet.sheets.each do |sheet_name|
+      @spreadsheet.default_sheet = sheet_name  # Set the active sheet
+      Rails.logger.info "Processing Sheet: #{sheet_name}, Rows: #{@spreadsheet.first_row} to #{@spreadsheet.last_row}"
+      @document = @spreadsheet  # Update @document to reflect the active sheet
 
-      processed_row = process_row(incoming_row)
-      next if processed_row.blank?
-
-      if ["Create Customer/Facility", "Create Service Provider/Facility"].include?(import_action)
-        processed_row["creator"] = current_user.id
-        create_customer_or_facility(processed_row, incoming_row, import_action,current_user) if processed_row.present?
-      elsif import_action == "Transit Update"
-        sp_id = service_provider_id
-        transit_update_by_file_upload(processed_row, incoming_row, import_action, sp_id, current_user.id) if processed_row.present?
-      else
-        tail_flush = true
-        if entity_change?(processed_rows.first, processed_row)
-          flush_entity(processed_rows, incoming_rows, live_run)
-          processed_rows = []
-          incoming_rows = []
+      Rails.logger.info "first_data_row: #{first_data_row}, last_row: #{last_row}"
+      
+      # Loop through rows of the current sheet
+      first_data_row.upto(last_row) do |row_num|
+        if sheet_name.eql? "CompanyGroup"
+          incoming_row = get_row(row_num)
+          processed_row = process_row(incoming_row, sheet_name)
+        else
+          incoming_row = get_row(row_num)
+          processed_row = process_row(incoming_row)
         end
+        next if processed_row.blank?
+        
+        Rails.logger.info "Import Action: #{import_action}"
+        
+        # Handle import action logic
+        if ["Create Customer/Facility", "Create Service Provider/Facility"].include?(import_action)
+          processed_row["creator"] = current_user.id
+          create_customer_or_facility(processed_row, incoming_row, import_action, current_user)
+        elsif import_action == "Transit Update"
+          sp_id = service_provider_id
+          transit_update_by_file_upload(processed_row, incoming_row, import_action, sp_id, current_user.id)
+        else
+          Rails.logger.info "Row ##{row_num}: #{incoming_row.inspect}"
+          # Flush processed rows when entity change is detected
+          if processed_rows.any? && entity_change?(processed_rows.first, processed_row)
+            flush_entity(processed_rows, incoming_rows, live_run, sheet_name)
+            processed_rows = []
+            incoming_rows = []
+            tail_flush = false
+          end
 
-        processed_rows << processed_row
-        incoming_rows << incoming_row
+          processed_rows << processed_row
+          incoming_rows << incoming_row
+        end
       end
+      Rails.logger.info "flush_entity #: #{sheet_name}"
+      # ✅ After processing all rows of the current sheet, flush the remaining rows
+      flush_entity(processed_rows, incoming_rows, live_run, sheet_name) if processed_rows.any?
+      processed_rows = []
+      incoming_rows = []
     end
 
-    flush_entity(processed_rows, incoming_rows, live_run) if tail_flush
+    # Final flush if there's any remaining data to be processed
+    flush_entity(processed_rows, incoming_rows, live_run, sheet_name) if processed_rows.any?
+
     unstamp_user
   end
 
@@ -671,6 +700,19 @@ class BaseImport
 
   def field_names
     @field_names ||= fields.keys
+  end  
+
+  def group_field_names
+    @group_field_names ||= (self.class::GROUP_FIELDS || FIELDS).keys
+  end
+
+  def actual_title(name)
+    return nil unless self.class::GROUP_FIELDS[name.to_s]
+
+    title = self.class::GROUP_FIELDS[name.to_s][:title]
+    # Insert space before each capital letter
+    formatted_title = title.gsub(/([A-Z])/, ' \1').strip
+    formatted_title.squeeze(' ') # remove double spaces if any
   end
 
   def header_field_names
@@ -784,7 +826,14 @@ class BaseImport
   end
 
   def index_of(name)
+    Rails.logger.info "Logger 3 => index_of title_fields #{title_fields.inspect}"
     title_fields.index(name.titleize)
+  end
+
+  def group_index_of(name)
+    group_title_fields = self.class::GROUP_FIELDS.values.map { |field| field[:title] }
+    Rails.logger.info "Logger 3 => index_of title_fields #{group_title_fields.inspect} ---#{name} ----#{group_title_fields.index(name.titleize)}"
+    group_title_fields.index(name.titleize)
   end
 
   def field_name_for(title)
@@ -807,20 +856,79 @@ class BaseImport
     end
   end
 
-  def process_row(row)
+  # def process_row(row, sheet_name = nil)
+  #   return unless row_needs_processing?(row)
+  #   row.delete_at(error_column_index) if error_column_index.present? #remove error data
+  #   Hash.new.tap do |hash|
+  #     field_names.each do |name|
+  #       index = index_of(title(name))
+  #       hash[name] = row[index].to_s.sanitize! if index.present?
+  #       translation_value = default_column_value(name)
+  #       hash[name] = translation_value if translation_value.to_s.present?
+  #     end
+
+  #     field_names.each do |name|
+  #       hash[name] =  modifier(name).call(self, hash[name], hash) if modifier(name) #key logic in modifiers
+  #     end
+
+  #     if dynamic_fields?
+  #       dynamic_titles.each do |title|
+  #         next if title.blank?
+  #         index = index_of(title)
+  #         name = field_name_for(title)
+  #         hash[name] = row[index].to_s.sanitize! if index.present?
+  #         title = self.field_name_for_description(title).presence || title if translation_header.try(:import_type) == "Reconciliation"
+  #         translation_value = default_column_value(title)
+  #         hash[name] = translation_value if translation_value.to_s.present?
+  #       end
+  #     end
+
+  #     row_modifiers.each do |_modifier|
+  #       _modifier.call(self, hash)
+  #     end
+  #   end
+  # end
+
+  def process_row(row, sheet_name = nil)
+    @document.default_sheet = sheet_name if sheet_name.present? 
     return unless row_needs_processing?(row)
     row.delete_at(error_column_index) if error_column_index.present? #remove error data
     Hash.new.tap do |hash|
-      field_names.each do |name|
-        index = index_of(title(name))
-        hash[name] = row[index].to_s.sanitize! if index.present?
-        translation_value = default_column_value(name)
-        hash[name] = translation_value if translation_value.to_s.present?
-      end
+      if sheet_name.eql? "CompanyGroup"
+        group_field_names.each do |name|
+          Rails.logger.info "Logger 1 => process_row #{name}"
+          header_name = actual_title(name)
+          Rails.logger.info "Logger 2 => header_name #{header_name}"
+          index = group_index_of(header_name)
+          Rails.logger.info "Logger 2 => index #{index}"
+          if index.nil?
+            Rails.logger.error "Field #{name} with header '#{header_name}' not found! Skipping..."
+            next # <== SKIP this field if index not found
+          end
 
-      field_names.each do |name|
-        hash[name] =  modifier(name).call(self, hash[name], hash) if modifier(name) #key logic in modifiers
+          Rails.logger.info ">> Field: #{name}, Title: #{header_name}, Index: #{index}, Row Value: #{row[index]}"
+
+          hash[name] = row[index].to_s.sanitize! if row[index].present?
+
+          translation_value = default_column_value(name)
+          hash[name] = translation_value if translation_value.to_s.present?
+        end
+        group_field_names.each do |name|
+          hash[name] =  modifier(name).call(self, hash[name], hash) if modifier(name) #key logic in modifiers
+        end
+        Rails.logger.info "Final hash: #{hash.inspect}"
+      else
+        field_names.each do |name|
+          index = index_of(title(name))
+          hash[name] = row[index].to_s.sanitize! if index.present?
+          translation_value = default_column_value(name)
+          hash[name] = translation_value if translation_value.to_s.present?
+        end
+        field_names.each do |name|
+          hash[name] =  modifier(name).call(self, hash[name], hash) if modifier(name) #key logic in modifiers
+        end
       end
+      
 
       if dynamic_fields?
         dynamic_titles.each do |title|
@@ -833,7 +941,6 @@ class BaseImport
           hash[name] = translation_value if translation_value.to_s.present?
         end
       end
-
       row_modifiers.each do |_modifier|
         _modifier.call(self, hash)
       end
@@ -858,7 +965,8 @@ class BaseImport
     end.present?
   end
 
-  def flush_entity(processed_rows, incoming_rows, live_run)
+  def flush_entity(processed_rows, incoming_rows, live_run, sheet_name=nil)
+    Rails.logger.info "flush_entity sheet_name #{sheet_name}----#{processed_rows}"
     return unless processed_rows.present?
     begin
       data_object = build_data_object(processed_rows)
@@ -868,11 +976,11 @@ class BaseImport
 
       validate_for_mandatory(data_object)
       if custom_update_action?
-        self.send(custom_update_action, primary_hash, data_object, live_run)
+        self.send(custom_update_action, primary_hash, data_object, live_run, sheet_name)
       else
         entity_obj = populate_entity_object(primary_hash, data_object)
         entity_obj = validate_condition_for_create_request_uploader(entity_obj, service_provider) if @file_uploader.action == "Create Request" && service_provider.present?
-	#logger.info "inside flush_entity method #{entity_obj}"
+	      #logger.info "inside flush_entity method #{entity_obj}"
         if (@file_uploader.action == "Create Pickup Request" && service_provider.nil?)
           entity_obj.consignor_name = Company.find(entity_obj.consignor_company_id).primary_user.try(:name)
           entity_obj.is_booked = true

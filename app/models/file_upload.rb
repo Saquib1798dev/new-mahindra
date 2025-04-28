@@ -26,6 +26,7 @@ class FileUpload < ActiveRecord::Base
   IMPORT_SERVICE_LANE_CSV  = 'Import Service Lane CSV'
   IMPORT_FREIGHT_CHARGES_CSV   = 'Import Freight Charges CSV'
   IMPORT_FREIGHT_CHARGES   = 'Import Freight Charges'
+  IMPORT_COMPANY_GROUP_CONTRACT = 'Import Company Group Contract'
   TRANSIT_UPDATE           = 'Transit Update'
   TRANSIT_DAY_REVISION     = 'Transit Day Revision'
   RATING_RULE_REVISION     = 'Rating Rule Revision'
@@ -61,7 +62,7 @@ class FileUpload < ActiveRecord::Base
   UPLOAD_CANCEL_CONSIGNMENT                 = 'Upload Cancel Consignment'
   ACTIONS_WITH_SHIPPER_ID = [CREATE_REQUEST, CREATE_CONSIGNMENT, CREATE_PRODUCT, CONSOLIDATE_CONSIGNMENT, ASSIGN_INVOICE, REVISE_CUSTOMER_CHARGES, CREATE_TRIP, CREATE_PICKUP_REQUEST, BULK_RECOMPUTE_CUSTOMER_CHARGES]
 
-  SP_ENTRY_ACTIONS = [IMPORT_SERVICE_LANE, IMPORT_FREIGHT_CHARGES, IMPORT_FREIGHT_CHARGES_CSV, TRANSIT_UPDATE, TRANSIT_DAY_REVISION, IMPORT_CONSIGNMENT_EVENT, REVISE_BUYER_CHARGES, FACILITY_PAIR_DISTANCE, IMPORT_SERVICE_LANE_CSV, PART_LOAD_TRACKING_IMPORT, BULK_RECOMPUTE_VENDOR_CHARGES,IMPORT_PAYMENT_TID,IMPORT_DRIVER,IMPORT_LR_DELIVERY_APPOINTMENT,CREATE_PLANNER, UPLOAD_CANCEL_CONSIGNMENT]
+  SP_ENTRY_ACTIONS = [IMPORT_SERVICE_LANE, IMPORT_FREIGHT_CHARGES, IMPORT_FREIGHT_CHARGES_CSV, IMPORT_COMPANY_GROUP_CONTRACT, TRANSIT_UPDATE, TRANSIT_DAY_REVISION, IMPORT_CONSIGNMENT_EVENT, REVISE_BUYER_CHARGES, FACILITY_PAIR_DISTANCE, IMPORT_SERVICE_LANE_CSV, PART_LOAD_TRACKING_IMPORT, BULK_RECOMPUTE_VENDOR_CHARGES,IMPORT_PAYMENT_TID,IMPORT_DRIVER,IMPORT_LR_DELIVERY_APPOINTMENT,CREATE_PLANNER, UPLOAD_CANCEL_CONSIGNMENT]
   SHIPPER_ENTRY_ACTIONS = [CREATE_CUSTOMER, CREATE_REQUEST, CREATE_CONSIGNMENT, CREATE_PICKUP_REQUEST, CREATE_PRODUCT, CONSOLIDATE_CONSIGNMENT, ASSIGN_INVOICE, REVISE_CUSTOMER_CHARGES, CREATE_TRIP, ASSIGN_PACKAGE_ITEMS, BULK_RECOMPUTE_CUSTOMER_CHARGES,CREATE_PLANNER, UPLOAD_CANCEL_CONSIGNMENT]
   SHIPPER_LOGIN_SP_ENTRY_ACTIONS = SP_ENTRY_ACTIONS + [CONSOLIDATE_CONSIGNMENT, CREATE_PICKUP_REQUEST, CREATE_REQUEST]
   ACTION_MAP = { CREATE_CONSIGNMENT => { klass: LrImport, type: :transaction, max_rows: 1500, permission: "import_create_consignment" },
@@ -75,6 +76,7 @@ class FileUpload < ActiveRecord::Base
                  IMPORT_SERVICE_LANE_CSV => { type: :master, max_rows: 1500, permission: "import_service_lane" },
                  IMPORT_FREIGHT_CHARGES => { klass: FreightContractImport, type: :master, max_rows: 1500, permission: "import_freight_charges" },
                  IMPORT_FREIGHT_CHARGES_CSV => { type: :master, max_rows: 1500, permission: "import_freight_charges" },
+                 IMPORT_COMPANY_GROUP_CONTRACT => { klass: CompanyGroupContractImport, type: :master, max_rows: 1500, permission: "import_freight_charges" },
                  TRANSIT_UPDATE => {klass: TransitUpdate, type: :transaction, max_rows: 1500, permission: "import_transit_update" },
                  TRANSIT_DAY_REVISION => {klass: LaneServiceImport, type: :transaction, max_rows: 1500, permission: "import_transit_day_revision" },
                  RATING_RULE_REVISION => {klass: RateRevisionImport, type: :transaction, max_rows: 1500, permission: "import_rating_rule_revision" },
@@ -537,7 +539,21 @@ class FileUpload < ActiveRecord::Base
     return if file_ext.blank? || !File.exist?(path)
     case file_ext
     when '.xlsx'
-      Roo::Excelx.new(path).count
+      # Roo::Excelx.new(path).count
+      xlsx = Roo::Excelx.new(path)
+
+      if self.action == "Import Company Group Contract"
+        total_rows = xlsx.sheets.sum do |sheet_name|
+          sheet = xlsx.sheet(sheet_name)
+          last_row = sheet.last_row.to_i
+          first_row = sheet.first_row.to_i
+          data_rows = [last_row - first_row, 0].max
+          data_rows
+        end
+        return total_rows
+      else
+        return xlsx.sheet(xlsx.sheets.first).last_row.to_i
+      end
     when '.csv'
       Roo::CSV.new(path).count
     when '.xls'
