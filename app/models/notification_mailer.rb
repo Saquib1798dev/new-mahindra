@@ -300,11 +300,17 @@ class NotificationMailer < ActionMailer::Base
         Rails.logger.info "==> Processing LR ##{index + 1}: LR Number: #{lr&.number}, Email: #{lr&.consignor_email}"
 
         @lr = lr # assign current lr
-        mail(
+        mail = mail(
           to: lr&.consignor_email,
           from: TranstechHelper.email_sender_id(@user),
           subject: 'Mahindra Logistics Limited - Details of your Pickup'
-        ).deliver!
+        )
+
+        # Modify the headers to make it unique if same
+        mail.header["Message-ID"] = "<#{SecureRandom.uuid}@example.com>"
+
+        # Deliver the email
+        mail.deliver!
 
         Rails.logger.info "==> Email sent to #{lr&.consignor_email} for LR Number: #{lr&.number}"
       end
