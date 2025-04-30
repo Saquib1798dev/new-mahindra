@@ -352,7 +352,7 @@ class SapProvision::Create
     active_cost = active_revenue.try(:cost_provision_detail)
     Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost.inspect}"
     ProvisionDetail.transaction do
-      if SapProvision.can_create_provision?(active_revenue)
+      if SapProvision.can_create_provision?(active_revenue) && revenue_contributer&.consignment_type != "MULTILEG"
         Rails.logger.info "SAP Provision 13"
         active_revenue = build_provision_detail_for
         Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
