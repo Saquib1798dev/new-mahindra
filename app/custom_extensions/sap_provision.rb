@@ -130,12 +130,9 @@ class SapProvision
     if transport_order.service_provider_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id),SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "SAP Provision 009 : manage_sell_side_provision : #{transport_order.id}"
       @consignment_type = nil
-      if transport_order&.requestable.present? && transport_order&.requestable.is_a?(Lr)
-        @consignment_type = transport_order&.requestable.transport_order_extension.try(:consignment_type)
+      if transport_order.is_a?(Lr)
+        @consignment_type = transport_order&.transport_order_extension.try(:consignment_type)
         Rails.logger.info "SAP Provision 0010 : consignment_type : #{@consignment_type&.inspect}"
-      elsif transport_order&.requestable.present? && transport_order&.requestable.is_a?(Manifest)
-        @consignment_type = transport_order&.requestable.lrs.map{|i| i&.transport_order_extension.try(:consignment_type)}
-        Rails.logger.info "SAP Provision 0011 : consignment_type : #{@consignment_type&.inspect}"
       end
       Rails.logger.info "SAP Provision 0012 : consignment_type : #{@consignment_type&.inspect}"
       if @consignment_type.blank? || @consignment_type.nil?
