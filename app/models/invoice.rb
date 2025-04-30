@@ -359,7 +359,7 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
   end
 
   def request_revise(force=false)
-    return false if !force && !can_revise?
+    return false unless can_revise?
     Invoice.shipx_transaction do 
       if ExtensionManager.extensions_implemented?(:invoice_request_revise, participants)
         if ExtensionManager.call_extension(:invoice_request_revise, participants, invoice: self).try(:last)
