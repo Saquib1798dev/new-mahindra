@@ -15,7 +15,7 @@ if Rails.env.production?
         redis_options = redis_config['redis']['production'].merge(
           timeout: 10,
           ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_NONE },
-          size: 25 # for server; change to 10 for client
+          size: 50 # for server; change to 10 for client
         )
         config.redis = redis_options
         Rails.logger.info "Sidekiq redis configuration loaded successfully."
@@ -45,7 +45,7 @@ if Rails.env.production?
         redis_options = redis_config['redis']['production'].merge(
           timeout: 10,
           ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_NONE },
-          size: 10 # for server; change to 10 for client
+          size: 20 # for server; change to 10 for client
         )
         config.redis = redis_options
       else
@@ -83,7 +83,12 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']['qa']
+          redis_options = redis_config['redis']['qa'].merge(
+            timeout: 10,
+            ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_NONE },
+            size: 50 # for server; change to 10 for client
+          )
+          config.redis = redis_options
           Rails.logger.info "Sidekiq redis configuration loaded successfully."
         else
           # Log the error if redis config is missing in the YAML file
@@ -108,7 +113,12 @@ elsif Rails.env == 'testing'
         
         if redis_config && redis_config['redis']
           # Assign the redis configuration to Sidekiq
-          config.redis = redis_config['redis']['qa']
+          redis_options = redis_config['redis']['qa'].merge(
+            timeout: 10,
+            ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_NONE },
+            size: 20 # for server; change to 10 for client
+          )
+          config.redis = redis_options
         else
           # Log the error if redis config is missing in the YAML file
           Rails.logger.error "Sidekiq redis configuration missing in the YAML file."
