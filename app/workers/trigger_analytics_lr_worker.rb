@@ -15,21 +15,13 @@
 #       end
 # end
 
-class TriggerAnalyticsWorker
+class TriggerAnalyticsLrWorker
   include Sidekiq::Worker
   #sidekiq_options queue: 'default'
 
   def perform(lr_id)
     lr = Lr.find_by(id: lr_id)
-    transport_order = TransportOrder.find_by(id: transport_order_id)
-
-    if lr.present?
-      lr.trigger_analytics_jobs_for_related_models_for_lr
-    elsif transport_order
-      transport_order.trigger_analytics_jobs_for_related_models_for_to
-    else
-      Rails.logger.error "TriggerAnalyticsJobsWorker: Lr not found for ID and TransportOrder not found: #{lr_id} #{transport_order_id}"
-    end
+    lr.trigger_analytics_jobs_for_related_models_for_lr
   rescue StandardError => e
     Rails.logger.error "TriggerAnalyticsJobsWorker: Error occurred - #{e.message}"
   end
