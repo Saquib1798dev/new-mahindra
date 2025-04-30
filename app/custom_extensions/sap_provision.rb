@@ -142,7 +142,7 @@ class SapProvision
         Rails.logger.info "SAP Provision 0013 : #{@consignment_type&.inspect}"
         manage_sell_side_provision
       elsif @consignment_type.present? && @consignment_type.include?("MULTILEG")
-        if transport_order&.requestable.present? && transport_order&.requestable.try(:delivery?))
+        if transport_order&.requestable.present? && transport_order&.requestable.try(:delivery?)
           Rails.logger.info "SAP Provision 0014 : #{@consignment_type&.inspect}"
           Rails.logger.info "SAP Provision 0015 : #{transport_order&.inspect}"
           manage_sell_side_provision
