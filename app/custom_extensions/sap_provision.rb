@@ -139,7 +139,7 @@ class SapProvision
         Rails.logger.info "SAP Provision 0013 : #{@consignment_type&.inspect}"
         manage_sell_side_provision
       elsif @consignment_type.present? && @consignment_type.include?("MULTILEG")
-        if transport_order&.requestable.present? && transport_order&.requestable.try(:delivery?)
+        if transport_order&.manifests.present? && transport_order&.manifests.any?{|i| i.delivery?}
           Rails.logger.info "SAP Provision 0014 : #{@consignment_type&.inspect}"
           Rails.logger.info "SAP Provision 0015 : #{transport_order&.inspect}"
           manage_sell_side_provision
@@ -242,7 +242,7 @@ class SapProvision
     Rails.logger.info "SAP Provision Inside : manage_network_buy_side_provision 001"
     revenues, cost = get_revenues_network_buy_side_provision
     Rails.logger.info "SAP Provision Inside : manage_network_buy_side_provision 002 Revenue : #{revenues.inspect} , Cost : #{cost.inspect}"
-    if revenues.present?
+    if revenues.present? && transport_order&.requestable.present? && !transport_order&.requestable.try(:line_haul?) && !transport_order&.requestable.try(:pickup?)
       Rails.logger.info "SAP Provision Inside manage_network_buy_side_provision 003: #{revenues.inspect}"
       revenues.each do |lr|
         Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
