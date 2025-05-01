@@ -2801,4 +2801,7 @@ Migration::Application.routes.draw do
 
   mount Sidekiq::Web => '/sidekiq'
   Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
+
+  get '/job_search', to: 'completed_jobs#index'
+
 end
