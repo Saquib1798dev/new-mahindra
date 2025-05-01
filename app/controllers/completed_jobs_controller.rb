@@ -1,0 +1,40 @@
+class CompletedJobsController < ApplicationController
+  def index
+    redis = Redis.new
+
+    completed_raw = redis.lrange('completed_jobs', 0, -1)
+    all_completed_jobs = completed_raw.map { |j| JSON.parse(j) }
+
+    retry_set = Sidekiq::RetrySet.new
+
+    retrying_jobs = retry_set.map do |job|
+      {
+        jid: job.jid,
+        class: job['class'],
+        args: job['args'],
+        failed_at: Time.at(job['failed_at']),
+        error_message: job['error_message'],
+        error_class: job['error_class'],
+        retry_count: job['retry_count'],
+        queue: job.queue
+      }
+    end
+
+    if params[:search].present?
+      search_term = params[:search]
+
+      @jobs = all_completed_jobs.select do |job|
+        job=job.with_indifferent_access
+        job['args'].to_s.include?(search_term) || job['class'].to_s.include?(search_term)
+      end
+      @failed_jobs = retrying_jobs.select do |job|
+        job=job.with_indifferent_access
+        job['args'].to_s.include?(search_term) || job['class'].to_s.include?(search_term)
+      end
+    else
+      @jobs = []
+      @failed_jobs = []
+    end
+  end
+end
+

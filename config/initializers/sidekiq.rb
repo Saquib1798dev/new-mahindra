@@ -3,6 +3,9 @@
 # Production environment
 if Rails.env.production?
   Sidekiq.configure_server do |config|
+    config.server_middleware do |chain|
+      chain.add SidekiqJobLogger
+    end
     # Explicitly load the YAML configuration file
     redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_production.yml')
   
@@ -59,6 +62,9 @@ if Rails.env.production?
   end
 elsif Rails.env.development?
   Sidekiq.configure_server do |config|
+    config.server_middleware do |chain|
+      chain.add SidekiqJobLogger
+    end
     # Use specific Redis configuration for development from a YAML file (if needed)
     config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_development.yml'))
     Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_development.log'))
