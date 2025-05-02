@@ -320,11 +320,24 @@ end
   def email_multiple_lrs
     lr_numbers = params[:lrs_numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x) if params[:lrs_numbers].present?
 
-    if params[:email_ids].present? && lr_numbers.present? && current_company.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link], lr_numbers)
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateCompanyPdfWorker)
+      Rails.logger.info("dashboard-controller---GenerateCompanyPdfWorker---")
+      check_flag = GenerateCompanyPdfWorker.perform_async(current_company.id, current_user.id, params[:email_ids], params[:file_type], params[:attachment_as_link], lr_numbers)
+      if params[:email_ids].present? && lr_numbers.present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide Email IDs"
+      end
     else
-      flash[:error] = "Please provide Email IDs"
+      Rails.logger.info("dashboard-controller---delayed-job---")
+      if params[:email_ids].present? && lr_numbers.present? && current_company.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link], lr_numbers)
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide Email IDs"
+      end
     end
+
+
     redirect_to dashboard_path
   end
 
@@ -408,11 +421,11 @@ end
   end
 
   def quick_search_lr_results_filter(search_results, check_for_related_lrs=true)
-    search_results = search_results.select(&:present?).reject(&:canceled?)
+    search_results = search_results.select(&:present?)
     if check_for_related_lrs
       search_results = search_results.map{|lr| quick_search_related_lr_results(lr) }.compact
                         .uniq.flatten.select{|lr| lr.is_a?(Lr)} 
-      search_results = search_results.select(&:present?).reject(&:canceled?)
+      search_results = search_results.select(&:present?)
     end
 
     obj = nil

@@ -59,4 +59,15 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 				format.json{render json: {message: "#{invoices.size}  Invoices prepared successfully"}, status: :ok}
 			end
   	end
+
+	def revise_invoices
+		ids = params[:bulk_invoice_manage][:invoice_list_ids]
+		ids.each do |id|
+			invoice = Invoice.find_by(id: id)
+			invoice.revise(true) if invoice.present?
+		end
+		respond_to do |format|
+			format.json{render json: {message: "#{ids.count} Invoices Revised successfully"}, status: :ok}
+		end
+	end
 end

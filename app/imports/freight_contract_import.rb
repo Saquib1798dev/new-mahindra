@@ -102,7 +102,9 @@ class FreightContractImport < BaseImport
                                                                        ServiceProvider.find_by_code(attrs[:customer_code]).present? &&
                                                                        ServiceProvider.find_by_code(attrs[:customer_code]).shipx_customer?
     creator = User.find_by_id(attrs[:creator_id])
+    Rails.logger.info "Logger 1 -> freight_contract_create_or_update #{attrs.inspect}"
     contract_type = attrs[:customer_code].present? ? nil : GENERAL_CONTRACT
+    Rails.logger.info "Logger 2 -> freight_contract_create_or_update #{contract_type.inspect}"
     FreightContractImportHelper.create_or_update_freight_contract(attrs, creator, @service_provider, pc, file_upload_user_id, contract_type)
   end
 

@@ -108,6 +108,7 @@ def get_or_create_contract(sp, data, contract_type = nil)
   end
 
   contract_attrs = get_contract_attr(data,sp,customer,contract)
+  Rails.logger.info "Logger 1 -> get_or_create_contract--contract_attrs: #{contract_attrs.inspect}--#{contract.inspect}"
   is_contract_updated = false
   if contract.blank?
     contract = sp.contracts.create!(contract_attrs)
@@ -253,8 +254,11 @@ def get_or_create_rating_rule(contract, lane_service, data ,is_contract_updated=
 end
 
 def add_or_modify_contract(sp, lane_service, data, current_company = nil, contract_type = nil)
+  Rails.logger.info "Logger 1 -> add_or_modify_contract--sp: #{sp.inspect}, lane_service: #{lane_service.inspect}, data: #{data.inspect},current_company: #{current_company.inspect}, contract_type: #{contract_type.inspect}"
   is_contract_updated, contract = get_or_create_contract(sp, data, contract_type)
+  Rails.logger.info "Logger 2 -> add_or_modify_contract--is_contract_updated: #{is_contract_updated.inspect}, contract: #{contract.inspect}"
   rating_rule = get_or_create_rating_rule(contract, lane_service, data, is_contract_updated, sp, current_company)
+  Rails.logger.info "Logger 3 -> add_or_modify_contract--rating_rule: #{rating_rule.inspect}"
 end
 
 def is_ftl_service?(service_name, sp)

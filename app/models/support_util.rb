@@ -95,12 +95,14 @@ require 'open-uri'
     if validation_msgs.blank?
         if new_pso.present?
           transport_order.update_attributes!(provided_service_option_id: new_pso.try(:id), invoice_id: nil)
-          #test case 1 
-          #transport_order.send_later(:assign_service_lane) if transport_order.is_a?(Lr)
+          #test case 1
 
-          #sidekiq
-          if transport_order.is_a?(Lr)
-            AssignServiceLaneWorker.perform_async(transport_order.id)
+          if SidekiqWorker.is_worker_active?(AssignServiceLaneWorker)
+            if transport_order.is_a?(Lr)
+              AssignServiceLaneWorker.perform_async(transport_order.id)
+            end
+          else
+            transport_order.send_later(:assign_service_lane) if transport_order.is_a?(Lr)
           end
           
         end

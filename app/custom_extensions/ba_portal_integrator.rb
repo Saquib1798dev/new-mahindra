@@ -129,8 +129,39 @@ class BaPortalIntegrator
     mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "BA Portal - Request & Response", content.join('<br/>').html_safe, [])
-    param[:response_body] = attrs.to_json
+
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      # Log for Sidekiq execution
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      
+      # Enqueue job with Sidekiq
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",
+        2, 
+        valid_emails, 
+        "BA Portal - Request & Response", 
+        content.join('<br/>')
+      )
+
+    else
+      # Log for Delayed Job execution
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+      
+      # Enqueue job with Delayed Job
+      CustomNotificationMailer.send_later_with_options(
+        {queue: 'custom_mail'}, 
+        :mail_with_attachments, 
+        Company.find(2), 
+        valid_emails, 
+        "BA Portal - Request & Response", 
+        content.join('<br/>').html_safe, 
+        []
+      )
+    end
+
+# Set the response body in the params, regardless of the background job choice
+param[:response_body] = attrs.to_json
+
   end
 
   private

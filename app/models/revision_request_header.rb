@@ -133,16 +133,20 @@ class RevisionRequestHeader < ActiveRecord::Base
 							#sidekiq
 							if so.customer_supplementary_service_order_bill.present?
 								customer_bill = so.customer_supplementary_service_order_bill
-								ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+								if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+								  ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+								else
+								  so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
+								end
 							end
 							if so.vendor_supplementary_service_order_bill.present?
-								vendor_order_bill = so.vendor_supplementary_service_order_bill
-								ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+                vendor_order_bill = so.vendor_supplementary_service_order_bill
+                if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+                  ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+                else
+                  so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
+                end
 							end
-
-							#delayedjob
-							#so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
-							#so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
 						end
 					end
 				end

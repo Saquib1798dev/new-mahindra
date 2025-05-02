@@ -51,7 +51,6 @@ class BaseImport
     import_action = @file_uploader.try(:action)
     first_data_row.upto(last_row) do |row_num|
       incoming_row = get_row(row_num)
-
       processed_row = process_row(incoming_row)
       next if processed_row.blank?
 
@@ -68,12 +67,10 @@ class BaseImport
           processed_rows = []
           incoming_rows = []
         end
-
         processed_rows << processed_row
         incoming_rows << incoming_row
       end
     end
-
     flush_entity(processed_rows, incoming_rows, live_run) if tail_flush
     unstamp_user
   end
@@ -1097,7 +1094,6 @@ class BaseImport
     entity_obj.destination_facility_id= Facility.find_by_company_id(entity_obj.consignee_company_id).id
     entity_obj.is_booked = true
     pickup, delivery = service_provider.serving_facilities(Facility.find(entity_obj.origin_facility_id), Facility.find(entity_obj.destination_facility_id), Coordinate.find_by_city(Facility.find(entity_obj.origin_facility_id).city), Coordinate.find_by_city(Facility.find(entity_obj.destination_facility_id).city),possible_facilities=nil, only_ship_from=false, only_ship_to=true,  deliver_from_pickup_for_same_state=false, User.find(entity_obj.creator_id), entity_obj.requester_id, Facility.find(entity_obj.origin_facility_id).try(:pin), Facility.find(entity_obj.destination_facility_id).try(:pin))
-    #logger.info "############################### inside pick up request and delivery #{pickup}, #{delivery}"
     #logger.info "############################### inside  requester_id #{entity_obj.requester_id}"
 
     entity_obj.quote_service_provider_responses.build(:serving_facility_id   => pickup,:delivery_facility_id  => delivery,:is_booked => true,:is_full_load_response => entity_obj.is_full_load,:number_of_trucks_suggested => entity_obj.number_of_trucks_required,:option_number => 1,:service_provider_id  => service_provider.id)

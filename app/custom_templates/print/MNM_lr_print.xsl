@@ -333,7 +333,7 @@
 	  </xsl:for-each>-->
         </td>
         <td style="font-size: 7.5pt;"><xsl:value-of select="number-of-pieces"/></td>
-        <td><xsl:value-of select="ref1"/></td>
+        <td><xsl:value-of select="ref1"/><xsl:if test="ref1 != '' and ref2 != ''">, </xsl:if><xsl:value-of select="ref2"/></td>
     </tr>
   </table>
   <xsl:apply-templates mode="barcode_block" select="."/>
