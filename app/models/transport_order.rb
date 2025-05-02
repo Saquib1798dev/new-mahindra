@@ -4859,9 +4859,11 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def manage_provision_offline
-    Rails.logger.info "Logger 1 -> Provision: Checking if manage_provision_offline: #{self.inspect}"
+    Rails.logger.info ("manage_provision_offline :01")
     return close_provision_offline if can_close_provision?
+    Rails.logger.info ("manage_provision_offline :02")
     return unless can_manage_provision?
+    Rails.logger.info ("manage_provision_offline :03")
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
       Rails.logger.info "Logger 2 -> Provision: Checking manage_provision_offline: #{self.inspect}"
       self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
@@ -4876,10 +4878,11 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def can_manage_provision?(force=false)
-    Rails.logger.info "Logger 1 -> can_manage_provision?: Starting can_manage_provision? manage check for ID: #{self.inspect}"
+    Rails.logger.info ("manage_provision_offline :04")
     return false if created? || pickup_recorded? || unconfirmed?
     return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
-    Rails.logger.info "Logger 2 -> can_manage_provision?: Checking conditions with can_manage_provision? date: #{contract.inspect}"
+    Rails.logger.info ("manage_provision_offline :05")
+
     @can_manage_provision ||= (can_custom_manage_provision && contract.present? && 
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
