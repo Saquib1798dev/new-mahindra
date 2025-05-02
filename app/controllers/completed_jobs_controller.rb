@@ -1,6 +1,8 @@
 class CompletedJobsController < ApplicationController
   def index
-    redis = Redis.new
+    redis = Redis.new(
+      url: "rediss://:3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc=@logifreight.redis.cache.windows.net:6380/1"
+    )
 
     completed_raw = redis.lrange('completed_jobs', 0, -1)
     all_completed_jobs = completed_raw.map { |j| JSON.parse(j) }
