@@ -352,11 +352,15 @@ class SapProvision::Create
     active_cost = active_revenue.try(:cost_provision_detail)
     Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost.inspect}"
     ProvisionDetail.transaction do
-      if SapProvision.can_create_provision?(active_revenue) && revenue_contributer&.consignment_type != "MULTILEG"
-        Rails.logger.info "SAP Provision 13"
-        active_revenue = build_provision_detail_for
-        Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
-        active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
+      if SapProvision.can_create_provision?(active_revenue)
+        if revenue_contributer&.requestable == true &&  (revenue_contributer&.requestable&.try(:line_haul?) || revenue_contributer&.requestable&.try(:pickup?))
+          Rails.logger.info "SAP Provision 1221 Revenue provision Not required for first and second leg"
+        else
+          Rails.logger.info "SAP Provision 13"
+          active_revenue = build_provision_detail_for
+          Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
+          active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
+        end
       end
       Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer.inspect}"
       if revenue_contributer&.consignment_type != "MULTILEG"
