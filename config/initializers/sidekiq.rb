@@ -80,6 +80,9 @@ elsif Rails.env == 'testing'
   server_ip = Socket.ip_address_list.detect(&:ipv4_private?).ip_address
   if server_ip == CONFIG['testing']['testing_ip']
     Sidekiq.configure_server do |config|
+      config.server_middleware do |chain|
+        chain.add SidekiqJobLogger
+      end
       # Explicitly load the YAML configuration file
       redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
     
