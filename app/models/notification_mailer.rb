@@ -277,19 +277,42 @@ class NotificationMailer < ActionMailer::Base
        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
        next unless lr
 
-       mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+       mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver
       end
     elsif @trip&.lrs&.count > 1
+      # binding.pry
+      # Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
+      # consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
+      # consignor_emails.each do |email|
+      #   next unless email.present?
+
+      #   # Find the corresponding lr object for the email
+      #   @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
+      #   next unless @lr
+
+      #   mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup').deliver
+      # end
+
       Rails.logger.info "=============pickup_detail_for_user==========#{@trip.lrs.count}"
-      consignor_emails = @trip.lrs.pluck(:consignor_email)# Get emails
-      consignor_emails.each do |email|
-        next unless email.present?
+      @trip.lrs.each_with_index do |lr, index|
+        next unless lr.consignor_email.present?
 
-        # Find the corresponding lr object for the email
-        @lr = @trip.lrs.find { |lr| lr.consignor_email == email }
-        next unless @lr
+        Rails.logger.info "==> Processing LR ##{index + 1}: LR Number: #{lr&.number}, Email: #{lr&.consignor_email}"
 
-        mail(to: email, from: TranstechHelper.email_sender_id(@user), subject: 'Mahindra Logistics Limited - Details of your Pickup')
+        @lr = lr # assign current lr
+        mail = mail(
+          to: lr&.consignor_email,
+          from: TranstechHelper.email_sender_id(@user),
+          subject: 'Mahindra Logistics Limited - Details of your Pickup'
+        )
+
+        # Modify the headers to make it unique if same
+        mail.header["Message-ID"] = "<#{SecureRandom.uuid}@example.com>"
+
+        # Deliver the email
+        mail.deliver!
+
+        Rails.logger.info "==> Email sent to #{lr&.consignor_email} for LR Number: #{lr&.number}"
       end
     elsif @trip&.lrs&.count == 1
       @lr = @trip.lrs.first

@@ -145,9 +145,10 @@ class SapProvisionMaster
         if @contract.present?
           Rails.logger.info "SAP Provision Inside send_provision 0018 : #{@contract.inspect}"
           @provision_detail = @revenue_provision_detail
-          Rails.logger.info "SAP Provision Inside send_provision 0019 : #{@provision_detail.inspect}"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 1 : #{@provision_detail.inspect}---"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 2 : #{get_attrs.inspect}---"
           @revenue_provision_detail.update_attributes(get_attrs)
-          Rails.logger.info "SAP Provision Inside send_provision 0020"
+          Rails.logger.info "SAP Provision Inside send_provision 0020 #{get_attrs.inspect}"
           @revenue_provision_detail.set_provision_period_id
           Rails.logger.info "SAP Provision Inside send_provision 0021"
           @revenue_provision_detail.save
@@ -245,13 +246,26 @@ class SapProvisionMaster
       contract_id = @provision_detail.transport_order.try(:contract_id)
       facility_id = @provision_detail.transport_order.try(:contract).try(:invoice_from_id)
     elsif @transport_order.is_a?(Lr)
+      Rails.logger.info "Logger 1  transport_order-> Provision: get_attrs: #{@transport_order.inspect}"
       transport_order_number = @transport_order.number
+      Rails.logger.info "Logger 2 -> Provision: get_attrs: #{transport_order_number.inspect}"
       _transaction_date = transaction_date.presence || @transport_order.original_eta
+      Rails.logger.info "Logger 3 -> Provision: get_attrs: #{_transaction_date.inspect}"
       provision_date = get_provision_date([@transport_order.dispatch_date, @transport_order.dispatch_event_created_at], [@transport_order.delivered_at, @transport_order.delivery_event_recorded_at])
+      Rails.logger.info "Logger 4 -> Provision: get_attrs: #{provision_date.inspect}"
       contract_id = @transport_order.try(:contract_id)
-      internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      Rails.logger.info "Logger 5 -> Provision: get_attrs: #{contract_id.inspect}"
+      if @transport_order.try(:contract)&.original_shipper_group_id.present? && @transport_order.try(:contract)&.group_data.present?
+        Rails.logger.info "Logger 5 if -> Provision: for the company group level: #{contract_id.inspect}"
+        internal_order_id = fetch_io_for_company_group_shipper(@transport_order)
+      else
+        Rails.logger.info "Logger 5 else -> Provision: for the default: #{contract_id.inspect}"
+        internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      end
+      Rails.logger.info "Logger 6 -> Provision: get_attrs: #{internal_order_id.inspect}"
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(TripOrder)
+      Rails.logger.info "Logger 7 TripOrder -> Provision: get_attrs: #{@transport_order.inspect}"
       dispatch_created = @transport_order.manifest.dispatch_event.try(:created_at)
       delivery_created = @transport_order.manifest.challan.events.detect { |e| e.event_type == Event::DELIVERED }.try(:created_at)
       transport_order_number = @transport_order.transport_order_reference
@@ -261,6 +275,7 @@ class SapProvisionMaster
       internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(AttachedVehicleOrder)
+      Rails.logger.info "Logger 8 AttachedVehicleOrder -> Provision: get_attrs: #{@transport_order.inspect}"
       transport_order_number = @transport_order.transport_order_reference
       _transaction_date = transaction_date
       provision_date = get_provision_date([@transport_order.dispatch_date, nil], [@transport_order.delivered_at, Date.today])
@@ -270,6 +285,7 @@ class SapProvisionMaster
         internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
       end
     elsif @transport_order.is_a?(Challan)
+      Rails.logger.info "Logger 9 Challan -> Provision: get_attrs: #{@transport_order.inspect}"
       dispatch_created = @transport_order.events.detect { |e| e.event_type == Event::DISPATCHED }.try(:created_at)
       delivery_created = @transport_order.events.detect { |e| e.event_type == Event::DELIVERED }.try(:created_at)
       transport_order_number = @transport_order.requestable_for_billing.try(:number)
@@ -340,9 +356,11 @@ class SapProvisionMaster
     attrs[:provision_date] = provision_date if @provision_detail.provision_date != provision_date
     #attrs[:provision_date]  = @provision_detail.transport_order.delivered_at if @provision_detail.transport_order.try(:shipx_customer_id) == 485033 && @provision_detail.transport_order.delivered_at.present?
     attrs[:internal_order_id] = internal_order_id if @provision_detail.internal_order_id != internal_order_id
+    Rails.logger.info "Logger 10 attrs creation -> Provision: get_attrs:---#{@transport_order.inspect}-- #{attrs.inspect}"
     attrs[:contract_id] = contract_id if @provision_detail.contract_id != contract_id
     attrs[:facility_id] = facility_id if @provision_detail.facility_id != facility_id
     attrs[:internal_order_number] = internal_order_number if @provision_detail.internal_order_number.to_s != internal_order_number
+    Rails.logger.info "Logger 11 attrs end -> Provision: get_attrs: --#{@transport_order.inspect}---#{attrs.inspect}"
     attrs
   end
 
@@ -761,6 +779,19 @@ class SapProvisionMaster
 
   def cost_other_charge_gl_code
     @cost_other_charge_gl_code ||= cost_gl_codes.where(reference_1: "Other Charges").last.try(:name)
+  end
+
+  def fetch_io_for_company_group_shipper(transport_order)
+    contract = transport_order&.contract
+    group_data = contract&.group_data
+    shipper_id = transport_order&.shipper&.id
+    group_data_json = JSON.parse(group_data)
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
+    matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+    internal_order = matching_row["internalOrder"]
+    internal_order_id = InternalOrder.find(internal_order)&.id
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"
+    return internal_order_id
   end
 
 end

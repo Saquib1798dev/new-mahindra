@@ -492,7 +492,7 @@ Forward Charge.</span></p>-->
       </b></p>
       <p style="font-size: 7pt; line-height: 1.3em;"><b>'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.<br/>
       'I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to
-      transport of goods supplied by us during the Financial year 2023-2024 under forward charge'.</b></p>     
+      transport of goods supplied by us during the Financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge'.</b></p>     
     </xsl:when>
     <xsl:otherwise>
       <p style="font-size: 7pt; line-height: 1.3em;"><b>

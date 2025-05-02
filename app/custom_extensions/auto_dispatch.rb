@@ -2,7 +2,7 @@ class AutoDispatch
 	def trigger_auto_dispatch(event)
 		if can_event_auto_dispatch?(event)
 			auto_dispatch_shipment(event)
-			# event.send_later_with_options({queue: 'ETA'}, :calculate_next_pickup_delivery_eta_based_on_vehicle_event) #this need to comment for now 24March
+			event.send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event)
 		end
 	end
 
@@ -13,13 +13,12 @@ class AutoDispatch
 			trip = eventable.manifests.where(status: "active").last
 			lr_disptach_facility_id = event.event_location_facility_id
 			return unless valid_for_dispatch?(eventable, event, trip)
-
 			reasons = []
 			reasons << "User not present" unless user.present?
 			reasons << "BA not assigned" unless trip.procurement_request.present? && trip.procurement_request.booked_response.present?
 			reasons << "Vehicle not assigned" unless trip.challan.present? && trip.challan.vehicle_id.present?
 
-			trip_dispatch_fc_id = get_trip_dispatch_facility(trip, user.try(:facility_ids))
+			trip_dispatch_fc_id = get_trip_dispatch_facility(trip, user.try(:facility_ids)) || lr_disptach_facility_id
 			if !trip.dispatched?
 				reasons << "Invalid/Blank Trip dispached branch" unless trip_dispatch_fc_id.present?
 			end
@@ -28,12 +27,11 @@ class AutoDispatch
 
 			if trip.invalid_lr_present?
 				trip.lrs.each do |lr|
-					errors = eventable.first_step_common_errors(lr)
+					errors = eventable.first_step_common_errors
 					reasons << "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}" if errors.present?
 				end
 			end
 			return generate_failed_event(eventable, reasons) if reasons.any?
-
 			unless eventable.dispatched?
 				dispatch_lr_params = build_lr_dispatch_params(event, lr_disptach_facility_id)
 				auto_dispatch_lr(eventable, dispatch_lr_params, trip)

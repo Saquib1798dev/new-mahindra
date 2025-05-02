@@ -1316,10 +1316,21 @@ class ManifestsController < DesktopController
   end
 
   def email_trip_lr
-    if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateManifestPdfWorker)
+      Rails.logger.info("manifest-controller---GeneratePdfSendMailWorker---")
+      check_flag = GenerateManifestPdfWorker.perform_async(@manifest.id, params[:email_ids], current_company.id, current_user.id, params[:file_type], params[:attachment_as_link])
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed-job---")
+      if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end
@@ -1330,10 +1341,21 @@ class ManifestsController < DesktopController
   end
   
   def email_submanifest_lrs
-    if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateSubmanifestPdfWorker)
+      Rails.logger.info("manifest-controller---GenerateSubmanifestPdfWorker---")
+      check_flag = GenerateSubmanifestPdfWorker.perform_async([params[:email_ids]].flatten, current_company.id, current_user.id, @submanifest.id)
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed job for submanifest---")
+      if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end

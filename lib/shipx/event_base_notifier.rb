@@ -6,13 +6,13 @@ module EventBaseNotifier
       #here another job was called
       #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
       #testcase1
-      #send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
       #sidekiq
-      NotifyCustomersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      #NotifyCustomersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_USER)
       
-      #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
       #sidekiq
-      NotifyServiceProvidersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      #NotifyServiceProvidersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
     end
   end
 
@@ -39,7 +39,7 @@ module EventBaseNotifier
     notify(event, EventNotificationSubscription::SERVICE_PROVIDER)
   end
 
-  
+
 
   def users_to_notify(event, company_role_type, channel)
     _notification_master_record = event.try(:notification_master_record)
@@ -83,7 +83,6 @@ module EventBaseNotifier
                  eventable.is_a?(TransportOrder) &&
                  eventable.respond_to?(:service_provider_id) &&
                  facility.company_id.to_i == eventable.service_provider_id.to_i # let service_provider be notified as SERVICE_PROVIDER and not as SERVICE_USER
-
         if !skip_notification_for_outsourced_lr?(company_role_type, role_type, eventable) &&
            should_notify_facility?(facility, notification_master_record, role_type, company_role_type, channel, primary_customer)
           selected_facilities << facility

@@ -10,6 +10,7 @@ class RatingRule < ActiveRecord::Base
   PERCENTAGE_OF_TOTAL            = '% Total'
   PERCENTAGE_OF_FREIGHT_REVENUE  = '% Frgt Rev'
   PERCENTAGE_OF_TOTAL_REVENUE    = '% Ttl Rev'
+  PROPORTIONATE = 'DISTRIBUT'
 
 
   #DAYS

@@ -76,7 +76,35 @@ class SapInvoiceMaster
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
     valid_emails = valid_emails.presence ||  ["MLLPRODUCT-IT@mahindralogistics.com"]
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "SAP Customer Invoice - Request & Response", content.join('<br/>').html_safe, [])
+    
+    
+    subject = "SAP Customer Invoice - Request & Response"
+    body = content.join('<br/>') # Don't use `.html_safe` here for Sidekiq
+    
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+    
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",           # Class name as string
+        2,                   # Company ID
+        valid_emails,        # Recipient emails
+        subject,             # Subject
+        body,                # Body (plain string)
+        []                   # Attachments (empty array)
+      )
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+    
+      CustomNotificationMailer.send_later_with_options(
+        { queue: 'custom_mail' },
+        :mail_with_attachments,
+        Company.find(2),
+        valid_emails,
+        subject,
+        body.html_safe,     # Apply `.html_safe` here for rendering in the mailer
+        []
+      )
+    end
   end
 
   def update_csv_file(request_json, _doc_no, _odn_no, time_taken)

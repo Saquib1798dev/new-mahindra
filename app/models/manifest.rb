@@ -4103,20 +4103,14 @@ class Manifest < ActiveRecord::Base
   end
 
   def get_first_pickup_lrs
+    auto_generate_manifest_stops unless manifest_stops.present?
     first_m_stop = manifest_stops.where(stop_type: "pickup", stop_sequence: 1).first
-    # here we can call generate manifest_stops method if manifest_stops not present
     return unless first_m_stop.present?
+    return [first_m_stop.transport_order] if first_m_stop.number_of_consignments == 1
     if first_m_stop&.number_of_consignments == 0
-      # it means there are multiple pickup present, need to pick +1 stop_sequence stop and get the facility id and group it and get
-      # all the stops of pickup which have that first pickup facility
       first_pickup_stop = manifest_stops.where(stop_sequence: first_m_stop.stop_sequence+1).first
       manifest_stops.where(facility_id: first_pickup_stop&.facility_id, stop_type: "pickup").map(&:transport_order) || []
     else
-      # it means there is single pickup present, and need to pick all consignment which have consignment count == 1 and stop_type=="D"
-      # doubt: what if there are multiple pickup like [P(3), D, D, D, P(2), D, D] or [P(3), P(1), D, D, D, D]
-      # NOW i am assuming, there is only one pickup and and we will traverse through count.
-      # need to check this below query what if multiple pickup come with multiple delivery
-      # manifest_stops.where(stop_type: "pickup").where.not(id: first_m_stop&.id).where("number_of_consignments > ?", 1).present?
       fc_id = first_m_stop.facility_id
       manifest_stops.where(stop_type: "drop", number_of_consignments: 1).includes(:transport_order).where(transport_orders: { consignor_address_id: fc_id }).map(&:transport_order).compact
     end
@@ -4133,10 +4127,13 @@ class Manifest < ActiveRecord::Base
     transport_order_ids = new_sequence_hash[next_stop_seq]&.second
     
     return [] unless next_facility_id
-    manifest_stops.where(facility_id: next_facility_id, transport_order_id: transport_order_ids).map(&:transport_order).compact
+    next_lrs = manifest_stops.where(facility_id: next_facility_id, transport_order_id: transport_order_ids).map(&:transport_order).compact
+    next_lrs = manifest_lrs.where(status: ManifestLr::LOADED_STATUS_LIST).map(&:lr) unless next_lrs
+    next_lrs
   end
 
   def get_new_manifest_stop_sequence_by_facility
+    auto_generate_manifest_stops unless manifest_stops.present?
     new_sequence_hash = {}
     stop_seq = 1
     stops = manifest_stops.where.not(number_of_consignments: 0).order(:stop_sequence)

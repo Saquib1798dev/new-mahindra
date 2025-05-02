@@ -870,8 +870,14 @@ class InvoicesController < DesktopController
         return
       end
       include_pod_zip_in_email = params['include_pod_zip'].present? && params['include_pod_zip'] == "true" ? true : false
-      @invoice.delay.generate_pdf_and_send_email(email_ids, current_company.id, current_user, include_pod_zip_in_email)
-      flash[:notice] = "Job was sucessfully submitted to send email"
+      if SidekiqWorker.is_worker_active?(GenerateInvoicePdfWorker)
+        Rails.logger.info("invoice-controller---GeneratePdfSendMailWorker---")
+        GenerateInvoicePdfWorker.perform_async(@invoice.id, email_ids, current_company.id, current_user.id, include_pod_zip_in_email)
+      else
+        Rails.logger.info("invoice-controller---delayed-job---")
+        @invoice.delay.generate_pdf_and_send_email(email_ids, current_company.id, current_user, include_pod_zip_in_email)
+      end
+        flash[:notice] = "Job was sucessfully submitted to send email"
     end
     redirect_to invoice_path(@invoice, :type => @invoice_type)
     #render :nothing => true, :status => 200

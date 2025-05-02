@@ -143,6 +143,17 @@ namespace :cron do
     log_end_time "building incremental index"
   end
 
+  desc "update xapian index new"
+  task :update_xapian_index_new  do |t|
+    log_start_time "building incremental index_new"
+    single_thread t.name do 
+      Rake::Task[:environment].invoke
+      Rake::Task['xapian:update_index'].invoke
+      Rake::Task['rsync:xapian'].invoke
+    end
+    log_end_time "building incremental index new"
+  end
+
   desc "Execute and send saved reports with periodicity Custom"
   task :saved_reports_custom => :environment do |t|
     include_arr = ENV['include_company_ids'].split(',') if ENV['include_company_ids'].present?
