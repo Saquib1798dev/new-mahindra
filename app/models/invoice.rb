@@ -350,16 +350,16 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     end
   end
 
-  def revise
-    return false unless can_revise?
+  def revise(user=nil, force=false)
+    return false if !force && !can_revise?
     Invoice.shipx_transaction do 
       self.update_attributes!({status: PREPARED, publish_to_vendor: false, publish_to_customer: false, total_charge: nil, submission_notes: nil, e_invoice_status: nil})
-      generate_invoice_event!({event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
+      generate_invoice_event!({creator: user.try(:id), event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
     end
   end
 
   def request_revise(force=false)
-    return false if !force && !can_revise?
+    return false unless can_revise?
     Invoice.shipx_transaction do 
       if ExtensionManager.extensions_implemented?(:invoice_request_revise, participants)
         if ExtensionManager.call_extension(:invoice_request_revise, participants, invoice: self).try(:last)

@@ -113,6 +113,7 @@ class SapInvoiceMaster
     #@event = event
     @direct_request = event.try(:[], :invoice).present?
     @invoice = @direct_request ? event.try(:[], :invoice) :  event.eventable
+    @event_creator = event.creator unless @direct_request
     return true if @invoice.blank? || !@invoice.customer.try(:revenue_provision_required?) || Time.parse("15-08-2020").beginning_of_day >= @invoice.invoice_date
     if @direct_request #&& event.try(:[], :invoice).submitted?
       return true unless @invoice.submitted? && @invoice.number.present?   
@@ -127,7 +128,8 @@ class SapInvoiceMaster
         post_submit
       elsif event.event_type == Event::PREPARED
         post_simulation
-      elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
+      #elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
+      elsif event.event_type == Event::REVISE && (!@invoice.vendor.can_request_revise_invoice? || (@event_creator.present? && @event_creator.has_privilege?(:revise_invoice))
         post_revise
       end
     end   

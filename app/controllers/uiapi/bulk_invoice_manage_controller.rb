@@ -64,7 +64,7 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 		ids = params[:bulk_invoice_manage][:invoice_list_ids]
 		ids.each do |id|
 			invoice = Invoice.find_by(id: id)
-			invoice.request_revise(true) if invoice.present?
+			invoice.revise(current_user, true) if invoice.present?
 		end
 		respond_to do |format|
 			format.json{render json: {message: "#{ids.count} Invoices Revised successfully"}, status: :ok}
