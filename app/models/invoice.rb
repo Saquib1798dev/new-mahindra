@@ -349,11 +349,11 @@ class Invoice < ActiveRecord::Base
     end
   end
 
-  def revise
-    return false unless can_revise?
+  def revise(user=nil, force=false)
+    return false if !force && !can_revise?
     Invoice.shipx_transaction do 
       self.update_attributes!({status: PREPARED, publish_to_vendor: false, publish_to_customer: false, total_charge: nil, submission_notes: nil, e_invoice_status: nil})
-      generate_invoice_event!({event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
+      generate_invoice_event!({creator: user.try(:id), event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
     end
   end
 
