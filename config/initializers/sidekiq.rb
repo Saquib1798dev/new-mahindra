@@ -1,4 +1,12 @@
 # config/initializers/sidekiq.rb
+require 'logger'
+require 'active_support/tagged_logging'
+
+class SidekiqLogFormatter < Logger::Formatter
+  def call(severity, time, progname, msg)
+    "[#{time.strftime('%Y-%m-%d %H:%M:%S')}] #{severity}: #{msg}\n"
+  end
+end
 
 # Production environment
 if Rails.env.production?
@@ -61,7 +69,11 @@ elsif Rails.env.development?
   Sidekiq.configure_server do |config|
     # Use specific Redis configuration for development from a YAML file (if needed)
     config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_development.yml'))
-    Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_development.log'))
+    # Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_development.log'))
+   logger = Logger.new(Rails.root.join('log/sidekiq_development.log'))
+   logger.formatter = SidekiqLogFormatter.new
+   tagged_logger = ActiveSupport::TaggedLogging.new(logger)
+   Sidekiq::Logging.logger = tagged_logger
   end
 
   Sidekiq.configure_client do |config|
@@ -95,7 +107,10 @@ elsif Rails.env == 'testing'
       end
     
       # Configure Sidekiq's logging (optional)
-      Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
+      logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_testing.log'))
+      logger.formatter = SidekiqLogFormatter.new
+      tagged_logger = ActiveSupport::TaggedLogging.new(logger)
+      Sidekiq::Logging.logger = tagged_logger
     end
     
     Sidekiq.configure_client do |config|
