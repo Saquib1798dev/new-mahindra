@@ -166,7 +166,10 @@ class CygnetEInvoiceIntegration < ServiceProviderEInvoiceIntegration
 
     def submit
       Rails.logger.info("cygnet Customer Invoice Submit Request: #{submit_json}")
-      res = HttpSender.new(CygnetEInvoiceIntegration.submit_url).post_json(submit_json, CygnetEInvoiceIntegration.cygnet_header)
+      Rails.logger.info("Start cygnet e-invoice")
+      opts = { read_timeout: 20, open_timeout: 10 }
+      res = HttpSender.new(CygnetEInvoiceIntegration.submit_url, false, opts).post_json(submit_json, CygnetEInvoiceIntegration.cygnet_header)
+      Rails.logger.info("End cygnet e-invoice")
       response_hash = JSON.parse(res.body.presence || "{}")
       reference = response_hash.is_a?(Hash) ? response_hash.try(:[], "referenceId") : ''
       if reference.blank?
