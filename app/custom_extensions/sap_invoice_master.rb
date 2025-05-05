@@ -143,11 +143,10 @@ class SapInvoiceMaster
   end
 
   def send_invoice(event)
-    Rails.logger.info "Inside send_invoice event: #{event.inspect}"
     #@event = event
     @direct_request = event.try(:[], :invoice).present?
     @invoice = @direct_request ? event.try(:[], :invoice) :  event.eventable
-    Rails.logger.info "inv #{@invoice.inspect}"
+    @event_creator = event.creator unless @direct_request
     return true if @invoice.blank? || !@invoice.customer.try(:revenue_provision_required?) || Time.parse("15-08-2020").beginning_of_day >= @invoice.invoice_date
     if @direct_request #&& event.try(:[], :invoice).submitted?
       return true unless @invoice.submitted? && @invoice.number.present?   
@@ -159,13 +158,11 @@ class SapInvoiceMaster
       #odn_no = post_submit
     else
       if event.event_type == Event::SUBMITTED
-        Rails.logger.info "invoice : #{@invoice.inspect}"
         post_submit
       elsif event.event_type == Event::PREPARED
-        Rails.logger.info "invoice PREPARED : #{@invoice.inspect}"
         post_simulation
-      elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
-        Rails.logger.info "invoice post revise #{@invoice.inspect}"
+      #elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
+      elsif event.event_type == Event::REVISE && (!@invoice.vendor.can_request_revise_invoice? || (@event_creator.present? && @event_creator.has_privilege?(:revise_invoice))
         post_revise
       end
     end   
