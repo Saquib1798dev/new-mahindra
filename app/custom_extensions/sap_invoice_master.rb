@@ -162,7 +162,7 @@ class SapInvoiceMaster
       elsif event.event_type == Event::PREPARED
         post_simulation
       #elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
-      elsif event.event_type == Event::REVISE && (!@invoice.vendor.can_request_revise_invoice? || (@event_creator.present? && @event_creator.has_privilege?(:revise_invoice))
+      elsif event.event_type == Event::REVISE && (!@invoice.vendor.can_request_revise_invoice? || (@event_creator.present? && @event_creator.has_privilege?(:revise_invoice)))
         post_revise
       end
     end   
