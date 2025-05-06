@@ -382,6 +382,11 @@ end
   rescue => e
     Rails.logger.error("=========================================================================================================================Error in xapian_search_lrs_for: #{e.message}============================================================================================================")
     Rails.logger.debug(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>Backtrace:\n#{e.backtrace.join("\n")}>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+    if e.message.include?("Xapian database not opened")
+      # Log the error and return an empty array
+      logger.error("Xapian index not available: #{e.message}")
+      []
+    end
   end
 
   def quick_search_results_filter(type, search_results)
