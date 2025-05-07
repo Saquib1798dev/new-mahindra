@@ -4371,7 +4371,13 @@ extend Memoist
     elsif (changed_attrs & INHERITTED_ATTR_FOR_OUTSOURCED).present?
       outsourced_lr.send_later(:xapian_reindex) if defined?(outsourced_lr.xapian_reindex)
     end
-    outsourced_lr.send_later(:compute_rate_offline) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+    if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+      Rails.logger.info("lr---ComputeRateOfflineWorker---")
+      ComputeRateOfflineWorker.perform_async(outsourced_lr.id) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+      Rails.logger.info("lr---compute_rate_offline---")
+    else
+      outsourced_lr.send_later(:compute_rate_offline) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+    end
   end
 
   def synchronize_primary_lr_offline
@@ -5631,7 +5637,13 @@ extend Memoist
       if read_attribute(:number).present?
         assign_service_lane_offline if confirmed?
         self.automatic_charge_computation_required!
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("lr---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("lr---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
         create_confirm_event
       end
     end

@@ -571,7 +571,17 @@ class ChallansController < DesktopController
 
   def check_consent
     if @document.consent_implemented?
-      @document.send_later(:trigger_consent_request, true)
+      if SidekiqWorker.is_worker_active?(TriggerConsentRequestWorker)
+        Rails.logger.info("challan---TriggerConsentRequestWorker---")
+        TriggerConsentRequestWorker.perform_async(
+          @document.class.name,
+          @document.id,
+          true
+        )
+        Rails.logger.info("challan---trigger_consent_request async---")
+      else
+        @document.send_later(:trigger_consent_request, true)
+      end      
       flash[:notice] = "Consent Check Request Sent Successfully"
     else
       flash[:error] = "Could not check Consent"

@@ -3826,9 +3826,21 @@ class TransportOrder < ActiveRecord::Base
       if  market_vehicle?
         self.compute_rate_offline
       elsif is_rateable_already
-        self.send_later(:compute_rate_offline)
+        if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+          Rails.logger.info("--transportorder-ComputeRateOfflineWorker---")
+          ComputeRateOfflineWorker.perform_async(self.id)
+          Rails.logger.info("transportorder---compute_rate_offline---")
+        else
+          self.send_later(:compute_rate_offline)
+        end      
       else
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("transportorder---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
       end
     end
   end
@@ -3929,7 +3941,13 @@ class TransportOrder < ActiveRecord::Base
         self.revenue_contributers.to_a.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
         self.create_ba_change_event(old_sp.name, new_sp.name) if old_sp.id != new_sp.id
         response.charge_line_items.map(&:destroy)
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("transportorder---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
         #test case 1 
         self.send_later(:assign_service_lane) if self.is_a?(Lr)
       end
@@ -5700,7 +5718,15 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def update_charges_on_parent_lrs
-    parent_lrs.each { |lr| lr.send_later(:delete_and_recompute_charges) if lr.apply_cost_plus_charges? } if requestable
+    if requestable
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+        parent_lrs.each { |lr| DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id) if lr.apply_cost_plus_charges? }
+        Rails.logger.info("transportorder---delete_and_recompute_charges---")
+      else
+        parent_lrs.each { |lr| lr.send_later(:delete_and_recompute_charges) if lr.apply_cost_plus_charges? }
+      end
+    end 
   end
 
   def tracking_data(facility, city, default_pin, default_city, default_state, default_coordinate)

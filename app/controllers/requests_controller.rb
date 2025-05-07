@@ -181,7 +181,31 @@ class RequestsController < DesktopController
       params_hash = (params[:user].present? && params[:user][:to].present? ? params[:user][:to] : nil)
       mobile_numbers = give_mobile_numbers(params_hash, params[:additional_mobile_numbers], params[:country_code])
       mobile_numbers.each do |mobile_number|
-        current_user.send_later(:send_sms, message, mobile_number, false, @quote.shipx_customer.try(:sms_sender_id), nil, content_id)
+        if SidekiqWorker.is_worker_active?(SendSmsWorker)
+          Rails.logger.info("user---SendSmsWorker---")
+        
+          SendSmsWorker.perform_async(
+            current_user.id,
+            message,
+            mobile_number,
+            false,
+            @quote.shipx_customer.try(:sms_sender_id),
+            nil,
+            content_id
+          )
+        
+          Rails.logger.info("user---send_sms async---")
+        else
+          current_user.send_later(
+            :send_sms,
+            message,
+            mobile_number,
+            false,
+            @quote.shipx_customer.try(:sms_sender_id),
+            nil,
+            content_id
+          )
+        end        
       end
       flash[:notice] = "SMS sent to #{mobile_numbers.join(', ')}."
       redirect_to correct_request_responses_path(@quote)

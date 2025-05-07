@@ -22,7 +22,7 @@ class MnmObExtension
     Rails.logger.info "======== MnmObExtension =======1=="
     
     # This code is commented out for temprory purpose because this change is partial , there are many more changes related to this but its not in upgrade for now
-    # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
+    # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"]ier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
     # unless extensions.map(&:service_id).include?(invoice.service&.id)
     first_transport_order = invoice&.transport_orders&.first
     manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests

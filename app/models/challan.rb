@@ -2377,7 +2377,13 @@ class Challan < TransportOrder
           avo.record_additional_hours(added_hours, transaction_date) if extra_hours.to_f > 0.0
         end
         self.save!
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("challan---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("challan---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
       end
       remove_provided_vehicle_for_lrs if action_side == SELL_SIDE || action_side == BOTH_SIDE
     end
@@ -2401,7 +2407,13 @@ class Challan < TransportOrder
         lr.save! if lr.changed?
         if lr.is_a?(TripOrder) || !trip_order_exists
           lr.transport_order_extension.try(:update_attributes!, {compute_charges: true}) 
-          lr.send_later(:delete_and_recompute_charges)
+          if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+            Rails.logger.info("lrchallan---DeleteRecomputeChargesWorker---")
+            DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+            Rails.logger.info("lrchallan---delete_and_recompute_charges---")
+          else
+            lr.send_later(:delete_and_recompute_charges)
+          end
         end
       end
 
