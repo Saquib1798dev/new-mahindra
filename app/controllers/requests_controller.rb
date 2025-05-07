@@ -143,7 +143,13 @@ class RequestsController < DesktopController
   end
 
   def send_email
-    @quote.delay.send_quote_summary_mail(@quote, params[:email])
+    if SidekiqWorker.is_worker_active?(SendQuoteSummaryMailWorker)
+      Rails.logger.info("requests_controller---send_email---SendQuoteSummaryMailWorker---")
+      SendQuoteSummaryMailWorker.perform_async(@quote.id, params[:email])
+    else
+      Rails.logger.info("requests_controller---send_email---delayed-job---")
+      @quote.delay.send_quote_summary_mail(@quote, params[:email])
+    end
     flash[:success] = "Email sent to #{params[:email]}"
     redirect_to correct_request_responses_path(@quote)
   end
@@ -201,8 +207,15 @@ class RequestsController < DesktopController
     if @quote.present?
       @response = @quote.responses.find(params[:sp_response_id])
       recipients = [params[:email_ids]].flatten
-      if recipients.present? && QuoteMailer.delay.response_send_mail(@response, recipients, [], params[:link], @current_user, request.base_url)
-        flash[:success] = "Email sent to shipper #{recipients} ."
+      if recipients.present? 
+        if SidekiqWorker.is_worker_active?(QuoteResponseMailerWorker)
+          Rails.logger.info("requests_controller---send_email_to_sh---QuoteResponseMailerWorker---")
+          QuoteResponseMailerWorker.perform_async(@response.id, recipients, params[:link], @current_user.id, request.base_url)
+        else
+          Rails.logger.info("requests_controller---send_email_to_sh---delayed-job---")
+          QuoteMailer.delay.response_send_mail(@response, recipients, [], params[:link], @current_user, request.base_url)
+        end
+        flash[:success] = "Email sent to shipper #{recipients}."
       else
         flash[:error] = "Mail is not valid."
       end

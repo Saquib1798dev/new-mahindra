@@ -483,7 +483,13 @@ class FordShipxIntegratorNew::ProcessTrips::CreateTrip
     grouped_emails = fcs.map(&:users).flatten.uniq.select(&:notify_by_email?).map(&:email)
     return if grouped_emails.blank?
     grouped_emails << "senthil.p@shipx.in"
-    EmailNotifier.delay.send(:deliver_email, event, EventNotificationSubscription::SERVICE_USER, grouped_emails)
+    if SidekiqWorker.is_worker_active?(EmailNotifierWorker)
+      Rails.logger.info("FordShipxIntegratorNew::ProcessTrips::CreateTrip-notify_lr_creation---EmailNotifierWorker---")
+      EmailNotifierWorker.perform_async(event, EventNotificationSubscription::SERVICE_USER, grouped_emails)
+    else
+      Rails.logger.info("FordShipxIntegratorNew::ProcessTrips::CreateTrip-notify_lr_creation---delayed-job---")
+      EmailNotifier.delay.send(:deliver_email, event, EventNotificationSubscription::SERVICE_USER, grouped_emails)
+    end
     EventBaseNotifier.create_notification_audit(event, grouped_emails, EMAIL)
   end
  

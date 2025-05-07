@@ -87,7 +87,7 @@ class LrRangesController < DesktopController
     end
   end
 
-  def generate_utilization_report_form
+  def generate_utilization_report_formlr_range
     @lr_range = lr_ranges.find(params[:id])
     respond_to do |format|
       format.js { render_to_facebox }
@@ -96,7 +96,13 @@ class LrRangesController < DesktopController
 
   def generate_utilization_report
     @lr_range = lr_ranges.find(params[:id])
-    @lr_range.delay.generate_lr_number_utilization_report_csv(current_company,params[:lr_range])
+    if SidekiqWorker.is_worker_active?(LrNumberUtilizationReportWorker)
+      Rails.logger.info("lr_ranges_controller---generate_utilization_report---LrNumberUtilizationReportWorker---")
+      LrNumberUtilizationReportWorker.perform_async(@lr_range.id, current_company.id, params[:lr_range])
+    else
+      Rails.logger.info("lr_ranges_controller---generate_utilization_report---delayed-job---")
+      @lr_range.delay.generate_lr_number_utilization_report_csv(current_company,params[:lr_range])
+    end
     if @facility.present?
       redirect_to lr_ranges_path(facility_id: @facility.id)
     else
