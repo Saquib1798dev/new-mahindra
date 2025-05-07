@@ -3351,7 +3351,7 @@ class Manifest < ActiveRecord::Base
       if trip_order.present?
         self.trip_order.destroy
         self.trip_order_id = nil
-        reload!
+        reload
         if contract&.original_shipper_group_id.present? && lane&.company_group_id.present?
           lrs.each(&:delete_and_recompute_charges)
         else
