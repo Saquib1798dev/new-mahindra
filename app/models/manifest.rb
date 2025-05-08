@@ -3384,6 +3384,9 @@ class Manifest < ActiveRecord::Base
       update_manifest_lr_status(dispatch_attributes[:occurred_at]) if !is_out_for_pickup? && !get_extension_flag_for_lr_level_event #need to change to trip type kuber
       trigger_eway_part_b_process(dispatch_attributes[:event_location_facility_id], _lrs)
       compute_eta_for_linehaul_trip(dispatch_attributes)
+      event = self.events.find_by(event_type: "DISPATCHED")
+      extension = Extension.where(extension_point_type:"Property Extension", extension_point: 'manifest_extended_properties', class_name:"WhatsappNotifier", method_name: "generate_pdf_and_send_to_dealer_app")
+      WhatsappNotifier.new.generate_pdf_and_send_to_dealer_app(event) if extension.present? && extension.map{|e| e.company.name}.include?(self.service_provider.name) && self.dispatched?
     end
   end
 
