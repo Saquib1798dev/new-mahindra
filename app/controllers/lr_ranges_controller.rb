@@ -87,7 +87,7 @@ class LrRangesController < DesktopController
     end
   end
 
-  def generate_utilization_report_formlr_range
+  def generate_utilization_report_form
     @lr_range = lr_ranges.find(params[:id])
     respond_to do |format|
       format.js { render_to_facebox }
