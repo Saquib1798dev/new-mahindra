@@ -19,6 +19,6 @@ class SidekiqJobLogger
       Redis.new
     end
     redis.lpush('completed_jobs', job.to_json)
-    redis.ltrim('completed_jobs', 0, 999)
+    redis.ltrim('completed_jobs', 0, 9999)
   end
 end
