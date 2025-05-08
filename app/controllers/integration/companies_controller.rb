@@ -282,10 +282,23 @@ class Integration::CompaniesController < Integration::IntegrationsController
     if user.present? && user.email.present?
       user.generate_password
       user.save!
+      env = AppRequestConcern.env_url_keyword || Rails.env
       if company.is_a?(ServiceProvider)
-        NotificationMailer.delay.service_provider_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
+        if SidekiqWorker.is_worker_active?(ServiceProviderActivatedWorker)
+          Rails.logger.info("Integration::CompaniesController---notify_user_login---ServiceProviderActivatedWorker---")
+          ServiceProviderActivatedWorker.perform_async(user.id, user.password, env)
+        else
+          Rails.logger.info("Integration::CompaniesController---notify_user_login---DelayedJob---")
+          NotificationMailer.delay.service_provider_activated(user, user.password, env)
+        end
       else
-        NotificationMailer.delay.shipper_activated(user, user.password, AppRequestConcern.env_url_keyword || Rails.env)
+        if SidekiqWorker.is_worker_active?(ShipperActivatedWorker)
+          Rails.logger.info("Integration::CompaniesController---notify_user_login---ShipperActivatedWorker---")
+          ShipperActivatedWorker.perform_async(user.id, user.password, env)
+        else
+          Rails.logger.info("Integration::CompaniesController---notify_user_login---DelayedJob---")
+          NotificationMailer.delay.shipper_activated(user, user.password, env)
+        end
       end
     end
   end

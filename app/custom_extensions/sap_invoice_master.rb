@@ -198,8 +198,14 @@ class SapInvoiceMaster
     Rails.logger.info("SAP Customer Invoice Sim Response: #{response_hash}")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:last).try(:[], "MESSAGE")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:first).try(:[], "MESSAGE") if message.blank?
-    generate_general_event("SAP Simulation Response: #{message}") if message.present?   
-    update_csv_file(prepare_json, message, "", b).delay
+    generate_general_event("SAP Simulation Response: #{message}") if message.present?
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_simulation---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(prepare_json, message, "", b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_simulation---DelayedJob---")
+      update_csv_file(prepare_json, message, "", b).delay
+    end
     #notify_users("SIM", prepare_json, response_hash)
   end
 
@@ -238,7 +244,13 @@ class SapInvoiceMaster
     odn_no = valid_record.try(:[], "ODN_NUM").presence || ""
     fisc_year = valid_record.try(:[], "FISC_YEAR")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").map{|m| m["MESSAGE"]}.try(:join)
-    update_csv_file(submit_json, doc_no.presence || message, odn_no, b).delay
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_submit---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_submit---DelayedJob---")
+      update_csv_file(submit_json, doc_no.presence || message, odn_no, b).delay
+    end
     if odn_no.blank?
       notify_users("PST", submit_json, response_hash)
       generate_general_event("SAP-Submit Failed: Response -> #{message}")
@@ -272,7 +284,13 @@ class SapInvoiceMaster
     odn_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_ODN").presence || ""
     odn_no = response_hash.try(:[],"Record").try(:last).try(:[], "REVERSAL_DOC_ODN").presence || "" if odn_no.to_i.zero?
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map){|m| m["MESSAGE"]}.try(:join)
-    update_csv_file(revise_json, doc_no.presence || message, odn_no, b).delay
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_revise---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(revise_json, doc_no.presence || message, odn_no, b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_revise---DelayedJob---")
+      update_csv_file(revise_json, doc_no.presence || message, odn_no, b).delay
+    end
     if odn_no.present? && doc_no.present? && !odn_no.to_i.zero?
       @invoice.update_attributes(invoice_ref3: odn_no.to_s, number: "",revise_requested: false, updater_id: user&.id)
       generate_general_event("SAP-Revise: Received ODN_NUM : #{odn_no} and DOC_NUM: #{doc_no}") if response_hash.present?

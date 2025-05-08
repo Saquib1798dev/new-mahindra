@@ -65,7 +65,13 @@ class Admin::QuotesController < DesktopController
       @user = User.find_by_email(first_email)
     end
 
-    QuoteMailer.delay.summary_to_shipper(@quote, params[:emails], @user)
+    if SidekiqWorker.is_worker_active?(ShipperQuoteSummaryWorker)
+      Rails.logger.info("QuotesController---send_email---ShipperQuoteSummaryWorker---")
+      ShipperQuoteSummaryWorker.perform_async(@quote.id, params[:emails], @user.id)
+    else
+      Rails.logger.info("QuotesController---send_email---DelayedJob---")
+      QuoteMailer.delay.summary_to_shipper(@quote, params[:emails], @user)
+    end
     @quote.update_attribute(:new_response_entered_flag, false) if @quote.new_response_entered_flag == true
     flash[:success] = "Email sent to #{params[:emails]}"
     redirect_to admin_quote_responses_path(@quote)
@@ -125,9 +131,21 @@ class Admin::QuotesController < DesktopController
     end
 
     if @quote.is_ftl?
-      QuoteMailer.delay.road_ftl_quote_summary_to_service_provider(@quote, recipients, cc_emails, params[:link], @user)
+      if SidekiqWorker.is_worker_active?(RoadFtlQuoteSummaryWorker)
+        Rails.logger.info("QuotesController---send_email_to_sp---RoadFtlQuoteSummaryWorker---")
+        RoadFtlQuoteSummaryWorker.perform_async(@quote.id, recipients, cc_emails, params[:link], @user.id)
+      else
+        Rails.logger.info("QuotesController---send_email_to_sp---DelayedJob---")
+        QuoteMailer.delay.road_ftl_quote_summary_to_service_provider(@quote, recipients, cc_emails, params[:link], @user)
+      end
     elsif @quote.is_ltl?
-      QuoteMailer.delay.road_ltl_quote_summary_to_service_provider(@quote, recipients, cc_emails, params[:link], @user)
+      if SidekiqWorker.is_worker_active?(RoadLtlQuoteSummaryWorker)
+        Rails.logger.info("QuotesController---send_email_to_sp---RoadLtlQuoteSummaryWorker---")
+        RoadLtlQuoteSummaryWorker.perform_async(@quote.id, recipients, cc_emails, params[:link], @user.id)
+      else
+        Rails.logger.info("QuotesController---send_email_to_sp---DelayedJob---")
+        QuoteMailer.delay.road_ltl_quote_summary_to_service_provider(@quote, recipients, cc_emails, params[:link], @user)
+      end
     end
     flash[:success] = "Email sent to service provider (#{recipients}  #{cc_emails})."
     redirect_to admin_quote_responses_path(@quote)
@@ -162,7 +180,14 @@ class Admin::QuotesController < DesktopController
     params_hash = (params[:user].present? && params[:user][:to].present? ? params[:user][:to] : nil)
     mobile_numbers = give_mobile_numbers(params_hash, params[:additional_mobile_numbers], params[:country_code])
     mobile_numbers.each do |mobile_number|
-     User.shipx_admin.send_later(:send_sms, message, mobile_number, false, nil, nil, content_id)
+      user = User.shipx_admin
+      if SidekiqWorker.is_worker_active?(SendSmsWorker)
+        Rails.logger.info("QuotesController---send_sms_to_sp---SendSmsWorker---")
+        SendSmsWorker.perform_async(user.id, message, mobile_number, content_id)
+      else
+        Rails.logger.info("QuotesController---send_sms_to_sp---DelayedJob---")
+        user.send_later(:send_sms, message, mobile_number, false, nil, nil, content_id)
+      end
     end
     flash[:notice] = "SMS sent to #{mobile_numbers.join(', ')}."
     redirect_to admin_quote_responses_path(@quote)

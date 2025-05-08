@@ -119,7 +119,13 @@ class BelNotifier
     emails += [quote.additional_email, quote.consignor_email, "belpre.primary@mahindra.com","westsouth-preprimary@mahindra.com","kumar.krishan9@mahindra.com","thakur.pravin@mahindra.com"].compact
     if emails.present?
       Rails.logger.info "BEL: Email trigger for request booked Quote #{quote.number} #{Time.current} #{emails.join(', ')}"
-      quote.delay.send_quote_summary_mail(quote, emails)
+      if SidekiqWorker.is_worker_active?(SendQuoteSummaryMailWorker)
+        Rails.logger.info("BelNotifier-custom_extensions-notify_request_booked---SendQuoteSummaryMailWorker---")
+        SendQuoteSummaryMailWorker.perform_async(quote.id, emails)
+      else
+        Rails.logger.info("BelNotifier-custom_extensions-notify_request_booked---delayed-job---")
+        quote.delay.send_quote_summary_mail(quote, emails)
+      end
     end
 
     mobile_nos = users.select{|u| u.notify_by_sms? }.map(&:mobile_number).compact
