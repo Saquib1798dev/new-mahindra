@@ -3405,10 +3405,6 @@ class Company < ActiveRecord::Base
   def facility_list_with_code_and_gst_no
     facilities.select(&:is_invoice_facility?).map { |f| ["#{f.name}(#{f.code})--#{f.gst_no}", f.id] }.unshift(["--Select facility--", nil])
   end
-
-  def facility_list_with_code
-    facilities.select(&:is_invoice_facility?).map { |f| ["#{f.name}(#{f.code})", f.id] }.unshift(["--Select facility--", nil])
-  end
   
   def search_consignment_by_number(number)
     return nil unless number.present?
