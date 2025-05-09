@@ -245,7 +245,15 @@ class MuditaTrackingIntegrationLr
 	        skip_dispatch_date_validation: 'true'
 	      })
 	    end
-      send_later(:record_pod, lr, @res["Final_POD"], curr_user_id) if @res["Final_POD"].present?
+      if @res["Final_POD"].present?
+        if SidekiqWorker.is_worker_active?(MuditaRecordPodWorker)
+          Rails.logger.info("MuditaTrackingIntegration---record_delivery_with_pod---MuditaRecordPodWorker---")
+          MuditaRecordPodWorker.perform_async(lr.id, @res["Final_POD"], curr_user_id)
+        else
+          Rails.logger.info("MuditaTrackingIntegration---record_delivery_with_pod---DelayedJob---")
+          send_later(:record_pod, lr, @res["Final_POD"], curr_user_id)
+        end
+      end
       true
     end
   end

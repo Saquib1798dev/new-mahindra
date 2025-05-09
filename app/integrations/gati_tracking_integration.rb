@@ -143,7 +143,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
         lrs.each{|lr| lr.consignment_holds.create!(hold_type: ConsignmentHold::HOLD_ON_MATERIAL)}
       else
         lrs.each do |lr|
-          send_later(:lr_update, lr, user, manifest)
+          if SidekiqWorker.is_worker_active?(LrUpdateWorker)
+            Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_trip---LrUpdateWorker---")
+            LrUpdateWorker.perform_async(lr.id, user.id, manifest.id)
+          else
+            Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_trip---DelayedJob---")
+            send_later(:lr_update, lr, user, manifest)
+          end          
         end
       end
     end
@@ -158,7 +164,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       lr.display_package_items.map(&:destroy) if lr.display_package_items.present?
       lr.generate_package_items
     end
-    send_later(:transit_lr_dispatch, lr)
+    if SidekiqWorker.is_worker_active?(TransitLrDispatchWorker)
+      Rails.logger.info("GatiTrackingIntegration---lr_update---TransitLrDispatchWorker---")
+      TransitLrDispatchWorker.perform_async(lr.id)
+    else
+      Rails.logger.info("GatiTrackingIntegration---lr_update---DelayedJob---")
+      send_later(:transit_lr_dispatch, lr)
+    end    
   end
 
   # Extension for PTL lr to last-mile lr creation
@@ -184,7 +196,14 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       additional_ref.save
       Rails.logger.info("GATI : Package Item Generation Entered")
       lr.requestable.display_package_items.map(&:destroy) if lr.requestable.display_package_items.present?
-      lr.requestable.send_later(:generate_package_items)
+      requestable = lr.requestable
+      if SidekiqWorker.is_worker_active?(GeneratePackageItemsWorker)
+        Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_lr---GeneratePackageItemsWorker---")
+        GeneratePackageItemsWorker.perform_async(requestable.id, requestable.class.name)
+      else
+        Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_lr---DelayedJob---")
+        requestable.send_later(:generate_package_items)
+      end
     end
   end
 
@@ -285,7 +304,16 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
     emails = GatiTrackingIntegration.users_to_mail
     return unless emails.present?
     content = "<br/>GATI Request: <br/>#{request_json} <br/><br/> Response: <br/>#{response_json} <br/>"
-    NotificationMailer.send_later(:mail_with_attachments, ShipxCustomer.try(:first).try(:company), emails, "GATI : LR creation Request & Response", content, [])
+    company = ShipxCustomer.try(:first).try(:company)
+
+    if SidekiqWorker.is_worker_active?(MailWithAttachmentsWorker)
+      Rails.logger.info("GatiTrackingIntegration---notify_user---MailWithAttachmentsWorker---")
+      MailWithAttachmentsWorker.perform_async(company&.id, emails, "GATI : LR creation Request & Response", content, [])
+    else
+      Rails.logger.info("GatiTrackingIntegration---notify_user---DelayedJob---")
+      NotificationMailer.send_later(:mail_with_attachments, company, emails, "GATI : LR creation Request & Response", content, [])
+    end
+    
   end
 
   def get_pod_image(lr)

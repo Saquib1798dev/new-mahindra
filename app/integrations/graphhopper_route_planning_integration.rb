@@ -373,7 +373,15 @@ def create_trips_data_hash(response_hash,lane, manifest_date)
 		Rails.logger.info(message: "Graphhopper Route Planning Failed - #{reason}") 
   	lane.update_attributes!(:route_planning_status => Lane::STATUS_COMPLETED)
   	lane.create_general_event({description: "Route Planning Failed. #{reason}", reported_by: "GRAPHHOPPER"})
-  	Manifest.send_later(:add_lrs_route_failure_event, lane, unassigned_hash) if unassigned_hash.present?
+		if unassigned_hash.present?
+			if SidekiqWorker.is_worker_active?(AddLrsRouteFailureEventWorker)
+				Rails.logger.info("Using Sidekiq: AddLrsRouteFailureEventWorker")
+				AddLrsRouteFailureEventWorker.perform_async(lane.id, lane.class.name, unassigned_hash)
+			else
+				Rails.logger.info("Using DelayedJob fallback for Manifest.add_lrs_route_failure_event")
+				Manifest.send_later(:add_lrs_route_failure_event, lane, unassigned_hash)
+			end			
+		end
 	else
 		response_hash["solution"]["routes"].each do |key, value|
 			@trip_distance    = key["distance"]
