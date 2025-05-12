@@ -53,7 +53,7 @@ class IlsIntegration
     request = Net::HTTP::Get.new(url)
     request["Accept"] = "application/json"
     request["X-ShipX-API-Key"] = api_key
-    http.read_timeout = 100
+    http.read_timeout = 10
     http.request(request)
   end
 
@@ -63,7 +63,7 @@ class IlsIntegration
     password = sap_params[:ils][:sap_password]
     http_sap = Net::HTTP.new(sap_url.host, sap_url.port)
     http_sap.use_ssl = true
-    http_sap.read_timeout = 100
+    http_sap.read_timeout = 10
     request_sap = Net::HTTP::Post.new(sap_url)
     request_sap.basic_auth(username, password)
     request_sap.body = ils_request_json
