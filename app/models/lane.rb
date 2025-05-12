@@ -1903,7 +1903,15 @@ class Lane < CoordinatePair
   end
 
   def set_denormalized_city_state_offline
-    self.send_later(:set_denormalized_city_state!) unless skip_denormalized_update
+    unless skip_denormalized_update
+      if SidekiqWorker.is_worker_active?(SetDenormalizedCityStateWorker)
+        Rails.logger.info("Lane---set_denormalized_city_state_offline---SetDenormalizedCityStateWorker---")
+        SetDenormalizedCityStateWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Lane---set_denormalized_city_state_offline---DelayedJob---")
+        self.send_later(:set_denormalized_city_state!)
+      end
+    end    
   end
 
   def fill_name_and_origin_coordinate

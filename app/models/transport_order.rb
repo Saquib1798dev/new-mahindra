@@ -393,7 +393,16 @@ class TransportOrder < ActiveRecord::Base
       create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
 
       set_or_update_farthest_lat_lng if self.is_a?(Challan) && requestable.present? && requestable.is_a?(Manifest)
-      self.send_later(:record_pod_and_update, requestable.extract_delivery_attrs({:skip_dispatch_date_validation => "true"})) if requestable.is_a?(Lr) && requestable.delivered?
+      if requestable.is_a?(Lr) && requestable.delivered?
+        delivery_attrs = requestable.extract_delivery_attrs({ skip_dispatch_date_validation: "true" }) 
+        if SidekiqWorker.is_worker_active?(RecordPodAndUpdateWorker)
+          Rails.logger.info("TransportOrder---create_and_propagate!---RecordPodAndUpdateWorker---")
+          RecordPodAndUpdateWorker.perform_async(self.id, requestable.id, requestable.class.name, delivery_attrs)
+        else
+          Rails.logger.info("TransportOrder---create_and_propagate!---DelayedJob---")
+          self.send_later(:record_pod_and_update, delivery_attrs)
+        end
+      end      
     end
   end
 
@@ -1671,7 +1680,13 @@ class TransportOrder < ActiveRecord::Base
       !canceled? &&
       invoice_trigger_state.present?
 
-    self.send_later :generate_invoice, service_date
+    if SidekiqWorker.is_worker_active?(GenerateInvoiceWorker)
+      Rails.logger.info("TransportOrder---generate_invoice_offline---GenerateInvoiceWorker---")
+      GenerateInvoiceWorker.perform_async(self.id, service_date)
+    else
+      Rails.logger.info("TransportOrder---generate_invoice_offline---DelayedJob---")
+      self.send_later(:generate_invoice, service_date)
+    end
   end
   
   def invoicing_condition_reached?
@@ -3202,7 +3217,13 @@ class TransportOrder < ActiveRecord::Base
 
   def cancel_cost_revenue
   	return if cost_contributers.blank? && revenue_contributers.blank?
-  	send_later :reallocate_cost_and_revenue_contributer
+    if SidekiqWorker.is_worker_active?(ReallocateCostAndRevenueContributerWorker)
+      Rails.logger.info("TransportOrder---cancel_cost_revenue---ReallocateCostAndRevenueContributerWorker---")
+      ReallocateCostAndRevenueContributerWorker.perform_async(self.id)
+    else
+      Rails.logger.info("TransportOrder---cancel_cost_revenue---DelayedJob---")
+      self.send_later(:reallocate_cost_and_revenue_contributer)
+    end
   end
 
   def reallocate_cost_and_revenue_contributer
@@ -3931,7 +3952,15 @@ class TransportOrder < ActiveRecord::Base
         response.charge_line_items.map(&:destroy)
         self.send_later(:delete_and_recompute_charges)
         #test case 1 
-        self.send_later(:assign_service_lane) if self.is_a?(Lr)
+        if self.is_a?(Lr)
+          if SidekiqWorker.is_worker_active?(AssignServiceLaneWorker)
+            Rails.logger.info("TransportOrder---update_service_provider!---AssignServiceLaneWorker---")
+            AssignServiceLaneWorker.perform_async(self.id)
+          else
+            Rails.logger.info("TransportOrder---update_service_provider!---DelayedJob---")
+            self.send_later(:assign_service_lane)
+          end
+        end
       end
     end
     true
@@ -4063,7 +4092,17 @@ class TransportOrder < ActiveRecord::Base
     return false if (emr.blank? || pod_event_already_recorded?(event_type, event_time)) && !from_mobile_view
 
     if event_type != Event::EPOD_COPY_RECEIVED && self.is_a?(Lr) && self.can_record_pod?
-      self.send_later(:update_pod_record_status,user_id, emr) 
+      if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
+        Rails.logger.info("TransportOrder---record_pod_event!---UpdatePodRecordStatusWorker---")
+        UpdatePodRecordStatusWorker.perform_async(
+          self.id,
+          user_id,
+          emr.id
+        )
+      else
+        Rails.logger.info("TransportOrder---record_pod_event!---DelayedJob---")
+        self.send_later(:update_pod_record_status, user_id, emr)
+      end
     end
     
     Lr.transaction do
@@ -4124,7 +4163,24 @@ class TransportOrder < ActiveRecord::Base
   def propagate_pod_event!(facility, user_id=nil, event_time=Time.now, description=nil, event_type=nil)
     Lr.transaction do
       pod_propagatable_documents.map do |chained|
-        chained.send_later(:record_pod_event!, facility, user_id, event_time, description, event_type) if chained.respond_to?(:record_pod_event!)
+        if chained.respond_to?(:record_pod_event!)
+          if SidekiqWorker.is_worker_active?(RecordPodEventWorker)
+            Rails.logger.info("TransportOrder---propagate_pod_event!---RecordPodEventWorker---")
+            RecordPodEventWorker.perform_async(
+              chained.id,
+              chained.class.name,
+              facility.id,
+              facility.class.name,
+              user_id,
+              event_time,
+              description,
+              event_type
+            )
+          else
+            Rails.logger.info("TransportOrder---propagate_pod_event!---DelayedJob---")
+            chained.send_later(:record_pod_event!, facility, user_id, event_time, description, event_type)
+          end
+        end        
       end
       self.generate_invoice_offline
       manifests.map(&:generate_invoices_offline) if self.respond_to?(:manifests)
@@ -4135,7 +4191,23 @@ class TransportOrder < ActiveRecord::Base
   def propogate_received_by_consignee_event!(facility, user_id=nil, event_time=Time.now, description=nil)
     Lr.transaction do 
       pod_propagatable_documents.map do |chained|
-        chained.send_later(:record_received_by_consignee_event!, facility, user_id, event_time, description) if chained.respond_to?(:record_received_by_consignee_event!)
+        if chained.respond_to?(:record_received_by_consignee_event!)
+          if SidekiqWorker.is_worker_active?(RecordReceivedByConsigneeEventWorker)
+            Rails.logger.info("TransportOrder---propogate_received_by_consignee_event!---RecordReceivedByConsigneeEventWorker---")
+            RecordReceivedByConsigneeEventWorker.perform_async(
+              chained.id,
+              chained.class.name,
+              facility.id,
+              facility.class.name,
+              user_id,
+              event_time,
+              description
+            )
+          else
+            Rails.logger.info("TransportOrder---propogate_received_by_consignee_event!---DelayedJob---")
+            chained.send_later(:record_received_by_consignee_event!, facility, user_id, event_time, description)
+          end
+        end
       end
       self.generate_invoice_offline
       manifests.map(&:generate_invoices_offline) if self.respond_to?(:manifests)
@@ -4976,6 +5048,14 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def refresh_detention_days_offline
+    if SidekiqWorker.is_worker_active?(RefreshDetentionDaysWorker)
+      Rails.logger.info("TransportOrder---refresh_detention_days_offline---RefreshDetentionDaysWorker---")
+      RefreshDetentionDaysWorker.perform_async(self.id)
+    else
+      Rails.logger.info("TransportOrder---refresh_detention_days_offline---DelayedJob---")
+      self.send_later(:refresh_detention_days)
+    end
+    
     self.send_later(:refresh_detention_days)
   end
 
