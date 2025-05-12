@@ -29,8 +29,15 @@ class DmsIntegration
     raise APIError.new(message: "Invalid Lr", status: APIError::RecordInvalid, code: "API00002") unless @lr.present?
     return if @lr.canceled? || @lr.events.where("description like ?", "DMS trigger 2 passed").present?
     @lr.consignment_invoice.each do |ci|
-       send_later(:notify_ci,ci,@event.event_type)
+      if SidekiqWorker.is_worker_active?(ConsignmentInvoiceNotificationWorker)
+        Rails.logger.info("ConsignmentInvoiceNotificationWorker: notifying CI #{ci.id} via Sidekiq")
+        ConsignmentInvoiceNotificationWorker.perform_async(ci.id, @event.event_type)
+      else
+        Rails.logger.info("DmsIntegration: fallback to DelayedJob for CI #{ci.id}")
+        DmsIntegration.new.send_later(:notify_ci, ci, @event.event_type)
+      end
     end
+    
 
     if @event.event_type ==  Event::DISPATCHED
       generate_general_event("DMS trigger 1 passed")

@@ -38,7 +38,16 @@ class MnmDraftOnIndent
        #Rails.logger.info "MNM Serving Origin Facility #{lr.id} - #{lr.service_lane.try(:id)} - value = #{lr.serving_facility_at_origin_id} IF #{lr.try(:service_lane).try(:origin_facility_id).presence || (lr.try(:service_lane).present? && lr.try(:service_lane_stop_ids).try(:first))}"
        lr.serving_facility_at_origin_id = lr.try(:service_lane).try(:origin_facility_id).presence || lr.try(:service_lane_stop_ids).try(:first).presence || lr.serving_facility_at_origin_id if lr.service_lane.present?
        lr.save!
-       indent.send_later(:mark_as_consignments_created!)
+
+       if SidekiqWorker.is_worker_active?(MarkConsignmentsCreatedWorker)
+        Rails.logger.info("MarkConsignmentsCreatedWorker: updating quote #{indent.id} via Sidekiq")
+        MarkConsignmentsCreatedWorker.perform_async(indent.id)
+       else
+        Rails.logger.info("Fallback to DelayedJob for mark_as_consignments_created! on quote #{indent.id}")
+        indent.send_later(:mark_as_consignments_created!)
+      end
+
+
      end
    end
 

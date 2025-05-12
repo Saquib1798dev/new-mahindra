@@ -105,7 +105,17 @@ class BelNotifier
     if mobile_nos.present?
       Rails.logger.info "BEL: SMS trigger for challan creation #{ch.number} | Quote #{ch.requestable.number} #{Time.current} #{mobile_nos.join(', ')}"
       mobile_nos.each do |num|
-        EventSmsNotifier.new.send_later(:send_sms, TranstechHelper.normalize_phone(num), event.sms_content(EventNotificationSubscription::SERVICE_USER), event.sms_sender_id, event.shipx_customer.id)
+        phone_1       = TranstechHelper.normalize_phone(num)
+        content_1     = event.sms_content(EventNotificationSubscription::SERVICE_USER)
+        sender_id_1   = event.sms_sender_id
+        customer_id_1 = event.shipx_customer.id
+        if SidekiqWorker.is_worker_active?(EventSmsWorker)
+          Rails.logger.info("EventSmsWorker: sending SMS (Call 1) via Sidekiq")
+          EventSmsWorker.perform_async(phone_1, content_1, sender_id_1, customer_id_1)
+        else
+          Rails.logger.info("EventSmsNotifier: fallback to DelayedJob (Call 1)")
+          EventSmsNotifier.new.send_later(:send_sms, phone_1, content_1, sender_id_1, customer_id_1)
+        end
       end
     end
   end
@@ -134,7 +144,18 @@ class BelNotifier
     if mobile_nos.present?
       Rails.logger.info "BEL: SMS trigger for request booked Quote #{quote.number} #{Time.current} #{mobile_nos.join(', ')}"
       mobile_nos.each do |num|
-        EventSmsNotifier.new.send_later(:send_sms, TranstechHelper.normalize_phone(num), event.sms_content(EventNotificationSubscription::SERVICE_USER), event.sms_sender_id, event.shipx_customer.id)
+        phone_2       = TranstechHelper.normalize_phone(num)
+        content_2     = event.sms_content(EventNotificationSubscription::SERVICE_USER)
+        sender_id_2   = event.sms_sender_id
+        customer_id_2 = event.shipx_customer.id
+      
+        if SidekiqWorker.is_worker_active?(EventSmsWorker)
+          Rails.logger.info("EventSmsWorker: sending SMS (Call 2) via Sidekiq")
+          EventSmsWorker.perform_async(phone_2, content_2, sender_id_2, customer_id_2)
+        else
+          Rails.logger.info("EventSmsNotifier: fallback to DelayedJob (Call 2)")
+          EventSmsNotifier.new.send_later(:send_sms, phone_2, content_2, sender_id_2, customer_id_2)
+        end
       end
     end
   end
