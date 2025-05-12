@@ -9,7 +9,7 @@ class HttpSender
   def initialize(sUrl, skip_ssl_verify=false, opts={})
     @url = parse(sUrl)
     opts = opts.presence || {}
-    @read_timeout = 20
+    @read_timeout = 10
     @open_timeout = 10
     @skip_ssl_verify = skip_ssl_verify.present?
 
