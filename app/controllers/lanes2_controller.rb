@@ -909,7 +909,13 @@ class Lanes2Controller < DesktopController
            Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
           end
       end
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 end

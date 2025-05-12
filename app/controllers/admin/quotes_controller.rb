@@ -181,14 +181,13 @@ class Admin::QuotesController < DesktopController
     mobile_numbers = give_mobile_numbers(params_hash, params[:additional_mobile_numbers], params[:country_code])
     mobile_numbers.each do |mobile_number|
       user = User.shipx_admin
-      if SidekiqWorker.is_worker_active?(SendSmsWorker)
+      if SidekiqWorker.is_worker_active?(UserSendSmsWorker)
         Rails.logger.info("QuotesController---send_sms_to_sp---SendSmsWorker---")
-        SendSmsWorker.perform_async(user.id, message, mobile_number, content_id)
+        UserSendSmsWorker.perform_async(user.id, message, mobile_number, false, nil, nil, content_id)
       else
         Rails.logger.info("QuotesController---send_sms_to_sp---DelayedJob---")
         user.send_later(:send_sms, message, mobile_number, false, nil, nil, content_id)
-      end
-    end
+      end           
     flash[:notice] = "SMS sent to #{mobile_numbers.join(', ')}."
     redirect_to admin_quote_responses_path(@quote)
   end

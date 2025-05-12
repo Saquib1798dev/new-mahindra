@@ -1,0 +1,14 @@
+# app/workers/bulk_invoice_email_worker.rb
+class BulkInvoiceEmailWorker
+  include Sidekiq::Worker
+
+  def perform(bulk_invoice_params, company_id, user_id)
+    company = Company.find(company_id)
+    user = User.find(user_id)
+
+    # If you need to safely symbolize keys
+    bulk_invoice_params = bulk_invoice_params.deep_symbolize_keys
+
+    Invoice.email_bulk_invoices(bulk_invoice_params, company.id, user)
+  end
+end

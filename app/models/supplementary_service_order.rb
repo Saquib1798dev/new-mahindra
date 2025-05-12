@@ -555,8 +555,15 @@ class SupplementaryServiceOrder < ActiveRecord::Base
   def recompute_bills
     return if @complete_on_create
     return unless facility_id_previously_changed?
-    customer_supplementary_service_order_bill.send_later(:delete_and_recompute_charges) if customer_supplementary_service_order_bill.present?
-    vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges) if vendor_supplementary_service_order_bill.present?
+    if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+      Rails.logger.info("supplementary---DeleteRecomputeChargesWorker---")
+      DeleteRecomputeChargesWorker.perform_async(customer_supplementary_service_order_bill.class.name, customer_supplementary_service_order_bill.id) if customer_supplementary_service_order_bill.present?
+      DeleteRecomputeChargesWorker.perform_async(vendor_supplementary_service_order_bill.class.name, vendor_supplementary_service_order_bill.id) if vendor_supplementary_service_order_bill.present?
+      Rails.logger.info("supplementary---delete_and_recompute_charges---")
+    else
+      customer_supplementary_service_order_bill.send_later(:delete_and_recompute_charges) if customer_supplementary_service_order_bill.present?
+      vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges) if vendor_supplementary_service_order_bill.present?
+    end
   end
 
 #  def build_customer_supplementary_service_order_bill(params)
@@ -754,7 +761,13 @@ class SupplementaryServiceOrder < ActiveRecord::Base
       vendor_bill.provided_service_option_id = _provided_service_option_id
       vendor_bill.invoice_id = nil if vendor_bill&.invoice.present? && ![Invoice::SUBMITTED, Invoice::CLOSED].include?(vendor_bill&.invoice&.status)
       vendor_bill.save!
-      self.vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("supplementary---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(self.vendor_supplementary_service_order_bill.class.name, self.vendor_supplementary_service_order_bill.id)
+        Rails.logger.info("supplementary---delete_and_recompute_charges---")
+      else
+        self.vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges)
+      end
     elsif self.vendor_supplementary_service_order_bill.present? && (!self.service_provider_id.present? || self.company_id == self.service_provider_id || !self.provided_service_option&.can_vendor_bill_for_provided_supplementary_service(service_provider))
        #delete the previous vendor bill if service provider is not present or doesnt provide this service on vendor update
        self.vendor_supplementary_service_order_bill.delete
