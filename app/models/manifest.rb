@@ -4523,7 +4523,20 @@ class Manifest < ActiveRecord::Base
     else
       send_trip_distance_failed_message(_origin,_destination,_waypoints,(_waypoints.length > 21 ? "Up to 21 waypoints allowed in each request" : nil))
     end
-    challan.send_later(:trigger_gps_dispatch_event, dispatch_event) if challan.is_a?(Challan) && challan.try(:gps_device).present? && dispatch_event.present?
+    if challan.is_a?(Challan) && challan.try(:gps_device).present? && dispatch_event.present?
+      if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
+        Rails.logger.info("Manifest---google_api_trip_distance_old---TriggerGpsDispatchEventWorker---")
+        TriggerGpsDispatchEventWorker.perform_async(
+          challan.id,
+          challan.class.name,
+          dispatch_event.id,
+          dispatch_event.class.name
+        )
+      else
+        Rails.logger.info("Manifest---google_api_trip_distance_old---DelayedJob---")
+        challan.send_later(:trigger_gps_dispatch_event, dispatch_event)
+      end
+    end
     challan.compute_rate_offline if challan.present?
     trip_order.compute_rate_offline if trip_order.present?
   end
@@ -4556,7 +4569,20 @@ class Manifest < ActiveRecord::Base
         send_trip_distance_failed_message(_origin, _destination, _waypoints, (_waypoints.length > 21 ? "Up to 21 waypoints allowed in each request" : nil))
       end
       unless events.where(event_type: [Event::IN_TRANSIT, Event::VEHICLE_REACHED]).present?
-        challan.send_later(:trigger_gps_dispatch_event, dispatch_event) if challan.is_a?(Challan) && challan.try(:gps_device).present? && !_retry && dispatch_event.present?
+        if challan.is_a?(Challan) && challan.try(:gps_device).present? && !_retry && dispatch_event.present?
+          if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
+            Rails.logger.info("Manifest---google_api_trip_distance---TriggerGpsDispatchEventWorker---")
+            TriggerGpsDispatchEventWorker.perform_async(
+              challan.id,
+              challan.class.name,
+              dispatch_event.id,
+              dispatch_event.class.name
+            )
+          else
+            Rails.logger.info("Manifest---google_api_trip_distance---DelayedJob---")
+            challan.send_later(:trigger_gps_dispatch_event, dispatch_event)
+          end
+        end
       end
       challan.try(:compute_rate_offline)
       challan.try(:recompute_distance!) if challan.try(:attached_vehicle_order_id).present?
@@ -5513,9 +5539,18 @@ class Manifest < ActiveRecord::Base
         end
         mlrs.each { |ml| ml.update_attributes!(sub_manifest_id: sub_manifest.id) }
         sm.destroy if sm.manifest_lrs.count == 0
-        self.send_later(:update_sub_manifest_weight_and_volume, sub_manifest.entry_planned_stop)
-        self.send_later(:update_sub_manifest_weight_and_volume, sub_manifest.exit_planned_stop)
-        self.send_later(:update_sub_manifest_weight_and_volume, sm.exit_planned_stop)
+        [ sub_manifest.entry_planned_stop,
+          sub_manifest.exit_planned_stop,
+          sm.exit_planned_stop ].each do |planned_stop|
+
+          if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
+            Rails.logger.info("Manifest---change_mlr_exit_facility---UpdateSubManifestWeightAndVolumeWorker---")
+            UpdateSubManifestWeightAndVolumeWorker.perform_async(self.id, planned_stop.id)
+          else
+            Rails.logger.info("Manifest---change_mlr_exit_facility---DelayedJob---")
+            self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
+          end
+        end
       end   
     end
   end
@@ -5769,7 +5804,15 @@ class Manifest < ActiveRecord::Base
     unassigned_count = unassigned_hash.try(:count)
     lane.update_attributes!(:route_planning_status => Lane::STATUS_COMPLETED)
     lane.create_general_event({description: "Route Planning Completed (Job id: #{jobid}) and Trips Created - #{trips_data.size} : #{trip_numbers.join(",")} - Unassigned LR's Count: #{unassigned_count}",reported_by: lane.service_provider.route_planning_api_integration_class.upcase})
-    Manifest.send_later(:add_lrs_route_failure_event, lane, unassigned_hash) if unassigned_hash.present?
+    if unassigned_hash.present?
+      if SidekiqWorker.is_worker_active?(AddLrsRouteFailureEventWorker)
+        Rails.logger.info("Manifest---create_trips_from_trip_planning_integration!---AddLrsRouteFailureEventWorker---")
+        AddLrsRouteFailureEventWorker.perform_async(lane.id, lane.class.name, unassigned_hash)
+      else
+        Rails.logger.info("Manifest---create_trips_from_trip_planning_integration!---DelayedJob---")
+        Manifest.send_later(:add_lrs_route_failure_event, lane, unassigned_hash)
+      end
+    end
   end
 
   def self.add_lrs_route_failure_event(lane, unassigned_hash)
@@ -5979,7 +6022,13 @@ end
   end
 
   def send_later_analytics_jobs_for_related_models
-    self.send_later(:trigger_analytics_jobs_for_related_models)
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsJobsWorker)
+      Rails.logger.info("Manifest---send_later_analytics_jobs_for_related_models---TriggerAnalyticsJobsWorker---")
+      TriggerAnalyticsJobsWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Manifest---send_later_analytics_jobs_for_related_models---DelayedJob---")
+      self.send_later(:trigger_analytics_jobs_for_related_models)
+    end    
   end
 
   def trigger_analytics_jobs_for_related_models
@@ -6404,7 +6453,13 @@ end
   end
 
   def set_estimated_and_current_time_from_manifest_date
-    send_later(:recompute_estimated_and_current_time_from_manifest_date)
+    if SidekiqWorker.is_worker_active?(RecomputeEstimatedAndCurrentTimeWorker)
+      Rails.logger.info("Manifest---set_estimated_and_current_time_from_manifest_date---RecomputeEstimatedAndCurrentTimeWorker---")
+      RecomputeEstimatedAndCurrentTimeWorker.perform_async(self.id, self.class.name)
+    else
+      Rails.logger.info("Manifest---set_estimated_and_current_time_from_manifest_date---DelayedJob---")
+      self.send_later(:recompute_estimated_and_current_time_from_manifest_date)
+    end
   end
 
   def recompute_estimated_and_current_time_from_manifest_date

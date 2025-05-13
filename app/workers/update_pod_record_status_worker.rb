@@ -1,12 +1,15 @@
 class UpdatePodRecordStatusWorker
   include Sidekiq::Worker
 
-  def perform(transport_order_id, user_id, emr_id)
-    transport_order = TransportOrder.find_by(id: transport_order_id)
-    emr = EventMasterRecord.find_by(id: emr_id)
+  def perform(consignment_class, consignment_id, current_user_id, event_master_record_id, event_location = nil, event_occured_at_time = nil)
+    consignment = consignment_class.constantize.find_by(id: consignment_id)
+    return unless consignment
 
-    return unless transport_order && emr
-
-    transport_order.update_pod_record_status(user_id, emr)
+    consignment.update_pod_record_status(
+      current_user_id,
+      event_master_record_id,
+      event_location,
+      event_occured_at_time
+    )
   end
 end

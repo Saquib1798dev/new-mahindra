@@ -3271,7 +3271,15 @@ extend Memoist
   end
 
   def record_cost_plus_charges_offline
-    self.send_later :record_cost_plus_charges if apply_cost_plus_charges?
+    if apply_cost_plus_charges?
+      if SidekiqWorker.is_worker_active?(RecordCostPlusChargesWorker)
+        Rails.logger.info("Lr---record_cost_plus_charges_offline---RecordCostPlusChargesWorker---")
+        RecordCostPlusChargesWorker.perform_async(self.id, self.class.name)
+      else
+        Rails.logger.info("Lr---record_cost_plus_charges_offline---DelayedJob---")
+        self.send_later(:record_cost_plus_charges)
+      end
+    end
   end
 
   def apply_cost_plus_charges?
