@@ -936,8 +936,12 @@ class ManifestsController < DesktopController
   def dispatch_update
     # raise dispatch event, update VHC with seal#
     begin
-      if @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
-        @manifest.dispatch(params[:event])
+      challan = @manifest.challan
+      if challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
+        flash[:error] = 'Billable weight must be greater than weight'
+        redirect_back_or_default(params[:return_url])
+      elsif @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
+          @manifest.dispatch(params[:event])
         flash[:notice] = "Successfully recorded dispatch"
         redirect_to(redirect_path_after_dispatch_challan(@manifest))
       else
