@@ -6,7 +6,13 @@ class Uiapi::ChargesController < Uiapi::UiapisController
                                     :get_additional_charge_types, :get_valid_uoms_for_charge_type, :add_new_charge]
   
   def recompute
-    @chargeable.send_later(:delete_and_recompute_charges)
+    if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+      Rails.logger.info("charges-controller---DeleteRecomputeChargesWorker---")
+      DeleteRecomputeChargesWorker.perform_async(@chargeable.class.name, @chargeable.id)
+      Rails.logger.info("charges-controller---delete_and_recompute_charges---")
+    else
+      @chargeable.send_later(:delete_and_recompute_charges)
+    end
     respond_to do |format|
       format.json {render json: { response: { message: "Recomputation of charges make take some time. Please come back later." } } }
     end

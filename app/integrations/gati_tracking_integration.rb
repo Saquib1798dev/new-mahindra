@@ -106,7 +106,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       unless invalid_region.try(:pincodes).try(:include?, pincode)
         res = HttpSender.new(pincode_url + "&pincode=#{pincode}").post_json({}.to_json)
         error_msg = JSON.parse(res.body).to_h.try(:[], "errmsg")
-        notify_user({pincode: pincode}.to_json, JSON.parse(res.body)).delay
+        if SidekiqWorker.is_worker_active?(NotifyUserWorker)
+          Rails.logger.info("GatiTrackingIntegration---pincode_validation---NotifyUserWorker---")
+          NotifyUserWorker.perform_async({pincode: pincode}.to_json, JSON.parse(res.body))
+        else
+          Rails.logger.info("GatiTrackingIntegration---pincode_validation---DelayedJob---")
+          notify_user({pincode: pincode}.to_json, JSON.parse(res.body)).delay
+        end
         if error_msg.present? && invalid_region.present?
           region_detail = invalid_region.region_details.build
           region_detail.pincode = pincode
@@ -251,8 +257,14 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
     }]}.to_json
     Rails.logger.info("GATI : Dispatch Request: #{dispatch_json}")
     res = HttpSender.new(dispatch_url).post_json(dispatch_json)
-    Rails.logger.info("GATI : Dispatch Request:  => #{JSON.parse(dispatch_json)} Response: #{JSON.parse(res.body)}") 
-    notify_user(dispatch_json, JSON.parse(res.body)).delay
+    Rails.logger.info("GATI : Dispatch Request:  => #{JSON.parse(dispatch_json)} Response: #{JSON.parse(res.body)}")
+    if SidekiqWorker.is_worker_active?(NotifyUserWorker)
+      Rails.logger.info("GatiTrackingIntegration---transit_lr_dispatch---NotifyUserWorker---")
+      NotifyUserWorker.perform_async(dispatch_json, res.body.to_s)
+    else
+      Rails.logger.info("GatiTrackingIntegration---transit_lr_dispatch---DelayedJob---")
+      notify_user(dispatch_json, JSON.parse(res.body)).delay
+    end    
     msg = JSON.parse(res.body).to_h["details"].try(:first).try(:[], "errmsg")
     valid = JSON.parse(res.body).to_h["reqcnt"].try(:to_s) == "1"
     unless valid 

@@ -9,11 +9,6 @@
     :document_types: ['invoice']
     :pfx_password: '123456'
     :pfx_certificate: '/shared/shipx/app/current/app/custom_extensions/demo.pfx'
-  :2:
-    :sign_document: true
-    :document_types: ['invoice']
-    :pfx_password: '123456'
-    :pfx_certificate: '/shared/shipx/app/current/app/custom_extensions/demo.pfx'
   :default:
     :sign_document: false
     :document_types: []

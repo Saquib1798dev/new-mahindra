@@ -1,7 +1,17 @@
 class CreateSecondaryForTransfer
 
   def create_secondary_lr_for_transfer_order_offline(lr)
-    send_later(:create_secondary_lr_for_transfer_order, lr) if lr.delivered? && lr.transfer?
+    if lr.delivered? && lr.transfer?
+      if SidekiqWorker.is_worker_active?(CreateSecondaryLrForTransferOrderWorker)
+        CreateSecondaryLrForTransferOrderWorker.perform_async(
+          self.class.name,
+          self.id,
+          lr.id
+        )
+      else
+        send_later(:create_secondary_lr_for_transfer_order, lr)
+      end
+    end
   end
 
   def create_secondary_lr_for_transfer_order(lr)
@@ -12,7 +22,13 @@ class CreateSecondaryForTransfer
       transfer.generate_invoice_offline
 
       lr.update_attributes!(:consignee_address_id => nil)
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("extensions---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("extensions---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 

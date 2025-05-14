@@ -76,7 +76,35 @@ class SapInvoiceMaster
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
     valid_emails = valid_emails.presence ||  ["MLLPRODUCT-IT@mahindralogistics.com"]
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), valid_emails, "SAP Customer Invoice - Request & Response", content.join('<br/>').html_safe, [])
+    
+    
+    subject = "SAP Customer Invoice - Request & Response"
+    body = content.join('<br/>') # Don't use `.html_safe` here for Sidekiq
+    
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+    
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",           # Class name as string
+        2,                   # Company ID
+        valid_emails,        # Recipient emails
+        subject,             # Subject
+        body,                # Body (plain string)
+        []                   # Attachments (empty array)
+      )
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+    
+      CustomNotificationMailer.send_later_with_options(
+        { queue: 'custom_mail' },
+        :mail_with_attachments,
+        Company.find(2),
+        valid_emails,
+        subject,
+        body.html_safe,     # Apply `.html_safe` here for rendering in the mailer
+        []
+      )
+    end
   end
 
   def update_csv_file(request_json, _doc_no, _odn_no, time_taken)
@@ -115,11 +143,10 @@ class SapInvoiceMaster
   end
 
   def send_invoice(event)
-    Rails.logger.info "Inside send_invoice event: #{event.inspect}"
     #@event = event
     @direct_request = event.try(:[], :invoice).present?
     @invoice = @direct_request ? event.try(:[], :invoice) :  event.eventable
-    Rails.logger.info "inv #{@invoice.inspect}"
+    @event_creator = event.creator unless @direct_request
     return true if @invoice.blank? || !@invoice.customer.try(:revenue_provision_required?) || Time.parse("15-08-2020").beginning_of_day >= @invoice.invoice_date
     if @direct_request #&& event.try(:[], :invoice).submitted?
       return true unless @invoice.submitted? && @invoice.number.present?   
@@ -131,13 +158,11 @@ class SapInvoiceMaster
       #odn_no = post_submit
     else
       if event.event_type == Event::SUBMITTED
-        Rails.logger.info "invoice : #{@invoice.inspect}"
         post_submit
       elsif event.event_type == Event::PREPARED
-        Rails.logger.info "invoice PREPARED : #{@invoice.inspect}"
         post_simulation
-      elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
-        Rails.logger.info "invoice post revise #{@invoice.inspect}"
+      #elsif event.event_type == Event::REVISE && !@invoice.vendor.can_request_revise_invoice?
+      elsif event.event_type == Event::REVISE && (!@invoice.vendor.can_request_revise_invoice? || (@event_creator.present? && @event_creator.has_privilege?(:revise_invoice)))
         post_revise
       end
     end   
@@ -173,8 +198,14 @@ class SapInvoiceMaster
     Rails.logger.info("SAP Customer Invoice Sim Response: #{response_hash}")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:last).try(:[], "MESSAGE")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:first).try(:[], "MESSAGE") if message.blank?
-    generate_general_event("SAP Simulation Response: #{message}") if message.present?   
-    update_csv_file(prepare_json, message, "", b).delay
+    generate_general_event("SAP Simulation Response: #{message}") if message.present?
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_simulation---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(prepare_json, message, "", b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_simulation---DelayedJob---")
+      update_csv_file(prepare_json, message, "", b).delay
+    end
     #notify_users("SIM", prepare_json, response_hash)
   end
 
@@ -213,7 +244,13 @@ class SapInvoiceMaster
     odn_no = valid_record.try(:[], "ODN_NUM").presence || ""
     fisc_year = valid_record.try(:[], "FISC_YEAR")
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").map{|m| m["MESSAGE"]}.try(:join)
-    update_csv_file(submit_json, doc_no.presence || message, odn_no, b).delay
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_submit---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_submit---DelayedJob---")
+      update_csv_file(submit_json, doc_no.presence || message, odn_no, b).delay
+    end
     if odn_no.blank?
       notify_users("PST", submit_json, response_hash)
       generate_general_event("SAP-Submit Failed: Response -> #{message}")
@@ -247,7 +284,13 @@ class SapInvoiceMaster
     odn_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_ODN").presence || ""
     odn_no = response_hash.try(:[],"Record").try(:last).try(:[], "REVERSAL_DOC_ODN").presence || "" if odn_no.to_i.zero?
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map){|m| m["MESSAGE"]}.try(:join)
-    update_csv_file(revise_json, doc_no.presence || message, odn_no, b).delay
+    if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
+      Rails.logger.info("SapInvoiceMaster---post_revise---CsvFileUpdateWorker---")
+      CsvFileUpdateWorker.perform_async(revise_json, doc_no.presence || message, odn_no, b)
+    else
+      Rails.logger.info("SapInvoiceMaster---post_revise---DelayedJob---")
+      update_csv_file(revise_json, doc_no.presence || message, odn_no, b).delay
+    end
     if odn_no.present? && doc_no.present? && !odn_no.to_i.zero?
       @invoice.update_attributes(invoice_ref3: odn_no.to_s, number: "",revise_requested: false, updater_id: user&.id)
       generate_general_event("SAP-Revise: Received ODN_NUM : #{odn_no} and DOC_NUM: #{doc_no}") if response_hash.present?

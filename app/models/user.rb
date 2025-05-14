@@ -503,7 +503,13 @@ class User < ActiveRecord::Base
   def send_email(email_template_base_name, email_subject, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
     template = TemplateHelper.template(EMAIL, email_template_base_name, template_priority_order, reference, template_date)
     @content = ShipX::Xslt.new(template).apply_to(xml) if template.present? && xml.present?
-    NotificationMailer.delay.password_reset(self, email_subject, @content)
+    if SidekiqWorker.is_worker_active?(PasswordResetMailerWorker)
+      Rails.logger.info("User---send_mail---PasswordResetMailerWorker---")
+      PasswordResetMailerWorker.perform_async(self.id, email_subject, @content)
+    else
+      Rails.logger.info("User---send_mail---DelayedJob---")
+      NotificationMailer.delay.password_reset(self, email_subject, @content)
+    end
   end
 
   def send_message(template_base_name, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
@@ -1410,7 +1416,7 @@ class User < ActiveRecord::Base
     TaskAssignment.transaction do
       flag = GroupAssignment.where(conditions.join(" and ")).destroy_all
       params[:groups].each do |group_id|
-        flag = GroupAssignment.find_or_create_by_user_id_and_group_id(self.id,group_id)
+        flag = GroupAssignment.find_or_create_by(user_id: self.id, group_id: group_id)
       end unless params[:groups].blank?
     end
     flag

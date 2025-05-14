@@ -441,8 +441,14 @@ class OldConsignmentsController < DesktopController
     else
       if params[:email_ids].present?
         email_ids = [params[:email_ids]].flatten
-        TransportOrder.transaction do 
-          @consignment.delay.generate_pdf_and_send_email(email_ids, current_company, current_user)
+        TransportOrder.transaction do
+          if SidekiqWorker.is_worker_active?(GeneratePdfSendMailConsignmentWorker)
+            Rails.logger.info("consignment-controller---GeneratePdfSendMailConsignmentWorker---")
+            GeneratePdfSendMailConsignmentWorker.perform_async(@consignment.id, email_ids, current_company.id, current_user.id, print_format_name, base_template)
+          else
+            Rails.logger.info("consignment-controller---delayed-job---")
+            @consignment.delay.generate_pdf_and_send_email(email_ids, current_company, current_user, base_template=nil, print_format_name)
+          end
         end
         flash[:notice] = "Job was successfully submitted to send email"
       else

@@ -4,7 +4,13 @@ class EtaExtension
     return unless event.eventable_type=="TransportOrder"
     # return unless event.event_type==Event::DISPATCHED || event&.description&.include|| event&.description&.include?("Automatic ETA computation [ETA modified")
     return unless event.event_type==Event::DISPATCHED
-    send_later(:plus_one_day, event)
+    if SidekiqWorker.is_worker_active?(PlusOneDayWorker)
+      Rails.logger.info("PlusOneDayWorker: running via Sidekiq")
+      PlusOneDayWorker.perform_async(event.id)
+    else
+      Rails.logger.info("Fallback to DelayedJob for plus_one_day")
+      event.send_later(:plus_one_day)
+    end
   end
 
   def plus_one_day(event)
