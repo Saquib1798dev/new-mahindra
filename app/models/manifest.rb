@@ -3347,12 +3347,10 @@ class Manifest < ActiveRecord::Base
           lr.remove_last_mile_child_lr!
         end
       end
-      Rails.logger.info "Logger 3  => Trip Order unconfirm"
+      Rails.logger.info "Logger 3  => Trip Order unconfirm #{self.inspect}"
       if trip_order.present?
         self.trip_order.destroy
         self.trip_order_id = nil
-        self.save!
-        reload
         lrs.reject(&:automatic_charge_computation_required?).each(&:automatic_charge_computation_required!)
       end
       self.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::UNCONFIRMED).try(:id),
@@ -3362,7 +3360,7 @@ class Manifest < ActiveRecord::Base
                           )
       self.is_confirmed = false
       save!
-      lrs.each(&:delete_and_recompute_charges) if contract&.original_shipper_group_id.present? && lane&.company_group_id.present?
+      lrs.each(&:delete_and_recompute_charges) if lane&.company_group_id.present?
     end
   end
 
