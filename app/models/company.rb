@@ -3577,6 +3577,15 @@ class Company < ActiveRecord::Base
       default_average_kms_per_day.to_f
   end
 
+
+  def generate_pdf_and_send_email(email_ids, current_company, current_user, file_type="ZIP", attachment_as_link=false, lr_numbers)
+    if file_type == "ZIP"
+      generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
+    else
+      generate_combined_pdf_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
+    end
+  end
+
   protected
 
   def eta_based_on_validity
@@ -3713,13 +3722,7 @@ class Company < ActiveRecord::Base
     _lrs = TransportOrder.where(number: lr_numbers, type: "Lr").where('consignor_company_id = ? OR consignee_company_id = ? OR shipper_id = ? OR service_provider_id = ?',user&.company&.id, user&.company&.id,user&.company&.id, user&.company&.id).uncanceled
   end
 
-  def generate_pdf_and_send_email(email_ids, current_company, current_user, file_type="ZIP", attachment_as_link=false, lr_numbers)
-    if file_type == "ZIP"
-      generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
-    else
-      generate_combined_pdf_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
-    end
-  end
+
 
   def generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link=false, lr_numbers)
     attachments = Hash.new
