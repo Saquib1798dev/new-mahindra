@@ -230,7 +230,13 @@ class Attachment < ActiveRecord::Base
   def verify_document
     return if verification_attempted?
     is_pdf = document_content_type.include?('application/pdf')
-    send_later(:update_verification_status, is_pdf)
+    if SidekiqWorker.is_worker_active?(UpdateAttachmentVerificationStatusWorker)
+      Rails.logger.info("Attachment---verify_document---UpdateAttachmentVerificationStatusWorker---")
+      UpdateAttachmentVerificationStatusWorker.perform_async(self.id, is_pdf)
+    else
+      Rails.logger.info("Attachment---verify_document---DelayedJob---")
+      self.send_later(:update_verification_status, is_pdf)
+    end
   end
 
   def save_and_create_pod_event
