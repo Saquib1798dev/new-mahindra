@@ -3351,12 +3351,9 @@ class Manifest < ActiveRecord::Base
       if trip_order.present?
         self.trip_order.destroy
         self.trip_order_id = nil
+        self.save!
         reload
-        if contract&.original_shipper_group_id.present? && lane&.company_group_id.present?
-          lrs.each(&:delete_and_recompute_charges)
-        else
-          lrs.reject(&:automatic_charge_computation_required?).each(&:automatic_charge_computation_required!)
-        end
+        lrs.reject(&:automatic_charge_computation_required?).each(&:automatic_charge_computation_required!)
       end
       self.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::UNCONFIRMED).try(:id),
                           :event_location => user.try(:facility).try(:name),
@@ -3365,6 +3362,7 @@ class Manifest < ActiveRecord::Base
                           )
       self.is_confirmed = false
       save!
+      lrs.each(&:delete_and_recompute_charges) if contract&.original_shipper_group_id.present? && lane&.company_group_id.present?
     end
   end
 
