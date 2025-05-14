@@ -216,8 +216,13 @@ class Manifest < ActiveRecord::Base
           lr = Lr.find_by_id(lr_id)
           next if lr.consignee_address_id.present?
           next if lr.transport_order_extension.consignee_lat_lng.present?
-          
-          lr.send_later(:update_lat_lng_consumer_address, true) 
+          if SidekiqWorker.is_worker_active?(UpdateLatLngConsumerAddressWorker)
+            Rails.logger.info("Manifest---check_lane_config_and_update_lat_lng---UpdateLatLngConsumerAddressWorker---")
+            UpdateLatLngConsumerAddressWorker.perform_async(lr.id, true)
+          else
+            Rails.logger.info("Manifest---check_lane_config_and_update_lat_lng---DelayedJob---")
+            lr.send_later(:update_lat_lng_consumer_address, true)
+          end          
         end
       end
   end
@@ -375,7 +380,21 @@ class Manifest < ActiveRecord::Base
       close!(unload_time, false, unloaded_at_facility.try(:id), complete,false,force, close_notes) if manifest_lrs.map(&:reload).all?(&:unloaded?) && auto_close_on_unload?(unloaded_at_facility.try(:id),force, complete)
       update_attributes!(is_scan_complete: true) if self&.deps_incidents.present? && manifest_lrs.map(&:reload).select{|mlr| mlr.unloaded_at_facility == unloaded_at_facility}.all?(&:unloaded?)
       send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, unload_time, unload_delay_reason_id, unload_notes) unless is_record_location
-      self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
+        if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
+          Rails.logger.info("Manifest---unload_lrs---RecordPlannedStopArrivalAttributesWorker---")
+          RecordPlannedStopArrivalAttributesWorker.perform_async(self.id, unloaded_at_facility&.id, unloaded_at_facility&.class&.name, unload_time, unload_delay_reason_id, unload_notes)
+        else
+          Rails.logger.info("Manifest---unload_lrs---DelayedJob---")
+          self.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, unload_time, unload_delay_reason_id, unload_notes)
+        end      
+      end
+      if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
+        Rails.logger.info("Manifest---unload_lrs---UpdateSubManifestWeightAndVolumeWorker---")
+        UpdateSubManifestWeightAndVolumeWorker.perform_async(self.id, planned_stop.id)
+      else
+        Rails.logger.info("Manifest---unload_lrs---DelayedJob---")
+        self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
+      end
       true
     end
   end
@@ -1136,7 +1155,7 @@ class Manifest < ActiveRecord::Base
   def close!(time=nil, recompute_sub_manifest_wt=true, close_location_id = nil, complete=false, canceled=false, force=false, close_notes=nil)
     return if closed?
     Manifest.transaction do
-      visible_planned_stops.map{ |ps| self.send_later(:update_sub_manifest_weight_and_volume, ps) } if recompute_sub_manifest_wt
+      visible_planned_stops.map { |ps| SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker) ? UpdateSubManifestWeightAndVolumeWorker.perform_async(self.id, ps.id) : self.send_later(:update_sub_manifest_weight_and_volume, ps) } if recompute_sub_manifest_wt
       remove_attempted_lrs if is_out_for_pickup?
       device_tokens.clear if device_tokens.present? 
       auto_generate_manifest_stops if auto_generate_manifest_stops?
@@ -1553,7 +1572,13 @@ class Manifest < ActiveRecord::Base
         if planned_stop.present?
           update_vehicle_utilization_for(planned_stop)
           planned_stop.dispatch(event.occurred_at) 
-          self.send_later(:update_planned_stop_departure_attributes, planned_stop, event.creator, event_hash[:dispatch_delay_reason_id].to_i, event.try(:event_location_facility), event&.occurred_at)
+          if SidekiqWorker.is_worker_active?(UpdatePlannedStopDepartureAttributesWorker)
+            Rails.logger.info("Manifest---dispatch---UpdatePlannedStopDepartureAttributesWorker---")
+            UpdatePlannedStopDepartureAttributesWorker.perform_async(self.id, planned_stop.id, event.creator_id, event_hash[:dispatch_delay_reason_id].to_i, event.try(:event_location_facility)&.id, event.try(:event_location_facility)&.class&.name, event&.occurred_at)
+          else
+            Rails.logger.info("Manifest---dispatch---DelayedJob---")
+            self.send_later(:update_planned_stop_departure_attributes, planned_stop, event.creator, event_hash[:dispatch_delay_reason_id].to_i, event.try(:event_location_facility), event&.occurred_at)
+          end          
           self.record_dock_out(planned_stop, event.creator)
         end
       end
@@ -3315,7 +3340,13 @@ class Manifest < ActiveRecord::Base
   def confirm_before_dispatch(user=nil)
     Manifest.transaction do
       TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED) if lane.trip_level_billing?
-      self.send_later(:google_api_trip_distance, true, true) if can_record_google_api_distance?
+      if can_record_google_api_distance? && SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
+        Rails.logger.info("Manifest---confirm_before_dispatch---GoogleApiTripDistanceWorker---")
+        GoogleApiTripDistanceWorker.perform_async(self.id, true, true)
+      elsif can_record_google_api_distance?
+        Rails.logger.info("Manifest---confirm_before_dispatch---DelayedJob---")
+        self.send_later(:google_api_trip_distance, true, true)
+      end
       # event_attrs = {created_id: user.try(:id), occurred_at: Time.current}
       self.send_later(:handle_outsourced_delivery, {created_id: user.try(:id), occurred_at: Time.current}) if outsourced_delivery? && secondary_service_provider.present?
       auto_generate_manifest_stops if auto_generate_manifest_stops?
@@ -3377,7 +3408,15 @@ class Manifest < ActiveRecord::Base
       end
       TripOrder.transfer_lrs_charges_to_trip_order!(self, dispatch_attributes[:occurred_at]) if lane.trip_level_billing? && parent_trip_id.blank?
       self.trip_order.update_attributes(state: TransportOrder::DISPATCHED) if self.trip_order.present? && self.trip_order.state == TransportOrder::CREATED
-      self.send_later(:google_api_trip_distance) if can_record_google_api_distance?
+      if can_record_google_api_distance?
+        if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
+          Rails.logger.info("Manifest---dispatch!---GoogleApiTripDistanceWorker---")
+          GoogleApiTripDistanceWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Manifest---dispatch!---DelayedJob---")
+          self.send_later(:google_api_trip_distance)
+        end        
+      end
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:dispatch!, dispatch_attributes, true)
       challan.try(:sync_lr_data) if challan.is_a?(Challan)
@@ -3517,7 +3556,14 @@ class Manifest < ActiveRecord::Base
   end
 
   def auto_track_manually
-    can_track_manually? && challan.send_later(:auto_track_manually)
+    return false unless can_track_manually?
+    if SidekiqWorker.is_worker_active?(ChallanAutoTrackManuallyWorker)
+      Rails.logger.info("Manifest---auto_track_manually---ChallanAutoTrackManuallyWorker---")
+      ChallanAutoTrackManuallyWorker.perform_async(challan.id)
+    else
+      Rails.logger.info("Manifest---auto_track_manually---DelayedJob---")
+      challan.send_later(:auto_track_manually)
+    end
   end
 
   def get_extension_flag_for_lr_level_event
@@ -4338,8 +4384,27 @@ class Manifest < ActiveRecord::Base
     self.reload #If we don't do this deleted manifest_lrs might be still be available. :|
     close!(time, false, unloaded_at_facility.try(:id), false,false,false) if manifest_lrs.map(&:reload).all?(&:unloaded?) && auto_close_on_unload?(unloaded_at_facility.try(:id),true, false)
     update_attributes!(is_scan_complete: true) if self&.deps_incidents.present? && manifest_lrs.map(&:reload).all?(&:unloaded?)
-    send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, time, nil)
-    self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
+    if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
+      Rails.logger.info("Manifest---unload_manifest_lr_on_split---RecordPlannedStopArrivalAttributesWorker---")
+      RecordPlannedStopArrivalAttributesWorker.perform_async(
+        self.id,
+        unloaded_at_facility.id,
+        unloaded_at_facility.class.name,
+        time,
+        nil
+      )
+    else
+      Rails.logger.info("Manifest---unload_manifest_lr_on_split---DelayedJob---")
+      self.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, time, nil)
+    end
+    
+    if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
+      Rails.logger.info("Manifest---unload_manifest_lr_on_split---UpdateSubManifestWeightAndVolumeWorker---")
+      UpdateSubManifestWeightAndVolumeWorker.perform_async(self.id, planned_stop.id)
+    else
+      Rails.logger.info("Manifest---unload_manifest_lr_on_split---DelayedJob---")
+      self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
+    end
   end
   
   def force_add_lr_unload_facility_list(lr = nil)
@@ -4372,8 +4437,20 @@ class Manifest < ActiveRecord::Base
                                                                         : ps }.compact.last
 
       if _planned_stop.present?
-        self.send_later(:recompute_weight_and_volume_for_stop, _planned_stop)
-        self.send_later(:update_vehicle_utilization_for, _planned_stop)
+        if SidekiqWorker.is_worker_active?(RecomputeWeightAndVolumeWorker)
+          Rails.logger.info("Manifest---force_add_lr---RecomputeWeightAndVolumeWorker---")
+          RecomputeWeightAndVolumeWorker.perform_async(self.id, _planned_stop.id)
+        else
+          Rails.logger.info("Manifest---force_add_lr---DelayedJob---")
+          self.send_later(:recompute_weight_and_volume_for_stop, _planned_stop)
+        end        
+        if SidekiqWorker.is_worker_active?(UpdateVehicleUtilizationWorker)
+          Rails.logger.info("Manifest---force_add_lr---UpdateVehicleUtilizationWorker---")
+          UpdateVehicleUtilizationWorker.perform_async(self.id, _planned_stop.id)
+        else
+          Rails.logger.info("Manifest---force_add_lr---DelayedJob---")
+          self.send_later(:update_vehicle_utilization_for, _planned_stop)
+        end
       end
 
       if is_direct_pickup_lr && direct_pickup_from_customer? && line_haul?
@@ -4392,7 +4469,15 @@ class Manifest < ActiveRecord::Base
           dispatch_attributes[:event_location_facility_id] = lr.current_location_facility_id
           dispatch_attributes[:description] = "Force Added and dispatched (#{self.number})"
           lr.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=true)
-          self.send_later(:google_api_trip_distance) if can_record_google_api_distance?
+          if can_record_google_api_distance?
+            if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
+              Rails.logger.info("Manifest---dispatch!---GoogleApiTripDistanceWorker---")
+              GoogleApiTripDistanceWorker.perform_async(self.id)
+            else
+              Rails.logger.info("Manifest---dispatch!---DelayedJob---")
+              self.send_later(:google_api_trip_distance)
+            end 
+          end
           lr.mark_as_not_rated! if trip_order_id.present? && lr.automatic_charge_computation_required?
           update_manifest_lr_status(dispatch_attributes[:occurred_at], lr.id)
           lr.trigger_eway_part_b_process
@@ -4417,7 +4502,26 @@ class Manifest < ActiveRecord::Base
       close!(nil, true, nil, false, false, false, close_notes)
       challan_attrs[:transport_order_extension_attributes][:id] = challan&.transport_order_extension&.id if challan_attrs.present? && challan_attrs[:transport_order_extension_attributes].present? && challan_attrs[:transport_order_extension_attributes][:id].blank?
       flag = (challan.update_attributes!(challan_attrs) && flag) if challan.present?
-      self.send_later(:record_closure_data_on_stop, planned_stops.last, closure_data[:closure_time], closure_data[:close_delay_reason_id]) if closure_data.present?
+      if closure_data.present?
+        if SidekiqWorker.is_worker_active?(RecordClosureDataOnStopWorker)
+          Rails.logger.info("Manifest---close_trip_manual---RecordClosureDataOnStopWorker---")
+          RecordClosureDataOnStopWorker.perform_async(
+            self.id,
+            self.class.name,
+            planned_stops.last.id,
+            closure_data[:closure_time],
+            closure_data[:close_delay_reason_id]
+          )
+        else
+          Rails.logger.info("Manifest---close_trip_manual---DelayedJob---")
+          self.send_later(
+            :record_closure_data_on_stop,
+            planned_stops.last,
+            closure_data[:closure_time],
+            closure_data[:close_delay_reason_id]
+          )
+        end        
+      end
     end
     flag
   end
