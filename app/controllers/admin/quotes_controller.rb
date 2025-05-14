@@ -187,7 +187,8 @@ class Admin::QuotesController < DesktopController
       else
         Rails.logger.info("QuotesController---send_sms_to_sp---DelayedJob---")
         user.send_later(:send_sms, message, mobile_number, false, nil, nil, content_id)
-      end           
+      end
+    end        
     flash[:notice] = "SMS sent to #{mobile_numbers.join(', ')}."
     redirect_to admin_quote_responses_path(@quote)
   end

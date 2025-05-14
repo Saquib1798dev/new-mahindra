@@ -1,11 +1,11 @@
-:concurrency: 20
+:concurrency: 10
 :queues:
   - [default, 5]
   - [invoicepdf, 4]
   - [mailers, 4]
   - [file, 3]
   - [master, 3]
-  - [reports, 3]
+  - [reports, 5]
   - [custom_mail, 2]
   - [async, 2]
 
