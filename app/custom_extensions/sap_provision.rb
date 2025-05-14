@@ -323,7 +323,8 @@ class SapProvision::Create
     if revenue_contributer.present?
       Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} status--> #{revenue_contributer.state} Created MLL Provision started --> #{Time.now}"
       create_mll_provision
-      reconfirm_mll_cost_provision if cost_contributer.blank? #ugly way to check cost provision once again Ticket# 11987
+      ### Comment by sandeep Because of duplicate provisions
+      # reconfirm_mll_cost_provision if cost_contributer.blank? #ugly way to check cost provision once again Ticket# 11987
     elsif cost_contributer.present? #Network movement
       Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.try(:id)} status--> #{revenue_contributer.try(:state)} Cost Challan# #{cost_contributer.id} status--> #{cost_contributer.try(:state)} Created Network Provision started --> #{Time.now}"
       create_mll_network_provision
