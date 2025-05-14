@@ -379,7 +379,7 @@ class Manifest < ActiveRecord::Base
       unloaded_at_facility = lane.try(:destination_facility).presence || final_destination_facility.presence || unloaded_at_facility if rto_exist
       close!(unload_time, false, unloaded_at_facility.try(:id), complete,false,force, close_notes) if manifest_lrs.map(&:reload).all?(&:unloaded?) && auto_close_on_unload?(unloaded_at_facility.try(:id),force, complete)
       update_attributes!(is_scan_complete: true) if self&.deps_incidents.present? && manifest_lrs.map(&:reload).select{|mlr| mlr.unloaded_at_facility == unloaded_at_facility}.all?(&:unloaded?)
-      send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, unload_time, unload_delay_reason_id, unload_notes) unless is_record_location
+      unless is_record_location
         if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
           Rails.logger.info("Manifest---unload_lrs---RecordPlannedStopArrivalAttributesWorker---")
           RecordPlannedStopArrivalAttributesWorker.perform_async(self.id, unloaded_at_facility&.id, unloaded_at_facility&.class&.name, unload_time, unload_delay_reason_id, unload_notes)
