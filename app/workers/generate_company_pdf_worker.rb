@@ -10,8 +10,7 @@ class GenerateCompanyPdfWorker
 
     email_ids = [email_ids].flatten
 
-    company.send_later(
-      :generate_pdf_and_send_email,
+    company.generate_pdf_and_send_email(
       email_ids,
       company,
       user,
