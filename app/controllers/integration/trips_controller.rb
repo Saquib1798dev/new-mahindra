@@ -522,9 +522,6 @@ class Integration::TripsController < Integration::IntegrationsController
         render_error(message: "Lr Validation failed: #{validation_errors.join(', ')}") and return
       end
       validate_and_save_lr(lr_params,@manifest)
-      ##### Start Update assign invoice
-      @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
-      ##### END Update assign invoice
       render_error(message: "Validation failed: #{@lr_cons_inv.errors.full_messages.join(', ')}") and return if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
       append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
@@ -537,6 +534,7 @@ class Integration::TripsController < Integration::IntegrationsController
       # Merge new messages with existing ones (avoid duplicates)
       existing_errors[error_category] = (existing_errors[error_category].to_s.split(",") + new_messages_array).uniq.join(",")
       trip.update_attributes(lr_errors: existing_errors.to_json) # Save updated hash as JSON
+      ### Show in page = errors_hash = JSON.parse(@trip.lr_errors)
     end
   end
 
@@ -636,7 +634,6 @@ class Integration::TripsController < Integration::IntegrationsController
 
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
-        ### Save consignment
         ### Start Assign invoice in trip API
         if @consignments_data.present?
           @consignments_data.each do |consignment_data|
@@ -644,15 +641,14 @@ class Integration::TripsController < Integration::IntegrationsController
           end
         end
          ### END Assign invoice in trip API
+        ### Save consignment
          if @consignment.save
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
-          @consignment.update_attributes(invoice_number: @consignment.consignment_invoices.pluck(:invoice_number).join(',')) if @consignment&.invoice_number.blank?
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
-
-          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present? && @consignment_error != true
-            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return if @consignment_error != true
+          if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
+            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
           end
         end
       end
@@ -954,7 +950,7 @@ class Integration::TripsController < Integration::IntegrationsController
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
-                # render_trip_challan_lr_response(@manifest) and return
+                #render_trip_challan_lr_response(@manifest) and return
               else
                 render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
               end
@@ -1786,16 +1782,25 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.compute_rate_offline
           @challan.create_and_propagate!(true)
           #test case 1
-          #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-
+          
           #sidekiq
           if @vehicle.present?
-            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              Rails.logger.info("trips-controller---VehicleSubscriptionWorker---")
+              VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            else
+              Rails.logger.info("trips-controller---delayed---")
+              @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+            end
           end
-                    #testcase1 
-          #@driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
           if @driver1.present?
-            DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+              Rails.logger.info("trips-controller---DriverSubscriptionWorker---")
+              DriverSubscriptionWorker.perform_async(@driver1.id, service_provider&.id, @trip&.shipper_id)
+            else
+              Rails.logger.info("trips-controller---delayed driver_subscription---")
+              @driver1.send_later(:driver_subscription, [service_provider&.id, @trip&.shipper_id]) if @driver1.present?
+            end
           end
           
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
@@ -1860,9 +1865,15 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.create_and_propagate!(true)
           #test case 1
           #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
-
           if @vehicle.present?
-            VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
+              Rails.logger.info("trips-controller---VehicleSubscriptionWorker---")
+              VehicleSubscriptionWorker.perform_async(@vehicle.id, service_provider&.id, @trip&.shipper_id)
+            else
+              Rails.logger.info("trips-delayed-job---VehicleSubscriptionWorker---")
+
+              @vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
+            end
           end
 
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")

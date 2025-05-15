@@ -159,7 +159,13 @@ class RfpHeadersController < DesktopController
   end
 
   def email_reminders
-    QuoteMailer.delay.reminder_to_service_provider(@rfp_header, params[:to], params[:message])
+    if SidekiqWorker.is_worker_active?(ReminderToServiceProviderWorker)
+      Rails.logger.info("rfp_headers_controller---email_reminders---ReminderToServiceProviderWorker")
+      ReminderToServiceProviderWorker.perform_async(@rfp_header.id, params[:to], params[:message])
+    else
+      Rails.logger.info("rfp_headers_controller---email_reminders---Delayed Job")
+      QuoteMailer.delay.reminder_to_service_provider(@rfp_header, params[:to], params[:message])
+    end
     flash[:notice] = "Email reminders sent"
     redirect_to rfp_headers_path
   end

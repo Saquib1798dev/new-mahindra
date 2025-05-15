@@ -4,7 +4,13 @@ class MnmObExtension
     return if retry_count == 5
     invoice = event.eventable
     if invoice&.number.blank?
-      return send_later(:send_invoice_on_submit, event, retry_count + 1)
+      if SidekiqWorker.is_worker_active?(InvoiceSenderWorker)
+        Rails.logger.info("after the if statement-InvoiceSenderWorker-xxxx")
+        return InvoiceSenderWorker.perform_async(event.id, retry_count + 1)
+      else
+        Rails.logger.info("after the if statement-delayedsend_invoice_on_submit--xxxx")
+        return send_later(:send_invoice_on_submit, event, retry_count + 1)
+      end
     end
     raise APIError.new(message: "MNM_OB_INVOICE: Invoice is not submitted", status: APIError::RecordInvalid, code: "API00002") if invoice.number.blank?
     creator = event.creator 
@@ -16,7 +22,7 @@ class MnmObExtension
     Rails.logger.info "======== MnmObExtension =======1=="
     
     # This code is commented out for temprory purpose because this change is partial , there are many more changes related to this but its not in upgrade for now
-    # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"Notifier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
+    # extensions = Extension.where(company_id: [invoice.customer_id,invoice.vendor_id], extension_point_type:"]ier", extension_point: ["shipper_invoice_submit","service_provider_invoice_submit"], class_name:"MnmObExtension", method_name: "send_invoice_on_submit")
     # unless extensions.map(&:service_id).include?(invoice.service&.id)
     first_transport_order = invoice&.transport_orders&.first
     manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests
@@ -27,13 +33,23 @@ class MnmObExtension
         []
       end
     unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)
+      extension = Extension.where(extension_point_type:"Property Extension", extension_point: 'invoice_extended_properties', class_name:"MnmObExtension", method_name: "send_invoice_pdf")
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
-      send_later(:send_invoice_pdf, invoice)
+      #sidekiq delayed job change
+      Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
+      #this is the condition
+      if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
+        Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+      else
+        Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
+        send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+      end
     end
     Rails.logger.info "======== MnmObExtension ======3==="
   end
 
-  def send_invoice_pdf(invoice) 
+  def send_invoice_pdf(invoice)
     Rails.logger.info "SIGN INVOICE PDF  ........................................................................."
     file_name = "#{invoice.number}_#{invoice.submitted_at.try(:strftime, "%m%d%Y")}_#{invoice.id}.pdf" 
     atc = invoice.attachments.where(document_type: Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE).try(:last)

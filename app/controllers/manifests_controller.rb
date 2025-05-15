@@ -936,8 +936,12 @@ class ManifestsController < DesktopController
   def dispatch_update
     # raise dispatch event, update VHC with seal#
     begin
-      if @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
-        @manifest.dispatch(params[:event])
+      challan = @manifest.challan
+      if challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
+        flash[:error] = 'Billable weight must be greater than weight'
+        redirect_back_or_default(params[:return_url])
+      elsif @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
+          @manifest.dispatch(params[:event])
         flash[:notice] = "Successfully recorded dispatch"
         redirect_to(redirect_path_after_dispatch_challan(@manifest))
       else
@@ -1316,10 +1320,21 @@ class ManifestsController < DesktopController
   end
 
   def email_trip_lr
-    if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateManifestPdfWorker)
+      Rails.logger.info("manifest-controller---GeneratePdfSendMailWorker---")
+      check_flag = GenerateManifestPdfWorker.perform_async(@manifest.id, params[:email_ids], current_company.id, current_user.id, params[:file_type], params[:attachment_as_link])
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed-job---")
+      if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end
@@ -1330,10 +1345,21 @@ class ManifestsController < DesktopController
   end
   
   def email_submanifest_lrs
-    if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateSubmanifestPdfWorker)
+      Rails.logger.info("manifest-controller---GenerateSubmanifestPdfWorker---")
+      check_flag = GenerateSubmanifestPdfWorker.perform_async([params[:email_ids]].flatten, current_company.id, current_user.id, @submanifest.id)
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed job for submanifest---")
+      if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end
@@ -1605,7 +1631,13 @@ end
         end
       end
       # Background job for recalculating charges
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 
@@ -1790,7 +1822,13 @@ end
            Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
           end
       end
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 end

@@ -2479,7 +2479,8 @@ Migration::Application.routes.draw do
         post :prepare_invoices
         post :submit_invoices
         post :email_invoices
-        post :close_invoices        
+        post :close_invoices
+        post :revise_invoices
       end
     end
     resources :provision_manage, only: [] do
@@ -2800,4 +2801,7 @@ Migration::Application.routes.draw do
 
   mount Sidekiq::Web => '/sidekiq'
   Sidekiq::Web.set :views, Rails.root.join("app/views/sidekiq")
+
+  get '/job_search', to: 'completed_jobs#index'
+
 end

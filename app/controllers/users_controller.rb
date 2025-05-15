@@ -158,9 +158,21 @@ class UsersController < ApplicationController
         @user.generate_login
         @user.generate_password
         @user.save(false) # user may not have a login id, so don't run validations
-        NotificationMailer.delay.welcome_shipper_with_password(@user, @user.password)
+        if SidekiqWorker.is_worker_active?(WelcomeShipperWithPasswordWorker)
+          Rails.logger.info("users_controller---register---WelcomeShipperWithPasswordWorker---")
+          WelcomeShipperWithPasswordWorker.perform_async(@user.id)
+        else
+          Rails.logger.info("users_controller---register---DelayedJob---")
+          NotificationMailer.delay.welcome_shipper_with_password(@user, @user.password)
+        end        
       else
-        NotificationMailer.delay.welcome_shipper(@user)
+        if SidekiqWorker.is_worker_active?(WelcomeShipperWorker)
+          Rails.logger.info("users_controller---register---WelcomeShipperWorker---")
+          WelcomeShipperWorker.perform_async(@user.id)
+        else
+          Rails.logger.info("users_controller---register---DelayedJob---")
+          NotificationMailer.delay.welcome_shipper(@user)
+        end
       end
 
       render :action => 'thanks_for_registration'
@@ -211,7 +223,13 @@ class UsersController < ApplicationController
       @user.generate_login
       @user.save
 
-      NotificationMailer.delay.welcome_service_provider(@user)
+      if SidekiqWorker.is_worker_active?(WelcomeServiceProviderWorker)
+        Rails.logger.info("users_controller---sp_register---WelcomeServiceProviderWorker---")
+        WelcomeServiceProviderWorker.perform_async(@user.id)
+      else
+        Rails.logger.info("sers_controller---sp_register---DelayedJob---")
+        NotificationMailer.delay.welcome_service_provider(@user)
+      end
 
       render :action => 'thanks_for_registration'
     else

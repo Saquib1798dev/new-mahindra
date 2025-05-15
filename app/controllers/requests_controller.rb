@@ -143,7 +143,13 @@ class RequestsController < DesktopController
   end
 
   def send_email
-    @quote.delay.send_quote_summary_mail(@quote, params[:email])
+    if SidekiqWorker.is_worker_active?(SendQuoteSummaryMailWorker)
+      Rails.logger.info("requests_controller---send_email---SendQuoteSummaryMailWorker---")
+      SendQuoteSummaryMailWorker.perform_async(@quote.id, params[:email])
+    else
+      Rails.logger.info("requests_controller---send_email---delayed-job---")
+      @quote.delay.send_quote_summary_mail(@quote, params[:email])
+    end
     flash[:success] = "Email sent to #{params[:email]}"
     redirect_to correct_request_responses_path(@quote)
   end
@@ -175,7 +181,31 @@ class RequestsController < DesktopController
       params_hash = (params[:user].present? && params[:user][:to].present? ? params[:user][:to] : nil)
       mobile_numbers = give_mobile_numbers(params_hash, params[:additional_mobile_numbers], params[:country_code])
       mobile_numbers.each do |mobile_number|
-        current_user.send_later(:send_sms, message, mobile_number, false, @quote.shipx_customer.try(:sms_sender_id), nil, content_id)
+        if SidekiqWorker.is_worker_active?(SendSmsWorker)
+          Rails.logger.info("user---SendSmsWorker---")
+        
+          SendSmsWorker.perform_async(
+            current_user.id,
+            message,
+            mobile_number,
+            false,
+            @quote.shipx_customer.try(:sms_sender_id),
+            nil,
+            content_id
+          )
+        
+          Rails.logger.info("user---send_sms async---")
+        else
+          current_user.send_later(
+            :send_sms,
+            message,
+            mobile_number,
+            false,
+            @quote.shipx_customer.try(:sms_sender_id),
+            nil,
+            content_id
+          )
+        end        
       end
       flash[:notice] = "SMS sent to #{mobile_numbers.join(', ')}."
       redirect_to correct_request_responses_path(@quote)
@@ -201,8 +231,15 @@ class RequestsController < DesktopController
     if @quote.present?
       @response = @quote.responses.find(params[:sp_response_id])
       recipients = [params[:email_ids]].flatten
-      if recipients.present? && QuoteMailer.delay.response_send_mail(@response, recipients, [], params[:link], @current_user, request.base_url)
-        flash[:success] = "Email sent to shipper #{recipients} ."
+      if recipients.present? 
+        if SidekiqWorker.is_worker_active?(QuoteResponseMailerWorker)
+          Rails.logger.info("requests_controller---send_email_to_sh---QuoteResponseMailerWorker---")
+          QuoteResponseMailerWorker.perform_async(@response.id, recipients, params[:link], @current_user.id, request.base_url)
+        else
+          Rails.logger.info("requests_controller---send_email_to_sh---delayed-job---")
+          QuoteMailer.delay.response_send_mail(@response, recipients, [], params[:link], @current_user, request.base_url)
+        end
+        flash[:success] = "Email sent to shipper #{recipients}."
       else
         flash[:error] = "Mail is not valid."
       end

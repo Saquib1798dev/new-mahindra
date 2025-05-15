@@ -190,8 +190,25 @@ class AttachedVehiclesController < DesktopController
     if @attached_vehicle.contract.present?
       start_date,end_date = @attached_vehicle.start_end_date_is_within_contract_validity
     if param[:starts_at].between?(start_date, end_date) && param[:ends_at].between?(start_date, end_date)
-      @attached_vehicle.send_later(:recompute,param[:starts_at],param[:ends_at],param[:type])
-        if @attached_vehicle.errors.blank?
+      if SidekiqWorker.is_worker_active?(RecomputeAttachedVehicleWorker)
+        Rails.logger.info("vehicle---RecomputeAttachedVehicleWorker---")
+        RecomputeAttachedVehicleWorker.perform_async(
+          @attached_vehicle.class.name,
+          @attached_vehicle.id,
+          param[:starts_at],
+          param[:ends_at],
+          param[:type]
+        )
+        Rails.logger.info("vehicle---recompute async---")
+      else
+        @attached_vehicle.send_later(
+          :recompute,
+          param[:starts_at],
+          param[:ends_at],
+          param[:type]
+        )
+      end
+      if @attached_vehicle.errors.blank?
           flash[:success] = 'Recomputation of charges may take some time, please comeback later.'
         else
           flash[:notice] = 'Unable to re-compute.'
