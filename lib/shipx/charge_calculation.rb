@@ -658,22 +658,26 @@ module ChargeCalculation
   end
 
   def update_charges(params, user=nil)
+    Rails.logger.info "==> Starting update_charges for #{self.class.name} ID: #{self.id}"
     self.class.shipx_transaction do
       tc = 0.0
       new_base_charge = 0.0
       freight_charge_changed = false
       tax_lines = []
+      Rails.logger.info "Logger 1 => update_charges Cleaning up empty charge line items..."
       params['charge_line_items_attributes'].delete_if{|k,v| v['description'].blank?}
       charge_line_items_attributes = params.delete('charge_line_items_attributes')
       if charge_line_items_attributes.present?
         cl_ids_from_screen = charge_line_items_attributes.values.map{|arr| arr["id"]}.select(&:present?).map(&:to_i)
         if charge_line_items.present? && (cl_ids_from_screen - charge_line_items.map(&:id)).present?
+          Rails.logger.info "Logger 2 => update_charges Charge line items mismatch. Raising exception."
           raise ShipxException.new("Error while updating the charges. Please try again", self)
         end
       end
       if charge_line_items_attributes.present?
         charge_line_items_attributes.each do |k, v|
           line_item = charge_line_items.detect {|cl| cl.id == v["id"].to_i}
+          Rails.logger.info "Logger 3 => update_charges Processing line item: #{line_item&.id || 'new'} - #{v['description']}"
           v['unit_charge'] = 0 if v['unit_charge'].blank?
           v['units']       = v['units'].to_f.ceil if v['description'] == RatingRule::DETENTION_CHARGE
           orig_total_charge = v['total_charge'].to_f
@@ -691,6 +695,7 @@ module ChargeCalculation
           end
           new_total_charge += v['fixed_charge'].to_f
           if orig_total_charge.round(2) != new_total_charge.round(2)
+            Rails.logger.info "Logger 4 => update_charges Charge changed from #{orig_total_charge} to #{new_total_charge}"
             if v['is_minimum_charge'] == '1' || v['is_minimum_charge'] == true
               if orig_total_charge > new_total_charge
                 new_total_charge = orig_total_charge 
@@ -720,9 +725,11 @@ module ChargeCalculation
           if line_item.present?
             v.delete('id')
             _chargeable = line_item.chargeable.is_a?(TripOrder) ? line_item.chargeable.manifest : line_item.chargeable
+            Rails.logger.info "Logger 5 => update_charges Creating general event for charge update: #{line_item.display_description}"
             _chargeable.create_general_event({description: "#{line_item.display_description} total changed from #{line_item.total_charge} to #{v['total_charge']}", creator_id: user.try(:id)}, Event::UPDATED) if line_item.total_charge.to_f != v['total_charge'].to_f && _chargeable.respond_to?(:create_general_event)
             line_item.update_attributes!(v)
           else
+            Rails.logger.info "Logger 6 => update_charges Creating new line item with data: #{v.inspect}"
             #self.charge_line_items.create!(v)
             line_item = self.charge_line_items.build(v)
           end
@@ -732,18 +739,22 @@ module ChargeCalculation
       self.base_charge = new_base_charge.round(2) if self.respond_to?(:base_charge=)
       #if freight has changed..then we should recompute other line items which are % Freight
       if freight_charge_changed
+        Rails.logger.info "Logger 7 => update_charges Freight charge changed. Recomputing dependent charges..."
         recompute_percentage_freight_lines!(self.charge_line_items)
         #should also recompute associated SO charges when freight is updated on transport order
         sos = self.supplementary_service_orders if self.respond_to?(:supplementary_service_orders)
         if sos.present?
+          Rails.logger.info "Logger 8 => update_charges Processing supplementary service orders for rate recompute"
           sos.each do |so|
           #sidekiq
             if so.customer_supplementary_service_order_bill.present?
               customer_bill = so.customer_supplementary_service_order_bill
+              Rails.logger.info "Logger 9 => update_charges Queueing ComputeRateAndSaveWorker for Customer Bill ID: #{customer_bill.id}"
               ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
             end
             if so.vendor_supplementary_service_order_bill.present?
               vendor_order_bill = so.vendor_supplementary_service_order_bill
+              Rails.logger.info "Logger 10 => update_charges Queueing ComputeRateAndSaveWorker for Vendor Bill ID: #{vendor_order_bill.id}"
               ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
             end
             #delayedjobold code
@@ -755,23 +766,28 @@ module ChargeCalculation
       
       #Tax should be recalculated
       if self.respond_to?(:tax_line_item_required?) && self.tax_line_item_required?
+        Rails.logger.info "Logger 11 => update_charges Evaluating tax lines..."
         tax_lines = self.charge_line_items.select(&:is_tax_line?) if tax_lines.empty?
        if tax_lines.empty?
+        Rails.logger.info "Logger 12 => update_charges Building new tax charge line item"
         build_tax_charge_line_item(self.charge_line_items)
        else
          charge_lines_without_tax_lines = self.charge_line_items - tax_lines
          tax_exempt, tax_exempt_reason  = self.can_exempt_tax?(charge_lines_without_tax_lines) if self.respond_to?(:can_exempt_tax?)
          if tax_exempt
+          Rails.logger.info "Logger 13 => update_charges Tax exemption applied. Reason: #{tax_exempt_reason}"
           self.is_a?(TripOrder) ? self.manifest.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"}) : self.create_general_event({description: "Tax exempted - reason: #{tax_exempt_reason}"})
           tax_lines.map(&:destroy)
           self.charge_line_items.reject!{|cl| tax_lines.map(&:id).include?(cl.id) }
          else
+          Rails.logger.info "Logger 14 => Recomputing tax for charge line items"
           recompute_tax!(self.charge_line_items)
          end
        end
       end
       #calculate the total charge here
       tc = self.charge_line_items.map{|line_item| line_item&.total_charge.to_f}.sum.round(2)
+      Rails.logger.info "Logger 15 => Total charge after update: #{tc}"
       if self.is_a?(TransportOrder)
         #self.create_or_update_transport_order_extension!({is_market_vehicle: true}) if (self.total_charge != tc) && !self.market_vehicle?
         params.merge!(:total_charge => tc)
@@ -781,10 +797,12 @@ module ChargeCalculation
         params.merge!(:total => tc)
       end
       params.merge!(:draft_lr => self.draft?) if self.is_a?(Lr)
+      Rails.logger.info "Logger 16 => Generating sequence number for charge line items"
       #always call this at the end after all charges are updated/added
       generate_sequence_number(self.charge_line_items)
       update_attributes!(params)
     end
+    Rails.logger.info "Logger 17 => <== Finished update_charges for #{self.class.name} ID: #{self.id}"
   end
 
   def add_new_charge_line_item!(params, recoverable=nil, current_user=nil)
