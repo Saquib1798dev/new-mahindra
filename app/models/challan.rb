@@ -1803,7 +1803,13 @@ class Challan < TransportOrder
       end
       process_provided_vehicle_for_lrs(avo) if action_side == SELL_SIDE 
       process_provided_vehicle_for_lrs      if action_side == BOTH_SIDE
-      self.send_later :recompute_distance_and_hours
+      if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+        Rails.logger.info("Challan---add_to_avo---RecomputeDistanceAndHoursForChallanWorker---")
+        RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Challan---add_to_avo---DelayedJob---")
+        self.send_later(:recompute_distance_and_hours)
+      end
     end
   end
 
@@ -2303,8 +2309,14 @@ class Challan < TransportOrder
         avo = self.add_to_attached_vehicle_order(attached_vehicle, attached_vehicle_order_date)
         self.save!
       end
-      process_provided_vehicle_for_lrs      
-      self.send_later :recompute_distance_and_hours
+      process_provided_vehicle_for_lrs
+      if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+        Rails.logger.info("Challan---process_attached_vehicle---RecomputeDistanceAndHoursForChallanWorker---")
+        RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Challan---process_attached_vehicle---DelayedJob---")
+        self.send_later(:recompute_distance_and_hours)
+      end
     end
   end
 
@@ -2465,10 +2477,32 @@ class Challan < TransportOrder
     provided_vehicle_avo = parent_lrs.map { |lr| lr.attached_vehicle_order }.compact.first
     if avo.present? || provided_vehicle_avo.present?
       if distance_ran_changed? && extra_hours_changed?
-        self.send_later :recompute_distance_and_hours
+        if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+          Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeDistanceAndHoursForChallanWorker---")
+          RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+          self.send_later(:recompute_distance_and_hours)
+        end
       else
-        self.send_later :recompute_distance! if distance_ran_changed?
-        self.send_later :recompute_hours! if extra_hours_changed?
+        if distance_ran_changed?
+          if SidekiqWorker.is_worker_active?(RecomputeDistanceForChallanWorker)
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeDistanceForChallanWorker---")
+            RecomputeDistanceForChallanWorker.perform_async(self.id)
+          else
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+            self.send_later(:recompute_distance!)
+          end
+        end
+        if extra_hours_changed?
+          if SidekiqWorker.is_worker_active?(RecomputeHoursForChallanWorker)
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeHoursForChallanWorker---")
+            RecomputeHoursForChallanWorker.perform_async(self.id)
+          else
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+            self.send_later(:recompute_hours!)
+          end
+        end        
       end
     end
   end
