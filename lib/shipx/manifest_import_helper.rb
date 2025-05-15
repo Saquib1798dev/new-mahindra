@@ -173,17 +173,6 @@ module ManifestImportHelper
 					errors << "Unable to determine Service" if lr_attrs[:provided_service_option_id].blank?
 					errors << "Origin and Destination can't be same" if @lane.is_round_trip? && lr_attrs[:consignor_address_id] == lr_attrs[:consignee_address_id]
 				end
-				#New validation for duplicate LRs
-				lr_ids = lrs_attrs.map { |lr| lr[:lr_id] }.compact.uniq
-				@skip_creation_due_to_duplicate_lrs = false
-
-				if lr_ids.present?
-					existing_lrs = ManifestLr.joins(:manifest).where(lr_id: lr_ids).where.not(manifests: { status: 'closed' }).pluck(:lr_id)
-					if existing_lrs.any?
-					  @skip_creation_due_to_duplicate_lrs = true
-					  Rails.logger.info "Skipping trip creation due to duplicate LRs: #{existing_lrs.join(', ')}"
-					end
-				end
 				errors = errors.uniq
 			end
 
@@ -207,10 +196,6 @@ module ManifestImportHelper
 		  Manifest.transaction do
 		  	Rails.logger.info "Trip Import - Validation started : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
 				validate_for_create(trip_attrs, m_stops_attrs, lrs_attrs, challan_attrs, current_user)
-				if @skip_creation_due_to_duplicate_lrs
-				  Rails.logger.info "Trip Import - Skipping creation due to duplicate LRs : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
-				  next
-				end
 				Rails.logger.info "Trip Import - Validation ended : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
 		  	create_manifest_and_lrs(trip_attrs, m_stops_attrs, lrs_attrs, current_user)
 		  	Rails.logger.info "Trip Import - Manifest and Lr creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# #{attrs[:reference_number]}----> #{DateTime.now}"
