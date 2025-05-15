@@ -801,7 +801,6 @@ module ChargeCalculation
        else
          charge_lines_without_tax_lines = self.charge_line_items - tax_lines
          tax_exempt, tax_exempt_reason  = self.can_exempt_tax?(charge_lines_without_tax_lines) if self.respond_to?(:can_exempt_tax?)
-         if tax_exempt
           Rails.logger.info "Logger 13 => update_charges Tax exemption applied. Reason: #{tax_exempt_reason}"
          Rails.logger.info("inside  update_charges19:#{tax_exempt.inspect}")
          Rails.logger.info("inside  update_charges20:#{tax_exempt_reason.inspect}")
