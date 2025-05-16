@@ -841,6 +841,9 @@ module ChargeCalculation
       recompute_tax!(self.charge_line_items)  ###Rolback by sandeep
       Rails.logger.info("inside  update_charges25:#{params.inspect}")
     end
+    if (self.class.name.eql? 'TripOrder') && (self&.lane&.company_group_id.present?) && self&.contract&.original_shipper_group_id.present?
+      self.lrs.each(&:delete_and_recompute_charges)
+    end
     Rails.logger.info "Logger 17 => <== Finished update_charges for #{self.class.name} ID: #{self.id}"
   end
 
