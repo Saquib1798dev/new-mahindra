@@ -5149,7 +5149,13 @@ extend Memoist
     verification_attempted = pod_verification_attempts.try(:to_i) > 0 #self.manifests.last.present? && self.manifests.last.delivery? && self.manifests.last.pod_verification_tries > 0
     current_user = current_user_id.present? ?  User.find_by_id(current_user_id) : nil
     Lr.transaction do
-      self.lock!
+      begin
+        self.lock!
+      rescue => e
+        Rails.logger.error("Lock failed for Lr ##{self.id}: #{e.message}")
+        raise APIError.new(message: "Lock failed for Lr ##{self.id}: #{e.message}", status: APIError::SystemError, code: APIError::UNKNOWN_ERROR_CODE)
+      end
+
       self.attachments.where(document_type: document_type).map(&:destroy) if attrs['replace'] && [Attachment::POD_DOCUMENT_TYPE, Attachment::EPOD_DOCUMENT_TYPE].include?(document_type)
       attachment = self.attachments.new(document_type: document_type, verification_attempted: verification_attempted)
 
@@ -5171,8 +5177,14 @@ extend Memoist
       end
 
       attachment.assign_attributes(is_verified: true, verified_by: attrs[:reported_by].presence || current_user.try(:name)) if attrs[:is_verified].present? && ['y', 'true', 'yes'].include?(attrs[:is_verified].to_s.downcase)
-      attachment.save!
-      
+
+      begin
+        attachment.save!
+      rescue => e
+        Rails.logger.error("Attachment save failed: #{e.message}")
+        raise APIError.new(message: "Attachment save failed: #{e.message}", status: APIError::SystemError, code: APIError::UNKNOWN_ERROR_CODE)
+      end
+
       if self.delivered?
         facility = consignee_address.presence || serving_facility_at_destination.presence
         if document_type == Attachment::EPOD_DOCUMENT_TYPE && !epod_received?
