@@ -4377,7 +4377,15 @@ extend Memoist
     if (changed_attrs & (SYNCH_ATTR_FROM_PRIMARY + [:original_eta, :pickup_expected_at, :last_event_at, :consignor_address_id, :consignee_address_id])).present?
       outsourced_lr.send_later(:synchronize_from_primary_lr, original_eta_previously_changed?) if defined?(outsourced_lr.synchronize_from_primary_lr)
     elsif (changed_attrs & INHERITTED_ATTR_FOR_OUTSOURCED).present?
-      outsourced_lr.send_later(:xapian_reindex) if defined?(outsourced_lr.xapian_reindex)
+      if defined?(outsourced_lr.xapian_reindex)
+        if SidekiqWorker.is_worker_active?(LrXapianReindexWorker)
+          Rails.logger.info("LR---synchronize_outsourced_lr_offline---LrXapianReindexWorker---")
+          LrXapianReindexWorker.perform_async(outsourced_lr.id, outsourced_lr.class.name)
+        else
+          Rails.logger.info("LR---synchronize_outsourced_lr_offline---DelayedJob---")
+          outsourced_lr.send_later(:xapian_reindex)
+        end
+      end
     end
     if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
       Rails.logger.info("lr---ComputeRateOfflineWorker---")
@@ -4393,9 +4401,21 @@ extend Memoist
     return unless primary_lr.present?
     changed_attrs = changes.keys.map(&:to_sym)
     if (changed_attrs & (SYNCH_ATTR_FROM_OUTSOURCED + [:last_event_at])).present?
-      primary_lr.send_later :synchronize_from_outsourced_lr
+      if SidekiqWorker.is_worker_active?(LrSynchronizeFromOutsourcedLrWorker)
+        Rails.logger.info("LR---synchronize_primary_lr_offline---LrXapianMarkNeedsIndexWorker---")
+        LrSynchronizeFromOutsourcedLrWorker.perform_async(primary_lr.id, primary_lr.class.name)
+      else
+        Rails.logger.info("LR---synchronize_primary_lr_offline---DelayedJob---")
+        primary_lr.send_later(:synchronize_from_outsourced_lr)
+      end
     elsif (changed_attrs & [:number]).present?
-      primary_lr.send_later :xapian_mark_needs_index
+      if SidekiqWorker.is_worker_active?(LrXapianMarkNeedsIndexWorker)
+        Rails.logger.info("LR---synchronize_primary_lr_offline---LrXapianMarkNeedsIndexWorker---")
+        LrXapianMarkNeedsIndexWorker.perform_async(primary_lr.id, primary_lr.class.name)
+      else
+        Rails.logger.info("LR---synchronize_primary_lr_offline---DelayedJob---")
+        primary_lr.send_later(:xapian_mark_needs_index)
+      end
       primary_lr.update_extn_attr_offline(refresh=true)
     end
   end
@@ -9764,7 +9784,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---source_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---source_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
           end
         else
           inventory_upd_queue = InventoryUpdateQueue.new(:manufacturer_id => line.product.shipper_id,
@@ -9783,7 +9809,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-          InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+          if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+            Rails.logger.info("LR---source_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+            InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+          else
+            Rails.logger.info("LR---source_inventory_update!---DelayedJob---")
+            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+          end
         end
       end
     end
@@ -9864,7 +9896,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-        InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+        if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+          Rails.logger.info("LR---target_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+          InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+        else
+          Rails.logger.info("LR---target_inventory_update!---DelayedJob---")
+          InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+        end
       end
     end
   end
@@ -9892,7 +9930,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---pick_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---pick_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
         end
       end
     end
@@ -9921,7 +9965,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---undo_pick_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---undo_pick_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
         end
       end
     end
