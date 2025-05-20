@@ -3,7 +3,7 @@
 
 <xsl:template match="/invoice">
 <xsl:apply-templates mode="first-page" select="."/>
-
+  <div style="page-break-before: always;"></div>
 <!--  <p style="page-break-before: always"/>
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
