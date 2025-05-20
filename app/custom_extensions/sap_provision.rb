@@ -347,20 +347,21 @@ class SapProvision::Create
   end
 
   def create_mll_provision
-    Rails.logger.info "SAP Provision 10 Inside create_mll_provision"
+    Rails.logger.info "create_mll_provision line 259: : TO ID #{revenue_contributer.id}"
     active_revenue = revenue_contributer.current_provision_detail
     Rails.logger.info "SAP Provision 111 Active Revenue : #{active_revenue.inspect}"
     active_cost = active_revenue.try(:cost_provision_detail)
     Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost.inspect}"
     ProvisionDetail.transaction do
       if SapProvision.can_create_provision?(active_revenue)
+        Rails.logger.info "create_mll_provision line 263: : TO ID #{revenue_contributer.id}"
         if revenue_contributer&.requestable == true &&  (revenue_contributer&.requestable&.try(:line_haul?) || revenue_contributer&.requestable&.try(:pickup?))
           Rails.logger.info "SAP Provision 1221 Revenue provision Not required for first and second leg"
         else
           Rails.logger.info "SAP Provision 13"
           active_revenue = build_provision_detail_for
           Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
-          active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
+          active_revenue.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data) if active_revenue.present?
         end
       end
       Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer.inspect}"
@@ -389,7 +390,7 @@ class SapProvision::Create
         if active_cost.present?
           active_revenue.update_attributes({linked_detail_id: active_cost.id})
           active_cost.update_attributes({linked_detail_id: active_revenue.id})
-          active_cost.send_later_with_options({queue: 'provision'}, :post_data) unless active_revenue.created?
+          active_cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data) unless active_revenue.created?
         end
       end
     end
@@ -413,7 +414,7 @@ class SapProvision::Create
       Rails.logger.info "SAP Provision #{cost.inspect}"
       if cost.present?
         Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
-        cost.send_later_with_options({queue: 'provision'}, :post_data)
+        cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
       end
     end
   end
