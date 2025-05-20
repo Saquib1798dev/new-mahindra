@@ -135,15 +135,15 @@ class SapProvision
         Rails.logger.info "SAP Provision 0010 : consignment_type : #{@consignment_type&.inspect}"
       end
       Rails.logger.info "SAP Provision 0012 : consignment_type : #{@consignment_type&.inspect}"
-      if @consignment_type.blank? || @consignment_type.nil?
-        Rails.logger.info "SAP Provision 0013 : #{@consignment_type&.inspect}"
-        manage_sell_side_provision
-      elsif @consignment_type.present? && @consignment_type.include?("MULTILEG")
+      if @consignment_type.present? && @consignment_type.include?("MULTILEG")
         if transport_order&.manifests.present? && transport_order&.manifests.any?{|i| i.delivery?}
           Rails.logger.info "SAP Provision 0014 : #{@consignment_type&.inspect}"
           Rails.logger.info "SAP Provision 0015 : #{transport_order&.inspect}"
           manage_sell_side_provision
         end
+      else
+        Rails.logger.info "SAP Provision 0013 : #{@consignment_type&.inspect}"
+        manage_sell_side_provision
       end
     elsif transport_order.shipper_id.in?([SapProvision.mll.id, SapProvision.mnm_ib.try(:id), SapProvision.mnm_ob.try(:id)])
       Rails.logger.info "SAP Provision 03 : manage_buy_side_provision : #{transport_order.id}"
