@@ -28,7 +28,14 @@ class MllRoutePlanningIntegration
         lr_ids = lrs.map(&:id)
         file_name = Time.now.to_i.to_s + ".csv"
         generate_csv(lr_ids, file_name)
-        transfer_file(file_name)    
+        transfer_file(file_name)
+        if SidekiqWorker.is_worker_active?(GetFileAndUpdateTripWorker)
+            Rails.logger.info("MllRoutePlanningIntegration---plan_routes---GetFileAndUpdateTripWorker---")
+            GetFileAndUpdateTripWorker.set(queue: 'load_planner', wait_until: 5.minutes.since).perform_async(lane.id, file_name, 1)
+        else
+            Rails.logger.info("MllRoutePlanningIntegration---plan_routes---DelayedJob---")
+            send_later_with_options({ queue: 'load_planner', run_at: 5.minutes.since }, :get_file_and_update_trip, lane, file_name, 1)
+        end   
         send_later_with_options({queue: 'load_planner', run_at: 5.minutes.since}, :get_file_and_update_trip, lane, file_name, 1)
     end
 
@@ -46,7 +53,13 @@ class MllRoutePlanningIntegration
         files.each{|file| File.delete("/tmp/" + file)}
       else
         up_time = retry_count <= 6 ? 5 : ( retry_count <= 9 ? 10 : 30)
-        send_later_with_options({queue: 'load_planner', run_at: up_time.minutes.since}, :get_file_and_update_trip, lane, file_name, retry_count + 1)
+        if SidekiqWorker.is_worker_active?(GetFileAndUpdateTripWorker)
+            Rails.logger.info("MllRoutePlanningIntegration---get_file_and_update_trip---GetFileAndUpdateTripWorker---")
+            GetFileAndUpdateTripWorker.set(queue: 'load_planner', wait_until: up_time.minutes.since).perform_async(lane.id, file_name, retry_count + 1)
+        else
+            Rails.logger.info("MllRoutePlanningIntegration---get_file_and_update_trip---DelayedJob---")
+            send_later_with_options({ queue: 'load_planner', run_at: up_time.minutes.since }, :get_file_and_update_trip, lane, file_name, retry_count + 1)
+        end
       end
     end
 

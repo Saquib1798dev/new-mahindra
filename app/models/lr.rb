@@ -1474,14 +1474,26 @@ extend Memoist
     Lr.transaction do
       self.delivered_at_location = self.delivered_at_location.to_s[0,100]
       save!
-      if self.can_record_pod? && !self.pod.present?  
-        self.send_later(:create_pod_record,is_pod_copy_received,current_user_id,self.delivered_at)
+      if self.can_record_pod? && !self.pod.present?
+        if SidekiqWorker.is_worker_active?(LrCreatePodRecordWorker)
+          Rails.logger.info("Lr---record_pod_and_update---LrCreatePodRecordWorker---")
+          LrCreatePodRecordWorker.perform_async(self.id, is_pod_copy_received, current_user_id, self.delivered_at)
+        else
+          Rails.logger.info("Lr---record_pod_and_update---DelayedJob---")
+          self.send_later(:create_pod_record, is_pod_copy_received, current_user_id, self.delivered_at)
+        end
       end
 
       emr = EventMasterRecord.find_by_entity_type_and_name("Lr", Event::POD_COPY_RECEIVED)
       update_pod_status(emr) if self.internal?
 
-      self.send_later(:compute_and_update_delivery_distance_deviation)
+      if SidekiqWorker.is_worker_active?(LrComputeAndUpdateDeliveryDistanceDeviationWorker)
+        Rails.logger.info("Lr---record_pod_and_update---LrComputeAndUpdateDeliveryDistanceDeviationWorker---")
+        LrComputeAndUpdateDeliveryDistanceDeviationWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Lr---record_pod_and_update---DelayedJob---")
+        self.send_later(:compute_and_update_delivery_distance_deviation)
+      end
       e_description = "Delivered to #{delivered_to_contact_name}"
       
       if seal_number_required?
@@ -3165,10 +3177,22 @@ extend Memoist
       self.current_location_facility_id = nil if self.created?
       set_current_location_facility_id if self.created?
       if challan.present?
-        self.send_later(:update_challan,challan)
+        if SidekiqWorker.is_worker_active?(LrUpdateChallanWorker)
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---LrUpdateChallanWorker---")
+          LrUpdateChallanWorker.perform_async(self.id, challan.id)
+        else
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---DelayedJob---")
+          self.send_later(:update_challan,challan)
+        end
       end
       if (self.manifests.size == 1 && self.manifests.last.delivery?)
-        self.send_later(:update_challan,self.manifests.last.challan)
+        if SidekiqWorker.is_worker_active?(LrUpdateChallanWorker)
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---LrUpdateChallanWorker---")
+          LrUpdateChallanWorker.perform_async(self.id, self.manifests.last.challan.id)
+        else
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---DelayedJob---")
+          self.send_later(:update_challan, self.manifests.last.challan)
+        end
       end
     end
   end
@@ -3222,7 +3246,18 @@ extend Memoist
   end
 
   def send_ptl_dispatch_request
-    transport_order_extension.send_later(:send_ptl_dispatch_request, challan) if transport_order_extension.gps_trip_id.blank? && tracking_mobile_number.present?
+    if transport_order_extension.gps_trip_id.blank? && tracking_mobile_number.present?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlDispatchRequestWorker)
+        Rails.logger.info("LR---send_ptl_dispatch_request---TransportOrderExtensionSendPtlDispatchRequestWorker---")
+        TransportOrderExtensionSendPtlDispatchRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_dispatch_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_dispatch_request, challan)
+      end
+    end
   end
 
   def send_ptl_delivery_request
@@ -4375,7 +4410,17 @@ extend Memoist
     return unless outsourced_lr.present?
     changed_attrs = changes.keys.map(&:to_sym)
     if (changed_attrs & (SYNCH_ATTR_FROM_PRIMARY + [:original_eta, :pickup_expected_at, :last_event_at, :consignor_address_id, :consignee_address_id])).present?
-      outsourced_lr.send_later(:synchronize_from_primary_lr, original_eta_previously_changed?) if defined?(outsourced_lr.synchronize_from_primary_lr)
+      if defined?(outsourced_lr.synchronize_from_primary_lr)
+        if SidekiqWorker.is_worker_active?(LrSynchronizeFromPrimaryLrWorker)
+          LrSynchronizeFromPrimaryLrWorker.perform_async(
+            outsourced_lr.id,
+            outsourced_lr.class.name,
+            original_eta_previously_changed?
+          )
+        else
+          outsourced_lr.send_later(:synchronize_from_primary_lr, original_eta_previously_changed?)
+        end
+      end
     elsif (changed_attrs & INHERITTED_ATTR_FOR_OUTSOURCED).present?
       if defined?(outsourced_lr.xapian_reindex)
         if SidekiqWorker.is_worker_active?(LrXapianReindexWorker)
