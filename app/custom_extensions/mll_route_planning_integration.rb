@@ -36,7 +36,6 @@ class MllRoutePlanningIntegration
             Rails.logger.info("MllRoutePlanningIntegration---plan_routes---DelayedJob---")
             send_later_with_options({ queue: 'load_planner', run_at: 5.minutes.since }, :get_file_and_update_trip, lane, file_name, 1)
         end   
-        send_later_with_options({queue: 'load_planner', run_at: 5.minutes.since}, :get_file_and_update_trip, lane, file_name, 1)
     end
 
     def get_file_and_update_trip(lane, file_name, retry_count=1)
