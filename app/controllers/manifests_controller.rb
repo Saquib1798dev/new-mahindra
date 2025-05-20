@@ -133,7 +133,7 @@ class ManifestsController < DesktopController
     
   end
 
-  def confirm_draft_lrs
+  def confirm_draft_lrs_old
     lr_ids = params[:lr_list]
     error = []
     succ = []
@@ -185,6 +185,84 @@ class ManifestsController < DesktopController
       flash[:error] = "Please select lrs to confirm"
       redirect_to draft_lrs_manifest_path(@manifest)
     end
+  end
+
+  def confirm_draft_lrs
+    lr_ids = params[:lr_list]
+    Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
+
+    if lr_ids.present?
+      lr_ids.each_slice(5) do |ids|
+        @manifest.send_later(:aysnc_confirm_draft_lrs, ids)
+      end
+
+      Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // END // Time.now: #{Time.now}")
+      flash[:notice] = "Selected LRs confirmation in process, kindly refresh after sometime."
+      redirect_to manifest_path
+    else
+      flash[:error] = "Please select LRs to confirm"
+      redirect_to draft_lrs_manifest_path(@manifest)
+    end
+  end
+
+  def aysnc_confirm_draft_lrs(lr_ids)
+    success_list = []
+    error_list = []
+
+    lr_ids.each do |lr_id|
+      begin
+        lr = Lr.find_by_id(lr_id)
+
+        unless lr
+          Rails.logger.warn("LR not found for id: #{lr_id}")
+          error_list << "LR not found for ID #{lr_id}"
+          next
+        end
+
+        number = params["#{lr_id}_number".to_sym]
+        weight = params["#{lr_id}_weight".to_sym]
+        units = params["#{lr_id}_units".to_sym]
+        eway_bill_number = params["#{lr_id}_eway_bill_number".to_sym]
+        consolidate_eway_bill_number = params["#{lr_id}_consolidate_eway_bill_number".to_sym]
+        eway_expiry_date = params["#{lr_id}_eway_expiry_date".to_sym]
+
+        attrs_hash = {
+          number: number,
+          weight: weight,
+          provided_service_option_id: params[:provided_service_option_id],
+          should_generate_lr_number: params[:should_generate_lr_number],
+          truck_category_id: params[:truck_category_id],
+          secondary_service_provider_id: params[:secondary_service_provider_id]
+        }
+
+        attrs_hash[:weight_updated_manually] = true if lr.weight != weight
+
+        Lr.transaction do
+          lr.lr_contents.first.update_attributes(units: units) if units.present?
+          if lr.consignment_invoice.present?
+            lr.consignment_invoice.first.update_attributes(eway_bill_number: eway_bill_number) if eway_bill_number.present?
+            lr.consignment_invoice.first.update_attributes(consolidate_eway_bill_number: consolidate_eway_bill_number) if consolidate_eway_bill_number.present?
+            lr.consignment_invoice.first.update_attributes(eway_bill_expiry_date: eway_expiry_date) if eway_expiry_date.present?
+          else
+            Rails.logger.warn("Consignment invoice not found for LR ID #{lr_id}")
+          end
+
+          lr.update_volume
+          lr.confirm_lr_new_transaction(attrs_hash.with_indifferent_access)
+
+          success_list << lr.reload.try(:number)
+          Rails.logger.info("LR confirmed successfully: #{lr.number}")
+        end
+
+      rescue => e
+        Rails.logger.error("Error confirming LR #{lr_id}: #{e.message}")
+        Rails.logger.error(e.backtrace.join("\n"))
+        error_list << "Error confirming LR #{lr_id}: #{e.message}"
+      end
+    end
+
+    Rails.logger.info("Async confirm draft LRs completed. Success: #{success_list.join(', ')}") unless success_list.empty?
+    Rails.logger.warn("Async confirm draft LRs encountered errors: #{error_list.join(', ')}") unless error_list.empty?
   end
 
   def fetch_ba_list
