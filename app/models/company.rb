@@ -3702,7 +3702,17 @@ class Company < ActiveRecord::Base
     all_companies = []
     all_companies << self.customer_relationships.map{ |cr| cr.customer }.compact if customer_relationships.present?
     all_companies << self.vendor_relationships.map{ |vr| vr.vendor }.compact if vendor_relationships.present?
-    all_companies.flatten.map{|c| c.send_later(:xapian_mark_needs_index)} if all_companies.present?
+    if all_companies.present?
+      all_companies.flatten.each do |c|
+        if SidekiqWorker.is_worker_active?(CompanyXapianMarkNeedsIndexWorker)
+          Rails.logger.info("Company---initiate_xapian_reindex---CompanyXapianMarkNeedsIndexWorker---")
+          CompanyXapianMarkNeedsIndexWorker.perform_async(c.id)
+        else
+          Rails.logger.info("Company---initiate_xapian_reindex---DelayedJob---")
+          c.send_later(:xapian_mark_needs_index)
+        end
+      end
+    end
   end
 
   def initiate_xapian_reindex_for_relationship_offline
