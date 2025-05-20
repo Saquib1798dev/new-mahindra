@@ -83,7 +83,13 @@ module CtEventable
       city.set_coordinate if city.present?
       coordinate = city.coordinate if city.try(:coordinate).try(:lat).present?
     end
-    eventable.send_later(:recompute_eta_from_intransit, coordinate, event_date) if coordinate.try(:lat).present?
+    if SidekiqWorker.is_worker_active?(RecomputeEtaWorker)
+      Rails.logger.info("Sidekiq is active - queuing RecomputeEtaWorker")
+      RecomputeEtaWorker.perform_async(eventable.class.name, eventable.id, coordinate, event_date) if coordinate.try(:lat).present?
+    else
+      Rails.logger.info("Sidekiq not active - falling back to Delayed Job")
+      eventable.send_later(:recompute_eta_from_intransit, coordinate, event_date) if coordinate.try(:lat).present?
+    end
   end
 
   def is_full_load?

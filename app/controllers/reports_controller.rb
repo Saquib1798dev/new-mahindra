@@ -1012,7 +1012,7 @@ def send_report
   Rails.logger.info("before the if statement-MailReportForUserWorker-xxxx")
   if SidekiqWorker.is_worker_active?(MailReportForUserWorker)
     Rails.logger.info("after the if statement-MailReportForUserWorker-xxxx-here the worker running MailReportForUserWorker")
-    MailReportForUserWorker.perform_async(current_user.id, referer, attrs, emails)
+    MailReportForUserWorker.set(queue: 'reports').perform_async(current_user.id, referer, attrs, emails)
   else
     Rails.logger.info("after the if statement-delayed job for mail report-xxxx-here the delayed job is running")
     NotificationMailer.send_later_with_options({queue: 'reports'}, :mail_report_for_user, current_user, referer.gsub!('_form', ''), attrs,emails)
