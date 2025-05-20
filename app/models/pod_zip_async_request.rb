@@ -115,7 +115,13 @@ class PodZipAsyncRequest
         delete_pod_attachments
         attachment = @request.attachments.build(document_type: Attachment::POD_ZIP_DOCUMENT_TYPE, document: zip_file)
         if attachment.save!
-          send_later(:construct_email_and_send, @current_user, params, user_code, attachment&.document_url)
+          if SidekiqWorker.is_worker_active?(ConstructEmailAndSendWorker)
+            Rails.logger.info("PodZipAsyncRequest---prepare_pods_zip---ConstructEmailAndSendWorker---")
+            ConstructEmailAndSendWorker.perform_async(self.id, @current_user.id, params, user_code, attachment&.document_url)
+          else
+            Rails.logger.info("PodZipAsyncRequest---prepare_pods_zip---DelayedJob---")
+            send_later(:construct_email_and_send, @current_user, params, user_code, attachment&.document_url)
+          end
         else
           @request.errors.add(:base ,"Error while creating pods zip. Please contact support")
         end
