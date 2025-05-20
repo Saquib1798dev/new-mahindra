@@ -394,7 +394,8 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("is-ftl", rec.is_full_load?)
       xml.tag!("id", rec.id)
       xml.tag!("product-invoice-number", rec.invoice_number)
-      xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
+      # xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
+      xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.respond_to?(:invoice_date) ? rec.invoice_date : nil))
       xml.tag!("postion", @xml_loop_increment += 1)
       xml.tag!("created-at", TranstechHelper.notify_date_without_time(rec.created_at))
       xml.tag!("delivered-at", TranstechHelper.notify_date_without_time(rec.delivered_at))
@@ -406,7 +407,8 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("lr-number", rec.number)#new
       #xml.tag!("lr-date-of-delivery", rec.number)#
       xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec&.contents&.first&.lr_id)&.first&.delivered_at))#new
-      xml.tag!("lr-product-category-name", rec&.lr_contents&.first&.product_category_name) #new
+      # xml.tag!("lr-product-category-name", rec&.lr_contents&.first&.product_category_name) #new
+      xml.tag!("lr-product-category-name", rec.respond_to?(:lr_contents) ? rec.lr_contents&.first&.product_category_name : nil)
       xml.tag!("consignee-facility-name", rec.consignee_facility_name)#new    
  xml.tag!("consignee-city", rec.consignee_city)#new
       xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))
