@@ -28,7 +28,13 @@ puts "Start time: #{Time.current}"
     pickup_request_ids.each_slice(250).map do |batch|
       bprs = Quote.where(id: batch).all
       bprs.map do |quote|
-        quote.send_later(:cancel, quote_params)
+        if SidekiqWorker.is_worker_active?(CancelQuoteWorker)
+          Rails.logger.info("Sidekiq active - queuing CancelQuoteWorker")
+          CancelQuoteWorker.perform_async(quote.id, quote_params)
+        else
+          Rails.logger.info("Sidekiq inactive - using Delayed Job for quote cancel")
+          quote.send_later(:cancel, quote_params)
+        end     
       end
     end
 
