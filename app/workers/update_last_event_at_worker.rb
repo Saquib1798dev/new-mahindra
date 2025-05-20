@@ -2,9 +2,10 @@ class UpdateLastEventAtWorker
   include Sidekiq::Worker
 
   def perform(lr_id)
-    lr = Lr.find_by(id: lr_id)
-    return unless lr
-
+    # Find the Lr record by ID
+    lr = Lr.find(lr_id)
+    
+    # Call the method on the lr object
     lr.update_last_event_at!
   end
 end
