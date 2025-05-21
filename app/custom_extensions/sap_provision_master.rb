@@ -465,7 +465,15 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionHeaderPostDataWorker---")
+        ProvisionHeaderPostDataWorker
+          .set(queue: 'provision')
+          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+      else
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
+        active_cost.send_later_with_options({ queue: 'provision', run_at: 2.minutes.since }, :post_data)
+      end
     else
       @provision_detail.transport_order.manage_provision_offline
     end
