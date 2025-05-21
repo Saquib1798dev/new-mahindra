@@ -231,9 +231,19 @@ class Contract < ActiveRecord::Base
       elsif rules.present? && delete_old_revisions == true && revision_charge_type == "freight_charge"
         rules.map{|r| r.delete}
       end
-
-      send_later(:dph_recompute_for, revision_dates)
-
+      if SidekiqWorker.is_worker_active?(DphRecomputeForWorker)
+        Rails.logger.info("▶ Sidekiq active - queuing DphRecomputeForWorker for #{self.class}(#{self.id})")
+      
+        DphRecomputeForWorker.perform_async(
+          self.class.name,
+          self.id,
+          revision_dates
+        )
+      else
+        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for dph_recompute_for on #{self.class}(#{self.id})")
+      
+        self.send_later(:dph_recompute_for, revision_dates)
+      end
       create_general_event({description: "Re-Revision is Requested for DPH - (Date: #{from_date} to #{to_date})."})
       true
     end
