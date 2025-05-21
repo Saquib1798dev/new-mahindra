@@ -465,7 +465,7 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      active_cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
     else
       @provision_detail.transport_order.manage_provision_offline
     end

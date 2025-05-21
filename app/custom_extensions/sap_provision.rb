@@ -512,18 +512,18 @@ class SapProvision::Revise
       if SapProvisionMaster.new.get_changes(current_pd).values.compact.present?
         Rails.logger.info "SAP Provision 0009 : current_pd #{current_pd.inspect}"
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
-        current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+        current_pd.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
       else
         Rails.logger.info "SAP Provision: Revise fields are same value so skipped for #{current_pd.id}"
       end
     elsif current_pd.submit_failed? || (current_pd.closed? && current_pd.transport_order.try(:invoice).try(:prepared?) && current_pd.transport_order.try(:invoice).try(:revision_count).to_i > 0)
       current_pd.update_attributes(status: ProvisionDetail::IN_PROGRESS)
       Rails.logger.info "SAP Provision 0011"
-      current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      current_pd.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
     elsif !current_pd.completed?
       Rails.logger.info "SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"
       current_pd.generate_provision_detail_event!({description: "Auto Retrigger"})
-      current_pd.send_later_with_options({queue: 'provision', run_at: 1.minutes.since}, :post_data)
+      current_pd.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
     end
   end
 
@@ -550,7 +550,7 @@ class SapProvision::Close
 	cost = current_pd.is_a?(ProvisionDetail) && current_pd.is_cost? ? current_pd : current_pd.cost_provision_detail
         cost.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE) if cost.present?
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE)
-        current_pd.send_later_with_options({queue: 'provision'}, :post_data)
+        current_pd.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
       end
       Rails.logger.info "SAP Provision: Close Completed #{current_pd.transport_order.id} --> #{current_pd.transport_order.status}"
     end

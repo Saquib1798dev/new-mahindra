@@ -10,4 +10,3 @@ Delayed::Worker.default_queue_name = 'upgrade'
 
 Delayed::Worker.max_attempts = 10
 Delayed::Worker.sleep_delay = 5
-Delayed::Worker.max_run_time = 2.minutes
