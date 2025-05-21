@@ -110,11 +110,11 @@ class ProvisionDetail < ActiveRecord::Base
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
         Rails.logger.info("ProvisionDetail---retrigger---ProvisionDetailPostDataWorker---")
         ProvisionDetailPostDataWorker
-          .set(queue: 'provision')
+          .set(queue: 'provision', wait_until: 2.minutes.from_now)
           .perform_async(self.id, self.class.name)
       else
         Rails.logger.info("ProvisionDetail---retrigger---DelayedJob---")
-        self.send_later_with_options({ queue: 'provision' }, :post_data)
+        self.send_later_with_options({queue: 'provision', run_at: 2.minutes.since}, :post_data)
       end
     end
   end

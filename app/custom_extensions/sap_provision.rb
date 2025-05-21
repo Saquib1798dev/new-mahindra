@@ -377,11 +377,11 @@ class SapProvision::Create
             if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
               Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
               ProvisionDetailPostDataWorker
-                .set(queue: 'provision')
+                .set(queue: 'provision', wait_until: 2.minutes.from_now)
                 .perform_async(active_revenue.id, active_revenue.class.name)
             else
               Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
-              active_revenue.send_later_with_options({ queue: 'provision' }, :post_data)
+              active_revenue.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
             end
           end
         end
@@ -480,7 +480,7 @@ class SapProvision::Create
       else
         raise ShipxException.new("SAP Provision: Unable to create cost provision for #{cost_contributer.id} (#{cost_contributer.number})", self)
       end
-    elsif type == :revenue && revenue_contributer.can_manage_provision?(request_for_type2)
+    elsif type == :revenue && revenue_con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tributer.can_manage_provision?(request_for_type2)
       revenue = RevenueProvisionDetail.create(transport_order_id: revenue_contributer.id, status: ProvisionDetail::CREATED, ref2: get_ref2, ref1: get_ref1, transaction_date: revenue_contributer.get_provision_transaction_date, provision_date: get_provision_date(revenue_contributer))
       if revenue.present?
         Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} (#{revenue_contributer.transport_order_reference}) --> Revenue:- #{revenue.id} Created Revenue provision #{Time.now}"
