@@ -113,7 +113,7 @@ class Manifest < ActiveRecord::Base
                                                                       can_enter_payment_mode_for_new_consignments: true, can_change_payment_mode_for_draft_and_copied_consignments: true,
                                                                       pod_verification_tries: 0}, participants: :participants
 
-  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false }, participants: :participants
+  extend_properties_with     :eta_recomputation, default: { automatic_eta_computation_required: false, automatic_pickup_eta_computation_required: false, can_generate_pdf_for_whatsapp: false}, participants: :participants
   serialize              :device_tokens, Array
 
   # Deprecated method.
@@ -3374,8 +3374,7 @@ class Manifest < ActiveRecord::Base
       trigger_eway_part_b_process(dispatch_attributes[:event_location_facility_id], _lrs)
       compute_eta_for_linehaul_trip(dispatch_attributes)
       event = self.events.find_by(event_type: "DISPATCHED")
-      extension = Extension.where(extension_point_type:"Property Extension", extension_point: 'manifest_extended_properties', class_name:"WhatsappNotifier", method_name: "generate_pdf_and_send_to_dealer_app")
-      WhatsappNotifier.new.generate_pdf_and_send_to_dealer_app(event) if extension.present? && extension.map{|e| e.company.name}.include?(self.service_provider.name) && self.dispatched?
+      WhatsappNotifier.new.generate_pdf_and_send_to_dealer_app(event) if can_generate_pdf_for_whatsapp && self.dispatched?
     end
   end
 
