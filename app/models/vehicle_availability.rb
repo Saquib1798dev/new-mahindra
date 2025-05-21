@@ -325,7 +325,15 @@ def approve_or_reject_vehicle_check_in(can_approve_vehicle_check_in)
     attrs[:act_arrival_time] = checkin_time if curr_checked_in_stop.try(:act_arrival_time).blank? || curr_checked_in_stop.try(:act_arrival_time) >= checkin_time
 
     curr_checked_in_stop.update_attributes(attrs) if curr_checked_in_stop.present? && attrs.present?
-    manifest.send_later(:recompute_current_time, curr_checked_in_stop, Manifest::ARRIVAL_DELAY) if curr_checked_in_stop.present? && attrs[:act_arrival_time].present?
+    if curr_checked_in_stop.present? && attrs[:act_arrival_time].present?
+      if SidekiqWorker.is_worker_active?(RecomputeCurrentTimeWorker)
+        Rails.logger.info("VehicleAvailability---update_act_arrival_time_and_gate_in_time_on_trip---RecomputeCurrentTimeWorker---")
+        RecomputeCurrentTimeWorker.perform_async(manifest.id, curr_checked_in_stop&.id, curr_checked_in_stop&.class&.name, Manifest::ARRIVAL_DELAY)
+      else
+        Rails.logger.info("VehicleAvailability---update_act_arrival_time_and_gate_in_time_on_trip---DelayedJob---")
+        manifest.send_later(:recompute_current_time, curr_checked_in_stop, Manifest::ARRIVAL_DELAY)
+      end
+    end
   end
 
   def checkin_time_in_past
@@ -351,7 +359,15 @@ def approve_or_reject_vehicle_check_in(can_approve_vehicle_check_in)
   end
 
   def set_driver_subscription
-    driver.send_later(:driver_subscription, [service_provider_id, creator_company_id])
+    #testcase1
+    #driver.send_later(:driver_subscription, [service_provider_id, creator_company_id])
+
+    #sidekiq
+    if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+      DriverSubscriptionWorker.perform_async(driver.id, service_provider_id, creator_company_id)
+    else
+      driver.send_later(:driver_subscription, [service_provider_id, creator_company_id])
+    end  
   end
 
   def update_gate_out_time_on_trip

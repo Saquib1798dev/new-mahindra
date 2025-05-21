@@ -89,7 +89,14 @@ class BelNotifier
     emails += [quote.additional_email, quote.consignor_email].compact
     if emails.present?
       Rails.logger.info "BEL: Email trigger for challan creation #{ch.number} | Quote #{ch.requestable.number} #{Time.current} #{emails.join(', ')}"
-      ch.delay.generate_pdf_and_send_email(emails, quote.shipper, ch.creator)
+
+      if SidekiqWorker.is_worker_active?(GeneratePdfSendMailChallanWorker)
+        Rails.logger.info("bel-notifier---GeneratePdfSendMailWorker---")
+        GeneratePdfSendMailChallanWorker.perform_async(ch.class.name, ch.id, emails, quote.shipper.id, ch.creator.id)
+      else
+        Rails.logger.info("challan-controller---delayed-job---")
+        ch.delay.generate_pdf_and_send_email(emails, quote.shipper, ch.creator)
+      end
     end
 
     mobile_nos = users.select{|u| u.notify_by_sms? }.map(&:mobile_number).compact
@@ -98,7 +105,17 @@ class BelNotifier
     if mobile_nos.present?
       Rails.logger.info "BEL: SMS trigger for challan creation #{ch.number} | Quote #{ch.requestable.number} #{Time.current} #{mobile_nos.join(', ')}"
       mobile_nos.each do |num|
-        EventSmsNotifier.new.send_later(:send_sms, TranstechHelper.normalize_phone(num), event.sms_content(EventNotificationSubscription::SERVICE_USER), event.sms_sender_id, event.shipx_customer.id)
+        phone_1       = TranstechHelper.normalize_phone(num)
+        content_1     = event.sms_content(EventNotificationSubscription::SERVICE_USER)
+        sender_id_1   = event.sms_sender_id
+        customer_id_1 = event.shipx_customer.id
+        if SidekiqWorker.is_worker_active?(EventSmsWorker)
+          Rails.logger.info("EventSmsWorker: sending SMS (Call 1) via Sidekiq")
+          EventSmsWorker.perform_async(phone_1, content_1, sender_id_1, customer_id_1)
+        else
+          Rails.logger.info("EventSmsNotifier: fallback to DelayedJob (Call 1)")
+          EventSmsNotifier.new.send_later(:send_sms, phone_1, content_1, sender_id_1, customer_id_1)
+        end
       end
     end
   end
@@ -112,7 +129,13 @@ class BelNotifier
     emails += [quote.additional_email, quote.consignor_email, "belpre.primary@mahindra.com","westsouth-preprimary@mahindra.com","kumar.krishan9@mahindra.com","thakur.pravin@mahindra.com"].compact
     if emails.present?
       Rails.logger.info "BEL: Email trigger for request booked Quote #{quote.number} #{Time.current} #{emails.join(', ')}"
-      quote.delay.send_quote_summary_mail(quote, emails)
+      if SidekiqWorker.is_worker_active?(SendQuoteSummaryMailWorker)
+        Rails.logger.info("BelNotifier-custom_extensions-notify_request_booked---SendQuoteSummaryMailWorker---")
+        SendQuoteSummaryMailWorker.perform_async(quote.id, emails)
+      else
+        Rails.logger.info("BelNotifier-custom_extensions-notify_request_booked---delayed-job---")
+        quote.delay.send_quote_summary_mail(quote, emails)
+      end
     end
 
     mobile_nos = users.select{|u| u.notify_by_sms? }.map(&:mobile_number).compact
@@ -121,7 +144,18 @@ class BelNotifier
     if mobile_nos.present?
       Rails.logger.info "BEL: SMS trigger for request booked Quote #{quote.number} #{Time.current} #{mobile_nos.join(', ')}"
       mobile_nos.each do |num|
-        EventSmsNotifier.new.send_later(:send_sms, TranstechHelper.normalize_phone(num), event.sms_content(EventNotificationSubscription::SERVICE_USER), event.sms_sender_id, event.shipx_customer.id)
+        phone_2       = TranstechHelper.normalize_phone(num)
+        content_2     = event.sms_content(EventNotificationSubscription::SERVICE_USER)
+        sender_id_2   = event.sms_sender_id
+        customer_id_2 = event.shipx_customer.id
+      
+        if SidekiqWorker.is_worker_active?(EventSmsWorker)
+          Rails.logger.info("EventSmsWorker: sending SMS (Call 2) via Sidekiq")
+          EventSmsWorker.perform_async(phone_2, content_2, sender_id_2, customer_id_2)
+        else
+          Rails.logger.info("EventSmsNotifier: fallback to DelayedJob (Call 2)")
+          EventSmsNotifier.new.send_later(:send_sms, phone_2, content_2, sender_id_2, customer_id_2)
+        end
       end
     end
   end
@@ -336,7 +370,14 @@ class BelNotifier
       else
         email_ids = [] #["HENRIQUES.KOSTNER1@mahindra.com", "senthil.p@shipx.in", "BAKSHI.PARVINDER@mahindra.com", "OMBASE.BHAGWAT@mahindra.com"]
       end
-      CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+
+      if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+        Rails.logger.info("custom-extension-ba_notifier sidekiq-success---SendCustomNotificationEmailWorker---")
+        SendCustomNotificationEmailWorker.perform_async("Company",2, email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content) if email_ids.present?
+      else
+        Rails.logger.info("custom-extension-ba_notifier-success---delayed-job---")
+        CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Success - #{params[:original_params]["action"].to_s.try(:titleize)} #{params[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if email_ids.present?
+      end 
     end
     return params
   end
@@ -347,7 +388,28 @@ class BelNotifier
     if param[:original_params]["company"].present?
       email_ids << "M360SHIPX.SUPPORT@mllltd.zohodesk.com"
     end
-    CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Company.find(2), email_ids, "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", content.html_safe, []) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      SendCustomNotificationEmailWorker.perform_async(
+        "Company",
+        2, 
+        email_ids, 
+        "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", 
+        content
+      ) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    else
+      Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+      CustomNotificationMailer.send_later_with_options(
+        {queue: 'custom_mail'}, 
+        :mail_with_attachments, 
+        Company.find(2), 
+        email_ids, 
+        "BEL - PROD - Error - #{param[:original_params]["action"].to_s.try(:titleize)} #{param[:original_params]["controller"].to_s.split('/').last.try(:titleize)} Request & Response", 
+        content.html_safe, 
+        []
+      ) if param[:original_params]["consignment"].present? || param[:original_params]["company"].present?
+    end
+    
     response = param[:response_body]
   end
 

@@ -53,7 +53,9 @@ class ProvisionDetail < ActiveRecord::Base
   serialize :line_items, Array
 
   def post_data
+    Rails.logger.info "SAPProvision post_data: provision detail.rb"
     ExtensionManager.call_extension(:provision_detail_post_data, participants, self)
+    #send_provision in sap_provision_master
   end
 
   def service_provider
@@ -105,7 +107,7 @@ class ProvisionDetail < ActiveRecord::Base
     return unless FAILED.include?(status)
     ProvisionDetail.transaction do
       self.update_attributes(status: status == ProvisionDetail::SUBMIT_FAILED ? ProvisionDetail::IN_PROGRESS : ProvisionDetail::REQUEST_FOR_REVISE)
-      self.send_later_with_options({queue: 'provision'}, :post_data)
+      self.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
     end
   end
 

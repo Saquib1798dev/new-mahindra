@@ -1,7 +1,6 @@
 require 'logger'
 require 'csv'
 require 'httparty'
-
 ### event = 5525108
 class SangtiIntegration
 	Rails.logger.info("Sangti start time: #{Time.current}")
@@ -374,7 +373,14 @@ class SangtiIntegration
 	def sangti_error_email(response_body, trip_id)
     users = sangti_params[:sangti][:email_ids]
     Rails.logger.error "Sangti: users email ids: #{users}"
-    NotificationMailer.delay(queue: 'addnl').sangti_error_mailer(users, response_body, trip_id)
+		if SidekiqWorker.is_worker_active?(SangtiErrorMailerWorker)
+      Rails.logger.info("SangtiIntegration-custom_extensions-sangti_error_email---SangtiErrorMailerWorker---")
+			SangtiErrorMailerWorker.perform_async(users, response_body, trip_id)
+    else
+      Rails.logger.info("SangtiIntegration-custom_extensions-sangti_error_email---delayed-job---")
+			NotificationMailer.delay(queue: 'addnl').sangti_error_mailer(users, response_body, trip_id)
+    end
+
     Rails.logger.error "Sangti: Sending error email with response: #{response_body}"
   end
 end

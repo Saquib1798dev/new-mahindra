@@ -8,5 +8,5 @@ else
 end 
 Delayed::Worker.default_queue_name = 'upgrade'
 
-Delayed::Worker.max_attempts = 25
-
+Delayed::Worker.max_attempts = 10
+Delayed::Worker.sleep_delay = 5

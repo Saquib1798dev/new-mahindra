@@ -754,8 +754,17 @@ puts "Loading request.rb inside"
     else
       Request.transaction do
         response.update_attributes!(:is_booked => true)
-        ExtensionManager.call_extension(:after_request_booking, participants, self) if self.is_a?(Quote) 
-        response.send_later(:get_and_assign_service_lane) if quote?
+        ExtensionManager.call_extension(:after_request_booking, participants, self) if self.is_a?(Quote)
+
+        #here is the delayed job change
+        #sidekiq
+        if SidekiqWorker.is_worker_active?(GetAndAssignServiceLaneWorker)
+          Rails.logger.info("request---GetAndAssignServiceLaneWorker---")
+          GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
+        else
+          Rails.logger.info("request---get_and_assign_service_lane---")
+          response.send_later(:get_and_assign_service_lane) if quote?
+        end
         return true if can_book_with_multiple_service_providers?
         close_booking
         build_booking_event
@@ -855,7 +864,13 @@ puts "Loading request.rb inside"
   end
 
   def initialize_responses_offline
-    self.send_later :synchronous_initialize_responses
+    if SidekiqWorker.is_worker_active?(SynchronousInitializeResponsesWorker)
+      Rails.logger.info("Sidekiq active - queuing SynchronousInitializeResponsesWorker")
+      SynchronousInitializeResponsesWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Sidekiq inactive - using Delayed Job for synchronous_initialize_responses")
+      self.send_later(:synchronous_initialize_responses)
+    end    
   end
 
   #def mediate_services(customer, from_service_provider_id_list, service_provider_facility_hash={}, mediator_chain=[])
@@ -1133,7 +1148,13 @@ puts "Loading request.rb inside"
   def reinitialize_responses_offline
     Request.shipx_transaction do
       self.update_attributes!(:status => PROCESSING)
-      self.send_later :reinitialize_responses
+      if SidekiqWorker.is_worker_active?(ReinitializeResponsesWorker)
+        Rails.logger.info("Sidekiq active - queuing ReinitializeResponsesWorker")
+        ReinitializeResponsesWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Sidekiq inactive - using Delayed Job for reinitialize_responses")
+        self.send_later(:reinitialize_responses)
+      end      
     end
   end
 

@@ -321,7 +321,12 @@ class Integration::ConsignmentsController < Integration::IntegrationsController
     raise APIError.new(message: "Invalid attachment type", status: APIError::RecordInvalid, code: "API00014") unless Attachment.valid_type?(consignment, params[:attachment_type], current_user.try(:company_id), ignore_status_check=true)
     raise APIError.new(message: "Invalid file", status: APIError::RecordInvalid, code: "API00015") unless params[:file].present?
     
-    consignment.add_attachement(params, current_user.try(:id))
+    begin
+      consignment.add_attachement(params, current_user.try(:id))
+    rescue => e
+      Rails.logger.error("Attachment error: #{e.class} - #{e.message}")
+      raise APIError.new(message: "Error while attaching file", status: APIError::SystemError, code: APIError::UNKNOWN_ERROR_CODE)
+    end
 
     respond_to do |format|
       format.xml  { render xml: consignment.to_xml(only: [:id, :number], root: :lr) }

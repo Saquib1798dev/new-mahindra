@@ -22,7 +22,15 @@ class ProposalRequestHeader < ActiveRecord::Base
          ]
 
   def mark_closed_offline
-    self.send_later(:mark_closed) unless closed
+    unless closed
+      if SidekiqWorker.is_worker_active?(MarkClosedWorker)
+        Rails.logger.info("▶ Sidekiq active - queuing MarkClosedWorker for #{self.class}(#{self.id})")
+        MarkClosedWorker.perform_async(self.class.name, self.id)
+      else
+        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for mark_closed on #{self.class}(#{self.id})")
+        self.send_later(:mark_closed)
+      end
+    end    
   end
 
   def mark_closed

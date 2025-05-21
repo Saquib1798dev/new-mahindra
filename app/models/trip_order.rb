@@ -7,9 +7,12 @@ class TripOrder < TransportOrder
 
 
   def self.transfer_lrs_charges_to_trip_order!(manifest, dispatch_date=Time.current, state=TransportOrder::DISPATCHED)
-    return unless manifest.challan.present? && 
-                      manifest.shipper_ids.size == 1
-
+    # return unless manifest.challan.present? && manifest.shipper_ids.size == 1
+    if manifest&.lane&.shipper_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless manifest&.challan.present? && manifest&.shipper_ids.size == 1
+    elsif manifest&.lane&.company_group_id.present?
+      raise ShipxException.new("Unable to create trip order", self) unless manifest&.challan.present?
+    end
     # in order to qualify for Trip level billing, manifest must belong
     # to a single Shipper
 
@@ -171,7 +174,15 @@ class TripOrder < TransportOrder
   end
 
   def record_cost_plus_charges_offline
-    self.send_later :record_cost_plus_charges if apply_cost_plus_charges?
+    if apply_cost_plus_charges?
+      if SidekiqWorker.is_worker_active?(RecordCostPlusChargesWorker)
+        Rails.logger.info("TripOrder---record_cost_plus_charges_offline---RecordCostPlusChargesWorker---")
+        RecordCostPlusChargesWorker.perform_async(self.id, self.class.name)
+      else
+        Rails.logger.info("TripOrder---record_cost_plus_charges_offline---DelayedJob---")
+        self.send_later(:record_cost_plus_charges)
+      end
+    end
   end
 
   def record_cost_plus_charges

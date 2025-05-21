@@ -2,13 +2,25 @@ class M360intutrackGpsIntegration < IntutrackGpsIntegration
   def send_dispatch_event(challan)
     Challan.transaction do
       super
-      M360unifiedGpsIntegration::Dispatch.new(challan).send_later(:transmit)
+      if SidekiqWorker.is_worker_active?(M360GpsTransmitWorker)
+        Rails.logger.info("gps---M360GpsTransmitWorker---")
+        M360GpsTransmitWorker.perform_async(challan.id)
+      else
+        M360unifiedGpsIntegration::Dispatch.new(challan).send_later(:transmit)
+      end
     end
   end
   def send_delivery_event(challan)
     Challan.transaction do
       super
-      M360unifiedGpsIntegration::Delivery.new(challan).send_later(:transmit) if challan.dispatch_date > "2020-09-04 15:45:30 +0530".to_datetime
+      if challan.dispatch_date > "2020-09-04 15:45:30 +0530".to_datetime
+        if SidekiqWorker.is_worker_active?(M360GpsDeliveryTransmitWorker)
+          Rails.logger.info("gps---M360GpsDeliveryTransmitWorker---")
+          M360GpsDeliveryTransmitWorker.perform_async(challan.id)
+        else
+          M360unifiedGpsIntegration::Delivery.new(challan).send_later(:transmit)
+        end
+      end      
     end
   end
 end

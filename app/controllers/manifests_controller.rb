@@ -133,7 +133,7 @@ class ManifestsController < DesktopController
     
   end
 
-  def confirm_draft_lrs
+  def confirm_draft_lrs_old
     lr_ids = params[:lr_list]
     error = []
     succ = []
@@ -187,6 +187,23 @@ class ManifestsController < DesktopController
     end
   end
 
+  def confirm_draft_lrs
+    lr_ids = params[:lr_list]
+    Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
+    if lr_ids.present?
+      lr_ids.each_slice(5) do |ids|
+        @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params)
+      end
+
+      Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // END // Time.now: #{Time.now}")
+      flash[:notice] = "Selected LRs confirmation in process, kindly refresh after sometime."
+      redirect_to manifest_path
+    else
+      flash[:error] = "Please select LRs to confirm"
+      redirect_to draft_lrs_manifest_path(@manifest)
+    end
+  end
+
   def fetch_ba_list
     @service_providers = []
     provided_service_option_id = params[:provided_service_option_id].to_i
@@ -222,12 +239,13 @@ class ManifestsController < DesktopController
   end
   
   def lrs
+    ### one we click on + button add consigmnets
     if @manifest.closed?
       flash[:notice] = "This manifest is closed, please create a new one."
       redirect_to manifests_path
     else
-      @lrs         = @manifest.all_eligible_lrs(include_arr, current_user)
-      @added_lrs  = @manifest.added_lrs.includes(include_arr).all
+      @lrs = @manifest.all_eligible_lrs(include_arr, current_user)
+      @added_lrs = @manifest.added_lrs.includes(include_arr).all
     end
   end
 
@@ -257,7 +275,8 @@ class ManifestsController < DesktopController
         case params[:theme]
           when 'LR No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest(lr_numbers, current_user.facility_id, current_user)
-            update_lr_for_multileg_movements(params)
+            Rails.logger.info "Multileg Check eligible count : #{lr_added_count.inspect}"
+            update_lr_for_multileg_movements(params) if lr_added_count > 0
           when 'DO No.'
             lr_added_count = @manifest.find_eligible_lrs_and_add_to_manifest_do_number_wise(lr_numbers, current_user.facility_id, current_user)
           when 'Inv Ref No.'
@@ -285,6 +304,7 @@ class ManifestsController < DesktopController
           format.js { js_redirect_to(lrs_manifest_path(@manifest)) }
       else
         begin
+          update_lr_for_multileg_movements(params)
           @manifest.add_lrs!(get_ids(params[:lrs]), current_user.facility_id)
           @manifest.reload
         format.html { flash[:notice] = "Successfully added LRs."
@@ -366,6 +386,7 @@ class ManifestsController < DesktopController
       if @manifest.closed? #TODO: we need to check if it has been dispatched from this facility
         redirect_to_manifest_show
       elsif params[:lrs].present? && @manifest.remove_lrs(get_ids(params[:lrs]))
+        multipeg_update_consignee_remove_lr(params)
         redirect_path = params[:remove_lrs] == "true" ? from_remove_lrs_manifest_path(@manifest, remove_lrs: true) : lrs_manifest_path(@manifest)
         format.html {
           flash[:notice] = "Successfully removed LRs."
@@ -932,8 +953,12 @@ class ManifestsController < DesktopController
   def dispatch_update
     # raise dispatch event, update VHC with seal#
     begin
-      if @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
-        @manifest.dispatch(params[:event])
+      challan = @manifest.challan
+      if challan&.type == "Lr" && challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
+        flash[:error] = 'Billable weight must be greater than weight'
+        redirect_back_or_default(params[:return_url])
+      elsif @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
+          @manifest.dispatch(params[:event])
         flash[:notice] = "Successfully recorded dispatch"
         redirect_to(redirect_path_after_dispatch_challan(@manifest))
       else
@@ -1312,10 +1337,21 @@ class ManifestsController < DesktopController
   end
 
   def email_trip_lr
-    if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateManifestPdfWorker)
+      Rails.logger.info("manifest-controller---GeneratePdfSendMailWorker---")
+      check_flag = GenerateManifestPdfWorker.perform_async(@manifest.id, params[:email_ids], current_company.id, current_user.id, params[:file_type], params[:attachment_as_link])
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed-job---")
+      if params[:email_ids].present? && @manifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link])
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end
@@ -1326,10 +1362,21 @@ class ManifestsController < DesktopController
   end
   
   def email_submanifest_lrs
-    if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateSubmanifestPdfWorker)
+      Rails.logger.info("manifest-controller---GenerateSubmanifestPdfWorker---")
+      check_flag = GenerateSubmanifestPdfWorker.perform_async([params[:email_ids]].flatten, current_company.id, current_user.id, @submanifest.id)
+      if params[:email_ids].present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     else
-      flash[:error] = "Please provide email id"
+      Rails.logger.info("manifest-controller---delayed job for submanifest---")
+      if params[:email_ids].present? && @submanifest.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user)
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide email id"
+      end
     end
     redirect_to manifest_path(@manifest)
   end
@@ -1554,6 +1601,64 @@ end
   end 
   private
 
+
+  def multipeg_update_consignee_remove_lr(params)
+    # Ensure lr_ids is an array of IDs
+    lr_ids = Array(params[:lrs].keys.first)
+    lrs = Lr.where(id: lr_ids)  # Query with the correct array format
+    # Use find_each for batch processing (good for large datasets)
+    lrs.find_each do |lr|
+      quote = lr.quote
+      facility = quote&.destination_coordinate&.coordinatable
+      if facility.present? && quote.present?
+        Rails.logger.info "Multileg remove LR Facility: #{facility.inspect}, Quote: #{quote.inspect}"
+
+        contact_user = facility&.contact_user
+        begin
+          # Efficient update using `update` instead of `update_attributes`
+          if lr.update(
+              consignee_company_name: quote&.consignee_company_name,
+              consignee_company_id: facility&.company_id,
+              consignee_address_id: facility&.id,
+              consignee_pin: facility&.pin,
+              consignee_address_line1: facility&.address_line1,
+              consignee_address_line2: facility&.address_line2,
+              consignee_address_line3: facility&.address_line3,
+              consignee_city: facility&.city,
+              consignee_state: facility&.state,
+              consignee_name: contact_user&.name,
+              consignee_country_code: facility&.contact_user_country_code,
+              consignee_phone: facility&.contact_user_phone,
+              consignee_email: contact_user&.email,
+              consignment_edit_reason_type: "",  # Empty string if not needed
+              reason_notes: "",  # Empty string if not needed
+              pending_charge_updates: "false"
+            )
+            Rails.logger.info "Consignee address update successful for LR number multileg: #{lr.number}"
+            flash[:notice] = "Consignee address update successful for LR number multileg: #{lr.number}"
+          else
+            flash[:notice] = "Failed to update consignee address Lrs multileg movements: #{lr.errors.full_messages.join(', ')}"
+          end
+        rescue ActiveRecord::RecordInvalid => e
+          Rails.logger.error "Update failed for LR number multileg: #{e.message}"
+          flash[:error] = "Error updating consignee address: #{e.message}"
+        rescue StandardError => e
+          Rails.logger.error "Unexpected error for LR number multileg: #{e.message}"
+          flash[:error] = "Unexpected error occurred. Please try again."
+        end
+      end
+      # Background job for recalculating charges
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
+    end
+  end
+
+
   def manifest_lr(manifest_id,params,user)
     puts "MANIFEST ID : #{manifest_id}"
     manifest = Manifest.find manifest_id
@@ -1693,13 +1798,15 @@ end
   def update_lr_for_multileg_movements(params)
     return unless current_company.name == "MLL M&M INBOUND"
     error_lrs_count = []
-    
     params_manifest_id = params["id"].to_i
     manifest = Manifest.find_by_id(params_manifest_id)
     
-    lr_numbers = params.dig(:manifest, :lrs_numbers)&.split(",")
+    lr_numbers = params.dig(:manifest, :lrs_numbers)&.split(",") unless params[:action] == "add_lrs"
+    lr_numbers = params.dig(:lrs).keys  if params[:action] == "add_lrs" ### For + button Add consimt
+    Rails.logger.info "LR numbers for multileg: #{lr_numbers}"
     return if lr_numbers.blank?
-    lrs = Lr.where("number IN (?)",lr_numbers)
+    lrs = Lr.where("number IN (?)",lr_numbers) unless params[:action] == "add_lrs"
+    lrs = Lr.where("id IN (?)",lr_numbers)  if params[:action] == "add_lrs" ### For +btn add_lrs action
     lrs.each do |lr|
       facility = manifest.try(:lane).try(:destination_coordinate).try(:coordinatable)
       if validate_lr(lr, error_lrs_count, params_manifest_id) && facility.present?
@@ -1732,7 +1839,13 @@ end
            Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
           end
       end
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 end

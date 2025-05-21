@@ -701,7 +701,31 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if lr.loaded?(@manifest.try(:id))  
           @message = "Package Already Loaded"
         else
-          @manifest.send_later(:add_and_load_trailer_by_scan, lr, params[:package_label], current_user, params[:lat], params[:lng], "all", 'Mobile2App')
+          if SidekiqWorker.is_worker_active?(AddAndLoadTrailerByScanWorker)
+            Rails.logger.info("manifest---AddAndLoadTrailerByScanWorker---")
+            AddAndLoadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              params[:package_label],
+              current_user.id,
+              params[:lat],
+              params[:lng],
+              "all",
+              "Mobile2App"
+            )
+          else
+            @manifest.send_later(
+              :add_and_load_trailer_by_scan,
+              lr,
+              params[:package_label],
+              current_user,
+              params[:lat],
+              params[:lng],
+              "all",
+              "Mobile2App"
+            )
+          end          
           @message = "Successfully Loaded LR"
         end
       elsif lr.present?
@@ -709,7 +733,31 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if !lr.can_be_added_by_scan?(@manifest, current_user) 
           @message = "Can't Add & Load Lr: #{lr.number}"
         elsif @manifest.add_lrs!([lr.id], lr.consignor_address_id)
-          @manifest.send_later(:add_and_load_trailer_by_scan, lr, params[:package_label], current_user, params[:lat], params[:lng], "all", 'Mobile2App')
+          if SidekiqWorker.is_worker_active?(AddAndLoadTrailerByScanWorker)
+            Rails.logger.info("manifest---AddAndLoadTrailerByScanWorker---")
+            AddAndLoadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              params[:package_label],
+              current_user.id,
+              params[:lat],
+              params[:lng],
+              "all",
+              "Mobile2App"
+            )
+          else
+            @manifest.send_later(
+              :add_and_load_trailer_by_scan,
+              lr,
+              params[:package_label],
+              current_user,
+              params[:lat],
+              params[:lng],
+              "all",
+              "Mobile2App"
+            )
+          end
           @message = "Successfully Loaded LR"
         else
           @message = "LR Loading Failed"
@@ -726,7 +774,30 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if @manifest.package_loaded?(params[:package_label])
           @message = "Package Already Loaded"
         else
-          @manifest.send_later(:add_and_load_trailer_by_scan, lr, params[:package_label], current_user, params[:lat], params[:lng], nil, 'Mobile2App') # send later
+          if SidekiqWorker.is_worker_active?(AddAndLoadTrailerByScanWorker)
+            AddAndLoadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              params[:package_label],
+              current_user.id,
+              params[:lat],
+              params[:lng],
+              nil,
+              "Mobile2App"
+            )
+          else
+            @manifest.send_later(
+              :add_and_load_trailer_by_scan,
+              lr,
+              params[:package_label],
+              current_user,
+              params[:lat],
+              params[:lng],
+              nil,
+              "Mobile2App"
+            )
+          end
           @message = "Successfully Loaded Package"
         end
       elsif lr.present?
@@ -734,7 +805,30 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if !lr.can_be_added_by_scan?(@manifest, current_user)
           @message = "Can't Load Package of Lr: #{lr.number}"
         elsif @manifest.add_lrs!([lr.id], lr.consignor_address_id)
-          @manifest.send_later(:add_and_load_trailer_by_scan, lr, params[:package_label], current_user, params[:lat], params[:lng], nil, 'Mobile2App') # send later
+          if SidekiqWorker.is_worker_active?(AddAndLoadTrailerByScanWorker)
+            AddAndLoadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              params[:package_label],
+              current_user.id,
+              params[:lat],
+              params[:lng],
+              nil,
+              "Mobile2App"
+            )
+          else
+            @manifest.send_later(
+              :add_and_load_trailer_by_scan,
+              lr,
+              params[:package_label],
+              current_user,
+              params[:lat],
+              params[:lng],
+              nil,
+              "Mobile2App"
+            )
+          end
           @message = "Successfully Loaded Package"
         else
           @message = "Package Loading Failed"
@@ -784,7 +878,24 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if lr.unloaded?(@manifest.try(:id))  
           @message = "Package Already Unloaded"
         else
-          @manifest.send_later(:add_and_unload_trailer_by_scan, lr, current_user, '', "all")
+          if SidekiqWorker.is_worker_active?(AddAndUnloadTrailerByScanWorker)
+            AddAndUnloadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              current_user.id,
+              '',
+              'all'
+            )
+          else
+            @manifest.send_later(
+              :add_and_unload_trailer_by_scan,
+              lr,
+              current_user,
+              '',
+              'all'
+            )
+          end          
           @message = "Successfully Unloaded LR"
         end
       elsif lr.present?
@@ -792,7 +903,24 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if !lr.can_be_added_by_scan?(@manifest, current_user, "unload") 
           @message = "Can't Add & Unload Lr: #{lr.number}"
         elsif @manifest.add_lrs!([lr.id], lr.consignor_address_id)
-          @manifest.send_later(:add_and_unload_trailer_by_scan, lr, current_user, '', "all")
+          if SidekiqWorker.is_worker_active?(AddAndUnloadTrailerByScanWorker)
+            AddAndUnloadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              current_user.id,
+              '',
+              'all'
+            )
+          else
+            @manifest.send_later(
+              :add_and_unload_trailer_by_scan,
+              lr,
+              current_user,
+              '',
+              'all'
+            )
+          end          
           @message = "Successfully Unloaded LR"
         else
           @message = "LR Unloading Failed"
@@ -810,7 +938,22 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if @manifest.package_unloaded?(params[:package_label])
           @message = "Package Already Unloaded"
         else
-          @manifest.send_later(:add_and_unload_trailer_by_scan, lr, current_user, params[:package_label]) # send later
+          if SidekiqWorker.is_worker_active?(AddAndUnloadTrailerByScanWorker)
+            AddAndUnloadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              current_user.id,
+              params[:package_label]
+            )
+          else
+            @manifest.send_later(
+              :add_and_unload_trailer_by_scan,
+              lr,
+              current_user,
+              params[:package_label]
+            )
+          end          
           @message = "Successfully Unloaded Package"
         end
       elsif lr.present?
@@ -818,7 +961,22 @@ class Mobile2::LrsController < Mobile2::Mobile2Controller
         if !lr.can_be_added_by_scan?(@manifest, current_user, "unload")
           @message = "Can't Add & Unload Lr: #{lr.number}"
         elsif @manifest.add_lrs([lr.id], lr.consignor_address_id)
-          @manifest.send_later(:add_and_unload_trailer_by_scan, lr, current_user, params[:package_label]) # send later
+          if SidekiqWorker.is_worker_active?(AddAndUnloadTrailerByScanWorker)
+            AddAndUnloadTrailerByScanWorker.perform_async(
+              @manifest.class.name,
+              @manifest.id,
+              lr.id,
+              current_user.id,
+              params[:package_label]
+            )
+          else
+            @manifest.send_later(
+              :add_and_unload_trailer_by_scan,
+              lr,
+              current_user,
+              params[:package_label]
+            )
+          end          
           @message = "Successfully Unloaded Package"
         else
           @message = "Package Unloading Failed"

@@ -90,7 +90,7 @@
   <span>Inherited From: <b><%= inherited_from_contract_details(@contract.additional_charge_inherited_from_contract, @contract_type) %></b></span>
   <br/>
 <% end %>
-
+<% unless @contract.defined_by_supplementary_service? || @contract.additional_charge_inherited_from_contract_id.present? %>
   <%= form_for @contract, :url => update_rates_contract_path(@contract, :type => @contract_type), :html =>{:class => 'full_width', id: 'additional_charges'} do |f| -%>
     <%= render 'edit_rates_additional', :f => f, :rating_rules => @additional_rating_rules %>
     <div class="clear"></div>
@@ -98,6 +98,7 @@
       <%= facebox_link_to content_tag(:span, [Contract::DEFINED_BY_SUPPLEMENTARY_SERVICE].include?(@contract.defined_by) ? 'New Charge' : 'New Additional Charge'), :url => new_contract_rating_rule_path(@contract, :type => @contract_type, :charge_type => RatingRule::NEW_ADDITIONAL_CHARGE_TYPE), :method => :get, :html => {:class => 'button'} %>
     <% end -%>
   <% end -%>
+<% end -%>
   <div id="events">
     <% events = Hold.all_events(@contract, current_user,nil,nil,10) %>
     <%= render 'common_partials/events', {:events => events, :show_more => events.count >= 10, _controller: params["controller"], obj: @contract} %>

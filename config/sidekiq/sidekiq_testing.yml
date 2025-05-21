@@ -1,0 +1,22 @@
+:concurrency: 15
+:queues:
+  - [default, 5]
+  - [invoicepdf, 4]
+  - [mailers, 4]
+  - [file, 3]
+  - [master, 3]
+  - [reports, 5]
+  - [custom_mail, 2]
+  - [async, 2]
+
+
+redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true
+
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true

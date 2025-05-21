@@ -90,7 +90,8 @@ module ManifestImportHelper
 		def dispatch_trip(occurred_at, current_user)
 			Manifest.transaction do
 				facility_ids = current_user.facility_ids
-				event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
+				# event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
+				event_location_facility_id = check_dispatch_pending_facilities(facility_ids).to_a.first
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
 				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
 				compute_rates(current_user) if @manifest.invalid_lr_present?
@@ -107,7 +108,15 @@ module ManifestImportHelper
 		def confirm_before_dispatch_in_import(current_user)
 			Manifest.transaction do
 				TripOrder.transfer_lrs_charges_to_trip_order!(@manifest, Time.now, TransportOrder::CREATED) if @manifest.lane.trip_level_billing?
-				@manifest.send_later(:google_api_trip_distance, true, true) if @manifest.can_record_google_api_distance?
+				if @manifest.can_record_google_api_distance?
+					if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
+						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---GoogleApiTripDistanceWorker---")
+						GoogleApiTripDistanceWorker.perform_async(@manifest.id, true, true)
+					else
+						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---DelayedJob---")
+						@manifest.send_later(:google_api_trip_distance, true, true)
+					end
+				end
 				@manifest.handle_outsourced_delivery({created_id: current_user.try(:id), occurred_at: Time.current}) if @manifest.outsourced_delivery? && @manifest.secondary_service_provider.present?
 				@manifest.auto_generate_manifest_stops if @manifest.auto_generate_manifest_stops?
 				@manifest.challan.try(:process_attached_vehicle) unless @manifest.challan.try(:delivered?) || @manifest.challan.is_a?(Lr)
@@ -121,6 +130,8 @@ module ManifestImportHelper
 			Manifest.transaction do
 				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
 					@manifest.confirm_before_dispatch(current_user)
+					@manifest.reload
+					@manifest.trip_order.compute_rate_online if @manifest.trip_order.present?
 				else
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|
@@ -130,9 +141,8 @@ module ManifestImportHelper
 					end
 				end
 				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
-        @challan.save!
+        @manifest.reload
         @manifest.challan.reload if @manifest.challan.present?
-        @manifest.save!
 			end
 		end
 
@@ -171,6 +181,17 @@ module ManifestImportHelper
 					errors << "Unable to determine Service" if lr_attrs[:provided_service_option_id].blank?
 					errors << "Origin and Destination can't be same" if @lane.is_round_trip? && lr_attrs[:consignor_address_id] == lr_attrs[:consignee_address_id]
 				end
+				#New validation for duplicate LRs
+				lr_ids = lrs_attrs.map { |lr| lr[:lr_id] }.compact.uniq
+				@skip_creation_due_to_duplicate_lrs = false
+
+				if lr_ids.present?
+					existing_lrs = ManifestLr.joins(:manifest).where(lr_id: lr_ids).where.not(manifests: { status: 'closed' }).pluck(:lr_id)
+					if existing_lrs.any?
+					  @skip_creation_due_to_duplicate_lrs = true
+					  Rails.logger.info "Skipping trip creation due to duplicate LRs: #{existing_lrs.join(', ')}"
+					end
+				end
 				errors = errors.uniq
 			end
 
@@ -194,6 +215,10 @@ module ManifestImportHelper
 		  Manifest.transaction do
 		  	Rails.logger.info "Trip Import - Validation started : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
 				validate_for_create(trip_attrs, m_stops_attrs, lrs_attrs, challan_attrs, current_user)
+				if @skip_creation_due_to_duplicate_lrs
+				  Rails.logger.info "Trip Import - Skipping creation due to duplicate LRs : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
+				  next
+				end
 				Rails.logger.info "Trip Import - Validation ended : PID : #{$$} : Trip Ref# - #{attrs[:reference_number]} ----> #{DateTime.now}"
 		  	create_manifest_and_lrs(trip_attrs, m_stops_attrs, lrs_attrs, current_user)
 		  	Rails.logger.info "Trip Import - Manifest and Lr creation Done : PID : #{$$} : Trip# - #{@manifest.try(:number)} Ref# #{attrs[:reference_number]}----> #{DateTime.now}"
@@ -361,9 +386,13 @@ module ManifestImportHelper
 			@lane_facilities.detect{|f| [f.code.try(:strip).try(:downcase), f.name.try(:strip).try(:downcase)].include?(TranstechHelper.sanitize_xlsx_str(name.downcase))}
 		end
 
-                def can_add_to_manifest?(lr, manifest)
-                        lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
-                end		
+    def can_add_to_manifest?(lr, manifest)
+      lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
+    end
+
+    def check_dispatch_pending_facilities(sp_facility_ids=[])
+      @manifest.visible_planned_stops.select { |s| s.dispatchable?(sp_facility_ids) }.map(&:facility_id)
+    end
 	end
 
 end

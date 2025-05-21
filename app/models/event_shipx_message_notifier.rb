@@ -6,7 +6,18 @@ class EventShipxMessageNotifier
       facilities   = facilities_to_notify(event, company_role_type, SHIPX_MESSAGE)
       if facilities.present?
         facility_ids = facilities.map(&:id)
-        send_later(:deliver_message, facility_ids, event, company_role_type)
+        if SidekiqWorker.is_worker_active?(DeliverMessageFromNotifierWorker)
+          Rails.logger.info("EventShipxMessageNotifier---notify---DeliverMessageFromNotifierWorker---")
+          DeliverMessageFromNotifierWorker.perform_async(
+            self.id,
+            facility_ids,
+            event.id,
+            company_role_type
+          )
+        else
+          Rails.logger.info("EventShipxMessageNotifier---notify---DelayedJob---")
+          self.send_later(:deliver_message, facility_ids, event, company_role_type)
+        end
       end
     end
   end

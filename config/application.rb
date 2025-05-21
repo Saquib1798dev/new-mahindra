@@ -60,6 +60,7 @@ module Migration
     # Dir[Rails.root.join('lib', 'shipx', '*.rb')].each do |file|
     #   load file
     # end
+    config.autoload_paths += %W(#{config.root}/app/custom_extensions)
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration should go into files in config/initializers
@@ -100,9 +101,11 @@ module Migration
 
     # Configure sensitive parameters which will be filtered from the log file.
     config.filter_parameters += [:password]
+    config.active_job.queue_adapter = :sidekiq
 
     #action mailer
     config.action_mailer.delivery_method = :smtp
+    #config.action_mailer.deliver_later_queue_name = 'new_mailer'
     mailer_file_path = Rails.root.join('config', 'mailer.yml')
     config.action_mailer.smtp_settings = YAML.load(File.open(mailer_file_path)) if File.exists?(mailer_file_path)
 

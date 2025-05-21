@@ -1756,7 +1756,26 @@ class Lane < CoordinatePair
 
       self.update_attributes!(:route_planning_status => STATUS_REQUESTED)
       self.create_general_event({description: "Route Planning Requested."},user)
-      service_provider.send_later(:plan_trips_for_lane, self.id, manifest_truck_category_list, manifest_date, appointment_slot)
+      if SidekiqWorker.is_worker_active?(PlanTripsForLaneWorker)
+        Rails.logger.info("Lane---plan_trips---PlanTripsForLaneWorker---")
+        PlanTripsForLaneWorker.perform_async(
+          service_provider.id,
+          service_provider.class.name,
+          self.id,
+          manifest_truck_category_list,
+          manifest_date,
+          appointment_slot
+        )
+      else
+        Rails.logger.info("Lane---plan_trips---DelayedJob---")
+        service_provider.send_later(
+          :plan_trips_for_lane,
+          self.id,
+          manifest_truck_category_list,
+          manifest_date,
+          appointment_slot
+        )
+      end
     end
   end
 
@@ -1903,7 +1922,15 @@ class Lane < CoordinatePair
   end
 
   def set_denormalized_city_state_offline
-    self.send_later(:set_denormalized_city_state!) unless skip_denormalized_update
+    unless skip_denormalized_update
+      if SidekiqWorker.is_worker_active?(SetDenormalizedCityStateWorker)
+        Rails.logger.info("Lane---set_denormalized_city_state_offline---SetDenormalizedCityStateWorker---")
+        SetDenormalizedCityStateWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Lane---set_denormalized_city_state_offline---DelayedJob---")
+        self.send_later(:set_denormalized_city_state!)
+      end
+    end    
   end
 
   def fill_name_and_origin_coordinate

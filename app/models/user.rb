@@ -503,13 +503,35 @@ class User < ActiveRecord::Base
   def send_email(email_template_base_name, email_subject, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
     template = TemplateHelper.template(EMAIL, email_template_base_name, template_priority_order, reference, template_date)
     @content = ShipX::Xslt.new(template).apply_to(xml) if template.present? && xml.present?
-    NotificationMailer.delay.password_reset(self, email_subject, @content)
+    if SidekiqWorker.is_worker_active?(PasswordResetMailerWorker)
+      Rails.logger.info("User---send_mail---PasswordResetMailerWorker---")
+      PasswordResetMailerWorker.perform_async(self.id, email_subject, @content)
+    else
+      Rails.logger.info("User---send_mail---DelayedJob---")
+      NotificationMailer.delay.password_reset(self, email_subject, @content)
+    end
   end
 
   def send_message(template_base_name, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
     template, content_id = TemplateHelper.sms_template_with_content_id(template_base_name, template_priority_order, shipx_customer.try(:id), reference, template_date)
     sms_content = ShipX::Xslt.new(template).apply_to(xml) if template.present?
-    self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id) if mobile_number.present?
+    if mobile_number.present?
+    if SidekiqWorker.is_worker_active?(SendUserSmsWorker)
+        Rails.logger.info("User---send_message---SendUserSmsWorker---")
+        SendUserSmsWorker.perform_async(
+          self.id,
+          sms_content,
+          mobile_number,
+          false,
+          nil,
+          self.shipx_customer.try(:id),
+          content_id
+        )
+      else
+        Rails.logger.info("User---send_message---DelayedJob---")
+        self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id)
+      end
+    end
   end
 
   def send_reset_password_by_email
@@ -1700,7 +1722,7 @@ class User < ActiveRecord::Base
     @my_lanes
   end
 
-  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil)
+  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil, company_group_lane_id = nil)
     query = employed_by.operational_lanes.where(is_planner_lane: true)
     query = query.joins(:tags).where("tags.id in (?)", lane_classification_tags.map(&:id)) if lane_classification_tags.present?
     query = query.where(operation_type => true) if [:is_pickup_lane, :is_delivery_lane, :is_feeder_lane, :is_line_haul_lane].include?(operation_type)
@@ -1711,6 +1733,9 @@ class User < ActiveRecord::Base
     if shipper_id.present?
       shipper = Company.find_by_id(shipper_id)
       query = query.where("shipper_id = ? or company_group_id = ?", shipper_id, shipper.try(:company_group_id))
+    end
+    if company_group_lane_id.present?
+      query = query.where("company_group_id = ?", company_group_lane_id)
     end
     query = query.where(origin_coordinate_id: org_coordinates) if org_coordinates.present?
     if stop.present? && (operation_type == :is_line_haul_lane || operation_type == :is_feeder_lane)

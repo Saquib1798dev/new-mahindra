@@ -90,12 +90,29 @@ class SapProvisionMaster
   end
 
   def send_provision(provision_detail)
+    Rails.logger.info "SAP Provision Inside send_provision in SapProvisionMaster"
     @provision_detail = provision_detail
+    Rails.logger.info("Inside send_provision 93: #{@provision_detail&.inspect}")
+    Rails.logger.info "SAP Provision Inside send_provision 001 : #{@provision_detail.inspect}"
     @transport_order = @provision_detail.transport_order
+    #### By sandeeo for Duble provision
+    @to_pending_pd =  @transport_order.provision_details.where(status: [ProvisionDetail::CREATED])
+
+    Rails.logger.info("Inside send_provision 96: #{@to_pending_pd&.inspect}")
+    @earliest_to_pending_pd = @to_pending_pd&.first
+    @earliest_to_pending_pd =  @provision_detail if @earliest_to_pending_pd.nil?
+    Rails.logger.info("Inside send_provision 99 : #{@earliest_to_pending_pd&.inspect}")
+    Rails.logger.info "SAP Provision Inside send_provision 002 : #{@transport_order.inspect}"
     if @transport_order&.invoice&.submitted?
+      Rails.logger.info "SAP Provision Inside send_provision 003 : #{@transport_order.inspect}"
       generate_general_event("SAP Close: Invoice is Submitted")
       @provision_detail.close!
+    elsif @earliest_to_pending_pd&.id != @provision_detail&.id
+      Rails.logger.info("Inside send_provision 105: @earliest_to_pending_pd&.id != @provision_detail&.id ")
+      generate_general_event("Close Duplicate Provision Record")
+      @provision_detail.close!
     elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
+      Rails.logger.info "SAP Provision Inside send_provision 004 "
       # if last_revised
       #   @provision_detail.update_attributes(status: "In_progress")
       #   send_provision(@provision_detail)
@@ -110,30 +127,51 @@ class SapProvisionMaster
         #send_provision(@provision_detail)
       # end
     else
+      Rails.logger.info "SAP Provision Inside send_provision 005 : #{@provision_detail.inspect}"
       return unless @transport_order.edit_charge?
+      Rails.logger.info "SAP Provision Inside send_provision 006"
       if @provision_detail.is_revenue?
+        Rails.logger.info "SAP Provision Inside send_provision 007"
         @revenue_provision_detail = provision_detail
+        Rails.logger.info "SAP Provision Inside send_provision 008 : #{@revenue_provision_detail.inspect}"
         @cost_provision_detail = provision_detail.cost_provision_detail
+        Rails.logger.info "SAP Provision Inside send_provision 009 : #{@cost_provision_detail.inspect}"
       elsif @provision_detail.is_cost?
+        Rails.logger.info "SAP Provision Inside send_provision 0010 "
         @cost_provision_detail = provision_detail
+        Rails.logger.info "SAP Provision Inside send_provision 0011 : #{@cost_provision_detail.inspect}"
         @revenue_provision_detail = provision_detail.revenue_provision_detail
+        Rails.logger.info "SAP Provision Inside send_provision 0012 : #{@revenue_provision_detail.inspect}"
       end
 
       if @revenue_provision_detail.present? && !@revenue_provision_detail.status.in?(ProvisionDetail::COMPLETED_STATUS)
+        Rails.logger.info "SAP Provision Inside send_provision 0013 : #{@revenue_provision_detail.inspect}"
         @req_status = @revenue_provision_detail.status
+        Rails.logger.info "SAP Provision Inside send_provision 0014 : #{@req_status}"
         @revenue_provision_detail.update_attribute(:status, "in_progress") unless @req_status == "request_for_correction"
+        Rails.logger.info "SAP Provision Inside send_provision 0015"
         @transport_order = @revenue_provision_detail.transport_order
+        Rails.logger.info "SAP Provision Inside send_provision 0016 TO : #{@transport_order.inspect}"
         @contract = @transport_order.contract
+        Rails.logger.info "SAP Provision Inside send_provision 0017 : #{@contract.inspect}"
         if @contract.present?
+          Rails.logger.info "SAP Provision Inside send_provision 0018 : #{@contract.inspect}"
           @provision_detail = @revenue_provision_detail
+          Rails.logger.info "SAP Provision Inside send_provision 0019 1 : #{@provision_detail.inspect}---"
+          Rails.logger.info "SAP Provision Inside send_provision 0019 2 : #{get_attrs.inspect}---"
           @revenue_provision_detail.update_attributes(get_attrs)
+          Rails.logger.info "SAP Provision Inside send_provision 0020 #{get_attrs.inspect}"
           @revenue_provision_detail.set_provision_period_id
+          Rails.logger.info "SAP Provision Inside send_provision 0021"
           @revenue_provision_detail.save
+          Rails.logger.info "SAP Provision Inside send_provision 0022"
           @provision_detail = @revenue_provision_detail.reload
+          Rails.logger.info "SAP Provision Inside send_provision 0019 : #{@provision_detail.inspect}"
           send_revenue_provision
         else
+          Rails.logger.info "SAP Provision Inside send_provision 0020 "
           @provision_detail = @revenue_provision_detail
-          generate_general_event("SAP Revenue: No Contract is defined", Event::REJECTED)
+          generate_general_event("SAP Provision :: SAP Revenue: No Contract is defined", Event::REJECTED)
           @provision_detail.update_attributes(status: "submit_failed")
           return
           #raise ShipxException.new("SAP Revenue: No Contract is defined", @revenue_provision_detail)
@@ -220,13 +258,26 @@ class SapProvisionMaster
       contract_id = @provision_detail.transport_order.try(:contract_id)
       facility_id = @provision_detail.transport_order.try(:contract).try(:invoice_from_id)
     elsif @transport_order.is_a?(Lr)
+      Rails.logger.info "Logger 1  transport_order-> Provision: get_attrs: #{@transport_order.inspect}"
       transport_order_number = @transport_order.number
+      Rails.logger.info "Logger 2 -> Provision: get_attrs: #{transport_order_number.inspect}"
       _transaction_date = transaction_date.presence || @transport_order.original_eta
+      Rails.logger.info "Logger 3 -> Provision: get_attrs: #{_transaction_date.inspect}"
       provision_date = get_provision_date([@transport_order.dispatch_date, @transport_order.dispatch_event_created_at], [@transport_order.delivered_at, @transport_order.delivery_event_recorded_at])
+      Rails.logger.info "Logger 4 -> Provision: get_attrs: #{provision_date.inspect}"
       contract_id = @transport_order.try(:contract_id)
-      internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      Rails.logger.info "Logger 5 -> Provision: get_attrs: #{contract_id.inspect}"
+      if @transport_order.try(:contract)&.original_shipper_group_id.present? && @transport_order.try(:contract)&.group_data.present?
+        Rails.logger.info "Logger 5 if -> Provision: for the company group level: #{contract_id.inspect}"
+        internal_order_id = fetch_io_for_company_group_shipper(@transport_order)
+      else
+        Rails.logger.info "Logger 5 else -> Provision: for the default: #{contract_id.inspect}"
+        internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
+      end
+      Rails.logger.info "Logger 6 -> Provision: get_attrs: #{internal_order_id.inspect}"
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(TripOrder)
+      Rails.logger.info "Logger 7 TripOrder -> Provision: get_attrs: #{@transport_order.inspect}"
       dispatch_created = @transport_order.manifest.dispatch_event.try(:created_at)
       delivery_created = @transport_order.manifest.challan.events.detect { |e| e.event_type == Event::DELIVERED }.try(:created_at)
       transport_order_number = @transport_order.transport_order_reference
@@ -236,6 +287,7 @@ class SapProvisionMaster
       internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
       facility_id = @transport_order.try(:contract).try(:invoice_to_id)
     elsif @transport_order.is_a?(AttachedVehicleOrder)
+      Rails.logger.info "Logger 8 AttachedVehicleOrder -> Provision: get_attrs: #{@transport_order.inspect}"
       transport_order_number = @transport_order.transport_order_reference
       _transaction_date = transaction_date
       provision_date = get_provision_date([@transport_order.dispatch_date, nil], [@transport_order.delivered_at, Date.today])
@@ -245,6 +297,7 @@ class SapProvisionMaster
         internal_order_id = @transport_order.try(:contract).try(:internal_order_id)
       end
     elsif @transport_order.is_a?(Challan)
+      Rails.logger.info "Logger 9 Challan -> Provision: get_attrs: #{@transport_order.inspect}"
       dispatch_created = @transport_order.events.detect { |e| e.event_type == Event::DISPATCHED }.try(:created_at)
       delivery_created = @transport_order.events.detect { |e| e.event_type == Event::DELIVERED }.try(:created_at)
       transport_order_number = @transport_order.requestable_for_billing.try(:number)
@@ -275,7 +328,8 @@ class SapProvisionMaster
         internal_order_id = nil
         facility_id = @revenue_provision_detail.transport_order.outsourced_lr.try(:serving_facility_at_destination_id)
       elsif @revenue_provision_detail.present? && @revenue_provision_detail.transport_order.cost_contributers.present?
-        charges = @revenue_provision_detail.transport_order.cost_contributers.map(&:cost_charges).inject{|memo, el| memo.merge( el ){|k, old_v, new_v| old_v + new_v}}.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
+        # charges = @revenue_provision_detail.transport_order.cost_contributers.map(&:cost_charges).inject{|memo, el| memo.merge( el ){|k, old_v, new_v| old_v + new_v}}.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
+        charges = @transport_order.charges.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
       else
         charges = @transport_order.charges.except("service_tax", "igst_tax", "cgst_tax", "sgst_tax","ugst_tax")
       end
@@ -314,9 +368,11 @@ class SapProvisionMaster
     attrs[:provision_date] = provision_date if @provision_detail.provision_date != provision_date
     #attrs[:provision_date]  = @provision_detail.transport_order.delivered_at if @provision_detail.transport_order.try(:shipx_customer_id) == 485033 && @provision_detail.transport_order.delivered_at.present?
     attrs[:internal_order_id] = internal_order_id if @provision_detail.internal_order_id != internal_order_id
+    Rails.logger.info "Logger 10 attrs creation -> Provision: get_attrs:---#{@transport_order.inspect}-- #{attrs.inspect}"
     attrs[:contract_id] = contract_id if @provision_detail.contract_id != contract_id
     attrs[:facility_id] = facility_id if @provision_detail.facility_id != facility_id
     attrs[:internal_order_number] = internal_order_number if @provision_detail.internal_order_number.to_s != internal_order_number
+    Rails.logger.info "Logger 11 attrs end -> Provision: get_attrs: --#{@transport_order.inspect}---#{attrs.inspect}"
     attrs
   end
 
@@ -409,13 +465,14 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      active_cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
     else
       @provision_detail.transport_order.manage_provision_offline
     end
   end
 
   def send_revenue_provision
+    Rails.logger.info "SAP Provision :: send_revenue_provision "
     #if @provision_detail.provision_date.month != Time.now.month && (@provision_detail.provision_date.to_datetime.end_of_month + 3.days).end_of_day < Time.now
      # @provision_detail.update_attributes(status: "closed")
      # generate_general_event("SAP-Revenue Failed - Provision Period closed", Event::REJECTED)
@@ -429,9 +486,10 @@ class SapProvisionMaster
       #generate_general_event("Stopped Till Apr 3rd", Event::REJECTED)
       #return
       #
-      Rails.logger.info("SAP Revenue Request: #{revenue_json}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Request: #{revenue_json}")
       a = Time.now
       res = HttpSender.new(provision_url).post_json(revenue_json)
+      Rails.logger.info "SAP Provision sap provision : #{res}"
       b = Time.at(Time.now - a).utc.strftime "%M:%S"
       response_hash = JSON.parse(res.body.presence || "{}").to_h
       #notify_users("REVENUE PST", revenue_json, response_hash)
@@ -439,26 +497,27 @@ class SapProvisionMaster
       actual_record = response_hash.try(:[],"Record").try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first)
       doc_no = actual_record.try(:[], "PROVISION_DOC_NUM").presence || doc_no if doc_type == "ZF"
       fisc_year = actual_record.try(:[], "FISC_YEAR").presence || ""
-      Rails.logger.info("SAP Revenue Response: #{response_hash}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Response: #{response_hash}")
       if doc_no.to_i.zero?
         message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS")&.detect{|msg| msg["MSG_SNO"] == 0}.try(:[], "MESSAGE")
         doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
       end
-      generate_general_event("SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
+      generate_general_event("SAP Provision :: SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
       update_csv_file(revenue_json, doc_no, b)
       #raise ShipxException.new("code: #{res.code} body: #{res.body}", @provision_detail) 
       if doc_no.to_i.zero?
-        generate_general_event("SAP Response -> #{response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map) {|m| m["MESSAGE"]}.try(:join)}", Event::REJECTED)
+        generate_general_event("SAP Provision :: SAP Response -> #{response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map) {|m| m["MESSAGE"]}.try(:join)}", Event::REJECTED)
         status = doc_type == "ZF" ? "eta_failed" : "submit_failed"
         @provision_detail.update_attributes(status: status)
         notify_users("REVENUE PST", revenue_json, response_hash)
         return
       end
       status = doc_type == "ZF" ? "eta_submitted" : "submitted"
+      Rails.logger.info "SAP Provision :: #{status}"
       @provision_detail.update_attributes(ref4: doc_no, ref6: fisc_year, status: status)
       #@provision_detail.transport_order.revenue_provision_details.where('status not in (?)', ProvisionDetail::COMPLETED_STATUS).update_all(status: ProvisionDetail::CANCELLED)
     rescue Exception => e
-      Rails.logger.info("SAP Revenue Failed : #{e.message}")
+      Rails.logger.info("SAP Provision :: SAP Revenue Failed : #{e.message}")
       notify_users("REVENUE PST", revenue_json, res)
       @provision_detail.update_attributes(status: "request_for_correction") if @req_status == "request_for_correction"
       raise ShipxException.new("SAP Revenue: Unable to send revenue data. #{e.to_s} At: #{Time.now}", @provision_detail)
@@ -732,6 +791,19 @@ class SapProvisionMaster
 
   def cost_other_charge_gl_code
     @cost_other_charge_gl_code ||= cost_gl_codes.where(reference_1: "Other Charges").last.try(:name)
+  end
+
+  def fetch_io_for_company_group_shipper(transport_order)
+    contract = transport_order&.contract
+    group_data = contract&.group_data
+    shipper_id = transport_order&.shipper&.id
+    group_data_json = JSON.parse(group_data)
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
+    matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+    internal_order = matching_row["internalOrder"]
+    internal_order_id = InternalOrder.find(internal_order)&.id
+    Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"
+    return internal_order_id
   end
 
 end

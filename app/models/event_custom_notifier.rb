@@ -8,7 +8,15 @@ class EventCustomNotifier
       company_ids   = facilities.map(&:company_id).compact.uniq
 
       if company_ids.present?
-        send(:invoke_custom_notifier, company_ids, company_role_type, event)
+        #testcase1
+        #sidekiq
+        if SidekiqWorker.is_worker_active?(InvokeCustomNotifierWorker)
+          Rails.logger.info("after the if statement-InvokeCustomNotifierWorker-xxxx-here the worker running InvokeCustomNotifierWorker")
+          InvokeCustomNotifierWorker.perform_async(company_ids, company_role_type, event.id)
+        else
+          Rails.logger.info("after the if statement-delayed job for mail send -xxxx-here the delayed job is running")
+          send(:invoke_custom_notifier, company_ids, company_role_type, event)
+        end
       end
     end
   end

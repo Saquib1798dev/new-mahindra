@@ -795,7 +795,7 @@ extend Memoist
         evnts.push(manifest_lr.load_event) if manifest_lr.loaded_lr? && !external_tracking && manifest_lr.loaded_at.present?
         evnts.push(manifest_lr.unload_event) if manifest_lr.unloaded_lr? && manifest_lr.unloaded_at.present? && manifest_lr.unloaded_at < Rails.application.config.generate_fake_events_date
       end
-      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking))
+      evnts.push(*Manifest.tracking_events_for(self.id, external_tracking)) # this line is returning event of trip dispatch
     end
   end
 
@@ -1402,8 +1402,14 @@ extend Memoist
       manifests.map { |m| m.auto_close_on_unload?(consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
       self.create_or_update_transport_order_extension!(delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH)
 
-      send_later :create_cost_revenue_for_requestable if requestable.present?
-
+      if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        Rails.logger.info("lr---CreateCostRevenueRequestWorker---")
+        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      else
+        Rails.logger.info("lr---create_cost_revenue_for_requestable---")
+        send_later :create_cost_revenue_for_requestable if requestable.present?
+        #send_later :create_cost_revenue_for_requestable if requestable.present?
+      end
       # record delivery for associated transport orders
       [outsourced_from_lr, secondary_transport_order, last_mile_parent_lr, from_challan].compact.uniq.each do |_to|
         if !_to.rto?
@@ -1468,14 +1474,26 @@ extend Memoist
     Lr.transaction do
       self.delivered_at_location = self.delivered_at_location.to_s[0,100]
       save!
-      if self.can_record_pod? && !self.pod.present?  
-        self.send_later(:create_pod_record,is_pod_copy_received,current_user_id,self.delivered_at)
+      if self.can_record_pod? && !self.pod.present?
+        if SidekiqWorker.is_worker_active?(LrCreatePodRecordWorker)
+          Rails.logger.info("Lr---record_pod_and_update---LrCreatePodRecordWorker---")
+          LrCreatePodRecordWorker.perform_async(self.id, is_pod_copy_received, current_user_id, self.delivered_at)
+        else
+          Rails.logger.info("Lr---record_pod_and_update---DelayedJob---")
+          self.send_later(:create_pod_record, is_pod_copy_received, current_user_id, self.delivered_at)
+        end
       end
 
       emr = EventMasterRecord.find_by_entity_type_and_name("Lr", Event::POD_COPY_RECEIVED)
       update_pod_status(emr) if self.internal?
 
-      self.send_later(:compute_and_update_delivery_distance_deviation)
+      if SidekiqWorker.is_worker_active?(LrComputeAndUpdateDeliveryDistanceDeviationWorker)
+        Rails.logger.info("Lr---record_pod_and_update---LrComputeAndUpdateDeliveryDistanceDeviationWorker---")
+        LrComputeAndUpdateDeliveryDistanceDeviationWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Lr---record_pod_and_update---DelayedJob---")
+        self.send_later(:compute_and_update_delivery_distance_deviation)
+      end
       e_description = "Delivered to #{delivered_to_contact_name}"
       
       if seal_number_required?
@@ -1543,8 +1561,15 @@ extend Memoist
       _toe_attrs = {delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH}
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)
-
-      send_later :create_cost_revenue_for_requestable if requestable.present?
+      
+      
+      if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+        Rails.logger.info("lr-model---CreateCostRevenueRequestWorker---")
+        CreateCostRevenueRequestWorker.perform_async(self.class.name,self.id) if requestable.present?
+      else
+        Rails.logger.info("lr-model---CreateCostRevenueRequestWorker---")
+        send_later :create_cost_revenue_for_requestable if requestable.present?
+      end
 
       _vo_challan = challan.try(:secondary_transport_orders) if challan.is_a?(VehicleOrder)
       _requestable = requestable.is_a?(Lr) && !(requestable.request_rto? || requestable.closed?) ? requestable : nil
@@ -3152,10 +3177,22 @@ extend Memoist
       self.current_location_facility_id = nil if self.created?
       set_current_location_facility_id if self.created?
       if challan.present?
-        self.send_later(:update_challan,challan)
+        if SidekiqWorker.is_worker_active?(LrUpdateChallanWorker)
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---LrUpdateChallanWorker---")
+          LrUpdateChallanWorker.perform_async(self.id, challan.id)
+        else
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---DelayedJob---")
+          self.send_later(:update_challan,challan)
+        end
       end
       if (self.manifests.size == 1 && self.manifests.last.delivery?)
-        self.send_later(:update_challan,self.manifests.last.challan)
+        if SidekiqWorker.is_worker_active?(LrUpdateChallanWorker)
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---LrUpdateChallanWorker---")
+          LrUpdateChallanWorker.perform_async(self.id, self.manifests.last.challan.id)
+        else
+          Rails.logger.info("Lr---update_challan_origin_and_destination_offline---DelayedJob---")
+          self.send_later(:update_challan, self.manifests.last.challan)
+        end
       end
     end
   end
@@ -3209,7 +3246,18 @@ extend Memoist
   end
 
   def send_ptl_dispatch_request
-    transport_order_extension.send_later(:send_ptl_dispatch_request, challan) if transport_order_extension.gps_trip_id.blank? && tracking_mobile_number.present?
+    if transport_order_extension.gps_trip_id.blank? && tracking_mobile_number.present?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlDispatchRequestWorker)
+        Rails.logger.info("LR---send_ptl_dispatch_request---TransportOrderExtensionSendPtlDispatchRequestWorker---")
+        TransportOrderExtensionSendPtlDispatchRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_dispatch_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_dispatch_request, challan)
+      end
+    end
   end
 
   def send_ptl_delivery_request
@@ -3258,7 +3306,15 @@ extend Memoist
   end
 
   def record_cost_plus_charges_offline
-    self.send_later :record_cost_plus_charges if apply_cost_plus_charges?
+    if apply_cost_plus_charges?
+      if SidekiqWorker.is_worker_active?(RecordCostPlusChargesWorker)
+        Rails.logger.info("Lr---record_cost_plus_charges_offline---RecordCostPlusChargesWorker---")
+        RecordCostPlusChargesWorker.perform_async(self.id, self.class.name)
+      else
+        Rails.logger.info("Lr---record_cost_plus_charges_offline---DelayedJob---")
+        self.send_later(:record_cost_plus_charges)
+      end
+    end
   end
 
   def apply_cost_plus_charges?
@@ -3489,19 +3545,23 @@ extend Memoist
 
   def get_or_build_procurement(user, create_responses=true)
     pr = procurement_request
+    Rails.logger.info("Value of pr in get_or_build_procurement #{pr.inspect}")
     Lr.transaction do
       if pr.present? && pr.requires_reprocurement?
+        Rails.logger.info("Value of pr in if condition on get_or_build_procurement #{pr.inspect}")
         pr.destroy
         pr = nil
       end
 
       if pr.blank?
+        Rails.logger.info("PR blank in if condition on get_or_build_procurement")
         pr = build_new_procurement_request
         pr.can_request_create_responses = create_responses
         pr.current_user = user
         pr.save!
       end
       pr
+      Rails.logger.info("PR value in if condition on get_or_build_procurement #{pr.inspect}")
     end
   end
 
@@ -3879,41 +3939,68 @@ extend Memoist
   def create_with_secondary!
     Lr.transaction do
       check_attributes
+      Rails.logger.info("LR attributes : #{self&.inspect}")
+      Rails.logger.info("LR  consignment_invoice attributes : #{self&.consignment_invoice&.inspect}")
+
       if outsourced?
         ba_lr = read_attribute(:number).try(:strip)
+        Rails.logger.info("case in create_with_secondary! 1 : #{ba_lr&.inspect}")
         write_attribute(:number, nil)
         self.should_generate_lr_number = 'true'
+        Rails.logger.info("case in create_with_secondary! 2 : #{self&.inspect}")
       else
         ba_lr = ba_lr_number.try(:strip)
+        Rails.logger.info("case in create_with_secondary! 3 : #{ba_lr&.inspect}")
       end
+      Rails.logger.info("Determining whether to create normal LR : #{!read_attribute(:number).present? && !is_draft?}")
       if !read_attribute(:number).present? && !is_draft?
          self.should_generate_lr_number = 'true'
-      elsif is_draft? 
+         Rails.logger.info("case in create_with_secondary! 4 : #{self&.inspect}")
+      elsif is_draft?
         self.try(:transport_order_extension).update_attributes!(:draft => true, consolidate: true)
+        Rails.logger.info("case in create_with_secondary! 5 : #{self&.transport_order_extension&.inspect}")
       end
       remove_lr_contents_with_zero_units
+      Rails.logger.info("case in create_with_secondary! 6 #{self&.consignment_invoice&.inspect}")
       if vehicle_number.present? && truck_category_id.present? && (outsourced? || secondary_service_provider_id.present?)
+        Rails.logger.info("case in create_with_secondary! 7 #{self&.consignment_invoice&.inspect}")
+        Rails.logger.info("case in create_with_secondary! 71 #{outsourced?}")
+        Rails.logger.info("case in create_with_secondary! 72 #{secondary_service_provider_id.present?}")
         validate_for_import(vehicle_number)
+        Rails.logger.info("case in create_with_secondary! 73 #{self&.consignment_invoice.inspect}")
         v = Vehicle.find_by_registration_number(vehicle_number)
         vehicle = v.present? ? v : Vehicle.create!(registration_number: vehicle_number, truck_category_id: truck_category_id)
         vehicle_id = vehicle.try(&:id)
+        Rails.logger.info("case in create_with_secondary! 8 #{vehicle&.inspect}")
       else
+        Rails.logger.info("case in create_with_secondary! 9 #{self&.consignment_invoice&.inspect}")
         self.vehicle_number = nil
       end
+      Rails.logger.info("LR  consignment_invoice attributes 10 : #{self&.consignment_invoice&.inspect}")
       save!
+      Rails.logger.info("case in create_with_secondary! 11 #{self&.inspect}")
       self.update_delivery_slot!({appointment_slot_date: self.transport_order_extension.attributes['appointment_slot_date'].to_date, appointment_slot_id: self.transport_order_extension.attributes['appointment_slot_id'].to_i}) if self.transport_order_extension.attributes['appointment_slot_date'].present? && self.transport_order_extension.attributes['appointment_slot_id'].present?
       self.reload
+      Rails.logger.info("LR Value after reload 12 #{self&.inspect}")
       update_invoice_number! if requestable.blank? && consignment_invoice.present?
+      Rails.logger.info("case in create_with_secondary! 13 #{requestable&.inspect}")
+      Rails.logger.info("case in create_with_secondary! 14 #{consignment_invoice&.inspect}")
+
       if outsourced? || secondary_service_provider_id.present?
+        Rails.logger.info("if condition for create secondary where outsourced 15 #{outsourced?}")
+        Rails.logger.info("secondary_service_provider_id present? 16 #{secondary_service_provider_id.present?}")
         pr = get_or_build_procurement(creator || service_provider.primary_user, create_responses=false)
+        Rails.logger.info("case in create_with_secondary! 17 #{pr&.inspect}")
         create_secondary!(secondary_service_provider_id, ba_lr, ba_lr.blank?, pr.try(:requester))
       end
 
       if dispatch_date_and_time.present?
         self.reload
+        Rails.logger.info("case in create_with_secondary! 18 #{self&.consignment_invoice&.inspect}")
         raise ShipxException.new("LR cannot be dispatched", self) unless can_be_dispatched?
         raise ShipxException.new("Driver details blank or Invalid", self) if is_full_load && challan.present? && challan.driver1_id.blank?
         da = get_dispatch_attributes(dispatch_date_and_time.to_datetime)
+        Rails.logger.info("case in create_with_secondary! 19 #{da&.inspect}")
         dispatch!(da)
       end
     end
@@ -4014,6 +4101,7 @@ extend Memoist
   end
 
   def create_secondary!(secondary_sp_id, secondary_lr_number, should_generate_lr_number, current_company)
+    Rails.logger.info("Creating secondary LR check : #{self.inspect}")
     Lr.transaction do
       secondary_lr = nil
       if secondary_sp_id.present? && current_company.present? && (secondary_lr_number.present? || should_generate_lr_number.present?)
@@ -4322,11 +4410,35 @@ extend Memoist
     return unless outsourced_lr.present?
     changed_attrs = changes.keys.map(&:to_sym)
     if (changed_attrs & (SYNCH_ATTR_FROM_PRIMARY + [:original_eta, :pickup_expected_at, :last_event_at, :consignor_address_id, :consignee_address_id])).present?
-      outsourced_lr.send_later(:synchronize_from_primary_lr, original_eta_previously_changed?) if defined?(outsourced_lr.synchronize_from_primary_lr)
+      if defined?(outsourced_lr.synchronize_from_primary_lr)
+        if SidekiqWorker.is_worker_active?(LrSynchronizeFromPrimaryLrWorker)
+          LrSynchronizeFromPrimaryLrWorker.perform_async(
+            outsourced_lr.id,
+            outsourced_lr.class.name,
+            original_eta_previously_changed?
+          )
+        else
+          outsourced_lr.send_later(:synchronize_from_primary_lr, original_eta_previously_changed?)
+        end
+      end
     elsif (changed_attrs & INHERITTED_ATTR_FOR_OUTSOURCED).present?
-      outsourced_lr.send_later(:xapian_reindex) if defined?(outsourced_lr.xapian_reindex)
+      if defined?(outsourced_lr.xapian_reindex)
+        if SidekiqWorker.is_worker_active?(LrXapianReindexWorker)
+          Rails.logger.info("LR---synchronize_outsourced_lr_offline---LrXapianReindexWorker---")
+          LrXapianReindexWorker.perform_async(outsourced_lr.id, outsourced_lr.class.name)
+        else
+          Rails.logger.info("LR---synchronize_outsourced_lr_offline---DelayedJob---")
+          outsourced_lr.send_later(:xapian_reindex)
+        end
+      end
     end
-    outsourced_lr.send_later(:compute_rate_offline) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+    if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+      Rails.logger.info("lr---ComputeRateOfflineWorker---")
+      ComputeRateOfflineWorker.perform_async(outsourced_lr.id) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+      Rails.logger.info("lr---compute_rate_offline---")
+    else
+      outsourced_lr.send_later(:compute_rate_offline) if defined?(outsourced_lr.compute_rate_offline) && (changed_attrs & RATE_ATTRIBUTES).present?
+    end
   end
 
   def synchronize_primary_lr_offline
@@ -4334,9 +4446,21 @@ extend Memoist
     return unless primary_lr.present?
     changed_attrs = changes.keys.map(&:to_sym)
     if (changed_attrs & (SYNCH_ATTR_FROM_OUTSOURCED + [:last_event_at])).present?
-      primary_lr.send_later :synchronize_from_outsourced_lr
+      if SidekiqWorker.is_worker_active?(LrSynchronizeFromOutsourcedLrWorker)
+        Rails.logger.info("LR---synchronize_primary_lr_offline---LrXapianMarkNeedsIndexWorker---")
+        LrSynchronizeFromOutsourcedLrWorker.perform_async(primary_lr.id, primary_lr.class.name)
+      else
+        Rails.logger.info("LR---synchronize_primary_lr_offline---DelayedJob---")
+        primary_lr.send_later(:synchronize_from_outsourced_lr)
+      end
     elsif (changed_attrs & [:number]).present?
-      primary_lr.send_later :xapian_mark_needs_index
+      if SidekiqWorker.is_worker_active?(LrXapianMarkNeedsIndexWorker)
+        Rails.logger.info("LR---synchronize_primary_lr_offline---LrXapianMarkNeedsIndexWorker---")
+        LrXapianMarkNeedsIndexWorker.perform_async(primary_lr.id, primary_lr.class.name)
+      else
+        Rails.logger.info("LR---synchronize_primary_lr_offline---DelayedJob---")
+        primary_lr.send_later(:xapian_mark_needs_index)
+      end
       primary_lr.update_extn_attr_offline(refresh=true)
     end
   end
@@ -4398,6 +4522,7 @@ extend Memoist
   end
 
   def dispatch!(dispatch_attributes={}, create_event=true, manifest_id=nil, force_dispatch=false)
+    return if dispatched?
     raise ShipxException.new("LR# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?))
     date = dispatch_attributes[:occurred_at].presence || Time.current
     set_seal_number(dispatch_attributes[:seal_number], dispatch_attributes[:seal_number2]) if seal_number_required? && dispatch_attributes.key?(:seal_number)
@@ -4420,7 +4545,13 @@ extend Memoist
         update_pod_status(emr) if self.internal?
         events.build(dispatch_attributes).save!  if create_event
         dispatch_inventory_update! if inventory_update_reqd_at_dispatch
-        send_later :create_cost_revenue_for_requestable if requestable.present?
+        if SidekiqWorker.is_worker_active?(CreateCostRevenueRequestWorker)
+          Rails.logger.info("lr---CreateCostRevenueRequestWorker---")
+          CreateCostRevenueRequestWorker.perform_async(requestable.class.name, requestable.id) if requestable.present?
+        else
+          Rails.logger.info("lr---create_cost_revenue_for_requestable---")
+          send_later :create_cost_revenue_for_requestable if requestable.present?
+        end
         [secondary_transport_order, outsourced_from_lr, from_challan].compact.map do |_to|
           _to.dispatch!(dispatch_attributes, create_event=true)
         end
@@ -5149,7 +5280,13 @@ extend Memoist
     verification_attempted = pod_verification_attempts.try(:to_i) > 0 #self.manifests.last.present? && self.manifests.last.delivery? && self.manifests.last.pod_verification_tries > 0
     current_user = current_user_id.present? ?  User.find_by_id(current_user_id) : nil
     Lr.transaction do
-      self.lock!
+      begin
+        self.lock!
+      rescue => e
+        Rails.logger.error("Lock failed for Lr ##{self.id}: #{e.message}")
+        raise APIError.new(message: "Lock failed for Lr ##{self.id}: #{e.message}", status: APIError::SystemError, code: APIError::UNKNOWN_ERROR_CODE)
+      end
+
       self.attachments.where(document_type: document_type).map(&:destroy) if attrs['replace'] && [Attachment::POD_DOCUMENT_TYPE, Attachment::EPOD_DOCUMENT_TYPE].include?(document_type)
       attachment = self.attachments.new(document_type: document_type, verification_attempted: verification_attempted)
 
@@ -5171,8 +5308,14 @@ extend Memoist
       end
 
       attachment.assign_attributes(is_verified: true, verified_by: attrs[:reported_by].presence || current_user.try(:name)) if attrs[:is_verified].present? && ['y', 'true', 'yes'].include?(attrs[:is_verified].to_s.downcase)
-      attachment.save!
-      
+
+      begin
+        attachment.save!
+      rescue => e
+        Rails.logger.error("Attachment save failed: #{e.message}")
+        raise APIError.new(message: "Attachment save failed: #{e.message}", status: APIError::SystemError, code: APIError::UNKNOWN_ERROR_CODE)
+      end
+
       if self.delivered?
         facility = consignee_address.presence || serving_facility_at_destination.presence
         if document_type == Attachment::EPOD_DOCUMENT_TYPE && !epod_received?
@@ -5579,7 +5722,13 @@ extend Memoist
       if read_attribute(:number).present?
         assign_service_lane_offline if confirmed?
         self.automatic_charge_computation_required!
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("lr---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("lr---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
         create_confirm_event
       end
     end
@@ -6932,6 +7081,43 @@ extend Memoist
     end
   end
 
+  def for_api_create_and_add_to_manifest!(manifest, dispatch_date=nil)
+    return false if manifest.blank?
+    Lr.transaction do
+      unless self.belongs_to_generic_trip
+        if consignor_address.blank?
+          raise ShipxException.new("Origin should be selected", self) if manifest.try(:lane).try(:consider_pickup_points_only_consignor?).present?        
+        elsif consignor_city.blank?
+          f = consignor_address
+          self.assign_attributes({consignor_address_line1: f.address_line1, consignor_address_line2: f.address_line2, consignor_address_line3: f.address_line3,
+                                consignor_city: f.city, consignor_state: f.state, consignor_pin: f.pin, consignor_company_id: f.company_id, consignor_company_name: f.company.name})
+        end
+
+        if consignee_address.blank?
+          raise ShipxException.new("Destination should be selected", self) if manifest.try(:lane).try(:consider_drop_points_only_consignee?).present?        
+        elsif consignee_city.blank?
+          f = consignee_address
+          self.assign_attributes({consignee_address_line1: f.address_line1, consignee_address_line2: f.address_line2, consignee_address_line3: f.address_line3,
+                                consignee_city: f.city, consignee_state: f.state, consignee_pin: f.pin, consignee_company_id: f.company_id, consignee_company_name: f.company.name})
+        end
+      end
+      self.save
+      return { message: self.errors.full_messages } if self.errors.full_messages.present? and self.save == false
+      if self.save
+        self.transport_order_extension.update_attributes!(ops_reference: GENERIC_TRIP) if manifest.is_generic_trip?
+        manifest.add_lrs!([self.id], consignor_address_id)
+        
+        if manifest.dispatched? && dispatch_date.present?
+          dispatch_attributes = self.send(:get_dispatch_attributes, Time.zone.parse(dispatch_date))
+          dispatch_attributes[:description] = "Dispatched while adding to manifest (#{manifest.number})"
+          self.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id, force_dispatch=false)
+          manifest.update_manifest_lr_status(dispatch_attributes[:occurred_at], self.id)
+        end
+        true
+      end
+    end
+  end
+
   def create_and_add_to_manifest!(manifest, dispatch_date=nil)
     return false if manifest.blank?
     Lr.transaction do
@@ -7034,8 +7220,15 @@ extend Memoist
   end
 
   def send_later_analytics_jobs_for_related_models_for_lr
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
-  end
+    #sidekiq
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsLrWorker)
+      Rails.logger.info("lr---TriggerAnalyticsWorker---")
+      TriggerAnalyticsLrWorker.perform_async(self.id)
+      Rails.logger.info("lr---trigger_analytics_jobs_for_related_models_for_lr---")
+    else
+      self.send_later(:trigger_analytics_jobs_for_related_models_for_lr)
+    end
+  end 
 
   def trigger_analytics_jobs_for_related_models_for_lr
     consignment_invoice.map(&:trigger_analytics_job)
@@ -9648,7 +9841,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---source_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---source_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
           end
         else
           inventory_upd_queue = InventoryUpdateQueue.new(:manufacturer_id => line.product.shipper_id,
@@ -9667,7 +9866,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-          InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+          if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+            Rails.logger.info("LR---source_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+            InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+          else
+            Rails.logger.info("LR---source_inventory_update!---DelayedJob---")
+            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+          end
         end
       end
     end
@@ -9748,7 +9953,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-        InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+        if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+          Rails.logger.info("LR---target_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+          InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+        else
+          Rails.logger.info("LR---target_inventory_update!---DelayedJob---")
+          InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+        end
       end
     end
   end
@@ -9776,7 +9987,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---pick_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---pick_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
         end
       end
     end
@@ -9805,7 +10022,13 @@ end
                                  :consignment_id => self.id,
                                  :current_user_id => updater_id
                                 )
-            InventoryUpdateQueue.send_later(:update, inventory_upd_queue, validated=false, check_for_snapshot=false)
+            if SidekiqWorker.is_worker_active?(InventoryUpdateQueueUpdateWorker)
+              Rails.logger.info("LR---undo_pick_inventory_update!---InventoryUpdateQueueUpdateWorker---")
+              InventoryUpdateQueueUpdateWorker.perform_async(inventory_upd_queue.attributes, false, false)
+            else
+              Rails.logger.info("LR---undo_pick_inventory_update!---DelayedJob---")
+              InventoryUpdateQueue.send_later(:update, inventory_upd_queue, false, false)
+            end
         end
       end
     end
