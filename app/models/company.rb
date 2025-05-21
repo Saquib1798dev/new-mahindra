@@ -3511,7 +3511,18 @@ class Company < ActiveRecord::Base
   end
 
   def initiate_xapian_reindex_for_relationship
-    send_later(:initiate_xapian_reindex_for_relationship_offline)
+    if SidekiqWorker.is_worker_active?(InitiateXapianReindexWorker)
+      Rails.logger.info("▶ Sidekiq active - queuing InitiateXapianReindexWorker for Company(#{self.id})")
+    
+      InitiateXapianReindexWorker.perform_async(
+        self.class.name,
+        self.id
+      )
+    else
+      Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for Company(#{self.id})")
+    
+      self.send_later(:initiate_xapian_reindex_for_relationship_offline)
+    end    
   end
 
   def default_tds_percentage
