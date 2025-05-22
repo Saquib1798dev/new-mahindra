@@ -188,6 +188,10 @@ class ManifestsController < DesktopController
   end
 
   def confirm_draft_lrs
+    if params[:provided_service_option_id].blank?
+      flash[:error] = "Service option is mandatory for LR confirmation"
+      return redirect_to draft_lrs_manifest_path(@manifest)
+    end
     lr_ids = params[:lr_list]
     Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
     if lr_ids.present?
