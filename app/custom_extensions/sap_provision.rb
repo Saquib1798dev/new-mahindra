@@ -218,7 +218,7 @@ class SapProvision
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Manage Buy Side Provision started for Lr --> #{Time.now}"
       if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWorker)
         Rails.logger.info("SapProvision---manage_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
-        ManageSellBasedBuySideProvisionWorker.perform_async(self.id, self.class.name, lr.id)
+        ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(self.id, self.class.name, lr.id)
       else
         Rails.logger.info("SapProvision---manage_buy_side_provision---DelayedJob---")
         self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr)
@@ -254,7 +254,7 @@ class SapProvision
         Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
         if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWorker)
           Rails.logger.info("SapProvision---manage_network_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
-          ManageSellBasedBuySideProvisionWorker.perform_async(self.id, self.class.name, lr.id, cost)
+          ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(self.id, self.class.name, lr.id, cost)
         else
           Rails.logger.info("SapProvision---manage_network_buy_side_provision---DelayedJob---")
           self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
@@ -582,11 +582,11 @@ class SapProvision::Revise
       if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
         Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionHeaderPostDataWorker---")
         ProvisionHeaderPostDataWorker
-          .set(queue: 'provision')
+          .set(queue: 'provisionpost')
           .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
       else
         Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
-        current_pd.send_later_with_options({ queue: 'provision', run_at: 2.minutes.since }, :post_data)
+        current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
       end
     elsif !current_pd.completed?
       Rails.logger.info "SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"

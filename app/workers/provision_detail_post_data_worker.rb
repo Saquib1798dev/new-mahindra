@@ -1,7 +1,7 @@
 class ProvisionDetailPostDataWorker
   include Sidekiq::Worker
 
-  sidekiq_options queue: :provision
+  sidekiq_options queue: :provisionpost
 
   def perform(record_id, record_class)
     record = record_class.constantize.find_by(id: record_id)
