@@ -471,9 +471,9 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionHeaderPostDataWorker---")
-        ProvisionHeaderPostDataWorker
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
           .set(queue: 'provisionpost')
           .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
       else

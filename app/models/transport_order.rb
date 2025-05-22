@@ -4959,7 +4959,14 @@ class TransportOrder < ActiveRecord::Base
     Rails.logger.info ("manage_provision_offline :03")
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
       Rails.logger.info "Logger 2 -> Provision: Checking manage_provision_offline: #{self.inspect}"
-      self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
+      delay_time = (requestable.present? ? 2 : 1).minutes
+      if SidekiqWorker.is_worker_active?(TransportOrderManageProvisionWorker)
+        Rails.logger.info("TransportOrder---manage_provision_offline---TransportOrderManageProvisionWorker---")
+        TransportOrderManageProvisionWorker.set(queue: 'provision').perform_in(delay_time, self.id)
+      else
+        Rails.logger.info("TransportOrder---manage_provision_offline---DelayedJob---")
+        self.send_later_with_options({queue: 'provision', run_at: delay_time.from_now}, :manage_provision)
+      end
       Rails.logger.info "Logger 3 -> Provision: Checking manage_provision_offline: #{self.inspect}"
     end
   end
@@ -4986,7 +4993,15 @@ class TransportOrder < ActiveRecord::Base
     return close_provision_offline if can_close_provision?
     return unless can_create_provision?
     if ExtensionManager.extensions_implemented?(:transport_order_create_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :generate_provision)
+      if can_revise_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderGenerateProvisionWorker)
+          Rails.logger.info("TransportOrder---generate_provision_offline---TransportOrderGenerateProvisionWorker---")
+          TransportOrderGenerateProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---generate_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :generate_provision) 
+        end
+      end
     end
   end
 
@@ -4997,7 +5012,15 @@ class TransportOrder < ActiveRecord::Base
 
   def revise_provision_offline
     if ExtensionManager.extensions_implemented?(:transport_order_revise_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :revise_provision) if can_revise_provision?
+      if can_revise_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderReviseProvisionWorker)
+          Rails.logger.info("TransportOrder---revise_provision_offline---TransportOrderReviseProvisionWorker---")
+          TransportOrderReviseProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---revise_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :revise_provision) 
+        end
+      end
     end
   end
 
@@ -5008,7 +5031,15 @@ class TransportOrder < ActiveRecord::Base
 
   def close_provision_offline
     if ExtensionManager.extensions_implemented?(:transport_order_close_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :close_provision) if can_close_provision?
+      if can_close_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderCloseProvisionWorker)
+          Rails.logger.info("TransportOrder---close_provision_offline---TransportOrderCloseProvisionWorker---")
+          TransportOrderCloseProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---close_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :close_provision)
+        end
+      end
     end
   end
 

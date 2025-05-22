@@ -427,9 +427,9 @@ class SapProvision::Create
           active_revenue.update_attributes({linked_detail_id: active_cost.id})
           active_cost.update_attributes({linked_detail_id: active_revenue.id})          
           unless active_revenue.created?
-            if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionHeaderPostDataWorker---")
-              ProvisionHeaderPostDataWorker
+            if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
+              ProvisionDetailPostDataWorker
                 .set(queue: 'provisionpost')
                 .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
             else
@@ -564,9 +564,9 @@ class SapProvision::Revise
       if SapProvisionMaster.new.get_changes(current_pd).values.compact.present?
         Rails.logger.info "SAP Provision 0009 : current_pd #{current_pd.inspect}"
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
-        if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-          Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionHeaderPostDataWorker---")
-          ProvisionHeaderPostDataWorker
+        if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+          Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+          ProvisionDetailPostDataWorker
             .set(queue: 'provisionpost')
             .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
         else
@@ -579,9 +579,9 @@ class SapProvision::Revise
     elsif current_pd.submit_failed? || (current_pd.closed? && current_pd.transport_order.try(:invoice).try(:prepared?) && current_pd.transport_order.try(:invoice).try(:revision_count).to_i > 0)
       current_pd.update_attributes(status: ProvisionDetail::IN_PROGRESS)
       Rails.logger.info "SAP Provision 0011"
-      if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionHeaderPostDataWorker---")
-        ProvisionHeaderPostDataWorker
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
           .set(queue: 'provisionpost')
           .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
       else
@@ -591,9 +591,9 @@ class SapProvision::Revise
     elsif !current_pd.completed?
       Rails.logger.info "SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"
       current_pd.generate_provision_detail_event!({description: "Auto Retrigger"})
-      if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionHeaderPostDataWorker---")
-        ProvisionHeaderPostDataWorker
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
           .set(queue: 'provisionpost')
           .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
       else
@@ -626,9 +626,9 @@ class SapProvision::Close
 	cost = current_pd.is_a?(ProvisionDetail) && current_pd.is_cost? ? current_pd : current_pd.cost_provision_detail
         cost.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE) if cost.present?
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE)
-        if SidekiqWorker.is_worker_active?(ProvisionHeaderPostDataWorker)
-          Rails.logger.info("SapProvision::Close---close_provision---ProvisionHeaderPostDataWorker---")
-          ProvisionHeaderPostDataWorker
+        if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+          Rails.logger.info("SapProvision::Close---close_provision---ProvisionDetailPostDataWorker---")
+          ProvisionDetailPostDataWorker
             .set(queue: 'provisionpost')
             .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
         else
