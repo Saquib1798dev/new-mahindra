@@ -2072,6 +2072,29 @@ class ConsignmentsController < DesktopController
   end
 
   def confirm_lr_new
+    Rails.logger.info "[LR CONFIRMATION] Started confirm_lr_new for consignment_id: #{@consignment&.id}, params: #{params.to_unsafe_h}"
+
+    if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
+      Rails.logger.warn "[LR CONFIRMATION] Missing LR number for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Please provide Lr number"
+      return redirect_back(fallback_location: consignments_path)
+    end
+
+    if params['lr']['loading_finished_at'].present? && Time.zone.parse(params['lr']['loading_finished_at']) > Time.current
+      Rails.logger.warn "[LR CONFIRMATION] Pickup At is in the future for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Pickup At cannot be in future"
+      return redirect_back(fallback_location: consignments_path)
+    end
+
+    Rails.logger.info "[LR CONFIRMATION] Enqueuing async_confirm_lr_new for consignment_id: #{@consignment&.id}, user_id: #{current_user.id}"
+    @consignment.send_later(:async_confirm_lr_new, params.to_unsafe_h, current_user.id)
+
+    Rails.logger.info "[LR CONFIRMATION] Enqueued async job successfully for consignment_id: #{@consignment&.id}"
+    flash[:notice] = "LR confirmation is in process. Please refresh after some time."
+    redirect_to consignments_path
+  end
+
+  def confirm_lr_new_old
     TransportOrder.transaction do
       begin
         raise "Please provide Lr number" if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
