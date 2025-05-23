@@ -30,7 +30,6 @@ class Ct::SubTask < ActiveRecord::Base
         )
       else
         Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for Ct::Task.setup_tracking with #{self.sub_trackable.class}(#{self.sub_trackable.id})")
-      
         Ct::Task.send_later(:setup_tracking, self.sub_trackable, Time.current, self.task.tracking_rule)
       end      
       if task.sub_tasks.where(is_open: true).count.zero?
