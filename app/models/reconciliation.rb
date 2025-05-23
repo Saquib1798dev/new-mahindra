@@ -187,7 +187,13 @@ class Reconciliation < ActiveRecord::Base
     return false unless can_recompute?
     recomputable_reconcile_details.update_all({can_recompute: false})
     # self.send_later(:recompute!)
-    self.send_later_with_options({queue: 'default_recompute'}, :recompute!)
+    if SidekiqWorker.is_worker_active?(ReconciliationRecomputeWorker)
+      Rails.logger.info("Reconciliation---offline_recompute---ReconciliationRecomputeWorker---")
+      ReconciliationRecomputeWorker.set(queue: 'default_recompute').perform_async(self.id)
+    else
+      Rails.logger.info("Reconciliation---offline_recompute---DelayedJob---")
+      self.send_later_with_options({queue: 'default_recompute'}, :recompute!)
+    end
   end
 
   def recompute!

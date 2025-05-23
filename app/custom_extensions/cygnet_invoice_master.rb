@@ -162,7 +162,13 @@ class CygnetInvoiceMaster
     end
     ActiveRecord::Base.cache_write(24.hours.to_i, 'cygnet_invoice_reference', "2 - #{ invoice.id} - #{ invoice.number}", reference)
     invoice.update_attributes(e_invoice_status: "requested")
-    send_later_with_options({run_at: 10.minutes.since}, :get_status, @invoice, reference)
+    if SidekiqWorker.is_worker_active?(CygnetInvoiceMasterGetStatusWorker)
+      Rails.logger.info("CygnetInvoiceMaster---post_submit---CygnetInvoiceMasterGetStatusWorker---")
+      CygnetInvoiceMasterGetStatusWorker.set(wait: 10.minutes).perform_async(@invoice.id, reference)
+    else
+      Rails.logger.info("CygnetInvoiceMaster---post_submit---CygnetInvoiceMasterGetStatusWorker---")
+      send_later_with_options({run_at: 10.minutes.since}, :get_status, @invoice, reference)
+    end
   end
 
   def post_cancel
@@ -180,7 +186,13 @@ class CygnetInvoiceMaster
     generate_general_event("E-Invoice Cancel Requested with Reference: #{reference}")
     ActiveRecord::Base.cache_write(24.hours.to_i, 'cygnet_invoice_reference', "2 - #{invoice.id} - #{invoice.number}", reference)
     invoice.update_attributes(e_invoice_status: "requested")
-    send_later_with_options({run_at: 10.minutes.since}, :get_status, @invoice, reference)
+    if SidekiqWorker.is_worker_active?(CygnetInvoiceMasterGetStatusWorker)
+      Rails.logger.info("CygnetInvoiceMaster---post_cancel---CygnetInvoiceMasterGetStatusWorker---")
+      CygnetInvoiceMasterGetStatusWorker.set(wait: 10.minutes).perform_async(@invoice.id, reference)
+    else
+      Rails.logger.info("CygnetInvoiceMaster---post_cancel---CygnetInvoiceMasterGetStatusWorker---")
+      send_later_with_options({run_at: 10.minutes.since}, :get_status, @invoice, reference)
+    end
   end
 
   def generate_general_event(message = "") 

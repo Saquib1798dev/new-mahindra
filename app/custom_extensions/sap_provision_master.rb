@@ -36,7 +36,13 @@ class SapProvisionMaster
 
   def bulk_provision
     Rails.logger.info("SAP Bulk POST Started #{Time.now}")
-    150000.times{|l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    if SidekiqWorker.is_worker_active?(SapProvisionMasterBulkProvisionCallWorker)
+      Rails.logger.info("SapProvisionMaster---bulk_provision---SapProvisionMasterBulkProvisionCallWorker---")
+      150000.times { |l| SapProvisionMasterBulkProvisionCallWorker.set(queue: 'load_test').perform_async("1753#{l}") }
+    else
+      Rails.logger.info("SapProvisionMaster---bulk_provision---DelayedJob---")
+      150000.times { |l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    end
   end
 
   def bulk_provision_call(number)
@@ -465,7 +471,15 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost')
+          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+      else
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
+        active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+      end
     else
       @provision_detail.transport_order.manage_provision_offline
     end

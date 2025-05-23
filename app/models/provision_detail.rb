@@ -107,7 +107,15 @@ class ProvisionDetail < ActiveRecord::Base
     return unless FAILED.include?(status)
     ProvisionDetail.transaction do
       self.update_attributes(status: status == ProvisionDetail::SUBMIT_FAILED ? ProvisionDetail::IN_PROGRESS : ProvisionDetail::REQUEST_FOR_REVISE)
-      self.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("ProvisionDetail---retrigger---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost', wait_until: 2.minutes.from_now)
+          .perform_async(self.id, self.class.name)
+      else
+        Rails.logger.info("ProvisionDetail---retrigger---DelayedJob---")
+        self.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
+      end
     end
   end
 

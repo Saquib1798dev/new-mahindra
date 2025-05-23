@@ -96,7 +96,13 @@ class ProposalRequestHeader < ActiveRecord::Base
 
 
   def add_service_providers_offline!(lane, sp_ids)
-    self.send_later_with_options({queue: 'rfp'}, :add_service_providers, lane, sp_ids)
+    if SidekiqWorker.is_worker_active?(ProposalRequestHeaderAddServiceProvidersWorker)
+      Rails.logger.info("ProposalRequestHeader---add_service_providers_offline!---ProposalRequestHeaderAddServiceProvidersWorker---")
+      ProposalRequestHeaderAddServiceProvidersWorker.set(queue: 'rfp').perform_async(self.id, lane.id, sp_ids)
+    else
+      Rails.logger.info("ProposalRequestHeader---add_service_providers_offline!---DelayedJob---")
+      self.send_later_with_options({queue: 'rfp'}, :add_service_providers, lane, sp_ids)
+    end
   end
 
   def add_service_providers(lane, sp_ids)
