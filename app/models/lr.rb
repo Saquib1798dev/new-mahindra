@@ -5765,6 +5765,59 @@ extend Memoist
     end
   end
 
+  def async_confirm_lr_new(params, user_id)
+    Rails.logger.info("[ASYNC LR CONFIRMATION] Started for consignment_id: #{self.id}, user_id: #{user_id}, params: #{params}")
+
+    user = User.find(user_id)
+    lr_params = params['lr']
+    toe_params = params["toe"]
+    delivery_appointment = params[:delivery_appointment]
+
+    TransportOrder.transaction do
+      begin
+        Rails.logger.info("[ASYNC LR CONFIRMATION] Confirming LR for consignment_id: #{self.id}")
+        self.confirm_lr_new_transaction(lr_params)
+
+        Rails.logger.info("[ASYNC LR CONFIRMATION] Running unload checkboxes for consignment_id: #{self.id}")
+        # check_box_based_lr_unload # this method written in the controller we move this to model because we run through using dj
+        self.perform_unload_check(params, user)
+
+        if delivery_appointment.present?
+          date, slot = delivery_appointment[:slot].split(',')
+          Rails.logger.info("[ASYNC LR CONFIRMATION] Updating delivery slot for consignment_id: #{self.id}, date: #{date}, slot_id: #{slot}")
+          self.reload.update_delivery_slot!(appointment_slot_date: date.to_date, appointment_slot_id: slot.to_i) if date.present? && slot.present?
+        end
+
+        if toe_params.present?
+          Rails.logger.info("[ASYNC LR CONFIRMATION] Updating transport order extension for consignment_id: #{self.id}")
+          self.create_or_update_transport_order_extension!(toe_params)
+        end
+
+        Rails.logger.info("[ASYNC LR CONFIRMATION] Successfully completed for consignment_id: #{self.id}")
+      rescue => e
+        Rails.logger.error("[ASYNC LR CONFIRMATION] Failed for consignment_id: #{self.id} with error: #{e.message}")
+        self.procurement_request&.destroy
+        raise e
+      end
+    end
+  end
+
+
+  def perform_unload_check(params, user)
+    pickup_manifest = confirmed? ? active_pickup_manifest : nil
+    return unless pickup_manifest
+
+    if params[:can_unload] == "true"
+      pickup_manifest.unload_lrs([self], pickup_manifest.final_destination_facility, user)
+    end
+
+    if (pickup_manifest.is_out_for_pickup? && params[:can_unload] == "true") || params.dig(:lr, :loading_finished_at).present?
+      pickup_time = params.dig(:lr, :loading_finished_at).presence &&
+                    Time.zone.parse(params[:lr][:loading_finished_at]) || (Time.current - 1.minute)
+      record_pickup_and_save(user, loading_finished_at: pickup_time)
+    end
+  end
+
   def close_pickup_request_only
     return unless quote.present? && quote.is_a?(Quote) && quote.respond_to?(:pickup_request_only?) && quote.pickup_request_only? && !self.draft_lr
 
