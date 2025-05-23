@@ -288,8 +288,8 @@
         <td><xsl:value-of select='../../trip-number'/></td>
         <td><xsl:value-of select='../../dispatch-date'/></td>
 
-        <td><xsl:value-of select='lr-consignor-city'></td>
-        <td><xsl:value-of select='lr-consignee-city'></td>
+        <td><xsl:value-of select='lr-consignor-city'/></td>
+        <td><xsl:value-of select='lr-consignee-city'/></td>
         <td><xsl:value-of select='reached-destination-occurred-at'/></td>
         <td><xsl:value-of select='lr-delivery-date'/></td>
         <td><xsl:value-of select='delivery-order-number'/> / <xsl:value-of select='invoice-number'/> </td>
