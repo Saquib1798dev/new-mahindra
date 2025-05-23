@@ -57,7 +57,9 @@ class TransportOrder < ActiveRecord::Base
 #  has_one       :shipper_as_sc, through: :shipper_shipx_customer_record, source: :company
 #  belongs_to    :service_provider_shipx_customer_record, class_name: 'ShipxCustomer', foreign_key: :service_provider_id, primary_key: :company_id
 #  has_one       :service_provider_as_sc, through: :service_provider_shipx_customer_record, source: :company
-  has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  ## Update code fo Double provision
+  ## has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  has_one :current_provision_detail, -> {where(status: ['submitted', 'revised']).order(created_at: :desc) }, class_name: 'ProvisionDetail'
   has_one    :active_revenue_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'RevenueProvisionDetail'
   has_one    :active_cost_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'CostProvisionDetail'
   has_one    :procurement_request,  :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
