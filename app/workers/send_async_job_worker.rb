@@ -1,4 +1,4 @@
-class SendConsentRequestWorker
+class SendAsyncJobWorker
   include Sidekiq::Worker
 
   def perform(consignment_class_name, consignment_id, params, user_id)
