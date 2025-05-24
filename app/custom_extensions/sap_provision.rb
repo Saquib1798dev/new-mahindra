@@ -51,7 +51,7 @@ class SapProvision
     end
 
     def is_type2?(provision_detail)
-      [SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT].include?(provision_detail.ref1)
+      [SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT].include?(provision_detail&.ref1)
     end
   end
 
@@ -545,7 +545,7 @@ class SapProvision::Create
 
   def is_type2?
     return false if revenue_contributer.blank?
-    revenue_contributer.get_provision_transaction_date.blank? && (revenue_contributer.provision_details.blank? || revenue_contributer.current_provision_detail.ref1 == RR_TYPE2_DT)
+    revenue_contributer.get_provision_transaction_date.blank? && (revenue_contributer.provision_details.blank? || revenue_contributer.current_provision_detail&.ref1 == RR_TYPE2_DT)
   end
 end
 
