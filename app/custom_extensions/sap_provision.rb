@@ -182,7 +182,7 @@ class SapProvision
     if transport_order.provision_details.blank?
       transport_order.automatic_charge_computation_required? && !transport_order.foc? && transport_order.edit_charge?
     else
-      Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail.id} status --> #{transport_order.current_provision_detail.status}"
+      Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail&.id} status --> #{transport_order.current_provision_detail&.status}"
       true
       #Tempory commented
       #transport_order.current_provision_detail.completed? || ProvisionDetail::FAILED.include?(transport_order.current_provision_detail.status)
@@ -193,7 +193,7 @@ class SapProvision
     @transport_order = event.try(:[], :transport_order)
     return if transport_order.blank? || transport_order.provision_details.blank?
     return unless transport_order.can_close_provision?
-    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail.id} status --> #{transport_order.current_provision_detail.status} ( Close Provision Started ) --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail&.id} status --> #{transport_order.current_provision_detail&.status} ( Close Provision Started ) --> #{Time.now}"
     SapProvision::Close.new(transport_order.current_provision_detail).close_provision
   end
 
@@ -390,6 +390,7 @@ class SapProvision::Create
       if revenue_contributer&.consignment_type != "MULTILEG"
         if cost_contributer.present? && SapProvision.can_create_provision?(active_cost)
           Rails.logger.info "SAP Provision 13 inside Cost contributer : #{cost_contributer}"
+
           active_cost = build_provision_detail_for(:cost)
           Rails.logger.info "SAP Provision 14 Active Cost : #{active_cost}"
         elsif cost_contributer.blank?
