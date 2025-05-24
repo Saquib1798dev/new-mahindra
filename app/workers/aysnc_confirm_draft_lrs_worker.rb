@@ -1,4 +1,3 @@
-aysnc_confirm_draft_lrs
 class AsyncConfirmDraftLrsWorker
   include Sidekiq::Worker
 
