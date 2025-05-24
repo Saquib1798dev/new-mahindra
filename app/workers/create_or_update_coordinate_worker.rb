@@ -6,5 +6,7 @@ class CreateOrUpdateCoordinateWorker
     return unless record
 
     record.create_or_update_coordinate
+    record.send(:create_or_update_coordinate)
+
   end
 end
