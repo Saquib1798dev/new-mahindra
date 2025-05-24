@@ -218,7 +218,7 @@ class SapProvision
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Manage Buy Side Provision started for Lr --> #{Time.now}"
       if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWorker)
         Rails.logger.info("SapProvision---manage_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
-        ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(self.id, self.class.name, lr.id)
+        ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(lr.id)
       else
         Rails.logger.info("SapProvision---manage_buy_side_provision---DelayedJob---")
         self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr)
@@ -252,9 +252,9 @@ class SapProvision
       Rails.logger.info "SAP Provision Inside manage_network_buy_side_provision 003: #{revenues.inspect}"
       revenues.each do |lr|
         Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
-        if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWorker)
+        if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWithCostWorker)
           Rails.logger.info("SapProvision---manage_network_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
-          ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(self.id, self.class.name, lr.id, cost)
+          ManageSellBasedBuySideProvisionWithCostWorker.perform_async(lr.id, cost&.id)
         else
           Rails.logger.info("SapProvision---manage_network_buy_side_provision---DelayedJob---")
           self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
