@@ -2092,7 +2092,13 @@ class ConsignmentsController < DesktopController
     end
 
     Rails.logger.info "[LR CONFIRMATION] Enqueuing async_confirm_lr_new for consignment_id: #{@consignment&.id}, user_id: #{current_user.id}"
-    @consignment.send_later(:async_confirm_lr_new, params.to_unsafe_h, current_user.id)
+    if SidekiqWorker.is_worker_active?(SendAsyncJobWorker)
+      Rails.logger.info("consignments-controller---confirm_lr_new---SendAsyncJobWorker---")
+      SendAsyncJobWorker.set(queue: 'default').perform_async(@consignment.class.name, @consignment.id, params.to_unsafe_h, current_user.id)
+    else
+      Rails.logger.info("consignments-controller---confirm_lr_new---DelayedJob---")
+      @consignment.send_later(:async_confirm_lr_new, params.to_unsafe_h, current_user.id)
+    end
 
     Rails.logger.info "[LR CONFIRMATION] Enqueued async job successfully for consignment_id: #{@consignment&.id}"
     flash[:notice] = "LR confirmation is in process. Please refresh after some time."
