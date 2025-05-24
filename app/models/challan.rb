@@ -1940,7 +1940,13 @@ class Challan < TransportOrder
         requestable_for_billing.trip_order.create_or_update_transport_order_extension!(total_hours_ran: total_hours_ran.round(2), over_time_in_hours: over_time_in_hours.round(2))
       end
     end
-    self.send_later :recompute_hours!
+    if SidekiqWorker.is_worker_active?(RecomputeHoursForChallanWorker)
+      Rails.logger.info("Challan---update_additional_hours---RecomputeHoursForChallanWorker---")
+      RecomputeHoursForChallanWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Challan---update_additional_hours---DelayedJob---")
+      self.send_later(:recompute_hours!)
+    end
   end
 
   def get_over_time_in_hours_by(calendar, _start, _end)
