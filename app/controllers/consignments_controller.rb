@@ -2076,7 +2076,7 @@ class ConsignmentsController < DesktopController
 
     if @consignment.outsourced? && params['secondary_service_provider_id'].blank?
       Rails.logger.warn "[LR CONFIRMATION] Missing secondary_service_provider_id for consignment_id: #{@consignment&.id}"
-      flash[:error] = "Please select Service Provide"
+      flash[:error] = "Please select Service Provider"
       return redirect_back(fallback_location: consignments_path)
     end
     if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
