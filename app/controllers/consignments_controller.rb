@@ -2074,6 +2074,11 @@ class ConsignmentsController < DesktopController
   def confirm_lr_new
     Rails.logger.info "[LR CONFIRMATION] Started confirm_lr_new for consignment_id: #{@consignment&.id}, params: #{params.to_unsafe_h}"
 
+    if @consignment.outsourced? && params['secondary_service_provider_id'].blank?
+      Rails.logger.warn "[LR CONFIRMATION] Missing secondary_service_provider_id for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Please select Service Provide"
+      return redirect_back(fallback_location: consignments_path)
+    end
     if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
       Rails.logger.warn "[LR CONFIRMATION] Missing LR number for consignment_id: #{@consignment&.id}"
       flash[:error] = "Please provide Lr number"
