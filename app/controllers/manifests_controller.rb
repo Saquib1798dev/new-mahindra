@@ -196,7 +196,13 @@ class ManifestsController < DesktopController
     Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
     if lr_ids.present?
       lr_ids.each_slice(5) do |ids|
-        @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params)
+        if SidekiqWorker.is_worker_active?(AsyncConfirmDraftLrsWorker)
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---AsyncConfirmDraftLrsWorker---")
+          AsyncConfirmDraftLrsWorker.set(queue: 'default').perform_async(@manifest.id, ids, params)
+        else
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---DelayedJob---")
+          @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params)
+        end
       end
 
       Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // END // Time.now: #{Time.now}")
