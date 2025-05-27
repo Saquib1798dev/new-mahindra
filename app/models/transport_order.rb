@@ -716,51 +716,64 @@ class TransportOrder < ActiveRecord::Base
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
 
-    TransportOrder.transaction do
-      Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
-      self.lock!
-      blank_out_contract
-      if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
-        spot_vehicle_charge_calculation
-      else
-        if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-           Rails.logger.info "Detected company group - applying group-wise rate distribution"
-          self.base_charge, rules_and_contents_map = rate_distibution_for_group
-          Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
-          charge = charge.present? ? charge : 0.0
-          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-          Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
-          set_total_charge(line_item_array)
-          save!
-          Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
-          create_revision_if_required!(line_item_array)
+    begin
+      TransportOrder.transaction do
+        Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
+        self.lock!("FOR UPDATE NOWAIT")
+        blank_out_contract
+        if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+          spot_vehicle_charge_calculation
         else
-          Rails.logger.info "Default charge computation path"
-          self.base_charge, rules_and_contents_map = rate
-          Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
-          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-          if line_items.blank?
-            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-              set_total_charge(line_item_array)
+          if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+             Rails.logger.info "Detected company group - applying group-wise rate distribution"
+            self.base_charge, rules_and_contents_map = rate_distibution_for_group
+            Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
+            charge = charge.present? ? charge : 0.0
+            line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+            Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
+            set_total_charge(line_item_array)
             save!
-            Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
+            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
             create_revision_if_required!(line_item_array)
-          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-            if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-              set_total_charge(new_charge_lines)
-            else
-              set_total_charge(new_charge_lines)
+          else
+            Rails.logger.info "Default charge computation path"
+            self.base_charge, rules_and_contents_map = rate
+            Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
+            line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+            if line_items.blank?
+              line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+                set_total_charge(line_item_array)
+              save!
+              Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
+              create_revision_if_required!(line_item_array)
+            elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+              new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+              if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+                set_total_charge(new_charge_lines)
+              else
+                set_total_charge(new_charge_lines)
+              end
+              Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
+              save!
+              create_revision_if_required!(new_charge_lines)
             end
-            Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
-            save!
-            create_revision_if_required!(new_charge_lines)
           end
         end
+        record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+        generate_invoice_offline if contract_id.present?
+        update_pickup_and_delivery_distance!
       end
-      record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
-      generate_invoice_offline if contract_id.present?
-      update_pickup_and_delivery_distance!
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
     end
   end
 
