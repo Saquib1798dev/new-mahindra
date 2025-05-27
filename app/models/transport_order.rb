@@ -650,30 +650,42 @@ class TransportOrder < ActiveRecord::Base
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
-    
-    TransportOrder.transaction do
-      self.lock!
-      blank_out_contract
-      if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
-        spot_vehicle_charge_calculation
-      else
-        self.base_charge, rules_and_contents_map = rate
-        line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-        if line_items.blank?
-          line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-          set_total_charge(line_item_array)
-          save!
-          create_revision_if_required!(line_item_array)
-        elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-          new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-          set_total_charge(new_charge_lines)
-          save!
-          create_revision_if_required!(new_charge_lines)
+    begin
+      TransportOrder.transaction do
+        self.lock!("FOR UPDATE NOWAIT")
+        blank_out_contract
+        if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+          spot_vehicle_charge_calculation
+        else
+          self.base_charge, rules_and_contents_map = rate
+          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+          if line_items.blank?
+            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+            set_total_charge(line_item_array)
+            save!
+            create_revision_if_required!(line_item_array)
+          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+            set_total_charge(new_charge_lines)
+            save!
+            create_revision_if_required!(new_charge_lines)
+          end
         end
+        record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+        generate_invoice_offline if contract_id.present?
+        update_pickup_and_delivery_distance!
       end
-      record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
-      generate_invoice_offline if contract_id.present?
-      update_pickup_and_delivery_distance!
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
     end
   end
 
