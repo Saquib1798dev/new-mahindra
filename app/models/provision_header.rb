@@ -66,13 +66,22 @@ class ProvisionHeader < ActiveRecord::Base
   end
 
   def post_data
+    Rails.logger.info "SAPProvision : ProvisionHeader"
     ProvisionHeader.transaction do
       self.update_attributes!(status: BATCHING)
       create_batches_for_details
       self.update_attributes!(status: IN_PROGRESS)
       provision_details.map(&:set_charges!)
       self.update_attributes!(status: UPLOADING)
-      batch_headers.map{|bh| bh.send_later(:post_data) }
+      batch_headers.each do |bh|
+        if SidekiqWorker.is_worker_active?(PostDataFromBatchHeaderWorker)
+          Rails.logger.info("ProvisionHeader---post_data---PostDataFromBatchHeaderWorker---")
+          PostDataFromBatchHeaderWorker.perform_async(bh.id)
+        else
+          Rails.logger.info("ProvisionHeader---post_data---DelayedJob---")
+          bh.send_later(:post_data)
+        end
+      end      
     end
   end
 
@@ -105,7 +114,13 @@ class ProvisionHeader < ActiveRecord::Base
   def offline_post_data
     ProvisionHeader.transaction do
       update_attributes!({status: REQUESTED})
-      self.send_later(:post_data)
+      if SidekiqWorker.is_worker_active?(PostDataFromProvisionHeaderWorker)
+        Rails.logger.info("ProvisionHeader---offline_post_data---PostDataFromProvisionHeaderWorker---")
+        PostDataFromProvisionHeaderWorker.perform_async(self.id)
+      else
+        Rails.logger.info("ProvisionHeader---offline_post_data---DelayedJob---")
+        self.send_later(:post_data)
+      end
     end
   end
 

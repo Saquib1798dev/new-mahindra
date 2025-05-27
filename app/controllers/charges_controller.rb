@@ -36,7 +36,7 @@ class ChargesController < DesktopController
     if params[:transport_order].present? && @chargeable.update_charges(params[:transport_order], current_user)
       redirect_to params[:return_url].present? ? params[:return_url] : chargeable_path
     else
-      flash[:error] = "Could not update charges. please try again"
+      flash[:error] = "Error while updating the charges. Please try again"
       @charges = @chargeable.return_or_build_charge_line_items
       render :action => 'multi_edit'
     end
@@ -295,9 +295,26 @@ class ChargesController < DesktopController
 
   def recompute
     if params[:delete_charge].present?
-      @chargeable.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("charges-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        Rails.logger.info("charges-controller---delete_and_recompute_charges---")
+      else
+        @chargeable.send_later(:delete_and_recompute_charges)
+      end
+      #test case 1 
     else
-      @chargeable.send_later(:compute_rate_and_save)
+      if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+        Rails.logger.info("charges-controller---ComputeRateAndSaveWorker---")
+        ComputeRateAndSaveWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        Rails.logger.info("charges-controller---delayed-job---")
+      else
+        @chargeable.send_later(:compute_rate_and_save)
+      end
+      #test case 1
+
+      #sidekiq
+      # Assuming @chargeable is an object of any type (e.g., Chargeable)
     end
     flash[:notice] = "Recomputation of charges may take some time, please comeback later."
     redirect_to params[:return_url].present? ? params[:return_url] : chargeable_path

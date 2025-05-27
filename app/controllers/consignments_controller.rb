@@ -203,7 +203,13 @@ class ConsignmentsController < DesktopController
     params[:lr][:consignor_company_id] = Company.consumer_company.id if params[:lr][:consignor_company_id].blank?
     params[:lr][:consignor_company_name] = 'CONSUMER' if params[:lr][:consignor_company_name].blank?
     if @consignment.update_attributes(params[:lr])
-      @consignment.send_later(:compute_rate_offline)
+      if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+        Rails.logger.info("consignments-controller---ComputeRateOfflineWorker---")
+        ComputeRateOfflineWorker.perform_async(@consignment.id)
+        Rails.logger.info("consignments-controller---compute_rate_offline---")
+      else
+        @consignment.send_later(:compute_rate_offline)
+      end
       flash[:notice] = "Consignor Details Successfully updated"
       redirect_to consignment_path(@consignment)
     else
@@ -219,7 +225,13 @@ class ConsignmentsController < DesktopController
     params[:lr][:consignee_company_id] = Company.consumer_company.id if params[:lr][:consignee_company_id].blank?
     params[:lr][:consignee_company_name] = 'CONSUMER' if params[:lr][:consignee_company_name].blank?
     if @consignment.update_attributes(params[:lr])
-      @consignment.send_later(:compute_rate_offline)
+      if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+        Rails.logger.info("consignments-controller---ComputeRateOfflineWorker---")
+        ComputeRateOfflineWorker.perform_async(@consignment.id)
+        Rails.logger.info("consignments-controller---compute_rate_offline---")
+      else
+        @consignment.send_later(:compute_rate_offline)
+      end
       flash[:notice] = "Consignee Detail Successfully updated"
       redirect_to consignment_path(@consignment)
     else
@@ -667,7 +679,13 @@ class ConsignmentsController < DesktopController
     is_booking = true if @type == 'booking'
     if @facility_pair.update_attributes(params[:facility_pair]) && 
       #@consignment.update_attribute(:total_charge, @consignment.rate) # We will have to calculate total_charge again.
-      @consignment.send(:compute_rate_offline)
+      if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+        Rails.logger.info("consignments-controller---ComputeRateOfflineWorker---")
+        ComputeRateOfflineWorker.perform_async(@consignment.id)
+        Rails.logger.info("consignments-controller---compute_rate_offline---")
+      else
+        @consignment.send_later(:compute_rate_offline)
+      end
       redirect_to new_consignment_path(booking_and_form_type_hash(is_booking))
     else
       render :action => "new_facility_pair"
@@ -816,8 +834,14 @@ class ConsignmentsController < DesktopController
       if params[:email_ids].present?
         print_format_name = params[:lr][:print_format_name] if params[:lr].present?
         email_ids = [params[:email_ids]].flatten
-        TransportOrder.transaction do 
-          @consignment.delay.generate_pdf_and_send_email(email_ids, current_company, current_user, base_template=nil, print_format_name)
+        TransportOrder.transaction do
+          if SidekiqWorker.is_worker_active?(GeneratePdfSendMailConsignmentWorker)
+            Rails.logger.info("consignment-controller---GeneratePdfSendMailConsignmentWorker---")
+            GeneratePdfSendMailConsignmentWorker.perform_async(@consignment.id, email_ids, current_company.id, current_user.id, print_format_name, base_template)
+          else
+            Rails.logger.info("consignment-controller---delayed-job---")
+            @consignment.delay.generate_pdf_and_send_email(email_ids, current_company, current_user, base_template=nil, print_format_name)
+          end
         end
         flash[:notice] = "Job was successfully submitted to send email"
       else
@@ -1916,7 +1940,29 @@ class ConsignmentsController < DesktopController
       else
       if consignment.validate_pod_status(params[:lr][:event_master_record_id].to_i)
         if consignment.can_record_pod? 
-          consignment.send_later(:update_pod_record_status ,current_user.try(:id), params[:lr][:event_master_record_id])
+          if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
+            Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
+          
+            UpdatePodRecordStatusWorker.perform_async(
+              consignment.class.name,
+              consignment.id,
+              current_user.try(:id),
+              params[:lr][:event_master_record_id],
+              params[:lr][:location_id],                    # optional location ID
+              params[:lr][:event_occured_at_time]           # optional timestamp
+            )
+          
+            Rails.logger.info("consignment---update_pod_record_status async---")
+          else
+            consignment.send_later(
+              :update_pod_record_status,
+              current_user.try(:id),
+              params[:lr][:event_master_record_id],
+              params[:lr][:location_id],
+              params[:lr][:event_occured_at_time]
+            )
+          end
+          
         end
         if consignment.events.create!(:creator_id => current_user.try(:id),
                                       :event_master_record_id => params[:lr][:event_master_record_id].to_i,
@@ -2026,6 +2072,40 @@ class ConsignmentsController < DesktopController
   end
 
   def confirm_lr_new
+    Rails.logger.info "[LR CONFIRMATION] Started confirm_lr_new for consignment_id: #{@consignment&.id}, params: #{params.to_unsafe_h}"
+
+    if @consignment.outsourced? && params['secondary_service_provider_id'].blank?
+      Rails.logger.warn "[LR CONFIRMATION] Missing secondary_service_provider_id for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Please select Service Provider"
+      return redirect_back(fallback_location: consignments_path)
+    end
+    if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
+      Rails.logger.warn "[LR CONFIRMATION] Missing LR number for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Please provide Lr number"
+      return redirect_back(fallback_location: consignments_path)
+    end
+
+    if params['lr']['loading_finished_at'].present? && Time.zone.parse(params['lr']['loading_finished_at']) > Time.current
+      Rails.logger.warn "[LR CONFIRMATION] Pickup At is in the future for consignment_id: #{@consignment&.id}"
+      flash[:error] = "Pickup At cannot be in future"
+      return redirect_back(fallback_location: consignments_path)
+    end
+
+    Rails.logger.info "[LR CONFIRMATION] Enqueuing async_confirm_lr_new for consignment_id: #{@consignment&.id}, user_id: #{current_user.id}"
+    if SidekiqWorker.is_worker_active?(SendAsyncJobWorker)
+      Rails.logger.info("consignments-controller---confirm_lr_new---SendAsyncJobWorker---")
+      SendAsyncJobWorker.set(queue: 'default').perform_async(@consignment.class.name, @consignment.id, params.to_unsafe_h, current_user.id)
+    else
+      Rails.logger.info("consignments-controller---confirm_lr_new---DelayedJob---")
+      @consignment.send_later(:async_confirm_lr_new, params.to_unsafe_h, current_user.id)
+    end
+
+    Rails.logger.info "[LR CONFIRMATION] Enqueued async job successfully for consignment_id: #{@consignment&.id}"
+    flash[:notice] = "LR confirmation is in process. Please refresh after some time."
+    redirect_to consignments_path
+  end
+
+  def confirm_lr_new_old
     TransportOrder.transaction do
       begin
         raise "Please provide Lr number" if params['lr']['should_generate_lr_number'].to_s != 'true' && params['lr']['number'].blank?
@@ -2734,9 +2814,30 @@ class ConsignmentsController < DesktopController
   end
 
   def process_pod_updates(consignment, event_params)
-    return unless consignment.can_record_pod? 
-    consignment.send_later(:update_pod_record_status, current_user.id, event_params[:event_master_record_id], 
-                                event_params[:event_location_facility_id], event_params[:occurred_at])
+    return unless consignment.can_record_pod?
+    if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
+      Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
+    
+      UpdatePodRecordStatusWorker.perform_async(
+        consignment.class.name,
+        consignment.id,
+        current_user.id,
+        event_params[:event_master_record_id],
+        event_params[:event_location_facility_id],
+        event_params[:occurred_at]
+      )
+    
+      Rails.logger.info("consignment---update_pod_record_status async---")
+    else
+      consignment.send_later(
+        :update_pod_record_status,
+        current_user.id,
+        event_params[:event_master_record_id],
+        event_params[:event_location_facility_id],
+        event_params[:occurred_at]
+      )
+    end
+    
   end
 
   def update_manifest_lr(consignment, event, reason_code)

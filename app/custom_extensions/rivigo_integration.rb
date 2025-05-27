@@ -162,7 +162,14 @@ class RivigoIntegration
             end
           end
         end
-        send_later(:data_push, file_path, file_name, lr_ids, k)
+        if SidekiqWorker.is_worker_active?(RivigoDataPushWorker)
+          Rails.logger.info("RivigoDataPushWorker: pushing data via Sidekiq")
+          RivigoDataPushWorker.perform_async(file_path, file_name, lr_ids, k.to_s)
+        else
+          Rails.logger.info("RivigoIntegration: fallback to DelayedJob")
+          send_later(:data_push, file_path, file_name, lr_ids, k.to_s)
+        end 
+        #send_later(:data_push, file_path, file_name, lr_ids, k)
       end
     end
 
@@ -208,7 +215,13 @@ class RivigoIntegration
             end
           end
         end
-	send_later(:data_push, file_path, file_name, lr_ids, k.to_s)
+        if SidekiqWorker.is_worker_active?(RivigoDataPushWorker)
+          Rails.logger.info("RivigoDataPushWorker: pushing data via Sidekiq")
+          RivigoDataPushWorker.perform_async(file_path, file_name, lr_ids, k.to_s)
+        else
+          Rails.logger.info("RivigoIntegration: fallback to DelayedJob")
+          send_later(:data_push, file_path, file_name, lr_ids, k.to_s)
+        end        
       end
     end
 
@@ -240,7 +253,13 @@ class RivigoIntegration
           end
         end
       end
-      send_later(:data_push, file_path, file_name, lr_ids, k.to_s)
+      if SidekiqWorker.is_worker_active?(RivigoDataPushWorker)
+        Rails.logger.info("RivigoDataPushWorker: pushing data via Sidekiq")
+        RivigoDataPushWorker.perform_async(file_path, file_name, lr_ids, k.to_s)
+      else
+        Rails.logger.info("RivigoIntegration: fallback to DelayedJob")
+        send_later(:data_push, file_path, file_name, lr_ids, k.to_s)
+      end      
     end
 end
 

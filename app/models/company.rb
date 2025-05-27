@@ -98,7 +98,8 @@ class Company < ActiveRecord::Base
   has_many          :vendor_contracts,                :class_name => 'Contract',              :foreign_key => 'customer_id', :dependent => :destroy
   has_many          :customer_and_general_contracts,  :class_name => 'Contract',              :foreign_key => 'vendor_id',   :dependent => :destroy do
     def customer_contracts
-      where('customer_id IS NOT ?', nil)
+      # where('customer_id IS NOT ?', nil)
+      where('customer_id IS NOT NULL OR original_shipper_group_id IS NOT NULL')
     end
 
     def customer_contracts_for(customer_id)
@@ -1805,7 +1806,7 @@ class Company < ActiveRecord::Base
         where(status: Contract::CREATED).
         where(defined_by: _defined_by).
         where(customer_id: _company_group_companies_ids.uniq).
-        where("start_date <= ? AND end_date >= ? ", _start_date, _end_date)
+        where("start_date <= ? AND end_date = ? ", _start_date, _end_date)
 
       customer_contracts_list = for_addnl ? customer_contracts_list.where(additional_charge_inherited_from_contract_id: nil) :
         customer_contracts_list.where(inherited_from_contract_id: nil)
@@ -1815,7 +1816,7 @@ class Company < ActiveRecord::Base
      general_contracts_list = general_contracts.
       where(status: Contract::CREATED).
       where(defined_by: _defined_by).
-      where("start_date <= ? AND end_date >= ? ", _start_date, _end_date).
+      where("start_date <= ? AND end_date = ? ", _start_date, _end_date).
       preload(:customer, :vendor, :provided_service_option).
       select(&:active?)
      vendor_contracts_list = []
@@ -1828,8 +1829,8 @@ class Company < ActiveRecord::Base
           where('id != ?',contract_id).
           where(status: Contract::CREATED).
           where(defined_by: _defined_by).
-          where(vendor_id: _company_group_companies_ids).
-          where("start_date <= ? AND end_date >= ? ", _start_date, _end_date)
+          where("start_date <= ? AND end_date = ? ", _start_date, _end_date)
+          # where(vendor_id: _company_group_companies_ids)
 
         vendor_contracts_list = for_addnl ? vendor_contracts_list.where(additional_charge_inherited_from_contract_id: nil) :
             vendor_contracts_list.where(inherited_from_contract_id: nil)
@@ -3510,7 +3511,18 @@ class Company < ActiveRecord::Base
   end
 
   def initiate_xapian_reindex_for_relationship
-    send_later(:initiate_xapian_reindex_for_relationship_offline)
+    if SidekiqWorker.is_worker_active?(InitiateXapianReindexWorker)
+      Rails.logger.info("▶ Sidekiq active - queuing InitiateXapianReindexWorker for Company(#{self.id})")
+    
+      InitiateXapianReindexWorker.perform_async(
+        self.class.name,
+        self.id
+      )
+    else
+      Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for Company(#{self.id})")
+    
+      self.send_later(:initiate_xapian_reindex_for_relationship_offline)
+    end    
   end
 
   def default_tds_percentage
@@ -3574,6 +3586,15 @@ class Company < ActiveRecord::Base
     return if truck_category_id.blank? || default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
+  end
+
+
+  def generate_pdf_and_send_email(email_ids, current_company, current_user, file_type="ZIP", attachment_as_link=false, lr_numbers)
+    if file_type == "ZIP"
+      generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
+    else
+      generate_combined_pdf_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
+    end
   end
 
   protected
@@ -3692,7 +3713,17 @@ class Company < ActiveRecord::Base
     all_companies = []
     all_companies << self.customer_relationships.map{ |cr| cr.customer }.compact if customer_relationships.present?
     all_companies << self.vendor_relationships.map{ |vr| vr.vendor }.compact if vendor_relationships.present?
-    all_companies.flatten.map{|c| c.send_later(:xapian_mark_needs_index)} if all_companies.present?
+    if all_companies.present?
+      all_companies.flatten.each do |c|
+        if SidekiqWorker.is_worker_active?(CompanyXapianMarkNeedsIndexWorker)
+          Rails.logger.info("Company---initiate_xapian_reindex---CompanyXapianMarkNeedsIndexWorker---")
+          CompanyXapianMarkNeedsIndexWorker.perform_async(c.id)
+        else
+          Rails.logger.info("Company---initiate_xapian_reindex---DelayedJob---")
+          c.send_later(:xapian_mark_needs_index)
+        end
+      end
+    end
   end
 
   def initiate_xapian_reindex_for_relationship_offline
@@ -3712,13 +3743,7 @@ class Company < ActiveRecord::Base
     _lrs = TransportOrder.where(number: lr_numbers, type: "Lr").where('consignor_company_id = ? OR consignee_company_id = ? OR shipper_id = ? OR service_provider_id = ?',user&.company&.id, user&.company&.id,user&.company&.id, user&.company&.id).uncanceled
   end
 
-  def generate_pdf_and_send_email(email_ids, current_company, current_user, file_type="ZIP", attachment_as_link=false, lr_numbers)
-    if file_type == "ZIP"
-      generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
-    else
-      generate_combined_pdf_and_send_email(email_ids, current_company, current_user, attachment_as_link, lr_numbers)
-    end
-  end
+
 
   def generate_pdf_as_zip_and_send_email(email_ids, current_company, current_user, attachment_as_link=false, lr_numbers)
     attachments = Hash.new

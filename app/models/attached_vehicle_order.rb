@@ -493,7 +493,13 @@ class AttachedVehicleOrder < TransportOrder
       if challans.present?
         percentage_challans = avo.percentage_for_challan(challans.length)
         challans.each do |challan|
-          challan.send_later(:mark_avo_as_completed, avo, percentage_challans)
+          if SidekiqWorker.is_worker_active?(MarkAvoAsCompletedWorker)
+            Rails.logger.info("AttachedVehicleOrder---self.create_or_destroy_cost_revenue---MarkAvoAsCompletedWorker---")
+            MarkAvoAsCompletedWorker.perform_async(challan.id, avo.id, percentage_challans)
+          else
+            Rails.logger.info("AttachedVehicleOrder---self.create_or_destroy_cost_revenue---DelayedJob---")
+            challan.send_later(:mark_avo_as_completed, avo, percentage_challans)
+          end
         end
       end
     end

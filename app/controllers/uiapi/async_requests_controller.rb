@@ -84,7 +84,14 @@ class Uiapi::AsyncRequestsController < Uiapi::UiapisController
       respond_to do |format|
         if @async_request.save!
           format.json {render json: {response: {message: "Request submitted for processing. Please check status after some time." } } }
-          @async_request.send_later(:process_request, current_user)
+          if SidekiqWorker.is_worker_active?(AsyncRequestWorker) 
+            Rails.logger.info("after the statement-AsyncRequestWorker-xxxx")
+            AsyncRequestWorker.perform_async(@async_request.id, current_user.id)
+          else
+            Rails.logger.info("delayed job for async process and not sidekiq")
+            @async_request.send_later(:process_request, current_user)
+          end
+          
         else
           format.json {render json: {exception: {message: "Could not process request. Please contact support or try again later."}}, status: :unprocessable_entity}
         end

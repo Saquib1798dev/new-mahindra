@@ -157,7 +157,13 @@ class Attachment < ActiveRecord::Base
     # We will enhance this later if there are different attachables or document types involved.
     # Not using send later because only one analytics job need to be added.
     return unless attachable.is_a?(Lr) && [EPOD_DOCUMENT_TYPE, POD_DOCUMENT_TYPE].include?(document_type)
-    attachable.send_later(:trigger_analytics_job_for_pod_propagatable_documents)
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsJobForPodDocumentsWorker)
+      Rails.logger.info("Attachment---trigger_related_analytics_jobs---TriggerAnalyticsJobForPodDocumentsWorker---")
+      TriggerAnalyticsJobForPodDocumentsWorker.perform_async(attachable.id, attachable.class.name)
+    else
+      Rails.logger.info("Attachment---trigger_related_analytics_jobs---DelayedJob---")
+      attachable.send_later(:trigger_analytics_job_for_pod_propagatable_documents)
+    end
   end
 
   def self.valid_type?(attachable_obj, document_type, current_company_id, ignore_status_check=false)
@@ -230,7 +236,13 @@ class Attachment < ActiveRecord::Base
   def verify_document
     return if verification_attempted?
     is_pdf = document_content_type.include?('application/pdf')
-    send_later(:update_verification_status, is_pdf)
+    if SidekiqWorker.is_worker_active?(UpdateAttachmentVerificationStatusWorker)
+      Rails.logger.info("Attachment---verify_document---UpdateAttachmentVerificationStatusWorker---")
+      UpdateAttachmentVerificationStatusWorker.perform_async(self.id, is_pdf)
+    else
+      Rails.logger.info("Attachment---verify_document---DelayedJob---")
+      self.send_later(:update_verification_status, is_pdf)
+    end
   end
 
   def save_and_create_pod_event

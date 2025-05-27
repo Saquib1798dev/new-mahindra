@@ -207,6 +207,7 @@ class LrImport < BaseImport
   end
 
   def set_draft(values)
+    Rails.logger.info("Setting value for draft toggle : #{values['is_draft'] == true || ['y', 'yes'].include?(values['is_draft'].to_s.try(:downcase))}")
     values['draft_lr'] = (values['is_draft'] == true || ['y', 'yes'].include?(values['is_draft'].to_s.try(:downcase)))? true : false
   end
 

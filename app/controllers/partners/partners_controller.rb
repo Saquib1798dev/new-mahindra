@@ -477,7 +477,7 @@ class Partners::PartnersController < Partners::RelationshipsController
       format.js
     end
   end
-
+  
   def search
     @partners = []
     @display_query = params[:q].to_s

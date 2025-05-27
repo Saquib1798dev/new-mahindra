@@ -203,7 +203,13 @@ class Invoice < ActiveRecord::Base
         self.total_charge = nil
         self.e_invoice_status = e_invoice_required ? nil : NOT_REQUIRED
         generate_invoice_event!(attrs.merge({event_type: Event::SUBMITTED, description: attrs[:additional_notes].presence ? "Invoice Submitted"+" ( #{attrs[:additional_notes]} ) " : "Invoice Submitted"}).except(:additional_notes))
-        self.send_later(:set_total_charge)
+        if SidekiqWorker.is_worker_active?(SetTotalChargeWorker)
+          Rails.logger.info("Invoice---submit!---SetTotalChargeWorker---")
+          SetTotalChargeWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---submit!---DelayedJob---")
+          self.send_later(:set_total_charge)
+        end
         save!
       rescue Exception => e
         self.errors.add(:base, e.message)
@@ -242,7 +248,6 @@ class Invoice < ActiveRecord::Base
     return unless submitted?
     self.total_charge = nil
     self.total_charge = total_charge_summary.to_f
-Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.charges.inspect}: #{self.total_charge}")
     save!
   end
 
@@ -350,15 +355,16 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     end
   end
 
-  def revise
-    return false unless can_revise?
+  def revise(user=nil, force=false)
+    return false if !force && !can_revise?
+    return if e_invoice_status.to_s.in?(EINVOICE_PROCESSING_STATUSES)
     Invoice.shipx_transaction do 
       self.update_attributes!({status: PREPARED, publish_to_vendor: false, publish_to_customer: false, total_charge: nil, submission_notes: nil, e_invoice_status: nil})
-      generate_invoice_event!({event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
+      generate_invoice_event!({creator: user.try(:id), event_type: Event::REVISE, description: "Invoice Revised ( Total charge was #{total_charge.to_f} )"})
     end
   end
 
-  def request_revise
+  def request_revise(force=false)
     return false unless can_revise?
     Invoice.shipx_transaction do 
       if ExtensionManager.extensions_implemented?(:invoice_request_revise, participants)
@@ -417,11 +423,23 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       if e_invoice_status == Invoice::SUBMITTED && status == Invoice::CANCEL_REQUESTED && e_invoice_number.present?
         self.update_attributes(e_invoice_status: status)
         generate_invoice_event!({description: "E-Invoice Cancel Requested", reported_by: current_user.try(:name), creator: current_user.try(:id)})
-        send_later(:cancel_e_invoice)
+        if SidekiqWorker.is_worker_active?(CancelEInvoiceWorker)
+          Rails.logger.info("Invoice---process_e_invoice---CancelEInvoiceWorker---")
+          CancelEInvoiceWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---process_e_invoice---DelayedJob---")
+          self.send_later(:cancel_e_invoice)
+        end
       elsif status == Invoice::REQUESTED && !e_invoice_status.in?(Invoice::EINVOICE_PROCESSING_STATUSES) && e_invoice_number.blank?
         self.update_attributes(e_invoice_status: status)
         generate_invoice_event!({description: "E-Invoice Submit Requested", reported_by: current_user.try(:name), creator: current_user.try(:id)})
-        send_later(:post_e_invoice)
+        if SidekiqWorker.is_worker_active?(PostEInvoiceWorker)
+          Rails.logger.info("Invoice---process_e_invoice---PostEInvoiceWorker---")
+          PostEInvoiceWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---process_e_invoice---DelayedJob---")
+          self.send_later(:post_e_invoice)
+        end
       end
     end
   end
@@ -1995,7 +2013,13 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
     return if skip_recompute_tax || transport_orders.blank?
     return unless can_recompute_tax? & editable?
     self.update_attributes(can_recompute_tax: false)
-    self.send_later :offline_recompute_tax
+    if SidekiqWorker.is_worker_active?(OfflineRecomputeTaxWorker)
+      Rails.logger.info("Invoice---recompute_tax---OfflineRecomputeTaxWorker---")
+      OfflineRecomputeTaxWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Invoice---recompute_tax---DelayedJob---")
+      self.send_later(:offline_recompute_tax)
+    end
   end
 
   def assign_gst_number
@@ -2968,7 +2992,6 @@ Rails.logger.info("invoice charge summary for invoice id #{self.id}: #{self.char
       minimum_charges.each do |m|
         current_charge = charges[m.charge_type].try(:[], :amount).to_f
         additional_charge = [0, m.minimum_charge.to_f - current_charge - m.fixed_charge.to_f].max + m.fixed_charge.to_f
-
         if additional_charge >= 0
           cl = self.invoice_charge_line_items.create!(:charge_type => m.charge_type,
                                                       :additional_charge => additional_charge

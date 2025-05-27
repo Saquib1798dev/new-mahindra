@@ -315,7 +315,13 @@ class ApplicationController < ActionController::Base
   def send_new_quote_email
     if Rails.application.config.shipx_production
       recepients = NEW_QUOTE_NOTIFICATION_EMAIL_LIST
-      QuoteMailer.delay.summary_to_ops(@quote, recepients)
+      if SidekiqWorker.is_worker_active?(QuoteSummaryToOpsWorker)
+        Rails.logger.info("ApplicationController---send_new_quote_email---QuoteSummaryToOpsWorker---")
+        QuoteSummaryToOpsWorker.perform_async(@quote.id, recepients)
+      else
+        Rails.logger.info("ApplicationController---send_new_quote_email---DelayedJob---")
+        QuoteMailer.delay.summary_to_ops(@quote, recepients)
+      end
     end
   end
 
@@ -786,4 +792,8 @@ logger.info "Redirecting to new_sessions_path"
     logger.info("Time_Memory_Stat|#{Process.pid}|#{controller_path}:#{action_name}|#{(Time.current - t0).to_i}| #{mem}")
   end
 
+  # def is_worker_active?(worker_name)
+  #   worker = SidekiqWorker.where(worker_name: worker_name&.to_s).last
+  #   worker.present? && worker.is_active
+  # end
 end

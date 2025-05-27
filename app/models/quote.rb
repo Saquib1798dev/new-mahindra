@@ -793,7 +793,15 @@ class Quote < Request
   end
 
   def set_documentation_attributes_offline
-    send_later :set_documentation_attributes
+    #send_later :set_documentation_attributes
+    #sidekiq
+    if SidekiqWorker.is_worker_active?(SetDocumentationWorker)
+      Rails.logger.info("quote---SetDocumentationWorker---")
+      SetDocumentationWorker.perform_async(self.id)
+    else
+      Rails.logger.info("quote---set_documentation_attributes---")
+      send_later :set_documentation_attributes
+    end 
   end
 
   def set_documentation_attributes
@@ -1152,7 +1160,18 @@ class Quote < Request
         lr.invoice_number = nil
         flag = lr.create_and_record_pickup_if_required(user)
         break unless flag
-        lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
+
+        if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+          Rails.logger.info("quote-model---ComputeRateAndSaveWorker---")
+          ComputeRateAndSaveWorker.perform_in(1.minute, lr.class.name, lr.id) if flag && draft_lrs && compute_charge
+        else
+          Rails.logger.info("quote---compute_rate_and_save---")
+          lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
+        end
+        #test case 1 
+
+        #sidekiq
+        # Schedule the job to run after 1 minute
         lr.close_pickup_request_only
         flag
       end

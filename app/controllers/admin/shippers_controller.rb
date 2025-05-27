@@ -94,7 +94,14 @@ class Admin::ShippersController < DesktopController
         shipper_user = @shipper.primary_user
         shipper_user.generate_password
         shipper_user.save!
-        NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password, AppRequestConcern.env_url_keyword || Rails.env)
+        env = AppRequestConcern.env_url_keyword || Rails.env
+        if SidekiqWorker.is_worker_active?(ShipperActivatedWorker)
+          Rails.logger.info("Admin::ShippersController---activate---ShipperActivatedWorker---")
+          ShipperActivatedWorker.perform_async(shipper_user.id, shipper_user.password, env)
+        else
+          Rails.logger.info("Admin::ShippersController---activate---DelayedJob---")
+          NotificationMailer.delay.shipper_activated(shipper_user, shipper_user.password, env)
+        end
       end
       flash[:notice] = 'Shipper activated.'
     else

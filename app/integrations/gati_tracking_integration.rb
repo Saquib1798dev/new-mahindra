@@ -106,7 +106,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       unless invalid_region.try(:pincodes).try(:include?, pincode)
         res = HttpSender.new(pincode_url + "&pincode=#{pincode}").post_json({}.to_json)
         error_msg = JSON.parse(res.body).to_h.try(:[], "errmsg")
-        notify_user({pincode: pincode}.to_json, JSON.parse(res.body)).delay
+        if SidekiqWorker.is_worker_active?(NotifyUserWorker)
+          Rails.logger.info("GatiTrackingIntegration---pincode_validation---NotifyUserWorker---")
+          NotifyUserWorker.perform_async({pincode: pincode}.to_json, JSON.parse(res.body))
+        else
+          Rails.logger.info("GatiTrackingIntegration---pincode_validation---DelayedJob---")
+          notify_user({pincode: pincode}.to_json, JSON.parse(res.body)).delay
+        end
         if error_msg.present? && invalid_region.present?
           region_detail = invalid_region.region_details.build
           region_detail.pincode = pincode
@@ -137,7 +143,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
         lrs.each{|lr| lr.consignment_holds.create!(hold_type: ConsignmentHold::HOLD_ON_MATERIAL)}
       else
         lrs.each do |lr|
-          send_later(:lr_update, lr, user, manifest)
+          if SidekiqWorker.is_worker_active?(LrUpdateWorker)
+            Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_trip---LrUpdateWorker---")
+            LrUpdateWorker.perform_async(lr.id, user.id, manifest.id)
+          else
+            Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_trip---DelayedJob---")
+            send_later(:lr_update, lr, user, manifest)
+          end          
         end
       end
     end
@@ -152,7 +164,13 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       lr.display_package_items.map(&:destroy) if lr.display_package_items.present?
       lr.generate_package_items
     end
-    send_later(:transit_lr_dispatch, lr)
+    if SidekiqWorker.is_worker_active?(TransitLrDispatchWorker)
+      Rails.logger.info("GatiTrackingIntegration---lr_update---TransitLrDispatchWorker---")
+      TransitLrDispatchWorker.perform_async(lr.id)
+    else
+      Rails.logger.info("GatiTrackingIntegration---lr_update---DelayedJob---")
+      send_later(:transit_lr_dispatch, lr)
+    end    
   end
 
   # Extension for PTL lr to last-mile lr creation
@@ -178,7 +196,14 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
       additional_ref.save
       Rails.logger.info("GATI : Package Item Generation Entered")
       lr.requestable.display_package_items.map(&:destroy) if lr.requestable.display_package_items.present?
-      lr.requestable.send_later(:generate_package_items)
+      requestable = lr.requestable
+      if SidekiqWorker.is_worker_active?(GeneratePackageItemsWorker)
+        Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_lr---GeneratePackageItemsWorker---")
+        GeneratePackageItemsWorker.perform_async(requestable.id, requestable.class.name)
+      else
+        Rails.logger.info("GatiTrackingIntegration---validate_pincodes_of_lr---DelayedJob---")
+        requestable.send_later(:generate_package_items)
+      end
     end
   end
 
@@ -251,8 +276,14 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
     }]}.to_json
     Rails.logger.info("GATI : Dispatch Request: #{dispatch_json}")
     res = HttpSender.new(dispatch_url).post_json(dispatch_json)
-    Rails.logger.info("GATI : Dispatch Request:  => #{JSON.parse(dispatch_json)} Response: #{JSON.parse(res.body)}") 
-    notify_user(dispatch_json, JSON.parse(res.body)).delay
+    Rails.logger.info("GATI : Dispatch Request:  => #{JSON.parse(dispatch_json)} Response: #{JSON.parse(res.body)}")
+    if SidekiqWorker.is_worker_active?(NotifyUserWorker)
+      Rails.logger.info("GatiTrackingIntegration---transit_lr_dispatch---NotifyUserWorker---")
+      NotifyUserWorker.perform_async(dispatch_json, res.body.to_s)
+    else
+      Rails.logger.info("GatiTrackingIntegration---transit_lr_dispatch---DelayedJob---")
+      notify_user(dispatch_json, JSON.parse(res.body)).delay
+    end    
     msg = JSON.parse(res.body).to_h["details"].try(:first).try(:[], "errmsg")
     valid = JSON.parse(res.body).to_h["reqcnt"].try(:to_s) == "1"
     unless valid 
@@ -273,7 +304,16 @@ class GatiTrackingIntegration < ServiceProviderTrackingIntegration
     emails = GatiTrackingIntegration.users_to_mail
     return unless emails.present?
     content = "<br/>GATI Request: <br/>#{request_json} <br/><br/> Response: <br/>#{response_json} <br/>"
-    NotificationMailer.send_later(:mail_with_attachments, ShipxCustomer.try(:first).try(:company), emails, "GATI : LR creation Request & Response", content, [])
+    company = ShipxCustomer.try(:first).try(:company)
+
+    if SidekiqWorker.is_worker_active?(MailWithAttachmentsWorker)
+      Rails.logger.info("GatiTrackingIntegration---notify_user---MailWithAttachmentsWorker---")
+      MailWithAttachmentsWorker.perform_async(company&.id, emails, "GATI : LR creation Request & Response", content, [])
+    else
+      Rails.logger.info("GatiTrackingIntegration---notify_user---DelayedJob---")
+      NotificationMailer.send_later(:mail_with_attachments, company, emails, "GATI : LR creation Request & Response", content, [])
+    end
+    
   end
 
   def get_pod_image(lr)

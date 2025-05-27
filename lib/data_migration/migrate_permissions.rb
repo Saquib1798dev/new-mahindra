@@ -9,22 +9,46 @@ EntityPermission.delete_all
 
 puts "Contracts..."
 Contract.order('id DESC').each do |r|
-   r.send_later :migrate_permissions
+  if SidekiqWorker.is_worker_active?(MigratePermissionsWorker)
+    Rails.logger.info("Sidekiq active - queuing MigratePermissionsWorker")
+    MigratePermissionsWorker.perform_async(r.id)
+  else
+    Rails.logger.info("Sidekiq inactive - using Delayed Job for migrate_permissions")
+    r.send_later(:migrate_permissions)
+  end
 end
 
 puts "Lanes..."
 Lane.order('id DESC').each do |r|
-  r.send_later :migrate_permissions
+  if SidekiqWorker.is_worker_active?(MigratePermissionsWorker)
+    Rails.logger.info("Sidekiq active - queuing MigratePermissionsWorker")
+    MigratePermissionsWorker.perform_async(r.id)
+  else
+    Rails.logger.info("Sidekiq inactive - using Delayed Job for migrate_permissions")
+    r.send_later(:migrate_permissions)
+  end
 end
 
 puts "Requests...."
 Request.order('id DESC').each do |r|
-  r.send_later :migrate_permissions
+  if SidekiqWorker.is_worker_active?(MigratePermissionsWorker)
+    Rails.logger.info("Sidekiq active - queuing MigratePermissionsWorker")
+    MigratePermissionsWorker.perform_async(r.id)
+  else
+    Rails.logger.info("Sidekiq inactive - using Delayed Job for migrate_permissions")
+    r.send_later(:migrate_permissions)
+  end
 end
 
 puts "Responses...."
 Response.order('id DESC').each do |r|
-  r.send_later :migrate_permissions
+  if SidekiqWorker.is_worker_active?(MigratePermissionsWorker)
+    Rails.logger.info("Sidekiq active - queuing MigratePermissionsWorker")
+    MigratePermissionsWorker.perform_async(r.id)
+  else
+    Rails.logger.info("Sidekiq inactive - using Delayed Job for migrate_permissions")
+    r.send_later(:migrate_permissions)
+  end
 end
 
 

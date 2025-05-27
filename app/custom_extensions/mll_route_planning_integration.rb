@@ -28,8 +28,14 @@ class MllRoutePlanningIntegration
         lr_ids = lrs.map(&:id)
         file_name = Time.now.to_i.to_s + ".csv"
         generate_csv(lr_ids, file_name)
-        transfer_file(file_name)    
-        send_later_with_options({queue: 'load_planner', run_at: 5.minutes.since}, :get_file_and_update_trip, lane, file_name, 1)
+        transfer_file(file_name)
+        if SidekiqWorker.is_worker_active?(GetFileAndUpdateTripWorker)
+            Rails.logger.info("MllRoutePlanningIntegration---plan_routes---GetFileAndUpdateTripWorker---")
+            GetFileAndUpdateTripWorker.set(queue: 'load_planner', wait_until: 5.minutes.since).perform_async(lane.id, file_name, 1)
+        else
+            Rails.logger.info("MllRoutePlanningIntegration---plan_routes---DelayedJob---")
+            send_later_with_options({ queue: 'load_planner', run_at: 5.minutes.since }, :get_file_and_update_trip, lane, file_name, 1)
+        end   
     end
 
     def get_file_and_update_trip(lane, file_name, retry_count=1)
@@ -46,7 +52,13 @@ class MllRoutePlanningIntegration
         files.each{|file| File.delete("/tmp/" + file)}
       else
         up_time = retry_count <= 6 ? 5 : ( retry_count <= 9 ? 10 : 30)
-        send_later_with_options({queue: 'load_planner', run_at: up_time.minutes.since}, :get_file_and_update_trip, lane, file_name, retry_count + 1)
+        if SidekiqWorker.is_worker_active?(GetFileAndUpdateTripWorker)
+            Rails.logger.info("MllRoutePlanningIntegration---get_file_and_update_trip---GetFileAndUpdateTripWorker---")
+            GetFileAndUpdateTripWorker.set(queue: 'load_planner', wait_until: up_time.minutes.since).perform_async(lane.id, file_name, retry_count + 1)
+        else
+            Rails.logger.info("MllRoutePlanningIntegration---get_file_and_update_trip---DelayedJob---")
+            send_later_with_options({ queue: 'load_planner', run_at: up_time.minutes.since }, :get_file_and_update_trip, lane, file_name, retry_count + 1)
+        end
       end
     end
 
@@ -58,7 +70,31 @@ class MllRoutePlanningIntegration
     def transfer_file(file_name)
         attachments = Hash.new
         attachments[file_name] = File.read("/tmp/#{file_name}")
-	 CustomNotificationMailer.send_later_with_options({queue: 'custom_mail'}, :mail_with_attachments, Lr, ["MLLPRODUCT-IT@mahindralogistics.com"], "Load Planner Transfer", "PFA", attachments)
+        if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
+            Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+          
+            SendCustomNotificationEmailWorker.perform_async(
+              "Lr",                                     # Class name as string
+              Lr.id,                                    # Object ID
+              ["MLLPRODUCT-IT@mahindralogistics.com"],  # Recipient email(s)
+              "Load Planner Transfer",                  # Subject
+              "PFA",                                    # Body
+              attachments                               # Attachments
+            )
+          else
+            Rails.logger.info("custom-extension-ba_notifier---delayed-job---")
+          
+            CustomNotificationMailer.send_later_with_options(
+              { queue: 'custom_mail' },
+              :mail_with_attachments,
+              Lr,
+              ["MLLPRODUCT-IT@mahindralogistics.com"],
+              "Load Planner Transfer",
+              "PFA",
+              attachments
+            )
+          end
+          
         Net::SFTP.start("103.81.88.56","29001566",:password=>"verticle%123") do |sftp|
             sftp.upload("/tmp/" + file_name,"./LogiOpt/PROD_LIVE/Input/" + file_name)
         end

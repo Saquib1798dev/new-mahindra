@@ -39,6 +39,10 @@
     <% if @transport_orders.count.zero? -%><tr><td colspan="6" style="text-align:center">None</td></tr><% end -%>
     <% log_time_taken "Generate Transport Order Lines" do -%>
       <% @transport_orders.each do |transport_order| -%>
+        <% if transport_order.is_a?(TripOrder) && transport_order.contract&.original_shipper_group_id.present? %>
+          <% next %>
+        <% end -%>
+
         <tr class="<%= cycle('odd', 'even') %>">
           <% log_time_taken "f1" do -%>
             <% if consignments_moveable?(@invoice) -%><td><%= check_box_tag "consignments[]", transport_order.id ,false ,:class => 'invoice_checkbox' if (can_see_options?(@invoice, current_company) && transport_order.contract_id.present?) %></td><% end -%>
