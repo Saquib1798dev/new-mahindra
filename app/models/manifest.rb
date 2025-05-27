@@ -3348,7 +3348,16 @@ class Manifest < ActiveRecord::Base
         self.send_later(:google_api_trip_distance, true, true)
       end
       # event_attrs = {created_id: user.try(:id), occurred_at: Time.current}
-      self.send_later(:handle_outsourced_delivery, {created_id: user.try(:id), occurred_at: Time.current}) if outsourced_delivery? && secondary_service_provider.present?
+      if outsourced_delivery? && secondary_service_provider.present?
+        if SidekiqWorker.is_worker_active?(HandleOutsourcedDeliveryWorker)
+          Rails.logger.info("Manifest---confirm_before_dispatch---HandleOutsourcedDeliveryWorker---")
+          HandleOutsourcedDeliveryWorker.perform_async(self.id, self.class.name, { created_id: user.try(:id), occurred_at: Time.current })
+        else
+          Rails.logger.info("Manifest---confirm_before_dispatch---DelayedJob---")
+          self.send_later(:handle_outsourced_delivery, {created_id: user.try(:id), occurred_at: Time.current})
+        end
+
+      end
       auto_generate_manifest_stops if auto_generate_manifest_stops?
       challan.try(:process_attached_vehicle) unless challan.try(:delivered?) || challan.is_a?(Lr)
       self.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(self.class.name, Event::CONFIRMED).try(:id),
