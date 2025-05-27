@@ -115,7 +115,7 @@ class SapProvision
     if transport_order.provision_details.blank?
       transport_order.automatic_charge_computation_required? && !transport_order.foc? && transport_order.edit_charge?
     else
-      Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail.id} status --> #{transport_order.current_provision_detail.status}"
+      Rails.logger.info "SAP Provision: TO ID #{transport_order&.id} PD #{transport_order&.current_provision_detail&.id} status --> #{transport_order&.current_provision_detail&.status}"
       true
       #Tempory commented
       #transport_order.current_provision_detail.completed? || ProvisionDetail::FAILED.include?(transport_order.current_provision_detail.status)
