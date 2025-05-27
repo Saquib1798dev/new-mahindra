@@ -73,7 +73,14 @@ class Admin::ServiceProvidersController < DesktopController
       service_provider_user = @service_provider.primary_user
       service_provider_user.generate_password
       service_provider_user.save!
-      NotificationMailer.delay.service_provider_activated(service_provider_user, service_provider_user.password, AppRequestConcern.env_url_keyword || Rails.env)
+      env = AppRequestConcern.env_url_keyword || Rails.env
+      if SidekiqWorker.is_worker_active?(ServiceProviderActivatedWorker)
+        Rails.logger.info("Admin::ServiceProvidersController---approve---ServiceProviderActivatedWorker---")
+        ServiceProviderActivatedWorker.perform_async(service_provider_user.id, service_provider_user.password, env)
+      else
+        Rails.logger.info("Admin::ServiceProvidersController---approve---DelayedJob---")
+        NotificationMailer.delay.service_provider_activated(service_provider_user, service_provider_user.password, env)
+      end
       flash[:notice] = 'Service Provider approved.'
       redirect_to admin_service_provider_path(@service_provider)
     else

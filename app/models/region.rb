@@ -56,7 +56,15 @@ class Region < ActiveRecord::Base
   end
 
   def create_coordinate_if_required_offline
-    self.send_later(:create_coordinate_if_required) if coordinate.blank?
+    if coordinate.blank?
+      if SidekiqWorker.is_worker_active?(CreateCoordinateIfRequiredWorker)
+        Rails.logger.info("Region---create_coordinate_if_required_offline---CreateCoordinateIfRequiredWorker---")
+        CreateCoordinateIfRequiredWorker.perform_async(self.id, self.class.name)
+      else
+        Rails.logger.info("Region---create_coordinate_if_required_offline---DelayedJob---")
+        self.send_later(:create_coordinate_if_required)
+      end
+    end
   end
 
   def extended_validation_on_create_region

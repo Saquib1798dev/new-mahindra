@@ -70,7 +70,13 @@ class MesplTrip
     if all_errors.compact.compact.count > 0
       message = "MESPL Failed to Transfer : " + all_errors.group_by(&:keys).map{|k,v| "#{k.first}: (#{v.map(&:values).join(', ')})" }.join(", ")
       generate_general_event(task, message)
-      send_later_with_options({run_at: (retry_count * 2).minutes.since, queue: "mespl"}, :send_lr_details_to_mespl_sftp, {task: task}, retry_count + 1)
+      if SidekiqWorker.is_worker_active?(MesplTripSendLrDetailsToMesplSftpWorker)
+        Rails.logger.info("MesplTrip---send_lr_details_to_mespl_sftp---MesplTripSendLrDetailsToMesplSftpWorker---")
+        MesplTripSendLrDetailsToMesplSftpWorker.set(queue: "mespl", wait: (retry_count * 2).minutes).perform_async(self.id, self.class.name, { task: task }, retry_count + 1)
+      else
+        Rails.logger.info("MesplTrip---send_lr_details_to_mespl_sftp---DelayedJob---")
+        send_later_with_options({run_at: (retry_count * 2).minutes.since, queue: "mespl"}, :send_lr_details_to_mespl_sftp, {task: task}, retry_count + 1)
+      end
       return
     end
 

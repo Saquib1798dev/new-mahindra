@@ -26,6 +26,7 @@ class ManageInvoices extends React.Component {
     this.state.internal_invoices_privilege = this.props.internal_invoices_privilege;
     this.state.can_submit_invoices_privilege = this.props.can_submit_invoices_privilege;
     this.state.can_prepare_invoices_privilege = this.props.can_prepare_invoices_privilege;
+    this.state.can_reverse_invoices_privilege = this.props.can_reverse_invoices_privilege;
     this.state.invoice_list = [];
     this.handleGroupSelect = this.handleGroupSelect.bind(this);
     this.state.includePodZip = false;
@@ -180,7 +181,10 @@ class ManageInvoices extends React.Component {
         return product;
       }
     });
-    if(task_lists.length == 0){
+    if(task_lists.length > 50){
+      alertify.error("Selection limit exceeded! Choose 50 or fewer invoices to proceed.")
+    }
+    else if(task_lists.length == 0){
       alertify.error("Invoices Must be Selected")
     }else{
       if(val.target.id == 'ask_email'){
@@ -225,6 +229,12 @@ class ManageInvoices extends React.Component {
               }
           }
           request.body= {bulk_invoice_manage: {invoice_date: invoice_date_on_prepare, invoice_list_ids: task_lists.map(function(t){ return t.id})}};
+        }
+        else if(val.target.id == "revise_invoices"){
+          var submitted_at = $('#datepicker-submitted_at').val()
+          var notes = $('#notes').val()
+          var invoice_date_on_submit = this.state.updateInvoiceDateOnSubmit ?  $('#datepicker-update_invoice_date_on_submit').val() : null;
+          request.body= {bulk_invoice_manage: {occurred_at: submitted_at, additional_notes: notes,  invoice_date: invoice_date_on_submit, invoice_list_ids: task_lists.map(function(t){ return t.id})}};
         }
         else{
         request.body= {bulk_invoice_manage: {invoice_list_ids: task_lists.map(function(t){ return t.id})}};
@@ -467,6 +477,7 @@ class ManageInvoices extends React.Component {
              {this.state.status == "in_progress" && this.state.can_prepare_invoices_privilege ? (<span className="button"><button id="ask_prepare" type="submit" onClick= {this.handleSubmit.bind(this)}>Prepare Invoices</button></span>) : ""}
 
              {this.state.status == "submitted" ? (<span className="button"><button id="close_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Close Invoices</button></span>) : ""}
+             {this.state.status == "submitted" && this.state.can_reverse_invoices_privilege ? (<span className="button"><button id="revise_invoices" type="submit" onClick= {this.handleSubmit.bind(this)}>Reverse Invoices</button></span>) : ""}
           </span>) : ''}
         </div>
       </div>

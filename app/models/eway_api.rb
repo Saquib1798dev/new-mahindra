@@ -127,7 +127,13 @@ class EwayApi < ActiveRecord::Base
   end
 
   def trigger_eway_api_offline
-    self.send_later(:trigger_eway_api)
+    if SidekiqWorker.is_worker_active?(TriggerEwayApiWorker)
+      Rails.logger.info("EwayApi---trigger_eway_api_offline---TriggerEwayApiWorker---")
+      TriggerEwayApiWorker.perform_async(self.id)
+    else
+      Rails.logger.info("EwayApi---trigger_eway_api_offline---DelayedJob---")
+      self.send_later(:trigger_eway_api)
+    end
   end
 
   def eway_requestable

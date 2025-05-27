@@ -2,8 +2,11 @@ class Contract < ActiveRecord::Base
   include CommonTaskEventCreation
   include Xmlable
   include WithScopeConcern
-  
   include AdditionalRefConcern
+
+  # Virtual attributes for the form input
+  attr_accessor :company_group
+
   BILLING_CYCLE_PERIOD_NEVER    = 'never'
   BILLING_CYCLE_PERIOD_SINGLE   = 'single'
   BILLING_CYCLE_PERIOD_DAILY    = 'daily'
@@ -51,6 +54,17 @@ class Contract < ActiveRecord::Base
   ROUND_UP    = 'U'
   ROUND_DOWN  = 'D'
 
+  BILLING_LOGIC_KM = "Trip km"
+  BILLING_LOGIC_WEIGHT = "Trip weight"
+  BILLING_LOGIC_TYPE = [BILLING_LOGIC_KM, BILLING_LOGIC_WEIGHT]
+
+
+  BILLING_LOGIC_KM = 0
+  BILLING_LOGIC_WEIGHT = 1
+  BILLING_LOGIC_EQUALLY = 3
+
+  BILLING_LOGIC_MODE                = ["Km", "Weight", "Equally"]
+
   # stampable
   audited                       :allow_mass_assignment => true
   has_associated_audits
@@ -85,6 +99,7 @@ class Contract < ActiveRecord::Base
   has_many                      :revision_request_headers,    as: :entityable,  dependent: :destroy
   has_many                      :contract_distances, dependent: :destroy
   has_many :attachments, as: :attachable, dependent: :destroy, class_name: '::Attachment'
+  has_many :inherited_contracts,  :class_name => "Contract", :foreign_key => :inherited_from_contract_id
   accepts_nested_attributes_for :contract_distances, :allow_destroy => true
   accepts_nested_attributes_for :rating_rules,    :reject_if  => Proc.new { |attrs| attrs["fixed_charges_per_unit"].blank? &&
                                                                                     attrs["forward_transportation_charges_per_unit"].blank? &&
@@ -98,8 +113,8 @@ class Contract < ActiveRecord::Base
   validates_presence_of         :provided_service_option_id, :message => '^Service must be selected'
   validates_presence_of         :vendor_id,       :on => :create, :message => '^Vendor must be selected from auto-suggest',
                                                   :if => Proc.new { |c| c.is_vendor_contract.present? }
-  validates_presence_of         :customer_id,     :on => :create, :message => '^Customer must be selected from auto-suggest',
-                                                  :if => Proc.new { |c| c.is_customer_contract.present? }
+  # validates_presence_of         :customer_id,     :on => :create, :message => '^Customer must be selected from auto-suggest',
+                                                  # :if => Proc.new { |c| c.is_customer_contract.present? }
   validate                      :vendor_provides_service_option
   validate                      :validate_invoice_from_to
   validate			:validate_internal_order
@@ -140,7 +155,8 @@ class Contract < ActiveRecord::Base
   validates_presence_of         :rate_per_slab, message: "^Charge increase can't be blank",  :if => :validate_auto_revise_attrs? && Proc.new { |c| c.automatic_charge_revision_required? }  
   validates_presence_of         :average_revision_cycle_period, :if => Proc.new { |c| c.automatic_charge_revision_required? }
   validate                      :validate_revision_charge, if: Proc.new { |c| c.revision_charge_type.present? }
-  
+  validate                      :validate_for_billing_logic #, if: Proc.new { |c| (c.original_shipper.nil?)}
+  validate                      :validate_customer_id_presence
   before_validation             :set_attributes, :on => :create
   before_create                 :set_taxable_if_blank, :if => Proc.new { |c| c.is_taxable.nil? }
   before_create                 :set_when_to_invoice_for_service_contract, :if => Proc.new { |c| c.provided_service_option&.service_category_type == ServiceCategory::TYPE_SUPPLEMENTARY}
@@ -215,9 +231,19 @@ class Contract < ActiveRecord::Base
       elsif rules.present? && delete_old_revisions == true && revision_charge_type == "freight_charge"
         rules.map{|r| r.delete}
       end
-
-      send_later(:dph_recompute_for, revision_dates)
-
+      if SidekiqWorker.is_worker_active?(DphRecomputeForWorker)
+        Rails.logger.info("▶ Sidekiq active - queuing DphRecomputeForWorker for #{self.class}(#{self.id})")
+      
+        DphRecomputeForWorker.perform_async(
+          self.class.name,
+          self.id,
+          revision_dates
+        )
+      else
+        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for dph_recompute_for on #{self.class}(#{self.id})")
+      
+        self.send_later(:dph_recompute_for, revision_dates)
+      end
       create_general_event({description: "Re-Revision is Requested for DPH - (Date: #{from_date} to #{to_date})."})
       true
     end
@@ -1322,13 +1348,13 @@ class Contract < ActiveRecord::Base
       #elsif invoice_from_id.blank? && !vendor.try(:shipx_customer?)
       #  errors.add(:base, "Invoice From can't be blank")
       #end
-      errors.add(:base, "Invoice To can't be blank") if invoice_to_id.blank?
-      errors.add(:base, "Invoice From can't be blank") if invoice_from_id.blank?
+      # errors.add(:base, "Invoice To can't be blank") if invoice_to_id.blank?
+      # errors.add(:base, "Invoice From can't be blank") if invoice_from_id.blank?
     end
   end
 
   def validate_internal_order
-    errors.add(:base, "Internal Order Number can't be blank") if !customer.try(:shipx_customer?) && internal_order_id.blank?
+    # errors.add(:base, "Internal Order Number can't be blank") if !customer.try(:shipx_customer?) && internal_order_id.blank?
   end  
 
   def fuel_effective_date_validation
@@ -1370,6 +1396,26 @@ class Contract < ActiveRecord::Base
   def validate_for_original_shipper_id
     errors.add(:base, "Invalid Original Customer")
   end
+
+  def validate_for_billing_logic
+    if company_group == "true"
+      # # Add your custom validation logic here
+      # # For example, validate if a certain field is present
+      unless self.billing_logic_type.present?
+        errors.add(:base, "Invalid Billing Logic.")
+      end
+    end
+  end
+
+  def validate_customer_id_presence
+    # Only validate if it's a customer contract and company_group is not true
+    if is_customer_contract.present? && (company_group == "true")
+      if customer_id.blank?
+        errors.add(:customer_id, 'Customer must be selected from auto-suggest')
+      end
+    end
+  end
+
 
   def validate_for_inherited_contract_id
     return nil if inherited_from_contract_id.blank?

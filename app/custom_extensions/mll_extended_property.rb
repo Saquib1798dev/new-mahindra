@@ -17,4 +17,8 @@ class MllExtendedProperty
  def custom_lr_pickup_eta_extended_properities(lr)
   {automatic_pickup_eta_computation_required: true}
  end
+
+  def can_generate_pdf_and_send_to_dealer_app(lr)
+    { can_generate_pdf_for_whatsapp: true}
+  end
 end

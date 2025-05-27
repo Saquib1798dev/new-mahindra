@@ -372,14 +372,35 @@ module ConsignmentsHelper
     }.safe_join_for_html(' ')
   end
 
+  # def show_consignment_charges_link(consignment)
+  #   chargeable_list(consignment).map { |chargeable|
+  #     if (has_privilege?(:edit_lr_charges) || can_edit_charges_for_prepaid_or_to_pay(chargeable)) && chargeable.edit_charge?
+  #         link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Edit Charges', :class => 'tipsy_tag') , multi_edit_charges_path(chargeable_params(chargeable))
+  #     elsif permitted_to?(:view, :charges) || can_view_charges_for_prepaid_or_to_pay(chargeable)
+  #       link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Show Charges', :class => 'tipsy_tag') , multi_show_charges_path(chargeable_params(chargeable))
+  #     end
+  #   }.safe_join_for_html(' ')
+  # end
+
   def show_consignment_charges_link(consignment)
-    chargeable_list(consignment).map { |chargeable|
+    if consignment&.manifests&.first&.lane&.company_group_id.present?
+      Rails.logger.info "=======show_consignment_charges_link==== if method: #{consignment}"
+      chargeable = consignment
       if (has_privilege?(:edit_lr_charges) || can_edit_charges_for_prepaid_or_to_pay(chargeable)) && chargeable.edit_charge?
           link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Edit Charges', :class => 'tipsy_tag') , multi_edit_charges_path(chargeable_params(chargeable))
       elsif permitted_to?(:view, :charges) || can_view_charges_for_prepaid_or_to_pay(chargeable)
         link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Show Charges', :class => 'tipsy_tag') , multi_show_charges_path(chargeable_params(chargeable))
       end
-    }.safe_join_for_html(' ')
+    else
+      Rails.logger.info "=======show_consignment_charges_link====else method: #{consignment}"
+      chargeable_list(consignment).map { |chargeable|
+        if (has_privilege?(:edit_lr_charges) || can_edit_charges_for_prepaid_or_to_pay(chargeable)) && chargeable.edit_charge?
+            link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Edit Charges', :class => 'tipsy_tag') , multi_edit_charges_path(chargeable_params(chargeable))
+        elsif permitted_to?(:view, :charges) || can_view_charges_for_prepaid_or_to_pay(chargeable)
+          link_to image_tag(currency_symbol(current_user), :alt => 'Charges', :title => 'Show Charges', :class => 'tipsy_tag') , multi_show_charges_path(chargeable_params(chargeable))
+        end
+      }.safe_join_for_html(' ')
+    end
   end
 
   def consignment_provision_link(consignment)

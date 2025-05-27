@@ -56,7 +56,7 @@ class RevisionRequestHeader < ActiveRecord::Base
 			notes = (params.has_key?(:ct_task) ? params[:ct_task][:notes] : "")
 			reason_code = (params.has_key?(:ct_task) && params[:ct_task][:closing_reason_code_id].present? ?  CategoryCode.find_by_id(params[:ct_task][:closing_reason_code_id]).try(:name) : "")
 			event_type = ((params.has_key?(:state) && params[:state] == "rejected") ? Event::REJECTED : Event::APPROVED)
-			event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: obj.class.name, name: Event::REVISION, sequence_number: 10).try(:id)
+			event_master_record_id = EventMasterRecord.find_or_create_by(entity_type: self.entityable.class.name, name: event_type, sequence_number: 10).try(:id)
 			self.entityable.events.create!(event_type: event_type,
                                 event_master_record_id: event_master_record_id,
 	                            occurred_at: Time.current,
@@ -130,8 +130,23 @@ class RevisionRequestHeader < ActiveRecord::Base
 					sos = self.entityable.supplementary_service_orders if self.entityable.respond_to?(:supplementary_service_orders)
 					if sos.present?
 						sos.each do |so|
-							so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.customer_supplementary_service_order_bill.present?
-							so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) if so.vendor_supplementary_service_order_bill.present?
+							#sidekiq
+							if so.customer_supplementary_service_order_bill.present?
+								customer_bill = so.customer_supplementary_service_order_bill
+								if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+								  ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+								else
+								  so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
+								end
+							end
+							if so.vendor_supplementary_service_order_bill.present?
+                vendor_order_bill = so.vendor_supplementary_service_order_bill
+                if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+                  ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+                else
+                  so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
+                end
+							end
 						end
 					end
 				end

@@ -229,8 +229,14 @@ Rails.logger.info "########## dashboard after messages #{current_user.email} #{T
                                                         :remarks => "", :status => AsyncRequest::STATUS_INITIAL)
 
             if @async_request.save!
-               flash[:success] =  "Recompute Request submitted for processing. Please check status after some time." 
-               @async_request.send_later_with_options({queue: 'async'}, :process_request, current_user)
+              flash[:success] =  "Recompute Request submitted for processing. Please check status after some time." 
+              if SidekiqWorker.is_worker_active?(AsyncRequestProcessRequestWorker)
+                Rails.logger.info("DashboardController---bulk_recompute---AsyncRequestProcessRequestWorker---")
+                AsyncRequestProcessRequestWorker.set(queue: 'async').perform_async(@async_request.id, current_user.id)
+              else
+                Rails.logger.info("DashboardController---bulk_recompute---DelayedJob---")
+                @async_request.send_later_with_options({queue: 'async'}, :process_request, current_user)
+              end
             else
                flash[:error] = "Could not process request. Please contact support or try again later."
             end
@@ -320,11 +326,24 @@ end
   def email_multiple_lrs
     lr_numbers = params[:lrs_numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x) if params[:lrs_numbers].present?
 
-    if params[:email_ids].present? && lr_numbers.present? && current_company.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link], lr_numbers)
-      flash[:notice] = "Job was sucessfully submitted to send email request"
+    if SidekiqWorker.is_worker_active?(GenerateCompanyPdfWorker)
+      Rails.logger.info("dashboard-controller---GenerateCompanyPdfWorker---")
+      check_flag = GenerateCompanyPdfWorker.perform_async(current_company.id, current_user.id, params[:email_ids], params[:file_type], params[:attachment_as_link], lr_numbers)
+      if params[:email_ids].present? && lr_numbers.present? && check_flag
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide Email IDs"
+      end
     else
-      flash[:error] = "Please provide Email IDs"
+      Rails.logger.info("dashboard-controller---delayed-job---")
+      if params[:email_ids].present? && lr_numbers.present? && current_company.delay.generate_pdf_and_send_email([params[:email_ids]].flatten, current_company, current_user, params[:file_type], params[:attachment_as_link], lr_numbers)
+        flash[:notice] = "Job was sucessfully submitted to send email request"
+      else
+        flash[:error] = "Please provide Email IDs"
+      end
     end
+
+
     redirect_to dashboard_path
   end
 
@@ -413,11 +432,11 @@ end
   end
 
   def quick_search_lr_results_filter(search_results, check_for_related_lrs=true)
-    search_results = search_results.select(&:present?).reject(&:canceled?)
+    search_results = search_results.select(&:present?)
     if check_for_related_lrs
       search_results = search_results.map{|lr| quick_search_related_lr_results(lr) }.compact
                         .uniq.flatten.select{|lr| lr.is_a?(Lr)} 
-      search_results = search_results.select(&:present?).reject(&:canceled?)
+      search_results = search_results.select(&:present?)
     end
 
     obj = nil

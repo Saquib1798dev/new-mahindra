@@ -25,36 +25,54 @@ class PhoneGeolocation < ActiveRecord::Base
                   :event_location_facility_code
 
   def record_event_offline(re_record=false)
-    send_later :record_event, re_record if (!event_location.blank? || !event_location_facility.try(:print_name).blank?)
+    if (!event_location.blank? || !event_location_facility.try(:print_name).blank?)
+      if SidekiqWorker.is_worker_active?(RecordEventWorker)
+        Rails.logger.info("▶ Sidekiq active - enqueuing RecordEventWorker for #{self.class}(#{self.id})")
+        RecordEventWorker.perform_async(self.class.name, self.id, re_record)
+      else
+        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for record_event on #{self.class}(#{self.id})")
+        self.send_later(:record_event, re_record)
+      end
+    end 
   end
 
   def record_event(re_record=false)
     return unless eventable.present? && (!event_recorded? || re_record)
-
     if !eventable.respond_to?(:can_record_tracking_update?) || eventable.can_record_tracking_update?(logged_at, event_type)
-      PhoneGeolocation.transaction do
-        curr_time = Time.current
-        occurred_at = (logged_at.present? && logged_at < curr_time) ? logged_at : curr_time
-        eventable.events.create!(description: event_description,
-                               occurred_at: occurred_at,
-                               reported_by: reported_by || 'GPS Tracking',
-                               creator_id: recorded_by.presence || "",
-                               event_location: event_location_description,
-                               event_location_facility_id: event_location_facility_id,
-                               event_master_record_id: event_master_record_id,
-                               lat: lat,
-                               lng: lng,
-                               temperature: temperature)
-        self.update_attributes(event_recorded: true) unless event_recorded?
+      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && eventable.get_extension_flag_for_lr_level_event
+        valid_lrs = get_eventable_for_event_based_on_location_id
+        valid_lrs.each do |lr|
+          generate_event_from_phone_geolocation(lr)
+        end
+      else
+        generate_event_from_phone_geolocation
       end
     end
   end
 
   private
 
-  def event_master_record_id
-    return nil unless eventable.present?
-    EventMasterRecord.where(entity_type: eventable.class.name).
+  def generate_event_from_phone_geolocation(eventable_obj=eventable)
+      PhoneGeolocation.transaction do
+        curr_time = Time.current
+        occurred_at = (logged_at.present? && logged_at < curr_time) ? logged_at : curr_time
+        eventable_obj.events.create!(description: event_description,
+                               occurred_at: occurred_at,
+                               reported_by: reported_by || 'GPS Tracking',
+                               creator_id: recorded_by.presence || "",
+                               event_location: event_location_description,
+                               event_location_facility_id: event_location_facility_id,
+                               event_master_record_id: event_master_record_id(eventable_obj),
+                               lat: lat,
+                               lng: lng,
+                               temperature: temperature)
+        self.update_attributes(event_recorded: true) unless event_recorded?
+      end
+  end
+
+  def event_master_record_id(eventable_obj=eventable)
+    return nil unless eventable_obj.present?
+    EventMasterRecord.where(entity_type: eventable_obj.class.name).
                       where(name: event_type.presence || Event::VEHICLE_REACHED).
                       select(:id).map(&:id).first
   end
@@ -86,7 +104,7 @@ class PhoneGeolocation < ActiveRecord::Base
         phone_number.gsub(/\D+/, '').gsub(/^91/, '').gsub(/^0/, '').length != 10
         errors.add(:phone_number, "seems to be incorrect. Please check the number of digits")
     end
-	end
+  end
 
   def set_vehicle_service_provider_id
     if vehicle_service_provider_id.blank? && vehicle_service_provider_code.present?
@@ -123,6 +141,10 @@ class PhoneGeolocation < ActiveRecord::Base
     query = query.select('id, vehicle_id')
 
     return query.detect { |c| c.vehicle_number == vehicle_number }
+  end
+
+  def get_eventable_for_event_based_on_location_id
+    eventable.lrs.select{|lr| lr.consignor_address_id == event_location_facility_id || lr.consignee_address_id == event_location_facility_id }
   end
 
   def get_manifest

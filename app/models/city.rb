@@ -86,7 +86,13 @@ class City < ActiveRecord::Base
   private
 
   def create_or_update_coordinate_offline
-    self.send_later :create_or_update_coordinate
+    if SidekiqWorker.is_worker_active?(CreateOrUpdateCoordinateWorker)
+      Rails.logger.info("City---create_or_update_coordinate_offline---CreateOrUpdateCoordinateWorker---")
+      CreateOrUpdateCoordinateWorker.perform_async(self.id, self.class.name)
+    else
+      Rails.logger.info("City---create_or_update_coordinate_offline---DelayJob---")
+      self.send_later(:create_or_update_coordinate)
+    end
   end
 
 

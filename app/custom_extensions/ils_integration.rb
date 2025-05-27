@@ -97,7 +97,13 @@ class IlsIntegration
   def send_error_email(response_body)
     users = sap_params[:ils][:email_ids]
     Rails.logger.error "ILS: email ids: #{users}"
-    NotificationMailer.delay.ils_attachments_email(users, response_body)
+    if SidekiqWorker.is_worker_active?(IlsAttachmentsEmailWorker)
+      Rails.logger.info("IlsIntegration-custom_extensions-send_error_email---IlsAttachmentsEmailWorker---")
+      IlsAttachmentsEmailWorker.perform_async(users, response_body)
+    else
+      Rails.logger.info("IlsIntegration-custom_extensions-send_error_email---delayed-job---")
+      NotificationMailer.delay.ils_attachments_email(users, response_body)
+    end
     Rails.logger.error "ILS: Sending error email with response: #{response_body}"
   end
 

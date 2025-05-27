@@ -57,7 +57,9 @@ class TransportOrder < ActiveRecord::Base
 #  has_one       :shipper_as_sc, through: :shipper_shipx_customer_record, source: :company
 #  belongs_to    :service_provider_shipx_customer_record, class_name: 'ShipxCustomer', foreign_key: :service_provider_id, primary_key: :company_id
 #  has_one       :service_provider_as_sc, through: :service_provider_shipx_customer_record, source: :company
-  has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  ## Update code fo Double provision
+  ## has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  has_one :current_provision_detail, -> {where(status: ['submitted', 'revised']).order(created_at: :desc) }, class_name: 'ProvisionDetail'
   has_one    :active_revenue_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'RevenueProvisionDetail'
   has_one    :active_cost_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'CostProvisionDetail'
   has_one    :procurement_request,  :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
@@ -98,7 +100,8 @@ class TransportOrder < ActiveRecord::Base
   after_save    :manage_provision_offline, if: Proc.new { |l| l.state_previously_changed? || l.contract_id_previously_changed? || l.total_charge_previously_changed? || l.number_previously_changed? || l.dispatch_date_previously_changed? || l.delivered_at_previously_changed? || l.shipper_id_previously_changed? || l.service_provider_id_previously_changed?}
   # after_save    :generate_provision_offline, if: Proc.new { |l| l.state_changed? || l.contract_id_changed? || l.rating_rule_id_changed? }
   # after_save    :revise_provision_offline, if: Proc.new { |l| l.total_charge_changed? || l.number_changed? || l.dispatch_date_changed? || l.delivered_at_changed? || l.shipper_id_changed? || l.service_provider_id_changed?}
-  after_create  :assign_service_lane_offline
+  # after_create  :assign_service_lane_offline
+  after_commit :assign_service_lane_offline, on: :create
   before_save   :update_closed_flag, if: Proc.new { |l| CLOSED_STATUSES.include?(l.state) }
   after_create  :trigger_analytics_job_for_analytics_invoice_detail
   before_update :trigger_analytics_job_for_analytics_invoice_detail
@@ -359,7 +362,6 @@ class TransportOrder < ActiveRecord::Base
                             requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
         raise ShipxException.new("Already created lr/challan for #{requestable.number}", self)
       end
-
       primary_lr = get_outsourced_from_lr
       if primary_lr.present?
         self.outsourced_from_lr_id = primary_lr.id
@@ -387,12 +389,22 @@ class TransportOrder < ActiveRecord::Base
         elsif requestable.is_a?(VehicleOrder)
           requestable.update_attributes!(vehicle_id: challan_vehicle.id)
         end
+
       end
       self.update_manage_by_facility
       create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
 
       set_or_update_farthest_lat_lng if self.is_a?(Challan) && requestable.present? && requestable.is_a?(Manifest)
-      self.send_later(:record_pod_and_update, requestable.extract_delivery_attrs({:skip_dispatch_date_validation => "true"})) if requestable.is_a?(Lr) && requestable.delivered?
+      if requestable.is_a?(Lr) && requestable.delivered?
+        delivery_attrs = requestable.extract_delivery_attrs({ skip_dispatch_date_validation: "true" }) 
+        if SidekiqWorker.is_worker_active?(RecordPodAndUpdateWorker)
+          Rails.logger.info("TransportOrder---create_and_propagate!---RecordPodAndUpdateWorker---")
+          RecordPodAndUpdateWorker.perform_async(self.id, requestable.id, requestable.class.name, delivery_attrs)
+        else
+          Rails.logger.info("TransportOrder---create_and_propagate!---DelayedJob---")
+          self.send_later(:record_pod_and_update, delivery_attrs)
+        end
+      end      
     end
   end
 
@@ -640,35 +652,111 @@ class TransportOrder < ActiveRecord::Base
     return if is_rate_copied_from_response && contract_id.present? && charge_line_items.present?
     return if @compute_rate_offline_submitted
 
-    self.send_later_at(1.minutes.since, :compute_rate_and_save)
+    #test case 1 
+    
+    #sidekiq
+    if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
+      Rails.logger.info("transport_order.rb---ComputeRateAndSaveWorker---")
+      ComputeRateAndSaveWorker.perform_in(1.minute, self.class.name, self.id)
+    else
+      Rails.logger.info("transport_order.rb---compute_rate_and_save---")
+      self.send_later_at(1.minutes.since, :compute_rate_and_save)
+    end
+    @compute_rate_offline_submitted = true
+  end
+
+  def compute_rate_online
+    return unless confirmed? && automatic_charge_computation_required?
+    return if attached_vehicle_order.present?
+    return if is_rate_copied_from_response && contract_id.present? && charge_line_items.present?
+    return if @compute_rate_offline_submitted
+
+    compute_rate_and_save
     @compute_rate_offline_submitted = true
   end
 
   # Delayed job methods should be public
+  # def compute_rate_and_save
+  #   return unless recompute_charges? && attached_vehicle_order.blank?
+  #   return if foc?
+  #   return unless confirmed?
+  #   return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
+    
+  #   TransportOrder.transaction do
+  #     self.lock!
+  #     blank_out_contract
+  #     if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+  #       spot_vehicle_charge_calculation
+  #     else
+  #       self.base_charge, rules_and_contents_map = rate
+  #       line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+  #       if line_items.blank?
+  #         line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+  #         set_total_charge(line_item_array)
+  #         save!
+  #         create_revision_if_required!(line_item_array)
+  #       elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+  #         new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+  #         set_total_charge(new_charge_lines)
+  #         save!
+  #         create_revision_if_required!(new_charge_lines)
+  #       end
+  #     end
+  #     record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+  #     generate_invoice_offline if contract_id.present?
+  #     update_pickup_and_delivery_distance!
+  #   end
+  # end
+
+  # new code pfizer
   def compute_rate_and_save
+    Rails.logger.info "========== compute_rate_and_save STARTED =========="
     return unless recompute_charges? && attached_vehicle_order.blank?
     return if foc?
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
+
     begin
       TransportOrder.transaction do
+        Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
         self.lock!("FOR UPDATE NOWAIT")
         blank_out_contract
         if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
           spot_vehicle_charge_calculation
         else
-          self.base_charge, rules_and_contents_map = rate
-          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-          if line_items.blank?
-            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+          if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+             Rails.logger.info "Detected company group - applying group-wise rate distribution"
+            self.base_charge, rules_and_contents_map = rate_distibution_for_group
+            Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
+            charge = charge.present? ? charge : 0.0
+            line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+            Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
             set_total_charge(line_item_array)
             save!
+            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
             create_revision_if_required!(line_item_array)
-          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-            set_total_charge(new_charge_lines)
-            save!
-            create_revision_if_required!(new_charge_lines)
+          else
+            Rails.logger.info "Default charge computation path"
+            self.base_charge, rules_and_contents_map = rate
+            Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
+            line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+            if line_items.blank?
+              line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+                set_total_charge(line_item_array)
+              save!
+              Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
+              create_revision_if_required!(line_item_array)
+            elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+              new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+              if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+                set_total_charge(new_charge_lines)
+              else
+                set_total_charge(new_charge_lines)
+              end
+              Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
+              save!
+              create_revision_if_required!(new_charge_lines)
+            end
           end
         end
         record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
@@ -847,6 +935,79 @@ class TransportOrder < ActiveRecord::Base
       array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
     end
     array
+  end
+
+  # def add_group_wise_new_charge_line_items(build_from_rating_rule=false, charge=nil, rules_and_contents_map=nil)
+  #   array = []
+  #   self.charge_line_items.destroy_all if self.charge_line_items.present?
+  #   # Add new charge line items
+  #   array = add_new_charge_line_items(charge, rules_and_contents_map, is_full_load)
+  #   array
+  # end
+
+  def add_group_wise_new_charge_line_items(build_from_rating_rule = false, charge = nil, rules_and_contents_map = nil)
+    Rails.logger.info "start the add group wise charge line items started for charge: #{charge.inspect}"
+    trip_order = self.manifests&.first&.trip_order
+    charges = trip_order.charges
+    return [] unless trip_order.present?
+
+    # Destroy old items
+    self.charge_line_items.destroy_all if self.charge_line_items.present?
+
+    lr_count = self.manifests&.first&.lrs&.count.to_i
+    lr_count = 1 if lr_count.zero?
+
+    new_items = []
+
+    trip_order.charge_line_items.each do |item|
+      new_charge = item.total_charge.to_f
+      Rails.logger.info "Logger 1 each -> add_group_wise_new_charge_line_items #{item.inspect}----#{charges.inspect}"
+      # Apply new freight charge
+      if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
+       new_charge = charge
+
+      # Apply detention charge (split across LRs)
+      else
+        # All other charges split across LRs
+        total = charges["#{item&.description}"].to_f
+        new_charge = (total / lr_count).round(2)
+      end
+
+      
+      # Special condition: "LR charge" => units = 1
+      if item&.description&.to_s.downcase == "lr_charge" || item&.description&.to_s.downcase == "documentation_charge"
+        units = 1
+        estimated_units = 1
+      else
+        units = item.units.to_f
+        estimated_units = item&.estimated_units
+      end
+      unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
+      Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}"
+      # Build the new item attached to LR
+      new_item = self.charge_line_items.build(
+        description: item.description,
+        unit_measure: RatingRule::PROPORTIONATE,
+        fixed: false,
+        unit_charge: unit_charge,
+        units: units,
+        estimated_units: estimated_units,
+        total_charge: new_charge,
+        read_only: false,
+        currency: item.currency || "INR",
+        sequence_number: item.sequence_number,
+        is_minimum_charge: item.is_minimum_charge,
+        rating_rule_id: item.rating_rule_id,
+        notes: item.notes,
+        is_tax_line: item.is_tax_line,
+        fixed_charge: item.fixed_charge
+        )
+      new_items << new_item
+    end
+
+    self.save! # Save all at once
+    Rails.logger.info "New charge line items saved for LR ID: #{self.id} | Items: #{new_items.map(&:description)}"
+    new_items
   end
 
   def set_total_charge(line_items_array=nil)
@@ -1514,7 +1675,9 @@ class TransportOrder < ActiveRecord::Base
     facility_pair_distance
   end
 
-  def generate_invoice_offline(service_date=nil)
+ 
+
+ def generate_invoice_offline(service_date=nil)
     # if this record is already inclued in an invoice
     # either directly or through a AVO, skip it
     return if attached_vehicle_order_id.present? || invoice_id.present?
@@ -1532,9 +1695,15 @@ class TransportOrder < ActiveRecord::Base
       !canceled? &&
       invoice_trigger_state.present?
 
-    self.send_later :generate_invoice, service_date
+    if SidekiqWorker.is_worker_active?(GenerateInvoiceWorker)
+      Rails.logger.info("TransportOrder---generate_invoice_offline---GenerateInvoiceWorker---")
+      GenerateInvoiceWorker.perform_async(self.id, service_date)
+    else
+      Rails.logger.info("TransportOrder---generate_invoice_offline---DelayedJob---")
+      self.send_later(:generate_invoice, service_date)
+    end
   end
-
+  
   def invoicing_condition_reached?
     return false unless contract.present?
     # received by consignee and epod-verified are not sequential events. We will do special check
@@ -1544,6 +1713,7 @@ class TransportOrder < ActiveRecord::Base
     else contract.event_satisfies_when_to_invoice(invoice_trigger_state)
     end
   end
+
 
   def pod_applicable?
     false
@@ -1864,11 +2034,25 @@ class TransportOrder < ActiveRecord::Base
 
   def can_exempt_tax?(charge_lines = [])
     _tax_exempt, _tax_exempt_reason_code = [false, ""]
+    Rails.logger.info("inside  update_charges28:#{_tax_exempt.inspect}")
+    Rails.logger.info("inside  update_charges29:#{_tax_exempt_reason_code.inspect}")
+    Rails.logger.info("inside  update_charges29-0:#{participants.inspect}")
     if ExtensionManager.extensions_implemented?(:tax_exempt_required, participants)
+      Rails.logger.info("inside  update_charges29-1:#{participants.inspect}")
+
        charges = charge_lines.inject({}) { |hash, cl| hash[cl.description] = hash[cl.description].to_f + cl.total_charge.to_f; hash }
+
+       Rails.logger.info("inside  update_charges29-2:#{charges.inspect}")
+       
       _tax_exempt, _tax_exempt_reason_code = ExtensionManager.call_extension(:tax_exempt_required, participants, transport_order: self, charges: charges)&.flatten
+
+      Rails.logger.info("inside  update_charges29-3:#{_tax_exempt.inspect}")
+      Rails.logger.info("inside  update_charges29-4:#{_tax_exempt_reason_code.inspect}")
     end
+    Rails.logger.info("inside  update_charges30:#{_tax_exempt.inspect}")
+    Rails.logger.info("inside  update_charges31:#{_tax_exempt_reason_code.inspect}")
     [_tax_exempt, _tax_exempt_reason_code]
+  
   end
 
   # def tax_rate(charge_type)
@@ -2204,6 +2388,9 @@ class TransportOrder < ActiveRecord::Base
     slane = service_lanes(:blank).detect do |lane|
       lane.is_selectable?(arc, origin_data_for_lane_matching, destination_data_for_lane_matching)
     end unless slane.present?
+    slane = service_lanes(:company_group).detect do |lane|
+      lane.is_selectable?(arc, origin_data_for_lane_matching, destination_data_for_lane_matching)
+    end unless slane.present?
 
     pslane = get_pickup_service_lane if slane.try(:recompute_transit_time_for_pick_branch?)
     dslane = get_delivery_service_lane if slane.try(:recompute_transit_time_for_delivery_branch?)
@@ -2236,7 +2423,14 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def assign_service_lane_offline
-    self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+    #testcase 1
+    if SidekiqWorker.is_worker_active?(AssignServiceWorker)
+      Rails.logger.info("transport_order.rb---AssignServiceWorker---")
+      AssignServiceWorker.perform_async(self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+    else
+      Rails.logger.info("transport_order.rb---assign_service_lane---")
+      self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+    end
   end
 
   def empty_extn_attrs_if_required
@@ -2669,7 +2863,15 @@ class TransportOrder < ActiveRecord::Base
         (refresh && @update_extn_attr_fired_with_refresh)
     @update_extn_attr_fired = true
     @update_extn_attr_fired_with_refresh = true if refresh
-    send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+    
+    #sidekiq
+    if SidekiqWorker.is_worker_active?(UpdateExtnWorker)
+      Rails.logger.info("transport_order.rb---UpdateExtnWorker---")
+      UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+    else
+      Rails.logger.info("transport_order.rb---UpdateExtnWorker---")
+      send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
+    end 
   end
 
   def default_extn_attrs?
@@ -2901,6 +3103,7 @@ class TransportOrder < ActiveRecord::Base
       ci = ConsignmentInvoice.where(lr_id: self.id)
       invoice_num = ci.map(&:invoice_number).compact.join(', ')
       invoice_val = ci.map{|a| a.invoice_value}.map(&:to_f).reduce(:+)
+      Rails.logger.info("Read attributes number in update_invoice_number! : #{self.read_attribute(:number)} ")
       self.update_attributes!(:invoice_number => invoice_num, :draft_lr => self.read_attribute(:number).blank?, :consignment_value => invoice_val)
       new_volwi = self.reload.volumetric_weight_input
       if old_volwi != new_volwi
@@ -3029,7 +3232,13 @@ class TransportOrder < ActiveRecord::Base
 
   def cancel_cost_revenue
   	return if cost_contributers.blank? && revenue_contributers.blank?
-  	send_later :reallocate_cost_and_revenue_contributer
+    if SidekiqWorker.is_worker_active?(ReallocateCostAndRevenueContributerWorker)
+      Rails.logger.info("TransportOrder---cancel_cost_revenue---ReallocateCostAndRevenueContributerWorker---")
+      ReallocateCostAndRevenueContributerWorker.perform_async(self.id)
+    else
+      Rails.logger.info("TransportOrder---cancel_cost_revenue---DelayedJob---")
+      self.send_later(:reallocate_cost_and_revenue_contributer)
+    end
   end
 
   def reallocate_cost_and_revenue_contributer
@@ -3144,25 +3353,38 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
-  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[])
-    old_eta = current_eta.presence || original_eta.presence
-    return unless old_eta.present? && recompute_eta_from_intransit?
-    stop_points = []
+  def compute_pickup_eta(current_coordinate, event_time, truck_category_id)
+    recompute_eta_from_intransit(current_coordinate, event_time, truck_category_id, [], true)
+  end
+
+  def recompute_eta_from_intransit(current_coordinate, current_time, tc_id=nil, stops=[], is_pickup=false)
+    if !is_pickup
+      old_eta = current_eta.presence || original_eta.presence
+      return unless old_eta.present? && recompute_eta_from_intransit?
+      stop_points = []
+    end
     tc_id = tc_id.presence || truck_category_id
     company = requestable.is_a?(Manifest) ? requestable.service_provider : shipx_customer
     current_time = current_time.present? && current_time.is_a?(String) ? Time.zone.parse(current_time) : current_time
     current_time = current_time.in_time_zone if current_time.present?
 
-    if stops.size == 0
-      destination = destination_geo_vector
+    if dispatched?
+      if stops.size == 0
+        destination = destination_geo_vector
+        new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
+      elsif stops.size >= 1
+        new_eta = requires_schedule_based_eta_computation?(stops) ?
+          recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
+          recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      end
+      update_eta_from_intransit(new_eta, current_time) if new_eta.present?
+    else
+      return if pickup_expected_at.present? && pickup_expected_at != ready_for_pickup_at
+      destination = origin_coordinate
+      company = service_provider if company.blank?
       new_eta = company.eta_from_intransit(current_coordinate, current_time, destination, tc_id)
-    elsif stops.size >= 1
-      new_eta = requires_schedule_based_eta_computation?(stops) ?
-        recompute_eta_from_intransit_for_trip_with_schedule(company, current_coordinate, current_time, tc_id, stops) :
-        recompute_eta_from_intransit_for_trip_without_schedule(company, current_coordinate, current_time, tc_id, stops)
+      update_eta_from_intransit(new_eta, current_time, 0, false, nil, is_pickup) if new_eta.present?
     end
-
-    update_eta_from_intransit(new_eta, current_time) if new_eta.present?
   end
 
   def requires_schedule_based_eta_computation?(stops)
@@ -3255,7 +3477,8 @@ class TransportOrder < ActiveRecord::Base
     if is_pickup
       old_eta = pickup_expected_at
       new_eta = new_eta + unloading_hours.try(:hours)
-      return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      #return if new_eta.try(:to_date) <= old_eta.try(:to_date)
+      return if new_eta.try(:to_date) == old_eta.try(:to_date)
 
       calendar = provided_service_option.calendar
       new_eta = calendar.closing_time_on_date(new_eta) if calendar.present? && old_eta == calendar.closing_time_on_date(old_eta)
@@ -3639,9 +3862,21 @@ class TransportOrder < ActiveRecord::Base
       if  market_vehicle?
         self.compute_rate_offline
       elsif is_rateable_already
-        self.send_later(:compute_rate_offline)
+        if SidekiqWorker.is_worker_active?(ComputeRateOfflineWorker)
+          Rails.logger.info("--transportorder-ComputeRateOfflineWorker---")
+          ComputeRateOfflineWorker.perform_async(self.id)
+          Rails.logger.info("transportorder---compute_rate_offline---")
+        else
+          self.send_later(:compute_rate_offline)
+        end      
       else
-        self.send_later(:delete_and_recompute_charges)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("transportorder---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
       end
     end
   end
@@ -3742,8 +3977,23 @@ class TransportOrder < ActiveRecord::Base
         self.revenue_contributers.to_a.flatten.compact.uniq.map{|cr| cr.update_attributes!(cost_service_provider_id: new_sp.id)}
         self.create_ba_change_event(old_sp.name, new_sp.name) if old_sp.id != new_sp.id
         response.charge_line_items.map(&:destroy)
-        self.send_later(:delete_and_recompute_charges)
-        self.send_later(:assign_service_lane) if self.is_a?(Lr)
+        if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+          Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          Rails.logger.info("transportorder---delete_and_recompute_charges---")
+        else
+          self.send_later(:delete_and_recompute_charges)
+        end
+        #test case 1 
+        if self.is_a?(Lr)
+          if SidekiqWorker.is_worker_active?(AssignServiceLaneWorker)
+            Rails.logger.info("TransportOrder---update_service_provider!---AssignServiceLaneWorker---")
+            AssignServiceLaneWorker.perform_async(self.id)
+          else
+            Rails.logger.info("TransportOrder---update_service_provider!---DelayedJob---")
+            self.send_later(:assign_service_lane)
+          end
+        end
       end
     end
     true
@@ -3875,7 +4125,17 @@ class TransportOrder < ActiveRecord::Base
     return false if (emr.blank? || pod_event_already_recorded?(event_type, event_time)) && !from_mobile_view
 
     if event_type != Event::EPOD_COPY_RECEIVED && self.is_a?(Lr) && self.can_record_pod?
-      self.send_later(:update_pod_record_status,user_id, emr) 
+      if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
+        Rails.logger.info("TransportOrder---record_pod_event!---UpdatePodRecordStatusWorker---")
+        UpdatePodRecordStatusWorker.perform_async(
+          self.id,
+          user_id,
+          emr.id
+        )
+      else
+        Rails.logger.info("TransportOrder---record_pod_event!---DelayedJob---")
+        self.send_later(:update_pod_record_status, user_id, emr)
+      end
     end
     
     Lr.transaction do
@@ -3936,7 +4196,24 @@ class TransportOrder < ActiveRecord::Base
   def propagate_pod_event!(facility, user_id=nil, event_time=Time.now, description=nil, event_type=nil)
     Lr.transaction do
       pod_propagatable_documents.map do |chained|
-        chained.send_later(:record_pod_event!, facility, user_id, event_time, description, event_type) if chained.respond_to?(:record_pod_event!)
+        if chained.respond_to?(:record_pod_event!)
+          if SidekiqWorker.is_worker_active?(RecordPodEventWorker)
+            Rails.logger.info("TransportOrder---propagate_pod_event!---RecordPodEventWorker---")
+            RecordPodEventWorker.perform_async(
+              chained.id,
+              chained.class.name,
+              facility.id,
+              facility.class.name,
+              user_id,
+              event_time,
+              description,
+              event_type
+            )
+          else
+            Rails.logger.info("TransportOrder---propagate_pod_event!---DelayedJob---")
+            chained.send_later(:record_pod_event!, facility, user_id, event_time, description, event_type)
+          end
+        end        
       end
       self.generate_invoice_offline
       manifests.map(&:generate_invoices_offline) if self.respond_to?(:manifests)
@@ -3947,7 +4224,23 @@ class TransportOrder < ActiveRecord::Base
   def propogate_received_by_consignee_event!(facility, user_id=nil, event_time=Time.now, description=nil)
     Lr.transaction do 
       pod_propagatable_documents.map do |chained|
-        chained.send_later(:record_received_by_consignee_event!, facility, user_id, event_time, description) if chained.respond_to?(:record_received_by_consignee_event!)
+        if chained.respond_to?(:record_received_by_consignee_event!)
+          if SidekiqWorker.is_worker_active?(RecordReceivedByConsigneeEventWorker)
+            Rails.logger.info("TransportOrder---propogate_received_by_consignee_event!---RecordReceivedByConsigneeEventWorker---")
+            RecordReceivedByConsigneeEventWorker.perform_async(
+              chained.id,
+              chained.class.name,
+              facility.id,
+              facility.class.name,
+              user_id,
+              event_time,
+              description
+            )
+          else
+            Rails.logger.info("TransportOrder---propogate_received_by_consignee_event!---DelayedJob---")
+            chained.send_later(:record_received_by_consignee_event!, facility, user_id, event_time, description)
+          end
+        end
       end
       self.generate_invoice_offline
       manifests.map(&:generate_invoices_offline) if self.respond_to?(:manifests)
@@ -4490,7 +4783,13 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def send_later_analytics_jobs_for_related_models_for_to
-    self.send_later(:trigger_analytics_jobs_for_related_models_for_to)
+    if SidekiqWorker.is_worker_active?(TriggerAnalyticsToWorker)
+      Rails.logger.info("transport_order.rb---TriggerAnalyticsWorker---")
+      TriggerAnalyticsToWorker.perform_async(self.id)
+    else
+      Rails.logger.info("transport_order.rb---trigger_analytics_jobs_for_related_models_for_lr---")
+      self.send_later(:trigger_analytics_jobs_for_related_models_for_to)
+    end
   end
 
   def trigger_analytics_jobs_for_related_models_for_to
@@ -4668,31 +4967,56 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def manage_provision_offline
+    Rails.logger.info ("manage_provision_offline :01")
     return close_provision_offline if can_close_provision?
+    Rails.logger.info ("manage_provision_offline :02")
     return unless can_manage_provision?
+    Rails.logger.info ("manage_provision_offline :03")
     if ExtensionManager.extensions_implemented?(:transport_order_manage_provision, participants)
-      self.send_later_with_options({queue: 'provision', run_at: (requestable.present? ? 2 : 1).minutes.since}, :manage_provision)
+      Rails.logger.info "Logger 2 -> Provision: Checking manage_provision_offline: #{self.inspect}"
+      delay_time = (requestable.present? ? 2 : 1).minutes
+      if SidekiqWorker.is_worker_active?(TransportOrderManageProvisionWorker)
+        Rails.logger.info("TransportOrder---manage_provision_offline---TransportOrderManageProvisionWorker---")
+        TransportOrderManageProvisionWorker.set(queue: 'provision').perform_in(delay_time, self.id)
+      else
+        Rails.logger.info("TransportOrder---manage_provision_offline---DelayedJob---")
+        self.send_later_with_options({queue: 'provision', run_at: delay_time.from_now}, :manage_provision)
+      end
+      Rails.logger.info "Logger 3 -> Provision: Checking manage_provision_offline: #{self.inspect}"
     end
   end
 
   def manage_provision(force=false)
     return unless can_manage_provision?(force)
+    Rails.logger.info "Logger 1 -> Provision: Checking if manage_provision: #{self.inspect}"
     ExtensionManager.call_extension(:transport_order_manage_provision, participants, transport_order: self, force: force)
   end
 
   def can_manage_provision?(force=false)
+    Rails.logger.info ("manage_provision_offline :04")
     return false if created? || pickup_recorded? || unconfirmed?
     return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
+    Rails.logger.info ("manage_provision_offline :05")
+
     @can_manage_provision ||= (can_custom_manage_provision && contract.present? && 
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
+    Rails.logger.info "Logger 3 -> can_manage_provision?: ending conditions with can_manage_provision? date: #{force.inspect}"
   end
 
   def generate_provision_offline
     return close_provision_offline if can_close_provision?
     return unless can_create_provision?
     if ExtensionManager.extensions_implemented?(:transport_order_create_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :generate_provision)
+      if can_revise_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderGenerateProvisionWorker)
+          Rails.logger.info("TransportOrder---generate_provision_offline---TransportOrderGenerateProvisionWorker---")
+          TransportOrderGenerateProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---generate_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :generate_provision) 
+        end
+      end
     end
   end
 
@@ -4703,7 +5027,15 @@ class TransportOrder < ActiveRecord::Base
 
   def revise_provision_offline
     if ExtensionManager.extensions_implemented?(:transport_order_revise_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :revise_provision) if can_revise_provision?
+      if can_revise_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderReviseProvisionWorker)
+          Rails.logger.info("TransportOrder---revise_provision_offline---TransportOrderReviseProvisionWorker---")
+          TransportOrderReviseProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---revise_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :revise_provision) 
+        end
+      end
     end
   end
 
@@ -4714,7 +5046,15 @@ class TransportOrder < ActiveRecord::Base
 
   def close_provision_offline
     if ExtensionManager.extensions_implemented?(:transport_order_close_provision, participants)
-      self.send_later_with_options({queue: 'provision'}, :close_provision) if can_close_provision?
+      if can_close_provision?
+        if SidekiqWorker.is_worker_active?(TransportOrderCloseProvisionWorker)
+          Rails.logger.info("TransportOrder---close_provision_offline---TransportOrderCloseProvisionWorker---")
+          TransportOrderCloseProvisionWorker.set(queue: 'provision').perform_async(self.id)
+        else
+          Rails.logger.info("TransportOrder---close_provision_offline---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :close_provision)
+        end
+      end
     end
   end
 
@@ -4724,12 +5064,15 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def can_create_provision?(force=false)
+    Rails.logger.info "Logger 1 -> can_create_provision?: Starting manage check for ID: #{self.inspect}"
     return false if created? || pickup_recorded? || unconfirmed?
     return false if !shipper.revenue_provision_required?
     return false if service_provider.shipx_customer? && shipper.shipx_customer?#MLL Network
+    Rails.logger.info "Logger 2 -> can_create_provision?: manage check for ID: #{self.inspect}"
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) && 
     automatic_charge_computation_required? && !foc? && edit_charge? &&
     (provision_details.blank? || current_provision_detail.completed?)
+    Rails.logger.info "Logger 3 -> ending can_create_provision?: ending manage check for ID: #{force.inspect}"
   end
 
   def can_revise_provision?
@@ -4769,6 +5112,14 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def refresh_detention_days_offline
+    if SidekiqWorker.is_worker_active?(RefreshDetentionDaysWorker)
+      Rails.logger.info("TransportOrder---refresh_detention_days_offline---RefreshDetentionDaysWorker---")
+      RefreshDetentionDaysWorker.perform_async(self.id)
+    else
+      Rails.logger.info("TransportOrder---refresh_detention_days_offline---DelayedJob---")
+      self.send_later(:refresh_detention_days)
+    end
+    
     self.send_later(:refresh_detention_days)
   end
 
@@ -5377,8 +5728,21 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def set_driver_subscription
-    driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
-    driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?
+    #testcase1
+    #driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
+    #driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?
+
+    #sidekiq
+          
+    if SidekiqWorker.is_worker_active?(DriverSubscriptionWorker)
+      Rails.logger.info("transport_order.rb---DriverSubscriptionWorker---")
+      DriverSubscriptionWorker.perform_async(driver1.id, service_provider_id, shipper_id) if driver1.present?
+      DriverSubscriptionWorker.perform_async(driver2.id, service_provider_id, shipper_id) if driver2.present?
+    else
+      Rails.logger.info("transport_order.rb---driver_subscription---")
+      driver1.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver1.present?
+      driver2.send_later(:driver_subscription, [service_provider_id, shipper_id]) if driver2.present?    
+    end  
   end
 
   # def set_drivers
@@ -5480,7 +5844,15 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def update_charges_on_parent_lrs
-    parent_lrs.each { |lr| lr.send_later(:delete_and_recompute_charges) if lr.apply_cost_plus_charges? } if requestable
+    if requestable
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
+        parent_lrs.each { |lr| DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id) if lr.apply_cost_plus_charges? }
+        Rails.logger.info("transportorder---delete_and_recompute_charges---")
+      else
+        parent_lrs.each { |lr| lr.send_later(:delete_and_recompute_charges) if lr.apply_cost_plus_charges? }
+      end
+    end 
   end
 
   def tracking_data(facility, city, default_pin, default_city, default_state, default_coordinate)

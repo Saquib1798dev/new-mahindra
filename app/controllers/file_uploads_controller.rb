@@ -16,7 +16,6 @@
 #  updated_at            :datetime
 #  error_file_path       :string(255)
 #
-
 class FileUploadsController < DesktopController
   before_action :only => [:create, :index, :new, :translation_templates ]  {|c| c.authorize_filter(nil, skip_check=true)}
 
@@ -42,7 +41,14 @@ class FileUploadsController < DesktopController
     if @file_upload.save
       sp_id = params["file_upload"]["service_provider_id"]
       file_upload = @file_upload
-      @file_upload.send_later_with_options({queue: @file_upload.delayed_queue}, :process_uploaded_file, true, current_user, sp_id, file_upload)
+      Rails.logger.info("before the if statement-FileUploadProcessorWorker-xxxx")
+      if SidekiqWorker.is_worker_active?(FileUploadProcessorWorker) 
+        Rails.logger.info("after the statement-FileUploadProcessorWorker-xxxx")
+        FileUploadProcessorWorker.set(queue: @file_upload.delayed_queue).perform_async(@file_upload.id,true,current_user.id,sp_id)
+      else
+        Rails.logger.info("delayed job for file upload-file upload delayed job and not sidekiq")
+        @file_upload.send_later_with_options({queue: @file_upload.delayed_queue}, :process_uploaded_file, true, current_user, sp_id, file_upload)
+      end
       flash[:notice] = "Successfully accepted file for processing."
       redirect_to new_file_upload_path(upload_type: params[:upload_type])
     else

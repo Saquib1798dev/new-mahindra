@@ -10,7 +10,16 @@ class EventSmsNotifier
         company      = event.shipx_customer
         if message.present?
           mobile_numbers.each do |mobile_number|
-            send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id) if mobile_number.present?
+            send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id) 
+            if mobile_number.present?
+              if SidekiqWorker.is_worker_active?(EventSendSmsWorker)
+                Rails.logger.info("EventSmsNotifier---notify---EventSendSmsWorker---")
+                EventSendSmsWorker.perform_async(self.id, self.class.name, mobile_number, message, sender_id, company.id, content_id)
+              else
+                Rails.logger.info("EventSmsNotifier---notify---DelayedJob---")
+                self.send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id)
+              end              
+            end
           end
           EventBaseNotifier.create_notification_audit(event, mobile_numbers, SMS)
         end
