@@ -5148,8 +5148,6 @@ class TransportOrder < ActiveRecord::Base
       Rails.logger.info("TransportOrder---refresh_detention_days_offline---DelayedJob---")
       self.send_later(:refresh_detention_days)
     end
-    
-    self.send_later(:refresh_detention_days)
   end
 
   def refresh_detention_days
