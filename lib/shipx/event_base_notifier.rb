@@ -9,7 +9,7 @@ module EventBaseNotifier
       if notify?(event, EventNotificationSubscription::SERVICE_USER)
         if SidekiqWorker.is_worker_active?(NotifyEventCustomersWorker)
           Rails.logger.info("EventBaseNotifier---schedule_notify---NotifyEventCustomersWorker---")
-          NotifyEventCustomersWorker.perform_async(self.id, self.class.name, event.id)
+          NotifyEventCustomersWorker.perform_async(event.id)
         else
           Rails.logger.info("EventBaseNotifier---schedule_notify---DelayedJob---")
           send_later(:notify_customers, event)
@@ -19,7 +19,7 @@ module EventBaseNotifier
       #NotifyCustomersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_USER)
       if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
         if SidekiqWorker.is_worker_active?(NotifyServiceProvidersWorker)
-          Rails.logger.info("EventBaseNotifier---schedule_notify---NotifyEventCustomersWorker---")
+          Rails.logger.info("EventBaseNotifier---schedule_notify---NotifyServiceProvidersWorker---")
           NotifyServiceProvidersWorker.perform_async(event.id)
         else
           Rails.logger.info("EventBaseNotifier---schedule_notify---DelayedJob---")
