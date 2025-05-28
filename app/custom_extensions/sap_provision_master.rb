@@ -94,6 +94,13 @@ class SapProvisionMaster
     @provision_detail = provision_detail
     Rails.logger.info "SAP Provision Inside send_provision 001 : #{@provision_detail.inspect}"
     @transport_order = @provision_detail.transport_order
+
+    #### By sandeep for Duble provision
+    @to_pending_pd =  @transport_order.provision_details.where(status: [ProvisionDetail::CREATED, ProvisionDetail::IN_PROGRESS, ProvisionDetail::SUBMITTED, ProvisionDetail::CHARGE_COMPUTED])
+    Rails.logger.info("Inside send_provision 96: #{@to_pending_pd&.inspect}")
+    @earliest_to_pending_pd = @to_pending_pd&.first
+    @earliest_to_pending_pd =  @provision_detail if @earliest_to_pending_pd.nil?
+    Rails.logger.info("Inside send_provision 99 : #{@earliest_to_pending_pd&.inspect}")
     Rails.logger.info "SAP Provision Inside send_provision 002 : #{@transport_order.inspect}"
     if @transport_order&.invoice&.submitted?
       Rails.logger.info "SAP Provision Inside send_provision 003 : #{@transport_order.inspect}"
