@@ -133,7 +133,7 @@ class ManifestsController < DesktopController
     
   end
 
-  def confirm_draft_lrs
+  def confirm_draft_lrs_old
     lr_ids = params[:lr_list]
     error = []
     succ = []
@@ -183,6 +183,33 @@ class ManifestsController < DesktopController
       end
     else
       flash[:error] = "Please select lrs to confirm"
+      redirect_to draft_lrs_manifest_path(@manifest)
+    end
+  end
+
+  def confirm_draft_lrs
+    if params[:provided_service_option_id].blank?
+      flash[:error] = "Service option is mandatory for LR confirmation"
+      return redirect_to draft_lrs_manifest_path(@manifest)
+    end
+    lr_ids = params[:lr_list]
+    Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
+    if lr_ids.present?
+      lr_ids.each_slice(5) do |ids|
+        if SidekiqWorker.is_worker_active?(AsyncConfirmDraftLrsWorker)
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---AsyncConfirmDraftLrsWorker---")
+          AsyncConfirmDraftLrsWorker.set(queue: 'default').perform_async(@manifest.id, ids, params)
+        else
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---DelayedJob---")
+          @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params)
+        end
+      end
+
+      Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // END // Time.now: #{Time.now}")
+      flash[:notice] = "Selected LRs confirmation in process, kindly refresh after sometime."
+      redirect_to manifest_path
+    else
+      flash[:error] = "Please select LRs to confirm"
       redirect_to draft_lrs_manifest_path(@manifest)
     end
   end
@@ -936,8 +963,12 @@ class ManifestsController < DesktopController
   def dispatch_update
     # raise dispatch event, update VHC with seal#
     begin
-      if @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
-        @manifest.dispatch(params[:event])
+      challan = @manifest.challan
+      if challan&.type == "Lr" && challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
+        flash[:error] = 'Billable weight must be greater than weight'
+        redirect_back_or_default(params[:return_url])
+      elsif @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)
+          @manifest.dispatch(params[:event])
         flash[:notice] = "Successfully recorded dispatch"
         redirect_to(redirect_path_after_dispatch_challan(@manifest))
       else
@@ -1627,7 +1658,13 @@ end
         end
       end
       # Background job for recalculating charges
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 
@@ -1812,7 +1849,13 @@ end
            Rails.logger.error "Update failed for LR number multileg #{error_lrs_count.uniq.join(",")}: #{e.message}"
           end
       end
-      lr.send_later(:delete_and_recompute_charges)
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
+      else
+        lr.send_later(:delete_and_recompute_charges)
+      end
     end
   end
 end

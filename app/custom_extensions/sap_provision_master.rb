@@ -36,7 +36,13 @@ class SapProvisionMaster
 
   def bulk_provision
     Rails.logger.info("SAP Bulk POST Started #{Time.now}")
-    150000.times{|l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    if SidekiqWorker.is_worker_active?(SapProvisionMasterBulkProvisionCallWorker)
+      Rails.logger.info("SapProvisionMaster---bulk_provision---SapProvisionMasterBulkProvisionCallWorker---")
+      150000.times { |l| SapProvisionMasterBulkProvisionCallWorker.set(queue: 'load_test').perform_async("1753#{l}") }
+    else
+      Rails.logger.info("SapProvisionMaster---bulk_provision---DelayedJob---")
+      150000.times { |l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    end
   end
 
   def bulk_provision_call(number)
@@ -92,11 +98,12 @@ class SapProvisionMaster
   def send_provision(provision_detail)
     Rails.logger.info "SAP Provision Inside send_provision in SapProvisionMaster"
     @provision_detail = provision_detail
+    Rails.logger.info("Inside send_provision 93: #{@provision_detail&.inspect}")
     Rails.logger.info "SAP Provision Inside send_provision 001 : #{@provision_detail.inspect}"
     @transport_order = @provision_detail.transport_order
-
     #### By sandeep for Duble provision
     @to_pending_pd =  @transport_order.provision_details.where(status: [ProvisionDetail::CREATED, ProvisionDetail::IN_PROGRESS, ProvisionDetail::SUBMITTED, ProvisionDetail::CHARGE_COMPUTED])
+
     Rails.logger.info("Inside send_provision 96: #{@to_pending_pd&.inspect}")
     @earliest_to_pending_pd = @to_pending_pd&.first
     @earliest_to_pending_pd =  @provision_detail if @earliest_to_pending_pd.nil?
@@ -105,6 +112,10 @@ class SapProvisionMaster
     if @transport_order&.invoice&.submitted?
       Rails.logger.info "SAP Provision Inside send_provision 003 : #{@transport_order.inspect}"
       generate_general_event("SAP Close: Invoice is Submitted")
+      @provision_detail.close!
+    elsif @earliest_to_pending_pd&.id != @provision_detail&.id
+      Rails.logger.info("Inside send_provision 105: @earliest_to_pending_pd&.id != @provision_detail&.id ")
+      generate_general_event("Close Duplicate Provision Record")
       @provision_detail.close!
     elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
       Rails.logger.info "SAP Provision Inside send_provision 004 "
@@ -460,7 +471,15 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost')
+          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+      else
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
+        active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+      end
     else
       @provision_detail.transport_order.manage_provision_offline
     end

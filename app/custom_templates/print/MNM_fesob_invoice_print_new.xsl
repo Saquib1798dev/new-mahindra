@@ -428,16 +428,17 @@
 Forward Charge.</span></p>
  
   <b>Terms and Conditions :</b><br/>
-  <p style="font-size: 7pt; line-height: 1em;"><b>
+  <p style="font-size: 7pt; line-height: 1em;">
     1.All Payments by cheques / drafts in favor of "MAHINDRA LOGISTICS LIMITED" should be crossed to payees account.<br/>
     2.No Claims and / or discrepancy if any shall be considered unless brought to the notice of the company in writing within 3 days of the receipt of the bill.<br/>
     3.Dispute if any shall be subjected to the jurisdiction of Mumbai Courts only.
-  </b></p>
-
-  <p style="font-size: 7pt; line-height: 1em;"><b>'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover
-    notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.<br/>
+  </p><br/>
+  <b>Declaration :</b><br/>
+  <p style="font-size: 7pt; line-height: 1em;">'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover
+    notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.</p>
+  <p style="font-size: 7pt; line-height: 1em;">
     'I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to
-    transport of goods supplied by us during the Financial year 2022-2023 under forward charge'.</b></p>
+    transport of goods supplied by us during the Financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge'.</p>
   For <b>MAHINDRA LOGISTICS LIMITED.</b><br/><br/>
   (Authorised Signatory)<br/>
   <p style="font-size: 9pt;">

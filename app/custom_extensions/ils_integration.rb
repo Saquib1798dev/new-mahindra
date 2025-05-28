@@ -53,7 +53,7 @@ class IlsIntegration
     request = Net::HTTP::Get.new(url)
     request["Accept"] = "application/json"
     request["X-ShipX-API-Key"] = api_key
-    http.read_timeout = 100
+    http.read_timeout = 10
     http.request(request)
   end
 
@@ -63,7 +63,7 @@ class IlsIntegration
     password = sap_params[:ils][:sap_password]
     http_sap = Net::HTTP.new(sap_url.host, sap_url.port)
     http_sap.use_ssl = true
-    http_sap.read_timeout = 100
+    http_sap.read_timeout = 10
     request_sap = Net::HTTP::Post.new(sap_url)
     request_sap.basic_auth(username, password)
     request_sap.body = ils_request_json
@@ -97,7 +97,13 @@ class IlsIntegration
   def send_error_email(response_body)
     users = sap_params[:ils][:email_ids]
     Rails.logger.error "ILS: email ids: #{users}"
-    NotificationMailer.delay.ils_attachments_email(users, response_body)
+    if SidekiqWorker.is_worker_active?(IlsAttachmentsEmailWorker)
+      Rails.logger.info("IlsIntegration-custom_extensions-send_error_email---IlsAttachmentsEmailWorker---")
+      IlsAttachmentsEmailWorker.perform_async(users, response_body)
+    else
+      Rails.logger.info("IlsIntegration-custom_extensions-send_error_email---delayed-job---")
+      NotificationMailer.delay.ils_attachments_email(users, response_body)
+    end
     Rails.logger.error "ILS: Sending error email with response: #{response_body}"
   end
 

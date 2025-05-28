@@ -9,9 +9,13 @@ class HttpSender
   def initialize(sUrl, skip_ssl_verify=false, opts={})
     @url = parse(sUrl)
     opts = opts.presence || {}
-    @read_timeout = opts[:read_timeout]
-    @open_timeout = opts[:open_timeout]
+    Rails.logger.info("recieved from attrs => opts: #{opts}")
+    Rails.logger.info("recieved otps attrs => open_timeout: #{opts[:open_timeout]}, read_timeout: #{opts[:read_timeout]}")
+    @read_timeout = opts[:read_timeout] || 10
+    @open_timeout = opts[:open_timeout] || 10
     @skip_ssl_verify = skip_ssl_verify.present?
+
+    Rails.logger.info("Using open_timeout: #{@open_timeout}, read_timeout: #{@read_timeout}")
     Rails.logger.warn("Unable to parse #{sUrl}") unless url.present?
   end
 

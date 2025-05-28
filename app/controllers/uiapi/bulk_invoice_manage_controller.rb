@@ -32,7 +32,15 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 
   	def email_invoices
 		Rails.logger.info("Aishwarya250: #{params[:bulk_invoice_manage]}, #{current_company_id}, #{current_user}, #{params[:bulk_invoice_manage][:invoice_list_ids]} ")	
-    	Invoice.send_later(:email_bulk_invoices, params[:bulk_invoice_manage], current_company_id, current_user) if params[:bulk_invoice_manage][:invoice_list_ids].present?
+			if SidekiqWorker.is_worker_active?(BulkInvoiceEmailWorker) 
+				Rails.logger.info("after the statement-BulkInvoiceEmailWorker-xxxx")
+				if params[:bulk_invoice_manage][:invoice_list_ids].present?
+					BulkInvoiceEmailWorker.perform_async(params[:bulk_invoice_manage], current_company_id, current_user.id)
+				end
+			else
+				Rails.logger.info("delayed job for file email_bulk_invoices delayed job and not sidekiq")
+				Invoice.send_later(:email_bulk_invoices, params[:bulk_invoice_manage], current_company_id, current_user) if params[:bulk_invoice_manage][:invoice_list_ids].present?
+			end
   		respond_to do |format|
 			format.json{render json: {message: "#{params[:bulk_invoice_manage][:invoice_list_ids].size}"}, status: :ok}
 		end
@@ -64,7 +72,7 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 		ids = params[:bulk_invoice_manage][:invoice_list_ids]
 		ids.each do |id|
 			invoice = Invoice.find_by(id: id)
-			invoice.revise(true) if invoice.present?
+			invoice.revise(current_user, true) if invoice.present?
 		end
 		respond_to do |format|
 			format.json{render json: {message: "#{ids.count} Invoices Revised successfully"}, status: :ok}

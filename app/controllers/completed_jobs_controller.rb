@@ -1,6 +1,17 @@
 class CompletedJobsController < ApplicationController
   def index
-    redis = Redis.new
+    
+    if Rails.env.production?
+      redis = Redis.new(
+        url: "rediss://:j9eJ2NIw3rkmUJcxQ14s3mm5oHlsFfsvNAzCaIwstWQ=@Logifreight-Prod.redis.cache.windows.net:6380"
+      )
+    elsif Rails.env == 'testing'
+      redis = Redis.new(
+        url: "rediss://:3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc=@logifreight.redis.cache.windows.net:6380/1"
+        )
+    else
+      redis = Redis.new
+    end
 
     completed_raw = redis.lrange('completed_jobs', 0, -1)
     all_completed_jobs = completed_raw.map { |j| JSON.parse(j) }

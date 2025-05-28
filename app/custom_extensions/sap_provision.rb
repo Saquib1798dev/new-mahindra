@@ -51,7 +51,7 @@ class SapProvision
     end
 
     def is_type2?(provision_detail)
-      [SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT].include?(provision_detail.ref1)
+      [SapProvision::Create::RR_TYPE2_DT, SapProvision::Create::CP_TYPE2_DT].include?(provision_detail&.ref1)
     end
   end
 
@@ -184,7 +184,7 @@ class SapProvision
     if transport_order.provision_details.blank?
       transport_order.automatic_charge_computation_required? && !transport_order.foc? && transport_order.edit_charge?
     else
-      Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail.id} status --> #{transport_order.current_provision_detail.status}"
+      Rails.logger.info "SAP Provision: TO ID #{transport_order&.id} PD #{transport_order&.current_provision_detail&.id} status --> #{transport_order&.current_provision_detail&.status}"
       true
       #Tempory commented
       #transport_order.current_provision_detail.completed? || ProvisionDetail::FAILED.include?(transport_order.current_provision_detail.status)
@@ -195,7 +195,7 @@ class SapProvision
     @transport_order = event.try(:[], :transport_order)
     return if transport_order.blank? || transport_order.provision_details.blank?
     return unless transport_order.can_close_provision?
-    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail.id} status --> #{transport_order.current_provision_detail.status} ( Close Provision Started ) --> #{Time.now}"
+    Rails.logger.info "SAP Provision: TO ID #{transport_order.id} PD #{transport_order.current_provision_detail&.id} status --> #{transport_order.current_provision_detail&.status} ( Close Provision Started ) --> #{Time.now}"
     SapProvision::Close.new(transport_order.current_provision_detail).close_provision
   end
 
@@ -219,7 +219,13 @@ class SapProvision
     revenues = transport_order.revenue_contributers.map(&:revenue_contributer).compact.uniq.select{|lr| can_custom_manage_revenue_based_buy_side_provision(lr) }
     revenues.each do |lr|
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Manage Buy Side Provision started for Lr --> #{Time.now}"
-      self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr)
+      if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWorker)
+        Rails.logger.info("SapProvision---manage_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
+        ManageSellBasedBuySideProvisionWorker.set(queue: 'provision').perform_async(lr.id)
+      else
+        Rails.logger.info("SapProvision---manage_buy_side_provision---DelayedJob---")
+        self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr)
+      end
     end
   end
 
@@ -250,7 +256,13 @@ class SapProvision
       Rails.logger.info "SAP Provision Inside manage_network_buy_side_provision 003: #{revenues.inspect}"
       revenues.each do |lr|
         Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost Challan# #{cost.try(:id)} Manage Network Provision started for Lr --> #{Time.now}"
-        self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
+        if SidekiqWorker.is_worker_active?(ManageSellBasedBuySideProvisionWithCostWorker)
+          Rails.logger.info("SapProvision---manage_network_buy_side_provision---ManageSellBasedBuySideProvisionWorker---")
+          ManageSellBasedBuySideProvisionWithCostWorker.perform_async(lr.id, cost&.id)
+        else
+          Rails.logger.info("SapProvision---manage_network_buy_side_provision---DelayedJob---")
+          self.send_later_with_options({queue: 'provision'}, :manage_sell_based_buy_side_provision_for, lr, cost)
+        end
       end
     else
       Rails.logger.info "SAP Provision 005 else part"
@@ -327,7 +339,8 @@ class SapProvision::Create
     if revenue_contributer.present?
       Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} status--> #{revenue_contributer.state} Created MLL Provision started --> #{Time.now}"
       create_mll_provision
-      reconfirm_mll_cost_provision if cost_contributer.blank? #ugly way to check cost provision once again Ticket# 11987
+      ### Comment by sandeep Because of duplicate provisions
+      # reconfirm_mll_cost_provision if cost_contributer.blank? #ugly way to check cost provision once again Ticket# 11987
     elsif cost_contributer.present? #Network movement
       Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.try(:id)} status--> #{revenue_contributer.try(:state)} Cost Challan# #{cost_contributer.id} status--> #{cost_contributer.try(:state)} Created Network Provision started --> #{Time.now}"
       create_mll_network_provision
@@ -350,26 +363,38 @@ class SapProvision::Create
   end
 
   def create_mll_provision
-    Rails.logger.info "SAP Provision 10 Inside create_mll_provision"
+    Rails.logger.info "create_mll_provision line 259: : TO ID #{revenue_contributer.id}"
     active_revenue = revenue_contributer.current_provision_detail
     Rails.logger.info "SAP Provision 111 Active Revenue : #{active_revenue.inspect}"
     active_cost = active_revenue.try(:cost_provision_detail)
     Rails.logger.info "SAP Provision 12 Active Cost : #{active_cost.inspect}"
     ProvisionDetail.transaction do
       if SapProvision.can_create_provision?(active_revenue)
+        Rails.logger.info "create_mll_provision line 263: : TO ID #{revenue_contributer.id}"
         if revenue_contributer&.requestable == true &&  (revenue_contributer&.requestable&.try(:line_haul?) || revenue_contributer&.requestable&.try(:pickup?))
           Rails.logger.info "SAP Provision 1221 Revenue provision Not required for first and second leg"
         else
           Rails.logger.info "SAP Provision 13"
           active_revenue = build_provision_detail_for
           Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
-          active_revenue.send_later_with_options({queue: 'provision'}, :post_data) if active_revenue.present?
+          if active_revenue.present?
+            if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
+              ProvisionDetailPostDataWorker
+                .set(queue: 'provisionpost', wait_until: 2.minutes.from_now)
+                .perform_async(active_revenue.id, active_revenue.class.name)
+            else
+              Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
+              active_revenue.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
+            end
+          end
         end
       end
       Rails.logger.info "SAP Provision 12 Cost contributer : #{cost_contributer.inspect}"
       if revenue_contributer&.consignment_type != "MULTILEG"
         if cost_contributer.present? && SapProvision.can_create_provision?(active_cost)
           Rails.logger.info "SAP Provision 13 inside Cost contributer : #{cost_contributer}"
+
           active_cost = build_provision_detail_for(:cost)
           Rails.logger.info "SAP Provision 14 Active Cost : #{active_cost}"
         elsif cost_contributer.blank?
@@ -378,12 +403,26 @@ class SapProvision::Create
           Rails.logger.info "SAP Provision 16 : ch #{ch.inspect}"
           if ch.present? && ch.delivered? && Delayed::Job.where(queue: "provision").where("failed_at is null AND handler like ?", '%#{ch.id}%').pluck(:id).blank?
             Rails.logger.info "SAP Provision 21 : ch #{ch.delivered?}"
-            ch.send_later_with_options({queue: 'provision', run_at: 2.minutes.since}, :manage_provision_offline)
+            if SidekiqWorker.is_worker_active?(ChallanManageProvisionOfflineWorker)
+              Rails.logger.info("SapProvision---create_mll_provision---ChallanManageProvisionOfflineWorker---")
+              ChallanManageProvisionOfflineWorker.set(queue: 'provision', wait_until: 2.minutes.from_now).perform_async(ch.id, ch.class.name)
+            else
+              Rails.logger.info("SapProvision---create_mll_provision---DelayedJob---")
+              ch.send_later_with_options({ queue: 'provision', run_at: 2.minutes.since }, :manage_provision_offline)
+            end
           elsif ch.blank? && revenue_contributer.is_a?(Lr) && revenue_contributer.delivered? && revenue_contributer.delivery_event_recorded_at.present? && revenue_contributer.dispatch_event_created_at.present? && ((revenue_contributer.delivery_event_recorded_at - revenue_contributer.dispatch_event_created_at) / 1.hour).round == 0
             Rails.logger.info "SAP Provision 22 : ch #{ch.inspect}"
             ch = SapProvision.get_buy_side_linked_shipment(revenue_contributer).procurement_challans.select{|ch| ch.send(:requestable_for_billing_is_manifest?) ? ch.send(:requestable_for_billing).try(:delivery?) : true}.last
             Rails.logger.info "SAP Provision 23 : ch #{ch.inspect}"
-            ch.send_later_with_options({queue: 'provision', run_at: 5.minutes.since}, :manage_provision_offline) if ch.present? && ch.delivered?
+            if ch.present? && ch.delivered?
+              if SidekiqWorker.is_worker_active?(ChallanManageProvisionOfflineWorker)
+                Rails.logger.info("SapProvision---create_mll_provision---ChallanManageProvisionOfflineWorker---")
+                ChallanManageProvisionOfflineWorker.set(queue: 'provision', wait_until: 5.minutes.from_now).perform_async(ch.id, ch.class.name)
+              else
+                Rails.logger.info("SapProvision---create_mll_provision---DelayedJob---")
+                ch.send_later_with_options({ queue: 'provision', run_at: 5.minutes.since }, :manage_provision_offline)
+              end
+            end
           end
           Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} #{ch.try(:id)} | #{ch.try(:state)} Auto Re-Triggered Cost when RP creation--> #{ch.try(:can_manage_provision?)}"
         end
@@ -391,8 +430,18 @@ class SapProvision::Create
         Rails.logger.info "SAP Provision: TO ID #{revenue_contributer.id} (#{revenue_contributer.transport_order_reference}) status--> #{revenue_contributer.state} --> [Revenue:- #{active_revenue.id}, Cost:- #{active_cost.try(:id)}] --> #{Time.now}"
         if active_cost.present?
           active_revenue.update_attributes({linked_detail_id: active_cost.id})
-          active_cost.update_attributes({linked_detail_id: active_revenue.id})
-          active_cost.send_later_with_options({queue: 'provision'}, :post_data) unless active_revenue.created?
+          active_cost.update_attributes({linked_detail_id: active_revenue.id})          
+          unless active_revenue.created?
+            if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
+              ProvisionDetailPostDataWorker
+                .set(queue: 'provisionpost')
+                .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+            else
+              Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
+              active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+            end
+          end
         end
       end
     end
@@ -416,7 +465,13 @@ class SapProvision::Create
       Rails.logger.info "SAP Provision #{cost.inspect}"
       if cost.present?
         Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
-        cost.send_later_with_options({queue: 'provision'}, :post_data)
+        if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+          Rails.logger.info("SapProvision::Create---create_mll_network_provision---ProvisionDetailPostDataWorker---")
+          ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_at(2.minutes.from_now, cost.id, cost.class.name)
+        else
+          Rails.logger.info("SapProvision::Create---create_mll_network_provision---DelayedJob---")
+          cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+        end
       end
     end
   end
@@ -496,7 +551,7 @@ class SapProvision::Create
     Rails.logger.info "SAP Provision 550 : request_for_type2 : #{request_for_type2.inspect}"
     return false unless request_for_type2
     return false if revenue_contributer.blank?
-    revenue_contributer.get_provision_transaction_date.blank? && (revenue_contributer.provision_details.blank? || revenue_contributer.current_provision_detail.ref1 == RR_TYPE2_DT)
+    revenue_contributer.get_provision_transaction_date.blank? && (revenue_contributer.provision_details.blank? || revenue_contributer.current_provision_detail&.ref1 == RR_TYPE2_DT)
   end
 end
 
@@ -516,18 +571,42 @@ class SapProvision::Revise
       if SapProvisionMaster.new.get_changes(current_pd).values.compact.present?
         Rails.logger.info "SAP Provision 0009 : current_pd #{current_pd.inspect}"
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
-        current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+        if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+          Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+          ProvisionDetailPostDataWorker
+            .set(queue: 'provisionpost')
+            .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+        else
+          Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
+          current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+        end
       else
         Rails.logger.info "SAP Provision: Revise fields are same value so skipped for #{current_pd.id}"
       end
     elsif current_pd.submit_failed? || (current_pd.closed? && current_pd.transport_order.try(:invoice).try(:prepared?) && current_pd.transport_order.try(:invoice).try(:revision_count).to_i > 0)
       current_pd.update_attributes(status: ProvisionDetail::IN_PROGRESS)
       Rails.logger.info "SAP Provision 0011"
-      current_pd.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost')
+          .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+      else
+        Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
+        current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+      end
     elsif !current_pd.completed?
       Rails.logger.info "SAP Provision: Revise Exception case old not completed #{current_pd.id}--> #{current_pd.status}"
       current_pd.generate_provision_detail_event!({description: "Auto Retrigger"})
-      current_pd.send_later_with_options({queue: 'provision', run_at: 1.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost')
+          .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+      else
+        Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
+        current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+      end
     end
   end
 
@@ -554,7 +633,15 @@ class SapProvision::Close
 	cost = current_pd.is_a?(ProvisionDetail) && current_pd.is_cost? ? current_pd : current_pd.cost_provision_detail
         cost.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE) if cost.present?
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE)
-        current_pd.send_later_with_options({queue: 'provision'}, :post_data)
+        if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+          Rails.logger.info("SapProvision::Close---close_provision---ProvisionDetailPostDataWorker---")
+          ProvisionDetailPostDataWorker
+            .set(queue: 'provisionpost')
+            .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+        else
+          Rails.logger.info("SapProvision::Close---close_provision---DelayedJob---")
+          current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+        end
       end
       Rails.logger.info "SAP Provision: Close Completed #{current_pd.transport_order.id} --> #{current_pd.transport_order.status}"
     end

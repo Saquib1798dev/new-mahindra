@@ -229,8 +229,14 @@ Rails.logger.info "########## dashboard after messages #{current_user.email} #{T
                                                         :remarks => "", :status => AsyncRequest::STATUS_INITIAL)
 
             if @async_request.save!
-               flash[:success] =  "Recompute Request submitted for processing. Please check status after some time." 
-               @async_request.send_later_with_options({queue: 'async'}, :process_request, current_user)
+              flash[:success] =  "Recompute Request submitted for processing. Please check status after some time." 
+              if SidekiqWorker.is_worker_active?(AsyncRequestProcessRequestWorker)
+                Rails.logger.info("DashboardController---bulk_recompute---AsyncRequestProcessRequestWorker---")
+                AsyncRequestProcessRequestWorker.set(queue: 'async').perform_async(@async_request.id, current_user.id)
+              else
+                Rails.logger.info("DashboardController---bulk_recompute---DelayedJob---")
+                @async_request.send_later_with_options({queue: 'async'}, :process_request, current_user)
+              end
             else
                flash[:error] = "Could not process request. Please contact support or try again later."
             end
@@ -395,6 +401,11 @@ end
   rescue => e
     Rails.logger.error("=========================================================================================================================Error in xapian_search_lrs_for: #{e.message}============================================================================================================")
     Rails.logger.debug(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>Backtrace:\n#{e.backtrace.join("\n")}>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+    if e.message.include?("Xapian database not opened")
+      # Log the error and return an empty array
+      logger.error("Xapian index not available: #{e.message}")
+      []
+    end
   end
 
   def quick_search_results_filter(type, search_results)

@@ -295,9 +295,14 @@ class ChargesController < DesktopController
 
   def recompute
     if params[:delete_charge].present?
-
+      if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
+        Rails.logger.info("charges-controller---DeleteRecomputeChargesWorker---")
+        DeleteRecomputeChargesWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        Rails.logger.info("charges-controller---delete_and_recompute_charges---")
+      else
+        @chargeable.send_later(:delete_and_recompute_charges)
+      end
       #test case 1 
-      @chargeable.send_later(:delete_and_recompute_charges)
     else
       if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
         Rails.logger.info("charges-controller---ComputeRateAndSaveWorker---")
