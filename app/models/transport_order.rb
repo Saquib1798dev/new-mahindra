@@ -355,57 +355,71 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def create_and_propagate!(through_api=false)
-    TransportOrder.transaction do
-      requestable.lock!  if requestable.present? # avoiding multiple challans for procurement request
-      raise ShipxException.new("LR/Trip/Request/VO# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?)) ||  (requestable.is_a?(Manifest)  && requestable.closed?) || (requestable.is_a?(Request) && requestable.is_closed_or_canceled?) || (requestable.is_a?(VehicleOrder) && requestable.canceled?)
-      if !through_api && requestable.respond_to?(:secondary_transport_orders) &&
-                            requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
-        raise ShipxException.new("Already created lr/challan for #{requestable.number}", self)
-      end
-      primary_lr = get_outsourced_from_lr
-      if primary_lr.present?
-        self.outsourced_from_lr_id = primary_lr.id
-        self.ready_for_pickup_at = primary_lr.pickup_expected_at
-      elsif requestable.is_a?(Lr)
-        self.invoice_number = "Lr# #{requestable.number}"
-        self.consignment_invoice.new(invoice_number: self.invoice_number,invoice_value:self.consignment_value,invoice_date:Time.now,added_by: "manual") if self.is_a?(Lr)
-      elsif requestable.is_a?(Manifest) && self.is_a?(Lr)
-        self.invoice_number = "Trip# #{requestable.number}"
-      end
-
-      save!
-      flag = requestable.try(:truck_category_id) != self.try(:truck_category_id)
-      create_general_event({description: "Truck Category was changed from #{self.requestable.try(:truck_category).try(:name)} to #{self.try(:truck_category).try(:name)}."}) if flag
-
-      request.mark_as_consignments_created! if change_request_to_consignments_created?
-
-      challan_vehicle = self.vehicle
-      if self.is_a?(Challan) && requestable.present? && challan_vehicle.present?
-        if requestable.is_a?(Lr)
-          flag ? requestable.update_attributes!({:vehicle_id => challan_vehicle.id, :truck_category_id => self.truck_category_id, :driver1_id => self.driver1_id, :driver2_id => self.driver2_id, :draft_lr => requestable.draft?}) :
-          requestable.update_attributes!({:vehicle_id => challan_vehicle.id,:driver1_id => self.driver1_id, :driver2_id => self.driver2_id, :draft_lr => requestable.draft?})
-        elsif requestable.is_a?(Manifest) && challan_vehicle.registration_number.present?
-          flag ? requestable.update_attributes!(vehicle_number: challan_vehicle.registration_number, :truck_category_id => self.truck_category_id) : requestable.update_attributes!(vehicle_number: challan_vehicle.registration_number)
-        elsif requestable.is_a?(VehicleOrder)
-          requestable.update_attributes!(vehicle_id: challan_vehicle.id)
+    begin
+      TransportOrder.transaction do
+        requestable.lock!("FOR UPDATE NOWAIT") if requestable.present? # avoiding multiple challans for procurement request
+        raise ShipxException.new("LR/Trip/Request/VO# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?)) ||  (requestable.is_a?(Manifest)  && requestable.closed?) || (requestable.is_a?(Request) && requestable.is_closed_or_canceled?) || (requestable.is_a?(VehicleOrder) && requestable.canceled?)
+        if !through_api && requestable.respond_to?(:secondary_transport_orders) &&
+                              requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
+          raise ShipxException.new("Already created lr/challan for #{requestable.number}", self)
+        end
+        primary_lr = get_outsourced_from_lr
+        if primary_lr.present?
+          self.outsourced_from_lr_id = primary_lr.id
+          self.ready_for_pickup_at = primary_lr.pickup_expected_at
+        elsif requestable.is_a?(Lr)
+          self.invoice_number = "Lr# #{requestable.number}"
+          self.consignment_invoice.new(invoice_number: self.invoice_number,invoice_value:self.consignment_value,invoice_date:Time.now,added_by: "manual") if self.is_a?(Lr)
+        elsif requestable.is_a?(Manifest) && self.is_a?(Lr)
+          self.invoice_number = "Trip# #{requestable.number}"
         end
 
-      end
-      self.update_manage_by_facility
-      create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
+        save!
+        flag = requestable.try(:truck_category_id) != self.try(:truck_category_id)
+        create_general_event({description: "Truck Category was changed from #{self.requestable.try(:truck_category).try(:name)} to #{self.try(:truck_category).try(:name)}."}) if flag
 
-      set_or_update_farthest_lat_lng if self.is_a?(Challan) && requestable.present? && requestable.is_a?(Manifest)
-      if requestable.is_a?(Lr) && requestable.delivered?
-        delivery_attrs = requestable.extract_delivery_attrs({ skip_dispatch_date_validation: "true" }) 
-        if SidekiqWorker.is_worker_active?(RecordPodAndUpdateWorker)
-          Rails.logger.info("TransportOrder---create_and_propagate!---RecordPodAndUpdateWorker---")
-          RecordPodAndUpdateWorker.perform_async(self.id, requestable.id, requestable.class.name, delivery_attrs)
-        else
-          Rails.logger.info("TransportOrder---create_and_propagate!---DelayedJob---")
-          self.send_later(:record_pod_and_update, delivery_attrs)
+        request.mark_as_consignments_created! if change_request_to_consignments_created?
+
+        challan_vehicle = self.vehicle
+        if self.is_a?(Challan) && requestable.present? && challan_vehicle.present?
+          if requestable.is_a?(Lr)
+            flag ? requestable.update_attributes!({:vehicle_id => challan_vehicle.id, :truck_category_id => self.truck_category_id, :driver1_id => self.driver1_id, :driver2_id => self.driver2_id, :draft_lr => requestable.draft?}) :
+            requestable.update_attributes!({:vehicle_id => challan_vehicle.id,:driver1_id => self.driver1_id, :driver2_id => self.driver2_id, :draft_lr => requestable.draft?})
+          elsif requestable.is_a?(Manifest) && challan_vehicle.registration_number.present?
+            flag ? requestable.update_attributes!(vehicle_number: challan_vehicle.registration_number, :truck_category_id => self.truck_category_id) : requestable.update_attributes!(vehicle_number: challan_vehicle.registration_number)
+          elsif requestable.is_a?(VehicleOrder)
+            requestable.update_attributes!(vehicle_id: challan_vehicle.id)
+          end
+
         end
-      end      
-    end
+        self.update_manage_by_facility
+        create_or_update_transport_order_extension!(is_market_vehicle: true) if service_provider.is_broker?
+
+        set_or_update_farthest_lat_lng if self.is_a?(Challan) && requestable.present? && requestable.is_a?(Manifest)
+        if requestable.is_a?(Lr) && requestable.delivered?
+          delivery_attrs = requestable.extract_delivery_attrs({ skip_dispatch_date_validation: "true" }) 
+          if SidekiqWorker.is_worker_active?(RecordPodAndUpdateWorker)
+            Rails.logger.info("TransportOrder---create_and_propagate!---RecordPodAndUpdateWorker---")
+            RecordPodAndUpdateWorker.perform_async(self.id, requestable.id, requestable.class.name, delivery_attrs)
+          else
+            Rails.logger.info("TransportOrder---create_and_propagate!---DelayedJob---")
+            self.send_later(:record_pod_and_update, delivery_attrs)
+          end
+        end      
+      end
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
+    end      
   end
 
   def set_or_update_farthest_lat_lng
@@ -716,51 +730,65 @@ class TransportOrder < ActiveRecord::Base
     return unless confirmed?
     return if contract_id.present? && is_rate_copied_from_response? && market_vehicle?
 
-    TransportOrder.transaction do
-      Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
-      self.lock!
-      blank_out_contract
-      if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
-        spot_vehicle_charge_calculation
-      else
-        if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-           Rails.logger.info "Detected company group - applying group-wise rate distribution"
-          self.base_charge, rules_and_contents_map = rate_distibution_for_group
-          Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
-          charge = charge.present? ? charge : 0.0
-          line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-          Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
-          set_total_charge(line_item_array)
-          save!
-          Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
-          create_revision_if_required!(line_item_array)
+    begin
+      TransportOrder.transaction do
+        Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
+        self.lock!("FOR UPDATE NOWAIT")
+        blank_out_contract
+        if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
+          spot_vehicle_charge_calculation
         else
-          Rails.logger.info "Default charge computation path"
-          self.base_charge, rules_and_contents_map = rate
-          Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
-          line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
-          if line_items.blank?
-            line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-              set_total_charge(line_item_array)
+          if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+             Rails.logger.info "Detected company group - applying group-wise rate distribution"
+            self.base_charge, rules_and_contents_map = rate_distibution_for_group
+            Rails.logger.info "Group-wise base_charge: #{base_charge}, rules_map: #{rules_and_contents_map.inspect}"
+            charge = charge.present? ? charge : 0.0
+            line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+            Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
+            set_total_charge(line_item_array)
             save!
-            Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
+            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
             create_revision_if_required!(line_item_array)
-          elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
-            new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-            if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-              set_total_charge(new_charge_lines)
-            else
-              set_total_charge(new_charge_lines)
+          else
+            Rails.logger.info "Default charge computation path"
+            self.base_charge, rules_and_contents_map = rate
+            Rails.logger.info "Default base_charge: #{base_charge}, rules map: #{rules_and_contents_map.inspect}"
+            line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
+            if line_items.blank?
+              line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
+                set_total_charge(line_item_array)
+              save!
+              Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
+              create_revision_if_required!(line_item_array)
+            elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
+              new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
+              if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
+                set_total_charge(new_charge_lines)
+              else
+                set_total_charge(new_charge_lines)
+              end
+              Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
+              save!
+              create_revision_if_required!(new_charge_lines)
             end
-            Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
-            save!
-            create_revision_if_required!(new_charge_lines)
           end
         end
+        record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
+        generate_invoice_offline if contract_id.present?
+        update_pickup_and_delivery_distance!
       end
-      record_cost_plus_charges_offline if (self.is_a?(Lr) || self.is_a?(TripOrder)) && delivered?
-      generate_invoice_offline if contract_id.present?
-      update_pickup_and_delivery_distance!
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
     end
   end
 
@@ -1721,12 +1749,26 @@ class TransportOrder < ActiveRecord::Base
     invoice_attrs = invoice_attrs.merge({service_date: service_date.presence || Date.current}) if invoice_attrs[:service_date].blank?
     invoice_attrs = invoice_attrs.merge({skip_recompute_tax: true}) if self.is_a?(Lr) && self.is_prepaid_lr?
     #invoice_attrs = invoice_attrs.merge({generic_customer_invoice: shipper.is_generic_customer?})
-    TransportOrder.transaction do
-      self.lock! unless self.changes.present?
-      invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
-      invoice.add_consignment(self)
-      invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
-    end
+    begin
+      TransportOrder.transaction do
+        self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
+        invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
+        invoice.add_consignment(self)
+        invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
+      end
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
+    end  
   end
 
   def generic_customer_invoice_number
@@ -5106,22 +5148,34 @@ class TransportOrder < ActiveRecord::Base
       Rails.logger.info("TransportOrder---refresh_detention_days_offline---DelayedJob---")
       self.send_later(:refresh_detention_days)
     end
-    
-    self.send_later(:refresh_detention_days)
   end
 
   def refresh_detention_days
-    TransportOrder.transaction do
-      self.lock!
-      return unless detention_charge_line_items.present? && self.edit_charge?
-      inner_hash = Hash.new
-      detention_charge_line_items.each_with_index do |cl_item, index|
-        cl_item.assign_attributes(units: detention_days, estimated_units: detention_days)
-        inner_hash[index] = cl_item.attributes
+    begin
+      TransportOrder.transaction do
+        self.lock!("FOR UPDATE NOWAIT")
+        return unless detention_charge_line_items.present? && self.edit_charge?
+        inner_hash = Hash.new
+        detention_charge_line_items.each_with_index do |cl_item, index|
+          cl_item.assign_attributes(units: detention_days, estimated_units: detention_days)
+          inner_hash[index] = cl_item.attributes
+        end
+        attrs = {"charge_line_items_attributes": inner_hash}.with_indifferent_access
+        self.update_charges(attrs)
       end
-      attrs = {"charge_line_items_attributes": inner_hash}.with_indifferent_access
-      self.update_charges(attrs)
-    end
+    rescue ActiveRecord::StatementInvalid => e
+      if e.message.include?("Deadlock found when trying to get lock") || e.message.include?("deadlock detected") # PostgreSQL
+        Rails.logger.error "Deadlock detected while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      else
+        Rails.logger.error "ActiveRecord::StatementInvalid (not a deadlock) while computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+        raise e
+      end
+    rescue StandardError => e
+      # Catch any other general
+      Rails.logger.error "Error computing rate and saving for #{self.class.name} ID #{self.id}: #{e.message}"
+      raise e
+    end      
   end
 
   def charge_line_actual_units
