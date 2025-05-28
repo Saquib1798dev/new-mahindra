@@ -1,3 +1,4 @@
+require './lib/shipx/event_base_notifier'
 class NotifyEventCustomersWorker
   include Sidekiq::Worker
   include EventBaseNotifier
