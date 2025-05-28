@@ -6356,6 +6356,8 @@ end
 
     Rails.logger.info("Async confirm draft LRs completed. Success: #{success_list.join(', ')}") unless success_list.empty?
     Rails.logger.warn("Async confirm draft LRs encountered errors: #{error_list.join(', ')}") unless error_list.empty?
+    # 🚨 Raise exception if any errors occurred
+    raise StandardError, "Errors occurred during LR confirmation: #{error_list.join('; ')}" unless error_list.empty?
   end
 
   private
