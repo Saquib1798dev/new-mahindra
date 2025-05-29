@@ -531,10 +531,10 @@ module ChargeCalculation
     adhoc_valid_contract = (self.is_a?(TransportOrder) && self.vehicle_id.present? && self.is_full_load ? service_provider.valid_adhoc_attached_vehicle_contract(self) : nil)
     return rate_by_adhoc_vehicle(adhoc_valid_contract) if adhoc_valid_contract.present?
     valid_contracts = find_valid_contracts_for_rate
-    valid_contracts = valid_contracts.reject {|d| d unless d.original_shipper_group_id.eql? self.lane.company_group_id} if self.lane.company_group_id.present?
-    Rails.logger.info "rate default logger 1 =>>>> #{self.inspect}---#{valid_contracts.inspect}----#{self.lane.company_group_id}"
+    valid_contracts = valid_contracts.reject {|d| d unless d&.original_shipper_group_id.eql? self&.lane&.company_group_id} if self&.lane&.company_group_id.present?
+    Rails.logger.info "rate default logger 1 =>>>> #{self.inspect}---#{valid_contracts.inspect}----#{self&.lane&.company_group_id}"
     valid_contracts = filter_contracts_by_extension(valid_contracts)
-    Rails.logger.info "rate default logger 2 =>>>> #{self.inspect}---#{valid_contracts.inspect}----#{self.lane.company_group_id}"
+    Rails.logger.info "rate default logger 2 =>>>> #{self.inspect}---#{valid_contracts.inspect}----#{self&.lane&.company_group_id}"
 
     if self.is_a?(SuppServiceOrderBill)
       if valid_contracts.present? 
@@ -567,7 +567,7 @@ module ChargeCalculation
         break if c.present?
       end
     end
-    Rails.logger.info "rate default logger 3 =>>>> #{rated_by_contract.inspect}-#{c.inspect}--#{valid_contracts.inspect}----#{self.lane.company_group_id}"
+    Rails.logger.info "rate default logger 3 =>>>> #{rated_by_contract.inspect}-#{c.inspect}--#{valid_contracts.inspect}----#{self&.lane&.company_group_id}"
     if c.present?
       first_rating_rule = rules_and_contents_map.keys.first
       self.rating_rule_id = first_rating_rule.try(:id) if rules_and_contents_map.size == 1
