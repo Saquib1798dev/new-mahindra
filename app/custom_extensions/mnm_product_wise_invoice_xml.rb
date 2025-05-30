@@ -356,6 +356,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!('transport-orders-count',rec.transport_orders.count)
       xml.tag!("proforma-invoice", rec.prepared? ? 'PROFORMA ': '')
       xml.tag!('hsn-sac-number', rec.hsn_code) #new
+      xml.tag!('hsn-sac-number-rail', '996512') #new
       xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
       first_transport_order = rec&.transport_orders&.first
       manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests
@@ -369,6 +370,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
         xml.tag!('e-invoice-qrcode-url', rec.try(:e_invoice_qrcode_url))
         xml.tag!('e-invoice-number', rec.try(:e_invoice_number))
         xml.tag!('nature-of-service', 'Business Support Services')
+        xml.tag!('nature-of-service-rail', 'Transportation of Goods By Rail')
       end
       xml.tag!('sdob-print', @print)
       if rec.contract.present?
