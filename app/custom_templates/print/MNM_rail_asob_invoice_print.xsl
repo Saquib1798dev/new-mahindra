@@ -270,14 +270,14 @@
       <td style="border-top: solid 1.2px #fff;"><b>Total</b></td>
       <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-freight-charges, "##,##0.00")'/></td>
     </tr>
-    <xsl:choose>
+    <!--<xsl:choose>
       <xsl:when test="other-charge != '' and other-charge !='0.0'">
       <tr style="font-size:8.5px;">
         <td><b>Other Charges</b></td>
         <td style="text-align:right;"><xsl:value-of select='other-charge'/></td>
       </tr>
      </xsl:when>
-    </xsl:choose>
+    </xsl:choose>-->
 
       <xsl:choose>
         <xsl:when test="charges/igst-tax/amount != '' and charges/igst-tax/amount !='0.0'">
