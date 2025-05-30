@@ -35,7 +35,7 @@
       <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line1-rail"/></b></td></tr>
       <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line2-rail"/></b></td></tr>
       <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line3-rail"/></b></td></tr>
-      <tr style="font-size:10px;"><td><b><b>STATE: <xsl:value-of select="vendor-state-rail"/>. STATE CODE: </b><b><xsl:value-of select="vendor-state-code-rail"/></b></td></tr>
+      <td style="font-size:10px;"><b>STATE: <xsl:value-of select="vendor-state-rail"/>. STATE CODE: <xsl:value-of select="vendor-state-code-rail"/></b></td>
        <tr style="font-size:10px;"><td><b>Original for Recipient</b></td>
        </tr>
     </table>
