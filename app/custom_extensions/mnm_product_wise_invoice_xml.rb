@@ -338,6 +338,14 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!('additional-notes-3', rec.additional_notes_3)
       xml.tag!('closing-notes', rec.closing_notes)
 
+      #manual address for the rail =>Mahindra Logistics Limited 10th Floor, Arena Space, Plot No.20, JVLR Road, Near Majas Bus Depot, Jogeshwari (East), Mumbai - 400060
+      xml.tag!('vendor-address-code-rail', '10th Floor Arena Space,')
+      xml.tag!('vendor-address-line1-rail', 'Plot No.20, JVLR Road,')
+      xml.tag!('vendor-address-line2-rail', 'Near Majas Bus Depot, Jogeshwari (East),')
+      xml.tag!('vendor-address-line3-rail', 'Mumbai - 400060')
+      xml.tag!('vendor-state-rail', 'Maharashtra')
+      xml.tag!('vendor-state-code-rail', '27')
+
       xml.tag!('cst-number', rec.vendor.try(:cst_number))
       xml.tag!('st-number', rec.vendor.try(:st_number))
       xml.tag!('tin', rec.vendor_facility.try(:tin) || rec.vendor_address.try(:tin))

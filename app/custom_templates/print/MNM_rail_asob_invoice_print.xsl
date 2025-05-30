@@ -31,17 +31,11 @@
  <div class="primary">
     <table class="invisible_table" > 
       <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
-      <xsl:if test="vendor-address-line1 != ''">
-      <tr style="font-size:10px; line-height: 10px;"><td><b>10th Floor Arena Space,</b></td></tr>
-      </xsl:if>
-      <xsl:if test="vendor-address-line2 != ''">
-      <tr style="font-size:10px;"><td><b>Plot No.20, JVLR Road,</b></td></tr>
-      </xsl:if>
-      <xsl:if test="vendor-address-line3 != ''">
-      <tr style="font-size:10px;"><td><b>Near Majas Bus Depot, Jogeshwari (East)</td></tr>
-      </xsl:if>
-      <tr style="font-size:10px;"><td><b>Mumbai - 400060</b></td></tr>
-      <tr style="font-size:10px;"><td><b>STATE: Maharashtra. STATE CODE: </b><b>27</b></td></tr>
+      <tr style="font-size:10px; line-height: 10px;"><td><b><xsl:value-of select="vendor-address-code-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line1-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line2-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line3-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><b>STATE: <xsl:value-of select="vendor-state-rail"/>. STATE CODE: </b><b><xsl:value-of select="vendor-state-code-rail"/></b></td></tr>
        <tr style="font-size:10px;"><td><b>Original for Recipient</b></td>
        </tr>
     </table>
