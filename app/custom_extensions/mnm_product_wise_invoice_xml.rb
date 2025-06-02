@@ -338,6 +338,14 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!('additional-notes-3', rec.additional_notes_3)
       xml.tag!('closing-notes', rec.closing_notes)
 
+      #manual address for the rail =>Mahindra Logistics Limited 10th Floor, Arena Space, Plot No.20, JVLR Road, Near Majas Bus Depot, Jogeshwari (East), Mumbai - 400060
+      xml.tag!('vendor-address-code-rail', '10th Floor Arena Space,')
+      xml.tag!('vendor-address-line1-rail', 'Plot No.20, JVLR Road,')
+      xml.tag!('vendor-address-line2-rail', 'Near Majas Bus Depot, Jogeshwari (East),')
+      xml.tag!('vendor-address-line3-rail', 'Mumbai - 400060')
+      xml.tag!('vendor-state-rail', 'Maharashtra')
+      xml.tag!('vendor-state-code-rail', '27')
+
       xml.tag!('cst-number', rec.vendor.try(:cst_number))
       xml.tag!('st-number', rec.vendor.try(:st_number))
       xml.tag!('tin', rec.vendor_facility.try(:tin) || rec.vendor_address.try(:tin))
@@ -356,6 +364,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!('transport-orders-count',rec.transport_orders.count)
       xml.tag!("proforma-invoice", rec.prepared? ? 'PROFORMA ': '')
       xml.tag!('hsn-sac-number', rec.hsn_code) #new
+      xml.tag!('hsn-sac-number-rail', '996512') #new
       xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
       first_transport_order = rec&.transport_orders&.first
       manifests = if first_transport_order&.respond_to?(:manifests) && first_transport_order.manifests
@@ -369,6 +378,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
         xml.tag!('e-invoice-qrcode-url', rec.try(:e_invoice_qrcode_url))
         xml.tag!('e-invoice-number', rec.try(:e_invoice_number))
         xml.tag!('nature-of-service', 'Business Support Services')
+        xml.tag!('nature-of-service-rail', 'Transportation of Goods By Rail')
       end
       xml.tag!('sdob-print', @print)
       if rec.contract.present?

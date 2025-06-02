@@ -124,6 +124,8 @@ class SapProvision
   def manage_provision(event)
     Rails.logger.info "SAP Provision 01 : Inside manage_provision event : #{event.inspect}"
     @transport_order = event.try(:[], :transport_order)
+    @request_for_type2 = event.try(:[], :force)
+    Rails.logger.info "SAP Provision 127 : request_for_type2 : #{@request_for_type2.inspect}"
     return if transport_order.blank?
     return if !is_valid?
     Rails.logger.info "SAP Provision: TO ID #{transport_order.id} Manage Provision Started --> #{Time.now}"
@@ -204,6 +206,7 @@ class SapProvision
     Rails.logger.info "SAP Provision: TO ID #{transport_order.id} status--> #{transport_order.state} PD ID--> #{current_pd.try(:id)} PD status --> #{current_pd.try(:status)} Manage Sell Side Provision started --> #{Time.now}"
     if SapProvision.can_create_provision?(current_pd)
       Rails.logger.info "SAP Provision 07 : Current_pd : #{current_pd}"
+      Rails.logger.info "SAP Provision 209 : request_for_type2 : #{request_for_type2.inspect}"
       SapProvision::Create.new(transport_order, nil, request_for_type2).create_provision
     else
       Rails.logger.info "SAP Provision 07 else : Current_pd : #{current_pd}"
@@ -232,6 +235,7 @@ class SapProvision
     Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
     if SapProvision.can_create_provision?(cost_pd)
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
+      Rails.logger.info "SAP Provision: 232 request_for_type2: #{request_for_type2&.inspect}"
       SapProvision::Create.new(lr, cost_challan, request_for_type2).create_provision
     elsif cost_pd.transport_order_id != SapProvision.get_cost_transport_order_for(lr).try(:id)
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Revise Buy Side Provision started for Lr because Delivery challan changed to #{SapProvision.get_cost_transport_order_for(lr).try(:id)}--> #{Time.now}"
@@ -544,6 +548,8 @@ class SapProvision::Create
   end
 
   def is_type2?
+    Rails.logger.info "SAP Provision 550 : request_for_type2 : #{request_for_type2.inspect}"
+    return false unless request_for_type2
     return false if revenue_contributer.blank?
     revenue_contributer.get_provision_transaction_date.blank? && (revenue_contributer.provision_details.blank? || revenue_contributer.current_provision_detail&.ref1 == RR_TYPE2_DT)
   end
