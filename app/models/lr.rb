@@ -5744,6 +5744,7 @@ extend Memoist
       attrs = attrs.except('volumetric_weight_input', 'volumetric_weight_input_measure') if attrs['weight'].present? && attrs['volumetric_weight_input'].present? && attrs['weight'].to_f >= attrs['volumetric_weight_input'].to_f
       is_ftl = attrs[:provided_service_option_id].present? ? ProvidedServiceOption.find_by_id(attrs[:provided_service_option_id]).try(:is_full_load_service?) : @consignment.is_full_load?
       attrs = attrs.except('truck_category_id', 'vehicle_number') unless is_ftl
+      attrs = attrs.with_indifferent_access
       if attrs["holds_attributes"].present?
         attrs["holds_attributes"].values.map{|k| k["remarks"] = k["hold_type"] + " from confirm LR section" if k["remarks"].blank?};clean_holds_params({lr: attrs})
       end
@@ -5777,7 +5778,6 @@ extend Memoist
       begin
         Rails.logger.info("[ASYNC LR CONFIRMATION] Confirming LR for consignment_id: #{self.id}")
         self.confirm_lr_new_transaction(lr_params)
-
         Rails.logger.info("[ASYNC LR CONFIRMATION] Running unload checkboxes for consignment_id: #{self.id}")
         # check_box_based_lr_unload # this method written in the controller we move this to model because we run through using dj
         self.perform_unload_check(params, user)
