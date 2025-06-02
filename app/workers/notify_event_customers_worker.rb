@@ -3,9 +3,9 @@ class NotifyEventCustomersWorker
   include Sidekiq::Worker
   include EventBaseNotifier
 
-  def perform(event_id)
+  def perform(class_name, event_id)
     event = Event.find_by(id: event_id)
     return unless event
-    notify_customers(event)
+    class_name.constantize.new.notify_customers(event)
   end
 end
