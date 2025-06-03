@@ -868,7 +868,7 @@ $(document).ready(function() {
           if (!isVendor) {
             row += `
               <td>
-                <select name="internal_order_ids[]" class="form-control internal-order-select select2" style="width: 100px;">`;
+                <select name="internal_order_ids[]" class="form-control internal-order-select select2" style="width: 100px;  min-width: 200px;">`;
 
             $.each(data.internalOrders, function(i, internalOrder) {
               row += `<option value="${internalOrder.id}" ${internalOrder.selected ? 'selected' : ''}>${internalOrder.number}</option>`;
@@ -880,7 +880,7 @@ $(document).ready(function() {
 
           row += `
               <td>
-                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select select2" style="width: 100px;">`;
+                <select name="invoice_order_from_ids[]" class="form-control invoice-order-from-select select2" style="width: 100px; min-width: 200px;">`;
 
           $.each(data.invoiceFrom, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -889,7 +889,7 @@ $(document).ready(function() {
           row += `</select>
               </td>
               <td>
-                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select select2" style="width: 100px;">`;
+                <select name="invoice_order_to_ids[]" class="form-control invoice-order-to-select select2" style="width: 100px; min-width: 200px;">`;
 
           $.each(data.invoiceTo, function(i, invoice) {
             row += `<option value="${invoice.id}" ${invoice.selected ? 'selected' : ''}>${invoice.name}</option>`;
@@ -898,7 +898,7 @@ $(document).ready(function() {
           row += `</select>
               </td>
               <td>
-                <select name="profit_center_ids[]" class="form-control profit-center-select select2" style="width: 100px;">`;
+                <select name="profit_center_ids[]" class="form-control profit-center-select select2" style="width: 100px; min-width: 200px;">`;
 
           $.each(data.profitCenters, function(i, profitCenter) {
             row += `<option value="${profitCenter.id}" ${profitCenter.selected ? 'selected' : ''}>${profitCenter.name}</option>`;
