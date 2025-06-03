@@ -772,7 +772,7 @@ $(document).ready(function() {
               if (!isVendor) {
                 row += `
                   <td>
-                    <select name="internal_order_ids[]" class="form-control select2" style="width: 100px;">
+                    <select name="internal_order_ids[]" class="form-control select2" style="width: 100px; min-width: 200px;">
                       ${orderOptionsIo}
                     </select>
                   </td>`;
@@ -780,17 +780,17 @@ $(document).ready(function() {
 
               row += `
                   <td>
-                    <select name="invoice_order_from_ids[]" class="form-control select2" style="width: 100px;">
+                    <select name="invoice_order_from_ids[]" class="form-control select2" style="width: 100px; min-width: 200px;">
                       ${orderOptionsInvoiceFrom}
                     </select>
                   </td>
                   <td>
-                    <select name="invoice_order_to_ids[]" class="form-control select2" style="width: 100px;">
+                    <select name="invoice_order_to_ids[]" class="form-control select2" style="width: 100px; min-width: 200px;">
                       ${orderOptionsInvoiceTo}
                     </select>
                   </td>
                   <td>
-                    <select name="profit_center_ids[]" class="form-control select2" style="width: 100px;">
+                    <select name="profit_center_ids[]" class="form-control select2" style="width: 100px; min-width: 200px;">
                       ${orderOptionsProfitCenter}
                     </select>
                   </td>
