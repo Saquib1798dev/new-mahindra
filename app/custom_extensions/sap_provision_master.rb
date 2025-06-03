@@ -675,11 +675,11 @@ class SapProvisionMaster
     if @contract&.original_shipper_group_id.present? && @contract&.group_data.present?
       Rails.logger.info "Logger 2 >> for the invoice to #{@transport_order.inspect}"
       group_data = @contract&.group_data
-      shipper_id = @transport_order&.shipper&.id
+      shipper_id = @transport_order&.shipper_id
       group_data_json = JSON.parse(group_data)
       matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
       invoice_to_id = matching_row["invoiceOrderTo"]
-      invoice_to = Facility.find(invoice_to_id)
+      invoice_to = Facility.find_by(id: invoice_to_id)
       Rails.logger.info "Logger 3 >> for the invoice to #{invoice_to.inspect}"
       invoice_to
     else
