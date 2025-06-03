@@ -47,6 +47,7 @@
 #  index_coordinate_pairs_on_customer_contract_id  (customer_contract_id)
 #  index_coordinate_pairs_on_service_provider_id   (service_provider_id)
 #
+require 'will_paginate/array'
 
 class Lanes2Controller < DesktopController
   before_action :management_login_required_lane , :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :auto_plan_active_manifests_list, :auto_plan_trip, :consolidate_form,:index,
@@ -421,6 +422,18 @@ class Lanes2Controller < DesktopController
       @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id)
   end
 
+  def new_planner
+    @searched_lane = params[:q] if params[:q].present?
+    @operation_type = params[:operation_type].presence || 'is_pickup_lane'
+      shipper_id = params[:shipper_id].to_i if params[:shipper_id].present?
+      f = Facility.find_by_id(params[:facility_id].to_i) if params[:facility_id].present?
+      @stop = Facility.find_by_id(params[:stop_id]) if params[:stop_id].present?
+      org_coordinates = [f.coordinate.try(:id), f.inventory_facility.try(:coordinate).try(:id), f.subscribed_facility_coordinates_ids].flatten.uniq.compact if f.present?
+      @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, @searched_lane)
+      @lanes = @lanes.paginate(page: params[:page], per_page: 30)
+    @lanes
+  end  
+
   def planner_content
     get_lane
     @data = @lane.fetch_planner_data(current_user)
@@ -568,6 +581,7 @@ class Lanes2Controller < DesktopController
   #   end
   #   render :action => 'index'
   # end
+
 
 
   def search
