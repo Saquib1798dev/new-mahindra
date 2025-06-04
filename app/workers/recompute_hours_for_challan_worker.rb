@@ -5,6 +5,6 @@ class RecomputeHoursForChallanWorker
     challan = Challan.find_by(id: challan_id)
     return unless challan
 
-    challan.recompute_hours!
+    challan.send(:recompute_hours!)
   end
 end
