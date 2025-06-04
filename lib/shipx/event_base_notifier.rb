@@ -1,5 +1,6 @@
-require Rails.root.join('app', 'workers', 'notify_event_service_providers_worker')
-require Rails.root.join('app', 'workers', 'notify_event_customers_worker')
+require File.expand_path('../../../../app/workers/notify_event_service_providers_worker', __dir__)
+require File.expand_path('../../../../app/workers/notify_event_customers_worker', __dir__)
+
 
 
 module EventBaseNotifier
