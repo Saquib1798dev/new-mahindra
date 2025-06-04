@@ -216,3 +216,7 @@ gem 'httparty'
 gem 'sidekiq'
 gem 'sidekiq-statistic'
 #gem 'httparty'
+
+
+gem 'prometheus_exporter', '< 1.0.0'
+gem 'prometheus-client', '~> 0.9.0'

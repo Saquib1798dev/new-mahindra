@@ -49,6 +49,20 @@ class ApplicationController < ActionController::Base
 #      end
 #  end
 
+  
+  rescue_from StandardError do |exception|
+    ERROR_COUNTER.increment(
+      labels: {
+        exception: exception.class.to_s,
+        controller: params[:controller],
+        action: params[:action]
+      }
+    )
+
+    Rails.logger.error("[EXCEPTION] #{exception.class}: #{exception.message}")
+    raise exception # optional: re-raise to let Rails render 500 page
+  end
+
   helper :all # include all helpers, all the time
 
   # See ActionController::RequestForgeryProtection for details

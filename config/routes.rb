@@ -9,6 +9,8 @@ Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback_submission_message"
 
+  get '/metrics', to: 'metrics#index'
+
   get "delivery_feedbacks/responded"
   match "/delayed_job" => DelayedJobWeb, :anchor => false, :via => [:get, :post]
 
