@@ -72,10 +72,10 @@ class SapInvoiceMaster
     Rails.logger.info("SapInvoiceMaster notify_users response_hash: #{response_hash}")
     content <<  "#{state} Request: <br/> #{JSON.pretty_generate(JSON.parse(json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
     content << "<br/> Response: <br/> #{JSON.pretty_generate(response_hash, {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
-    mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
+    mail_ids = ["mllproduct-it@emailmahindralogistics.com"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
-    valid_emails = valid_emails.presence ||  ["MLLPRODUCT-IT@mahindralogistics.com"]
+    valid_emails = valid_emails.presence ||  ["mllproduct-it@emailmahindralogistics.com"]
     
     
     subject = "SAP Customer Invoice - Request & Response"
