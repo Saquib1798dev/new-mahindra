@@ -1,5 +1,5 @@
-require File.expand_path('../../../../app/workers/notify_event_service_providers_worker', __dir__)
-require File.expand_path('../../../../app/workers/notify_event_customers_worker', __dir__)
+require 'notify_event_service_providers_worker'
+require 'notify_event_customers_worker'
 
 
 
