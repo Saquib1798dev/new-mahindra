@@ -2417,13 +2417,6 @@ class TransportOrder < ActiveRecord::Base
     slane = service_lanes(:blank).detect do |lane|
       lane.is_selectable?(arc, origin_data_for_lane_matching, destination_data_for_lane_matching)
     end unless slane.present?
-
-    if self&.lane&.company_group_id.present?
-      slane = service_lanes(:company_group).detect do |lane|
-        lane.is_selectable?(arc, origin_data_for_lane_matching, destination_data_for_lane_matching)
-      end unless slane.present?
-    end
-
     pslane = get_pickup_service_lane if slane.try(:recompute_transit_time_for_pick_branch?)
     dslane = get_delivery_service_lane if slane.try(:recompute_transit_time_for_delivery_branch?)
 
