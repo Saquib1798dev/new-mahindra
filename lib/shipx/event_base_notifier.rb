@@ -1,7 +1,11 @@
+require Rails.root.join('app', 'workers', 'notify_event_service_providers_worker')
+require Rails.root.join('app', 'workers', 'notify_event_customers_worker')
+
+
 module EventBaseNotifier
   def schedule_notify(event)
     if event.is_notifiable
-      #here another delayed job called for test case 1
+      #here another delayed  called for test case 1
       #send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
       #here another job was called
       #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
