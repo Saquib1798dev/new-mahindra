@@ -33,8 +33,8 @@ require_relative '../lib/shipx/template_helper'
 require_relative '../lib/shipx/transtech_helper'
 require_relative '../lib/shipx/xslt'
 require_relative '../lib/shipx/rules'
-require_relative '../../app/workers/notify_event_customers_worker'
-require_relative '../../app/workers/notify_event_service_providers_worker'
+require_relative '../app/workers/notify_event_customers_worker'
+require_relative '../app/workers/notify_event_service_providers_worker'
 
 # If you have a Gemfile, require the gems listed there, including any gems
 # you've limited to :test, :development, or :production.
