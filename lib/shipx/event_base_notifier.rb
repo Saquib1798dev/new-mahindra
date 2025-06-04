@@ -1,11 +1,3 @@
-require 'sidekiq'  # Ensures the Sidekiq module is loaded
-require_relative '../../app/workers/notify_event_customers_worker'
-require_relative '../../app/workers/notify_event_service_providers_worker'
-
-
-
-
-
 module EventBaseNotifier
   def schedule_notify(event)
     if event.is_notifiable
