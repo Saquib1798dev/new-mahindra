@@ -69,7 +69,7 @@ module Migration
     load "#{Rails.root.to_s}/lib/shipx/template_helper.rb"
     # Custom directories with classes and modules you want to be autoloadable.
     # config.autoload_paths += %W(#{config.root}/extras)
-    config.autoload_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh)
+    config.autoload_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh #{Rails.root.to_s}/app/workers )
     #config.autoload_paths += %W(#{config.root}/app/models)
     #config.autoloader = :dcdcdcdccd
 
