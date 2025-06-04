@@ -10,7 +10,7 @@ module EventBaseNotifier
         if SidekiqWorker.is_worker_active?(NotifyEventCustomersWorker)
           Rails.logger.info("EventBaseNotifier---schedule_notify---NotifyEventCustomersWorker---")
           Rails.logger.info("EventBaseNotifier---schedule_notify---self_class---#{self.class}---event_id---#{event&.id}---")
-          NotifyEventCustomersWorker.perform_in(7.seconds, self.class.name, event.id)
+          NotifyEventCustomersWorker.perform_in(7.seconds, self.class, event.id)
         else
           Rails.logger.info("EventBaseNotifier---schedule_notify---DelayedJob---")
           send_later(:notify_customers, event)
