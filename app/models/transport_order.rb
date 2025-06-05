@@ -5026,15 +5026,20 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def can_manage_provision?(force=false)
-    Rails.logger.info ("manage_provision_offline :04")
+    Rails.logger.info ("manage_provision_offline :04 #{self&.id}")
     return false if created? || pickup_recorded? || unconfirmed?
-    return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
-    Rails.logger.info ("manage_provision_offline :05")
 
-    @can_manage_provision ||= (can_custom_manage_provision && contract.present? && 
+    return false if service_provider.present? && service_provider.shipx_customer? && shipper.shipx_customer? #MLL Network
+    Rails.logger.info ("manage_provision_offline :05 #{self&.id}")
+    @can_manage_provision = (can_custom_manage_provision && contract.present? &&
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
-    Rails.logger.info "Logger 3 -> can_manage_provision?: ending conditions with can_manage_provision? date: #{force.inspect}"
+    Rails.logger.info("can_manage_provision fresh evaluation result: #{result}, #{self&.id}")
+    return @can_manage_provision
+    ### Comment Old Code 
+    #@can_manage_provision ||= (can_custom_manage_provision && contract.present? &&
+    #shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) && automatic_charge_computation_required? && !foc? && edit_charge?)
+    #Rails.logger.info "Logger 3 -> can_manage_provision?: ending conditions with can_manage_provision? date: #{force.inspect}"
   end
 
   def generate_provision_offline
