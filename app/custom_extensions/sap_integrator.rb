@@ -51,7 +51,7 @@ class SapIntegrator
     attrs["INTRNL_ORDR"] = param[:original_params].try(:[], "Record").try(:[], "INTRNL_ORDR").try(:to_s)
     content = ["IO Request: <br/> #{JSON.pretty_generate(JSON.parse(param[:original_params].to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"]
     content << "<br/> IO Response: <br/> #{JSON.pretty_generate(JSON.parse({"Records": attrs}.to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
-    mail_ids = ["mllproduct-it@emailmahindralogistics.com"]
+    mail_ids = ["#{ENV['MLLIT_EMAIL']}"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
     if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
@@ -157,7 +157,7 @@ class SapIntegrator
     attrs["CUST_CODE"] = param[:original_params].try(:[], "Record").try(:[], "CUST_CODE").to_s
     content = ["Customer Master Request: <br/> #{JSON.pretty_generate(JSON.parse(param[:original_params].to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"]
     content << "<br/> Response: <br/> #{JSON.pretty_generate(JSON.parse(attrs.to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
-    mail_ids = ["mllproduct-it@emailmahindralogistics.com"]
+    mail_ids = ["#{ENV['MLLIT_EMAIL']}"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
     subject = "SAP Customer Master - Response"
