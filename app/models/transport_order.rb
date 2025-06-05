@@ -357,7 +357,7 @@ class TransportOrder < ActiveRecord::Base
   def create_and_propagate!(through_api=false)
     begin
       TransportOrder.transaction do
-        requestable.lock!("FOR UPDATE NOWAIT") if requestable.present? # avoiding multiple challans for procurement request
+        # requestable.lock!("FOR UPDATE NOWAIT") if requestable.present? # avoiding multiple challans for procurement request
         raise ShipxException.new("LR/Trip/Request/VO# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?)) ||  (requestable.is_a?(Manifest)  && requestable.closed?) || (requestable.is_a?(Request) && requestable.is_closed_or_canceled?) || (requestable.is_a?(VehicleOrder) && requestable.canceled?)
         if !through_api && requestable.respond_to?(:secondary_transport_orders) &&
                               requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
@@ -733,7 +733,7 @@ class TransportOrder < ActiveRecord::Base
     begin
       TransportOrder.transaction do
         Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
-        self.lock!("FOR UPDATE NOWAIT")
+        # self.lock!("FOR UPDATE NOWAIT")
         blank_out_contract
         if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
           spot_vehicle_charge_calculation
@@ -1759,7 +1759,7 @@ class TransportOrder < ActiveRecord::Base
     #invoice_attrs = invoice_attrs.merge({generic_customer_invoice: shipper.is_generic_customer?})
     begin
       TransportOrder.transaction do
-        self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
+        # self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
         invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
         invoice.add_consignment(self)
         invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
@@ -5019,6 +5019,7 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
+  #here
   def manage_provision(force=false)
     return unless can_manage_provision?(force)
     Rails.logger.info "Logger 1 -> Provision: Checking if manage_provision: #{self.inspect}"
@@ -5034,7 +5035,7 @@ class TransportOrder < ActiveRecord::Base
     @can_manage_provision = (can_custom_manage_provision && contract.present? &&
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
-    Rails.logger.info("can_manage_provision fresh evaluation result: #{result}, #{self&.id}")
+    #Rails.logger.info("can_manage_provision fresh evaluation result: #{result}, #{self&.id}")
     return @can_manage_provision
     ### Comment Old Code 
     #@can_manage_provision ||= (can_custom_manage_provision && contract.present? &&
@@ -5162,7 +5163,7 @@ class TransportOrder < ActiveRecord::Base
   def refresh_detention_days
     begin
       TransportOrder.transaction do
-        self.lock!("FOR UPDATE NOWAIT")
+        # self.lock!("FOR UPDATE NOWAIT")
         return unless detention_charge_line_items.present? && self.edit_charge?
         inner_hash = Hash.new
         detention_charge_line_items.each_with_index do |cl_item, index|
