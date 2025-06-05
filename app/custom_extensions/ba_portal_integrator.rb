@@ -126,7 +126,7 @@ class BaPortalIntegrator
     end
     content = ["BA Portal Request: <br/> #{JSON.pretty_generate(JSON.parse(param[:original_params].to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"]
     content << "<br/> Response: <br/> #{JSON.pretty_generate(JSON.parse(attrs.to_json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
-    mail_ids = ["mllproduct-it@emailmahindralogistics.com"]
+    mail_ids = ["#{ENV['MLLIT_EMAIL']}"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
 

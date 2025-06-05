@@ -76,7 +76,7 @@ class MllRoutePlanningIntegration
             SendCustomNotificationEmailWorker.perform_async(
               "Lr",                                     # Class name as string
               Lr.id,                                    # Object ID
-              ["mllproduct-it@emailmahindralogistics.com"],  # Recipient email(s)
+              ["#{ENV['MLLIT_EMAIL']}"],  # Recipient email(s)
               "Load Planner Transfer",                  # Subject
               "PFA",                                    # Body
               attachments                               # Attachments
@@ -88,7 +88,7 @@ class MllRoutePlanningIntegration
               { queue: 'custom_mail' },
               :mail_with_attachments,
               Lr,
-              ["mllproduct-it@emailmahindralogistics.com"],
+              ["#{ENV['MLLIT_EMAIL']}"],
               "Load Planner Transfer",
               "PFA",
               attachments

@@ -384,7 +384,7 @@ class BelNotifier
  
   def translate_create_consignment_error_response(param)
     content = "<br/>BEL Request: <br/>#{param[:original_params]} <br/><br/> Response: <br/>#{param[:response_body]} <br/>"
-    email_ids = ["mllproduct-it@emailmahindralogistics.com"]
+    email_ids = ["#{ENV['MLLIT_EMAIL']}"]
     if param[:original_params]["company"].present?
       email_ids << "M360SHIPX.SUPPORT@mllltd.zohodesk.com"
     end
