@@ -66,10 +66,7 @@
     <% if @response.try(:request).present? && @response.request.is_a?(ProposalRequest) %>
       <span><%= two_digit_precision(c.object.unit_charge, false, true) %></span>
     <% else %>
-      <!--<span  id="<%#=get_charge_id('total', c.object.sequence_number)%>"><%#= two_digit_precision(c.object.total_charge, false, true) %></span>-->
-      <% item = c.object %>
-      <% total_charge_value = two_digit_precision(item.total_charge, false, true) %>
-      <span id="<%= get_charge_id('total', item.sequence_number) %>"><%= total_charge_value %></span>
+      <span  id="<%=get_charge_id('total', c.object.sequence_number)%>"><%= two_digit_precision(c.object.total_charge, false, true) %></span>
     <% end %>
     <span id="<%=get_charge_id('minimum_charge', c.object.sequence_number)%>"><%= c.hidden_field :is_minimum_charge %></span>
     <span id="<%=get_charge_id('maximum_charge', c.object.sequence_number)%>" class="hidden-default"><%= c.object.is_maximum_charge? %></span>
