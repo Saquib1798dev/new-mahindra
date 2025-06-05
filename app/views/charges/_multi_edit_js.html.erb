@@ -117,7 +117,9 @@
       var is_attached_vehicle_order_freight = 'AttachedVehicleOrder' === '<%= @chargeable&.type %>' && description == 'freight_charge'
 
       var total = 0;
-      if(unit_measure === '<%= RatingRule::ABSOLUTE %>') {
+      if (unit_measure === 'DISTRIBUT' && ["cgst_tax", "sgst_tax", "igst_tax"].includes(description)) {
+        total = charge;
+      } else if(unit_measure === '<%= RatingRule::ABSOLUTE %>') {
        total = charge;
       } else if(percentage_unit_types().includes(unit_measure)) {
        total = ((units*charge)/100.0);
