@@ -5034,7 +5034,7 @@ class TransportOrder < ActiveRecord::Base
     @can_manage_provision = (can_custom_manage_provision && contract.present? &&
     shipx_customer.can_create_provision?(force ? Date.today : get_provision_transaction_date) &&
     automatic_charge_computation_required? && !foc? && edit_charge?)
-    Rails.logger.info("can_manage_provision fresh evaluation result: #{result}, #{self&.id}")
+    Rails.logger.info("can_manage_provision fresh evaluation result: #{@can_manage_provision}, #{self&.id}")
     return @can_manage_provision
     ### Comment Old Code 
     #@can_manage_provision ||= (can_custom_manage_provision && contract.present? &&
