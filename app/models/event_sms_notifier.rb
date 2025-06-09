@@ -13,7 +13,7 @@ class EventSmsNotifier
             if mobile_number.present?
               if SidekiqWorker.is_worker_active?(EventSendSmsWorker)
                 Rails.logger.info("EventSmsNotifier---notify---EventSendSmsWorker---")
-                EventSendSmsWorker.perform_async(self.id, self.class.name, mobile_number, message, sender_id, company.id, content_id)
+                EventSendSmsWorker.perform_async(self.class.name, mobile_number, message, sender_id, company.id, content_id)
               else
                 Rails.logger.info("EventSmsNotifier---notify---DelayedJob---")
                 self.send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id)

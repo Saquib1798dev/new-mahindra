@@ -1,10 +1,10 @@
 class EventSendSmsWorker
   include Sidekiq::Worker
 
-  def perform(record_id, record_class, mobile_number, message, sender_id, company_id, content_id)
-    record = record_class.constantize.find_by(id: record_id)
+  def perform(record_class, mobile_number, message, sender_id, company_id, content_id)
+    record = record_class.constantize
     return unless record
 
-    record.send_sms(mobile_number, message, sender_id, company_id, content_id)
+    record.new.send_sms(mobile_number, message, sender_id, company_id, content_id)
   end
 end
