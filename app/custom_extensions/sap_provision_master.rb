@@ -95,6 +95,7 @@ class SapProvisionMaster
     end
   end
 
+  #first step
   def send_provision(provision_detail)
     Rails.logger.info "SAP Provision Inside send_provision in SapProvisionMaster"
     @provision_detail = provision_detail
@@ -472,7 +473,7 @@ class SapProvisionMaster
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
-        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker---")
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker--- in create new provision")
         ProvisionDetailPostDataWorker
           .set(queue: 'provisionpost')
           .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
@@ -833,6 +834,7 @@ class SapProvisionMaster
     group_data_json = JSON.parse(group_data)
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
     matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+   #this is error 
     internal_order = matching_row["internalOrder"]
     internal_order_id = InternalOrder.find(internal_order)&.id
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"
