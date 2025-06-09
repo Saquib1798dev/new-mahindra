@@ -18,6 +18,7 @@ class SapProvision
       @mnm_ob ||= Company.find_by_id(485033)
     end
 
+    
     def get_cost_transport_order_for(shipment)
       Rails.logger.info "SAP Provision 17 : #{shipment.inspect}"
       get_buy_side_linked_shipment(shipment).cost_contributers.where(is_delivery: true).last.try(:cost_contributer)
@@ -379,7 +380,7 @@ class SapProvision::Create
           Rails.logger.info "SAP Provision 11 Active Revenue : #{active_revenue.inspect}"
           if active_revenue.present?
             if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
-              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
+              Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker--- line 383 #{active_revenue.inspect}")
               ProvisionDetailPostDataWorker
                 .set(queue: 'provisionpost', wait_until: 2.minutes.from_now)
                 .perform_async(active_revenue.id, active_revenue.class.name)
@@ -416,7 +417,7 @@ class SapProvision::Create
             Rails.logger.info "SAP Provision 23 : ch #{ch.inspect}"
             if ch.present? && ch.delivered?
               if SidekiqWorker.is_worker_active?(ChallanManageProvisionOfflineWorker)
-                Rails.logger.info("SapProvision---create_mll_provision---ChallanManageProvisionOfflineWorker---")
+                Rails.logger.info("SapProvision---create_mll_provision---ChallanManageProvisionOfflineWorker--- line 420 #{ch.inspect}")
                 ChallanManageProvisionOfflineWorker.set(queue: 'provision', wait_until: 5.minutes.from_now).perform_async(ch.id, ch.class.name)
               else
                 Rails.logger.info("SapProvision---create_mll_provision---DelayedJob---")
