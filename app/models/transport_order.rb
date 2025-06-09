@@ -4238,7 +4238,6 @@ class TransportOrder < ActiveRecord::Base
               facility.id,
               facility.class.name,
               user_id,
-              event_time,
               description,
               event_type
             )
