@@ -5150,6 +5150,7 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def refresh_detention_days_offline
+    Rails.logger.info("inside refresh_detention_days_offline--- to check the self condition: #{self.inspect}")
     if SidekiqWorker.is_worker_active?(RefreshDetentionDaysWorker)
       Rails.logger.info("TransportOrder---refresh_detention_days_offline---RefreshDetentionDaysWorker---")
       RefreshDetentionDaysWorker.perform_async(self.id)
@@ -5162,6 +5163,9 @@ class TransportOrder < ActiveRecord::Base
   def refresh_detention_days
     begin
       TransportOrder.transaction do
+        Rails.logger.info("inside refresh_detention_days--- to check the self lock: #{self.inspect}")
+        self.lock
+        Rails.logger.info("inside refresh_detention_days--- to check the after self lock: #{self.inspect}")
         # self.lock!("FOR UPDATE NOWAIT")
         return unless detention_charge_line_items.present? && self.edit_charge?
         inner_hash = Hash.new
