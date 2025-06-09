@@ -580,6 +580,15 @@ class SapProvision::Revise
           Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
           current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
         end
+           #### For Revise ZA
+        if current_pd&.is_revenue?
+          Rails.logger.info "SAP Provision: Inside Revise ZA: #{current_pd&.inspect}"
+          if current_pd&.cost_provision_detail.present?
+            cost_transport_order = current_pd&.cost_provision_detail&.transport_order
+            Rails.logger.info "SAP Provision: Inside Revise ZA Call: #{cost_transport_order&.inspect}"
+            cost_transport_order.manage_provision_offline if cost_transport_order.respond_to?(:manage_provision_offline)
+          end
+        end
       else
         Rails.logger.info "SAP Provision: Revise fields are same value so skipped for #{current_pd.id}"
       end
