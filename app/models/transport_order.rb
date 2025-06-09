@@ -5164,7 +5164,7 @@ class TransportOrder < ActiveRecord::Base
     begin
       TransportOrder.transaction do
         Rails.logger.info("inside refresh_detention_days--- to check the self lock: #{self.inspect}")
-        self.lock
+        self.lock!
         Rails.logger.info("inside refresh_detention_days--- to check the after self lock: #{self.inspect}")
         # self.lock!("FOR UPDATE NOWAIT")
         return unless detention_charge_line_items.present? && self.edit_charge?
