@@ -1065,6 +1065,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!('shipx-invoice-id', rec.id)
     xml.tag!('status',rec.status)
     xml.tag!('invoice-service-code', rec.invoice_service_code)
+    xml.tag!('hsn-sac-number', rec.hsn_code) #new
 
     xml.tag!('e-invoice-status', rec.e_invoice_status)
     if e_invoice_status == Invoice::SUBMITTED
