@@ -19,10 +19,10 @@ class EventApiNotifier
       if companies.present?
         companies.each do |company|
           if SidekiqWorker.is_worker_active?(InvokeApiWorker)
-            Rails.logger.info("Queuing InvokeApiWorker for #{self.class}(#{self.id}) and Company(#{company.id})")
+            Rails.logger.info("Queuing InvokeApiWorker for #{self.class} and Company(#{company.id})")
             InvokeApiWorker.perform_async(self.class.name, company.id, event)
           else
-            Rails.logger.info("Falling back to Delayed Job for invoke_api on #{self.class}(#{self.id}) Company(#{company.id})")
+            Rails.logger.info("Falling back to Delayed Job for invoke_api on #{self.class} Company(#{company.id})")
             send_later(:invoke_api, company.id, event)
           end
         end
