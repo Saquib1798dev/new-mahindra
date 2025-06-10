@@ -16,7 +16,7 @@ class EventSmsNotifier
                 EventSendSmsWorker.perform_async(self.class.name, mobile_number, message, sender_id, company.id, content_id)
               else
                 Rails.logger.info("EventSmsNotifier---notify---DelayedJob---")
-                self.send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id)
+                send_later(:send_sms, mobile_number, message, sender_id, company.id, content_id)
               end              
             end
           end
