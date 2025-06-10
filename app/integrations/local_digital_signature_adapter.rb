@@ -65,7 +65,8 @@ class LocalDigitalSignatureAdapter
     # Read input PDF
     pdf = Origami::PDF.read(inputfile)
 
-    page = pdf.get_page(1) # sign on the last page
+    page = pdf.get_page(pdf.pages.size) #sign on the last page
+    Rails.logger.info "Logger for the pages >> method: sign_pdf >> page_size: #{pdf.pages.size}"
 
     contact, signedby, location = extract_signature_details(additional_info, cert)
 
