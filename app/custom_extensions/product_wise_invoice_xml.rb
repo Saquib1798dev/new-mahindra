@@ -124,6 +124,7 @@ class ProductWiseInvoiceXml
     xml.tag!('additional-notes-2', rec.additional_notes_2)
     xml.tag!('additional-notes-3', rec.additional_notes_3)
     xml.tag!('closing-notes', rec.closing_notes)
+    xml.tag!('customer-ref-number', rec&.customer_ref_number)
 
     xml.tag!('cst-number', rec.vendor.try(:cst_number))
     xml.tag!('st-number', rec.vendor.try(:st_number))
