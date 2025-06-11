@@ -3261,19 +3261,59 @@ extend Memoist
   end
 
   def send_ptl_delivery_request
-    transport_order_extension.send_later(:send_ptl_delivery_request, challan) if delivered? && transport_order_extension.gps_trip_id.present?
+    if delivered? && transport_order_extension.gps_trip_id.present?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlDeliveryRequestWorker)
+        Rails.logger.info("LR---send_ptl_delivery_request---TransportOrderExtensionSendPtlDeliveryRequestWorker---")
+        TransportOrderExtensionSendPtlDeliveryRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_delivery_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_delivery_request, challan)
+      end
+    end
   end
 
   def send_ptl_start_request
-    transport_order_extension.send_later(:send_ptl_start_request, challan)
+    if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlStartRequestWorker)
+      Rails.logger.info("LR---send_ptl_start_request---TransportOrderExtensionSendPtlStartRequestWorker---")
+      TransportOrderExtensionSendPtlStartRequestWorker.perform_async(
+        transport_order_extension.id,
+        challan.id
+      )
+    else
+      Rails.logger.info("LR---send_ptl_start_request---DelayedJob---")
+      transport_order_extension.send_later(:send_ptl_start_request, challan)
+    end
   end
 
   def send_ptl_consent_request
-    transport_order_extension.send_later(:send_ptl_consent_request, challan) if consent_implemented?
+    if consent_implemented?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlConsentRequestWorker)
+        Rails.logger.info("LR---send_ptl_consent_request---TransportOrderExtensionSendPtlConsentRequestWorker---")
+        TransportOrderExtensionSendPtlConsentRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_consent_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_consent_request, challan)
+      end
+    end
   end
 
   def send_ptl_stop_request
-    transport_order_extension.send_later(:send_ptl_stop_request, challan) if stop_implemented?
+    if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlStopRequestWorker)
+      Rails.logger.info("LR---send_ptl_stop_request---TransportOrderExtensionSendPtlStopRequestWorker---")
+      TransportOrderExtensionSendPtlStopRequestWorker.perform_async(
+        transport_order_extension.id,
+        challan.id
+      )
+    else
+      Rails.logger.info("LR---send_ptl_stop_request---DelayedJob---")
+      transport_order_extension.send_later(:send_ptl_stop_request, challan)
+    end
   end
 
   def consent_implemented?
@@ -8799,8 +8839,15 @@ end
   def process_lat_lng_consumer_address
     toe = transport_order_extension
     force_update_lat_lng = true if toe&.consignor_lat_lng.present? || toe&.consignee_lat_lng.present?
-
-    send_later(:update_lat_lng_consumer_address, force_update_lat_lng) if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
+    if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
+      if SidekiqWorker.is_worker_active?(UpdateLatLngConsumerAddressWorker)
+        Rails.logger.info("LR---process_lat_lng_consumer_address---UpdateLatLngConsumerAddressWorker---")
+        UpdateLatLngConsumerAddressWorker.perform_async(self.id, force_update_lat_lng)
+      else
+        Rails.logger.info("LR---process_lat_lng_consumer_address---DelayedJob---")
+        send_later(:update_lat_lng_consumer_address, force_update_lat_lng)
+      end
+    end
   end
 
   def update_lat_lng_consumer_address(force_update_lat_lng=false)
