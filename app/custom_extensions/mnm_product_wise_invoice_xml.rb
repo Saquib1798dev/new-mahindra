@@ -381,6 +381,8 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
         xml.tag!('nature-of-service-rail', 'Transportation of Goods By Rail')
       end
       xml.tag!('sdob-print', @print)
+      xml.tag!('customer-ref-number', rec&.customer_ref_number)
+
       if rec.contract.present?
         xml.tag!('contract-name', @invoice.contract.try(:name))
  xml.tag!('credit-days',@invoice.contract.try(:credit_days))
