@@ -85,7 +85,7 @@ end
 
 module DelayedJobPerformableMethodExtension
   def reschedule_at(time_now, attempts)
-    time_now + (attempts ** 3).minutes + 5.minutes
+    time_now + (attempts ** 4).seconds + 5.seconds
   end
 end
 
