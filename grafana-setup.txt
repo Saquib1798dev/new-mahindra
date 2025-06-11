@@ -9,6 +9,10 @@ cd prometheus-2.52.0.linux-amd64
 Start the exporter server before running your app
 bundle exec prometheus_exporter
 
+sudo apt install prometheus
+sudo service  prometheus status
+promtool check config /etc/prometheus/prometheus.yml
+
 
 Install Grafana
 sudo apt-get install -y software-properties-common
@@ -44,8 +48,22 @@ sudo systemctl daemon-reload
 sudo systemctl start prometheus
 sudo systemctl enable prometheus
 =============================
+Install Node Exporter
+wget https://github.com/prometheus/node_exporter/releases/download/v1.8.0/node_exporter-1.8.0.linux-amd64.tar.gz
+tar xvf node_exporter-1.8.0.linux-amd64.tar.gz
+cd node_exporter-1.8.0.linux-amd64
+./node_exporter
 
 
 Prometheus: http://localhost:9090
 
 Grafana: http://localhost:3000
+
+
+You can import prebuilt dashboards from Grafana.com Dashboards. For Node Exporter:
+
+Go to: Dashboards → Import
+
+Use Dashboard ID: 1860 (Node Exporter Full)
+
+Select your Prometheus data source
