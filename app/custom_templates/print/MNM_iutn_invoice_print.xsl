@@ -229,6 +229,10 @@
         <td><b>Vehicle Number &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; :</b></td>
         <td><xsl:value-of select='transport-orders/transport-order/vehicle-number'/></td>
       </tr>
+      <tr style="font-size:10px;">
+        <td><b>Customer Ref No &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;:</b></td>
+        <td><xsl:value-of select='customer-ref-number'/></td>
+      </tr>
     </table>
   </div>
   
