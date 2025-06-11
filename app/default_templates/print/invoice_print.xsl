@@ -128,6 +128,10 @@
         <td><b>Invoice Date :</b></td>
         <td><xsl:value-of select='invoice-date'/></td>
       </tr>
+      <tr>
+        <td><b>Customer Ref No :</b></td>
+        <td><xsl:value-of select='customer-ref-number'/></td>
+      </tr>
     </table>
   </div>
   <div class="secondary">

@@ -36,7 +36,13 @@ class SapProvisionMaster
 
   def bulk_provision
     Rails.logger.info("SAP Bulk POST Started #{Time.now}")
-    150000.times{|l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    if SidekiqWorker.is_worker_active?(SapProvisionMasterBulkProvisionCallWorker)
+      Rails.logger.info("SapProvisionMaster---bulk_provision---SapProvisionMasterBulkProvisionCallWorker---")
+      150000.times { |l| SapProvisionMasterBulkProvisionCallWorker.set(queue: 'load_test').perform_async("1753#{l}") }
+    else
+      Rails.logger.info("SapProvisionMaster---bulk_provision---DelayedJob---")
+      150000.times { |l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
+    end
   end
 
   def bulk_provision_call(number)
@@ -89,15 +95,28 @@ class SapProvisionMaster
     end
   end
 
+  #first step
   def send_provision(provision_detail)
     Rails.logger.info "SAP Provision Inside send_provision in SapProvisionMaster"
     @provision_detail = provision_detail
+    Rails.logger.info("Inside send_provision 93: #{@provision_detail&.inspect}")
     Rails.logger.info "SAP Provision Inside send_provision 001 : #{@provision_detail.inspect}"
     @transport_order = @provision_detail.transport_order
+    #### By sandeep for Duble provision
+    @to_pending_pd =  @transport_order.provision_details.where(status: [ProvisionDetail::CREATED, ProvisionDetail::IN_PROGRESS, ProvisionDetail::SUBMITTED, ProvisionDetail::CHARGE_COMPUTED, ProvisionDetail::REQUEST_FOR_REVISE])
+
+    Rails.logger.info("Inside send_provision 96: #{@to_pending_pd&.inspect}")
+    @earliest_to_pending_pd = @to_pending_pd&.first
+    @earliest_to_pending_pd =  @provision_detail if @earliest_to_pending_pd.nil?
+    Rails.logger.info("Inside send_provision 99 : #{@earliest_to_pending_pd&.inspect}")
     Rails.logger.info "SAP Provision Inside send_provision 002 : #{@transport_order.inspect}"
     if @transport_order&.invoice&.submitted?
       Rails.logger.info "SAP Provision Inside send_provision 003 : #{@transport_order.inspect}"
       generate_general_event("SAP Close: Invoice is Submitted")
+      @provision_detail.close!
+    elsif @earliest_to_pending_pd&.id != @provision_detail&.id
+      Rails.logger.info("Inside send_provision 105: @earliest_to_pending_pd&.id != @provision_detail&.id ")
+      generate_general_event("Close Duplicate Provision Record")
       @provision_detail.close!
     elsif @provision_detail.status.in?(ProvisionDetail::REVISE_STATUS)
       Rails.logger.info "SAP Provision Inside send_provision 004 "
@@ -453,7 +472,15 @@ class SapProvisionMaster
       active_cost.linked_detail_id = @provision_detail.linked_detail_id
       active_cost.save
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
-      active_cost.send_later_with_options({queue: 'provision', run_at: 0.minutes.since}, :post_data)
+      if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker--- in create new provision")
+        ProvisionDetailPostDataWorker
+          .set(queue: 'provisionpost')
+          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+      else
+        Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
+        active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
+      end
     else
       @provision_detail.transport_order.manage_provision_offline
     end
@@ -664,8 +691,27 @@ class SapProvisionMaster
     invoice_from.try(:code)
   end
 
-  def invoice_to
+  # this is the old code
+  def invoice_to_old
     @contract&.invoice_to.presence || @contract&.customer&.primary_facility
+  end
+
+  # this is the new code for getting the invoice to facility from the company group data.
+  def invoice_to
+    Rails.logger.info "Logger 1 >> for the invoice to #{@transport_order.inspect}"
+    if @contract&.original_shipper_group_id.present? && @contract&.group_data.present?
+      Rails.logger.info "Logger 2 >> for the invoice to #{@transport_order.inspect}"
+      group_data = @contract&.group_data
+      shipper_id = @transport_order&.shipper_id
+      group_data_json = JSON.parse(group_data)
+      matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+      invoice_to_id = matching_row["invoiceOrderTo"]
+      invoice_to_facility_id = Facility.find_by(id: invoice_to_id)
+      Rails.logger.info "Logger 3 >> for the invoice to #{invoice_to_facility_id.inspect}"
+      invoice_to_facility_id
+    else
+      @contract&.invoice_to.presence || @contract&.customer&.primary_facility
+    end
   end
 
   def invoice_from
@@ -788,6 +834,7 @@ class SapProvisionMaster
     group_data_json = JSON.parse(group_data)
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
     matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+   #this is error 
     internal_order = matching_row["internalOrder"]
     internal_order_id = InternalOrder.find(internal_order)&.id
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"

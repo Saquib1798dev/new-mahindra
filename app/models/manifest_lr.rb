@@ -240,7 +240,14 @@ class ManifestLr < ActiveRecord::Base
         self.manifest.send(:update_current_loc_on_unload, self.lr, unloaded_at_facility, Time.current)
         self.manifest.try(:creation_of_unload_events_for_lr,self.lr, user, time = Time.current, unloaded_at_facility)
         lr.creation_of_reached_delivery_branch_event(user, Time.current, unloaded_at_facility) if lr.is_a?(Lr) && lr.unloaded_at_delivery_branch?
-        self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
+        manifest = self.manifest
+        if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
+          Rails.logger.info("Sidekiq active - queuing RecordPlannedStopArrivalWorker")
+          RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil)
+        else
+          Rails.logger.info("Sidekiq inactive - using Delayed Job for record_planned_stop_arrival_attributes")
+          self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
+        end
         check_to_record_unload_event(unloaded_at_facility.name, unloaded_at) if create_event
       end
     elsif unload_with_error == true
@@ -256,7 +263,13 @@ class ManifestLr < ActiveRecord::Base
       end
       self.lr.update_attributes!(current_location_facility_id: unloaded_at_facility.try(:id))
       self.manifest.try(:creation_of_unload_events_for_lr,self.lr, user, time = Time.current, unloaded_at_facility)
-      self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
+      if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
+        Rails.logger.info("Sidekiq active - queuing RecordPlannedStopArrivalWorker")
+        RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil)
+      else
+        Rails.logger.info("Sidekiq inactive - using Delayed Job for record_planned_stop_arrival_attributes")
+        self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
+      end
       check_to_record_unload_event(unloaded_at_facility.name, unloaded_at) if create_event
     elsif manifest_packages.size == 0
       unless manifest.is_out_for_pickup?

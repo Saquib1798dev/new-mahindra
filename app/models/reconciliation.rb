@@ -44,7 +44,13 @@ class Reconciliation < ActiveRecord::Base
   def offline_process_data
     self.update_attributes(uploaded_row_size: file_upload.send(:document_file_row_size).to_i)
   	self.reconcile_details.map(&:destroy)
-  	self.send_later(:process_data)
+    if SidekiqWorker.is_worker_active?(ProcessReconciliationDataWorker)
+      Rails.logger.info("Reconciliation---Reconciliation---ProcessReconciliationDataWorker---")
+      ProcessReconciliationDataWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Reconciliation---Reconciliation---DelayedJob---")
+      self.send_later(:process_data)
+    end
   end
 
   def process_data
@@ -181,7 +187,13 @@ class Reconciliation < ActiveRecord::Base
     return false unless can_recompute?
     recomputable_reconcile_details.update_all({can_recompute: false})
     # self.send_later(:recompute!)
-    self.send_later_with_options({queue: 'default_recompute'}, :recompute!)
+    if SidekiqWorker.is_worker_active?(ReconciliationRecomputeWorker)
+      Rails.logger.info("Reconciliation---offline_recompute---ReconciliationRecomputeWorker---")
+      ReconciliationRecomputeWorker.set(queue: 'default_recompute').perform_async(self.id)
+    else
+      Rails.logger.info("Reconciliation---offline_recompute---DelayedJob---")
+      self.send_later_with_options({queue: 'default_recompute'}, :recompute!)
+    end
   end
 
   def recompute!
@@ -233,7 +245,13 @@ class Reconciliation < ActiveRecord::Base
 
   def reprocess_errored_data
     return unless reprocessable_reconcile_details.present?
-    self.send_later(:reprocess_data)
+    if SidekiqWorker.is_worker_active?(ReprocessReconciliationDataWorker)
+      Rails.logger.info("Reconciliation---reprocess_errored_data---ReprocessReconciliationDataWorker---")
+      ReprocessReconciliationDataWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Reconciliation---reprocess_errored_data---DelayedJob---")
+      self.send_later(:reprocess_data)
+    end
   end
 
   def reprocess_data

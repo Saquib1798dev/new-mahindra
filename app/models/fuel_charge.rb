@@ -22,7 +22,13 @@ class FuelCharge < ActiveRecord::Base
   end
 
   def check_contracts_against_rate_change
-  	send_later(:check_contracts_for_rate)
+  	if SidekiqWorker.is_worker_active?(CheckContractsForRateWorker)
+      Rails.logger.info("Sidekiq active - queuing CheckContractsForRateWorker")
+      CheckContractsForRateWorker.perform_async
+    else
+      Rails.logger.info("Sidekiq inactive - using Delayed Job for check_contracts_for_rate")
+      FuelCharge.send_later(:check_contracts_for_rate)
+    end    
   end
 
   def revision_task_type
@@ -38,7 +44,13 @@ class FuelCharge < ActiveRecord::Base
       averaging = contract.average_revision_cycle_period.present?
       next if !averaging && contract.automatic_charge_revision_required?
       next if averaging && (contract.next_revision_date.blank? || contract.next_revision_date > Date.tomorrow)
-      send_later(:record_event_or_revise_contract, contract)
+      if SidekiqWorker.is_worker_active?(RecordEventOrReviseContractWorker)
+        Rails.logger.info("Sidekiq active - queuing RecordEventOrReviseContractWorker")
+        RecordEventOrReviseContractWorker.perform_async(contract.id)
+      else
+        Rails.logger.info("Sidekiq inactive - using Delayed Job for record_event_or_revise_contract")
+        FuelCharge.send_later(:record_event_or_revise_contract, contract)
+      end      
     end
   end
 
@@ -68,7 +80,13 @@ class FuelCharge < ActiveRecord::Base
       if averaging && for_date.blank? && contract.next_revision_date <= Date.tomorrow && 
           (current_price.present? || contract.next_revision_date_for(contract.next_revision_date) <= Date.tomorrow)
         contract.reset_next_revision_date(contract.next_revision_date) 
-        send_later(:record_event_or_revise_contract, contract)
+        if SidekiqWorker.is_worker_active?(RecordEventOrReviseContractWorker)
+          Rails.logger.info("Sidekiq active - queuing RecordEventOrReviseContractWorker")
+          RecordEventOrReviseContractWorker.perform_async(contract.id)
+        else
+          Rails.logger.info("Sidekiq inactive - using Delayed Job for record_event_or_revise_contract")
+          FuelCharge.send_later(:record_event_or_revise_contract, contract)
+        end        
       end
     end
   end

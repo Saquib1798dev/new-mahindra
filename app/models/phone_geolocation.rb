@@ -25,7 +25,15 @@ class PhoneGeolocation < ActiveRecord::Base
                   :event_location_facility_code
 
   def record_event_offline(re_record=false)
-    send_later :record_event, re_record if (!event_location.blank? || !event_location_facility.try(:print_name).blank?)
+    if (!event_location.blank? || !event_location_facility.try(:print_name).blank?)
+      if SidekiqWorker.is_worker_active?(RecordEventWorker)
+        Rails.logger.info("▶ Sidekiq active - enqueuing RecordEventWorker for #{self.class}(#{self.id})")
+        RecordEventWorker.perform_async(self.class.name, self.id, re_record)
+      else
+        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for record_event on #{self.class}(#{self.id})")
+        self.send_later(:record_event, re_record)
+      end
+    end 
   end
 
   def record_event(re_record=false)

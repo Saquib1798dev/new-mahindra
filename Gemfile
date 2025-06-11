@@ -215,4 +215,4 @@ gem "activemodel-serializers-xml"
 gem 'httparty'
 gem 'sidekiq'
 gem 'sidekiq-statistic'
-gem 'httparty'
+#gem 'httparty'

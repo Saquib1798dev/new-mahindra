@@ -1,16 +1,33 @@
 module EventBaseNotifier
   def schedule_notify(event)
     if event.is_notifiable
-      #here another delayed job called for test case 1
+      #here another delayed  called for test case 1
       #send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
       #here another job was called
       #send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
       #testcase1
-      send_later(:notify_customers, event) if notify?(event, EventNotificationSubscription::SERVICE_USER)
+      if notify?(event, EventNotificationSubscription::SERVICE_USER)
+        if SidekiqWorker.is_worker_active?(NotifyEventCustomersWorker)
+          Rails.logger.info("EventBaseNotifier---schedule_notify---NotifyEventCustomersWorker---")
+          Rails.logger.info("EventBaseNotifier---schedule_notify---self_class---#{self.class}---event_id---#{event&.id}---")
+          NotifyEventCustomersWorker.perform_in(7.seconds, self.class, event.id)
+        else
+          Rails.logger.info("EventBaseNotifier---schedule_notify---DelayedJob---")
+          send_later(:notify_customers, event)
+        end
+      end
       #sidekiq
       #NotifyCustomersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_USER)
-      
-      send_later(:notify_service_providers, event) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+      if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
+        Rails.logger.info("EventBaseNotifier---inside notfy before worker---NotifyEventServiceProvidersWorker---")
+        if SidekiqWorker.is_worker_active?(NotifyEventServiceProvidersWorker)
+          Rails.logger.info("EventBaseNotifier---schedule_notify-- inside true-NotifyEventServiceProvidersWorker---")
+          NotifyEventServiceProvidersWorker.perform_in(7.seconds, self.class, event.id)
+        else
+          Rails.logger.info("EventBaseNotifier---schedule_notify---DelayedJob---")
+          send_later(:notify_service_providers, event)
+        end
+      end
       #sidekiq
       #NotifyServiceProvidersWorker.perform_async(event.id) if notify?(event, EventNotificationSubscription::SERVICE_PROVIDER)
     end

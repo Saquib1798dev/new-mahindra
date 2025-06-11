@@ -108,7 +108,15 @@ module ManifestImportHelper
 		def confirm_before_dispatch_in_import(current_user)
 			Manifest.transaction do
 				TripOrder.transfer_lrs_charges_to_trip_order!(@manifest, Time.now, TransportOrder::CREATED) if @manifest.lane.trip_level_billing?
-				@manifest.send_later(:google_api_trip_distance, true, true) if @manifest.can_record_google_api_distance?
+				if @manifest.can_record_google_api_distance?
+					if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
+						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---GoogleApiTripDistanceWorker---")
+						GoogleApiTripDistanceWorker.perform_async(@manifest.id, true, true)
+					else
+						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---DelayedJob---")
+						@manifest.send_later(:google_api_trip_distance, true, true)
+					end
+				end
 				@manifest.handle_outsourced_delivery({created_id: current_user.try(:id), occurred_at: Time.current}) if @manifest.outsourced_delivery? && @manifest.secondary_service_provider.present?
 				@manifest.auto_generate_manifest_stops if @manifest.auto_generate_manifest_stops?
 				@manifest.challan.try(:process_attached_vehicle) unless @manifest.challan.try(:delivered?) || @manifest.challan.is_a?(Lr)

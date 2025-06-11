@@ -515,7 +515,23 @@ class User < ActiveRecord::Base
   def send_message(template_base_name, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
     template, content_id = TemplateHelper.sms_template_with_content_id(template_base_name, template_priority_order, shipx_customer.try(:id), reference, template_date)
     sms_content = ShipX::Xslt.new(template).apply_to(xml) if template.present?
-    self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id) if mobile_number.present?
+    if mobile_number.present?
+    if SidekiqWorker.is_worker_active?(SendUserSmsWorker)
+        Rails.logger.info("User---send_message---SendUserSmsWorker---")
+        SendUserSmsWorker.perform_async(
+          self.id,
+          sms_content,
+          mobile_number,
+          false,
+          nil,
+          self.shipx_customer.try(:id),
+          content_id
+        )
+      else
+        Rails.logger.info("User---send_message---DelayedJob---")
+        self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id)
+      end
+    end
   end
 
   def send_reset_password_by_email

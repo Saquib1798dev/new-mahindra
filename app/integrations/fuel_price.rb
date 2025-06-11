@@ -6,7 +6,13 @@ class FuelPrice
 	class << self
 		def record_fuel_price_offline
 			return if fuel_api_key.blank?
-			self.send_later(:record_fuel_price)
+			if SidekiqWorker.is_worker_active?(RecordFuelPriceWorker)
+				Rails.logger.info("FuelPrice---record_fuel_price_offline---RecordFuelPriceWorker---")
+				RecordFuelPriceWorker.perform_async(self.id)
+			else
+				Rails.logger.info("FuelPrice---record_fuel_price_offline---DelayedJob---)")
+				self.send_later(:record_fuel_price)
+			end
 		end
 
 		def fuel_api_key
@@ -20,7 +26,13 @@ class FuelPrice
 
 		def record_avg_fuel_price_offline
 			return if fuel_api_key.blank?
-			self.send_later(:record_avg_fuel_price)
+			if SidekiqWorker.is_worker_active?(RecordAvgFuelPriceWorker)
+				Rails.logger.info("FuelPrice---record_avg_fuel_price_offline---RecordAvgFuelPriceWorker---")
+				RecordAvgFuelPriceWorker.perform_async(self.id)
+			else
+				Rails.logger.info("FuelPrice---record_avg_fuel_price_offline---DelayedJob---)")
+				self.send_later(:record_avg_fuel_price)
+			end
 		end
 
 		def record_avg_fuel_price

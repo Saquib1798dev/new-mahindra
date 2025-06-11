@@ -1,0 +1,6 @@
+production:
+  MLLIT_EMAIL: "mllproduct-it@emailmahindralogistics.com"
+testing:
+  MLLIT_EMAIL: "mllproduct@emailmahindralogistics.com"
+development: 
+  MLLIT_EMAIL: "testing@gmail.com"
