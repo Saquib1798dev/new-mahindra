@@ -1066,6 +1066,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!('status',rec.status)
     xml.tag!('invoice-service-code', rec.invoice_service_code)
     xml.tag!('hsn-sac-number', rec.hsn_code) #new
+    xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
     xml.tag!('customer-ref-number', rec&.customer_ref_number)
 
     xml.tag!('e-invoice-status', rec.e_invoice_status)
