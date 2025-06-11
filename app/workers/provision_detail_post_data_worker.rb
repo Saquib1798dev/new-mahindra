@@ -5,19 +5,21 @@ class ProvisionDetailPostDataWorker
     Rails.logger.info("[ProvisionDetailPostDataWorker] Triggered with ID=#{record_id}, Class=#{record_class}")
 
     # Convert to string defensively
-    record_class = record_class.to_s
+    # record_class = record_class.to_s
 
-    record = case record_class
-             when 'CostProvisionDetail'
-               Rails.logger.info("[ProvisionDetailPostDataWorker] Fetching CostProvisionDetail with ID=#{record_id}")
-               CostProvisionDetail.find_by(id: record_id)
-             when 'RevenueProvisionDetail'
-               Rails.logger.info("[ProvisionDetailPostDataWorker] Fetching RevenueProvisionDetail with ID=#{record_id}")
-               RevenueProvisionDetail.find_by(id: record_id)
-             else
-               Rails.logger.warn("[ProvisionDetailPostDataWorker] Unknown record class: #{record_class}")
-               nil
-             end
+    record = ProvisionDetail.where(id: record_id).last
+
+    # record = case record_class
+    #          when 'CostProvisionDetail'
+    #            Rails.logger.info("[ProvisionDetailPostDataWorker] Fetching CostProvisionDetail with ID=#{record_id}")
+    #            CostProvisionDetail.where(id: record_id).last
+    #          when 'RevenueProvisionDetail'
+    #            Rails.logger.info("[ProvisionDetailPostDataWorker] Fetching RevenueProvisionDetail with ID=#{record_id}")
+    #            RevenueProvisionDetail.where(id: record_id).last
+    #          else
+    #            Rails.logger.warn("[ProvisionDetailPostDataWorker] Unknown record class: #{record_class}")
+    #            nil
+    #          end
 
     if record.nil?
       Rails.logger.warn("[ProvisionDetailPostDataWorker] Record not found for class=#{record_class}, ID=#{record_id}")
