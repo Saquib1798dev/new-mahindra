@@ -1130,7 +1130,9 @@ class Facility < ActiveRecord::Base
         CreateOrUpdateCoordinateWorker.perform_async(self.id, self.class.name)
       else
         Rails.logger.info("Facility---create_or_update_coordinate_offline---Delayjob---")
-        self.send_later(:create_or_update_coordinate)
+        # self.send_later :create_or_update_coordinate ### Comment code
+        ### Update with Queue name coordinates
+        self.send_later_with_options({queue: 'coordinates'}, :create_or_update_coordinate)
       end
     end
   end
@@ -1148,6 +1150,7 @@ class Facility < ActiveRecord::Base
   
 
   def create_or_update_coordinate
+    Rails.logger.info("Inside start create_or_update_coordinate :#{coordinate&.inspect}, #{Time.now}")
     if coordinate.blank?
       self.create_coordinate(:address_line1 => address_line1, :address_line2 => address_line2,
                             :address_line3 => address_line3, :city => normalize_city_name,
@@ -1161,6 +1164,7 @@ class Facility < ActiveRecord::Base
                             :state => normalize_state_name,  :pin => pin,
                             :attr_lat => attr_lat, :attr_lng => attr_lng)
     end
+    Rails.logger.info("Inside end create_or_update_coordinate :#{coordinate&.inspect}, #{Time.now}")
   end
 
 
