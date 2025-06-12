@@ -2638,7 +2638,13 @@ class User < ActiveRecord::Base
       if AppRequestConcern.user_access_token.present?
         sso = SSOIntegration::UserApi.new(self, AppRequestConcern.user_access_token)
         # sso.transmit_new_user
-        sso.send_later(:transmit_new_user)
+        if SidekiqWorker.is_worker_active?(SSOTransmitNewUserWorker)
+          Rails.logger.info("User---send_user_to_sso---SSOTransmitNewUserWorker---")
+          SSOTransmitNewUserWorker.perform_async(self.id)
+        else
+          Rails.logger.info("User---send_user_to_sso---DelayedJob---")
+          sso.send_later(:transmit_new_user)
+        end
       else
         generate_user_event({event_type: Event::GENERAL, description:"Invalid/Blank SSO access token."})
       end
