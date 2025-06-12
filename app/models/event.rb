@@ -920,7 +920,13 @@ class Event < ActiveRecord::Base
   def trigger_pickup_eta_at_first_intransit_event
     return unless event_type == IN_TRANSIT
     if eventable.is_a?(Manifest) && eventable.automatic_pickup_eta_computation_required && eventable.events.where(event_type: Event::IN_TRANSIT).count == 1 
-      send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+      if SidekiqWorker.is_worker_active?(CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker)
+        Rails.logger.info("Event---trigger_pickup_eta_at_first_intransit_event---CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker---")
+        CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker.perform_async(self.id, true)
+      else
+        Rails.logger.info("Event---trigger_pickup_eta_at_first_intransit_event---DelayedJob---")
+        send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+      end
     end
   end
 

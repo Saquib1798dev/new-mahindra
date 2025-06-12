@@ -23,8 +23,6 @@ class EtaComputationJob < ActiveRecord::Base
       Rails.logger.info("EtaComputationJob---trigger_eta_computation_offline---DelayedJob---")
       send_later_with_options({queue: 'compute_eta'}, :trigger_eta_computation)
     end
-
-    send_later_with_options({queue: 'compute_eta'}, :trigger_eta_computation)
   end
 
   def trigger_eta_computation
