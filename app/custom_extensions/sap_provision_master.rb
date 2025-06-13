@@ -474,9 +474,7 @@ class SapProvisionMaster
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
         Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker--- in create new provision")
-        ProvisionDetailPostDataWorker
-          .set(queue: 'provisionpost')
-          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+        ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_cost.id, active_cost.class.name)     
       else
         Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
         active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
