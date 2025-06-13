@@ -434,6 +434,13 @@ class Lanes2Controller < DesktopController
     @lanes
   end  
 
+  def new_planner_content
+    get_lane
+    @lrs = @lane.all_eligible_lrs(current_user)
+    @manifests = @lane.active_manifests
+    @manifest = @lane.manifests.new()
+  end
+
   def planner_content
     get_lane
     @data = @lane.fetch_planner_data(current_user)

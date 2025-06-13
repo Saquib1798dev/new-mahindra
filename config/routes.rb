@@ -880,6 +880,7 @@ Migration::Application.routes.draw do
         get :auto_plan_active_manifests_list
         get :add_stops_for_lane
         get :planner_content
+        get :new_planner_content
         put :update_stop
         get :schedule_index
       end

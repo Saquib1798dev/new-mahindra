@@ -1,0 +1,127 @@
+<div class="clearfix"> </div>
+<div class="Left" style="width: 50%;">
+  <table class="data tablesorter zebra">
+    <thead>
+     <tr>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+        <th>Number</th>
+        <th style="width:150px;">Consignor</th>
+        <th>Consignee</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% lrs.each do |lr| %>
+        <tr class="<%=cycle 'odd','even'%>">
+          <td class='noprint'>
+            <% if current_user.can_add_lr_to_manifest?(@manifest, lr) %>
+              <input type="checkbox" name="lrs[<%=lr.id%>]" class="lr_select"/> 
+            <% end %>
+          </td>
+          <td><%= link_to lr.number, consignment_path(lr) %>
+            <% if lr.display_package_items.size != lr.number_of_package_labels %>
+              <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"/>
+            <% end %>
+          </td>
+          <td>
+            <%= my_h lr.consignor_company_name %> /
+            <%= my_h lr.consignor_address.try(:name) %>
+          </td>
+          <td>
+            <%= my_h lr.consignee_company_name %> /
+            <%= my_h lr.consignee_address.try(:name) %>
+          </td>
+         </tr>
+      <% end %>
+    </tbody> 
+  </table>
+</div>
+<div class="Right" style="width: 48%; float:right;">
+  <table class="invisible_table zebra data tablesorter" id="manifest_table">
+  <thead>
+    <tr>
+      <th><input type="checkbox" id="selectAll"></th>
+      <th>Number</th>
+      <th>V/F#</th>
+      <th class="trip-type" style="display: none;">Type</th>
+      <th class="manifest-list-reference-number" style="display: none;">Ext-Reference#</th>
+      <th>#</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <% facility_ids = current_user.facility_ids %>
+  <% if @manifests.present? %>
+    <% for manifest in @manifests %>
+      <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
+        <% if manifest.lane.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
+          <td><input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>"></td>
+        <% else %>
+          <td> <input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>" disabled></td>
+        <%end%>
+        <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
+        <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
+        <td class="trip-type" style="display: none;"><%= manifest.procurement_type.try(:humanize) %></td>
+        <td class="manifest-list-reference-number" style="display: none;"><%= manifest.reference_number %></td>
+        <td><%=my_h manifest.added_lrs.size %></td>
+        <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
+      </tr>
+    <% end %>
+  <% end %>
+  <table class="data tablesorter zebra available_table_in_lanes hidden">
+    <thead>
+    <tr><td id="vehicle_type_label"><b>Vehicle Type:-</b></td><td colspan="3" id="vehicle_type"></td></tr>
+     <tr>
+        <th>Vehicle #</th>
+        <th id="available_vehicles_fields">Location</th>
+        <th id="assigned_vehicles_fields">Assigned Trips</th>
+        <th>&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody id="lane_procurement_list">
+    </tbody> 
+  </table>  
+</div>
+<div class="clearfix"> </div>
+
+<% content_for(:jq) do -%>
+
+  $('form').submit(function() {
+    if($('.lr_select:checked').length < 1 && '<%= @lane.try(:is_pickup_lane?) || @lane.try(:is_line_haul_lane?) %>' == 'false'){
+      $('#content').prepend("<div class='error'>Please Select Consignments</div>");
+      $('.error').delay(1500).fadeOut();
+      return false;
+    }
+  });
+
+
+ if('<%= @lane.try(:is_pickup_lane?) %>'== 'true')
+ {
+   $('#h_or_s_consinor_name').show();
+   $('#h_or_s_consinor_pin').show();
+   $('#h_or_s_consinee_name').hide();
+   $('#h_or_s_consinee_pin').hide();
+   $('td#h_or_s_consinee_name').hide();
+   $('td#h_or_s_consinee_pin').hide();
+ }
+ else if ('<%= @lane.try(:is_delivery_lane?) %>' ==  'true')
+ {
+   $('#h_or_s_consinor_name').hide();
+   $('#h_or_s_consinor_pin').hide();
+   $('td#h_or_s_consinor_name').hide();
+   $('td#h_or_s_consinor_pin').hide();
+   $('#h_or_s_consinee_name').show();
+   $('#h_or_s_consinee_pin').show();
+ }
+ else
+ {
+   $('#h_or_s_consinor_name').hide();
+   $('#h_or_s_consinor_pin').hide();
+   $('td#h_or_s_consinor_name').hide();
+   $('td#h_or_s_consinor_pin').hide();
+   $('#h_or_s_consinee_name').hide();
+   $('#h_or_s_consinee_pin').hide();
+   $('td#h_or_s_consinee_name').hide();
+   $('td#h_or_s_consinee_pin').hide();
+ }
+<% end -%>
