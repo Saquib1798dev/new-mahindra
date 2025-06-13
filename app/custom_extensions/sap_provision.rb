@@ -232,6 +232,11 @@ class SapProvision
   def manage_sell_based_buy_side_provision_for(lr, cost_challan=nil)
     Rails.logger.info "SAP Provision Inside manage_sell_based_buy_side_provision_for lr : #{lr.inspect}, cost_challan : #{cost_challan.inspect}"
     cost_pd = lr.current_provision_detail.try(:reload).try(:cost_provision_detail)
+
+    if cost_pd.blank? or cost_pd.nil?
+      cost_pd = lr.provision_details&.last.try(:cost_provision_detail).try(:transport_order).try(:current_provision_detail)
+    end
+
     Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
     if SapProvision.can_create_provision?(cost_pd)
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
