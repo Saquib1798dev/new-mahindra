@@ -959,14 +959,18 @@ class TransportOrder < ActiveRecord::Base
         estimated_units = item&.estimated_units
       end
       unit_charge = units > 0 ? (new_charge / units) : 0.0
-      # if item&.description&.to_s.downcase == "cgst_tax"
-      #   new_charge = item&.total_charge
-      #   unit_charge = item&.unit_charge
-      # end
-      # if item&.description&.to_s.downcase == "sgst_tax"
-      #   new_charge = item&.total_charge
-      #   unit_charge = item&.unit_charge
-      # end
+      if item&.description&.to_s.downcase == "cgst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
+      if item&.description&.to_s.downcase == "sgst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
+      if item&.description&.to_s.downcase == "igst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}---#{unit_charge.inspect}"
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
@@ -990,6 +994,23 @@ class TransportOrder < ActiveRecord::Base
     end
 
     self.save! # Save all at once
+    self.reload
+
+    igst_data = self&.charge_line_items.where(description: "igst_tax")
+    if igst_data.present?
+      new_charge_igst_tax = self.igst_tax_for(self.charge_line_items)
+      igst_data.update(total_charge: new_charge_igst_tax, unit_charge: new_charge_igst_tax)
+    end
+    cgst_data = self&.charge_line_items.where(description: "cgst_tax")
+    if cgst_data.present?
+      new_charge_cgst_tax = self.cgst_tax_for(self.charge_line_items)
+      cgst_data.update(total_charge: new_charge_cgst_tax, unit_charge: new_charge_cgst_tax)
+    end
+    sgst_data = self&.charge_line_items.where(description: "sgst_tax")
+    if sgst_data.present?
+      new_charge_sgst_tax = self.sgst_tax_for(self.charge_line_items)
+      sgst_data.update(total_charge: new_charge_sgst_tax, unit_charge: new_charge_sgst_tax)
+    end
     Rails.logger.info "New charge line items saved for LR ID: #{self.id} | Items: #{new_items.map(&:description)}"
     new_items
   end
