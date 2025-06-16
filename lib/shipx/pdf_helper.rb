@@ -25,6 +25,7 @@ module PdfHelper
     @content = content
     pdf = WickedPdf.new.pdf_from_string( ApplicationController.new.render_to_string(:template => 'pdf/default', :formats => 'pdf',  :locals => {:@content => @content}) , zoom: 1.15, margin: {right: 0}, orientation: orientation(template), enable_local_file_access: true)
     Rails.logger.info "Logger 1 >>> PdfHelper module >>> prepare_pdf content: #{@content.inspect} template: #{template} pdf: #{pdf.inspect}"
+    pdf
   end
 
   def self.orientation(template)
