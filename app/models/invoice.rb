@@ -2155,8 +2155,9 @@ class Invoice < ActiveRecord::Base
                           user: current_user,
                           reference: number,
                           document_type: "INVOICE",
+                          customer: customer,
                         }
-
+      Rails.logger.info "sign_invoice_pdf >> invoice.rb >> additional_info:#{additional_info.inspect} number:#{number}, customer: #{customer.inspect}"
       signed_pdf = digital_signature_adapter.sign_pdf(unsigned_pdf, additional_info)
       if signed_pdf && File.exist?(signed_pdf)
         delete_signed_pdf_attachments
