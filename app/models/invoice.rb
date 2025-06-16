@@ -2158,8 +2158,9 @@ class Invoice < ActiveRecord::Base
                           user: current_user,
                           reference: number,
                           document_type: "INVOICE",
+                          customer: customer,
                         }
-
+      Rails.logger.info "sign_invoice_pdf >> invoice.rb >> additional_info:#{additional_info.inspect} number:#{number}, customer: #{customer.inspect}"
       signed_pdf = digital_signature_adapter.sign_pdf(unsigned_pdf, additional_info)
       if signed_pdf && File.exist?(signed_pdf)
         delete_signed_pdf_attachments
@@ -2241,7 +2242,9 @@ class Invoice < ActiveRecord::Base
       content = i.pdf_line(current_company_id, current_user, content)
       content += ' <p style="page-break-before: always"/> '
     end
-    attachments["bulk_invoice.pdf"] = PdfHelper.prepare_pdf(content)
+    # attachments["bulk_invoice.pdf"] = PdfHelper.prepare_pdf(content)
+    attachments['bulk_invoice.pdf'] = { mime_type: 'application/pdf', content: PdfHelper.prepare_pdf(content) }
+    Rails.logger.info("Attachment size: #{attachments['bulk_invoice.pdf']&.bytesize}")
     NotificationMailer.mail_with_attachments(self, params[:email], email_subject, email_content, attachments).deliver
   end
 
