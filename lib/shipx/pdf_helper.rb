@@ -13,14 +13,18 @@ module PdfHelper
   end
 
   def self.generate_pdf_string(template_base_name, print_xml = nil, template_priority_order = [], reference =nil, template_date = Date.current, content = '')
+    Rails.logger.info "Logger 1 >>> PdfHelper module >>> generate_pdf_string template_base_name: #{template_base_name.inspect} SHIPX_PRINT: #{SHIPX_PRINT.inspect} template_priority_order: #{template_priority_order} reference: #{reference.inspect}"
     template = TemplateHelper.template(SHIPX_PRINT, template_base_name, template_priority_order, reference, template_date)
+    Rails.logger.info "Logger 2 >>> PdfHelper module >>> generate_pdf_string template: #{template.inspect}"
     @content = content.to_s + ShipX::Xslt.new(template).apply_to(print_xml).gsub(/src="/, "src=\"file://#{Rails.root.join('public')}/\\1") if template.present? && print_xml.present?
+    Rails.logger.info "Logger 3 >>> PdfHelper module >>> generate_pdf_string content: #{@content.inspect}, print_xml: #{print_xml.present?}"
     @content
   end
 
   def self.prepare_pdf(content='', template=nil)
     @content = content
     pdf = WickedPdf.new.pdf_from_string( ApplicationController.new.render_to_string(:template => 'pdf/default', :formats => 'pdf',  :locals => {:@content => @content}) , zoom: 1.15, margin: {right: 0}, orientation: orientation(template), enable_local_file_access: true)
+    Rails.logger.info "Logger 1 >>> PdfHelper module >>> prepare_pdf content: #{@content.inspect} template: #{template} pdf: #{pdf.inspect}"
   end
 
   def self.orientation(template)
