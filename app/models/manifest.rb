@@ -3399,8 +3399,8 @@ class Manifest < ActiveRecord::Base
                           :description => "Un-Confirmed the Trip before Dispatch"
                           )
       self.is_confirmed = false
-      save!
       lrs.each(&:delete_and_recompute_charges) if lane&.company_group_id.present?
+      save!
     end
   end
 
