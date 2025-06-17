@@ -3371,6 +3371,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def un_confirm_before_dispatch(user=nil)
+    Rails.logger.info("Manifest---model---un_confirm_before_dispatch---user: #{user&.inspect}")
     raise ShipxException.new("Invoice is submitted for TripOrder, cannot Un-Confirm to Dispatch", self) if trip_order.try(:invoice).try(:uneditable?)
     Manifest.transaction do
       Rails.logger.info "Logger 1  => Challan unconfirm"
@@ -3399,8 +3400,8 @@ class Manifest < ActiveRecord::Base
                           :description => "Un-Confirmed the Trip before Dispatch"
                           )
       self.is_confirmed = false
-      save!
       lrs.each(&:delete_and_recompute_charges) if lane&.company_group_id.present?
+      save!
     end
   end
 
