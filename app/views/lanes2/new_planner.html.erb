@@ -68,6 +68,8 @@
         <td>
           <% if lane_pair[1] %>
             <div><strong><%= link_to lane_pair[1].name , new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: lane_pair[1]) %></strong></div>
+                <%= link_to lane_pair[1].name, '#', onclick: "showLane(#{lane_pair[1].to_json.html_safe});"%>
+
             <div>
               <% if current_user.is_management -%>
                 <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[1], lane_type: Lane::OPERATION) %>
@@ -86,29 +88,25 @@
 
 <%= will_paginate @lanes %>
 
-<div class="modal fade" id="lane-data-modal" role="dialog">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 id="modal-lane-name"></h3>
-        </div>
-        <div class="modal-body">
-          <table>
-            <thead>
-              <th style="width:240px;">Stops</th>
-              <th>Consignments</th>
-              <th>Weight (Tonnes)</th>
-            </thead>
-            <tbody id="lane-drop-pints">
-            </tbody>
-          </table>
-        </div>
-        <div class="modal-footer">
-         <span class="button"><button type="button" data-dismiss="modal">Close</button></span>
-        </div>
+<div class="modal fade" id="lane-details-modal" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-lane-name"></h3>
+      </div>
+      <div class="modal-body">
+        Do you want to continue with? 
+          <div style="display: flex; align-items: flex-start; gap: 2%;">
+            <a href="#" class="show-laneData-link" data-page="new_trip">Go with new trip</a>
+            | <a href="#" class="show-laneData-link" data-page="existing_trip">Go with existing trip</a>
+          </div>
+      </div>
+      <div class="modal-footer">
+       <span class="button"><button type="button" data-dismiss="modal">Close</button></span>
       </div>
     </div>
   </div>
+</div>
 
 <% content_for(:jq) do -%>
   var ids = <%= @lanes.map(&:id) %>
@@ -162,4 +160,23 @@ $('#facility_name').change(function () {
   lane_name_field.innerHTML = lane_name;
   row.innerHTML = str;
  }
+
+
+function showLane(lane_data) {
+  $('#lane-details-modal').modal('show');
+
+  const laneId = lane_data["lane"]["id"];
+  const companyId = <%= current_company.id.to_json %>;
+
+  // Set up the click handler for each link when modal is opened
+  $('.show-laneData-link').off('click').on('click', function (e) {
+    e.preventDefault();
+    const pageType = $(this).data('page'); // 'new_trip' or 'existing_trip'
+    let path = '';
+
+    path = `/service_providers/${companyId}/lanes2/${laneId}/new_planner_content?page_type=${pageType}`
+    // Redirect
+    window.location.href = path;
+  });
+}
 </script>

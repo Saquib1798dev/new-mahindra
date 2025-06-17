@@ -5,9 +5,59 @@
   <span style="float:right;">
     <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to planning dashboard', :class => 'tipsy_tag'), planner_service_provider_lanes2_index_path(current_company) %>
   </span>
- </div>
- <div class="clear"></div>
-<%= form_for @manifest, :url => create_trip_form_lanes2_path(@lane), :html => { :class => "full_width" }, remote: true do |f| %>
+</div>
+<div class="clear"></div>
+<div><strong>Search for LR's:</strong></div>
+<%= form_tag url_for(action: 'new_planner_content', service_provider_id: current_company, id: @lane.id), method: :get, html: { class: 'form threeCol', id: 'lrs_list_form' } do %>
+<br />
+<table >
+  <tr>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+          <% theme = 'LR No.' %>
+          <%= radio_button_tag 'theme', 'LR No.', @theme = theme %>
+          <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'DO No.' %>
+        <%= radio_button_tag 'theme', 'DO No.', @theme = theme %>
+        <strong><%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv Ref No.' %>
+        <%= radio_button_tag 'theme', 'Inv Ref No.', @theme = theme %>
+        <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv No.' %>
+        <%= radio_button_tag 'theme', 'Inv No.', @theme = theme %>
+        <strong><%= theme.titleize %></strong>
+      </div>
+    </td>
+  </tr>
+</table>
+    <p class="bigger_font"></p>
+<%= text_area_tag "lrs[numbers]", "",  :rows => 3, :cols => 50 , required: true%>
+<br/>
+
+<em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
+<div class="clearfix" align="center">
+   <span class="button">
+      <button type="submit" onclick="">Search LR's</button>
+   </span>
+</div>
+<% end %>
+<% form_url = params[:page_type] == "new_trip" ? create_trip_form_lanes2_path(@lane) : '#' %>
+<% remote_flag = params[:page_type] == "new_trip" %>
+<% html_opts = params[:page_type] == "new_trip" ? { class: "full_width lrs_list" } : { class: "full_width no_border_form", id: "lrs_list_form" } %>
+
+<%= form_for @manifest, url: form_url, html: html_opts, remote: remote_flag do |f| %>
   <fieldset class="Left" style="width: 850px;">
   <table class="invisible_table data">
     <tr>
@@ -22,8 +72,9 @@
   </table>
 </fieldset>
   <%= render 'new_lrs_table', :show_checkbox => true, :lrs => @lrs %>
+  <%= will_paginate @lrs %>
   <div class="clear">
-    <span class="button"><button type="submit">Submit</button></span>
+    <span class="button"><button type="submit">Create new trip</button></span>
   </div>
 <% end %>
 <div class="clear"></div>

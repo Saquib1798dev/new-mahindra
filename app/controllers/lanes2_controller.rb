@@ -437,6 +437,20 @@ class Lanes2Controller < DesktopController
   def new_planner_content
     get_lane
     @lrs = @lane.all_eligible_lrs(current_user)
+    if params[:lrs].present? && params[:lrs][:numbers].present?
+      searched_lr = params["lrs"][:numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      @lrs = case params[:theme]
+             when 'LR No.'
+               @lrs.select{|lr| searched_lr.include? lr.number}
+             when 'DO No.'
+               @lrs.select{|lr| searched_lr.include? lr.consignment_invoice.first.delivery_order_number}
+             when 'Inv Ref No.'
+               @lrs.select{|lr| searched_lr.include? lr.contents.first.inventory_reference}
+             when 'Inv No.'
+               @lrs.select{|lr| searched_lr.include? lr.invoice_number}
+             end
+    end
+    @lrs = @lrs.paginate(page: params[:page], per_page: 30)
     @manifests = @lane.active_manifests
     @manifest = @lane.manifests.new()
   end

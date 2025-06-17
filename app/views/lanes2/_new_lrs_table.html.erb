@@ -1,9 +1,9 @@
 <div class="clearfix"> </div>
 <div class="Left" style="width: 50%;">
-  <table class="data tablesorter zebra">
+  <table class="data tablesorter zebra" style="margin: 0;">
     <thead>
      <tr>
-        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/>All</th>
+        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/></th>
         <th>Number</th>
         <th style="width:150px;">Consignor</th>
         <th>Consignee</th>
@@ -39,12 +39,9 @@
   <table class="invisible_table zebra data tablesorter" id="manifest_table">
   <thead>
     <tr>
-      <th><input type="checkbox" id="selectAll"></th>
+      <th></th>
       <th>Number</th>
       <th>V/F#</th>
-      <th class="trip-type" style="display: none;">Type</th>
-      <th class="manifest-list-reference-number" style="display: none;">Ext-Reference#</th>
-      <th>#</th>
       <th>Status</th>
     </tr>
   </thead>
@@ -55,15 +52,12 @@
     <% for manifest in @manifests %>
       <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
         <% if manifest.lane.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
-          <td><input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>"></td>
+          <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" <%= 'disabled' if params[:page_type] == 'new_trip' %>></td>
         <% else %>
-          <td> <input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>" disabled></td>
+          <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" disabled></td>
         <%end%>
         <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
         <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
-        <td class="trip-type" style="display: none;"><%= manifest.procurement_type.try(:humanize) %></td>
-        <td class="manifest-list-reference-number" style="display: none;"><%= manifest.reference_number %></td>
-        <td><%=my_h manifest.added_lrs.size %></td>
         <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
       </tr>
     <% end %>
@@ -86,7 +80,7 @@
 
 <% content_for(:jq) do -%>
 
-  $('form').submit(function() {
+  $('form.lrs_list').submit(function() {
     if($('.lr_select:checked').length < 1 && '<%= @lane.try(:is_pickup_lane?) || @lane.try(:is_line_haul_lane?) %>' == 'false'){
       $('#content').prepend("<div class='error'>Please Select Consignments</div>");
       $('.error').delay(1500).fadeOut();
@@ -125,3 +119,12 @@
    $('td#h_or_s_consinee_pin').hide();
  }
 <% end -%>
+
+<script>
+  $(document).on('change', '.manifest-radio', function () {
+  const manifestId = $(this).val();
+  const newAction = `/manifests/${manifestId}/add_lrs`;
+  $('#manifest_id_field').val(manifestId);
+  $('#lrs_list_form').attr('action', newAction);
+});
+</script>
