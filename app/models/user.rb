@@ -1741,9 +1741,21 @@ class User < ActiveRecord::Base
 
     # 🔍 Apply full-text search via Xapian
     if searched_lane.present?
-      xapian_search = ActsAsXapian::Search.new([Lane], searched_lane)
-      matching_ids = xapian_search.results.map { |r| r[:model].id }
-      query = query.where(id: matching_ids) if matching_ids.any?
+      begin
+        xapian_search = ActsAsXapian::Search.new([Lane], searched_lane)
+        matching_ids = xapian_search.results.map { |r| r[:model].id }.uniq
+
+        if matching_ids.any?
+          query = query.where(id: matching_ids)
+        else
+          # Return no records if search yields nothing
+          return []
+        end
+      rescue => e
+        Rails.logger.error("Xapian search failed: #{e.message}")
+        # Optionally, fallback to showing no records or all
+        return []
+      end
     end
 
     query = query.where(origin_coordinate_id: org_coordinates) if org_coordinates.present?

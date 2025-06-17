@@ -122,9 +122,32 @@
 
 <script>
   $(document).on('change', '.manifest-radio', function () {
-  const manifestId = $(this).val();
-  const newAction = `/manifests/${manifestId}/add_lrs`;
-  $('#manifest_id_field').val(manifestId);
-  $('#lrs_list_form').attr('action', newAction);
+    const manifestId = $(this).val();
+    const newAction = `/manifests/${manifestId}/add_lrs`;
+    $('#manifest_id_field').val(manifestId);
+    $('#lrs_list_form').attr('action', newAction);
+  });
+
+$(document).ready(function () {
+  $('#lrs_list_form').on('submit', function (e) {
+    console.log('Standard form submitted!');
+    const selectedManifest = $('.manifest-radio:checked').val();
+    const selectedLr = $('.lr_select:checked').val();
+
+    if (!selectedManifest) {
+      e.preventDefault(); // Stop form submission
+      alert('Please select a manifest before submitting.');
+      return false;
+    }
+
+    if (!selectedLr) {
+      e.preventDefault(); // Stop form submission
+      alert('Please select lr before submitting.');
+      return false;
+    }
+
+    console.log('Selected manifest ID:', selectedManifest);
+  });
 });
+
 </script>

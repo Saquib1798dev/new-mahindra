@@ -1,10 +1,13 @@
-<div class="primary">
-  <h3>Lane: <%= @lane.name %></h3>
-</div>
-<div class="secondary float_right">
-  <span style="float:right;">
-    <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to planning dashboard', :class => 'tipsy_tag'), planner_service_provider_lanes2_index_path(current_company) %>
-  </span>
+<div class="primary" style="width: 100%;">
+  <div style="display: flex; align-items: center; gap: 25%;">
+    <h3>Lane: <%= @lane.name %></h3>
+    <div>
+      Trips: <span class="h1_size"><%= link_to @manifest_count, active_manifests_service_provider_lanes2_path(@lane.service_provider_id, @lane.id), class: "tipsy_tag", title: "View active trips for this lane", method: :get %></span>
+    </div>
+    <div>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to planning dashboard', :class => 'tipsy_tag'), new_planner_service_provider_lanes2_index_path(current_company) %>
+    </div>
+  </div>
 </div>
 <div class="clear"></div>
 <div><strong>Search for LR's:</strong></div>
@@ -43,7 +46,7 @@
   </tr>
 </table>
     <p class="bigger_font"></p>
-<%= text_area_tag "lrs[numbers]", "",  :rows => 3, :cols => 50 , required: true%>
+<%= text_area_tag "lrs[numbers]", "",  :rows => 3, :cols => 60 , required: true %>
 <br/>
 
 <em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
@@ -53,7 +56,7 @@
    </span>
 </div>
 <% end %>
-<% form_url = params[:page_type] == "new_trip" ? create_trip_form_lanes2_path(@lane) : '#' %>
+<% form_url = params[:page_type] == "new_trip" ? create_trip_form_lanes2_path(@lane, page_type:  params[:page_type]) : '#' %>
 <% remote_flag = params[:page_type] == "new_trip" %>
 <% html_opts = params[:page_type] == "new_trip" ? { class: "full_width lrs_list" } : { class: "full_width no_border_form", id: "lrs_list_form" } %>
 
@@ -74,7 +77,7 @@
   <%= render 'new_lrs_table', :show_checkbox => true, :lrs => @lrs %>
   <%= will_paginate @lrs %>
   <div class="clear">
-    <span class="button"><button type="submit">Create new trip</button></span>
+    <span class="button"><button type="submit"><%= params[:page_type] == "new_trip" ? 'Create new trip' : 'Add' %></button></span>
   </div>
 <% end %>
 <div class="clear"></div>

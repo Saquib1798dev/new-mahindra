@@ -49,39 +49,41 @@
   <tr><th colspan="2" style="text-align: center;">Lanes</th></tr>
   </thead>
   <tbody>
-    <% @lanes.each_slice(2).with_index do |lane_pair, i| %>
-      <tr class="<%= cycle('odd', 'even') %>">
-        <td>
-          <% if lane_pair[0] %>
-            <div><strong><%= link_to lane_pair[0].name , new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: lane_pair[0]) %></strong></div>
-            <div>
-              <% if current_user.is_management -%>
-                <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[0], lane_type: Lane::OPERATION) %>
-              <% end %>
-              <% if current_user.has_privilege?(:can_create_trip) %>
-                |
-                <%= show_create_manifest_if_required(lane_pair[0]) %>
-              <% end %>
-            </div>
-          <% end %>
-        </td>
-        <td>
-          <% if lane_pair[1] %>
-            <div><strong><%= link_to lane_pair[1].name , new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: lane_pair[1]) %></strong></div>
-                <%= link_to lane_pair[1].name, '#', onclick: "showLane(#{lane_pair[1].to_json.html_safe});"%>
-
-            <div>
-              <% if current_user.is_management -%>
-                <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[1], lane_type: Lane::OPERATION) %>
-              <% end %>
-              <% if current_user.has_privilege?(:can_create_trip) %>
-                |
-                <%= show_create_manifest_if_required(lane_pair[1]) %>
-              <% end %>
-            </div>
-          <% end %>
-        </td>
-      </tr>
+    <% if @lanes.present? %>
+      <% @lanes.each_slice(2).with_index do |lane_pair, i| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <% if lane_pair[0] %>
+              <div><strong><%= link_to lane_pair[0].name, '#', onclick: "showLane(#{lane_pair[0].to_json.html_safe});"%></strong></div>
+              <div>
+                <% if current_user.is_management -%>
+                  <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[0], lane_type: Lane::OPERATION) %>
+                <% end %>
+                <% if current_user.has_privilege?(:can_create_trip) %>
+                  |
+                  <%= show_create_manifest_if_required(lane_pair[0]) %>
+                <% end %>
+              </div>
+            <% end %>
+          </td>
+          <td>
+            <% if lane_pair[1] %>
+              <div><strong><%= link_to lane_pair[1].name, '#', onclick: "showLane(#{lane_pair[1].to_json.html_safe});"%></strong></div>
+              <div>
+                <% if current_user.is_management -%>
+                  <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[1], lane_type: Lane::OPERATION) %>
+                <% end %>
+                <% if current_user.has_privilege?(:can_create_trip) %>
+                  |
+                  <%= show_create_manifest_if_required(lane_pair[1]) %>
+                <% end %>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% else %>
+      <tr><td colspan="2" style="text-align: center;"><strong>No lanes</strong></td></tr>
     <% end %>
   </tbody>
 </table>
@@ -164,10 +166,10 @@ $('#facility_name').change(function () {
 
 function showLane(lane_data) {
   $('#lane-details-modal').modal('show');
-
-  const laneId = lane_data["lane"]["id"];
+  var laneId = lane_data["lane"]["id"];
   const companyId = <%= current_company.id.to_json %>;
-
+  var lane_name_field = document.getElementById("modal-lane-name");
+  lane_name_field.innerHTML = lane_data["lane"]["name"];
   // Set up the click handler for each link when modal is opened
   $('.show-laneData-link').off('click').on('click', function (e) {
     e.preventDefault();

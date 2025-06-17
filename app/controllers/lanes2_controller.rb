@@ -261,7 +261,11 @@ class Lanes2Controller < DesktopController
     rescue Exception => e
       flash[:error] = e.message
     end
-    redirect_to lrs_lanes2_path(@lane)
+    if params[:page_type] == "new_trip"
+      redirect_to new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane.id)
+    else
+      redirect_to lrs_lanes2_path(@lane)
+    end
   end
 
   def lane_service_providers
@@ -452,6 +456,7 @@ class Lanes2Controller < DesktopController
     end
     @lrs = @lrs.paginate(page: params[:page], per_page: 30)
     @manifests = @lane.active_manifests
+    @manifest_count = @manifests.count
     @manifest = @lane.manifests.new()
   end
 
