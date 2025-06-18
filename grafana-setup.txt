@@ -5,7 +5,7 @@ wget https://github.com/prometheus/prometheus/releases/download/v2.52.0/promethe
 tar xvf prometheus-2.52.0.linux-amd64.tar.gz
 cd prometheus-2.52.0.linux-amd64
 
-✅ 2. Run Prometheus
+2. Run Prometheus
 
 ./prometheus --config.file=prometheus.yml
 Start the exporter server before running your app
