@@ -5,9 +5,23 @@ require 'prometheus_exporter/instrumentation/delayed_job'
 
 Rails.application.middleware.unshift PrometheusExporter::Middleware
 
-PrometheusExporter::Instrumentation::Process.start(type: 'web')
-PrometheusExporter::Instrumentation::Process.start(type: "master")
-PrometheusExporter::Instrumentation::Process.start(type: "delayed_job")
-PrometheusExporter::Instrumentation::Process.start(type: "ruby")
+RAILS_PROCESS_TYPE =
+  if defined?(PhusionPassenger)
+    "passenger"
+  elsif $PROGRAM_NAME.include?('delayed_job')
+    "delayed_job"
+  elsif $PROGRAM_NAME.include?('rake') || ARGV.include?('jobs:work')
+    "delayed_job"
+  elsif $PROGRAM_NAME.include?('/home/sandeep/.rbenv/versions/2.4.10/bin/rake')
+    "rake"
+  elsif $PROGRAM_NAME.include?('rails') || ARGV.include?('script/rails')
+    "web"
+  elsif $PROGRAM_NAME.include?('script/rails') && ARGV.include?('c')
+    "ruby"
+  else
+    "unknown"
+  end
 
+Rails.logger.info "Booting via:  #{$PROGRAM_NAME}, #{RAILS_PROCESS_TYPE}, #{ARGV}"
+PrometheusExporter::Instrumentation::Process.start(type: "#{RAILS_PROCESS_TYPE}")
 PrometheusExporter::Instrumentation::DelayedJob.register_plugin
