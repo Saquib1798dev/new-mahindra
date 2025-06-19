@@ -848,7 +848,6 @@ Migration::Application.routes.draw do
         get :apply_filter
         get :weight_volume_details        
         get :fetch_appointment_slots
-        get :search_lanes
       end
       match :update_stop_sequence, :on => :member, via: [:get, :put, :post, :patch, :delete]
       match :rearrange_stop_sequence, :on => :member, via: [:get, :put, :post, :patch, :delete]

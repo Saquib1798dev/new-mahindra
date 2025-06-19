@@ -13,7 +13,7 @@ class User < ActiveRecord::Base
   DISABLE_DISABLED_BY_ADMIN = 'DISABLED_BY_ADMIN'
   # attr_accessor :request_uuid
   #this is commented by developer -saquib 
-  #audited :except=> [:password,:updater_id,:logged_in_at,:current_user_token,:api_key,:sign_in_count,:last_sign_in_at, :current_sign_in_at, :current_sign_in_ip, :created_at, :updated_at, :last_sign_in_at, :last_sign_in_ip, :logged_in_at, :current_user_token ]
+  audited :except=> [:password,:updater_id,:logged_in_at,:current_user_token,:api_key,:sign_in_count,:last_sign_in_at, :current_sign_in_at, :current_sign_in_ip, :created_at, :updated_at, :last_sign_in_at, :last_sign_in_ip, :logged_in_at, :current_user_token ]
   ###############################
   # apply_simple_captcha                :message => "^Captcha letters did not match"
   # all userstamps refer to this model
