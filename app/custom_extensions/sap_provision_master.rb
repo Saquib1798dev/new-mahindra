@@ -515,6 +515,7 @@ class SapProvisionMaster
       if doc_no.to_i.zero?
         message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS")&.detect{|msg| msg["MSG_SNO"] == 0}.try(:[], "MESSAGE")
         doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
+        fisc_year = message&.match(/Document .*?\/.*?\/(\d{4}) already/)&.captures&.first
       end
       generate_general_event("SAP Provision :: SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
       update_csv_file(revenue_json, doc_no, b)
