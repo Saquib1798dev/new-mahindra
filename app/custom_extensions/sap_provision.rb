@@ -435,7 +435,7 @@ class SapProvision::Create
         if active_cost.present?
           active_revenue.update_attributes({linked_detail_id: active_cost.id})
           active_cost.update_attributes({linked_detail_id: active_revenue.id})          
-          unless active_revenue.created?
+          # unless active_revenue.created? ## Commented
             if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
               Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
               ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_cost.id, active_cost.class.name)            
@@ -443,7 +443,7 @@ class SapProvision::Create
               Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
               active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
             end
-          end
+          # end
         end
       end
     end
