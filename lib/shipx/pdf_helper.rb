@@ -21,12 +21,37 @@ module PdfHelper
     @content
   end
 
-  def self.prepare_pdf(content='', template=nil)
+  # old code comment for fesob bulk invoice email issue
+  def self.prepare_pdf1(content='', template=nil)
     @content = content
     pdf = WickedPdf.new.pdf_from_string( ApplicationController.new.render_to_string(:template => 'pdf/default', :formats => 'pdf',  :locals => {:@content => @content}) , zoom: 1.15, margin: {right: 0}, orientation: orientation(template), enable_local_file_access: true)
     Rails.logger.info "Logger 1 >>> PdfHelper module >>> prepare_pdf content: #{@content.inspect} template: #{template} pdf: #{pdf.inspect}"
     pdf
   end
+
+  # new code for fesob bulk invoice email issue
+  def self.prepare_pdf(content = '', template = nil)
+    @content = content
+    pdf = WickedPdf.new.pdf_from_string(
+      ApplicationController.new.render_to_string(
+        template: 'pdf/default',
+        formats: ['pdf'],
+        layout: false,
+        locals: {:@content => @content}
+      ),
+      zoom: 1.15,
+      margin: { right: 0 },
+      orientation: orientation(template),
+      enable_local_file_access: true
+    )
+
+    Rails.logger.info(">>>> Logeer 2 email_bulk_invoices >>>> self.prepare_pdf #{pdf[0..30].inspect}")
+
+    pdf.force_encoding("ASCII-8BIT") if pdf.respond_to?(:force_encoding)
+
+    pdf  # ✅ ensure it's returned
+  end
+
 
   def self.orientation(template)
     template.to_s.downcase.include?('landscape') ? 'Landscape' : 'Portrait'
