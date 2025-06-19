@@ -11,9 +11,11 @@
 </div>
 <div class="clear"></div>
 <div><strong>Search for LR's:</strong></div>
-<%= form_tag url_for(action: 'new_planner_content', service_provider_id: current_company, id: @lane.id), method: :get, html: { class: 'form threeCol', id: 'lrs_list_form' } do %>
+
+<%= form_tag url_for(new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane)), method: :get, html: { class: 'form threeCol', id: 'lrs_list_form' } do %>
 <br />
 <table >
+  <%= hidden_field_tag :page_type, params[:page_type] %>
   <tr>
     <td>
       <div id ="radio_buttons" class="form_row">
