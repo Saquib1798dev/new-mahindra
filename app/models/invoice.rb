@@ -2242,9 +2242,7 @@ class Invoice < ActiveRecord::Base
       content = i.pdf_line(current_company_id, current_user, content)
       content += ' <p style="page-break-before: always"/> '
     end
-    # attachments["bulk_invoice.pdf"] = PdfHelper.prepare_pdf(content)
-    attachments['bulk_invoice.pdf'] = { mime_type: 'application/pdf', content: PdfHelper.prepare_pdf(content) }
-    Rails.logger.info("Attachment size: #{attachments['bulk_invoice.pdf']&.bytesize}")
+    attachments["bulk_invoice.pdf"] = PdfHelper.prepare_pdf(content)
     NotificationMailer.mail_with_attachments(self, params[:email], email_subject, email_content, attachments).deliver
   end
 
