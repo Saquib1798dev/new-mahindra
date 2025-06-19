@@ -2,8 +2,12 @@
 require 'prometheus_exporter/middleware'
 require 'prometheus_exporter/instrumentation'
 require 'prometheus_exporter/instrumentation/delayed_job'
+require 'socket'
+
 
 Rails.application.middleware.unshift PrometheusExporter::Middleware
+
+HOST_NAME = Socket.gethostname
 
 RAILS_PROCESS_TYPE =
   if defined?(PhusionPassenger)
@@ -22,6 +26,6 @@ RAILS_PROCESS_TYPE =
     "unknown"
   end
 
-Rails.logger.info "Booting via:  #{$PROGRAM_NAME}, #{RAILS_PROCESS_TYPE}, #{ARGV}"
-PrometheusExporter::Instrumentation::Process.start(type: "#{RAILS_PROCESS_TYPE}")
+Rails.logger.info "Booting via:  #{HOST_NAME}, #{$PROGRAM_NAME}, #{RAILS_PROCESS_TYPE}, #{ARGV}"
+PrometheusExporter::Instrumentation::Process.start(type: "#{RAILS_PROCESS_TYPE}", labels: { host_name: "#{HOST_NAME}" })
 PrometheusExporter::Instrumentation::DelayedJob.register_plugin
