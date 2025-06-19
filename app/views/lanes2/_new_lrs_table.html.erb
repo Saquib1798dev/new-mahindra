@@ -1,80 +1,84 @@
 <div class="clearfix"> </div>
-<div class="Left" style="width: 50%;">
-  <table class="data tablesorter zebra" style="margin: 0;">
-    <thead>
-     <tr>
-        <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/></th>
-        <th>Number</th>
-        <th style="width:150px;">Consignor</th>
-        <th>Consignee</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% lrs.each do |lr| %>
-        <tr class="<%=cycle 'odd','even'%>">
-          <td class='noprint'>
-            <% if current_user.can_add_lr_to_manifest?(@manifest, lr) %>
-              <input type="checkbox" name="lrs[<%=lr.id%>]" class="lr_select"/> 
-            <% end %>
-          </td>
-          <td><%= link_to lr.number, consignment_path(lr) %>
-            <% if lr.display_package_items.size != lr.number_of_package_labels %>
-              <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"/>
-            <% end %>
-          </td>
-          <td>
-            <%= my_h lr.consignor_company_name %> /
-            <%= my_h lr.consignor_address.try(:name) %>
-          </td>
-          <td>
-            <%= my_h lr.consignee_company_name %> /
-            <%= my_h lr.consignee_address.try(:name) %>
-          </td>
-         </tr>
-      <% end %>
-    </tbody> 
-  </table>
-</div>
-<div class="Right" style="width: 48%; float:right;">
-  <table class="invisible_table zebra data tablesorter" id="manifest_table">
-  <thead>
-    <tr>
-      <th></th>
-      <th>Number</th>
-      <th>V/F#</th>
-      <th>Status</th>
-    </tr>
-  </thead>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1%;">
+  <div class="Left" style="width: 50%;">
+    <table class="data tablesorter zebra" style="margin: 0;">
+      <thead>
+        <tr>
+          <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/></th>
+          <th>Number</th>
+          <th style="width:150px;">Consignor</th>
+          <th>Consignee</th>
+          <th class="{sorter: false} noprint">Info</th> <!-- ➕ Column Header -->
+        </tr>
+      </thead>
+      <tbody>
+        <% lrs.each do |lr| %>
+          <!-- Main Row -->
+          <tr class="<%= cycle 'odd', 'even' %> lr-row" data-lr-id="<%= lr.id %>">
+            <td class='noprint'>
+              <% if current_user.can_add_lr_to_manifest?(@manifest, lr) %>
+                <input type="checkbox" name="lrs[<%= lr.id %>]" class="lr_select"/>
+              <% end %>
+            </td>
+            <td>
+              <%= link_to lr.number, consignment_path(lr) %>
+              <% if lr.display_package_items.size != lr.number_of_package_labels %>
+                <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"></i>
+              <% end %>
+            </td>
+            <td><%= my_h lr.consignor_company_name %> / <%= my_h lr.consignor_address.try(:name) %></td>
+            <td><%= my_h lr.consignee_company_name %> / <%= my_h lr.consignee_address.try(:name) %></td>
 
-  <tbody>
-  <% facility_ids = current_user.facility_ids %>
-  <% if @manifests.present? %>
-    <% for manifest in @manifests %>
-      <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
-        <% if manifest.lane.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
-          <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" <%= 'disabled' if params[:page_type] == 'new_trip' %>></td>
-        <% else %>
-          <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" disabled></td>
-        <%end%>
-        <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
-        <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
-        <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
-      </tr>
-    <% end %>
-  <% end %>
-  <table class="data tablesorter zebra available_table_in_lanes hidden">
-    <thead>
-    <tr><td id="vehicle_type_label"><b>Vehicle Type:-</b></td><td colspan="3" id="vehicle_type"></td></tr>
-     <tr>
-        <th>Vehicle #</th>
-        <th id="available_vehicles_fields">Location</th>
-        <th id="assigned_vehicles_fields">Assigned Trips</th>
-        <th>&nbsp;</th>
-      </tr>
-    </thead>
-    <tbody id="lane_procurement_list">
-    </tbody> 
-  </table>  
+            <!-- ➕ Button at Last Column -->
+            <td class="expand-button-cell">
+              <button type="button" class="toggle-lr-info" title="Show More">➕</button>
+            </td>
+          </tr>
+
+          <!-- Expandable Row -->
+          <tr class="lr-details-row" style="display: none;">
+            <td colspan="5" class="lr-details-container">
+                <strong>Do no:</strong> <%= lr.consignment_invoice.pluck(:delivery_order_number).join(', ') %><br>
+                <strong>Inv ref no:</strong> <%= lr.contents.pluck(:inventory_reference).join(', ') %><br>
+                <strong>Inv no:</strong> <%= lr.invoice_number %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <%= will_paginate @lrs, param_name: :lrs_page %>
+  </div>
+  <div class="Right" style="width: 48%; float:right;">
+    <table class="invisible_table zebra data tablesorter" id="manifest_table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Number</th>
+          <th>V/F#</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% facility_ids = current_user.facility_ids %>
+        <% if @manifests.present? %>
+          <% for manifest in @manifests %>
+            <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
+              <% if (manifest.ptl? || manifest.truck_category.present?) && !manifest.is_generic_trip? && manifest.can_add_lrs?(current_user) && can_add_lrs_to_dispatched_trip_from_origin(manifest) && manifest.from_challan_id.blank? && manifest.holds.blank? && manifest.challan&.holds.blank? %>
+                <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" <%= 'disabled' if params[:page_type] == 'new_trip' %>></td>
+              <% else %>
+                <td><input type="radio" class="manifest-radio" name="id" value="<%= manifest.id %>" disabled></td>
+              <%end%>
+              <td><%=link_to my_h(manifest.number), manifest %><%= annotate_manifest_if_required(manifest) %><%= common_hold_status_icon(manifest) %> <% if manifest.delayed? %><span class= 'red_dot' title= "Delayed"></span><% end %></td>
+              <td><%=my_h "#{manifest.vehicle_number} #{manifest.truck_category.try(:name)}" %></td>
+              <td><%=dispatch_event_status(manifest, manifest.last_dispatch_event) %></td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+    <%= will_paginate @manifests, param_name: :manifests_page %>
+  </div>
 </div>
 <div class="clearfix"> </div>
 
@@ -150,4 +154,31 @@ $(document).ready(function () {
   });
 });
 
+$(document).on('click', '.toggle-lr-info', function () {
+  const $btn = $(this);
+  const $row = $btn.closest('tr');
+  const $detailsRow = $row.next('.lr-details-row');
+
+  $detailsRow.toggle();
+
+  $btn.text($detailsRow.is(':visible') ? '➖' : '➕');
+});
 </script>
+
+<style>
+.toggle-lr-info {
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  color: #007bff; /* Optional: blue color */
+  padding: 0;
+  margin: 0;
+}
+.toggle-lr-info:focus,
+.toggle-lr-info:active {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+</style>

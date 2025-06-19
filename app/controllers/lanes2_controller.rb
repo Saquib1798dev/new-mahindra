@@ -440,23 +440,24 @@ class Lanes2Controller < DesktopController
 
   def new_planner_content
     get_lane
-    @lrs = @lane.all_eligible_lrs(current_user)
+    @lrs = @lane.all_eligible_lrs(current_user).sort_by(&:created_at).reverse
     if params[:lrs].present? && params[:lrs][:numbers].present?
       searched_lr = params["lrs"][:numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
       @lrs = case params[:theme]
              when 'LR No.'
                @lrs.select{|lr| searched_lr.include? lr.number}
              when 'DO No.'
-               @lrs.select{|lr| searched_lr.include? lr.consignment_invoice.first.delivery_order_number}
+               @lrs.select{|lr| (lr.consignment_invoice.pluck(:delivery_order_number) & searched_lr).any? }
              when 'Inv Ref No.'
-               @lrs.select{|lr| searched_lr.include? lr.contents.first.inventory_reference}
+               @lrs.select{|lr| (lr.contents.pluck(:inventory_reference) & searched_lr).any?}
              when 'Inv No.'
-               @lrs.select{|lr| searched_lr.include? lr.invoice_number}
+               @lrs.select{|lr| (lr.invoice_number.to_s.split(",").map(&:strip) & searched_lr).any?}
              end
     end
-    @lrs = @lrs.paginate(page: params[:page], per_page: 30)
+    @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
     @manifests = @lane.active_manifests
     @manifest_count = @manifests.count
+    @manifests = @manifests.paginate(page: params[:manifests_page],  per_page: 10)
     @manifest = @lane.manifests.new()
   end
 

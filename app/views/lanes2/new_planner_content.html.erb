@@ -75,7 +75,7 @@
   </table>
 </fieldset>
   <%= render 'new_lrs_table', :show_checkbox => true, :lrs => @lrs %>
-  <%= will_paginate @lrs %>
+
   <div class="clear">
     <span class="button"><button type="submit"><%= params[:page_type] == "new_trip" ? 'Create new trip' : 'Add' %></button></span>
   </div>
