@@ -949,6 +949,11 @@ class TransportOrder < ActiveRecord::Base
         new_charge = (total / lr_count)
       end
 
+      if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
+        unit_charge = charge
+      else
+        unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
+      end
       
       # Special condition: "LR charge" => units = 1
       if item&.description&.to_s.downcase == "lr_charge" || item&.description&.to_s.downcase == "documentation_charge"
