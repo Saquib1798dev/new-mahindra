@@ -981,8 +981,8 @@ class TransportOrder < ActiveRecord::Base
       Rails.logger.info "Logger 1 each -> add_group_wise_new_charge_line_items #{item.inspect}----#{charges.inspect}"
       # Apply new freight charge
       if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
-       new_charge = charge
-
+        new_charge = charge
+        unit_charge = charge
       # Apply detention charge (split across LRs)
       else
         # All other charges split across LRs
@@ -999,7 +999,7 @@ class TransportOrder < ActiveRecord::Base
         units = item.units.to_f
         estimated_units = item&.estimated_units
       end
-      unit_charge = units > 0 ? (new_charge / units) : 0.0
+      # unit_charge = units > 0 ? (new_charge / units) : 0.0
       if item&.description&.to_s.downcase == "cgst_tax"
         new_charge = item&.total_charge
         unit_charge = item&.unit_charge
