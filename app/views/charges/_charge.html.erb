@@ -65,6 +65,8 @@
   <td  class="total">
     <% if @response.try(:request).present? && @response.request.is_a?(ProposalRequest) %>
       <span><%= two_digit_precision(c.object.unit_charge, false, true) %></span>
+    <% elsif c.object.unit_measure == 'DISTRIBUT' %>
+      <span><%= two_digit_precision(c.object.total_charge) %></span>
     <% else %>
       <span  id="<%=get_charge_id('total', c.object.sequence_number)%>"><%= two_digit_precision(c.object.total_charge, false, true) %></span>
     <% end %>
