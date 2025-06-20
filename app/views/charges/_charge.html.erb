@@ -29,7 +29,13 @@
 
   <td  class="unit_charge">
     <% if c.object.read_only %>
-      <%= two_digit_precision(c.object.unit_charge) %>
+      <% if c.object.unit_measure == 'DISTRIBUT' %>
+        <!-- Show blank for DISTRIBUT -->
+        <%= "" %>
+      <% else %>
+        <%= two_digit_precision(c.object.unit_charge) %>
+      <% end %>
+      <%#= two_digit_precision(c.object.unit_charge) %>
       <span  id="<%=get_charge_id('unit_charge', c.object.sequence_number)%>"><%= c.hidden_field :unit_charge %></span>
     <% else -%>
       <span  id="<%=get_charge_id('unit_charge', c.object.sequence_number)%>"><%= c.text_field :unit_charge, :size => 6 %></span>
@@ -65,8 +71,6 @@
   <td  class="total">
     <% if @response.try(:request).present? && @response.request.is_a?(ProposalRequest) %>
       <span><%= two_digit_precision(c.object.unit_charge, false, true) %></span>
-    <% elsif c.object.unit_measure == 'DISTRIBUT' %>
-      <span><%= two_digit_precision(c.object.total_charge) %></span>
     <% else %>
       <span  id="<%=get_charge_id('total', c.object.sequence_number)%>"><%= two_digit_precision(c.object.total_charge, false, true) %></span>
     <% end %>
