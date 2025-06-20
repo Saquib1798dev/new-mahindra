@@ -954,14 +954,14 @@ class TransportOrder < ActiveRecord::Base
       else
         unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
       end
-      
+      desc = item&.description.to_s.downcase
       # Special condition: "LR charge" => units = 1
-      if item&.description&.to_s.downcase == "lr_charge" || item&.description&.to_s.downcase == "documentation_charge"
+      if ["lr_charge", "documentation_charge", "detention_charge", "loading_charge", "unloading_charge", "cgst_tax", "sgst_tax", "igst_tax", "other_penalty"].include?(desc)
         units = 1
         estimated_units = 1
       else
-        units = item.units.to_f
-        estimated_units = item&.estimated_units
+        units = self&.weight.to_f
+        estimated_units = units
       end
       # unit_charge = units > 0 ? (new_charge / units) : 0.0
       if item&.description&.to_s.downcase == "cgst_tax"
