@@ -3179,7 +3179,7 @@ class TransportOrder < ActiveRecord::Base
 
   def recompute_weight_based_on_lrs
     Challan.transaction do
-      return unless requestable.is_a?(Request)
+      # return unless requestable.is_a?(Request) # Commented regarding Ticket number I1624
       case requestable_for_billing
       when Lr       then ch_lrs = [requestable_for_billing]
       when Manifest then ch_lrs = requestable_for_billing.lrs
@@ -3194,7 +3194,7 @@ class TransportOrder < ActiveRecord::Base
 
       _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
       [self, _trip_order].compact.each do |_to|
-        Rails.logger.info("Recompute Weight Based on Lrs weight update: id: #{_to&.id} => (old value, new value), weight_measure: (#{_to.weight_measure}, #{wt_measure}), weight: (#{_to.weight}, #{total_weight}), number_of_pieces: (#{_to.number_of_pieces} ,#{number_of_items.to_i})")
+        Rails.logger.info("recompute_weight_based_on_lrs:: id: #{_to&.id} => (old value, new value), weight_measure: (#{_to.weight_measure}, #{wt_measure}), weight: (#{_to.weight}, #{total_weight}), number_of_pieces: (#{_to.number_of_pieces} ,#{number_of_items.to_i})--------------------------challan : #{self.inspect}")
         _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
       end
     end

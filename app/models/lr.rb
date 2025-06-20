@@ -3431,16 +3431,9 @@ extend Memoist
         self.weight, self.weight_measure = invoice_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
       else
         new_weight_in_kgs = contents_weight_in_kgs
+        Rails.logger.info("recompute_weight_if_required:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
         self.weight, self.weight_measure = content_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
       end
-      if (weight_changed? || volume_changed?) && manifests.present?
-        m_challan = manifests.first.challan
-        m_lane = manifests.first.lane
-        if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
-          m_challan.recompute_weight_based_on_lrs
-        end
-      end
-
     end
   end
 
@@ -3470,6 +3463,14 @@ extend Memoist
         _manifest.planned_stops.each do |_stop|
           _manifest.recompute_weight_and_volume_for_stop(_stop)
         end
+      end
+    end
+    if (weight_changed? || volume_changed?) && manifests.present?
+      m_challan = manifests.first.challan
+      m_lane = manifests.first.lane
+      if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
+        Rails.logger.info("recompute_weight_and_volume_on_all_trips:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
+        m_challan.recompute_weight_based_on_lrs
       end
     end
   end
