@@ -110,43 +110,6 @@
   </div>
 </div>
 
-<% content_for(:jq) do -%>
-  var ids = <%= @lanes.map(&:id) %>
-
-  var update_content = function(i) {
-    var num = i || 0;
-    var id  = ids[num];
-    if(num < ids.length){
-      $.ajax({url: "/service_providers/<%= current_company_id %>/lanes2/"+ids[num]+"/planner_content",
-      dataType: 'script',
-      success: function(data){ update_content(num+1)}
-      });
-    }
-  };
-  update_content();
-
-  $("img[alt='Refresh']").on('click', (function(e){
-    var id = $(this).attr('id');
-    var img = '<%= image_tag "spinner.gif", alt: "Spinner", id: "spinner" %>'
-    $('.lrs_count_'+id).html(img);
-    $('.lrs_weight_'+id).html('');
-    $('.lrs_volume_'+id).html('');
-    $('.lrs_charges_+id').html('');
-    $('.trip_count_'+id).html(img);
-    $.ajax({url: "/service_providers/<%= current_company_id %>/lanes2/"+id+"/planner_content", dataType: 'script' });
-  }));
-
- $(document).ready(function() {
-   $('.has-tooltip').tooltip();
-});
-
-$('#facility_name').change(function () {
-    if ($('#facility_name').val() == ''){
-      $('#stop_id').val('');
-    }else{
-    }
-  });
-<% end -%>
 <script type="text/javascript">
   function showLaneLrsWeight(lane_data){
   $('#lane-data-modal').modal('show');

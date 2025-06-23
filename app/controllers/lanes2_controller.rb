@@ -430,11 +430,11 @@ class Lanes2Controller < DesktopController
     @searched_lane = params[:q] if params[:q].present?
     @operation_type = params[:operation_type].presence || 'is_pickup_lane'
     shipper_id = params[:shipper_id].to_i if params[:shipper_id].present?
-    f = Facility.find_by_id(params[:facility_id].to_i) if params[:facility_id].present?
+    facility = Facility.find_by_id(params[:facility_id].to_i) if params[:facility_id].present?
     @stop = Facility.find_by_id(params[:stop_id]) if params[:stop_id].present?
-    org_coordinates = [f.coordinate.try(:id), f.inventory_facility.try(:coordinate).try(:id), f.subscribed_facility_coordinates_ids].flatten.uniq.compact if f.present?
+    org_coordinates = [facility.coordinate.try(:id), facility.inventory_facility.try(:coordinate).try(:id), facility.subscribed_facility_coordinates_ids].flatten.uniq.compact if facility.present?
     company_group_lane_id = params[:company_group_id].to_i if params[:company_group_id].present?
-    @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id, @searched_lane)
+    @lanes = current_user&.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id, @searched_lane)
     @lanes = @lanes.paginate(page: params[:page], per_page: 30)
     @lanes
   end  
@@ -455,10 +455,13 @@ class Lanes2Controller < DesktopController
                @lrs.select{|lr| (lr.invoice_number.to_s.split(",").map(&:strip) & searched_lr).any?}
              end
     end
+
     @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
     @manifests = @lane.active_manifests
     @manifest_count = @manifests.count
     @manifests = @manifests.paginate(page: params[:manifests_page],  per_page: 10)
+
+    # Need to render this on both page_type => new_trip(manifest with fresh object)/existing_trip(initially  it is fresh obj after selection of manifest then fresh manifest will be replaced by selected manifest)
     @manifest = @lane.manifests.new()
   end
 
