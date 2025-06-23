@@ -977,10 +977,8 @@ class TransportOrder < ActiveRecord::Base
 
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}---#{unit_charge.inspect}"
       if desc == "other_penalty"
-        unit_charge = item.unit_charge.to_f.abs
-        total_charge = item.total_charge.to_f # This should already be negative
-      else
-        unit_charge = item.unit_charge.to_f
+        unit_charge = unit_charge.to_f.abs
+        total_charge = total_charge.to_f # This should already be negative
       end
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
