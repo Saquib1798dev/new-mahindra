@@ -992,8 +992,6 @@ class TransportOrder < ActiveRecord::Base
 
       if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
         unit_charge = charge
-      else
-        unit_charge = units > 0 ? (new_charge / units).round(2) : 0.0
       end
       desc = item&.description.to_s.downcase
       # Special condition: "LR charge" => units = 1
@@ -1004,7 +1002,7 @@ class TransportOrder < ActiveRecord::Base
         units = self&.weight.to_f
         estimated_units = units
       end
-      # unit_charge = units > 0 ? (new_charge / units) : 0.0
+      unit_charge = units > 0 ? (new_charge / units) : 0.0
       if item&.description&.to_s.downcase == "cgst_tax"
         new_charge = item&.total_charge
         unit_charge = item&.unit_charge
@@ -1017,7 +1015,14 @@ class TransportOrder < ActiveRecord::Base
         new_charge = item&.total_charge
         unit_charge = item&.unit_charge
       end
+
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}---#{unit_charge.inspect}"
+      if desc == "other_penalty"
+        unit_charge = item.unit_charge.to_f.abs
+        total_charge = item.total_charge.to_f # This should already be negative
+      else
+        unit_charge = item.unit_charge.to_f
+      end
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
         description: item.description,
