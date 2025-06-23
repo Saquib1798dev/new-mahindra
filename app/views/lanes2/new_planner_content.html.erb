@@ -1,0 +1,259 @@
+<div class="primary" style="width: 100%;">
+  <div style="display: flex; align-items: center; gap: 25%;">
+    <h3>Lane: <%= @lane.name %></h3>
+    <div>
+      Trips: <span class="h1_size"><%= link_to @manifest_count, active_manifests_service_provider_lanes2_path(@lane.service_provider_id, @lane.id), class: "tipsy_tag", title: "View active trips for this lane", method: :get %></span>
+    </div>
+    <div>
+      <%= link_to image_tag('back.png', :alt => 'back', :title => 'Go back to planning dashboard', :class => 'tipsy_tag'), new_planner_service_provider_lanes2_index_path(current_company) %>
+    </div>
+  </div>
+</div>
+<div class="clear"></div>
+<div><strong>Search for LR's:</strong></div>
+
+<%= form_tag url_for(new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane)), method: :get, html: { class: 'form threeCol', id: 'lrs_list_form' } do %>
+<br />
+<table >
+  <%= hidden_field_tag :page_type, params[:page_type] %>
+  <tr>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+          <% theme = 'LR No.' %>
+          <%= radio_button_tag 'theme', 'LR No.', @theme = theme %>
+          <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'DO No.' %>
+        <%= radio_button_tag 'theme', 'DO No.', @theme = theme %>
+        <strong><%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv Ref No.' %>
+        <%= radio_button_tag 'theme', 'Inv Ref No.', @theme = theme %>
+        <strong> <%= theme.titleize %> </strong>
+      </div>
+    </td>
+    <td>
+      <div id ="radio_buttons" class="form_row">
+        <% theme = 'Inv No.' %>
+        <%= radio_button_tag 'theme', 'Inv No.', @theme = theme %>
+        <strong><%= theme.titleize %></strong>
+      </div>
+    </td>
+  </tr>
+</table>
+    <p class="bigger_font"></p>
+<%= text_area_tag "lrs[numbers]", "",  :rows => 3, :cols => 60 , required: true %>
+<br/>
+
+<em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
+<div class="clearfix" align="center">
+   <span class="button">
+      <button type="submit" onclick="">Search LR's</button>
+   </span>
+</div>
+<% end %>
+<% form_url = params[:page_type] == "new_trip" ? create_trip_form_lanes2_path(@lane, page_type:  params[:page_type]) : '#' %>
+<% remote_flag = params[:page_type] == "new_trip" %>
+<% html_opts = params[:page_type] == "new_trip" ? { class: "full_width lrs_list" } : { class: "full_width no_border_form", id: "lrs_list_form" } %>
+
+<%= form_for @manifest, url: form_url, html: html_opts, remote: remote_flag do |f| %>
+  <fieldset class="Left" style="width: 850px;">
+  <table class="invisible_table data">
+    <tr>
+      <tr class="odd">
+          <td id="manifest_lrs_size"></td>
+          <td id="manifest_lrs_items"></td>
+          <td id="manifest_lrs_weight"></td>
+          <td id="manifest_lrs_volume"></td>
+          <td id="manifest_lrs_charges"></td>
+      </tr>
+    </tr>
+  </table>
+</fieldset>
+  <%= render 'new_lrs_table', :show_checkbox => true, :lrs => @lrs %>
+
+  <div class="clear">
+    <span class="button"><button type="submit"><%= params[:page_type] == "new_trip" ? 'Create new trip' : 'Add' %></button></span>
+  </div>
+<% end %>
+<div class="clear"></div>
+<br/>
+
+<% content_for(:jq) do %>
+$(".datetime").datetimeselect({time: true});
+selector_function = function() {
+  $(document).on("click", "#select_all", function() {
+    if ($(this).is(':checked')) {
+      $(".lr_select").prop("checked", true);
+      update_manifest_summary_multiple($('.lr_select:checked'));
+    }
+    else{
+      var flag = false;
+      $(".lr_select").prop("checked", false);
+      remove_lr_from_manifest(0, 0, 0, 0,flag);
+    }
+  });
+};
+
+sorter_function = function() {
+  $(".tablesorter").tablesorter({
+    headers: {0:{sorter:false}, 10:{sorter: false}} // no sorting on first column -- checkbox
+  });
+};
+
+   sorter_function();
+   selector_function();
+
+  current_manifest_lrs_size = 0;
+  current_manifest_lrs_items = 0;
+  current_manifest_lrs_weight = 0.0;
+  current_manifest_lrs_volume = 0.0;
+  current_manifest_lrs_charges = 0.0;
+  original_manifest_lrs_size = 0;
+  original_manifest_lrs_items = 0;
+  original_manifest_lrs_weight = 0.0;
+  original_manifest_lrs_volume = 0.0;
+  original_manifest_lrs_charges = 0.0;
+
+  repaint_manifest_summary = function() {
+    $('#manifest_lrs_size').html("<b>Consignments: </b>" + current_manifest_lrs_size);
+    $('#manifest_lrs_items').html("<b>Packages: </b>" + current_manifest_lrs_items);
+    $('#manifest_lrs_weight').html("<b>Total Weight: </b>" + current_manifest_lrs_weight.toFixed(3) + " <%= Lr::KGS %>");
+    $('#manifest_lrs_volume').html("<b>Total Volume: </b>" + current_manifest_lrs_volume.toFixed(3) + " cft");
+    $('#manifest_lrs_charges').html("<b>Total Charges: </b>" + "<span>&#8377; </span>" + current_manifest_lrs_charges.toFixed(3));
+  };
+
+
+  set_lrs_data = function(size, items, weight, volume, charges) {
+    current_manifest_lrs_size = size;
+    current_manifest_lrs_items = items;
+    current_manifest_lrs_weight = weight;
+    current_manifest_lrs_volume = volume;
+    current_manifest_lrs_charges = charges;
+    original_manifest_lrs_size = size;
+    original_manifest_lrs_items = items;
+    original_manifest_lrs_weight = weight;
+    original_manifest_lrs_volume = volume;
+    original_manifest_lrs_charges = charges;
+    repaint_manifest_summary();
+  };
+
+  set_lrs_data_to_orignal = function() {
+    current_manifest_lrs_size = original_manifest_lrs_size;
+    current_manifest_lrs_items = original_manifest_lrs_items;
+    current_manifest_lrs_weight = original_manifest_lrs_weight;
+    current_manifest_lrs_volume = original_manifest_lrs_volume;
+    current_manifest_lrs_charges = original_manifest_lrs_charges;
+    repaint_manifest_summary();
+  };
+
+  add_lr_to_manifest = function(items, weight, volume, charges) {
+    current_manifest_lrs_size += 1 ;
+    current_manifest_lrs_items += items;
+    current_manifest_lrs_weight += weight;
+    current_manifest_lrs_volume += volume;
+    current_manifest_lrs_charges +=charges;
+    repaint_manifest_summary();
+  };
+  remove_lr_from_manifest = function(items, weight, volume, charges , flag) {
+   if (flag == false){
+    current_manifest_lrs_size   = 0;
+    current_manifest_lrs_items  = 0;
+    current_manifest_lrs_weight = 0;
+    current_manifest_lrs_volume = 0;
+    current_manifest_lrs_charges = 0;
+  }
+  else
+  {
+    current_manifest_lrs_size -= 1 ;
+    current_manifest_lrs_items -= items;
+    current_manifest_lrs_weight -= weight;
+    current_manifest_lrs_volume -= volume;
+    current_manifest_lrs_charges -=charges;
+  }
+    repaint_manifest_summary();
+  };
+
+    set_lrs_data(0, 0, 0, 0, 0);
+
+
+
+   update_manifest_summary = function($checkbox) {
+    update_manifest_summary_for_one($checkbox);
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+
+  <!-- Vehicle Weight Percentage check -->
+
+  update_manifest_summary_for_one = function($checkbox) {
+    var lr_weight = parseFloat($checkbox.closest('td').siblings('.lrs_table_weight_kgs').text());
+    var lr_volume = parseFloat($checkbox.closest('td').siblings('.lrs_table_volume_cft_for_lane').text());
+    var lr_items = parseFloat($checkbox.closest('td').siblings('.lrs_table_items').text());
+    var lr_charges =parseFloat($checkbox.closest('td').siblings('.lrs_table_charges').text());
+    if ($checkbox.is(':checked')) { 
+      add_lr_to_manifest(lr_items, lr_weight, lr_volume, lr_charges);
+    } else {
+      remove_lr_from_manifest(lr_items, lr_weight, lr_volume, lr_charges);
+    }
+  };
+
+  update_manifest_summary_multiple = function($checkboxes) {
+    set_lrs_data_to_orignal();
+    $checkboxes.each(function(index, checkbox) {
+      update_manifest_summary_for_one($(checkbox));
+    });
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+<!-- End -->
+
+<!-- Removal of LRs -->
+  update_manifest_summary_for_remove_lrs = function($checkbox) {
+    update_manifest_summary_for_one_for_remove_lrs($checkbox);
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+
+  update_manifest_summary_for_one_for_remove_lrs = function($checkbox) {
+    var lr_weight = parseFloat($checkbox.closest('td').siblings('.lrs_table_weight_kgs').text());
+    var lr_volume = parseFloat($checkbox.closest('td').siblings('.lrs_table_volume_cft_for_lane').text());
+    var lr_items = parseFloat($checkbox.closest('td').siblings('.lrs_table_items').text());
+    var lr_charges = parseFloat($checkbox.closest('td').siblings('.lrs_table_charges').text());
+
+    if ($checkbox.is(':checked')) {
+      add_lr_to_manifest(lr_items, lr_weight, lr_volume, lr_charges);
+    } else {
+      remove_lr_from_manifest(lr_items, lr_weight, lr_volume, lr_charges);
+    }
+  };
+
+  update_remove_lr_manifest_summary_multiple = function($checkboxes) {
+    $checkboxes.each(function(index, checkbox) {
+      update_manifest_summary_for_one_for_remove_lrs($(checkbox));
+    });
+    $('#manifest_lrs_size').closest('tr').effect('highlight', {}, 1000);
+  }
+<!-- End -->
+
+  $('.lr_select').click(function(){
+     if ( $('.lr_select').is(':checked') == false)
+     {
+       $("#select_all").prop("checked", false);
+     }
+          $checked = $(this);
+      if ($(this).is(':checked')) {
+          update_manifest_summary($checked);
+      }else{
+          update_manifest_summary_for_remove_lrs($checked);
+      }
+  });
+$().ready(function() {
+   $("#select_all").prop("checked", false);
+   $(".lr_select").prop("checked", false);
+});
+<% end %>
+

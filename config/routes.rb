@@ -844,6 +844,7 @@ Migration::Application.routes.draw do
     resources :lanes2 do
       collection do
         get :planner
+        get :new_planner
         get :apply_filter
         get :weight_volume_details        
         get :fetch_appointment_slots
@@ -878,6 +879,7 @@ Migration::Application.routes.draw do
         get :auto_plan_active_manifests_list
         get :add_stops_for_lane
         get :planner_content
+        get :new_planner_content
         put :update_stop
         get :schedule_index
       end

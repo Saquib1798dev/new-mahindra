@@ -1722,7 +1722,7 @@ class User < ActiveRecord::Base
     @my_lanes
   end
 
-  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil, company_group_lane_id = nil)
+  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil, company_group_lane_id = nil, searched_lane = nil)
     query = employed_by.operational_lanes.where(is_planner_lane: true)
     query = query.joins(:tags).where("tags.id in (?)", lane_classification_tags.map(&:id)) if lane_classification_tags.present?
     query = query.where(operation_type => true) if [:is_pickup_lane, :is_delivery_lane, :is_feeder_lane, :is_line_haul_lane].include?(operation_type)
@@ -1734,9 +1734,30 @@ class User < ActiveRecord::Base
       shipper = Company.find_by_id(shipper_id)
       query = query.where("shipper_id = ? or company_group_id = ?", shipper_id, shipper.try(:company_group_id))
     end
+
     if company_group_lane_id.present?
       query = query.where("company_group_id = ?", company_group_lane_id)
     end
+
+    # 🔍 Apply full-text search via Xapian
+    if searched_lane.present?
+      begin
+        xapian_search = ActsAsXapian::Search.new([Lane], searched_lane)
+        matching_ids = xapian_search.results.map { |r| r[:model].id }.uniq
+
+        if matching_ids.any?
+          query = query.where(id: matching_ids)
+        else
+          # Return no records if search yields nothing
+          return []
+        end
+      rescue => e
+        Rails.logger.error("Xapian search failed: #{e.message}")
+        # Optionally, fallback to showing no records or all
+        return []
+      end
+    end
+
     query = query.where(origin_coordinate_id: org_coordinates) if org_coordinates.present?
     if stop.present? && (operation_type == :is_line_haul_lane || operation_type == :is_feeder_lane)
      dest_coordinates = [stop.coordinate.try(:id), stop.inventory_facility.try(:coordinate).try(:id), stop.subscribed_facility_coordinates_ids].flatten.uniq.compact

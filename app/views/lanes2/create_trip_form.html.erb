@@ -1,4 +1,4 @@
-<%= form_for @challan, :url => create_trip_lanes2_path(@lane), :html => {:class => 'small_border_form'} do |f| %>
+<%= form_for @challan, :url => create_trip_lanes2_path(@lane, page_type: params[:page_type]), :html => {:class => 'small_border_form'} do |f| %>
 	<%= f.error_messages %>
 	<table class="invisible_table">
 		<tr>
