@@ -489,6 +489,7 @@ xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
         end
         xml.tag!("dispatch-date", TranstechHelper.notify_date_without_time(rec.dispatch_date))
         xml.tag!("dispatch-date-time", TranstechHelper.notify_date(rec.dispatch_date))
+        xml.tag!('invoice-total-amount', rec.try(:total_invoice_amount))
       end
     end
 def transport_order_level_method_xml(inner_level=nil)
