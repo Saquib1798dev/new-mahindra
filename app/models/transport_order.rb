@@ -1017,7 +1017,7 @@ class TransportOrder < ActiveRecord::Base
       end
 
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}---#{unit_charge.inspect}"
-      if desc == "other_penalty"
+      if ["discount", "delayed_pickup_penalty", "delayed_placement_penalty", "other_penalty", "pod_delivery_delay_penalty", "damage_penalty", "shortage_penalty"].include?(desc)
         unit_charge = unit_charge.to_f.abs
         total_charge = total_charge.to_f # This should already be negative
       end
