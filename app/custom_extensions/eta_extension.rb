@@ -9,7 +9,7 @@ class EtaExtension
       PlusOneDayWorker.perform_async(event.id)
     else
       Rails.logger.info("Fallback to DelayedJob for plus_one_day")
-      event.send_later(:plus_one_day)
+      send_later(:plus_one_day, event)
     end
   end
 
