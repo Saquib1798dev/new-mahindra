@@ -1,4 +1,4 @@
-<%= form_for @saved_report,:url=> update_send_to_saved_report_path(@saved_report) do |f| -%>
+<%= form_for @saved_report, url: update_send_to_saved_report_path(@saved_report), method: :put do |f| %>
 <%= f.error_messages %>
 <table class="invisible_table">
   <tbody>
