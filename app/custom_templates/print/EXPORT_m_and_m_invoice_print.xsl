@@ -30,7 +30,6 @@
     <xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>
  <div class="primary">
     <table class="invisible_table" > 
-      <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
       <xsl:if test="vendor-address-line1 != ''">
       <tr style="font-size:10px; line-height: 10px;"><td><b><xsl:value-of select="vendor-address-line1"/></b></td></tr>
       </xsl:if>
@@ -77,44 +76,10 @@
   <div class="primary">
     <table class="invisible_table">
       <tr style="font-size:10px;"><td>To,</td></tr>
-      <tr style="font-size:10px;"><td><u><xsl:value-of select="customer-facility-name"/></u></td></tr>
-       <xsl:if test="customer-address-line1 != ''">
-     <!-- <tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line1"/></td></tr> -->
-      <xsl:choose>
-        <xsl:when test="string-length(customer-address-line1) > 40">
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line1,1,40)"/></td></tr> 
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line1,41)"/></td></tr> 
-        </xsl:when>
-        <xsl:otherwise>
-          <tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line1"/></td></tr> 
-        </xsl:otherwise>
-      </xsl:choose> 
-      </xsl:if>
-      <xsl:if test="customer-address-line2 != ''">
-      <xsl:choose>
-        <xsl:when test="string-length(customer-address-line2) > 40">
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line2,1,40)"/></td></tr>
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line2,41)"/></td></tr> 
-        </xsl:when>
-        <xsl:otherwise>
-          <tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line2"/></td></tr> 
-        </xsl:otherwise>
-      </xsl:choose>
-              <!--<tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line2"/></td></tr>-->
-      </xsl:if>
-      <xsl:if test="customer-address-line3 != ''">
-      <xsl:choose>
-        <xsl:when test="string-length(customer-address-line3) > 40">
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line3,1,40)"/></td></tr>
-          <tr style="font-size:10px;"><td><xsl:value-of select="substring(customer-address-line3,41)"/></td></tr> 
-        </xsl:when>
-        <xsl:otherwise>
-          <tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line3"/></td></tr> 
-        </xsl:otherwise>
-      </xsl:choose>	      
-              <!--<tr style="font-size:10px;"><td><xsl:value-of select="customer-address-line3"/></td></tr>-->
-      </xsl:if>
-      <tr style="font-size:10px;"><td><xsl:value-of select="customer-city-name"/>-<xsl:value-of select="customer-pin"/></td></tr>
+      <tr style="font-size:10px;"><td><u>MAHINDRA & MAHINDRA LTD.</u></td></tr>
+      <tr style="font-size:10px;"><td>International Operations- AFS,</td></tr>
+      <tr style="font-size:10px;"><td>2nd floor, Mahindra Towers, Kurne chowk,</td></tr>
+      <tr style="font-size:10px;"><td>Worli, Mumbai,18</td></tr>
       <tr style="font-size:10px;"><td>STATE: <xsl:value-of select="customer-state"/>. STATE CODE: <xsl:value-of select="customer-state-code"/></td></tr>
     </table>
   </div>
