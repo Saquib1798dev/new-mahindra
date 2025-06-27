@@ -50,7 +50,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
       secondary_partners: @secondary_customers.map do |sc|
         {
           name: sc&.name,
-          code: sc.primary_facility&.code,
+          code: sc&.code,
           facilities: sc.facilities.map do |facility|
             {
               name: facility.name,
