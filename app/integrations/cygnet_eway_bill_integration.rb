@@ -238,7 +238,13 @@ class CygnetEwayBillIntegration
   def validate(eway_api_rec)
     return nil if eway_api_rec.blank? || eway_api_rec.do_not_process?
     GetResponse.new(eway_api_rec).sync_ewb
-    eway_api_rec.eway_impl_klass.new.send_later_at(2.minute.since, :validate_after_sync, eway_api_rec&.id)
+    if SidekiqWorker.is_worker_active?(ValidateAfterSyncWorker)
+      Rails.logger.info("CygnetEwayBillIntegration---validate---ValidateAfterSyncWorker---")
+      ValidateAfterSyncWorker.perform_in(2.minutes, eway_api_rec.eway_impl_klass, eway_api_rec&.id)
+    else
+      Rails.logger.info("CygnetEwayBillIntegration---validate---DelayedJob---")
+      eway_api_rec.eway_impl_klass.new.send_later_at(2.minute.since, :validate_after_sync, eway_api_rec&.id)
+    end
     nil
   end
 
@@ -344,7 +350,13 @@ class ResponseHandler
         raise ShipxException.new("Cygnet : #{err_msg}", self) if err_codes.include?(CygnetEwayBillIntegration::ERR_SERVER_NOT_RESPONDING)
         build_structured_response(response, err_msg)
       elsif response[:status].present? && CygnetEwayBillIntegration::INCOMPLETE_STATUS.include?(response[:status])
-        @eway_api.send_later_at(2.minute.since, :get_synchronous_response, OpenStruct.new(response: response))
+        if SidekiqWorker.is_worker_active?(GetSynchronousResponseWorker)
+          Rails.logger.info("CygnetEwayBillIntegration::ResponseHandler---handle_response---GetSynchronousResponseWorker---")
+          GetSynchronousResponseWorker.perform_in(2.minutes, @eway_api.id, true, response)
+        else
+          Rails.logger.info("CygnetEwayBillIntegration::ResponseHandler---handle_response---DelayedJob---")
+          @eway_api.send_later_at(2.minute.since, :get_synchronous_response, OpenStruct.new(response: response))
+        end
         return nil
       else
         if @eway_api.api_process_type == EwayApi::API_TYPE_UPDATE_TRANSPORTER

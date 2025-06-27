@@ -203,7 +203,13 @@ class Invoice < ActiveRecord::Base
         self.total_charge = nil
         self.e_invoice_status = e_invoice_required ? nil : NOT_REQUIRED
         generate_invoice_event!(attrs.merge({event_type: Event::SUBMITTED, description: attrs[:additional_notes].presence ? "Invoice Submitted"+" ( #{attrs[:additional_notes]} ) " : "Invoice Submitted"}).except(:additional_notes))
-        self.send_later(:set_total_charge)
+        if SidekiqWorker.is_worker_active?(SetTotalChargeWorker)
+          Rails.logger.info("Invoice---submit!---SetTotalChargeWorker---")
+          SetTotalChargeWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---submit!---DelayedJob---")
+          self.send_later(:set_total_charge)
+        end
         save!
       rescue Exception => e
         self.errors.add(:base, e.message)
@@ -417,11 +423,23 @@ class Invoice < ActiveRecord::Base
       if e_invoice_status == Invoice::SUBMITTED && status == Invoice::CANCEL_REQUESTED && e_invoice_number.present?
         self.update_attributes(e_invoice_status: status)
         generate_invoice_event!({description: "E-Invoice Cancel Requested", reported_by: current_user.try(:name), creator: current_user.try(:id)})
-        send_later(:cancel_e_invoice)
+        if SidekiqWorker.is_worker_active?(CancelEInvoiceWorker)
+          Rails.logger.info("Invoice---process_e_invoice---CancelEInvoiceWorker---")
+          CancelEInvoiceWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---process_e_invoice---DelayedJob---")
+          self.send_later(:cancel_e_invoice)
+        end
       elsif status == Invoice::REQUESTED && !e_invoice_status.in?(Invoice::EINVOICE_PROCESSING_STATUSES) && e_invoice_number.blank?
         self.update_attributes(e_invoice_status: status)
         generate_invoice_event!({description: "E-Invoice Submit Requested", reported_by: current_user.try(:name), creator: current_user.try(:id)})
-        send_later(:post_e_invoice)
+        if SidekiqWorker.is_worker_active?(PostEInvoiceWorker)
+          Rails.logger.info("Invoice---process_e_invoice---PostEInvoiceWorker---")
+          PostEInvoiceWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Invoice---process_e_invoice---DelayedJob---")
+          self.send_later(:post_e_invoice)
+        end
       end
     end
   end
@@ -1083,6 +1101,9 @@ class Invoice < ActiveRecord::Base
     xml.tag!('shipx-invoice-id', rec.id)
     xml.tag!('status',rec.status)
     xml.tag!('invoice-service-code', rec.invoice_service_code)
+    xml.tag!('hsn-sac-number', rec.hsn_code) #new
+    xml.tag!('invoice-submitted-date', TranstechHelper.notify_date_without_time(rec.closed? ? rec.try(:closed_at) : rec.try(:submitted_at)))
+    xml.tag!('customer-ref-number', rec&.customer_ref_number)
 
     xml.tag!('e-invoice-status', rec.e_invoice_status)
     if e_invoice_status == Invoice::SUBMITTED
@@ -2031,7 +2052,13 @@ class Invoice < ActiveRecord::Base
     return if skip_recompute_tax || transport_orders.blank?
     return unless can_recompute_tax? & editable?
     self.update_attributes(can_recompute_tax: false)
-    self.send_later :offline_recompute_tax
+    if SidekiqWorker.is_worker_active?(OfflineRecomputeTaxWorker)
+      Rails.logger.info("Invoice---recompute_tax---OfflineRecomputeTaxWorker---")
+      OfflineRecomputeTaxWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Invoice---recompute_tax---DelayedJob---")
+      self.send_later(:offline_recompute_tax)
+    end
   end
 
   def assign_gst_number
@@ -2167,8 +2194,9 @@ class Invoice < ActiveRecord::Base
                           user: current_user,
                           reference: number,
                           document_type: "INVOICE",
+                          customer: customer,
                         }
-
+      Rails.logger.info "sign_invoice_pdf >> invoice.rb >> additional_info:#{additional_info.inspect} number:#{number}, customer: #{customer.inspect}"
       signed_pdf = digital_signature_adapter.sign_pdf(unsigned_pdf, additional_info)
       if signed_pdf && File.exist?(signed_pdf)
         delete_signed_pdf_attachments

@@ -6,7 +6,15 @@ class ServiceProviderTrackingIntegration
       if res.delivered?
         record_delivery(res, lr)
         Rails.logger.info("Record delivery")
-        company.send_later(:get_pod_image, lr) if self.class.respond_to?(:image_available?) && self.class.image_available?
+        if self.class.respond_to?(:image_available?) && self.class.image_available?
+          if SidekiqWorker.is_worker_active?(GetPodImageWorker)
+            Rails.logger.info("ServiceProviderTrackingIntegration---get_update---GetPodImageWorker---")
+            GetPodImageWorker.perform_async(company.id, company.class.name, lr.id, lr.class.name)
+          else
+            Rails.logger.info("ServiceProviderTrackingIntegration---get_update---DelayedJob---")
+            company.send_later(:get_pod_image, lr)
+          end          
+        end
       elsif res.event_already_recorded?
         record_no_trace_event(lr)
         Rails.logger.info("Record no trace event")

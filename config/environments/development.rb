@@ -15,7 +15,7 @@ Migration::Application.configure do
   # Print deprecation notices to the Rails logger
   config.active_support.deprecation = :log
   config.log_level = :debug
-  #config.logger = Logger.new(Rails.root.join("log", "#{Rails.env}.log"), "daily")
+  # config.logger = Logger.new(Rails.root.join("log", "#{Rails.env}.log"), "daily")
   config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/development.log'))
   config.logger.level = :debug
   config.logger.formatter = proc do |severity, datetime, progname, msg|

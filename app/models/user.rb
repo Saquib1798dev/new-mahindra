@@ -515,7 +515,23 @@ class User < ActiveRecord::Base
   def send_message(template_base_name, xml=nil, template_priority_order = [] , reference =nil, template_date = Date.current)
     template, content_id = TemplateHelper.sms_template_with_content_id(template_base_name, template_priority_order, shipx_customer.try(:id), reference, template_date)
     sms_content = ShipX::Xslt.new(template).apply_to(xml) if template.present?
-    self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id) if mobile_number.present?
+    if mobile_number.present?
+    if SidekiqWorker.is_worker_active?(SendUserSmsWorker)
+        Rails.logger.info("User---send_message---SendUserSmsWorker---")
+        SendUserSmsWorker.perform_async(
+          self.id,
+          sms_content,
+          mobile_number,
+          false,
+          nil,
+          self.shipx_customer.try(:id),
+          content_id
+        )
+      else
+        Rails.logger.info("User---send_message---DelayedJob---")
+        self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id)
+      end
+    end
   end
 
   def send_reset_password_by_email
@@ -1706,7 +1722,7 @@ class User < ActiveRecord::Base
     @my_lanes
   end
 
-  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil, company_group_lane_id = nil)
+  def planner_lanes(operation_type=:all, shipper_id=nil, org_coordinates=nil, stop = nil, company_group_lane_id = nil, searched_lane = nil)
     query = employed_by.operational_lanes.where(is_planner_lane: true)
     query = query.joins(:tags).where("tags.id in (?)", lane_classification_tags.map(&:id)) if lane_classification_tags.present?
     query = query.where(operation_type => true) if [:is_pickup_lane, :is_delivery_lane, :is_feeder_lane, :is_line_haul_lane].include?(operation_type)
@@ -1718,9 +1734,30 @@ class User < ActiveRecord::Base
       shipper = Company.find_by_id(shipper_id)
       query = query.where("shipper_id = ? or company_group_id = ?", shipper_id, shipper.try(:company_group_id))
     end
+
     if company_group_lane_id.present?
       query = query.where("company_group_id = ?", company_group_lane_id)
     end
+
+    # 🔍 Apply full-text search via Xapian
+    if searched_lane.present?
+      begin
+        xapian_search = ActsAsXapian::Search.new([Lane], searched_lane)
+        matching_ids = xapian_search.results.map { |r| r[:model].id }.uniq
+
+        if matching_ids.any?
+          query = query.where(id: matching_ids)
+        else
+          # Return no records if search yields nothing
+          return []
+        end
+      rescue => e
+        Rails.logger.error("Xapian search failed: #{e.message}")
+        # Optionally, fallback to showing no records or all
+        return []
+      end
+    end
+
     query = query.where(origin_coordinate_id: org_coordinates) if org_coordinates.present?
     if stop.present? && (operation_type == :is_line_haul_lane || operation_type == :is_feeder_lane)
      dest_coordinates = [stop.coordinate.try(:id), stop.inventory_facility.try(:coordinate).try(:id), stop.subscribed_facility_coordinates_ids].flatten.uniq.compact
@@ -2622,7 +2659,13 @@ class User < ActiveRecord::Base
       if AppRequestConcern.user_access_token.present?
         sso = SSOIntegration::UserApi.new(self, AppRequestConcern.user_access_token)
         # sso.transmit_new_user
-        sso.send_later(:transmit_new_user)
+        if SidekiqWorker.is_worker_active?(SSOTransmitNewUserWorker)
+          Rails.logger.info("User---send_user_to_sso---SSOTransmitNewUserWorker---")
+          SSOTransmitNewUserWorker.perform_async(self.id)
+        else
+          Rails.logger.info("User---send_user_to_sso---DelayedJob---")
+          sso.send_later(:transmit_new_user)
+        end
       else
         generate_user_event({event_type: Event::GENERAL, description:"Invalid/Blank SSO access token."})
       end

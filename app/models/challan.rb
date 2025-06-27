@@ -236,7 +236,15 @@ class Challan < TransportOrder
                           )
       process_attached_vehicle
       update_additional_hours if delivered?
-      self.send_later :populate_vehicle_utilization! if record_utilization?
+      if record_utilization?
+        if SidekiqWorker.is_worker_active?(PopulateVehicleUtilizationForChallanWorker)
+          Rails.logger.info("Challan---record_pod_and_update---PopulateVehicleUtilizationForChallanWorker---")
+          PopulateVehicleUtilizationForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---record_pod_and_update---DelayedJob---")
+          self.send_later(:populate_vehicle_utilization!)
+        end        
+      end
       request = requestable.is_a?(Request) ? requestable : request
       if request.present? && request.consignments_created? && request.all_lrs_delivered_or_canceled?
         request.update_attributes!(:status => Request::CLOSED)
@@ -251,7 +259,15 @@ class Challan < TransportOrder
       else
         send_later :create_cost_revenue_for_requestable if requestable.present?
       end
-      send_later :trigger_gps_delivery_event if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
+      if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
+        if SidekiqWorker.is_worker_active?(TriggerGpsDeliveryEventForChallanWorker)
+          Rails.logger.info("Challan---record_pod_and_update---TriggerGpsDeliveryEventForChallanWorker---")
+          TriggerGpsDeliveryEventForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---record_pod_and_update---DelayedJob---")
+          self.send_later(:trigger_gps_delivery_event)
+        end        
+      end
     end
   end
 
@@ -302,7 +318,15 @@ class Challan < TransportOrder
           d_event = events.build(dispatch_attrs)
           d_event.save!
         end
-        send_later(:trigger_gps_dispatch_event, d_event) if gps_device.present? && !(requestable.is_a?(Manifest) && requestable.can_record_google_api_distance?)
+        if gps_device.present? && !(requestable.is_a?(Manifest) && requestable.can_record_google_api_distance?)
+          if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
+            Rails.logger.info("Challan---dispatch!---TriggerGpsDispatchEventWorker---")
+            TriggerGpsDispatchEventWorker.perform_async(self.id, d_event.id, d_event.class.name)
+          else
+            Rails.logger.info("Challan---dispatch!---DelayedJob---")
+            self.send_later(:trigger_gps_dispatch_event, d_event)
+          end
+        end
       elsif current_location_facility_id.present?
         update_attributes!(current_location_facility_id: nil) if void_current_location_facility?(dispatch_location_id, manifest_id)
       end
@@ -355,9 +379,30 @@ class Challan < TransportOrder
     if all_state
       gps_device.send_consent_request(self) if consent_implemented?
     elsif dispatched? && !delivered?
-      gps_device.send_later(:send_update_request, self) if update_implemented?
+      if update_implemented?
+        if SidekiqWorker.is_worker_active?(SendUpdateRequestWorker)
+          Rails.logger.info("Challan---trigger_consent_request---SendUpdateRequestWorker")
+          SendUpdateRequestWorker.perform_async(gps_device.id, gps_device.class.name, self.id, self.class.name)
+        else
+          Rails.logger.info("Challan---trigger_consent_request---DelayedJob")
+          gps_device.send_later(:send_update_request, self)
+        end
+      end
     elsif !dispatched?
-      gps_device.send_later(:send_consent_request, self) if consent_implemented?
+      if consent_implemented?
+        if SidekiqWorker.is_worker_active?(SendConsentRequestWorker)
+          Rails.logger.info("Challan---trigger_consent_request---SendConsentRequestWorker")
+          SendConsentRequestWorker.perform_async(
+            gps_device.id,
+            gps_device.class.name,
+            self.id,
+            self.class.name
+          )
+        else
+          Rails.logger.info("Challan---trigger_consent_request---DelayedJob")
+          gps_device.send_later(:send_consent_request, self)
+        end
+      end      
     end
   end
 
@@ -518,7 +563,15 @@ class Challan < TransportOrder
     TransportOrder.shipx_transaction do
       self.update_attributes!(merge_attributes_return(attrs))
       process_attached_vehicle
-      self.send_later :populate_vehicle_utilization! if record_utilization?
+      if record_utilization?
+        if SidekiqWorker.is_worker_active?(PopulateVehicleUtilizationForChallanWorker)
+          Rails.logger.info("Challan---record_return_and_update---PopulateVehicleUtilizationForChallanWorker---")
+          PopulateVehicleUtilizationForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---record_return_and_update---DelayedJob---")
+          self.send_later(:populate_vehicle_utilization!)
+        end        
+      end
       if request.present? && request.consignments_created? && request.all_lrs_delivered_or_canceled?
         request.update_attributes!(:status => Request::CLOSED)
         response.close! if response.present?
@@ -529,7 +582,15 @@ class Challan < TransportOrder
       else
         send_later :create_cost_revenue_for_requestable if requestable.present?
       end
-      send_later :trigger_gps_delivery_event if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
+      if gps_device.present? && events.where(event_type: Event::DISPATCHED).present?
+        if SidekiqWorker.is_worker_active?(TriggerGpsDeliveryEventForChallanWorker)
+          Rails.logger.info("Challan---record_return_and_update---TriggerGpsDeliveryEventForChallanWorker---")
+          TriggerGpsDeliveryEventForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---record_return_and_update---DelayedJob---")
+          self.send_later(:trigger_gps_delivery_event)
+        end        
+      end
     end
   end
 
@@ -582,28 +643,28 @@ class Challan < TransportOrder
     end
   end
 
-  def recompute_weight_based_on_lrs
-    Challan.transaction do
-      return unless requestable.is_a?(Request)
+  # def recompute_weight_based_on_lrs
+  #   Challan.transaction do
+  #     return unless requestable.is_a?(Request)
 
-      case requestable_for_billing
-      when Lr       then ch_lrs = [requestable_for_billing]
-      when Manifest then ch_lrs = requestable_for_billing.lrs
-      else               ch_lrs = []
-      end
+  #     case requestable_for_billing
+  #     when Lr       then ch_lrs = [requestable_for_billing]
+  #     when Manifest then ch_lrs = requestable_for_billing.lrs
+  #     else               ch_lrs = []
+  #     end
 
-      return if ch_lrs.blank?
+  #     return if ch_lrs.blank?
 
-      wt_measure      = weight_measure.presence || ch_lrs.first.weight_measure
-      total_weight    = ch_lrs.sum { |lr| lr.send("weight_in_#{wt_measure.downcase}").to_f }
-      number_of_items = ch_lrs.sum { |lr| lr.number_of_packages.to_f }
+  #     wt_measure      = weight_measure.presence || ch_lrs.first.weight_measure
+  #     total_weight    = ch_lrs.sum { |lr| lr.send("weight_in_#{wt_measure.downcase}").to_f }
+  #     number_of_items = ch_lrs.sum { |lr| lr.number_of_packages.to_f }
 
-      _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
-      [self, _trip_order].compact.each do |_to|
-        _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
-      end
-    end
-  end
+  #     _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
+  #     [self, _trip_order].compact.each do |_to|
+  #       _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
+  #     end
+  #   end
+  # end
 
   def populate_vehicle_utilization!
     return unless record_utilization? &&
@@ -1803,7 +1864,13 @@ class Challan < TransportOrder
       end
       process_provided_vehicle_for_lrs(avo) if action_side == SELL_SIDE 
       process_provided_vehicle_for_lrs      if action_side == BOTH_SIDE
-      self.send_later :recompute_distance_and_hours
+      if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+        Rails.logger.info("Challan---add_to_avo---RecomputeDistanceAndHoursForChallanWorker---")
+        RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Challan---add_to_avo---DelayedJob---")
+        self.send_later(:recompute_distance_and_hours)
+      end
     end
   end
 
@@ -1873,7 +1940,13 @@ class Challan < TransportOrder
         requestable_for_billing.trip_order.create_or_update_transport_order_extension!(total_hours_ran: total_hours_ran.round(2), over_time_in_hours: over_time_in_hours.round(2))
       end
     end
-    self.send_later :recompute_hours!
+    if SidekiqWorker.is_worker_active?(RecomputeHoursForChallanWorker)
+      Rails.logger.info("Challan---update_additional_hours---RecomputeHoursForChallanWorker---")
+      RecomputeHoursForChallanWorker.perform_async(self.id)
+    else
+      Rails.logger.info("Challan---update_additional_hours---DelayedJob---")
+      self.send_later(:recompute_hours!)
+    end
   end
 
   def get_over_time_in_hours_by(calendar, _start, _end)
@@ -2303,8 +2376,14 @@ class Challan < TransportOrder
         avo = self.add_to_attached_vehicle_order(attached_vehicle, attached_vehicle_order_date)
         self.save!
       end
-      process_provided_vehicle_for_lrs      
-      self.send_later :recompute_distance_and_hours
+      process_provided_vehicle_for_lrs
+      if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+        Rails.logger.info("Challan---process_attached_vehicle---RecomputeDistanceAndHoursForChallanWorker---")
+        RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Challan---process_attached_vehicle---DelayedJob---")
+        self.send_later(:recompute_distance_and_hours)
+      end
     end
   end
 
@@ -2465,10 +2544,32 @@ class Challan < TransportOrder
     provided_vehicle_avo = parent_lrs.map { |lr| lr.attached_vehicle_order }.compact.first
     if avo.present? || provided_vehicle_avo.present?
       if distance_ran_changed? && extra_hours_changed?
-        self.send_later :recompute_distance_and_hours
+        if SidekiqWorker.is_worker_active?(RecomputeDistanceAndHoursForChallanWorker)
+          Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeDistanceAndHoursForChallanWorker---")
+          RecomputeDistanceAndHoursForChallanWorker.perform_async(self.id)
+        else
+          Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+          self.send_later(:recompute_distance_and_hours)
+        end
       else
-        self.send_later :recompute_distance! if distance_ran_changed?
-        self.send_later :recompute_hours! if extra_hours_changed?
+        if distance_ran_changed?
+          if SidekiqWorker.is_worker_active?(RecomputeDistanceForChallanWorker)
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeDistanceForChallanWorker---")
+            RecomputeDistanceForChallanWorker.perform_async(self.id)
+          else
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+            self.send_later(:recompute_distance!)
+          end
+        end
+        if extra_hours_changed?
+          if SidekiqWorker.is_worker_active?(RecomputeHoursForChallanWorker)
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---RecomputeHoursForChallanWorker---")
+            RecomputeHoursForChallanWorker.perform_async(self.id)
+          else
+            Rails.logger.info("Challan---update_attached_vehicle_order_with_odometer_and_hours---DelayedJob---")
+            self.send_later(:recompute_hours!)
+          end
+        end        
       end
     end
   end

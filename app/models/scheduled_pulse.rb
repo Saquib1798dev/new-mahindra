@@ -43,11 +43,23 @@ class ScheduledPulse < ActiveRecord::Base
   end
 
   def send_email_to_users_offline
-    self.send_later(:send_email_to_users)
+    if SidekiqWorker.is_worker_active?(SendEmailToUsersWorker)
+      Rails.logger.info("▶ Sidekiq active - queuing SendEmailToUsersWorker for #{self.class}(#{self.id})")
+      SendEmailToUsersWorker.perform_async(self.class.name, self.id)
+    else
+      Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for send_email_to_users on #{self.class}(#{self.id})")
+      self.send_later(:send_email_to_users)
+    end    
   end
 
   def send_email_to_users
-    NotificationMailer.send_later_with_options({queue: 'reports'}, :send_advanced_report, self)
+    if SidekiqWorker.is_worker_active?(NotificationMailerSendAdvancedReportWorker)
+      Rails.logger.info("ScheduledPulse---send_email_to_users---NotificationMailerSendAdvancedReportWorker---")
+      NotificationMailerSendAdvancedReportWorker.set(queue: 'reports').perform_async(self.id)
+    else
+      Rails.logger.info("ScheduledPulse---send_email_to_users---DelayedJob---")
+      NotificationMailer.send_later_with_options({queue: 'reports'}, :send_advanced_report, self)
+    end
   end
 
   def create_general_event(attrs, event_type=Event::GENERAL)

@@ -33,6 +33,8 @@ require_relative '../lib/shipx/template_helper'
 require_relative '../lib/shipx/transtech_helper'
 require_relative '../lib/shipx/xslt'
 require_relative '../lib/shipx/rules'
+# require_relative '../app/workers/notify_event_customers_worker'
+# require_relative '../app/workers/notify_event_service_providers_worker'
 
 # If you have a Gemfile, require the gems listed there, including any gems
 # you've limited to :test, :development, or :production.
@@ -69,7 +71,7 @@ module Migration
     load "#{Rails.root.to_s}/lib/shipx/template_helper.rb"
     # Custom directories with classes and modules you want to be autoloadable.
     # config.autoload_paths += %W(#{config.root}/extras)
-    config.autoload_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh)
+    config.autoload_paths += %W( #{Rails.root.to_s}/lib #{Rails.root.to_s}/lib/shipx #{Rails.root.to_s}/lib/password #{Rails.root.to_s}/app/models/concerns #{Rails.root.to_s}/lib/dwh #{Rails.root.to_s}/app/workers )
     #config.autoload_paths += %W(#{config.root}/app/models)
     #config.autoloader = :dcdcdcdccd
 
@@ -101,9 +103,11 @@ module Migration
 
     # Configure sensitive parameters which will be filtered from the log file.
     config.filter_parameters += [:password]
+    config.active_job.queue_adapter = :sidekiq
 
     #action mailer
     config.action_mailer.delivery_method = :smtp
+    #config.action_mailer.deliver_later_queue_name = 'new_mailer'
     mailer_file_path = Rails.root.join('config', 'mailer.yml')
     config.action_mailer.smtp_settings = YAML.load(File.open(mailer_file_path)) if File.exists?(mailer_file_path)
 

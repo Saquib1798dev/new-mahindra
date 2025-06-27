@@ -133,7 +133,7 @@ class ManifestsController < DesktopController
     
   end
 
-  def confirm_draft_lrs
+  def confirm_draft_lrs_old
     lr_ids = params[:lr_list]
     error = []
     succ = []
@@ -183,6 +183,33 @@ class ManifestsController < DesktopController
       end
     else
       flash[:error] = "Please select lrs to confirm"
+      redirect_to draft_lrs_manifest_path(@manifest)
+    end
+  end
+
+  def confirm_draft_lrs
+    if params[:provided_service_option_id].blank?
+      flash[:error] = "Service option is mandatory for LR confirmation"
+      return redirect_to draft_lrs_manifest_path(@manifest)
+    end
+    lr_ids = params[:lr_list]
+    Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // START // Time.now: #{Time.now}, params: #{params.inspect}")
+    if lr_ids.present?
+      lr_ids.each_slice(5) do |ids|
+        if SidekiqWorker.is_worker_active?(AsyncConfirmDraftLrsWorker)
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---AsyncConfirmDraftLrsWorker---")
+          AsyncConfirmDraftLrsWorker.set(queue: 'default').perform_async(@manifest.id, ids, params.to_unsafe_h.deep_symbolize_keys)
+        else
+          Rails.logger.info("manifests-controller---confirm_draft_lrs---DelayedJob---")
+          @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params.as_json.with_indifferent_access)
+        end
+      end
+
+      Rails.logger.info("LR NEW NUMBER RANGE issue: 00, manifest_id: #{params[:id]}. Confirm draft_lrs // END // Time.now: #{Time.now}")
+      flash[:notice] = "Selected LRs confirmation in process, kindly refresh after sometime."
+      redirect_to manifest_path
+    else
+      flash[:error] = "Please select LRs to confirm"
       redirect_to draft_lrs_manifest_path(@manifest)
     end
   end
@@ -937,7 +964,7 @@ class ManifestsController < DesktopController
     # raise dispatch event, update VHC with seal#
     begin
       challan = @manifest.challan
-      if challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
+      if challan&.type == "Lr" && challan.volumetric_weight_input.to_f.round(3) < TranstechHelper.convert_weight(challan.weight_measure, challan.weight, challan.volumetric_weight_input_measure).to_f.round(3)
         flash[:error] = 'Billable weight must be greater than weight'
         redirect_back_or_default(params[:return_url])
       elsif @manifest.can_be_dispatched?(current_user.facility_ids) || @manifest.can_trasloading_trip_dispacted_from_city(current_user)

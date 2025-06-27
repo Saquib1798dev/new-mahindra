@@ -72,10 +72,10 @@ class SapInvoiceMaster
     Rails.logger.info("SapInvoiceMaster notify_users response_hash: #{response_hash}")
     content <<  "#{state} Request: <br/> #{JSON.pretty_generate(JSON.parse(json), {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
     content << "<br/> Response: <br/> #{JSON.pretty_generate(response_hash, {space: '&nbsp;', space_before: '&nbsp;', object_nl: '<br/>', array_nl: '<br/>', indent: '&nbsp;'})}"
-    mail_ids = ["MLLPRODUCT-IT@mahindralogistics.com"]
+    mail_ids = ["#{ENV['MLLIT_EMAIL']}"]
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
-    valid_emails = valid_emails.presence ||  ["MLLPRODUCT-IT@mahindralogistics.com"]
+    valid_emails = valid_emails.presence ||  ["#{ENV['MLLIT_EMAIL']}"]
     
     
     subject = "SAP Customer Invoice - Request & Response"
@@ -201,7 +201,7 @@ class SapInvoiceMaster
     generate_general_event("SAP Simulation Response: #{message}") if message.present?
     if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
       Rails.logger.info("SapInvoiceMaster---post_simulation---CsvFileUpdateWorker---")
-      CsvFileUpdateWorker.perform_async(prepare_json, message, "", b)
+      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b, @invoice.id)
     else
       Rails.logger.info("SapInvoiceMaster---post_simulation---DelayedJob---")
       update_csv_file(prepare_json, message, "", b).delay
@@ -246,7 +246,7 @@ class SapInvoiceMaster
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").map{|m| m["MESSAGE"]}.try(:join)
     if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
       Rails.logger.info("SapInvoiceMaster---post_submit---CsvFileUpdateWorker---")
-      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b)
+      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b, @invoice.id)
     else
       Rails.logger.info("SapInvoiceMaster---post_submit---DelayedJob---")
       update_csv_file(submit_json, doc_no.presence || message, odn_no, b).delay
@@ -286,7 +286,7 @@ class SapInvoiceMaster
     message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:map){|m| m["MESSAGE"]}.try(:join)
     if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
       Rails.logger.info("SapInvoiceMaster---post_revise---CsvFileUpdateWorker---")
-      CsvFileUpdateWorker.perform_async(revise_json, doc_no.presence || message, odn_no, b)
+      CsvFileUpdateWorker.perform_async(submit_json, doc_no.presence || message, odn_no, b, @invoice.id)
     else
       Rails.logger.info("SapInvoiceMaster---post_revise---DelayedJob---")
       update_csv_file(revise_json, doc_no.presence || message, odn_no, b).delay

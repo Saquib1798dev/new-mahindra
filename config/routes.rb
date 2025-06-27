@@ -9,6 +9,9 @@ Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback_submission_message"
 
+  get '/metrics', to: 'metrics#show'
+
+
   get "delivery_feedbacks/responded"
   match "/delayed_job" => DelayedJobWeb, :anchor => false, :via => [:get, :post]
 
@@ -844,6 +847,7 @@ Migration::Application.routes.draw do
     resources :lanes2 do
       collection do
         get :planner
+        get :new_planner
         get :apply_filter
         get :weight_volume_details        
         get :fetch_appointment_slots
@@ -878,6 +882,7 @@ Migration::Application.routes.draw do
         get :auto_plan_active_manifests_list
         get :add_stops_for_lane
         get :planner_content
+        get :new_planner_content
         put :update_stop
         get :schedule_index
       end
@@ -2234,6 +2239,7 @@ Migration::Application.routes.draw do
   match '/integration/facilities/:id/update' => 'integration/facilities#update', :as => :update_integration_facilities, :via => [:post]
   match '/integration/facilities/manage' => 'integration/facilities#manage', :as => :manage_integration_facilities, :via => [:post]
   match '/integration/companies/manage' => 'integration/companies#manage', :as => :manage_integration_companies, :via => [:post]
+    match '/integration/companies/partners_list' => 'integration/companies#partners_list', :as => :partners_list_integration_companies, :via => [:get], defaults: { format: :json }
   match '/integration/companies/create' => 'integration/companies#create', :as => :create_integration_companies, :via => [:post]
   match '/integration/products/manage' => 'integration/products#manage', :as => :manage_integration_products, :via => [:post]
   match '/integration/products/create' => 'integration/products#manage', :as => :create_integration_products, :via => [:post]

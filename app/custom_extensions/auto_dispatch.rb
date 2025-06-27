@@ -2,7 +2,13 @@ class AutoDispatch
 	def trigger_auto_dispatch(event)
 		if can_event_auto_dispatch?(event)
 			auto_dispatch_shipment(event)
-			event.send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event)
+			if SidekiqWorker.is_worker_active?(CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker)
+        Rails.logger.info("AutoDispatch---trigger_auto_dispatch---CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker---")
+        CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker.perform_async(event.id, false)
+      else
+        Rails.logger.info("AutoDispatch---trigger_auto_dispatch---DelayedJob---")
+        event.send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event)
+      end
 		end
 	end
 

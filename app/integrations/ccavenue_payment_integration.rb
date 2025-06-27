@@ -109,7 +109,13 @@ class CcavenuePaymentIntegration < PaymentIntegration
 
   def callback(payment, attrs)
     resp_json = parse_response(attrs, "encResp", "query_string")
-    payment.send_later(:check_pg_status, true)
+    if SidekiqWorker.is_worker_active?(CheckPgStatusWorker)
+      Rails.logger.info("CcavenuePaymentIntegration---callback---CheckPgStatusWorker---")
+      CheckPgStatusWorker.perform_async(payment.id, payment.class.name, true)
+    else
+      Rails.logger.info("CcavenuePaymentIntegration---callback---DelayedJob---")
+      payment.send_later(:check_pg_status, true)
+    end    
     resp = {id:payment.id, pg_uniq_id: attrs[:order_id], callback_message: resp_json.to_s, pg_status: resp_json["decrypted_response"]["order_status"].to_s}
   end
 

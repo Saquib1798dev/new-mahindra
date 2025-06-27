@@ -16,7 +16,13 @@ class EtaComputationJob < ActiveRecord::Base
 
   def trigger_eta_computation_offline
     return unless is_valid_request?
-    send_later_with_options({queue: 'compute_eta'}, :trigger_eta_computation)
+    if SidekiqWorker.is_worker_active?(EtaComputationJobTriggerEtaComputationWorker)
+      Rails.logger.info("EtaComputationJob---trigger_eta_computation_offline---EtaComputationJobTriggerEtaComputationWorker---")
+      EtaComputationJobTriggerEtaComputationWorker.set(queue: 'compute_eta').perform_async(self.id)
+    else
+      Rails.logger.info("EtaComputationJob---trigger_eta_computation_offline---DelayedJob---")
+      send_later_with_options({queue: 'compute_eta'}, :trigger_eta_computation)
+    end
   end
 
   def trigger_eta_computation

@@ -215,4 +215,13 @@ gem "activemodel-serializers-xml"
 gem 'httparty'
 gem 'sidekiq'
 gem 'sidekiq-statistic'
-gem 'httparty'
+#gem 'httparty'
+
+
+# gem 'prometheus_exporter', '< 1.0.0'
+gem 'prometheus_exporter', path: 'gems/prometheus_exporter'
+
+# gem 'prometheus_exporter', '>= 1.0.0'
+gem 'prometheus-client', '~> 2.0.0'
+gem 'delayed_job_metrics'
+gem 'dotenv-rails'

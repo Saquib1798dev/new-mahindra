@@ -40,7 +40,10 @@ if Rails.env.production?
     end
   
     # Configure Sidekiq's logging (optional)
-    Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_production.log'))
+    logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_production.log'))
+    logger.formatter = SidekiqLogFormatter.new
+    tagged_logger = ActiveSupport::TaggedLogging.new(logger)
+    Sidekiq::Logging.logger = tagged_logger
   end
   
   Sidekiq.configure_client do |config|

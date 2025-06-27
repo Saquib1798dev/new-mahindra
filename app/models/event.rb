@@ -319,10 +319,17 @@ class Event < ActiveRecord::Base
 
   def create_operational_reason_for_challan(challan)
     challan_or = create_eventable_operational_reason(challan)
-    if challan.requestable_for_billing.present?
+    return unless challan.requestable_for_billing.present?
+
+    if SidekiqWorker.is_worker_active?(OfflineOperationalReasonCreationForChallanWorker)
+      Rails.logger.info("Event---create_operational_reason_for_challan---OfflineOperationalReasonCreationForChallanWorker---")
+      OfflineOperationalReasonCreationForChallanWorker.perform_async(id, self.class.name, challan.id, challan_or&.id, challan_or&.class&.name)
+    else
+      Rails.logger.info("Event---create_operational_reason_for_challan---DelayedJob---")
       send_later(:offline_operational_reason_creation_for_challan, challan, challan_or)
     end
   end
+
 
   def offline_operational_reason_creation_for_challan(challan, challan_or=nil)
     requestable = challan.requestable_for_billing
@@ -334,9 +341,16 @@ class Event < ActiveRecord::Base
     end
   end
 
-  def create_operational_reason_for_manifest(manifest, challan_or=nil)
+  def create_operational_reason_for_manifest(manifest, challan_or = nil)
     manifest_or = create_eventable_operational_reason(manifest, challan_or)
-    send_later(:offline_operational_reason_creation_for_manifest_lrs, manifest, challan_or.present? ? challan_or : manifest_or)
+    challan_or_to_send = challan_or.present? ? challan_or : manifest_or
+    if SidekiqWorker.is_worker_active?(OfflineOperationalReasonCreationForManifestWorker)
+      Rails.logger.info("Event---create_operational_reason_for_manifest---OfflineOperationalReasonCreationForManifestWorker---")
+      OfflineOperationalReasonCreationForManifestWorker.perform_async(id, self.class.name, manifest.id, challan_or_to_send&.id, challan_or_to_send&.class&.name)
+    else
+      Rails.logger.info("Event---create_operational_reason_for_manifest---DelayedJob---")
+      send_later(:offline_operational_reason_creation_for_manifest_lrs, manifest, challan_or_to_send)
+    end
   end
 
   def offline_operational_reason_creation_for_manifest_lrs(manifest, manifest_or=nil)
@@ -345,10 +359,19 @@ class Event < ActiveRecord::Base
     end if manifest.present? && manifest.manifest_lrs.present?
   end
 
-  def create_operational_reason_for_lr(lr, lr_or=nil)
+  def create_operational_reason_for_lr(lr, lr_or = nil)
     lr_op_rn = create_eventable_operational_reason(lr, lr_or) if lr.is_a?(Lr) && lr.operational_reasons.find_by_event_id(id).blank?
-    send_later(:offline_operational_reason_creation_for_outsourced_and_outsourced_from_lr, lr, lr_or.present? ? lr_or : lr_op_rn)
+    lr_or_to_send = lr_or.present? ? lr_or : lr_op_rn
+
+    if SidekiqWorker.is_worker_active?(OfflineOperationalReasonCreationWorker)
+      Rails.logger.info("Event---create_operational_reason_for_lr---OfflineOperationalReasonCreationWorker---")
+      OfflineOperationalReasonCreationWorker.perform_async(id, self.class.name, lr.id, lr_or_to_send&.id, lr_or_to_send&.class&.name)
+    else
+      Rails.logger.info("Event---create_operational_reason_for_lr---DelayedJob---")
+      send_later(:offline_operational_reason_creation_for_outsourced_and_outsourced_from_lr, lr, lr_or_to_send)
+    end
   end
+
 
   def offline_operational_reason_creation_for_outsourced_and_outsourced_from_lr(lr, lr_op_reason=nil)
     [lr.outsourced_lr, lr.outsourced_from_lr].compact.each do |l|
@@ -389,7 +412,21 @@ class Event < ActiveRecord::Base
         if eventable.is_a?(Manifest)
           eventable.dispatch!(dispatch_attributes)
           # eventable.send_later(:handle_outsourced_delivery, dispatch_attributes)
-          eventable.lrs.map { |lr| lr.send_later(:reassign_delivery_branch_if_required, eventable) } if eventable.delivery?
+          if eventable.delivery?
+            if SidekiqWorker.is_worker_active?(ReassignDeliveryBranchIfRequiredWorker)
+              Rails.logger.info("Event---offline_eventable_updates---ReassignDeliveryBranchIfRequiredWorker---")
+              eventable.lrs.each do |lr|
+                ReassignDeliveryBranchIfRequiredWorker.perform_async(
+                  lr.id,
+                  eventable.id,
+                  eventable.class.name
+                )
+              end
+            else
+              Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
+              eventable.lrs.each { |lr| lr.send_later(:reassign_delivery_branch_if_required, eventable) }
+            end
+          end
           # CT: on a Trip's dispatch
           # outsourced delivery: individual tasks for each LR but no
           # task for the trip
@@ -428,17 +465,39 @@ class Event < ActiveRecord::Base
          eventable.generate_invoice_offline
       elsif event_type == REACHED_DESTINATION  && eventable.is_a?(Lr)
         eventable.update_vehicle_arrived_at_destination_at(occurred_at)
-        eventable.challan.send_later(:trigger_gps_reached_destination_event) if eventable.challan.is_a?(Challan) && can_send_gps_reached_destination?
+        if eventable.challan.is_a?(Challan) && can_send_gps_reached_destination?
+          if SidekiqWorker.is_worker_active?(TriggerGpsReachedDestinationEventWorker)
+            Rails.logger.info("Event---offline_eventable_updates---TriggerGpsReachedDestinationEventWorker---")
+            TriggerGpsReachedDestinationEventWorker.perform_async(eventable.challan.id, eventable.challan.class.name)
+          else
+            Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
+            eventable.challan.send_later(:trigger_gps_reached_destination_event)
+          end
+        end
       end
 
       if eventable.is_a?(Manifest)
         lrs = event_type == DISPATCHED ? eventable.added_lrs : eventable.lrs
-        lrs.select { |lr| !lr.delivered? && !lr.canceled? }.map { |lr| lr.send_later(:update_last_event_at!) }
+        if SidekiqWorker.is_worker_active?(UpdateLastEventAtWorker)
+          Rails.logger.info("Event---offline_eventable_updates---TriggerGpsReachedDestinationEventWorker---")
+          lrs.select { |lr| !lr.delivered? && !lr.canceled? }.each { |lr| UpdateLastEventAtWorker.perform_async(lr.id) }
+        else
+          Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
+          lrs.select { |lr| !lr.delivered? && !lr.canceled? }.each { |lr| lr.send_later(:update_last_event_at!) }
+        end
         eventable.update_last_event_details!
 
         if eventable.challan.is_a?(Challan)
           eventable.challan.trigger_analytics_job_for_analytics_challan
-          eventable.challan.send_later(:trigger_gps_reached_destination_event) if can_send_gps_reached_destination?
+          if can_send_gps_reached_destination?
+            if SidekiqWorker.is_worker_active?(TriggerGpsReachedDestinationEventWorker)
+              Rails.logger.info("Event---offline_eventable_updates---TriggerGpsReachedDestinationEventWorker---")
+              TriggerGpsReachedDestinationEventWorker.perform_async(eventable.challan.id, eventable.challan.class.name)
+            else
+              Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
+              eventable.challan.send_later(:trigger_gps_reached_destination_event)
+            end
+          end
         end
         if event_type == "IN_TRANSIT" && reported_by == "Auto-tracking"
          if lat.present? && lng.present?
@@ -462,7 +521,15 @@ class Event < ActiveRecord::Base
 
       if eventable.is_a?(Challan)
         eventable.trigger_analytics_job_for_analytics_challan
-        eventable.send_later(:trigger_gps_reached_destination_event) if can_send_gps_reached_destination?
+        if can_send_gps_reached_destination?
+          if SidekiqWorker.is_worker_active?(TriggerGpsReachedDestinationEventWorker)
+            Rails.logger.info("Event---offline_eventable_updates---TriggerGpsReachedDestinationEventWorker---")
+            TriggerGpsReachedDestinationEventWorker.perform_async(eventable.id, eventable.class.name)
+          else
+            Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
+            eventable.send_later(:trigger_gps_reached_destination_event)
+          end
+        end
       end
 
       if event_type.in?([VEHICLE_LEFT, IN_TRANSIT, VEHICLE_REACHED, OUT_FOR_DELIVERY, DELIVERED, NO_TRACE, NO_NEW_UPDATE])
@@ -733,14 +800,36 @@ class Event < ActiveRecord::Base
     notification_master_record.try(:template_base_name, company_role_type) if is_notifiable
   end
 
-  def set_actual_arrival_time
-    send_later(:fetch_and_set_actual_arrival_time_from_event) if event_location_facility.present?
+  def set_actual_arrival_time 
+    if event_location_facility.present?
+      if SidekiqWorker.is_worker_active?(FetchAndSetActualArrivalTimeFromEventWorker)
+        Rails.logger.info("Event---set_actual_arrival_time---FetchAndSetActualArrivalTimeFromEventWorker---")
+        FetchAndSetActualArrivalTimeFromEventWorker.perform_async(self.id)
+      else
+        Rails.logger.info("Event---set_actual_arrival_time---DelayedJob---")
+        self.send_later(:fetch_and_set_actual_arrival_time_from_event)
+      end
+    end
   end
 
   def set_actual_departure_time
     return unless eventable.is_a?(Manifest) && event_location_facility.present?
     dest_stop = eventable.planned_stops.last
-    eventable.send_later(:record_closure_data_on_stop, dest_stop, occurred_at, nil) if dest_stop.try(:facility) == event_location_facility
+    if dest_stop.try(:facility) == event_location_facility
+      if SidekiqWorker.is_worker_active?(RecordClosureDataOnStopWorker)
+        Rails.logger.info("Event---set_actual_departure_time---RecordClosureDataOnStopWorker---")
+        RecordClosureDataOnStopWorker.perform_async(
+          eventable.id,
+          eventable.class.name,
+          dest_stop.id,
+          occurred_at,
+          nil
+        )
+      else
+        Rails.logger.info("Event---set_actual_departure_time---DelayedJob---")
+        eventable.send_later(:record_closure_data_on_stop, dest_stop, occurred_at, nil)
+      end
+    end
   end
 
   def fetch_and_set_actual_arrival_time_from_event
@@ -831,7 +920,13 @@ class Event < ActiveRecord::Base
   def trigger_pickup_eta_at_first_intransit_event
     return unless event_type == IN_TRANSIT
     if eventable.is_a?(Manifest) && eventable.automatic_pickup_eta_computation_required && eventable.events.where(event_type: Event::IN_TRANSIT).count == 1 
-      send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+      if SidekiqWorker.is_worker_active?(CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker)
+        Rails.logger.info("Event---trigger_pickup_eta_at_first_intransit_event---CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker---")
+        CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker.perform_async(self.id, true)
+      else
+        Rails.logger.info("Event---trigger_pickup_eta_at_first_intransit_event---DelayedJob---")
+        send_later(:calculate_next_pickup_delivery_eta_based_on_vehicle_event, true)
+      end
     end
   end
 
