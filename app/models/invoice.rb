@@ -548,7 +548,7 @@ class Invoice < ActiveRecord::Base
   end
 
   # old charges code
-  def charges1
+  def charges_old
     return @charges unless @charges.nil?
     @charges = Hash.new.tap do |charges_hash|
                  transport_orders_with_charges.each do |to|
