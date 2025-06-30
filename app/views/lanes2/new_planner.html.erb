@@ -1,10 +1,9 @@
 <%= tabnav :bookings %>
 <h2>Planner</h2>
 <div>
-
   <%= form_tag new_planner_service_provider_lanes2_index_path(service_provider_id:  params[:service_provider_id]), method: :get, id: "search" do -%>
+    <%=  hidden_field_tag :operation_type, @operation_type %>
     <%=  text_field_tag :q, params[:q], :id => "search_text_field"%>
-    <%=  hidden_field_tag :referer, "consignments#index" %>
     <%= submit_tag 'search', :id => "search_submit"%>
   <% end %>
 
@@ -94,7 +93,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="modal-lane-name"></h3>
+        <h3 id="modal-lane-name" style="word-break: break-word; white-space: normal; overflow-wrap: break-word; max-width: 100%;"></h3>
       </div>
       <div class="modal-body">
         Do you want to continue with? 
