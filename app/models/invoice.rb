@@ -547,7 +547,8 @@ class Invoice < ActiveRecord::Base
     submitted_at if submitted?
   end
 
-  def charges
+  # old charges code
+  def charges_old
     return @charges unless @charges.nil?
     @charges = Hash.new.tap do |charges_hash|
                  transport_orders_with_charges.each do |to|
@@ -559,6 +560,41 @@ class Invoice < ActiveRecord::Base
                  invoice_charge_line_items.each { |cl| add_invoice_charge_line_to_charges(charges_hash, cl) }
                end.sort_by{|k,v| v[:is_tax_line].to_s}.to_h
     @charges.each{ |k, v| v[:amount] = v[:amount].to_f.round(2) }
+    @charges
+  end
+
+  #new charges code remove the trip_order when company group id present?
+  def charges
+    return @charges unless @charges.nil?
+
+    rejected_trip_orders_count = 0
+
+    @charges = Hash.new.tap do |charges_hash|
+      transport_orders_with_charges.each do |to|
+        # Skip TripOrders with original_shipper_group_id present
+        if to.is_a?(TripOrder)
+          group_id = to.contract&.original_shipper_group_id
+          if group_id.present?
+            rejected_trip_orders_count += 1
+            Rails.logger.info("Skipping TripOrder ID #{to.id}, Contract ID #{to.contract&.id}, Group ID #{group_id}")
+            next
+          end
+        end
+
+        to.get_charge_line_items.each do |cl|
+          add_to_charges(charges_hash, cl.description, cl.total_charge, cl.is_tax_line?) if cl.total_charge.to_f != 0
+        end
+      end
+
+      invoice_charge_line_items.each do |cl|
+        add_invoice_charge_line_to_charges(charges_hash, cl)
+      end
+    end.sort_by { |k, v| v[:is_tax_line].to_s }.to_h
+
+    @charges.each { |k, v| v[:amount] = v[:amount].to_f.round(2) }
+
+    Rails.logger.info("Total TripOrders rejected from charge computation: #{rejected_trip_orders_count}")
+    Rails.logger.info("Total charges #{@charges.inspect}")
     @charges
   end
 

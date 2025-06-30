@@ -1792,7 +1792,11 @@ class TransportOrder < ActiveRecord::Base
       TransportOrder.transaction do
          self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
         invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
-        invoice.add_consignment(self)
+        if self.is_a?(TripOrder) && contract.try(:original_shipper_group_id).present?
+          Rails.logger.info("Skipping add_consignment for TripOrder with group_id #{contract.try(:original_shipper_group_id)}")
+        else
+          invoice.add_consignment(self)
+        end
         invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
       end
     rescue ActiveRecord::StatementInvalid => e
