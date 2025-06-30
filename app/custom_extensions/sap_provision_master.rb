@@ -426,7 +426,15 @@ class SapProvisionMaster
       b = Time.at(Time.now - a).utc.strftime "%M:%S"
       response_hash = JSON.parse(res.body.presence || "{}").to_h
       #notify_users("PROVISION REV", revise_json, response_hash)
-      doc_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_NO").presence || ""
+      # doc_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_NO").presence || ""
+      success_message = response_hash["Record"].find { |r| r["MSG_TYP"] == "S" }
+      if success_message.present?
+        doc_no = success_message["REVERSAL_DOC_NO"].presence || ""
+      else
+        error_message = response_hash["Record"].find { |r| r["MSG_TYP"] == "E" }
+        message = error_message["MESSAGE"]
+        doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
+      end
       odn_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_ODN").presence || ""
       Rails.logger.info("SAP Revise Response: #{response_hash}")
       if doc_no.to_i.zero?
