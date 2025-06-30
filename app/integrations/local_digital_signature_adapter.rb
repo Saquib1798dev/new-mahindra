@@ -78,7 +78,7 @@ class LocalDigitalSignatureAdapter
     height = 100.0
     x = page.MediaBox[2].to_f - width 
     # y = height
-    y = (additional_info[:customer]&.code&.eql?("IUTN")) ? 10.0 : height
+    y = (additional_info[:customer]&.code&.eql?("IUTN")) ? 6.0 : height
     size = 8
     Rails.logger.info "Using x: #{x}, y: #{y}, MediaBox: #{page.MediaBox.inspect}"
     caption="Signed By: #{signedby}\nLocation: #{location}\nDate: #{date} "
