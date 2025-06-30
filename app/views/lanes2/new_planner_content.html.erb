@@ -56,13 +56,13 @@
       </div>
     </div>
     <p></p>
-    <%= text_area_tag "lrs[numbers]", params[:lrs][:numbers],  :rows => 3, :cols => 60 %>
+    <%= text_area_tag "lrs[numbers]", (params[:lrs] && params[:lrs][:numbers]) ? params[:lrs][:numbers] : '',  :rows => 3, :cols => 60 %>
     <br/>
   </div>
   <div class="Right" style="width: 48%; float:right;">
     <div><strong>Search for Trip's:</strong></div>
     <br>
-    <%= text_area_tag "trip_number", params[:trip_number],  :rows => 3, :cols => 60 %>
+    <%= text_area_tag "trip_number", params[:trip_number] || '',  :rows => 3, :cols => 60 %>
   </div>
 </div>
 <br/>
