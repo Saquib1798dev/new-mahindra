@@ -10,51 +10,66 @@
   </div>
 </div>
 <div class="clear"></div>
-<div><strong>Search for LR's:</strong></div>
 
-<%= form_tag url_for(new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane)), method: :get, html: { class: 'form threeCol', id: 'lrs_list_form' } do %>
+<%= form_tag url_for(new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane)), method: :get, style: 'width: 100%;' , html: { class: 'form threeCol', id: 'lrs_list_form'} do %>
 <br />
-<table >
-  <%= hidden_field_tag :page_type, params[:page_type] %>
-  <tr>
-    <td>
-      <div id ="radio_buttons" class="form_row">
-          <% theme = 'LR No.' %>
-          <%= radio_button_tag 'theme', 'LR No.', @theme = theme %>
-          <strong> <%= theme.titleize %> </strong>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1%;">
+  <div class="Left">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1%;">
+      <div class="Left" style="width: 30%;">
+        <div><strong>Search for LR's:</strong></div>
       </div>
-    </td>
-    <td>
-      <div id ="radio_buttons" class="form_row">
-        <% theme = 'DO No.' %>
-        <%= radio_button_tag 'theme', 'DO No.', @theme = theme %>
-        <strong><%= theme.titleize %> </strong>
+      <div class="Right" style="float:right;">
+        <table >
+          <%= hidden_field_tag :page_type, params[:page_type] %>
+          <tr>
+            <td>
+              <div id ="radio_buttons" class="form_row">
+                  <% theme = 'LR No.' %>
+                  <%= radio_button_tag 'theme', 'LR No.', params[:theme] == 'LR No.' %>
+                  <strong> <%= theme.titleize %> </strong>
+              </div>
+            </td>
+            <td>
+              <div id ="radio_buttons" class="form_row">
+                <% theme = 'DO No.' %>
+                <%= radio_button_tag 'theme', 'DO No.', params[:theme] == 'DO No.' %>
+                <strong><%= theme.titleize %> </strong>
+              </div>
+            </td>
+            <td>
+              <div id ="radio_buttons" class="form_row">
+                <% theme = 'Inv Ref No.' %>
+                <%= radio_button_tag 'theme', 'Inv Ref No.', params[:theme] == 'Inv Ref No.' %>
+                <strong> <%= theme.titleize %> </strong>
+              </div>
+            </td>
+            <td>
+              <div id ="radio_buttons" class="form_row">
+                <% theme = 'Inv No.' %>
+                <%= radio_button_tag 'theme', 'Inv No.', params[:theme] == 'Inv No.' %>
+                <strong><%= theme.titleize %></strong>
+              </div>
+            </td>
+          </tr>
+        </table>
       </div>
-    </td>
-    <td>
-      <div id ="radio_buttons" class="form_row">
-        <% theme = 'Inv Ref No.' %>
-        <%= radio_button_tag 'theme', 'Inv Ref No.', @theme = theme %>
-        <strong> <%= theme.titleize %> </strong>
-      </div>
-    </td>
-    <td>
-      <div id ="radio_buttons" class="form_row">
-        <% theme = 'Inv No.' %>
-        <%= radio_button_tag 'theme', 'Inv No.', @theme = theme %>
-        <strong><%= theme.titleize %></strong>
-      </div>
-    </td>
-  </tr>
-</table>
-    <p class="bigger_font"></p>
-<%= text_area_tag "lrs[numbers]", "",  :rows => 3, :cols => 60 , required: true %>
+    </div>
+    <p></p>
+    <%= text_area_tag "lrs[numbers]", (params[:lrs] && params[:lrs][:numbers]) ? params[:lrs][:numbers] : '',  :rows => 3, :cols => 60 %>
+    <br/>
+  </div>
+  <div class="Right" style="width: 48%; float:right;">
+    <div><strong>Search for Trip's:</strong></div>
+    <br>
+    <%= text_area_tag "trip_number", params[:trip_number] || '',  :rows => 3, :cols => 60 %>
+  </div>
+</div>
 <br/>
-
-<em style='font-size:12px'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></em>
+<div style='font-size:12px; text-align: center;'><b><i>**Note: </b>Valid separators are comma, Next line(new line).</i></div>
 <div class="clearfix" align="center">
    <span class="button">
-      <button type="submit" onclick="">Search LR's</button>
+      <button type="submit" onclick="">Search</button>
    </span>
 </div>
 <% end %>

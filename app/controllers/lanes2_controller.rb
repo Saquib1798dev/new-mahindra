@@ -457,8 +457,13 @@ class Lanes2Controller < DesktopController
     end
 
     @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
-    @manifests = @lane.active_manifests
+    @manifests = @lane.active_manifests.sort_by(&:created_at).reverse
     @manifest_count = @manifests.count
+    if params[:trip_number].present?
+      searched_manifest = params[:trip_number].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      @manifests = @manifests.select{|lr| searched_manifest.include? lr.number}
+    end
+
     @manifests = @manifests.paginate(page: params[:manifests_page],  per_page: 10)
 
     # Need to render this on both page_type => new_trip(manifest with fresh object)/existing_trip(initially  it is fresh obj after selection of manifest then fresh manifest will be replaced by selected manifest)
