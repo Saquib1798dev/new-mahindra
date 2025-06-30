@@ -35,10 +35,9 @@ class Integration::CompaniesController < Integration::IntegrationsController
       partners_company = Company.find(params[:company_id].to_i)
       primary_customer_param = params[:code]
       @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param) ### req
-      # @secondary_customers = @primary_customer.customer_companies("secondary").where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
-      # @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map { |r| r.customer }
       # @secondary_customers = @secondary_customers.where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
-      @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
+      # @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
+      @secondary_customers = CompanyRelationship.where(vendor_id: @primary_customer.id).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
 
       render json: {
         success: true,
