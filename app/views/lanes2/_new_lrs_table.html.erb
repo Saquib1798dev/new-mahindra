@@ -139,6 +139,19 @@
   });
 
 $(document).ready(function () {
+  $('#lr_trip_search').on('submit', function (e) {
+    console.log('inside submit'); // Ensure this logs
+
+    const selectedtheme = $('.radio-theme:checked').val();
+    const lr_number = $('#lr_number').val();
+
+    if (lr_number !== '' && !selectedtheme) {
+      e.preventDefault();
+      alert('Please select Lr no / Do no. / Inv Ref No. / Inv No.');
+      return false;
+    }
+  });
+
   $('#lrs_list_form').on('submit', function (e) {
     console.log('Standard form submitted!');
     const selectedManifest = $('.manifest-radio:checked').val();
