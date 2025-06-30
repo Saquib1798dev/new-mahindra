@@ -35,38 +35,42 @@ class Integration::CompaniesController < Integration::IntegrationsController
       partners_company = Company.find(params[:company_id].to_i)
       primary_customer_param = params[:code]
       @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param) ### req
-      @secondary_customers = @primary_customer.customer_companies("secondary").where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
-    render json: {
-      success: true,
-      primary_customer_facilities: @primary_customer.facilities.map do |facility|
-        {
-          name: facility.name,
-          code: facility.code,
-          state: facility.state,
-          pin: facility.pin,
-          city: facility.city
-        }
-      end,
-      secondary_partners: @secondary_customers.map do |sc|
-        {
-          name: sc&.name,
-          code: sc&.code,
-          facilities: sc.facilities.map do |facility|
-            {
-              name: facility.name,
-              code: facility.code,
-              city: facility.city,
-              state: facility.state,
-              pin: facility.pin
-            }
-          end
-        }
+      # @secondary_customers = @primary_customer.customer_companies("secondary").where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
+      # @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map { |r| r.customer }
+      # @secondary_customers = @secondary_customers.where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
+      @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map(&:customer)
+
+      render json: {
+        success: true,
+        primary_customer_facilities: @primary_customer.facilities.map do |facility|
+          {
+            name: facility.name,
+            code: facility.code,
+            state: facility.state,
+            pin: facility.pin,
+            city: facility.city
+          }
+        end,
+        secondary_partners: @secondary_customers.map do |sc|
+          {
+            name: sc&.name,
+            code: sc&.code,
+            facilities: sc.facilities.map do |facility|
+              {
+                name: facility.name,
+                code: facility.code,
+                city: facility.city,
+                state: facility.state,
+                pin: facility.pin
+              }
+            end
+          }
+        end
+      }, status: :ok
+      rescue => e
+        logger.error "Error fetching partners: #{e.message}"
+        render json: { success: false, error: "Something went wrong while fetching partners." }, status: :internal_server_error
       end
-    }, status: :ok
-    rescue => e
-      logger.error "Error fetching partners: #{e.message}"
-      render json: { success: false, error: "Something went wrong while fetching partners." }, status: :internal_server_error
-    end
   end
 
   private
