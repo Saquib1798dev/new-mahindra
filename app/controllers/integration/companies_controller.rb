@@ -32,13 +32,20 @@ class Integration::CompaniesController < Integration::IntegrationsController
 
   def partners_list
     begin
-      partners_company = Company.find(params[:company_id].to_i)
+      unless params[:company_id].present? || params[:code].present?
+        render json: { success: false, message: 'company_id and code are required' }, status: :bad_request and return
+      end
+      partners_company = Company.find_by_id(params[:company_id].to_i)
+      render json: { success: false, message: 'Partner company not found' }, status: :not_found and return unless partners_company.present?
+
       primary_customer_param = params[:code]
-      @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param) ### req
+      @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param)
+      render json: { success: false, message: 'Primary customer code not found' }, status: :not_found and return unless @primary_customer.present?
+      Rails.logger.info("primary partners_list count: #{@primary_customer&.inspect}")
       # @secondary_customers = @secondary_customers.where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
       # @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
       @secondary_customers = CompanyRelationship.where(vendor_id: @primary_customer.id).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
-
+      Rails.logger.info("partners_list count: #{@secondary_customers.count}")
       render json: {
         success: true,
         primary_customer_facilities: @primary_customer.facilities.map do |facility|
