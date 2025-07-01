@@ -764,11 +764,7 @@ class TransportOrder < ActiveRecord::Base
               create_revision_if_required!(line_item_array)
             elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
               new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-              if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-                set_total_charge(new_charge_lines)
-              else
-                set_total_charge(new_charge_lines)
-              end
+              set_total_charge(new_charge_lines)
               Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
               save!
               create_revision_if_required!(new_charge_lines)
