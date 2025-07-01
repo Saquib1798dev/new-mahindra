@@ -143,7 +143,7 @@ $(document).ready(function () {
     console.log('inside submit'); // Ensure this logs
 
     const selectedtheme = $('.radio-theme:checked').val();
-    const lr_number = $('#lr_number').val();
+    const lr_number = $('#lr_number').text();
 
     if (lr_number !== '' && !selectedtheme) {
       e.preventDefault();
