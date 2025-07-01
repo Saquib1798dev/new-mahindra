@@ -747,9 +747,9 @@ class TransportOrder < ActiveRecord::Base
             charge = charge.present? ? charge : 0.0
             line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
             Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
-            set_total_charge(line_item_array)
+            #set_total_charge(line_item_array)
             save!
-            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
+            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect} #{self.inspect}"
             create_revision_if_required!(line_item_array)
           else
             Rails.logger.info "Default charge computation path"
@@ -1066,6 +1066,12 @@ class TransportOrder < ActiveRecord::Base
       sgst_data.update(total_charge: new_charge_sgst_tax, unit_charge: new_charge_sgst_tax)
     end
     Rails.logger.info "New charge line items saved for LR ID: #{self.id} | Items: #{new_items.map(&:description)}"
+    self.reload
+    self.charge_line_items.reload
+    self.total_charge = self.charge_line_items.inject(0) { |sum, c| sum = sum + c.total_charge.to_f }.to_f
+    self.save!
+    self.reload
+    Rails.logger.info "total_charge >> logger end >> #{self.total_charge.inspect} ----#{self.inspect}"
     new_items
   end
 
