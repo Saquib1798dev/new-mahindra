@@ -30,17 +30,12 @@
     <xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>
  <div class="primary">
     <table class="invisible_table" > 
-      <xsl:if test="vendor-address-line1 != ''">
-      <tr style="font-size:10px; line-height: 10px;"><td><b><xsl:value-of select="vendor-address-line1"/></b></td></tr>
-      </xsl:if>
-      <xsl:if test="vendor-address-line2 != ''">
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line2"/></b></td></tr>
-      </xsl:if>
-      <xsl:if test="vendor-address-line3 != ''">
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line3"/></b></td></tr>
-      </xsl:if>
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-city-name"/> - <xsl:value-of select="vendor-pin"/></b></td></tr>
-      <tr style="font-size:10px;"><td><b>STATE: <xsl:value-of select="vendor-state"/>. STATE CODE: </b><b><xsl:value-of select="vendor-state-code"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
+      <tr style="font-size:10px; line-height: 10px;"><td><b><xsl:value-of select="vendor-address-code-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line1-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line2-rail"/></b></td></tr>
+      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line3-rail"/></b></td></tr>
+      <td style="font-size:10px;"><b>STATE: <xsl:value-of select="vendor-state-rail"/>. STATE CODE: <xsl:value-of select="vendor-state-code-rail"/></b></td>
        <tr style="font-size:10px;"><td><b>Original for Recipient</b></td>
        </tr>
     </table>
@@ -363,6 +358,9 @@ Forward Charge.</span></p> -->
   (Authorised Signatory)<br/>
   <p style="font-size: 9pt; width:400px;">
     <b>Head Office address : </b><!--<xsl:value-of select="service-provider-address-text"/>-->Mahindra Logistics Limited 10th Floor, Arena Space, Plot No.20, JVLR Road, Near Majas Bus Depot, Jogeshwari (East), Mumbai - 400060<br/>
+  </p>
+  <p style="font-size: 9pt; width:400px;">
+    <b>Regd office address : </b>Mahindra Logistics Ltd, Mahindra  Towers, P.K.Kurne Chowk, Worli, Mumbai-400018.
   </p>
   <div class="clear"></div>
 
