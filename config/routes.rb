@@ -40,7 +40,7 @@ Migration::Application.routes.draw do
   get '/resend_otp', to: 'sessions#resend_otp'
   post 'verify_otp', to: 'sessions#verify_otp'
   match '/captcha_portal' => 'sessions#new_with_captcha', :as => :new_with_captcha, via: [:get, :put, :post, :patch, :delete]
-  match '/login' => 'sessions#login', :as => :login, via: [:get, :put, :post, :patch, :delete]
+  # match '/login' => 'sessions#login', :as => :login, via: [:get, :put, :post, :patch, :delete]
   match '/logout' => 'sessions#destroy', :as => :logout, via: [:get, :put, :post, :patch, :delete]
   post '/login/captcha' => 'sessions#create_with_captcha', :as => :create_with_captcha
   #match '/tracking' => 'ui_consignments#track_shipment', :as => :tracking, :method => :any, via: [:get, :put, :post, :patch, :delete]
