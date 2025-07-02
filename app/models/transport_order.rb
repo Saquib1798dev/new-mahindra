@@ -1007,7 +1007,8 @@ class TransportOrder < ActiveRecord::Base
         units = self&.weight.to_f
         estimated_units = units
       end
-      unit_charge = units > 0 ? (new_charge / units) : 0.0
+      # unit_charge = units > 0 ? (new_charge / units) : 0.0
+      unit_charge = units.to_f > 0 ? (new_charge.to_f / units.to_f) : 0.0
       if item&.description&.to_s.downcase == "cgst_tax"
         new_charge = item&.total_charge
         unit_charge = item&.unit_charge
