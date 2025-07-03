@@ -24,7 +24,7 @@ Migration::Application.configure do
   # Only use best-standards-support built into browsers
   config.action_dispatch.best_standards_support = :builtin
   config.action_dispatch.trusted_proxies = [
-    IPAddr.new('127.0.0.1/8') # Example private network range of your proxy/load balancer
+    IPAddr.new('127.0.0.1') # Example private network range of your proxy/load balancer
     # IPAddr.new('192.168.0.0/16'),
 ]
 =begin
