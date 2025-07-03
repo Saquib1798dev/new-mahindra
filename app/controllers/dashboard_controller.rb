@@ -8,6 +8,8 @@ class DashboardController < ApplicationController
   before_action :set_body_id_for_feedback,          :only   => [:feedback, :submit_feedback]
 
   def index
+    Rails.logger.info "request.host: #{request.host}"
+    Rails.logger.info "X-Forwarded-Host: #{request.headers['X-Forwarded-Host']}"
 t0 = Time.now
     respond_to do |format|
       format.html do 

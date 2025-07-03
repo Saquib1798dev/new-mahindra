@@ -28,6 +28,9 @@ Migration::Application.configure do
    "[#{datetime.strftime('%Y-%m-%d %H:%M:%S.%6N')} #{severity} #{Process.pid}]- #{progname}: #{msg}\n"
   end
 
+  config.action_dispatch.trusted_proxies = [
+    IPAddr.new('10.70.80.12') # Example private network range of your proxy/load balancer
+  ]
   # Use a different logger for distributed setups
   # config.logger = SyslogLogger.new
 

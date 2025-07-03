@@ -1,6 +1,13 @@
 require 'sidekiq/web'
 require 'sidekiq-statistic'
 
+Sidekiq::Web.use Rack::Auth::Basic, "Restricted Area" do |username, password|
+  secure_username = 'Mll_user'
+  secure_password = 'Pass@123'
+  ActiveSupport::SecurityUtils.secure_compare(username, secure_username) &
+  ActiveSupport::SecurityUtils.secure_compare(password, secure_password)
+end
+
 Migration::Application.routes.draw do
 
   get "delivery_feedbacks/feedback"
@@ -40,7 +47,7 @@ Migration::Application.routes.draw do
   get '/resend_otp', to: 'sessions#resend_otp'
   post 'verify_otp', to: 'sessions#verify_otp'
   match '/captcha_portal' => 'sessions#new_with_captcha', :as => :new_with_captcha, via: [:get, :put, :post, :patch, :delete]
-  # match '/login' => 'sessions#login', :as => :login, via: [:get, :put, :post, :patch, :delete]
+  match '/login' => 'sessions#login', :as => :login, via: [:get, :put, :post, :patch, :delete]
   match '/logout' => 'sessions#destroy', :as => :logout, via: [:get, :put, :post, :patch, :delete]
   post '/login/captcha' => 'sessions#create_with_captcha', :as => :create_with_captcha
   #match '/tracking' => 'ui_consignments#track_shipment', :as => :tracking, :method => :any, via: [:get, :put, :post, :patch, :delete]
@@ -2239,7 +2246,6 @@ Migration::Application.routes.draw do
   match '/integration/facilities/:id/update' => 'integration/facilities#update', :as => :update_integration_facilities, :via => [:post]
   match '/integration/facilities/manage' => 'integration/facilities#manage', :as => :manage_integration_facilities, :via => [:post]
   match '/integration/companies/manage' => 'integration/companies#manage', :as => :manage_integration_companies, :via => [:post]
-  match '/integration/companies/partners_list' => 'integration/companies#partners_list', :as => :partners_list_integration_companies, :via => [:get, :post]     , defaults: { format: :json }
   match '/integration/companies/create' => 'integration/companies#create', :as => :create_integration_companies, :via => [:post]
   match '/integration/products/manage' => 'integration/products#manage', :as => :manage_integration_products, :via => [:post]
   match '/integration/products/create' => 'integration/products#manage', :as => :create_integration_products, :via => [:post]
