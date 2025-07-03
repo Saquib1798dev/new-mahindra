@@ -31,11 +31,11 @@
  <div class="primary">
     <table class="invisible_table" > 
       <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
-      <tr style="font-size:10px; line-height: 10px;"><td><b><xsl:value-of select="vendor-address-code-rail"/></b></td></tr>
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line1-rail"/></b></td></tr>
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line2-rail"/></b></td></tr>
-      <tr style="font-size:10px;"><td><b><xsl:value-of select="vendor-address-line3-rail"/></b></td></tr>
-      <td style="font-size:10px;"><b>STATE: <xsl:value-of select="vendor-state-rail"/>. STATE CODE: <xsl:value-of select="vendor-state-code-rail"/></b></td>
+      <tr style="font-size:10px; line-height: 10px;"><td><b>10th Floor Arena Space,</b></td></tr>
+      <tr style="font-size:10px;"><td><b>Plot No.20, JVLR Road,</b></td></tr>
+      <tr style="font-size:10px;"><td><b>Near Majas Bus Depot, Jogeshwari (East),</b></td></tr>
+      <tr style="font-size:10px;"><td><b>Mumbai - 400060</b></td></tr>
+      <td style="font-size:10px;"><b>STATE: Maharashtra. STATE CODE: 27</b></td>
        <tr style="font-size:10px;"><td><b>Original for Recipient</b></td>
        </tr>
     </table>
@@ -307,20 +307,20 @@
     </xsl:when>
      </xsl:choose> 
      <xsl:choose>
-    <xsl:when test="cgst-amount != '' and cgst-amount !='0.0' or sgst-amount != '' and sgst-amount !='0.0'">
+    <xsl:when test="charges/cgst-tax/amount != '' and charges/cgst-tax/amount !='0.0' or charges/sgst-tax/amount != '' and charges/sgst-tax/amount !='0.0'">
 
     <tr style="font-size:8.5px;">
-      <td><b>CGST (Central Tax)&#160;<xsl:value-of select='cgst-percentage'/>%</b></td>
-      <td style="text-align: right;"><xsl:value-of select='cgst-amount'/></td>
+      <td><b>CGST (Central Tax)&#160;<xsl:value-of select='charges/cgst-tax/cgst-percentage'/>%</b></td>
+      <td style="text-align: right;"><xsl:value-of select='charges/cgst-tax/amount'/></td>
     </tr>
     <tr style="font-size:8.5px;">
-      <td><b>SGST (Service Tax)&#160;<xsl:value-of select='sgst-percentage'/>%</b></td>
-      <td style="text-align: right;"><xsl:value-of select='sgst-amount'/></td>
+      <td><b>SGST (Service Tax)&#160;<xsl:value-of select='charges/cgst-tax/sgst-percentage'/>%</b></td>
+      <td style="text-align: right;"><xsl:value-of select='charges/cgst-tax/amount'/></td>
     </tr>
    </xsl:when>
       </xsl:choose>
      <xsl:choose>
-              <xsl:when test="charges/igst-tax/amount != '' and charges/igst-tax/amount !='0.0' or cgst-amount != '' and cgst-amount !='0.0' or sgst-amount != '' and sgst-amount !='0.0'"> 
+              <xsl:when test="charges/igst-tax/amount != '' and charges/igst-tax/amount !='0.0' or charges/cgst-tax/amount != '' and charges/cgst-tax/amount !='0.0' or charges/sgst-tax/amount != '' and charges/sgst-tax/amount !='0.0'">
     <tr style="font-size:8.5px;">
       <td><b>Total</b></td>
 <!--      <td style="text-align: right;"><xsl:value-of select="sum(total-invoice-amount) + sum(cgst-amount) + sum(sgst-amount)"/></td>
