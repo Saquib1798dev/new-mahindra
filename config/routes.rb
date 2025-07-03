@@ -1,5 +1,11 @@
 require 'sidekiq/web'
 require 'sidekiq-statistic'
+  Sidekiq::Web.use Rack::Auth::Basic, "Restricted Area" do |username, password|
+    secure_username = 'Mll_user'
+    secure_password = 'Pass@123'
+    ActiveSupport::SecurityUtils.secure_compare(username, secure_username) &
+    ActiveSupport::SecurityUtils.secure_compare(password, secure_password)
+  end
 
 Migration::Application.routes.draw do
 
