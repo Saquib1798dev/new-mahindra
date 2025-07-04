@@ -221,10 +221,11 @@ class SessionsController < ApplicationController
   end
 
   def login
-    @body_id = "body-logged-out"
-    if current_user
-      redirect_to dashboard
-    end
+    redirect_to request&.base_url
+    # @body_id = "body-logged-out"
+    # if current_user
+    #   redirect_to dashboard
+    # end
   end
 
   def feature_not_available
