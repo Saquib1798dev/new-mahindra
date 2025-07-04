@@ -289,7 +289,16 @@
       <xsl:for-each select="product-details/product-detail">
       <tr style="font-size:8px;">
         <td><xsl:value-of select='lr-number'/></td>
-        <td><xsl:value-of select='../../trip-number'/></td>
+        <td>
+          <xsl:choose>
+            <xsl:when test="../../trip-number">
+              <xsl:value-of select="../../trip-number"/>
+            </xsl:when>
+            <xsl:otherwise>
+              <xsl:value-of select="lr-trip-number"/>
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
         <td><xsl:value-of select='../../dispatch-date'/></td>
 
         <td><xsl:value-of select='lr-consignor-city'/></td>
