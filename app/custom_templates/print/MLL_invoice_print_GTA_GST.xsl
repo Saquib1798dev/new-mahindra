@@ -96,16 +96,18 @@
     </div>
     <style>
 
-     <!-- @media print{@page {size: landscape}}
+     <!--
+      @media print{@page {size: landscape}}
       .first
       { width: 100%;
       height: 820px;
       padding: 80px 70px 70px 100px;
-      border: solid 1px #000;
+      <!--border: solid 1px #000;-->
       -webkit-transform: rotate(-90deg);
       -moz-transform:rotate(-90deg);
       filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
-      } -->
+      }
+      }-->
     </style>
   </xsl:template>
 
