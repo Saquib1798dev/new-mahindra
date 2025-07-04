@@ -51,7 +51,7 @@ render_tabnav :bookings,
   add_tab do |t|
     t.named 'Planner'
     t.titled 'Planner'
-    t.links_to new_planner_service_provider_lanes2_index_path(current_company)
+    t.links_to request.url.include?("logitest.mlldev") ? planner_service_provider_lanes2_index_path(current_company) : new_planner_service_provider_lanes2_index_path(current_company)
     #t.links_to planner_service_provider_lanes2_index_path(current_company)
     t.highlights_on :controller => 'lanes2', :action => 'planner'
   end if service_provider? && has_privilege?(:view_planner)
