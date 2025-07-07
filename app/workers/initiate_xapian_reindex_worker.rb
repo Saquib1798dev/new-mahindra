@@ -9,7 +9,7 @@ class InitiateXapianReindexWorker
       record = record_class.constantize.find_by(id: record_id)
 
       if record
-        record.initiate_xapian_reindex_for_relationship_offline
+        record.send(:initiate_xapian_reindex_for_relationship_offline)
         Rails.logger.info("Xapian reindex completed for #{record_class}(#{record_id})")
       else
         Rails.logger.warn("InitiateXapianReindexWorker: #{record_class}(#{record_id}) not found")
