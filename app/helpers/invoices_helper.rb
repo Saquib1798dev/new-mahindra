@@ -211,4 +211,18 @@ module InvoicesHelper
   def checking_contract(invoice)
     invoice.contract if invoice.present?
   end
+
+  def internal_order_number_for(invoice)
+    contract = checking_contract(invoice)
+    return unless contract.present?
+    if contract.group_data.present? && contract.original_shipper_group_id.present?
+      group_data = JSON.parse(contract.group_data)
+      shipper_id = invoice&.shipper&.id.to_s
+      internal_order_id = group_data.values.find { |entry| entry["rowId"] == "row-#{shipper_id}" }&.dig("internalOrder")
+      InternalOrder.find_by(id: internal_order_id)&.number
+    elsif contract.internal_order.present?
+      contract&.internal_order&.number
+    end
+  end
+
 end
