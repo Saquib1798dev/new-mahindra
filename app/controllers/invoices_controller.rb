@@ -840,7 +840,13 @@ class InvoicesController < DesktopController
     if !current_user.has_privilege?('sign_invoice') || !@invoice.can_digitally_sign?
       flash[:error] = "Permission denied to sign invoice"
     else
-      @invoice.delay.sign_invoice_pdf(current_user, current_company.id)
+      if SidekiqWorker.is_worker_active?(SignInvoicePdfWorker)
+        Rails.logger.info("Invoice Controller---Sign---SignInvoicePdfWorker---")
+        SignInvoicePdfWorker.perform_async(@invoice.id, current_user.id, current_company.id)
+      else
+        Rails.logger.info("Invoice Controller---Sign---DelayedJob---")
+        @invoice.delay.sign_invoice_pdf(current_user, current_company.id)
+      end
       flash[:notice] = "Job was sucessfully submitted to sign invoice pdf. Please check for signed pdf in attachments after some time."
     end
     redirect_to invoice_path(@invoice, :type => @invoice_type)

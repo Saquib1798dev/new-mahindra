@@ -4398,6 +4398,7 @@ class Manifest < ActiveRecord::Base
         unloaded_at_facility.id,
         unloaded_at_facility.class.name,
         time,
+        nil,
         nil
       )
     else
