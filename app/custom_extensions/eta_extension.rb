@@ -19,7 +19,7 @@ class EtaExtension
     return unless trip.present?
     facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
     if lr.try(:original_eta).present? && lr.try(:current_eta).present?
-      stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:id)]
+      stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:facility_ref1)]
       stop_sequence = stop_sequence || 1
       unloading_hours = lr.shipper.try(:unloading_hours)
       delta = (stop_sequence)*((unloading_hours.present? ? unloading_hours : 24)/24.0).ceil()
@@ -45,10 +45,19 @@ class EtaExtension
   def get_new_manifest_stop_sequence_facility_wise(trip)
     trip_stops = trip.manifest_stops.present? ? trip.manifest_stops : generate_manifest_stops_for_plus_one(trip)
     trip_stops = trip_stops.select{|ts| ts.stop_type == "drop" }
-    sorted_trip_stops = trip_stops.sort_by!(&:distance).map(&:facility_id).uniq
+    sorted_trip_stops = trip_stops.sort_by!(&:distance).map(&:facility).uniq
     sorted_facility = {}
-    sorted_trip_stops.each_with_index{|fc, idx| sorted_facility[fc]=idx}
-    sorted_facility
+    count = 0 
+    sorted_trip_stops.each do |fc|
+      next if lr.manifests.size > 1
+
+      fc_key = fc.facility_ref1
+      unless sorted_facility.keys.include?(fc_key)
+        sorted_facility[fc_key] = count
+        count = count + 1
+      end
+    end
+    sorted_facility    # {"S013291"=>0, "C010661"=>1} 
   end
 end
 
