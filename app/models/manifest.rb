@@ -4143,7 +4143,7 @@ class Manifest < ActiveRecord::Base
       plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
 
       # If the dealer is the same, the calculated ETA will also be the same.
-      fc_eta_data = calculate_eta_data(_hash[:lrs], plus_one_flag)
+      fc_eta_data = calculate_eta_data(_hash[:lrs], plus_one_flag, new_eta)
 
       _hash[:lrs].each do |lr|
         next if lr.manifests.size > 1
@@ -4161,7 +4161,7 @@ class Manifest < ActiveRecord::Base
     challan.update_eta_from_intransit(new_eta, current_time)
   end
 
-  def calculate_eta_data(hash_lrs, plus_one_flag)
+  def calculate_eta_data(hash_lrs, plus_one_flag, new_eta)
     fc_eta_data = {}
     count = 0
     hash_lrs.each do |lr|
