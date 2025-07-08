@@ -1212,6 +1212,8 @@ class Invoice < ActiveRecord::Base
     xml.tag!('charge-line-unit-measure',rec.charge_line_unit_measure)
     xml.tag!('charge-line-actual-units',rec.charge_line_actual_units)
     xml.tag!('charge-line-estimated-units',rec.charge_line_estimated_units)
+    xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))
+    xml.tag!("pod-file-name", rec.try(:pod_attachment).try(:document_file_name))
     #xml.tag!("product-inventory-reference",rec.contents.map(&:inventory_reference).join(', ')) if rec.is_a?(Lr)
 
     if inner_level.blank?
