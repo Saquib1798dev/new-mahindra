@@ -45,6 +45,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
       # @secondary_customers = @secondary_customers.where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
       # @secondary_customers = @primary_customer.customer_relationships.where('is_primary_customer IS ? OR is_primary_customer = ?', nil, false).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
       @secondary_customers = CompanyRelationship.where(vendor_id: @primary_customer.id).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
+      @internal_orders = Contract.where(customer_id: @primary_customer.id).map{|i| i.internal_order}
       Rails.logger.info("partners_list count: #{@secondary_customers.count}")
       render json: {
         success: true,
@@ -57,7 +58,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
             city: facility.city
           }
         end,
-        secondary_partners: @secondary_customers.map do |sc|
+       secondary_partners: @secondary_customers.map do |sc|
           {
             name: sc&.name,
             code: sc&.code,
@@ -70,6 +71,11 @@ class Integration::CompaniesController < Integration::IntegrationsController
                 pin: facility.pin
               }
             end
+          }
+        end,
+        internal_orders: @internal_orders.map do |io|
+          {
+            number: io.number
           }
         end
       }, status: :ok
