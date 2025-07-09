@@ -1,0 +1,16 @@
+:concurrency: 20
+:queues:
+  - [async, 1]
+  - [compute_eta, 1]
+  - [eway, 1]
+  - [default_recompute, 2]
+
+redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
+    :ssl: true
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
+    :ssl: true
