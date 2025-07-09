@@ -316,7 +316,7 @@
           </xsl:otherwise>
         </xsl:choose>
         <td><xsl:value-of select='lr-consignor-facility-code'/></td>
-        <td><xsl:value-of select='lr-consignor-facility-name'/></td>
+        <td><xsl:value-of select='lr-consignor-company-name'/></td>
         <td><xsl:value-of select='pcs-grn-number'/></td>
         <td><xsl:value-of select='product-name'/></td>
         <!-- <td><xsl:value-of select='product-description'/></td> -->
