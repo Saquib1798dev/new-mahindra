@@ -300,19 +300,36 @@
           </xsl:choose>
         </td>
         <td><xsl:value-of select='../../dispatch-date'/></td>
-
         <td><xsl:value-of select='lr-consignor-city'/></td>
         <td><xsl:value-of select='lr-consignee-city'/></td>
         <td><xsl:value-of select='reached-destination-occurred-at'/></td>
         <td><xsl:value-of select='lr-delivery-date'/></td>
-        <td><xsl:value-of select='delivery-order-number'/> / <xsl:value-of select='invoice-number'/> </td>
+        <!--<td><xsl:value-of select='delivery-order-number'/> / <xsl:value-of select='invoice-number'/> </td>--> <!--old code #I1675 -->
+        <td><xsl:choose>
+          <xsl:when test="normalize-space(delivery-order-number) != '' or normalize-space(invoice-number) != ''">
+            <xsl:value-of select="delivery-order-number"/>
+            <xsl:text> / </xsl:text>
+            <xsl:value-of select="invoice-number"/>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:value-of select="../../product-invoice-number"/>
+          </xsl:otherwise>
+        </xsl:choose>
         <td><xsl:value-of select='lr-consignor-facility-code'/></td>
-        <td><xsl:value-of select='lr-consignor-facility-name'/></td>
+        <td><xsl:value-of select='lr-consignor-company-name'/></td>
         <td><xsl:value-of select='pcs-grn-number'/></td>
         <td><xsl:value-of select='product-name'/></td>
         <!-- <td><xsl:value-of select='product-description'/></td> -->
         <td><xsl:value-of select='units'/></td>
-        <td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td>
+        <!--<td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td>--> <!--old code #I1675 -->
+        <td><xsl:choose>
+          <xsl:when test='substring-before(weight-per-unit,".") = "0"'>
+            <xsl:value-of select="weight-per-unit"/>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:value-of select='substring-before(weight-per-unit,".")'/>
+          </xsl:otherwise>
+        </xsl:choose></td>
       </tr>
     </xsl:for-each>
    </xsl:for-each>

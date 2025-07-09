@@ -4141,14 +4141,42 @@ class Manifest < ActiveRecord::Base
       delta = delta.ceil()
       new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
       plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
+
+      # If the dealer is the same, the calculated ETA will also be the same.
+      fc_eta_data = calculate_eta_data(_hash[:lrs], plus_one_flag, new_eta)
+
       _hash[:lrs].each do |lr|
         next if lr.manifests.size > 1
-        new_eta = new_eta + index.day if plus_one_flag && new_eta.present?
-        lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
+        fc_key = lr.consignee_address&.facility_ref1
+
+        if fc_key.present?
+          new_eta = fc_eta_data[fc_key][:new_eta] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:new_eta].present?
+          extended_day = fc_eta_data[fc_key][:index] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:index].present?
+        end
+        lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, extended_day)
       end
+
       _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours
     end
     challan.update_eta_from_intransit(new_eta, current_time)
+  end
+
+  def calculate_eta_data(hash_lrs, plus_one_flag, new_eta)
+    fc_eta_data = {}
+    count = 0
+    hash_lrs.each do |lr|
+      next if lr.manifests.size > 1
+
+      fc_key = lr.consignee_address.facility_ref1
+      if fc_eta_data.keys.include?(fc_key)
+        fc_eta_data[fc_key][:lr] << lr.id
+      else
+        new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
+        fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+        count = count + 1
+      end
+    end
+    fc_eta_data # e.g. {"C010661"=>{:lr=>[63637639, 63637641], :new_eta=>2025-07-03 16:15:40 +0530, :index=>0}, "S013291"=>{:lr=>[63637640], :new_eta=>2025-07-04 16:15:40 +0530, :index=>1}}
   end
 
   def sorted_added_lrs_by_drop_hash(last_stop_coordinate)
@@ -4398,6 +4426,7 @@ class Manifest < ActiveRecord::Base
         unloaded_at_facility.id,
         unloaded_at_facility.class.name,
         time,
+        nil,
         nil
       )
     else

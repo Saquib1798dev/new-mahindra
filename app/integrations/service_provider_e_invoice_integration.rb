@@ -50,7 +50,13 @@ class ServiceProviderEInvoiceIntegration
           invoice.reload
           sleep 20
           invoice.reload
-          invoice.send_later_at(3.minutes.since, :sign_invoice_pdf, creator, creator.try(:company_id))
+          if SidekiqWorker.is_worker_active?(SignInvoicePdfWorker)
+            Rails.logger.info("ServiceProviderEInvoiceIntegration---post_e_invoice---SignInvoicePdfWorker---")
+            SignInvoicePdfWorker.perform_at(3.minutes.from_now, invoice.id, creator.id, creator.try(:company_id))
+          else
+            Rails.logger.info("ServiceProviderEInvoiceIntegration---post_e_invoice---DelayedJob---")
+            invoice.send_later_at(3.minutes.since, :sign_invoice_pdf, creator, creator.try(:company_id))
+          end
           Rails.logger.info "######################### TEST : #{invoice.e_invoice_number} #####################"
 
           # Step 2: Delay the sending of the signed invoice PDF

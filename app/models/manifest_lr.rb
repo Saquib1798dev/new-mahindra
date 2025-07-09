@@ -243,7 +243,7 @@ class ManifestLr < ActiveRecord::Base
         manifest = self.manifest
         if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
           Rails.logger.info("Sidekiq active - queuing RecordPlannedStopArrivalWorker")
-          RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil)
+          RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil, nil)
         else
           Rails.logger.info("Sidekiq inactive - using Delayed Job for record_planned_stop_arrival_attributes")
           self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
@@ -265,7 +265,7 @@ class ManifestLr < ActiveRecord::Base
       self.manifest.try(:creation_of_unload_events_for_lr,self.lr, user, time = Time.current, unloaded_at_facility)
       if SidekiqWorker.is_worker_active?(RecordPlannedStopArrivalAttributesWorker)
         Rails.logger.info("Sidekiq active - queuing RecordPlannedStopArrivalWorker")
-        RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil)
+        RecordPlannedStopArrivalAttributesWorker.perform_async(manifest.id, unloaded_at_facility.id, unloaded_at_facility.class, Time.current, nil, nil)
       else
         Rails.logger.info("Sidekiq inactive - using Delayed Job for record_planned_stop_arrival_attributes")
         self.manifest.send_later(:record_planned_stop_arrival_attributes, unloaded_at_facility, Time.current, nil)
