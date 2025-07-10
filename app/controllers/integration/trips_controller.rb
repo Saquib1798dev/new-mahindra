@@ -464,6 +464,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
+    @trip = trip
     Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}")
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
       @procurement_request = @requestable.procurement_request
