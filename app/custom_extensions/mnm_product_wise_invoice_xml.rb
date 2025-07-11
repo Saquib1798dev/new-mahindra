@@ -74,6 +74,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("lr-units", content&.units.to_f)
         op[:builder].tag!("lr-vehicle-number", lr&.manifests&.first&.vehicle_number)
         op[:builder].tag!("lr-product-name", content&.product_name)
+        op[:builder].tag!("lr-product-invoice-number", lr&.invoice_number)
         op[:builder].tag!("unit-type", content.unit_type)
         op[:builder].tag!("category-id", content.product_category_id)
         op[:builder].tag!("product-category-name", content.product_category_name)
