@@ -312,7 +312,7 @@
             <xsl:value-of select="invoice-number"/>
           </xsl:when>
           <xsl:otherwise>
-            <xsl:value-of select="../../product-invoice-number"/>
+            <xsl:value-of select="lr-product-invoice-number"/>
           </xsl:otherwise>
         </xsl:choose>
         <td><xsl:value-of select='lr-consignor-facility-code'/></td>
