@@ -1232,6 +1232,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!("id", rec.id)
     xml.tag!("challan-consignee-city", rec.respond_to?(:challan_consignee_city) ? rec.try(:challan_consignee_city) : rec.consignee_city)
     xml.tag!("product-invoice-number", rec.invoice_number)
+    xml.tag!("lr-product-invoice-number", rec&.invoice_number)
     xml.tag!("postion", @xml_loop_increment = @xml_loop_increment.to_i + 1)
     xml.tag!("created-at", TranstechHelper.notify_date_without_time(rec.created_at))
     xml.tag!("created-at-time", TranstechHelper.notify_date(rec.created_at))
