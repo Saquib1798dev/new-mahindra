@@ -54,7 +54,7 @@ class SangtiIntegration
       Rails.logger.info("Currently LR: #{lr.number} in processing")
       @json_data = map_json_for_sangti(lr)
 			Rails.logger.info("request sangti json: #{@json_data}")
-			post_call_to_sangti(@json_data)
+			# post_call_to_sangti(@json_data)
 		rescue StandardError => e
       Rails.logger.error "Sangti: An unexpected error occurred: #{e.message}"
     end
@@ -378,7 +378,7 @@ class SangtiIntegration
 			SangtiErrorMailerWorker.perform_async(users, response_body, trip_id)
     else
       Rails.logger.info("SangtiIntegration-custom_extensions-sangti_error_email---delayed-job---")
-			NotificationMailer.delay(queue: 'addnl').sangti_error_mailer(users, response_body, trip_id)
+			# NotificationMailer.delay(queue: 'addnl').sangti_error_mailer(users, response_body, trip_id)
     end
 
     Rails.logger.error "Sangti: Sending error email with response: #{response_body}"
