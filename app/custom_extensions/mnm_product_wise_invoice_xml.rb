@@ -101,6 +101,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" }&.first&.total_charge.to_f)
         if lr.present?
           op[:builder].tag!("lr-number", lr&.try(:number))
+          op[:builder].tag!("lr-product-invoice-number", lr&.invoice_number)
           op[:builder].tag!("lr-units", content&.units.to_f)
           op[:builder].tag!("lr-truck-type", lr&.manifests&.first&.truck_category&.name )
           op[:builder].tag!("lr-truck-max-weight", lr&.manifests&.first&.truck_category&.max_weight.to_f)
@@ -132,6 +133,7 @@ _proc = Proc.new do |op, rec|
           op[:builder].tag!("lr-consignor-facility-code", lr.consignor_facility_code) #new_lp
           op[:builder].tag!("lr-consignor-facility-name", lr.consignor_facility_name) #new_lp
           op[:builder].tag!("lr-delivery-date", TranstechHelper.notify_date_without_time(lr.try(:delivered_at))) #new_lp
+          op[:builder].tag!("lr-product-invoice-number", lr.invoice_number) #new_lp
           op[:builder].tag!("lr-trip-number", lr&.manifests&.first&.number) #new for iutn
           op[:builder].tag!("lr-consignor-company-name", lr.try(:consignor_company_name))
 	  op[:builder].tag!("consignee-company-name", lr.try(:consignee_company_name))
