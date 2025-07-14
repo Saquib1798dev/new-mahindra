@@ -4112,6 +4112,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
+    Rails.logger.info("inside recompute_eta_after_dispatch #{self.id}")
     plus_one_flag = false
     sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
     avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
@@ -4129,6 +4130,7 @@ class Manifest < ActiveRecord::Base
       return unless curvature.to_f > 0
     end
 
+    Rails.logger.info("sorted hash #{sorted_hash.inspect}")
     sorted_hash.each_with_index do |_hash, index|
       if compute_google_based_eta
         distance = trip_details.try(:[], :trip_details).try(:[], index).try(:[], :distance).present? ? trip_details[:trip_details][index][:distance] / 1000 : 0
@@ -4144,6 +4146,7 @@ class Manifest < ActiveRecord::Base
 
       # If the dealer is the same, the calculated ETA will also be the same.
       fc_eta_data = calculate_eta_data(_hash[:lrs], plus_one_flag, new_eta)
+      Rails.logger.info("fc_eta_data #{fc_eta_data.inspect}")
 
       _hash[:lrs].each do |lr|
         next if lr.manifests.size > 1
@@ -4153,6 +4156,7 @@ class Manifest < ActiveRecord::Base
           new_eta = fc_eta_data[fc_key][:new_eta] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:new_eta].present?
           extended_day = fc_eta_data[fc_key][:index] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:index].present?
         end
+        Rails.logger.info("lr new_eta: #{new_eta.inspect} and extended_day: #{extended_day.inspect}")
         lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, extended_day)
       end
 
