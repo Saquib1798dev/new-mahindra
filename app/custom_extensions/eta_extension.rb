@@ -14,10 +14,13 @@ class EtaExtension
   end
 
   def plus_one_day(event)
+    Rails.logger.info("inside EtaExtension: plus_one_day")
     lr = event.try(:eventable)
+    Rails.logger.info("inside EtaExtension: plus_one_day lr: #{lr.id}")
     trip = lr.manifests.try(:first)
     return unless trip.present?
     facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
+    Rails.logger.info("inside EtaExtension: plus_one_day facility_wise_sequence_map: #{facility_wise_sequence_map.inspect}")
     if lr.try(:original_eta).present? && lr.try(:current_eta).present?
       stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:facility_ref1)]
       stop_sequence = stop_sequence || 1
@@ -27,6 +30,7 @@ class EtaExtension
       if event.try(:event_type)==Event::DISPATCHED
         lr.original_eta = lr.try(:original_eta) + delta.days
         lr.current_eta = lr.try(:current_eta) + delta.days
+        Rails.logger.info("inside EtaExtension: plus_one_day lr original_eta: #{lr.original_eta} and current_eta: #{lr.current_eta}")
       end
       lr.save!
       Event.create(eventable_type: "TransportOrder", eventable_id: lr.id,
@@ -57,6 +61,7 @@ class EtaExtension
         count = count + 1
       end
     end
+    Rails.logger.info("inside EtaExtension: plus_one_day sorted_facility #{sorted_facility.inspect}")
     sorted_facility    # {"S013291"=>0, "C010661"=>1} 
   end
 end
