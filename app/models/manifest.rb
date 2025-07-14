@@ -4171,13 +4171,15 @@ class Manifest < ActiveRecord::Base
     hash_lrs.each do |lr|
       next if lr.manifests.size > 1
 
-      fc_key = lr.consignee_address.facility_ref1
-      if fc_eta_data.keys.include?(fc_key)
-        fc_eta_data[fc_key][:lr] << lr.id
-      else
-        new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
-        fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
-        count = count + 1
+      fc_key = lr.consignee_address&.facility_ref1
+      if fc_key.present?
+        if fc_eta_data.keys.include?(fc_key)
+          fc_eta_data[fc_key][:lr] << lr.id
+        else
+          new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
+          fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+          count = count + 1
+        end
       end
     end
     fc_eta_data # e.g. {"C010661"=>{:lr=>[63637639, 63637641], :new_eta=>2025-07-03 16:15:40 +0530, :index=>0}, "S013291"=>{:lr=>[63637640], :new_eta=>2025-07-04 16:15:40 +0530, :index=>1}}
