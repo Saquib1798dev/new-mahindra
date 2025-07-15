@@ -67,6 +67,13 @@ class Integration::TripsController < Integration::IntegrationsController
        @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
        @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
       end
+      if @trip.present? && @lr.present? && (ba_result == true || ba_result.nil? || !ba_result.is_a?(String)) && (@vehicle_driver_result == true || (!@vehicle_driver_result.is_a?(String) && @parsed_response.nil?))
+        # ✅ SEND WEBHOOK on success
+        send_success_webhook(
+          trip_number: @trip.number,
+          indent_number: @trip.reference_number
+        )
+      end
       render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     elsif
       event_action == "get_trip_details"
@@ -2034,6 +2041,25 @@ class Integration::TripsController < Integration::IntegrationsController
         redirect_to procurements_path(requestable_params(@requestable))
       end
     end
+  end
+
+  def send_success_webhook(trip_number:,indent_number:)
+    payload = {
+      trip_number: trip_number,
+      indent_number: indent_number
+    }
+
+    uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.use_ssl = (uri.scheme == "https")
+
+    request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json', 'Authorization' => "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da" })
+    request.body = payload.to_json
+
+    response = http.request(request)
+    Rails.logger.info "Webhook sent to dealer portal: #{response.code} - #{response.body}"
+  rescue => e
+    Rails.logger.error "Failed to send webhook: #{e.message}"
   end
 
 end
