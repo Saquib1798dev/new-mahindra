@@ -53,8 +53,6 @@ class EtaExtension
     sorted_facility = {}
     count = 0 
     sorted_trip_stops.each do |fc|
-      next if lr.manifests.size > 1
-
       fc_key = fc.facility_ref1
       unless sorted_facility.keys.include?(fc_key)
         sorted_facility[fc_key] = count
