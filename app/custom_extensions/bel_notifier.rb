@@ -124,7 +124,7 @@ class BelNotifier
     quote = event.eventable
     return if quote.blank? || quote.shipper_id != 208254
     if quote.booked_response.blank?
-      return if !_retry
+      return nil unless _retry
       if SidekiqWorker.is_worker_active?(NotifyRequestBookedWorker)
         Rails.logger.info("BelNotifier---notify_request_booked---NotifyRequestBookedWorker")
         return NotifyRequestBookedWorker.perform_in(1.minute, self.id, event.id, false)
