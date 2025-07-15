@@ -124,12 +124,13 @@ class BelNotifier
     quote = event.eventable
     return if quote.blank? || quote.shipper_id != 208254
     if quote.booked_response.blank?
+      return if !_retry
       if SidekiqWorker.is_worker_active?(NotifyRequestBookedWorker)
         Rails.logger.info("BelNotifier---notify_request_booked---NotifyRequestBookedWorker")
-        NotifyRequestBookedWorker.perform_in(1.minute, self.id, event.id, false)
+        return NotifyRequestBookedWorker.perform_in(1.minute, self.id, event.id, false)
       else
         Rails.logger.info("BelNotifier---notify_request_booked---DelayedJob")
-        self.send_later_with_options({ run_at: 1.minute.since }, :notify_request_booked, event, false)
+        return self.send_later_with_options({ run_at: 1.minute.since }, :notify_request_booked, event, false)
       end
     end
 
