@@ -425,7 +425,6 @@ namespace :cron do
           puts "validity extension: Skipping since eway ownership of delivery_ba #{ci.id}" if flag
           next if flag
           puts "validity extension: Skipping since Extension Job already in queue for #{ci.id}" if in_queue
-          ci.send_later_with_options({queue: 'eway', run_at: _run_at}, :create_eway_record_for_extending_validity) 
           unless in_queue
             if SidekiqWorker.is_worker_active?(ConsignmentInvoiceExtendEwayValidityWorker)
               Rails.logger.info("Cron---eway_bill_validity_extension---ConsignmentInvoiceExtendEwayValidityWorker")

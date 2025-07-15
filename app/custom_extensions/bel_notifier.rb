@@ -123,7 +123,17 @@ class BelNotifier
    def notify_request_booked(event, _retry=true)
     quote = event.eventable
     return if quote.blank? || quote.shipper_id != 208254
-    return (_retry ? self.send_later_with_options({run_at: 1.minutes.since}, :notify_request_booked, event, false) : nil) if quote.booked_response.blank?
+    if quote.booked_response.blank?
+      if SidekiqWorker.is_worker_active?(NotifyRequestBookedWorker)
+        Rails.logger.info("BelNotifier---notify_request_booked---NotifyRequestBookedWorker")
+        NotifyRequestBookedWorker.perform_in(1.minute, self.id, event.id, false)
+      else
+        Rails.logger.info("BelNotifier---notify_request_booked---DelayedJob")
+        self.send_later_with_options({ run_at: 1.minute.since }, :notify_request_booked, event, false)
+      end
+    end
+
+    # return (_retry ? self.send_later_with_options({run_at: 1.minutes.since}, :notify_request_booked, event, false) : nil) if quote.booked_response.blank?
     users = [quote.consignor_user, quote.booked_response.serving_facility.users].flatten.compact.uniq.select{|u| ["Dispatch Operations - 1", "Dispatch Operation + Exception", "Dispatch Operation + Additional Rate"].include?(u.privilege_group.try(:name)) }
     emails = users.select{|u| u.notify_by_email? && u.email != "23207383@mahindra.com" }.map(&:email).compact
     emails += [quote.additional_email, quote.consignor_email, "belpre.primary@mahindra.com","westsouth-preprimary@mahindra.com","kumar.krishan9@mahindra.com","thakur.pravin@mahindra.com"].compact
