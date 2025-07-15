@@ -36,7 +36,14 @@ module SMSNotifier
   
     def mail_on_exception(message, mobile_number, error)
       begin
-        NotificationMailer.delay.sms_failed(message, mobile_number, error)
+        if SidekiqWorker.is_worker_active?(NotificationSmsFailedWorker)
+          Rails.logger.info("SMSNotifier---mail_on_exception---NotificationSmsFailedWorker")
+          NotificationSmsFailedWorker.perform_async(message, mobile_number, error)
+        else
+          Rails.logger.info("SMSNotifier---mail_on_exception------DelayedJob")
+          NotificationMailer.delay.sms_failed(message, mobile_number, error)
+        end
+        # NotificationMailer.delay.sms_failed(message, mobile_number, error)
       rescue Exception => e
         say "could not send mail #{e.message}"
         #ignore the exception
