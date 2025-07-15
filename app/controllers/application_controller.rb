@@ -315,7 +315,14 @@ class ApplicationController < ActionController::Base
   def send_new_quote_email
     if Rails.application.config.shipx_production
       recepients = NEW_QUOTE_NOTIFICATION_EMAIL_LIST
-      QuoteMailer.delay.summary_to_ops(@quote, recepients)
+      if SidekiqWorker.is_worker_active?(QuoteSummaryToOpsWorker)
+        Rails.logger.info "summary_to_ops → Sidekiq queue"
+        QuoteSummaryToOpsWorker.perform_async(@quote.id, recipients)
+      else
+        Rails.logger.info "summary_to_ops → fallback DelayedJob"
+        QuoteMailer.delay.summary_to_ops(@quote, recipients)
+      end
+      #QuoteMailer.delay.summary_to_ops(@quote, recepients)
     end
   end
 
