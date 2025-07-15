@@ -1558,7 +1558,20 @@ end
     puts "***Bulk unloading for MANIFEST IDS : #{manifest_ids} ***"
     manifest_ids.each do |manifest_id|
       m1 = ManifestsController.new
-      m1.delay.manifest_lr(manifest_id, params,current_user)
+      if SidekiqWorker.is_worker_active?(ManifestLrWorker)
+        safe_params =
+        if params.is_a?(ActionController::Parameters)
+          params.permit!.to_h              # drop strong-param wrapper
+        else
+          params.to_h
+        end
+        Rails.logger.info "manifest_lr → Sidekiq queue"
+        ManifestLrWorker.perform_async(manifest_id, safe_params, current_user.id)
+      else
+        Rails.logger.info "manifest_lr → fallback DelayedJob"
+        m1.delay.manifest_lr(manifest_id, params, current_user)
+      end
+      #m1.delay.manifest_lr(manifest_id, params,current_user)
     end
     flash[:notice] = "Unloading is in progress!"
     @manifests = Manifest.where(:status => Manifest::ACTIVE,:lane_id => @lane.id).paginate :per_page => DEFAULT_BULK_UNLOAD_SIZE, :page => params[:page]

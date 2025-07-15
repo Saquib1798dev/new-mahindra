@@ -564,7 +564,13 @@ class InvoicesController < DesktopController
         @invoice.delete_pod_attachments
         @invoice.update_attributes({:pod_zip_in_progress => true})
         @invoice.generate_invoice_event!({event_type: Event::GENERAL, description: "Invoice POD Zip creation requested"})
-        @invoice.delay.prepare_pods_zip
+        if SidekiqWorker.is_worker_active?(PreparePodsZipWorker)
+          Rails.logger.info "prepare_pods_zip → queued in Sidekiq"
+          PreparePodsZipWorker.perform_async(@invoice.id)
+        else
+          Rails.logger.info "prepare_pods_zip → Sidekiq down, falling back to DelayedJob"
+          @invoice.delay.prepare_pods_zip
+        end
         flash[:notice] = "PODs zip creation request is placed. Please check after sometime in attachments"
       end
     end
