@@ -53,7 +53,7 @@ class EtaExtension
     sorted_facility = {}
     count = 0 
     sorted_trip_stops.each do |fc|
-      fc_key = fc.facility_ref1
+      fc_key = fc.facility_ref1.present? ? fc.facility_ref1 : fc.code
       unless sorted_facility.keys.include?(fc_key)
         sorted_facility[fc_key] = count
         count = count + 1
