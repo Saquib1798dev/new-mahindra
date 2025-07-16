@@ -1,0 +1,57 @@
+require 'json'
+require 'net/http'
+require 'uri'
+
+class DealerportalWebhookIntegration
+  WEBHOOK_URL = "https://dealerportal.mllqa.com/api/public/indent/updateConsignments"
+  AUTH_TOKEN = "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da"
+
+  def self.send_success(trip)
+    payload = {
+      trip_number: trip.number,
+      indent_number: trip.reference_number,
+      lrs: trip.lrs.map do |lr|
+        {
+          lr_number: lr.number,
+          consignor: lr.consignor_name,
+          consignee: lr.consignee_name,
+          invoice_number: lr.consignment_invoices.first&.invoice_number,
+          do_number: lr.consignment_invoices.first&.delivery_order_number,
+          product_code: lr.content&.first&.product_name,
+          product_count: lr.content&.count
+        }
+      end
+    }
+    send_webhook(payload: payload, type: :success)
+  end
+
+  def self.send_failure(failed_lrs, message = "Trip creation failed")
+    payload = {
+      message: message,
+      failed_lr_numbers: failed_lrs.map(&:number).compact.presence || ["Not persisted"]
+    }
+    send_webhook(payload: payload, type: :failure)
+  end
+
+  private
+
+  def self.send_webhook(payload:, type:)
+    uri = URI.parse(WEBHOOK_URL)
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.use_ssl = (uri.scheme == "https")
+
+    request = Net::HTTP::Post.new(uri.path, {
+      'Content-Type' => 'application/json',
+      'API-KEY' => AUTH_TOKEN
+    })
+    request.body = payload.to_json
+
+    Rails.logger.info "[DealerPortal][#{type.to_s.upcase}] Payload: #{payload.inspect}"
+    response = http.request(request)
+    Rails.logger.info "[DealerPortal][#{type.to_s.upcase}] Response: #{response.code} - #{response.body}"
+    response
+  rescue => e
+    Rails.logger.error "[DealerPortal][#{type.to_s.upcase}] Error: #{e.message}"
+    nil
+  end
+end

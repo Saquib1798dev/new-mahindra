@@ -2071,59 +2071,13 @@ class Integration::TripsController < Integration::IntegrationsController
     end
 
     if success
-      payload = {
-        trip_number: @trip.number,
-        indent_number: @trip.reference_number,
-        lrs: @trip.lrs.map do |lr|
-          {
-            lr_number: lr.number,
-            consignor: lr.consignor_name,
-            consignee: lr.consignee_name,
-            invoice_number: lr.consignment_invoices.first&.invoice_number,
-            do_number: lr.consignment_invoices.first&.delivery_order_number,
-            product_code: lr.content&.first&.product_name,
-            product_count: lr.content&.count
-          }
-        end
-      }
-      send_success_webhook(payload)
+      DealerportalWebhookIntegration.send_success(@trip)
       render_trip_challan_lr_response(@trip)
     else
-      payload = {
-        message: "Trip creation failed",
-        failed_lr_numbers: failed_lrs.map(&:number).compact.presence || ["Not persisted"]
-      }
-      send_failure_webhook(payload)
+      DealerportalWebhookIntegration.send_failure(failed_lrs)
       render_error(message: "Trip creation failed and rolled back")
     end
   end
 
-  def send_success_webhook(payload)
-    uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
-    http = Net::HTTP.new(uri.host, uri.port)
-    http.use_ssl = (uri.scheme == "https")
-
-    request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json', 'Authorization' => "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da" })
-    request.body = payload.to_json
-    Rails.logger.info "Webhook sent to dealer portal request: #{request.inspect}"
-    response = http.request(request)
-    Rails.logger.info "Webhook sent to dealer portal response: #{response.code} - #{response.body}"
-  rescue => e
-    Rails.logger.error "Failed to send webhook: #{e.message}"
-  end
-
-  def send_failure_webhook(payload)
-    uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
-    http = Net::HTTP.new(uri.host, uri.port)
-    http.use_ssl = (uri.scheme == "https")
-
-    request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json', 'Authorization' => "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da" })
-    request.body = payload.to_json
-    Rails.logger.info "Webhook sent to dealer portal request: #{request.inspect}"
-    response = http.request(request)
-    Rails.logger.info "Webhook sent to dealer portal response: #{response.code} - #{response.body}"
-  rescue => e
-    Rails.logger.error "Failed to send webhook: #{e.message}"
-  end
 
 end
