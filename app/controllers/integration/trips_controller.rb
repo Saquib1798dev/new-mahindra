@@ -69,10 +69,29 @@ class Integration::TripsController < Integration::IntegrationsController
       end
       if @trip.present? && @lr.present? && (ba_result == true || ba_result.nil? || !ba_result.is_a?(String)) && (@vehicle_driver_result == true || (!@vehicle_driver_result.is_a?(String) && @parsed_response.nil?))
         # ✅ SEND WEBHOOK on success
-        send_success_webhook(
+
+        payload = {
           trip_number: @trip.number,
-          indent_number: @trip.reference_number
-        )
+          indent_number: @trip.reference_number,
+          lrs: @trip.lrs.map do |lr|
+            {
+              lr_number: lr.number,
+              consignor: lr.consignor_name,
+              consignee: lr.consignee_name,
+              invoice_number: lr.consignment_invoices.first&.invoice_number,
+              do_number: lr.consignment_invoices.first&.delivery_order_number,
+              product_code: lr.content&.product_code,
+              product_count: lr.content&.count
+            }
+          end
+        }
+
+        send_success_webhook(payload)
+        # send_success_webhook(
+        #   trip_number: @trip.number,
+        #   lr_number: @trip.lrs.pluck(:number)
+        #   indent_number: @trip.reference_number
+        # )
       end
       render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     elsif
@@ -2043,12 +2062,7 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-  def send_success_webhook(trip_number:,indent_number:)
-    payload = {
-      trip_number: trip_number,
-      indent_number: indent_number
-    }
-
+  def send_success_webhook(payload)
     uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = (uri.scheme == "https")
