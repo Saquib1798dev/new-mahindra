@@ -80,7 +80,7 @@ class Integration::TripsController < Integration::IntegrationsController
               consignee: lr.consignee_name,
               invoice_number: lr.consignment_invoices.first&.invoice_number,
               do_number: lr.consignment_invoices.first&.delivery_order_number,
-              product_code: lr.content&.product_code,
+              product_code: lr.content&.first&.product_name,
               product_count: lr.content&.count
             }
           end
