@@ -82,7 +82,7 @@ class Integration::TripsController < Integration::IntegrationsController
     elsif 
       event_action == "assign_consignment_invoice"
         assign_consignment_invoice
-    elsif event_action == "vahan_create_trips"
+    elsif event_action == "vihan_create_trips"
       process_trip_creation_with_transaction(indifferent_params)
     end
   end
