@@ -2069,9 +2069,9 @@ class Integration::TripsController < Integration::IntegrationsController
 
     request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json', 'Authorization' => "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da" })
     request.body = payload.to_json
-
+    Rails.logger.info "Webhook sent to dealer portal request: #{request.inspect}"
     response = http.request(request)
-    Rails.logger.info "Webhook sent to dealer portal: #{response.code} - #{response.body}"
+    Rails.logger.info "Webhook sent to dealer portal response: #{response.code} - #{response.body}"
   rescue => e
     Rails.logger.error "Failed to send webhook: #{e.message}"
   end
