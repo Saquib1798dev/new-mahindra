@@ -44,56 +44,42 @@ class Integration::TripsController < Integration::IntegrationsController
     end
 
     if event_action == "create_trip"
-      process_trip_creation_with_transaction(indifferent_params)
-      # @trip = map_trip_data(indifferent_params)
+       ## ManifestsController/create method
+    indifferent_params = params.with_indifferent_access
+    
+    event_action = indifferent_params[:event_action]&.downcase
 
-      # Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
+    Rails.logger.info("Kuber event_action  #{event_action.inspect}")
+    Rails.logger.info("Kuber indifferent_params  #{indifferent_params.inspect}")
 
-      # @challan = map_challan_data(@trip) if @trip.present?
+    unless EVENT_STATUSES.include?(event_action)
+      return render_error(message: "Please select a correct event_action")
+    end
 
-      # Rails.logger.info("Kuber Challan:  #{@challan.inspect}")
+    if event_action == "create_trip"
+      @trip = map_trip_data(indifferent_params)
 
-      # @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
-      # Rails.logger.info("Kuber LR:  #{@lr.inspect}")
-      # ### Assign BA in Create Trip API
-      # if indifferent_params[:challan].present?
-      #   ba_result = assign_ba(indifferent_params)
-      #   Rails.logger.info("Assign ba: #{ba_result.inspect}")
-      #   if (ba_result.eql?(false)) && indifferent_params[:challan].present?
-      #     render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
-      #   elsif ba_result.is_a?(String)
-      #     render_error(message: "Error on BA selection: #{ba_result}") 
-      #   end
-      #   ### Assign Vehicle/Driver in Create Trip API
-      #  @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
-      #  @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
-      # end
-      # if @trip.present? && @lr.present? && (ba_result == true || ba_result.nil? || !ba_result.is_a?(String)) && (@vehicle_driver_result == true || (!@vehicle_driver_result.is_a?(String) && @parsed_response.nil?))
-      #   # ✅ SEND WEBHOOK on success
+      Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
 
-      #   payload = {
-      #     trip_number: @trip.number,
-      #     indent_number: @trip.reference_number,
-      #     lrs: @trip.lrs.map do |lr|
-      #       {
-      #         lr_number: lr.number,
-      #         consignor: lr.consignor_name,
-      #         consignee: lr.consignee_name,
-      #         invoice_number: lr.consignment_invoices.first&.invoice_number,
-      #         do_number: lr.consignment_invoices.first&.delivery_order_number,
-      #         product_code: lr.content&.first&.product_name,
-      #         product_count: lr.content&.count
-      #       }
-      #     end
-      #   }
+      @challan = map_challan_data(@trip) if @trip.present?
 
-      #   send_success_webhook(payload)
-      #   # send_success_webhook(
-      #   #   trip_number: @trip.number,
-      #   #   lr_number: @trip.lrs.pluck(:number)
-      #   #   indent_number: @trip.reference_number
-      #   # )
-      # end
+      Rails.logger.info("Kuber Challan:  #{@challan.inspect}")
+
+      @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
+      Rails.logger.info("Kuber LR:  #{@lr.inspect}")
+      ### Assign BA in Create Trip API
+      if indifferent_params[:challan].present?
+        ba_result = assign_ba(indifferent_params)
+        Rails.logger.info("Assign ba: #{ba_result.inspect}")
+        if (ba_result.eql?(false)) && indifferent_params[:challan].present?
+          render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
+        elsif ba_result.is_a?(String)
+          render_error(message: "Error on BA selection: #{ba_result}") 
+        end
+        ### Assign Vehicle/Driver in Create Trip API
+       @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
+       @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
+      end
       render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     elsif
       event_action == "get_trip_details"
@@ -109,6 +95,8 @@ class Integration::TripsController < Integration::IntegrationsController
     elsif 
       event_action == "assign_consignment_invoice"
         assign_consignment_invoice
+    elsif event_action == "vahan_create_trips"
+      process_trip_creation_with_transaction(indifferent_params)
     end
   end
 
