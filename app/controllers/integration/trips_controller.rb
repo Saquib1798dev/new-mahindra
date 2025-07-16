@@ -44,55 +44,56 @@ class Integration::TripsController < Integration::IntegrationsController
     end
 
     if event_action == "create_trip"
-      @trip = map_trip_data(indifferent_params)
+      process_trip_creation_with_transaction(indifferent_params)
+      # @trip = map_trip_data(indifferent_params)
 
-      Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
+      # Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
 
-      @challan = map_challan_data(@trip) if @trip.present?
+      # @challan = map_challan_data(@trip) if @trip.present?
 
-      Rails.logger.info("Kuber Challan:  #{@challan.inspect}")
+      # Rails.logger.info("Kuber Challan:  #{@challan.inspect}")
 
-      @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
-      Rails.logger.info("Kuber LR:  #{@lr.inspect}")
-      ### Assign BA in Create Trip API
-      if indifferent_params[:challan].present?
-        ba_result = assign_ba(indifferent_params)
-        Rails.logger.info("Assign ba: #{ba_result.inspect}")
-        if (ba_result.eql?(false)) && indifferent_params[:challan].present?
-          render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
-        elsif ba_result.is_a?(String)
-          render_error(message: "Error on BA selection: #{ba_result}") 
-        end
-        ### Assign Vehicle/Driver in Create Trip API
-       @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
-       @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
-      end
-      if @trip.present? && @lr.present? && (ba_result == true || ba_result.nil? || !ba_result.is_a?(String)) && (@vehicle_driver_result == true || (!@vehicle_driver_result.is_a?(String) && @parsed_response.nil?))
-        # ✅ SEND WEBHOOK on success
+      # @lr = map_lr_data(@trip, indifferent_params) if @trip.present?
+      # Rails.logger.info("Kuber LR:  #{@lr.inspect}")
+      # ### Assign BA in Create Trip API
+      # if indifferent_params[:challan].present?
+      #   ba_result = assign_ba(indifferent_params)
+      #   Rails.logger.info("Assign ba: #{ba_result.inspect}")
+      #   if (ba_result.eql?(false)) && indifferent_params[:challan].present?
+      #     render_error(message: "Could not add BA details. Invalid/Blank challan.") and return
+      #   elsif ba_result.is_a?(String)
+      #     render_error(message: "Error on BA selection: #{ba_result}") 
+      #   end
+      #   ### Assign Vehicle/Driver in Create Trip API
+      #  @vehicle_driver_result =  create_trip_assign_vehicle_driver(indifferent_params) if ba_result.eql?(true)
+      #  @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
+      # end
+      # if @trip.present? && @lr.present? && (ba_result == true || ba_result.nil? || !ba_result.is_a?(String)) && (@vehicle_driver_result == true || (!@vehicle_driver_result.is_a?(String) && @parsed_response.nil?))
+      #   # ✅ SEND WEBHOOK on success
 
-        payload = {
-          trip_number: @trip.number,
-          indent_number: @trip.reference_number,
-          lrs: @trip.lrs.map do |lr|
-            {
-              lr_number: lr.number,
-              consignor: lr.consignor_name,
-              consignee: lr.consignee_name,
-              invoice_number: lr.consignment_invoices.first&.invoice_number,
-              do_number: lr.consignment_invoices.first&.delivery_order_number,
-              product_code: lr.content&.first&.product_name,
-              product_count: lr.content&.count
-            }
-          end
-        }
+      #   payload = {
+      #     trip_number: @trip.number,
+      #     indent_number: @trip.reference_number,
+      #     lrs: @trip.lrs.map do |lr|
+      #       {
+      #         lr_number: lr.number,
+      #         consignor: lr.consignor_name,
+      #         consignee: lr.consignee_name,
+      #         invoice_number: lr.consignment_invoices.first&.invoice_number,
+      #         do_number: lr.consignment_invoices.first&.delivery_order_number,
+      #         product_code: lr.content&.first&.product_name,
+      #         product_count: lr.content&.count
+      #       }
+      #     end
+      #   }
 
-        send_success_webhook(payload)
-        # send_success_webhook(
-        #   trip_number: @trip.number,
-        #   lr_number: @trip.lrs.pluck(:number)
-        #   indent_number: @trip.reference_number
-        # )
-      end
+      #   send_success_webhook(payload)
+      #   # send_success_webhook(
+      #   #   trip_number: @trip.number,
+      #   #   lr_number: @trip.lrs.pluck(:number)
+      #   #   indent_number: @trip.reference_number
+      #   # )
+      # end
       render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (ba_result.eql?(true) or ba_result.nil? or ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     elsif
       event_action == "get_trip_details"
@@ -2062,7 +2063,81 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+
+  def process_trip_creation_with_transaction(indifferent_params)
+    success = false
+    failed_lrs = []
+
+    begin
+      ActiveRecord::Base.transaction do
+        @trip = map_trip_data(indifferent_params)
+        raise ActiveRecord::Rollback, "Trip not saved" unless @trip&.persisted?
+
+        @challan = map_challan_data(@trip)
+        raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
+
+        @lr = map_lr_data(@trip, indifferent_params)
+        failed_lrs = @lr.select { |lr| !lr.persisted? } if @lr.present?
+        raise ActiveRecord::Rollback, "LR creation failed" if @lr.blank? || failed_lrs.any?
+
+        if indifferent_params[:challan].present?
+          ba_result = assign_ba(indifferent_params)
+          raise ActiveRecord::Rollback, "BA assignment failed" if ba_result == false || ba_result.is_a?(String)
+
+          @vehicle_driver_result = create_trip_assign_vehicle_driver(indifferent_params)
+          @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
+          raise ActiveRecord::Rollback, "Vehicle assignment failed" if !@vehicle_driver_result.eql?(true) && @parsed_response.present?
+        end
+
+        success = true
+      end
+    rescue => e
+      Rails.logger.error("Trip creation error: #{e.message}")
+    end
+
+    if success
+      payload = {
+        trip_number: @trip.number,
+        indent_number: @trip.reference_number,
+        lrs: @trip.lrs.map do |lr|
+          {
+            lr_number: lr.number,
+            consignor: lr.consignor_name,
+            consignee: lr.consignee_name,
+            invoice_number: lr.consignment_invoices.first&.invoice_number,
+            do_number: lr.consignment_invoices.first&.delivery_order_number,
+            product_code: lr.content&.first&.product_name,
+            product_count: lr.content&.count
+          }
+        end
+      }
+      send_success_webhook(payload)
+      render_trip_challan_lr_response(@trip)
+    else
+      payload = {
+        message: "Trip creation failed",
+        failed_lr_numbers: failed_lrs.map(&:number).compact.presence || ["Not persisted"]
+      }
+      send_failure_webhook(payload)
+      render_error(message: "Trip creation failed and rolled back")
+    end
+  end
+
   def send_success_webhook(payload)
+    uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.use_ssl = (uri.scheme == "https")
+
+    request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json', 'Authorization' => "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da" })
+    request.body = payload.to_json
+    Rails.logger.info "Webhook sent to dealer portal request: #{request.inspect}"
+    response = http.request(request)
+    Rails.logger.info "Webhook sent to dealer portal response: #{response.code} - #{response.body}"
+  rescue => e
+    Rails.logger.error "Failed to send webhook: #{e.message}"
+  end
+
+  def send_failure_webhook(payload)
     uri = URI.parse("https://dealerportal.mllqa.com/api/public/indent/updateConsignments")
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = (uri.scheme == "https")
