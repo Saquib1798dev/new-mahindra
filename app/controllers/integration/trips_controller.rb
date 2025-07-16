@@ -44,19 +44,6 @@ class Integration::TripsController < Integration::IntegrationsController
     end
 
     if event_action == "create_trip"
-       ## ManifestsController/create method
-    indifferent_params = params.with_indifferent_access
-    
-    event_action = indifferent_params[:event_action]&.downcase
-
-    Rails.logger.info("Kuber event_action  #{event_action.inspect}")
-    Rails.logger.info("Kuber indifferent_params  #{indifferent_params.inspect}")
-
-    unless EVENT_STATUSES.include?(event_action)
-      return render_error(message: "Please select a correct event_action")
-    end
-
-    if event_action == "create_trip"
       @trip = map_trip_data(indifferent_params)
 
       Rails.logger.info("Kuber Trip:  #{@trip.inspect}")
