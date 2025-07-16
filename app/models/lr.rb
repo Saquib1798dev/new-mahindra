@@ -9727,6 +9727,8 @@ end
 
   # called from before_save
   def set_expected_pickup_and_eta
+    Rails.logger.info("inside set_expected_pickup_and_eta")
+    Rails.logger.info("#{self.id} inside set_expected_pickup_and_eta")
     # 1. default ready_for_pickup_at
     set_ready_for_pickup_at_if_required
 
@@ -9836,6 +9838,9 @@ end
   end
 
   def calculate_eta(start_time, transit_times, delivery_calendar)
+    Rails.logger.info("inside calculate_eta")
+    Rails.logger.info("#{self.id} calculate_eta")
+    Rails.logger.info("#{start_time} start_time")
     # transit_times in format [transit_days1, transit_hours1], [transit_days2, transit_hours2],...]
 
     is_in_hours = transit_times.map(&:last).detect{ |th| th.to_i > 0 } #if one of the time is in hours, we will convert all to hours
@@ -9845,7 +9850,7 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
-      transit_days = 1 if transit_days.zero?
+      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days.zero?
       transit_hours = 0
     end
 
@@ -9862,6 +9867,20 @@ end
         delivery_calendar.closing_time_on_date(atime)
       end
     end
+  end
+
+  def calculate_eta_by_using_google_api(start_time)
+    Rails.logger.info("inside calculate_eta_by_using_google_api")
+    tc_id = truck_category_id
+    company = shipx_customer
+    current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
+    current_time = current_time.in_time_zone if current_time.present?
+    destination = destination_coordinate
+    company = service_provider if company.blank?
+    new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
+    no_of_days = (new_eta.to_date - current_time.to_date).to_i
+     Rails.logger.info("#{no_of_days} no_of_days #{self.id}")
+    no_of_days
   end
 
   def delivered_at_should_be_valid
