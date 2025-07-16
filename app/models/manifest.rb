@@ -4150,7 +4150,7 @@ class Manifest < ActiveRecord::Base
 
       _hash[:lrs].each do |lr|
         next if lr.manifests.size > 1
-        fc_key = lr.consignee_address&.facility_ref1
+        fc_key = lr.consignee_address&.facility_ref1.present? ? lr.consignee_address&.facility_ref1 : lr.consignee_address&.code
 
         if fc_key.present?
           new_eta = fc_eta_data[fc_key][:new_eta] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:new_eta].present?
@@ -4171,7 +4171,7 @@ class Manifest < ActiveRecord::Base
     hash_lrs.each do |lr|
       next if lr.manifests.size > 1
 
-      fc_key = lr.consignee_address&.facility_ref1
+      fc_key = lr.consignee_address&.facility_ref1.present? ? lr.consignee_address&.facility_ref1 : lr.consignee_address&.code
       if fc_key.present?
         if fc_eta_data.keys.include?(fc_key)
           fc_eta_data[fc_key][:lr] << lr.id
