@@ -624,15 +624,15 @@ module ChargeCalculation
     # Calculate the rateable charge
     if invoice_value_billing?
 
-      Rails.logger.info "[LR ID: #{self.id}] Billing logic type is Invoice Value is: #{self&.contract&.billing_logic_type}"
+      Rails.logger.info "Billing logic: [LR ID: #{self.id}] Billing logic type is Invoice Value is: #{self&.contract&.billing_logic_type}"
       lr_invoice_values = self&.consignment_invoices&.pluck(:invoice_value).map { |i| i.to_f }.inject(:+)
-      Rails.logger.info "Billing logic Total LR invoice value: #{lr_invoice_values&.inspect}"
+      Rails.logger.info "Billing logic: Total LR invoice value: #{lr_invoice_values&.inspect}"
       trip_invoice = self&.manifests&.last.lrs.map{|i| i.consignment_invoices.map{|j| j.invoice_value}}
-      Rails.logger.info "Billing logic Total Trip invoice value1: #{trip_invoice&.inspect}"
+      Rails.logger.info "Billing logic: Total Trip invoice value1: #{trip_invoice&.inspect}"
       
       trip_invoice_values = trip_invoice.flatten.map { |i| i.to_f }.inject(:+)
-      Rails.logger.info "Billing logic Total Trip invoice value2: #{trip_invoice_values&.inspect}"
-      Rails.logger.info "Billing logic Total freight: #{total_freight&.inspect}"
+      Rails.logger.info "Billing logic: Total Trip invoice value2: #{trip_invoice_values&.inspect}"
+      Rails.logger.info "Billing logic: Total freight: #{total_freight&.inspect}"
       
       rateable_charge = (lr_invoice_values.to_f / trip_invoice_values.to_f ) * total_freight
     else
