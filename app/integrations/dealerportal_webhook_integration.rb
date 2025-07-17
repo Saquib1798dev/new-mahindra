@@ -12,24 +12,28 @@ class DealerportalWebhookIntegration
       indent_number: trip.reference_number,
       lrs: trip.lrs.map do |lr|
         {
-          lr_number: lr.number,
-          consignor: lr.consignor_name,
-          consignee: lr.consignee_name,
-          invoice_number: lr.consignment_invoices.first&.invoice_number,
-          do_number: lr.consignment_invoices.first&.delivery_order_number,
-          product_code: lr.content&.first&.product_name,
-          product_count: lr.content&.count
+          lr_number: lr&.number,
+          consignor_code: lr&.consignor_company&.code,
+          consignee_code: lr&.consignee_company&.code,
+          consignor: lr&.consignor_name,
+          consignee: lr&.consignee_name,
+          invoice_number: lr&.consignment_invoices&.pluck(:invoice_number),
+          do_number: lr&.consignment_invoices&.pluck(:delivery_order_number),
+          product_code: lr&.lr_content&.pluck(:product_name),
+          product_count: lr&.lr_content&.count
         }
       end
     }
+    Rails.logger.info "send_success payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :success)
   end
 
   def self.send_failure(failed_lrs, message = "Trip creation failed")
     payload = {
       message: message,
-      failed_lr_numbers: failed_lrs.map(&:number).compact.presence || ["Not persisted"]
+      failed_lr_numbers: failed_lrs|| ["Not persisted"]
     }
+    Rails.logger.info "send_failure payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :failure)
   end
 

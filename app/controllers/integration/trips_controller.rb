@@ -11,7 +11,7 @@ class Integration::TripsController < Integration::IntegrationsController
   #before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_action :get_service_provider, only: [:create_trips]
   before_action :set_default_format, only: [:create_trips]
-  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
+  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice", "collective_create_trips"]
   MATERIAL_INDENT= "Material Indent"
 
   def find
@@ -82,7 +82,7 @@ class Integration::TripsController < Integration::IntegrationsController
     elsif 
       event_action == "assign_consignment_invoice"
         assign_consignment_invoice
-    elsif event_action == "vihan_create_trips"
+    elsif event_action == "collective_create_trips"
       process_trip_creation_with_transaction(indifferent_params)
     end
   end
@@ -511,6 +511,7 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber document for challan:  #{@document.inspect}")
     @document.save
     ## Save TransportOrderExtension
+    return @document
   end
 
   def map_lr_data(trip, params)
@@ -528,6 +529,69 @@ class Integration::TripsController < Integration::IntegrationsController
       render_error(message: "Validation failed: #{@lr_cons_inv.errors.full_messages.join(', ')}") and return if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
       append_error(trip, "errors_#{rand(100..999)}", validation_errors) if params[:trip][:procurement_type] == MATERIAL_INDENT and validation_errors.present?
     end
+  end
+
+   def map_lr_data_collective(trip, params)
+    @manifest = trip
+    params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
+    @trip.update_attributes(expected_count: params[:lrs].count)
+
+    sequences_lrs_payload = {}   # For failed LRs
+    successful_lrs = []          # For successfully created LRs
+    validation_failed = false
+
+    # STEP 1: Validation only
+    params[:lrs].each do |lr|
+      sequence = lr["sequence"].to_s
+      sequences_lrs_payload[sequence] = nil
+
+      lr.except!("sequence")
+      lr_params = lr
+
+      validation_errors = validate_lr_required_fields(lr_params)
+      if validation_errors.any?
+        sequences_lrs_payload[sequence] = { errors: validation_errors }
+        validation_failed = true
+      end
+    end
+
+    if validation_failed
+      return {
+        success_lrs: [],
+        failed_lrs: sequences_lrs_payload
+      }
+    end
+
+    # STEP 2: Save each LR
+    params[:lrs].each do |lr|
+      sequence = lr["sequence"].to_s
+      lr.except!("sequence")
+      lr_params = lr
+
+      validate_and_save_lr(lr_params, @manifest)
+
+      if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
+        sequences_lrs_payload[sequence] = {
+          errors: @lr_cons_inv.errors.to_hash(true)
+        }
+        validation_failed = true
+      else
+        successful_lrs << @lr_cons_inv
+      end
+    end
+
+    if validation_failed
+      return {
+        success_lrs: successful_lrs,
+        failed_lrs: sequences_lrs_payload
+      }
+    end
+
+    # Everything succeeded
+    {
+      success_lrs: successful_lrs,
+      failed_lrs: {}
+    }
   end
 
   def append_error(trip, error_category, new_messages)
@@ -2041,7 +2105,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def process_trip_creation_with_transaction(indifferent_params)
     success = false
-    failed_lrs = []
+    failed_lrs = {}
 
     begin
       ActiveRecord::Base.transaction do
@@ -2051,9 +2115,15 @@ class Integration::TripsController < Integration::IntegrationsController
         @challan = map_challan_data(@trip)
         raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
 
-        @lr = map_lr_data(@trip, indifferent_params)
-        failed_lrs = @lr.select { |lr| !lr.persisted? } if @lr.present?
-        raise ActiveRecord::Rollback, "LR creation failed" if @lr.blank? || failed_lrs.any?
+        @lr = map_lr_data_collective(@trip, indifferent_params)
+        if @lr[:failed_lrs].values.compact.any?
+          failed_lrs = @lr[:failed_lrs]
+          raise ActiveRecord::Rollback, "LR validation failed"
+        end
+
+        if @lr[:success_lrs].blank?
+          raise ActiveRecord::Rollback, "No valid LRs created"
+        end
 
         if indifferent_params[:challan].present?
           ba_result = assign_ba(indifferent_params)
@@ -2075,9 +2145,11 @@ class Integration::TripsController < Integration::IntegrationsController
       render_trip_challan_lr_response(@trip)
     else
       DealerportalWebhookIntegration.send_failure(failed_lrs)
-      render_error(message: "Trip creation failed and rolled back")
+      render_error(
+        message: "Trip creation failed and rolled back",
+        data: { failed_lrs: failed_lrs }
+      )
     end
   end
-
 
 end
