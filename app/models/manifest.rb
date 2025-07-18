@@ -939,6 +939,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def determine_origin_and_destination
+
     pickups = drops = []
     numpickups = numdrops = 0
     overide_destination = overide_origin = nil
@@ -969,10 +970,10 @@ class Manifest < ActiveRecord::Base
     end
 
     return [nil, nil, numpickups, numdrops] if self.is_generic_trip?
-    if !lane.single_pick? && !lane.circular_route?
+    if !lane&.single_pick? && !lane&.circular_route?
       if pickups.size == 0
-        reference_loc = lane.destination if lane.single_drop?
-        reference_loc ||= lrs.detect(&:consignee_address).try(:consignee_address).presence || lane.destination
+        reference_loc = lane&.destination if lane&.single_drop?
+        reference_loc ||= lrs.detect(&:consignee_address).try(:consignee_address).presence || lane&.destination
    
         overide_origin = farthest_facility(reference_loc, origins)
 
@@ -988,10 +989,10 @@ class Manifest < ActiveRecord::Base
     end
 
     reference_loc = nil
-    if !lane.single_drop? && !lane.circular_route?
+    if !lane&.single_drop? && !lane&.circular_route?
       if drops.size == 0
-        reference_loc = lane.origin if lane.single_pick?
-        reference_loc ||= overide_origin.presence || lane.origin
+        reference_loc = lane&.origin if lane&.single_pick?
+        reference_loc ||= overide_origin.presence || lane&.origin
 
         overide_destination = farthest_facility(reference_loc, destinations)
        
@@ -1006,8 +1007,8 @@ class Manifest < ActiveRecord::Base
       end
     end
 
-    origin_id = overide_origin.try(:id).presence || lane.origin_facility_id.presence || origin_facility_id
-    destination_id = overide_destination.try(:id).presence || lane.destination_facility_id.presence || final_destination_facility_id
+    origin_id = overide_origin.try(:id).presence || lane&.origin_facility_id.presence || origin_facility_id
+    destination_id = overide_destination.try(:id).presence || lane&.destination_facility_id.presence || final_destination_facility_id
 
     [origin_id, destination_id, numpickups, numdrops, origin_city_and_state, destination_city_and_state, origin_address_line3_and_pin, destination_address_line3_and_pin]
   end
