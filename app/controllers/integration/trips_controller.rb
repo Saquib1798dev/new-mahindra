@@ -487,6 +487,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
     @procurement_request.is_full_load = true
+
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
     @procurement_request.save  ### Save Quote
@@ -531,7 +532,7 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-   def map_lr_data_collective(trip, params)
+  def map_lr_data_collective(trip, params)
     @manifest = trip
     params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
     @trip.update_attributes(expected_count: params[:lrs].count)
@@ -541,10 +542,10 @@ class Integration::TripsController < Integration::IntegrationsController
     validation_failed = false
 
     # STEP 1: Validation only
+    validation_results = {}
+
     params[:lrs].each do |lr|
       sequence = lr["sequence"].to_s
-      sequences_lrs_payload[sequence] = nil
-
       lr.except!("sequence")
       lr_params = lr
 
@@ -552,31 +553,37 @@ class Integration::TripsController < Integration::IntegrationsController
       if validation_errors.any?
         sequences_lrs_payload[sequence] = { errors: validation_errors }
         validation_failed = true
+      else
+        validation_results[sequence] = lr_params
       end
     end
 
-    if validation_failed
-      return {
-        success_lrs: [],
-        failed_lrs: sequences_lrs_payload
-      }
-    end
+    # Return early if validation failed
+    return {
+      success_lrs: [],
+      failed_lrs: sequences_lrs_payload
+    } if validation_failed
 
     # STEP 2: Save each LR
-    params[:lrs].each do |lr|
-      sequence = lr["sequence"].to_s
-      lr.except!("sequence")
-      lr_params = lr
+    validation_results.each do |sequence, lr_params|
+      result = validate_and_save_lr(lr_params, @manifest)
 
-      validate_and_save_lr(lr_params, @manifest)
+      if result[:success]
+        successful_lrs << result[:consignment]
+      else
+        sequences_lrs_payload[sequence] = { errors: result[:error] }
+        validation_failed = true
+        break  # Stop on first failure
+      end
 
       if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
         sequences_lrs_payload[sequence] = {
           errors: @lr_cons_inv.errors.to_hash(true)
         }
         validation_failed = true
+        break
       else
-        successful_lrs << @lr_cons_inv
+        successful_lrs << @lr_cons_inv unless successful_lrs.include?(@lr_cons_inv)
       end
     end
 
@@ -606,6 +613,7 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def validate_and_save_lr(params,manifest)
+
     @manifest = manifest
     params[:lr] = params.dup
     @consignments_data = params[:lr].delete(:consignment_invoices)
@@ -709,13 +717,16 @@ class Integration::TripsController < Integration::IntegrationsController
         end
          ### END Assign invoice in trip API
         ### Save consignment
-         if @consignment.save
+
+        if @consignment.save
+          Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
-            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+            # render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+            return { success: false, error: @consignment_error[:message] }
           end
         end
       end
@@ -2144,8 +2155,8 @@ class Integration::TripsController < Integration::IntegrationsController
       ActiveRecord::Base.transaction do
         @trip = map_trip_data(indifferent_params)
         raise ActiveRecord::Rollback, "Trip not saved" unless @trip&.persisted?
-
         @challan = map_challan_data(@trip)
+
         raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
 
         @lr = map_lr_data_collective(@trip, indifferent_params)
