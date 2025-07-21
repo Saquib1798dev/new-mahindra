@@ -2156,16 +2156,55 @@ class Integration::TripsController < Integration::IntegrationsController
       Rails.logger.error("Trip creation error: #{e.message}")
     end
 
-    if success
-      DealerportalWebhookIntegration.send_success(@trip)
-      render_trip_challan_lr_response(@trip)
-    else
+    # if success
+    #   DealerportalWebhookIntegration.send_success(@trip)
+    #   render_trip_challan_lr_response(@trip)
+    # else
+    #   DealerportalWebhookIntegration.send_failure(failed_lrs)
+    #   render_error(
+    #     message: "Trip creation failed and rolled back",
+    #     data: { failed_lrs: failed_lrs }
+    #   )
+    # end
+
+    unless success
+      # Cancel if records exist (rollbacks may not have been perfect due to unexpected handling)
+      ref = @trip&.reference_number
+      @manifest = @trip
+      cancel_trip_validate(@trip, ref)
+      begin
+        # Manually cancel associated LRs
+        @manifest.lrs.uncanceled.each do |lr|
+          lr.cancel!(
+          reason_for_canceling: Lr.cancel_reason_other(user.company.shipx_customer.try(:id)),
+            reason_for_canceling_additional_text: "Trip creation rolled back due to error"
+          )
+        end
+
+        # Update trip reference to indicate cancellation and cancel the trip
+        @manifest.update_attributes(reference_number: "#{@manifest.reference_number} - Cancelled (#{Time.now.strftime("%Y-%m-%d %H:%M:%S")})")
+        @manifest.cancel!
+          rescue => cancel_error
+        Rails.logger.error("Error while cancelling trip/challan/lrs: #{cancel_error.message}")
+      end
+
       DealerportalWebhookIntegration.send_failure(failed_lrs)
-      render_error(
+      return render_error(
         message: "Trip creation failed and rolled back",
         data: { failed_lrs: failed_lrs }
       )
     end
+
+    DealerportalWebhookIntegration.send_success(@trip)
+  end
+
+  def cancel_trip_validate(trip, ref)
+    @manifest = trip
+    raise ShipxException.new("Cancel Trips unable to find trip by reference: #{ref}", trip) if @manifest.blank?
+    raise ShipxException.new("Cancel Trips already Procured: #{@manifest.number}, #{ref}", trip) if @manifest.challan.present?
+    raise ShipxException.new("Cancel Trips is not valid to cancel: #{@manifest.number}, #{ref}", trip) unless @manifest.cancelable?
+    invalid_lrs = @manifest.lrs.uncanceled.select{|lr| !((lr.created? || lr.pickup_recorded?) && lr.requestable.blank?) }
+    raise ShipxException.new("Cancel Trips, Unable to Cancel Lrs: #{invalid_lrs.map{|lr| {number: lr.number, ref1: lr.ref1, invoice_number: lr.invoice_number}}}", self) if invalid_lrs.present?
   end
 
 end
