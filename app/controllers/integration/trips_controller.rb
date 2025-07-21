@@ -403,7 +403,8 @@ class Integration::TripsController < Integration::IntegrationsController
     # validation_errors.map! do |error|
     #   error == "Couldn't find Manifest without an ID" ? "Reference has already been present" : error
     # end
-      if validation_errors.any?
+    Rails.logger.info("Kuber Trip validation_errors:  #{validation_errors.inspect}")
+    if validation_errors.any?
       render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
@@ -415,13 +416,15 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
     begin
       params[:number_of_trip].times do |i|
-       @trips = @service_provider.manifests.create(params[:trip])
-       trip_ids << @trips.id 
-    end
+        @trips = @service_provider.manifests.create(params[:trip])
+        trip_ids << @trips.id
+      end
     rescue ActiveRecord::RecordInvalid => e
+      Rails.logger.info "Kuber failed Issue params #{e.record.errors.full_messages.inspect}"
       invalid_record = e.record
       errors = invalid_record.errors.full_messages
-      render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
+      return { success: false, errors: e.record.errors.full_messages }
+      # render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
     end
     @trips.reload
     return @trips
@@ -567,7 +570,7 @@ class Integration::TripsController < Integration::IntegrationsController
     # STEP 2: Save each LR
     validation_results.each do |sequence, lr_params|
       result = validate_and_save_lr(lr_params, @manifest)
-
+      Rails.logger.info "Save each lr result #{result.inspect}"
       if result[:success]
         successful_lrs << result[:consignment]
       else
@@ -738,6 +741,7 @@ class Integration::TripsController < Integration::IntegrationsController
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
+    return @consignment
   end
 
   def create_consignment_invoice(consignment_data)
@@ -2154,24 +2158,22 @@ class Integration::TripsController < Integration::IntegrationsController
     begin
       ActiveRecord::Base.transaction do
         @trip = map_trip_data(indifferent_params)
+        Rails.logger.info "Trip collective_create_trips 1: #{@trip.inspect}"
         raise ActiveRecord::Rollback, "Trip not saved" unless @trip&.persisted?
         @challan = map_challan_data(@trip)
-
+        Rails.logger.info "Trip collective_create_trips 2: #{@challan.inspect}"
         raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
 
         @lr = map_lr_data_collective(@trip, indifferent_params)
-        if @lr[:failed_lrs].values.compact.any?
+        Rails.logger.info "Trip collective_create_trips 3: #{@lr.inspect}"
+        if @lr[:failed_lrs].values.any? { |v| v.dig(:errors).present? }
           failed_lrs = @lr[:failed_lrs]
           raise ActiveRecord::Rollback, "LR validation failed"
         end
 
-        if @lr[:success_lrs].blank?
-          raise ActiveRecord::Rollback, "No valid LRs created"
-        end
-
         if indifferent_params[:challan].present?
-          ba_result = assign_ba(indifferent_params)
-          raise ActiveRecord::Rollback, "BA assignment failed" if ba_result == false || ba_result.is_a?(String)
+          @ba_result = assign_ba(indifferent_params)
+          raise ActiveRecord::Rollback, "BA assignment failed" if @ba_result == false || @ba_result.is_a?(String)
 
           @vehicle_driver_result = create_trip_assign_vehicle_driver(indifferent_params)
           @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
@@ -2184,16 +2186,63 @@ class Integration::TripsController < Integration::IntegrationsController
       Rails.logger.error("Trip creation error: #{e.message}")
     end
 
-    if success
-      DealerportalWebhookIntegration.send_success(@trip)
-      render_trip_challan_lr_response(@trip)
-    else
+    # if success
+    #   DealerportalWebhookIntegration.send_success(@trip)
+    #   render_trip_challan_lr_response(@trip)
+    # else
+    #   DealerportalWebhookIntegration.send_failure(failed_lrs)
+    #   render_error(
+    #     message: "Trip creation failed and rolled back",
+    #     data: { failed_lrs: failed_lrs }
+    #   )
+    # end
+
+    unless success
+      # Cancel if records exist (rollbacks may not have been perfect due to unexpected handling)
+      ref = @trip&.reference_number
+      @manifest = @trip
+      cancel_trip_validate(@trip, ref)
+      begin
+        # Manually cancel associated LRs
+        @manifest.lrs.uncanceled.each do |lr|
+          lr.cancel!(
+          reason_for_canceling: Lr.cancel_reason_other(user.company.shipx_customer.try(:id)),
+            reason_for_canceling_additional_text: "Trip creation rolled back due to error"
+          )
+        end
+
+        # Update trip reference to indicate cancellation and cancel the trip
+        @manifest.update_attributes(reference_number: "#{@manifest.reference_number} - Cancelled (#{Time.now.strftime("%Y-%m-%d %H:%M:%S")})")
+        @manifest.cancel!
+          rescue => cancel_error
+        Rails.logger.error("Error while cancelling trip/challan/lrs: #{cancel_error.message}")
+      end
+
       DealerportalWebhookIntegration.send_failure(failed_lrs)
-      render_error(
+      return render_error(
         message: "Trip creation failed and rolled back",
         data: { failed_lrs: failed_lrs }
       )
     end
+    # Final success render (ensures no double render)
+    render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (@ba_result.eql?(true) or @ba_result.nil? or @ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
+    if SidekiqWorker.is_worker_active?(SendSuccessWebhookWorker)
+      Rails.logger.info("TripCreation---Webhook---SendSuccessWebhookWorker---")
+      SendSuccessWebhookWorker.perform_at(3.minutes.from_now, @trip&.id)
+    else
+      Rails.logger.info("TripCreation---Webhook---Fallback to DelayedJob---")
+      @trip.send_later_at(3.minutes.from_now, :send_success_webhook)
+    end
+    # DealerportalWebhookIntegration.send_success(@trip)
+  end
+
+  def cancel_trip_validate(trip, ref)
+    @manifest = trip
+    raise ShipxException.new("Cancel Trips unable to find trip by reference: #{ref}", trip) if @manifest.blank?
+    raise ShipxException.new("Cancel Trips already Procured: #{@manifest.number}, #{ref}", trip) if @manifest.challan.present?
+    raise ShipxException.new("Cancel Trips is not valid to cancel: #{@manifest.number}, #{ref}", trip) unless @manifest.cancelable?
+    invalid_lrs = @manifest.lrs.uncanceled.select{|lr| !((lr.created? || lr.pickup_recorded?) && lr.requestable.blank?) }
+    raise ShipxException.new("Cancel Trips, Unable to Cancel Lrs: #{invalid_lrs.map{|lr| {number: lr.number, ref1: lr.ref1, invoice_number: lr.invoice_number}}}", self) if invalid_lrs.present?
   end
 
 end
