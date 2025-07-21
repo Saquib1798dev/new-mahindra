@@ -6,6 +6,30 @@ class DealerportalWebhookIntegration
   WEBHOOK_URL = "https://dealerportal.mllqa.com/api/public/indent/updateConsignments"
   AUTH_TOKEN = "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da"
 
+  def dealerportal_webhook_params
+    begin
+      _params = YAML.load_file('app/custom_extensions/dealerportal_webhook_params.yml')
+    rescue
+      Rails.logger.info("########## Unable to load DealerPortal integration (DealerPortal-PARAMS) config")
+      _params = Hash.new
+    end
+    dealer_params = _params[:dealerportal_app]
+    dealer_params
+  end
+
+  def api_key
+    api_key ||= dealerportal_webhook_params[:auth_token]
+    Rails.logger.info("DealerApp: No Authentication token present.") unless api_key.present?
+    api_key
+  end
+
+  def api_url
+    url ||= dealerportal_webhook_params[:url]
+    Rails.logger.info("DealerApp: No Url specified.") unless url.present?
+    url
+  end
+
+
   def self.send_success(trip)
     # payload = {
     #   trip_number: trip.number,
@@ -66,13 +90,13 @@ class DealerportalWebhookIntegration
   private
 
   def self.send_webhook(payload:, type:)
-    uri = URI.parse(WEBHOOK_URL)
+    uri = URI.parse(api_url)
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = (uri.scheme == "https")
 
     request = Net::HTTP::Post.new(uri.path, {
       'Content-Type' => 'application/json',
-      'API-KEY' => AUTH_TOKEN
+      'API-KEY' => api_key
     })
     request.body = payload.to_json
 
@@ -85,32 +109,3 @@ class DealerportalWebhookIntegration
     nil
   end
 end
-
-
-payload = {
-  data: {
-    indent_id: trip.reference_number,
-    status: 'success',
-    lr_details: trip.lrs.map do |lr|
-      {
-        lr_number: lr.number,
-        consignor_code: lr.consignor_company&.code,
-        consignee_code: lr.consignee_company&.code,
-        invoice_details: lr.consignment_invoices.map do |invoice|
-          {
-            delivery_order_number: invoice.delivery_order_number,
-            invoice_number: invoice.invoice_number,
-            product_list: lr.lr_contents
-                            .where(consignment_invoice_id: invoice.id)
-                            .map do |content|
-              {
-                product_code: content.product_name,
-                product_count: content.package_count
-              }
-            end
-          }
-        end
-      }
-    end
-  }
-}

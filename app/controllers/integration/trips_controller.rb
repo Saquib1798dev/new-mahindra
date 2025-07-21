@@ -2191,11 +2191,11 @@ class Integration::TripsController < Integration::IntegrationsController
         data: { failed_lrs: failed_lrs }
       )
     end
-    # ✅ Final success render (ensures no double render)
+    # Final success render (ensures no double render)
     render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (@ba_result.eql?(true) or @ba_result.nil? or @ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
     if SidekiqWorker.is_worker_active?(SendSuccessWebhookWorker)
       Rails.logger.info("TripCreation---Webhook---SendSuccessWebhookWorker---")
-      SendSuccessWebhookWorker.perform_at(3.minutes.from_now, @trip.id)
+      SendSuccessWebhookWorker.perform_at(3.minutes.from_now, @trip&.id)
     else
       Rails.logger.info("TripCreation---Webhook---Fallback to DelayedJob---")
       @trip.send_later_at(3.minutes.from_now, :send_success_webhook)
