@@ -570,7 +570,7 @@ class Integration::TripsController < Integration::IntegrationsController
     # STEP 2: Save each LR
     validation_results.each do |sequence, lr_params|
       result = validate_and_save_lr(lr_params, @manifest)
-
+      Rails.logger.info "bhartee sahare #{result.inspect}"
       if result[:success]
         successful_lrs << result[:consignment]
       else
@@ -741,6 +741,7 @@ class Integration::TripsController < Integration::IntegrationsController
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
+    return @consignment
   end
 
   def create_consignment_invoice(consignment_data)
@@ -2132,18 +2133,14 @@ class Integration::TripsController < Integration::IntegrationsController
 
         @lr = map_lr_data_collective(@trip, indifferent_params)
         Rails.logger.info "Trip collective_create_trips 3: #{@lr.inspect}"
-        if @lr[:failed_lrs].values.compact.any?
+        if @lr[:failed_lrs].values.any? { |v| v.dig(:errors).present? }
           failed_lrs = @lr[:failed_lrs]
           raise ActiveRecord::Rollback, "LR validation failed"
         end
 
-        if @lr[:success_lrs].blank?
-          raise ActiveRecord::Rollback, "No valid LRs created"
-        end
-
         if indifferent_params[:challan].present?
-          ba_result = assign_ba(indifferent_params)
-          raise ActiveRecord::Rollback, "BA assignment failed" if ba_result == false || ba_result.is_a?(String)
+          @ba_result = assign_ba(indifferent_params)
+          raise ActiveRecord::Rollback, "BA assignment failed" if @ba_result == false || @ba_result.is_a?(String)
 
           @vehicle_driver_result = create_trip_assign_vehicle_driver(indifferent_params)
           @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
@@ -2194,8 +2191,16 @@ class Integration::TripsController < Integration::IntegrationsController
         data: { failed_lrs: failed_lrs }
       )
     end
-
-    DealerportalWebhookIntegration.send_success(@trip)
+    # ✅ Final success render (ensures no double render)
+    render_trip_challan_lr_response(@trip) if (@trip.present? and @lr.present?) and (@ba_result.eql?(true) or @ba_result.nil? or @ba_result.class != String) and (@vehicle_driver_result.eql?(true) or @vehicle_driver_result.class != String and (@parsed_response.nil? ))
+    if SidekiqWorker.is_worker_active?(SendSuccessWebhookWorker)
+      Rails.logger.info("TripCreation---Webhook---SendSuccessWebhookWorker---")
+      SendSuccessWebhookWorker.perform_at(3.minutes.from_now, @trip.id)
+    else
+      Rails.logger.info("TripCreation---Webhook---Fallback to DelayedJob---")
+      @trip.send_later_at(3.minutes.from_now, :send_success_webhook)
+    end
+    # DealerportalWebhookIntegration.send_success(@trip)
   end
 
   def cancel_trip_validate(trip, ref)
