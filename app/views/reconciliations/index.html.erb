@@ -54,7 +54,7 @@
 <%= will_paginate @reconciliations %>
 </div>
 <% content_for(:jq) do -%>
-  $('.datatable').DataTable( {searching: false, paging: false, info: false,
+  $('#DataTables_Table_0').DataTable( {searching: false, paging: false, info: false,
   'columnDefs': [{ "targets": 'no-sort',"orderable": false}],
   "order": [[1, "desc"]]
 });
