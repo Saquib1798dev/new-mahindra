@@ -63,7 +63,7 @@ class Contract < ActiveRecord::Base
   BILLING_LOGIC_WEIGHT = 1
   BILLING_LOGIC_EQUALLY = 3
 
-  BILLING_LOGIC_MODE                = ["Km", "Weight", "Equally"]
+  BILLING_LOGIC_MODE                = ["Km", "Weight", "Equally", "Invoice Value"] ###
 
   # stampable
   audited                       :allow_mass_assignment => true

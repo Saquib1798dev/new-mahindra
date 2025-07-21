@@ -939,6 +939,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def determine_origin_and_destination
+
     pickups = drops = []
     numpickups = numdrops = 0
     overide_destination = overide_origin = nil
@@ -969,10 +970,10 @@ class Manifest < ActiveRecord::Base
     end
 
     return [nil, nil, numpickups, numdrops] if self.is_generic_trip?
-    if !lane.single_pick? && !lane.circular_route?
+    if !lane&.single_pick? && !lane&.circular_route?
       if pickups.size == 0
-        reference_loc = lane.destination if lane.single_drop?
-        reference_loc ||= lrs.detect(&:consignee_address).try(:consignee_address).presence || lane.destination
+        reference_loc = lane&.destination if lane&.single_drop?
+        reference_loc ||= lrs.detect(&:consignee_address).try(:consignee_address).presence || lane&.destination
    
         overide_origin = farthest_facility(reference_loc, origins)
 
@@ -988,10 +989,10 @@ class Manifest < ActiveRecord::Base
     end
 
     reference_loc = nil
-    if !lane.single_drop? && !lane.circular_route?
+    if !lane&.single_drop? && !lane&.circular_route?
       if drops.size == 0
-        reference_loc = lane.origin if lane.single_pick?
-        reference_loc ||= overide_origin.presence || lane.origin
+        reference_loc = lane&.origin if lane&.single_pick?
+        reference_loc ||= overide_origin.presence || lane&.origin
 
         overide_destination = farthest_facility(reference_loc, destinations)
        
@@ -1006,8 +1007,8 @@ class Manifest < ActiveRecord::Base
       end
     end
 
-    origin_id = overide_origin.try(:id).presence || lane.origin_facility_id.presence || origin_facility_id
-    destination_id = overide_destination.try(:id).presence || lane.destination_facility_id.presence || final_destination_facility_id
+    origin_id = overide_origin.try(:id).presence || lane&.origin_facility_id.presence || origin_facility_id
+    destination_id = overide_destination.try(:id).presence || lane&.destination_facility_id.presence || final_destination_facility_id
 
     [origin_id, destination_id, numpickups, numdrops, origin_city_and_state, destination_city_and_state, origin_address_line3_and_pin, destination_address_line3_and_pin]
   end
@@ -4112,6 +4113,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def recompute_eta_after_dispatch(current_coordinate, current_time, new_eta)
+    Rails.logger.info("inside recompute_eta_after_dispatch #{self.id}")
     plus_one_flag = false
     sorted_hash = sorted_added_lrs_by_drop_hash(current_coordinate)
     avg_speed = service_provider.try(:average_kms_per_day, truck_category_id )
@@ -4129,6 +4131,7 @@ class Manifest < ActiveRecord::Base
       return unless curvature.to_f > 0
     end
 
+    Rails.logger.info("sorted hash #{sorted_hash.inspect}")
     sorted_hash.each_with_index do |_hash, index|
       if compute_google_based_eta
         distance = trip_details.try(:[], :trip_details).try(:[], index).try(:[], :distance).present? ? trip_details[:trip_details][index][:distance] / 1000 : 0
@@ -4141,14 +4144,46 @@ class Manifest < ActiveRecord::Base
       delta = delta.ceil()
       new_eta = (delta.to_f > 0) ? _current_time + delta.to_f.days : nil
       plus_one_flag = true if Extension.where(class_name: "EtaExtension", company_id: [self.shipper_id, self.service_provider_id]).present?
+
+      # If the dealer is the same, the calculated ETA will also be the same.
+      fc_eta_data = calculate_eta_data(_hash[:lrs], plus_one_flag, new_eta)
+      Rails.logger.info("fc_eta_data #{fc_eta_data.inspect}")
+
       _hash[:lrs].each do |lr|
         next if lr.manifests.size > 1
-        new_eta = new_eta + index.day if plus_one_flag && new_eta.present?
-        lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, index)
+        fc_key = lr.consignee_address&.facility_ref1.present? ? lr.consignee_address&.facility_ref1 : lr.consignee_address&.code
+
+        if fc_key.present?
+          new_eta = fc_eta_data[fc_key][:new_eta] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:new_eta].present?
+          extended_day = fc_eta_data[fc_key][:index] if fc_eta_data[fc_key].include?(lr.id) && fc_eta_data[fc_key][:index].present?
+        end
+        Rails.logger.info("lr new_eta: #{new_eta.inspect} and extended_day: #{extended_day.inspect}")
+        lr.update_eta_from_intransit(new_eta, current_time, 0, plus_one_flag, extended_day)
       end
+
       _current_time = (new_eta.presence || _current_time) + _hash[:unloading_hours].to_f.hours
     end
     challan.update_eta_from_intransit(new_eta, current_time)
+  end
+
+  def calculate_eta_data(hash_lrs, plus_one_flag, new_eta)
+    fc_eta_data = {}
+    count = 0
+    hash_lrs.each do |lr|
+      next if lr.manifests.size > 1
+
+      fc_key = lr.consignee_address&.facility_ref1.present? ? lr.consignee_address&.facility_ref1 : lr.consignee_address&.code
+      if fc_key.present?
+        if fc_eta_data.keys.include?(fc_key)
+          fc_eta_data[fc_key][:lr] << lr.id
+        else
+          new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
+          fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+          count = count + 1
+        end
+      end
+    end
+    fc_eta_data # e.g. {"C010661"=>{:lr=>[63637639, 63637641], :new_eta=>2025-07-03 16:15:40 +0530, :index=>0}, "S013291"=>{:lr=>[63637640], :new_eta=>2025-07-04 16:15:40 +0530, :index=>1}}
   end
 
   def sorted_added_lrs_by_drop_hash(last_stop_coordinate)
@@ -4398,6 +4433,7 @@ class Manifest < ActiveRecord::Base
         unloaded_at_facility.id,
         unloaded_at_facility.class.name,
         time,
+        nil,
         nil
       )
     else

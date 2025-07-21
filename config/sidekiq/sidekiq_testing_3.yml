@@ -1,0 +1,18 @@
+:concurrency: 30
+:queues:
+  - [reports, 3]
+  - [master, 2]
+  - [provision, 2]
+  - [provisionpost, 2]
+  - [rfp, 1]
+  - [mespl, 2]
+
+redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true

@@ -1232,6 +1232,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!("id", rec.id)
     xml.tag!("challan-consignee-city", rec.respond_to?(:challan_consignee_city) ? rec.try(:challan_consignee_city) : rec.consignee_city)
     xml.tag!("product-invoice-number", rec.invoice_number)
+    xml.tag!("lr-product-invoice-number", rec&.invoice_number)
     xml.tag!("postion", @xml_loop_increment = @xml_loop_increment.to_i + 1)
     xml.tag!("created-at", TranstechHelper.notify_date_without_time(rec.created_at))
     xml.tag!("created-at-time", TranstechHelper.notify_date(rec.created_at))
@@ -1248,6 +1249,8 @@ class Invoice < ActiveRecord::Base
     xml.tag!('charge-line-unit-measure',rec.charge_line_unit_measure)
     xml.tag!('charge-line-actual-units',rec.charge_line_actual_units)
     xml.tag!('charge-line-estimated-units',rec.charge_line_estimated_units)
+    xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))
+    xml.tag!("pod-file-name", rec.try(:pod_attachment).try(:document_file_name))
     #xml.tag!("product-inventory-reference",rec.contents.map(&:inventory_reference).join(', ')) if rec.is_a?(Lr)
 
     if inner_level.blank?

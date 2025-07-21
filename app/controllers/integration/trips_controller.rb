@@ -11,7 +11,7 @@ class Integration::TripsController < Integration::IntegrationsController
   #before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_action :get_service_provider, only: [:create_trips]
   before_action :set_default_format, only: [:create_trips]
-  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice"]
+  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice", "collective_create_trips"]
   MATERIAL_INDENT= "Material Indent"
 
   def find
@@ -82,6 +82,8 @@ class Integration::TripsController < Integration::IntegrationsController
     elsif 
       event_action == "assign_consignment_invoice"
         assign_consignment_invoice
+    elsif event_action == "collective_create_trips"
+      process_trip_creation_with_transaction(indifferent_params)
     end
   end
 
@@ -401,7 +403,8 @@ class Integration::TripsController < Integration::IntegrationsController
     # validation_errors.map! do |error|
     #   error == "Couldn't find Manifest without an ID" ? "Reference has already been present" : error
     # end
-      if validation_errors.any?
+    Rails.logger.info("Kuber Trip validation_errors:  #{validation_errors.inspect}")
+    if validation_errors.any?
       render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
@@ -413,13 +416,15 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
     begin
       params[:number_of_trip].times do |i|
-       @trips = @service_provider.manifests.create(params[:trip])
-       trip_ids << @trips.id 
-    end
+        @trips = @service_provider.manifests.create(params[:trip])
+        trip_ids << @trips.id
+      end
     rescue ActiveRecord::RecordInvalid => e
+      Rails.logger.info "Kuber failed Issue params #{e.record.errors.full_messages.inspect}"
       invalid_record = e.record
       errors = invalid_record.errors.full_messages
-      render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
+      return { success: false, errors: e.record.errors.full_messages }
+      # render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
     end
     @trips.reload
     return @trips
@@ -464,6 +469,7 @@ class Integration::TripsController < Integration::IntegrationsController
   def map_challan_data(trip)
     ### ChallansController new_challan_now method for Refrence this code
     @requestable = trip
+    @trip = trip
     Rails.logger.info("Kuber Trip for challan:  #{@requestable.inspect}")
     if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
       @procurement_request = @requestable.procurement_request
@@ -484,6 +490,7 @@ class Integration::TripsController < Integration::IntegrationsController
     @procurement_request.current_user = current_user
     @procurement_request.status = Quote::PROCESSED
     @procurement_request.is_full_load = true
+
     Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
  
     @procurement_request.save  ### Save Quote
@@ -508,6 +515,7 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber document for challan:  #{@document.inspect}")
     @document.save
     ## Save TransportOrderExtension
+    return @document
   end
 
   def map_lr_data(trip, params)
@@ -527,6 +535,75 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+  def map_lr_data_collective(trip, params)
+    @manifest = trip
+    params[:lrs] = params[:lrs].sort_by { |lr| lr["sequence"].to_i }
+    @trip.update_attributes(expected_count: params[:lrs].count)
+
+    sequences_lrs_payload = {}   # For failed LRs
+    successful_lrs = []          # For successfully created LRs
+    validation_failed = false
+
+    # STEP 1: Validation only
+    validation_results = {}
+
+    params[:lrs].each do |lr|
+      sequence = lr["sequence"].to_s
+      lr.except!("sequence")
+      lr_params = lr
+
+      validation_errors = validate_lr_required_fields(lr_params)
+      if validation_errors.any?
+        sequences_lrs_payload[sequence] = { errors: validation_errors }
+        validation_failed = true
+      else
+        validation_results[sequence] = lr_params
+      end
+    end
+
+    # Return early if validation failed
+    return {
+      success_lrs: [],
+      failed_lrs: sequences_lrs_payload
+    } if validation_failed
+
+    # STEP 2: Save each LR
+    validation_results.each do |sequence, lr_params|
+      result = validate_and_save_lr(lr_params, @manifest)
+
+      if result[:success]
+        successful_lrs << result[:consignment]
+      else
+        sequences_lrs_payload[sequence] = { errors: result[:error] }
+        validation_failed = true
+        break  # Stop on first failure
+      end
+
+      if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
+        sequences_lrs_payload[sequence] = {
+          errors: @lr_cons_inv.errors.to_hash(true)
+        }
+        validation_failed = true
+        break
+      else
+        successful_lrs << @lr_cons_inv unless successful_lrs.include?(@lr_cons_inv)
+      end
+    end
+
+    if validation_failed
+      return {
+        success_lrs: successful_lrs,
+        failed_lrs: sequences_lrs_payload
+      }
+    end
+
+    # Everything succeeded
+    {
+      success_lrs: successful_lrs,
+      failed_lrs: {}
+    }
+  end
+
   def append_error(trip, error_category, new_messages)
     unless new_messages.blank?
       existing_errors = JSON.parse(trip.lr_errors || "{}") rescue {} # Convert JSON to Hash
@@ -539,6 +616,7 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def validate_and_save_lr(params,manifest)
+
     @manifest = manifest
     params[:lr] = params.dup
     @consignments_data = params[:lr].delete(:consignment_invoices)
@@ -642,13 +720,16 @@ class Integration::TripsController < Integration::IntegrationsController
         end
          ### END Assign invoice in trip API
         ### Save consignment
-         if @consignment.save
+
+        if @consignment.save
+          Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
-            render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+            # render_error(message: "Lr validation failed", data: @consignment_error[:message]) and return
+            return { success: false, error: @consignment_error[:message] }
           end
         end
       end
@@ -1804,7 +1885,22 @@ class Integration::TripsController < Integration::IntegrationsController
           end
           
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
-          NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
+          if SidekiqWorker.is_worker_active?(PickupDetailsMailerWorker)
+            Rails.logger.info "pickup_mailer: using Sidekiq worker"
+            PickupDetailsMailerWorker.perform_async(
+              current_user.id,
+              @challan.id,
+              @trip.id
+            )
+          else
+            Rails.logger.info "pickup_mailer: Sidekiq unavailable → falling back to DelayedJob"
+            NotificationMailer.delay.pickup_details_for_user(
+              current_user,
+              @challan,
+              @trip
+            )
+          end
+          #NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
         else
           render_error(message: "Failed To Save Challan")
@@ -1977,7 +2073,25 @@ class Integration::TripsController < Integration::IntegrationsController
               facility, is_primary_facility = ApplicationController.helpers.contact_facility(sp_response)
               ba_email = facility&.contact_user_email
               ba_name = facility&.contact_user_name
-              NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
+              if SidekiqWorker.is_worker_active?(BaMailerWorker)
+                Rails.logger.info "BA email → queued in Sidekiq"
+                BaMailerWorker.perform_async(
+                  @procurement_request.id,
+                  service_provider.id,
+                  ba_email,
+                  ba_name
+                )
+              else
+                Rails.logger.info "BA email → Sidekiq unavailable, falling back to DelayedJob"
+                NotificationMailer.delay.send_email_to_ba(
+                  @procurement_request,
+                  service_provider,
+                  ba_email,
+                  ba_name
+                )
+              end
+
+              #NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
               @requestable.create_general_event({
                 description: "BA: #{service_provider&.name} added.",
                 creator_id: current_user.id
@@ -2032,6 +2146,58 @@ class Integration::TripsController < Integration::IntegrationsController
         @procurement_request.destroy
         redirect_to procurements_path(requestable_params(@requestable))
       end
+    end
+  end
+
+
+  def process_trip_creation_with_transaction(indifferent_params)
+    success = false
+    failed_lrs = {}
+
+    begin
+      ActiveRecord::Base.transaction do
+        @trip = map_trip_data(indifferent_params)
+        Rails.logger.info "Trip collective_create_trips 1: #{@trip.inspect}"
+        raise ActiveRecord::Rollback, "Trip not saved" unless @trip&.persisted?
+        @challan = map_challan_data(@trip)
+        Rails.logger.info "Trip collective_create_trips 2: #{@challan.inspect}"
+        raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
+
+        @lr = map_lr_data_collective(@trip, indifferent_params)
+        Rails.logger.info "Trip collective_create_trips 3: #{@lr.inspect}"
+        if @lr[:failed_lrs].values.compact.any?
+          failed_lrs = @lr[:failed_lrs]
+          raise ActiveRecord::Rollback, "LR validation failed"
+        end
+
+        if @lr[:success_lrs].blank?
+          raise ActiveRecord::Rollback, "No valid LRs created"
+        end
+
+        if indifferent_params[:challan].present?
+          ba_result = assign_ba(indifferent_params)
+          raise ActiveRecord::Rollback, "BA assignment failed" if ba_result == false || ba_result.is_a?(String)
+
+          @vehicle_driver_result = create_trip_assign_vehicle_driver(indifferent_params)
+          @parsed_response = JSON.parse(@vehicle_driver_result.first) unless [true, false].include?(@vehicle_driver_result)
+          raise ActiveRecord::Rollback, "Vehicle assignment failed" if !@vehicle_driver_result.eql?(true) && @parsed_response.present?
+        end
+
+        success = true
+      end
+    rescue => e
+      Rails.logger.error("Trip creation error: #{e.message}")
+    end
+
+    if success
+      DealerportalWebhookIntegration.send_success(@trip)
+      render_trip_challan_lr_response(@trip)
+    else
+      DealerportalWebhookIntegration.send_failure(failed_lrs)
+      render_error(
+        message: "Trip creation failed and rolled back",
+        data: { failed_lrs: failed_lrs }
+      )
     end
   end
 
