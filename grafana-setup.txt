@@ -15,7 +15,6 @@ Start the exporter server before running your app
 bundle exec prometheus_exporter
 
 sudo apt install prometheus
-ssss
 promtool check config /etc/prometheus/prometheus.yml
 
 
