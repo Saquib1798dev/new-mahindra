@@ -403,7 +403,8 @@ class Integration::TripsController < Integration::IntegrationsController
     # validation_errors.map! do |error|
     #   error == "Couldn't find Manifest without an ID" ? "Reference has already been present" : error
     # end
-      if validation_errors.any?
+    Rails.logger.info("Kuber Trip validation_errors:  #{validation_errors.inspect}")
+    if validation_errors.any?
       render_error(message: "Trip validation failed: #{validation_errors.join(', ')}") and return
     end
     @lane = create_lane_if_not_provide(params) if params[:trip][:lane_id].to_i.zero?
@@ -415,13 +416,15 @@ class Integration::TripsController < Integration::IntegrationsController
     Rails.logger.info("Kuber Trip params:  #{params.inspect}")
     begin
       params[:number_of_trip].times do |i|
-       @trips = @service_provider.manifests.create(params[:trip])
-       trip_ids << @trips.id 
-    end
+        @trips = @service_provider.manifests.create(params[:trip])
+        trip_ids << @trips.id
+      end
     rescue ActiveRecord::RecordInvalid => e
+      Rails.logger.info "Kuber failed Issue params #{e.record.errors.full_messages.inspect}"
       invalid_record = e.record
       errors = invalid_record.errors.full_messages
-      render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
+      return { success: false, errors: e.record.errors.full_messages }
+      # render_error(message: "Trip validation failed: #{errors.join(', ')}") and return
     end
     @trips.reload
     return @trips
@@ -2121,12 +2124,14 @@ class Integration::TripsController < Integration::IntegrationsController
     begin
       ActiveRecord::Base.transaction do
         @trip = map_trip_data(indifferent_params)
+        Rails.logger.info "Trip collective_create_trips 1: #{@trip.inspect}"
         raise ActiveRecord::Rollback, "Trip not saved" unless @trip&.persisted?
         @challan = map_challan_data(@trip)
-
+        Rails.logger.info "Trip collective_create_trips 2: #{@challan.inspect}"
         raise ActiveRecord::Rollback, "Challan not saved" unless @challan&.persisted?
 
         @lr = map_lr_data_collective(@trip, indifferent_params)
+        Rails.logger.info "Trip collective_create_trips 3: #{@lr.inspect}"
         if @lr[:failed_lrs].values.compact.any?
           failed_lrs = @lr[:failed_lrs]
           raise ActiveRecord::Rollback, "LR validation failed"
