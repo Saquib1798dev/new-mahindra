@@ -1,6 +1,6 @@
 class MailReportForUserWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'reports'
+  sidekiq_options queue: 'addnl'
 
   def perform(user_id, referer, attrs, emails)
     user = User.find_by(id: user_id)
@@ -12,7 +12,7 @@ class MailReportForUserWorker
 
     begin
       sanitized_referer = referer.to_s.gsub('_form', '')
-      NotificationMailer.mail_report_for_user(user, sanitized_referer, attrs, emails).deliver_later(queue: :reports)
+      NotificationMailer.mail_report_for_user(user, sanitized_referer, attrs, emails).deliver_later(queue: :addnl)
     rescue => e
       Rails.logger.error("MailReportForUserWorker failed: #{e.class} - #{e.message}")
       raise e  # Let Sidekiq handle retry

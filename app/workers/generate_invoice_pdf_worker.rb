@@ -1,7 +1,7 @@
 # app/workers/generate_invoice_pdf_worker.rb
 class GenerateInvoicePdfWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(invoice_id, email_ids, company_id, user_id, include_pod_zip_in_email)
     invoice = Invoice.find_by(id: invoice_id)

@@ -461,7 +461,7 @@ namespace :cron do
         each do |sp|
           if SidekiqWorker.is_worker_active?(NotificationMailerSendAdvancedReportWorker)
             Rails.logger.info("Cron---execute_scheduled_pulse---NotificationMailerSendAdvancedReportWorker---")
-            NotificationMailerSendAdvancedReportWorker.set(queue: 'reports').perform_async(sp.id)
+            NotificationMailerSendAdvancedReportWorker.set(queue: 'addnl').perform_async(sp.id)
           else
             Rails.logger.info("Cron---execute_scheduled_pulse---DelayedJob---")
             NotificationMailer.send_later_with_options({queue: 'reports'}, :send_advanced_report, sp)

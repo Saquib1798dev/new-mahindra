@@ -55,7 +55,7 @@ class ScheduledPulse < ActiveRecord::Base
   def send_email_to_users
     if SidekiqWorker.is_worker_active?(NotificationMailerSendAdvancedReportWorker)
       Rails.logger.info("ScheduledPulse---send_email_to_users---NotificationMailerSendAdvancedReportWorker---")
-      NotificationMailerSendAdvancedReportWorker.set(queue: 'reports').perform_async(self.id)
+      NotificationMailerSendAdvancedReportWorker.set(queue: 'addnl').perform_async(self.id)
     else
       Rails.logger.info("ScheduledPulse---send_email_to_users---DelayedJob---")
       NotificationMailer.send_later_with_options({queue: 'reports'}, :send_advanced_report, self)
