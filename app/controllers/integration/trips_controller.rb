@@ -570,7 +570,7 @@ class Integration::TripsController < Integration::IntegrationsController
     # STEP 2: Save each LR
     validation_results.each do |sequence, lr_params|
       result = validate_and_save_lr(lr_params, @manifest)
-      Rails.logger.info "bhartee sahare #{result.inspect}"
+      Rails.logger.info "Save each lr result #{result.inspect}"
       if result[:success]
         successful_lrs << result[:consignment]
       else
