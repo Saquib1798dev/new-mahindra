@@ -50,13 +50,24 @@ class EtaExtension
   def get_new_manifest_stop_sequence_facility_wise(trip)
     trip_stops = trip.manifest_stops.present? ? trip.manifest_stops : generate_manifest_stops_for_plus_one(trip)
     trip_stops = trip_stops.select{|ts| ts.stop_type == "drop" }
-    sorted_trip_stops = trip_stops.sort_by!(&:distance).map(&:facility).uniq
+    sorted_trip_stops = trip_stops.sort_by!(&:distance).uniq
     sorted_facility = {}
     count = 0 
-    sorted_trip_stops.each do |fc|
+    sorted_trip_stops.each do |trip_stop|
+      fc = trip_stop.facility
+      lr = trip_stop.transport_order
       fc_key = fc.facility_ref1.present? ? fc.facility_ref1 : fc.code
+
+      puts "---initially #{fc_key}--#{lr.current_eta}---#{ lr.current_eta.strftime("%A")}-"
       unless sorted_facility.keys.include?(fc_key)
         sorted_facility[fc_key] = count
+        puts "========== final count if #{count} #{ (lr.current_eta + count.day).strftime("%A")}========="
+        if (lr.current_eta + count.day).strftime("%A") == "Sunday"
+          count = count + 1
+          sorted_facility[fc_key] = count
+          puts "==========Final count if sunday #{count} now #{(lr.current_eta + count.day)} #{(lr.current_eta + count.day).strftime("%A")}========="
+        end
+
         count = count + 1
       end
     end

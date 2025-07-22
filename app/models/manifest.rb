@@ -4179,6 +4179,14 @@ class Manifest < ActiveRecord::Base
         else
           new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
           fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+          puts "#{fc_key}"
+          puts "========== final count if #{count} #{ (lr.current_eta + count.day).strftime("%A")}========="
+          if (lr.current_eta + count.day).strftime("%A") == "Sunday"
+            count = count + 1
+
+            fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+            puts "==========Final count if sunday #{count} now #{(lr.current_eta + count.day)} #{(lr.current_eta + count.day).strftime("%A")}========="
+          end
           count = count + 1
         end
       end
