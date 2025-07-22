@@ -32,9 +32,18 @@ class SidekiqAutoScaler
 
   class << self
     # ------------- helpers --------------------
-    def redis        = (@redis ||= Redis.current)
-    def in_temp?     = ENV['SIDEKIQ_TEMP_INSTANCE'] == '1'
-    def inline_mode? = defined?(Sidekiq::Testing) && Sidekiq::Testing.inline?
+# ------------- helpers --------------------
+    def redis
+      @redis ||= Redis.current
+    end
+
+    def in_temp?
+      ENV['SIDEKIQ_TEMP_INSTANCE'] == '1'
+    end
+
+    def inline_mode?
+      defined?(Sidekiq::Testing) && Sidekiq::Testing.inline?
+    end
 
     def logger
       defined?(Rails) ? Rails.logger : (@logger ||= Logger.new($stdout))
