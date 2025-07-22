@@ -999,7 +999,7 @@ class BaseImport
   end
 
   def flush_entity(processed_rows, incoming_rows, live_run, sheet_name=nil)
-    Rails.logger.info "flush_entity sheet_name #{sheet_name}----#{processed_rows}"
+    Rails.logger.info "flush_entity sheet_name #{sheet_name}----#{processed_rows}----#{custom_update_action}"
     return unless processed_rows.present?
     begin
       data_object = build_data_object(processed_rows)
@@ -1009,7 +1009,12 @@ class BaseImport
 
       validate_for_mandatory(data_object)
       if custom_update_action?
-        self.send(custom_update_action, primary_hash, data_object, live_run, sheet_name)
+        # self.send(custom_update_action, primary_hash, data_object, live_run, sheet_name)
+        if sheet_name.present?
+          self.send(custom_update_action, primary_hash, data_object, live_run, sheet_name)
+        else
+          self.send(custom_update_action, primary_hash, data_object, live_run)
+        end
       else
         entity_obj = populate_entity_object(primary_hash, data_object)
         entity_obj = validate_condition_for_create_request_uploader(entity_obj, service_provider) if @file_uploader.action == "Create Request" && service_provider.present?
