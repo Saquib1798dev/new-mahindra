@@ -29,7 +29,7 @@
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
     <xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>
  <div class="primary">
-    <table class="invisible_table" > 
+    <table class="invisible_table" >
       <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
       <tr style="font-size:10px; line-height: 10px;"><td><b>10th Floor Arena Space,</b></td></tr>
       <tr style="font-size:10px;"><td><b>Plot No.20, JVLR Road,</b></td></tr>
@@ -192,6 +192,7 @@
       <td style="width:15px;"><b>LR No</b></td>
       <td style="width:38px;"><b>LR Date</b></td>
       <td style="width:41px;"><b>Date of Delivery</b></td>
+      <td style="width:41px;"><b>EXPORT NO.</b></td>
       <td style="width:10px;"><b>Model</b></td>
       <td style="width:10px;"><b>Vehicle Sr.No</b></td>
    <!--   <td style="width:75px;"><b>Consignee Name</b></td> -->
@@ -237,8 +238,9 @@
 		        <td><xsl:value-of select='lr-number'/></td>
 		        <td><xsl:value-of select='../../dispatch-date'/></td>
 		        <td><xsl:value-of select='../../date-of-delivery'/></td>
+            <td><xsl:value-of select='invoice-number'/></td>
 						<td><xsl:value-of select='substring(product-category-name, string-length(product-category-name) - 13)'/></td>
-		        <td><xsl:value-of select='substring(inventory-reference, string-length(inventory-reference) - 7)'/></td>
+		        <td><xsl:value-of select='lr-inventory-reference'/></td>
 		        <td><xsl:value-of select='../../consignee-city'/></td>
 		    	  <!--<td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td> -->
 		        <!-- <td style="text-align: right;">
@@ -270,8 +272,9 @@
 	          <td><xsl:value-of select='number'/></td>
 	          <td><xsl:value-of select='dispatch-date'/></td>
 	          <td><xsl:value-of select='date-of-delivery'/></td>
+            <td><xsl:value-of select='lr-product-invoice-number'/></td>
 	          <td><xsl:value-of select='substring(lr-product-category-name, string-length(lr-product-category-name) - 13)'/></td>
-	          <td><xsl:value-of select='substring(lr-inventory-reference, string-length(lr-inventory-reference) - 7)'/></td>
+	          <td><xsl:value-of select='lr-inventory-reference'/></td>
 	          <td><xsl:value-of select='consignee-city'/></td>
 	          <td style="text-align: right;">
 	            <xsl:value-of select="rating-rule-freight-charge"/>
