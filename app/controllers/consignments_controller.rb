@@ -837,7 +837,7 @@ class ConsignmentsController < DesktopController
         TransportOrder.transaction do
           if SidekiqWorker.is_worker_active?(GeneratePdfSendMailConsignmentWorker)
             Rails.logger.info("consignment-controller---GeneratePdfSendMailConsignmentWorker---")
-            GeneratePdfSendMailConsignmentWorker.perform_async(@consignment.id, email_ids, current_company.id, current_user.id, print_format_name, base_template)
+            GeneratePdfSendMailConsignmentWorker.perform_async(@consignment.id, email_ids, current_company.id, current_user.id, print_format_name)
           else
             Rails.logger.info("consignment-controller---delayed-job---")
             @consignment.delay.generate_pdf_and_send_email(email_ids, current_company, current_user, base_template=nil, print_format_name)
