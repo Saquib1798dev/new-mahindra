@@ -1,5 +1,8 @@
 Brannch = bhartee-qa-upgrade/gafana_metric
 =====================================
+find process taking more cpu/memory
+ps aux --sort=-%mem | head -15
+ps aux --sort=-%cpu | head -15
 cd ~
 wget https://github.com/prometheus/prometheus/releases/download/v2.52.0/prometheus-2.52.0.linux-amd64.tar.gz
 tar xvf prometheus-2.52.0.linux-amd64.tar.gz
@@ -12,7 +15,7 @@ Start the exporter server before running your app
 bundle exec prometheus_exporter
 
 sudo apt install prometheus
-sudo service  prometheus status
+
 promtool check config /etc/prometheus/prometheus.yml
 
 
@@ -59,7 +62,7 @@ cd node_exporter-1.8.0.linux-amd64
 
 Prometheus: http://localhost:9090
 
-Grafana: http://localhost:3000
+Grafana: http://localhost:3000  ### update port /etc/grafana/grafana.ini if needed 
 
 
 You can import prebuilt dashboards from Grafana.com Dashboards. For Node Exporter:
@@ -83,3 +86,50 @@ unzip promtail-linux-amd64.zip
 chmod +x promtail-linux-amd64
 mv promtail-linux-amd64 /usr/local/bin/promtail
 =================
+For QA :
+sudo a2enmod proxy
+sudo a2enmod proxy_http
+
+Enable The mod_proxy module (and possibly mod_proxy_http) is not enabled in your Apache configuration. Without it, ProxyPass directives are not recognized.
+
+sudo systemctl restart apache2
+
+sudo apachectl configtest
+
+## File sudo nano /etc/apache2/sites-enabled/shipx.conf
+Add this block inside the <VirtualHost *:443> or corresponding HTTPS block:
+
+
+# Expose Prometheus Metrics Endpoint
+ProxyPass /metrics http://127.0.0.1:9394/metrics
+ProxyPassReverse /metrics http://127.0.0.1:9394/metrics
+
+### GRafana
+ProxyPass /grafana http://127.0.0.1:3030/
+ProxyPassReverse /grafana http://127.0.0.1:3030/
+
+sudo a2enmod proxy
+sudo a2enmod proxy_http
+sudo systemctl reload apache2
+===============================
+If Prometheus and Grafana are consuming high CPU and memory :
+Reduce Number of Targets or Metrics
+Scrape only essential targets
+Avoid scraping exporters that produce huge, unnecessary metrics
+Increase Scrape Interval your prometheus.yml:
+=================================
+In /etc/grafana/grafana.ini, under [server], update as:
+
+RequestHeader set X-Forwarded-Proto "https"
+RequestHeader set X-Forwarded-Port "443"
+root_url = https://logifreight.mllqa.com/grafana
+serve_from_sub_path = true
+==================NOte
+We need to verify /etc/apache2/sites-enabled/shipx.conf
+and /etc/grafana/grafana.ini from QA ENV
+===============================
+pass Chnage: sudo grafana-cli admin reset-admin-password Mll@123
+==================================
+
+
+

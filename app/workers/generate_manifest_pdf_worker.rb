@@ -1,7 +1,7 @@
 # app/workers/generate_manifest_pdf_worker.rb
 class GenerateManifestPdfWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(manifest_id, email_ids, company_id, user_id, file_type, attachment_as_link)
     manifest = Manifest.find_by(id: manifest_id)

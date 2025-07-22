@@ -299,7 +299,17 @@
         <td><xsl:value-of select='reached-destination'/></td>
         <td><xsl:value-of select='../../date-of-delivery'/></td>
         <td><xsl:value-of select='../../trip-number'/></td>
-    <td><xsl:value-of select='substring-after(product-category-name, "_")'/>
+        <!--<td><xsl:value-of select='substring-after(product-category-name, "_")'/>--> <!-- ticket: #I1730 -->
+        <td>
+          <xsl:choose>
+            <xsl:when test="contains(product-category-name, '_')">
+              <xsl:value-of select="substring-after(product-category-name, '_')" />
+            </xsl:when>
+            <xsl:otherwise>
+              <xsl:value-of select="product-category-name" />
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
         <td><xsl:value-of select='inventory-reference'/></td>
         <td><xsl:value-of select='../../consignee-facility-name'/></td>
         <td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td>

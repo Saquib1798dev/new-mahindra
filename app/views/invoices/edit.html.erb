@@ -79,7 +79,7 @@
     <table class="invisible_table">
       <tr>
         <td style="width:150px;">Customer Ref#</td>
-        <td><%= f.text_field :customer_ref_number, size: 14%></td>
+        <td><%= f.text_field :customer_ref_number, size: 14, maxlength: 12%></td>
       </tr>
       <tr>
         <% if can_edit_invoice_date?(current_user, @invoice, @invoice_date) %>

@@ -1,7 +1,7 @@
 # app/workers/generate_pdf_send_mail_worker.rb
 class GeneratePdfSendMailChallanWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(obj_class, obj_id, email_ids, company_id, user_id)
     obj = obj_class.constantize.find_by(id: obj_id)

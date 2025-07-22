@@ -1748,13 +1748,13 @@ class User < ActiveRecord::Base
         if matching_ids.any?
           query = query.where(id: matching_ids)
         else
-          # Return no records if search yields nothing
-          return []
+          # Return records by using like query
+          query = query.where("name like ?", "%#{searched_lane}%")
         end
       rescue => e
         Rails.logger.error("Xapian search failed: #{e.message}")
-        # Optionally, fallback to showing no records or all
-        return []
+        # cross checking if xapian failed then we are using like query 
+        query = query.where("name like ?", "%#{searched_lane}%")
       end
     end
 

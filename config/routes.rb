@@ -1,5 +1,11 @@
 require 'sidekiq/web'
 require 'sidekiq-statistic'
+  Sidekiq::Web.use Rack::Auth::Basic, "Restricted Area" do |username, password|
+    secure_username = 'Mll_user'
+    secure_password = 'Pass@123'
+    ActiveSupport::SecurityUtils.secure_compare(username, secure_username) &
+    ActiveSupport::SecurityUtils.secure_compare(password, secure_password)
+  end
 
 Migration::Application.routes.draw do
 
@@ -2239,7 +2245,7 @@ Migration::Application.routes.draw do
   match '/integration/facilities/:id/update' => 'integration/facilities#update', :as => :update_integration_facilities, :via => [:post]
   match '/integration/facilities/manage' => 'integration/facilities#manage', :as => :manage_integration_facilities, :via => [:post]
   match '/integration/companies/manage' => 'integration/companies#manage', :as => :manage_integration_companies, :via => [:post]
-    match '/integration/companies/partners_list' => 'integration/companies#partners_list', :as => :partners_list_integration_companies, :via => [:get], defaults: { format: :json }
+  match '/integration/companies/partners_list' => 'integration/companies#partners_list', :as => :partners_list_integration_companies, :via => [:get, :post]     , defaults: { format: :json }
   match '/integration/companies/create' => 'integration/companies#create', :as => :create_integration_companies, :via => [:post]
   match '/integration/products/manage' => 'integration/products#manage', :as => :manage_integration_products, :via => [:post]
   match '/integration/products/create' => 'integration/products#manage', :as => :create_integration_products, :via => [:post]

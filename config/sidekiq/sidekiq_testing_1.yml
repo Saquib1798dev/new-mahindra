@@ -1,0 +1,31 @@
+# :concurrency: 50
+# :queues:
+#   - [default, 3]
+#   - [event, 3]
+#   - [async, 1]
+#   - [compute_eta, 1]
+#   - [eway, 1]
+#   - [default_recompute, 2]
+
+# redis:
+#   qa:
+#     :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+#     :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+#     :ssl: true
+#   dev:
+#     :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+#     :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+#     :ssl: true
+:concurrency: 50
+:queues:
+  - [default, 10]
+
+redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true
+  dev:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/0"
+    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :ssl: true

@@ -443,7 +443,7 @@ class Lanes2Controller < DesktopController
     get_lane
     @lrs = @lane.all_eligible_lrs(current_user).sort_by(&:created_at).reverse
     if params[:lrs].present? && params[:lrs][:numbers].present?
-      searched_lr = params["lrs"][:numbers].split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      searched_lr = params["lrs"][:numbers].strip.split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
       @lrs = case params[:theme]
              when 'LR No.'
                @lrs.select{|lr| searched_lr.include? lr.number}
@@ -457,8 +457,13 @@ class Lanes2Controller < DesktopController
     end
 
     @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
-    @manifests = @lane.active_manifests
+    @manifests = @lane.active_manifests.sort_by(&:created_at).reverse
     @manifest_count = @manifests.count
+    if params[:trip_number].present?
+      searched_manifest = params[:trip_number].strip.split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      @manifests = @manifests.select{|lr| searched_manifest.include? lr.number}
+    end
+
     @manifests = @manifests.paginate(page: params[:manifests_page],  per_page: 10)
 
     # Need to render this on both page_type => new_trip(manifest with fresh object)/existing_trip(initially  it is fresh obj after selection of manifest then fresh manifest will be replaced by selected manifest)

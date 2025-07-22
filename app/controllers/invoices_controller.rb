@@ -564,7 +564,13 @@ class InvoicesController < DesktopController
         @invoice.delete_pod_attachments
         @invoice.update_attributes({:pod_zip_in_progress => true})
         @invoice.generate_invoice_event!({event_type: Event::GENERAL, description: "Invoice POD Zip creation requested"})
-        @invoice.delay.prepare_pods_zip
+        if SidekiqWorker.is_worker_active?(PreparePodsZipWorker)
+          Rails.logger.info "prepare_pods_zip → queued in Sidekiq"
+          PreparePodsZipWorker.perform_async(@invoice.id)
+        else
+          Rails.logger.info "prepare_pods_zip → Sidekiq down, falling back to DelayedJob"
+          @invoice.delay.prepare_pods_zip
+        end
         flash[:notice] = "PODs zip creation request is placed. Please check after sometime in attachments"
       end
     end
@@ -840,7 +846,13 @@ class InvoicesController < DesktopController
     if !current_user.has_privilege?('sign_invoice') || !@invoice.can_digitally_sign?
       flash[:error] = "Permission denied to sign invoice"
     else
-      @invoice.delay.sign_invoice_pdf(current_user, current_company.id)
+      if SidekiqWorker.is_worker_active?(SignInvoicePdfWorker)
+        Rails.logger.info("Invoice Controller---Sign---SignInvoicePdfWorker---")
+        SignInvoicePdfWorker.perform_async(@invoice.id, current_user.id, current_company.id)
+      else
+        Rails.logger.info("Invoice Controller---Sign---DelayedJob---")
+        @invoice.delay.sign_invoice_pdf(current_user, current_company.id)
+      end
       flash[:notice] = "Job was sucessfully submitted to sign invoice pdf. Please check for signed pdf in attachments after some time."
     end
     redirect_to invoice_path(@invoice, :type => @invoice_type)

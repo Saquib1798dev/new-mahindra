@@ -32,41 +32,62 @@ class Integration::CompaniesController < Integration::IntegrationsController
 
   def partners_list
     begin
-      partners_company = Company.find(params[:company_id].to_i)
-      primary_customer_param = params[:code]
-      @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param) ### req
-      @secondary_customers = @primary_customer.customer_companies("secondary").where(state: [Company::CREATED_STATE,Company::ACTIVE_STATE])
-    render json: {
-      success: true,
-      primary_customer_facilities: @primary_customer.facilities.map do |facility|
-        {
-          name: facility.name,
-          code: facility.code,
-          state: facility.state,
-          pin: facility.pin,
-          city: facility.city
-        }
-      end,
-      secondary_partners: @secondary_customers.map do |sc|
-        {
-          name: sc&.name,
-          code: sc.primary_facility&.code,
-          facilities: sc.facilities.map do |facility|
-            {
-              name: facility.name,
-              code: facility.code,
-              city: facility.city,
-              state: facility.state,
-              pin: facility.pin
-            }
-          end
-        }
+      unless params[:company_id].present? || params[:code].present?
+        render json: { success: false, message: 'company_id and code are required' }, status: :bad_request and return
       end
-    }, status: :ok
-    rescue => e
-      logger.error "Error fetching partners: #{e.message}"
-      render json: { success: false, error: "Something went wrong while fetching partners." }, status: :internal_server_error
-    end
+      partners_company = Company.find_by_id(params[:company_id].to_i)
+      render json: { success: false, message: 'Partner company not found' }, status: :not_found and return unless partners_company.present?
+
+      primary_customer_param = params[:code]
+      @primary_customer = partners_company.primary_customers.find_by(code: primary_customer_param)
+      render json: { success: false, message: 'Primary customer code not found' }, status: :not_found and return unless @primary_customer.present?
+      Rails.logger.info("primary partners_list count: #{@primary_customer&.inspect}")
+      @secondary_customers = CompanyRelationship.where(vendor_id: @primary_customer.id).map(&:customer).compact.select { |c| [Company::CREATED_STATE, Company::ACTIVE_STATE].map(&:to_s).include?(c.state) }
+      # @internal_orders = Contract.where(customer_id: @primary_customer.id).map{|i| i.internal_order}
+      @contracts = Contract.where(customer_id: @primary_customer&.id)
+      Rails.logger.info("partners_list count: #{@secondary_customers.count}")
+      render json: {
+        success: true,
+        primary_customer_facilities: @primary_customer.facilities.map do |facility|
+          {
+            name: facility.name,
+            code: facility.code,
+            state: facility.state,
+            pin: facility.pin,
+            city: facility.city
+          }
+        end,
+       secondary_partners: @secondary_customers.map do |sc|
+          {
+            name: sc&.name,
+            code: sc&.code,
+            facilities: sc.facilities.map do |facility|
+              {
+                name: facility.name,
+                code: facility.code,
+                city: facility.city,
+                state: facility.state,
+                pin: facility.pin
+              }
+            end
+          }
+        end,
+        contracts: @contracts.map do |contract|
+          {
+            name: contract&.name,
+            internal_order_number: contract&.internal_order&.number,
+            created_at: contract&.created_at,
+            is_taxable: contract&.is_taxable,
+            when_to_invoice: contract&.when_to_invoice,
+            when_to_provision: contract&.when_to_provision,
+            billing_cycle_period: contract&.billing_cycle_period
+          }
+        end
+      }, status: :ok
+      rescue => e
+        logger.error "Error fetching partners: #{e.message}"
+        render json: { success: false, error: "Something went wrong while fetching partners." }, status: :internal_server_error
+      end
   end
 
   private

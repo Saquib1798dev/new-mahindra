@@ -1,0 +1,3 @@
+:dealerportal_app:
+  :url: "https://dealerportal.mllqa.com/api/public/indent/updateConsignments"
+  :auth_token: "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da"

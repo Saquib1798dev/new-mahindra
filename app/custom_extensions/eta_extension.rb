@@ -14,12 +14,16 @@ class EtaExtension
   end
 
   def plus_one_day(event)
+    Rails.logger.info("inside EtaExtension: plus_one_day")
     lr = event.try(:eventable)
+    Rails.logger.info("inside EtaExtension: plus_one_day lr: #{lr.id}")
     trip = lr.manifests.try(:first)
     return unless trip.present?
     facility_wise_sequence_map = get_new_manifest_stop_sequence_facility_wise(trip)
+    Rails.logger.info("inside EtaExtension: plus_one_day facility_wise_sequence_map: #{facility_wise_sequence_map.inspect}")
     if lr.try(:original_eta).present? && lr.try(:current_eta).present?
-      stop_sequence = facility_wise_sequence_map[lr.try(:consignee_address).try(:id)]
+      fc_key = lr.try(:consignee_address).try(:facility_ref1).present? ? lr.try(:consignee_address).try(:facility_ref1) : lr.try(:consignee_address).try(:code)
+      stop_sequence = facility_wise_sequence_map[fc_key]
       stop_sequence = stop_sequence || 1
       unloading_hours = lr.shipper.try(:unloading_hours)
       delta = (stop_sequence)*((unloading_hours.present? ? unloading_hours : 24)/24.0).ceil()
@@ -27,6 +31,7 @@ class EtaExtension
       if event.try(:event_type)==Event::DISPATCHED
         lr.original_eta = lr.try(:original_eta) + delta.days
         lr.current_eta = lr.try(:current_eta) + delta.days
+        Rails.logger.info("inside EtaExtension: plus_one_day lr original_eta: #{lr.original_eta} and current_eta: #{lr.try(:current_eta)}")
       end
       lr.save!
       Event.create(eventable_type: "TransportOrder", eventable_id: lr.id,
@@ -45,10 +50,29 @@ class EtaExtension
   def get_new_manifest_stop_sequence_facility_wise(trip)
     trip_stops = trip.manifest_stops.present? ? trip.manifest_stops : generate_manifest_stops_for_plus_one(trip)
     trip_stops = trip_stops.select{|ts| ts.stop_type == "drop" }
-    sorted_trip_stops = trip_stops.sort_by!(&:distance).map(&:facility_id).uniq
+    sorted_trip_stops = trip_stops.sort_by!(&:distance).uniq
     sorted_facility = {}
-    sorted_trip_stops.each_with_index{|fc, idx| sorted_facility[fc]=idx}
-    sorted_facility
+    count = 0 
+    sorted_trip_stops.each do |trip_stop|
+      fc = trip_stop.facility
+      lr = trip_stop.transport_order
+      fc_key = fc.facility_ref1.present? ? fc.facility_ref1 : fc.code
+
+      Rails.logger.info("---initially #{fc_key}--#{lr.try(:current_eta)}---#{ lr.try(:current_eta).strftime("%A")}-")
+      unless sorted_facility.keys.include?(fc_key)
+        sorted_facility[fc_key] = count
+        Rails.logger.info("========== final count if #{count} #{ (lr.try(:current_eta) + count.day).strftime("%A")}=========")
+        if (lr.try(:current_eta) + count.day).strftime("%A") == "Sunday"
+          count = count + 1
+          sorted_facility[fc_key] = count
+          Rails.logger.info("==========Final count if sunday #{count} now #{(lr.try(:current_eta) + count.day)} #{(lr.try(:current_eta) + count.day).strftime("%A")}=========")
+        end
+
+        count = count + 1
+      end
+    end
+    Rails.logger.info("inside EtaExtension: plus_one_day sorted_facility #{sorted_facility.inspect}")
+    sorted_facility    # {"S013291"=>0, "C010661"=>1} 
   end
 end
 
