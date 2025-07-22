@@ -2966,6 +2966,7 @@ class Company < ActiveRecord::Base
   end
 
   def eta_from_intransit(current_coordinate, current_time, destination, truck_category_id, distance=0, stop_points=[])
+     Rails.logger.info("inside company eta_from_intransit")
     return unless current_coordinate.present? && current_time.present? && 
                       destination.present? && curvature.to_f > 0
 
@@ -2976,10 +2977,12 @@ class Company < ActiveRecord::Base
       destination_latlng = [destination.try(:lat).try(:to_f), destination.try(:lng).try(:to_f)] 
       stop_points -= destination_latlng
       distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
+      Rails.logger.info("inside if eta_from_intransit distance #{distance} & trip_details #{trip_details.inspect}")
       delta = distance.to_f / avg_speed
     else
       point_distance = current_coordinate.p2p_distance_to(destination)
       distance = point_distance + distance
+      Rails.logger.info("inside else eta_from_intransit distance #{distance}")
       delta = distance.to_f * curvature / avg_speed
     end
     delta = delta.ceil()

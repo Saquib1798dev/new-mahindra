@@ -2218,7 +2218,7 @@ class Integration::TripsController < Integration::IntegrationsController
         Rails.logger.error("Error while cancelling trip/challan/lrs: #{cancel_error.message}")
       end
 
-      DealerportalWebhookIntegration.send_failure(failed_lrs)
+      DealerportalWebhookIntegration.send_failure(failed_lrs, @trip)
       return render_error(
         message: "Trip creation failed and rolled back",
         data: { failed_lrs: failed_lrs }
