@@ -1251,7 +1251,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!('charge-line-estimated-units',rec.charge_line_estimated_units)
     xml.tag!("pod-attachment", rec.try(:pod_attachment).try(:document))
     xml.tag!("pod-file-name", rec.try(:pod_attachment).try(:document_file_name))
-    #xml.tag!("product-inventory-reference",rec.contents.map(&:inventory_reference).join(', ')) if rec.is_a?(Lr)
+    xml.tag!("lr-inventory-reference",rec.contents.map(&:inventory_reference).join(', ')) if rec.is_a?(Lr)
 
     if inner_level.blank?
       xml.tag!("other-charge", TranstechHelper.notify_price(rec.other_charge))
