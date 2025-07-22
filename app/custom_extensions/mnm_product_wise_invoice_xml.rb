@@ -74,6 +74,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("lr-units", content&.units.to_f)
         op[:builder].tag!("lr-vehicle-number", lr&.manifests&.first&.vehicle_number)
         op[:builder].tag!("lr-product-name", content&.product_name)
+        op[:builder].tag!("lr-product-invoice-number", lr&.invoice_number)
         op[:builder].tag!("unit-type", content.unit_type)
         op[:builder].tag!("category-id", content.product_category_id)
         op[:builder].tag!("product-category-name", content.product_category_name)
@@ -100,6 +101,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("lr-charge",  lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" }&.first&.total_charge.to_f)
         if lr.present?
           op[:builder].tag!("lr-number", lr&.try(:number))
+          op[:builder].tag!("lr-product-invoice-number", lr&.invoice_number)
           op[:builder].tag!("lr-units", content&.units.to_f)
           op[:builder].tag!("lr-truck-type", lr&.manifests&.first&.truck_category&.name )
           op[:builder].tag!("lr-truck-max-weight", lr&.manifests&.first&.truck_category&.max_weight.to_f)
@@ -494,6 +496,7 @@ xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
         end
         xml.tag!("dispatch-date", TranstechHelper.notify_date_without_time(rec.dispatch_date))
         xml.tag!("dispatch-date-time", TranstechHelper.notify_date(rec.dispatch_date))
+        xml.tag!('invoice-total-amount', rec.try(:total_invoice_amount))
       end
     end
 def transport_order_level_method_xml(inner_level=nil)

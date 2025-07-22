@@ -260,6 +260,7 @@ extend Memoist
   after_update                :process_lat_lng_consumer_address, :if => Proc.new {|l| l.send(:consignor_address_changed?) || l.send(:consignee_address_changed?) }
   after_update                :recompute_weight_and_volume_on_all_trips, if: Proc.new{|_lr| !_lr.new_record? && (_lr.weight_changed? || _lr.volume_changed?) }
   after_update                :update_weight_and_volume_on_secondary_transport_order, if: Proc.new{|_lr| !_lr.new_record? && (_lr.weight_changed? || _lr.volume_changed?) }
+  after_update                :update_weight_on_trip_challan
   after_update                :update_consignment_type, if: Proc.new{|_lr| _lr.consignment_type.blank?}
   before_update :update_invoice_customer, :if => Proc.new { |t|  t.consignor_company_id_changed? || t.consignee_company_id_changed? || t.consignor_address_id_changed? || t.consignee_address_id_changed? }
   #=============================================#
@@ -3261,19 +3262,59 @@ extend Memoist
   end
 
   def send_ptl_delivery_request
-    transport_order_extension.send_later(:send_ptl_delivery_request, challan) if delivered? && transport_order_extension.gps_trip_id.present?
+    if delivered? && transport_order_extension.gps_trip_id.present?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlDeliveryRequestWorker)
+        Rails.logger.info("LR---send_ptl_delivery_request---TransportOrderExtensionSendPtlDeliveryRequestWorker---")
+        TransportOrderExtensionSendPtlDeliveryRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_delivery_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_delivery_request, challan)
+      end
+    end
   end
 
   def send_ptl_start_request
-    transport_order_extension.send_later(:send_ptl_start_request, challan)
+    if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlStartRequestWorker)
+      Rails.logger.info("LR---send_ptl_start_request---TransportOrderExtensionSendPtlStartRequestWorker---")
+      TransportOrderExtensionSendPtlStartRequestWorker.perform_async(
+        transport_order_extension.id,
+        challan.id
+      )
+    else
+      Rails.logger.info("LR---send_ptl_start_request---DelayedJob---")
+      transport_order_extension.send_later(:send_ptl_start_request, challan)
+    end
   end
 
   def send_ptl_consent_request
-    transport_order_extension.send_later(:send_ptl_consent_request, challan) if consent_implemented?
+    if consent_implemented?
+      if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlConsentRequestWorker)
+        Rails.logger.info("LR---send_ptl_consent_request---TransportOrderExtensionSendPtlConsentRequestWorker---")
+        TransportOrderExtensionSendPtlConsentRequestWorker.perform_async(
+          transport_order_extension.id,
+          challan.id
+        )
+      else
+        Rails.logger.info("LR---send_ptl_consent_request---DelayedJob---")
+        transport_order_extension.send_later(:send_ptl_consent_request, challan)
+      end
+    end
   end
 
   def send_ptl_stop_request
-    transport_order_extension.send_later(:send_ptl_stop_request, challan) if stop_implemented?
+    if SidekiqWorker.is_worker_active?(TransportOrderExtensionSendPtlStopRequestWorker)
+      Rails.logger.info("LR---send_ptl_stop_request---TransportOrderExtensionSendPtlStopRequestWorker---")
+      TransportOrderExtensionSendPtlStopRequestWorker.perform_async(
+        transport_order_extension.id,
+        challan.id
+      )
+    else
+      Rails.logger.info("LR---send_ptl_stop_request---DelayedJob---")
+      transport_order_extension.send_later(:send_ptl_stop_request, challan)
+    end
   end
 
   def consent_implemented?
@@ -3391,7 +3432,22 @@ extend Memoist
         self.weight, self.weight_measure = invoice_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
       else
         new_weight_in_kgs = contents_weight_in_kgs
+        Rails.logger.info("recompute_weight_if_required:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
         self.weight, self.weight_measure = content_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
+      end
+    end
+  end
+
+  def update_weight_on_trip_challan
+    unless secondary_transport_order.present?
+      Rails.logger.info("update_weight_on_trip_challan:: id: #{id}, weight_changed?: #{weight_changed?}, volume_changed?: #{volume_changed?}, manifests: #{manifests.present?}, weight_was: #{weight_was.to_f}, weight: #{weight.to_f}")
+      if (weight_changed? || volume_changed?) && manifests.present?
+        m_challan = manifests.first.challan
+        m_lane = manifests.first.lane
+        if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
+          Rails.logger.info("update_weight_on_trip_challan:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
+          m_challan.recompute_weight_based_on_lrs
+        end
       end
     end
   end
@@ -3422,6 +3478,14 @@ extend Memoist
         _manifest.planned_stops.each do |_stop|
           _manifest.recompute_weight_and_volume_for_stop(_stop)
         end
+      end
+    end
+    if (weight_changed? || volume_changed?) && manifests.present?
+      m_challan = manifests.first.challan
+      m_lane = manifests.first.lane
+      if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
+        Rails.logger.info("recompute_weight_and_volume_on_all_trips:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
+        m_challan.recompute_weight_based_on_lrs
       end
     end
   end
@@ -8799,8 +8863,15 @@ end
   def process_lat_lng_consumer_address
     toe = transport_order_extension
     force_update_lat_lng = true if toe&.consignor_lat_lng.present? || toe&.consignee_lat_lng.present?
-
-    send_later(:update_lat_lng_consumer_address, force_update_lat_lng) if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
+    if Rails.application.config.geocode_lr_consumer_address || force_update_lat_lng
+      if SidekiqWorker.is_worker_active?(UpdateLatLngConsumerAddressWorker)
+        Rails.logger.info("LR---process_lat_lng_consumer_address---UpdateLatLngConsumerAddressWorker---")
+        UpdateLatLngConsumerAddressWorker.perform_async(self.id, force_update_lat_lng)
+      else
+        Rails.logger.info("LR---process_lat_lng_consumer_address---DelayedJob---")
+        send_later(:update_lat_lng_consumer_address, force_update_lat_lng)
+      end
+    end
   end
 
   def update_lat_lng_consumer_address(force_update_lat_lng=false)
@@ -9656,6 +9727,8 @@ end
 
   # called from before_save
   def set_expected_pickup_and_eta
+    Rails.logger.info("inside set_expected_pickup_and_eta")
+    Rails.logger.info("#{self.id} inside set_expected_pickup_and_eta")
     # 1. default ready_for_pickup_at
     set_ready_for_pickup_at_if_required
 
@@ -9765,6 +9838,9 @@ end
   end
 
   def calculate_eta(start_time, transit_times, delivery_calendar)
+    Rails.logger.info("inside calculate_eta")
+    Rails.logger.info("#{self.id} calculate_eta")
+    Rails.logger.info("#{start_time} start_time")
     # transit_times in format [transit_days1, transit_hours1], [transit_days2, transit_hours2],...]
 
     is_in_hours = transit_times.map(&:last).detect{ |th| th.to_i > 0 } #if one of the time is in hours, we will convert all to hours
@@ -9774,7 +9850,7 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
-      transit_days = 1 if transit_days.zero?
+      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days.zero?
       transit_hours = 0
     end
 
@@ -9791,6 +9867,20 @@ end
         delivery_calendar.closing_time_on_date(atime)
       end
     end
+  end
+
+  def calculate_eta_by_using_google_api(start_time)
+    Rails.logger.info("inside calculate_eta_by_using_google_api")
+    tc_id = truck_category_id
+    company = shipx_customer
+    current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
+    current_time = current_time.in_time_zone if current_time.present?
+    destination = destination_coordinate
+    company = service_provider if company.blank?
+    new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
+    no_of_days = (new_eta.to_date - current_time.to_date).to_i
+     Rails.logger.info("#{no_of_days} no_of_days #{self.id}")
+    no_of_days
   end
 
   def delivered_at_should_be_valid

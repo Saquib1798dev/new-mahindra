@@ -187,7 +187,13 @@ class EwayApi < ActiveRecord::Base
     return unless res_obj.present?
 
     if eway_impl_klass.respond_to?(:asynchronous_response?) && eway_impl_klass.asynchronous_response?(api_process_type)
-      self.send_later_at(1.minute.since, :get_synchronous_response, res_obj)
+      if SidekiqWorker.is_worker_active?(GetSynchronousResponseWorker)
+        Rails.logger.info("EwayApi---process_api_response---GetSynchronousResponseWorker---")
+        GetSynchronousResponseWorker.perform_in(1.minute, self.id, false, res_obj)
+      else
+        Rails.logger.info("EwayApi---process_api_response---DelayedJob---")
+        self.send_later_at(1.minute.since, :get_synchronous_response, res_obj)
+      end
     else
       update_eway_response(res_obj)
     end

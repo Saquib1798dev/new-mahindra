@@ -460,22 +460,22 @@ class SupplementaryServiceOrder < ActiveRecord::Base
       _start_date = self.start_date.present? ? self.start_date : DateTime.now
       validate_before_starting_service_order(_start_date)
       raise ShipxException.new(errors.full_messages.join(", "), self) if errors.count > 0
-      if SidekiqWorker.is_worker_active?(EndServiceOrderWorker)
-        Rails.logger.info("Sidekiq active - queuing EndServiceOrderWorker")
-        EndServiceOrderWorker.perform_async(self.id, self.created_through, _start_date)
+      if SidekiqWorker.is_worker_active?(StartServiceOrderWorker)
+        Rails.logger.info("Sidekiq active - queuing StartServiceOrderWorker")
+        StartServiceOrderWorker.perform_async(self.id, self.created_through, _start_date)
       else
         Rails.logger.info("Sidekiq inactive - using Delayed Job for end_service_order!")
-        send_later(:end_service_order!, self.created_through, _start_date)
+        send_later(:start_service_order!, self.created_through, _start_date)
       end 
     elsif self.start_date.present?
       validate_before_starting_service_order(self.start_date)
       raise ShipxException.new(errors.full_messages.join(", "), self) if errors.count > 0
-      if SidekiqWorker.is_worker_active?(EndServiceOrderWorker)
-        Rails.logger.info("Sidekiq active - queuing EndServiceOrderWorker")
-        EndServiceOrderWorker.perform_async(self.id, self.created_through, self.start_date)
+      if SidekiqWorker.is_worker_active?(StartServiceOrderWorker)
+        Rails.logger.info("Sidekiq active - queuing StartServiceOrderWorker")
+        StartServiceOrderWorker.perform_async(self.id, self.created_through, self.start_date)
       else
         Rails.logger.info("Sidekiq inactive - using Delayed Job for end_service_order!")
-        send_later(:end_service_order!, self.created_through, self.start_date)
+        send_later(:start_service_order!, self.created_through, self.start_date)
       end #handling the condition to start the service order
     end
   end

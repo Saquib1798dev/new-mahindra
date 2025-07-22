@@ -58,8 +58,8 @@ class TransportOrder < ActiveRecord::Base
 #  belongs_to    :service_provider_shipx_customer_record, class_name: 'ShipxCustomer', foreign_key: :service_provider_id, primary_key: :company_id
 #  has_one       :service_provider_as_sc, through: :service_provider_shipx_customer_record, source: :company
   ## Update code fo Double provision
-  ## has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
-  has_one :current_provision_detail, -> {where(status: ['submitted', 'revised']).order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  has_one :current_provision_detail, -> { order(created_at: :desc) }, class_name: 'ProvisionDetail'
+  # has_one :current_provision_detail, -> {where(status: ['submitted', 'revised']).order(created_at: :desc) }, class_name: 'ProvisionDetail'
   has_one    :active_revenue_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'RevenueProvisionDetail'
   has_one    :active_cost_provision_detail, -> { where({ status: ProvisionDetail::CREATED })}, class_name: 'CostProvisionDetail'
   has_one    :procurement_request,  :as => :requestable, :dependent => :destroy, :class_name => 'Quote'
@@ -357,7 +357,7 @@ class TransportOrder < ActiveRecord::Base
   def create_and_propagate!(through_api=false)
     begin
       TransportOrder.transaction do
-        # requestable.lock!("FOR UPDATE NOWAIT") if requestable.present? # avoiding multiple challans for procurement request
+        requestable.lock!("FOR UPDATE NOWAIT") if requestable.present? # avoiding multiple challans for procurement request
         raise ShipxException.new("LR/Trip/Request/VO# #{requestable.number} is canceled status", self) if (requestable.is_a?(Lr)  && (requestable.canceled? || requestable.lost? || requestable.unclaimed?)) ||  (requestable.is_a?(Manifest)  && requestable.closed?) || (requestable.is_a?(Request) && requestable.is_closed_or_canceled?) || (requestable.is_a?(VehicleOrder) && requestable.canceled?)
         if !through_api && requestable.respond_to?(:secondary_transport_orders) &&
                               requestable.secondary_transport_orders.detect { |to| !to.canceled? }.present?
@@ -733,7 +733,9 @@ class TransportOrder < ActiveRecord::Base
     begin
       TransportOrder.transaction do
         Rails.logger.info "Transaction started for compute_rate_and_save #{self.inspect}"
-        # self.lock!("FOR UPDATE NOWAIT")
+        # self.lock!
+        #for qa
+        self.lock!("FOR UPDATE NOWAIT")
         blank_out_contract
         if market_vehicle? || self.is_a?(Challan) && self.request.present?  && self.request.spot_authorization_required?
           spot_vehicle_charge_calculation
@@ -745,9 +747,9 @@ class TransportOrder < ActiveRecord::Base
             charge = charge.present? ? charge : 0.0
             line_item_array = add_group_wise_new_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
             Rails.logger.info "Group-wise line_item_array: #{line_item_array}"
-            set_total_charge(line_item_array)
+            #set_total_charge(line_item_array)
             save!
-            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect}"
+            Rails.logger.info "Total charge set using group-wise line items: #{line_item_array.inspect} #{self.inspect}"
             create_revision_if_required!(line_item_array)
           else
             Rails.logger.info "Default charge computation path"
@@ -762,11 +764,7 @@ class TransportOrder < ActiveRecord::Base
               create_revision_if_required!(line_item_array)
             elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
               new_charge_lines = replace_contract_charge_lines(rules_and_contents_map)
-              if self.respond_to?(:manifests) && self&.manifests&.first&.trip_order&.lane&.company_group_id.present?
-                set_total_charge(new_charge_lines)
-              else
-                set_total_charge(new_charge_lines)
-              end
+              set_total_charge(new_charge_lines)
               Rails.logger.info "Saved with replaced contract charge lines: #{new_charge_lines.inspect}"
               save!
               create_revision_if_required!(new_charge_lines)
@@ -979,8 +977,8 @@ class TransportOrder < ActiveRecord::Base
       Rails.logger.info "Logger 1 each -> add_group_wise_new_charge_line_items #{item.inspect}----#{charges.inspect}"
       # Apply new freight charge
       if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
-       new_charge = charge
-
+        new_charge = charge
+        unit_charge = charge
       # Apply detention charge (split across LRs)
       else
         # All other charges split across LRs
@@ -988,25 +986,47 @@ class TransportOrder < ActiveRecord::Base
         new_charge = (total / lr_count)
       end
 
-      
+      if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")
+        unit_charge = charge
+      end
+      desc = item&.description.to_s.downcase
       # Special condition: "LR charge" => units = 1
-      if item&.description&.to_s.downcase == "lr_charge" || item&.description&.to_s.downcase == "documentation_charge"
+
+      # if ["lr_charge", "documentation_charge", "detention_charge", "loading_charge", "unloading_charge", "cgst_tax", "sgst_tax", "igst_tax", "other_penalty"].include?(desc)
+
+      ftl_charges = ["lr_charge", "miscellaneous_charge", "brokerage_charge", "additional_stop_charge", "loading_charge", "unloading_charge", "handling_charge", "pod_charge", "demurrage_charge", "night_halt_charge", "late_delivery_charge", "documentation_charge", "fuel_surcharge", "fohv_charge", "pickup_charge", "rov_charge", "mamool_charge", "delivery_charge", "oda_charge", "additional_kms_charge", "additional_hours_charge", "management_fee", "toll_charge", "green_tax_charge", "hsd_charge", "food_charge", "r_and_m_charge", "enroute_charge", "parking_charge", "driver_charge", "union_charge", "head_load_charge", "loading_charge_equipment", "insurance_charge", "discount", "delayed_pickup_penalty", "delayed_placement_penalty", "other_penalty", "pod_delivery_delay_penalty", "damage_penalty", "shortage_penalty", "to_pay_charge", "dacc_charge", "cod_charge"].uniq
+
+      ptl_charges = ["lr_charge", "door_collection_charge", "door_delivery_charge", "miscellaneous_charge", "brokerage_charge", "handling_charge", "loading_charge", "pod_charge", "demurrage_charge", "night_halt_charge", "late_delivery_charge", "unloading_charge", "statistical_charge", "documentation_charge", "fuel_surcharge", "value_collect_charge", "out_of_delivery_area_charge", "holiday_delivery_charge", "holiday_pickup_charge", "fohv_charge", "pickup_charge", "rov_charge", "mamool_charge", "delivery_charge", "oda_charge", "additional_kms_charge", "additional_hours_charge", "management_fee", "toll_charge", "green_tax_charge", "additional_stop_charge", "hsd_charge", "food_charge", "r_and_m_charge", "enroute_charge", "parking_charge", "driver_charge", "union_charge", "head_load_charge", "loading_charge_equipment", "insurance_charge", "discount", "delayed_pickup_penalty", "delayed_placement_penalty", "other_penalty", "pod_delivery_delay_penalty", "damage_penalty", "shortage_penalty", "to_pay_charge", "dacc_charge", "cod_charge"].uniq
+
+      merged_charges = (ptl_charges + ftl_charges).uniq
+
+      if merged_charges.include?(desc)
         units = 1
         estimated_units = 1
       else
-        units = item.units.to_f
-        estimated_units = item&.estimated_units
+        units = self&.weight.to_f
+        estimated_units = units
       end
       # unit_charge = units > 0 ? (new_charge / units) : 0.0
-      #       if item&.description&.to_s.downcase == "cgst_tax"
-      #   new_charge = item&.total_charge
-      #   unit_charge = item&.unit_charge
-      # end
-      # if item&.description&.to_s.downcase == "sgst_tax"
-      #   new_charge = item&.total_charge
-      #   unit_charge = item&.unit_charge
-      # end
+      unit_charge = units.to_f > 0 ? (new_charge.to_f / units.to_f) : 0.0
+      if item&.description&.to_s.downcase == "cgst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
+      if item&.description&.to_s.downcase == "sgst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
+      if item&.description&.to_s.downcase == "igst_tax"
+        new_charge = item&.total_charge
+        unit_charge = item&.unit_charge
+      end
+
       Rails.logger.info "Logger 2 -> add_group_wise_new_charge_line_items #{new_charge.inspect}---#{units.inspect}---#{unit_charge.inspect}"
+      if ["discount", "delayed_pickup_penalty", "delayed_placement_penalty", "other_penalty", "pod_delivery_delay_penalty", "damage_penalty", "shortage_penalty"].include?(desc)
+        unit_charge = unit_charge.to_f.abs
+        total_charge = total_charge.to_f # This should already be negative
+      end
       # Build the new item attached to LR
       new_item = self.charge_line_items.build(
         description: item.description,
@@ -1029,7 +1049,30 @@ class TransportOrder < ActiveRecord::Base
     end
 
     self.save! # Save all at once
+    self.reload
+
+    igst_data = self&.charge_line_items.where(description: "igst_tax")
+    if igst_data.present?
+      new_charge_igst_tax = self.igst_tax_for(self.charge_line_items)
+      igst_data.update(total_charge: new_charge_igst_tax, unit_charge: new_charge_igst_tax)
+    end
+    cgst_data = self&.charge_line_items.where(description: "cgst_tax")
+    if cgst_data.present?
+      new_charge_cgst_tax = self.cgst_tax_for(self.charge_line_items)
+      cgst_data.update(total_charge: new_charge_cgst_tax, unit_charge: new_charge_cgst_tax)
+    end
+    sgst_data = self&.charge_line_items.where(description: "sgst_tax")
+    if sgst_data.present?
+      new_charge_sgst_tax = self.sgst_tax_for(self.charge_line_items)
+      sgst_data.update(total_charge: new_charge_sgst_tax, unit_charge: new_charge_sgst_tax)
+    end
     Rails.logger.info "New charge line items saved for LR ID: #{self.id} | Items: #{new_items.map(&:description)}"
+    self.reload
+    self.charge_line_items.reload
+    self.total_charge = self.charge_line_items.inject(0) { |sum, c| sum = sum + c.total_charge.to_f }.to_f
+    self.save!
+    self.reload
+    Rails.logger.info "total_charge >> logger end >> #{self.total_charge.inspect} ----#{self.inspect}"
     new_items
   end
 
@@ -1759,9 +1802,13 @@ class TransportOrder < ActiveRecord::Base
     #invoice_attrs = invoice_attrs.merge({generic_customer_invoice: shipper.is_generic_customer?})
     begin
       TransportOrder.transaction do
-        # self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
+         self.lock!("FOR UPDATE NOWAIT")  unless self.changes.present?
         invoice = Invoice.fetch_or_create_from_transport_order(self, invoice_attrs)
-        invoice.add_consignment(self)
+        if self.is_a?(TripOrder) && contract.try(:original_shipper_group_id).present?
+          Rails.logger.info("Skipping add_consignment for TripOrder with group_id #{contract.try(:original_shipper_group_id)}")
+        else
+          invoice.add_consignment(self)
+        end
         invoice.prepare! if self.is_prepaid_or_to_pay_lr? || self.can_prepare_invoice_on_create?
       end
     rescue ActiveRecord::StatementInvalid => e
@@ -3151,6 +3198,29 @@ class TransportOrder < ActiveRecord::Base
       weight = lr_c.map(&:weight_input).compact.reduce(:+)
       weight_measure = lr_c.map(&:weight_measure).try(:uniq).try(:first)
       self.update_attributes!(:weight => weight, :weight_measure => weight_measure)
+    end
+  end
+
+  def recompute_weight_based_on_lrs
+    Challan.transaction do
+      # return unless requestable.is_a?(Request) # Commented regarding Ticket number I1624
+      case requestable_for_billing
+      when Lr       then ch_lrs = [requestable_for_billing]
+      when Manifest then ch_lrs = requestable_for_billing.lrs
+      else               ch_lrs = []
+      end
+
+      return if ch_lrs.blank?
+
+      wt_measure      = weight_measure.presence || ch_lrs.first.weight_measure
+      total_weight    = ch_lrs.sum { |lr| lr.send("weight_in_#{wt_measure.downcase}").to_f }
+      number_of_items = ch_lrs.sum { |lr| lr.number_of_packages.to_f }
+
+      _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
+      [self, _trip_order].compact.each do |_to|
+        Rails.logger.info("recompute_weight_based_on_lrs:: id: #{_to&.id} => (old value, new value), weight_measure: (#{_to.weight_measure}, #{wt_measure}), weight: (#{_to.weight}, #{total_weight}), number_of_pieces: (#{_to.number_of_pieces} ,#{number_of_items.to_i})--------------------------challan : #{self.inspect}")
+        _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
+      end
     end
   end
 
@@ -5164,9 +5234,9 @@ class TransportOrder < ActiveRecord::Base
     begin
       TransportOrder.transaction do
         Rails.logger.info("inside refresh_detention_days--- to check the self lock: #{self.inspect}")
-        self.lock!
+        #self.lock!
         Rails.logger.info("inside refresh_detention_days--- to check the after self lock: #{self.inspect}")
-        # self.lock!("FOR UPDATE NOWAIT")
+        self.lock!("FOR UPDATE NOWAIT")
         return unless detention_charge_line_items.present? && self.edit_charge?
         inner_hash = Hash.new
         detention_charge_line_items.each_with_index do |cl_item, index|

@@ -15,14 +15,18 @@ Migration::Application.configure do
   # Print deprecation notices to the Rails logger
   config.active_support.deprecation = :log
   config.log_level = :debug
-  #config.logger = Logger.new(Rails.root.join("log", "#{Rails.env}.log"), "daily")
-  config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/development.log'))
+  config.logger = Logger.new(Rails.root.join("log", "#{Rails.env}.log"), "daily")
+  # config.logger = Logger.new(File.join('/shared/shipx/app/shared/log/development.log'))
   config.logger.level = :debug
   config.logger.formatter = proc do |severity, datetime, progname, msg|
    "[#{datetime.strftime('%Y-%m-%d %H:%M:%S.%6N')} #{severity} #{Process.pid}]- #{progname}: #{msg}\n"
   end
   # Only use best-standards-support built into browsers
   config.action_dispatch.best_standards_support = :builtin
+  config.action_dispatch.trusted_proxies = [
+    IPAddr.new('127.0.0.1') # Example private network range of your proxy/load balancer
+    # IPAddr.new('192.168.0.0/16'),
+]
 =begin
   require 'rack/bug'
   ActionController::Dispatcher.middleware.use "Rack::Bug",

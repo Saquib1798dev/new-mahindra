@@ -1,0 +1,146 @@
+<%= tabnav :bookings %>
+<h2>Planner</h2>
+<div>
+  <%= form_tag new_planner_service_provider_lanes2_index_path(service_provider_id:  params[:service_provider_id]), method: :get, id: "search" do -%>
+    <%=  hidden_field_tag :operation_type, @operation_type %>
+    <%=  text_field_tag :q, params[:q], :id => "search_text_field"%>
+    <%= submit_tag 'search', :id => "search_submit"%>
+  <% end %>
+
+  <%= form_tag new_planner_service_provider_lanes2_index_path(current_company), method: :get, class: 'inline-form' do %>
+    <%= radio_button_tag 'operation_type', 'is_pickup_lane', @operation_type == 'is_pickup_lane', onchange: "this.form.submit()" %> Pickup
+    <%= radio_button_tag 'operation_type', 'is_feeder_lane', @operation_type == 'is_feeder_lane', onchange: "this.form.submit()"%> Feeder
+    <%= radio_button_tag 'operation_type', 'is_line_haul_lane', @operation_type == 'is_line_haul_lane', onchange: "this.form.submit()" %> Line Haul
+    <%= radio_button_tag 'operation_type', 'is_delivery_lane', @operation_type == 'is_delivery_lane', onchange: "this.form.submit()" %> Delivery
+</div>
+<br/>
+<br/>
+<p><b>Shipper:</b>
+<%= select_tag "shipper_id", options_for_select(current_user.shipper_list, params[:shipper_id]),
+           id: "shipper_id",  style: "width: 25%;margin-right: 18%;", onchange: "this.form.submit()", class: 'chosen' %>
+
+ <b>Origin:</b>
+<%= select_tag "facility_id", options_for_select(current_user.facility_list.unshift(['Select',nil]), params[:facility_id]),
+           id: "facility_id",  style: "width: 25%", onchange: "this.form.submit()", class: 'chosen'  %>
+<b>Company Group:</b>
+<%= select_tag "company_group_id", options_for_select(current_user.company.lanes.where("coordinate_pairs.company_group_id is not null").uniq.map { |f| [f.company_group_name, f.company_group_id] }.uniq.unshift(['Select',nil]), params[:company_group_id]),
+           id: "company_group_id",  style: "width: 25%", onchange: "this.form.submit()", class: 'chosen'  %>           
+<% if @operation_type == 'is_feeder_lane' || @operation_type == 'is_line_haul_lane' %>
+<br>
+<br>
+<b>Stop:</b>
+<%= autocomplete_field_tag :facility_name, @stop&.full_name,
+                                 '/auto_completes/facility_name?type=lane_stops',
+                                  update_elements: { id: '#stop_id', label: "#facility_name"},
+                                  style: "width: 30%",
+                                   onblur: "this.form.submit()" %>
+<%= hidden_field_tag :stop_id, @stop&.id, :id => 'stop_id' %>
+<% end %>
+  <% end %>
+</p>
+
+<% # bad bad
+ i = 0
+%>
+
+<table class="invisible_table data zebra">
+  <thead>
+  <tr><th colspan="2" style="text-align: center;">Lanes</th></tr>
+  </thead>
+  <tbody>
+    <% if @lanes.present? %>
+      <% @lanes.each_slice(2).with_index do |lane_pair, i| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <% if lane_pair[0] %>
+              <div><strong><%= link_to lane_pair[0].name, '#', onclick: "showLane(#{lane_pair[0].to_json.html_safe});"%></strong></div>
+              <div>
+                <% if current_user.is_management -%>
+                  <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[0], lane_type: Lane::OPERATION) %>
+                <% end %>
+                <% if current_user.has_privilege?(:can_create_trip) %>
+                  |
+                  <%= show_create_manifest_if_required(lane_pair[0]) %>
+                <% end %>
+              </div>
+            <% end %>
+          </td>
+          <td>
+            <% if lane_pair[1] %>
+              <div><strong><%= link_to lane_pair[1].name, '#', onclick: "showLane(#{lane_pair[1].to_json.html_safe});"%></strong></div>
+              <div>
+                <% if current_user.is_management -%>
+                  <%= link_to 'view lane', service_provider_lanes2_path(current_company, lane_pair[1], lane_type: Lane::OPERATION) %>
+                <% end %>
+                <% if current_user.has_privilege?(:can_create_trip) %>
+                  |
+                  <%= show_create_manifest_if_required(lane_pair[1]) %>
+                <% end %>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% else %>
+      <tr><td colspan="2" style="text-align: center;"><strong>No lanes</strong></td></tr>
+    <% end %>
+  </tbody>
+</table>
+
+<%= will_paginate @lanes %>
+
+<div class="modal fade" id="lane-details-modal" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-lane-name" style="word-break: break-word; white-space: normal; overflow-wrap: break-word; max-width: 100%;"></h3>
+      </div>
+      <div class="modal-body">
+        Do you want to continue with? 
+          <div style="display: flex; align-items: flex-start; gap: 2%;">
+            <a href="#" class="show-laneData-link" data-page="new_trip">Go with new trip</a>
+            | <a href="#" class="show-laneData-link" data-page="existing_trip">Go with existing trip</a>
+          </div>
+      </div>
+      <div class="modal-footer">
+       <span class="button"><button type="button" data-dismiss="modal">Close</button></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  function showLaneLrsWeight(lane_data){
+  $('#lane-data-modal').modal('show');
+  var row = document.getElementById("lane-drop-pints");
+  var lane_name_field = document.getElementById("modal-lane-name");
+  var str = "";
+  var lane_name = "";
+  for(var i = 0; i<lane_data.length; i++)
+  {
+   str += "<tr><td>"+$.trim(lane_data[i].stop_name)+"</td><td>"+lane_data[i].lane_stop_lrs_count+"</td><td>"+lane_data[i].lane_stop_lrs_weights+"</td></tr>"
+   lane_name = lane_data[i].lane_name
+  }
+  lane_name_field.innerHTML = lane_name;
+  row.innerHTML = str;
+ }
+
+
+function showLane(lane_data) {
+  $('#lane-details-modal').modal('show');
+  var laneId = lane_data["lane"]["id"];
+  const companyId = <%= current_company.id.to_json %>;
+  var lane_name_field = document.getElementById("modal-lane-name");
+  lane_name_field.innerHTML = lane_data["lane"]["name"];
+  // Set up the click handler for each link when modal is opened
+  $('.show-laneData-link').off('click').on('click', function (e) {
+    e.preventDefault();
+    const pageType = $(this).data('page'); // 'new_trip' or 'existing_trip'
+    let path = '';
+
+    path = `/service_providers/${companyId}/lanes2/${laneId}/new_planner_content?page_type=${pageType}`
+    // Redirect
+    window.location.href = path;
+  });
+}
+</script>

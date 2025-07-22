@@ -167,7 +167,9 @@ class CygnetEInvoiceIntegration < ServiceProviderEInvoiceIntegration
     def submit
       Rails.logger.info("cygnet Customer Invoice Submit Request: #{submit_json}")
       Rails.logger.info("Start cygnet e-invoice")
-      opts = { read_timeout: 20, open_timeout: 10 }
+      # opts = { read_timeout: 20, open_timeout: 10 }
+      # res = HttpSender.new(CygnetEInvoiceIntegration.submit_url, false, opts).post_json(submit_json, CygnetEInvoiceIntegration.cygnet_header)
+      opts = { open_timeout: 30, read_timeout: 30 }
       res = HttpSender.new(CygnetEInvoiceIntegration.submit_url, false, opts).post_json(submit_json, CygnetEInvoiceIntegration.cygnet_header)
       Rails.logger.info("End cygnet e-invoice")
       response_hash = JSON.parse(res.body.presence || "{}")
@@ -179,12 +181,14 @@ class CygnetEInvoiceIntegration < ServiceProviderEInvoiceIntegration
         ActiveRecord::Base.cache_write(24.hours.to_i, 'cygnet_invoice_reference', "2 - #{ invoice.id} - #{ invoice.number}", reference)
         @message = "E-Invoice Requested: Received Ref: #{reference}"
         @status = Invoice::PENDING
-        get_status(reference)
+        # get_status(reference)
+        get_status(reference, opts)
       end
       OpenStruct.new(status: status, message: message, number: number, qr_code: qr_code, cancel_expire_date: cancel_expire_date)
     end
 
-    def get_status(reference)
+    # old code for the get status
+    def get_status_old(reference)
       reference ||= ActiveRecord::Base.cache_read('cygnet_invoice_reference', "2 - #{invoice.id} - #{invoice.number}")
       Rails.logger.info("cygnet Customer Invoice status Request: #{reference}")
       return if reference.blank?
@@ -207,6 +211,42 @@ class CygnetEInvoiceIntegration < ServiceProviderEInvoiceIntegration
         @status = Invoice::REJECTED
       end
     end
+
+    # new code for the e-invoice rejection process.
+    def get_status(reference, opts = {})
+      reference ||= ActiveRecord::Base.cache_read('cygnet_invoice_reference', "2 - #{invoice.id} - #{invoice.number}")
+      Rails.logger.info("cygnet Customer Invoice status Request: #{reference}")
+      return if reference.blank?
+
+      status_url = CygnetEInvoiceIntegration.status_url + "?referenceId=#{reference}"
+      res = HttpSender.new(status_url, false, opts).get(CygnetEInvoiceIntegration.cygnet_header)
+      response_hash = JSON.parse(res.body).presence || {}
+
+      Rails.logger.info("cygnet Customer Invoice status Response: #{response_hash}")
+
+      if response_hash.is_a?(Hash) && response_hash["status"] == "IP"
+        get_status(reference, opts)  # pass opts in recursive call
+      elsif response_hash["status"] == "YNS"
+        get_status(reference, opts)
+      elsif response_hash.is_a?(Hash) && response_hash["status"] == "P"
+        @status = Invoice::SUBMITTED
+        @number = response_hash["dataReport"].first["eInv"]["irn"]
+        @qr_code = response_hash["dataReport"].first["eInv"]["qrCode"]
+        @message = "E-Invoice Submitted with Number: #{number}"
+        @cancel_expire_date = Time.now + 24.hours
+        ActiveRecord::Base.cache_delete('cygnet_invoice_reference', "2 - #{invoice.id} - #{invoice.number}")
+      else
+        _message = response_hash["validationReport"]&.map do |j|
+          j["propertyErrors"]&.map do |l|
+            l["errors"]&.map { |k| k["message"] }.join(', ')
+          end.join(', ')
+        end.join(', ') if response_hash["validationReport"].present?
+
+        @message = "E-Invoice Submit Status request failed - Response: #{_message.presence || nil}"
+        @status = Invoice::REJECTED
+      end
+    end
+
 
     def submit_json
       {

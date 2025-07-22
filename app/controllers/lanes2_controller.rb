@@ -47,6 +47,7 @@
 #  index_coordinate_pairs_on_customer_contract_id  (customer_contract_id)
 #  index_coordinate_pairs_on_service_provider_id   (service_provider_id)
 #
+require 'will_paginate/array'
 
 class Lanes2Controller < DesktopController
   before_action :management_login_required_lane , :except => [:set_distance, :lrs, :planner, :planner_content, :active_manifests, :auto_plan_active_manifests_list, :auto_plan_trip, :consolidate_form,:index,
@@ -260,7 +261,11 @@ class Lanes2Controller < DesktopController
     rescue Exception => e
       flash[:error] = e.message
     end
-    redirect_to lrs_lanes2_path(@lane)
+    if params[:page_type] == "new_trip"
+      redirect_to new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane.id)
+    else
+      redirect_to lrs_lanes2_path(@lane)
+    end
   end
 
   def lane_service_providers
@@ -421,6 +426,50 @@ class Lanes2Controller < DesktopController
       @lanes = current_user.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id)
   end
 
+  def new_planner
+    @searched_lane = params[:q] if params[:q].present?
+    @operation_type = params[:operation_type].presence || 'is_pickup_lane'
+    shipper_id = params[:shipper_id].to_i if params[:shipper_id].present?
+    facility = Facility.find_by_id(params[:facility_id].to_i) if params[:facility_id].present?
+    @stop = Facility.find_by_id(params[:stop_id]) if params[:stop_id].present?
+    org_coordinates = [facility.coordinate.try(:id), facility.inventory_facility.try(:coordinate).try(:id), facility.subscribed_facility_coordinates_ids].flatten.uniq.compact if facility.present?
+    company_group_lane_id = params[:company_group_id].to_i if params[:company_group_id].present?
+    @lanes = current_user&.planner_lanes(@operation_type.to_sym, shipper_id, org_coordinates, @stop, company_group_lane_id, @searched_lane)
+    @lanes = @lanes.paginate(page: params[:page], per_page: 30)
+    @lanes
+  end  
+
+  def new_planner_content
+    get_lane
+    @lrs = @lane.all_eligible_lrs(current_user).sort_by(&:created_at).reverse
+    if params[:lrs].present? && params[:lrs][:numbers].present?
+      searched_lr = params["lrs"][:numbers].strip.split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      @lrs = case params[:theme]
+             when 'LR No.'
+               @lrs.select{|lr| searched_lr.include? lr.number}
+             when 'DO No.'
+               @lrs.select{|lr| (lr.consignment_invoice.pluck(:delivery_order_number) & searched_lr).any? }
+             when 'Inv Ref No.'
+               @lrs.select{|lr| (lr.contents.pluck(:inventory_reference) & searched_lr).any?}
+             when 'Inv No.'
+               @lrs.select{|lr| (lr.invoice_number.to_s.split(",").map(&:strip) & searched_lr).any?}
+             end
+    end
+
+    @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
+    @manifests = @lane.active_manifests.sort_by(&:created_at).reverse
+    @manifest_count = @manifests.count
+    if params[:trip_number].present?
+      searched_manifest = params[:trip_number].strip.split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
+      @manifests = @manifests.select{|lr| searched_manifest.include? lr.number}
+    end
+
+    @manifests = @manifests.paginate(page: params[:manifests_page],  per_page: 10)
+
+    # Need to render this on both page_type => new_trip(manifest with fresh object)/existing_trip(initially  it is fresh obj after selection of manifest then fresh manifest will be replaced by selected manifest)
+    @manifest = @lane.manifests.new()
+  end
+
   def planner_content
     get_lane
     @data = @lane.fetch_planner_data(current_user)
@@ -568,6 +617,7 @@ class Lanes2Controller < DesktopController
   #   end
   #   render :action => 'index'
   # end
+
 
 
   def search

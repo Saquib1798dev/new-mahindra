@@ -11,7 +11,9 @@ class ShipxGeoCoder
         tomtom_api_key = TomtomDirection.get_tomtom_api_key(company_id)
         Geokit::Geocoders::ShipxTomTomGeocoder.key = tomtom_api_key if tomtom_api_key.present?
       end
+      Rails.logger.info("Inside start geocode create_or_update_coordinate :#{_address&.inspect}, #{opts&.inspect}, #{company_id&.inspect}, #{Time.now}")
       geo_codes = Geokit::Geocoders::MultiGeocoder.geocode(_address, opts)
+      Rails.logger.info("Inside end geocode create_or_update_coordinate- :#{geo_codes&.inspect}, #{Time.now}")
       Geokit::Geocoders::GoogleGeocoder.api_key = orig_google_api_key
       Geokit::Geocoders::ShipxTomTomGeocoder.key = orig_tomtom_api_key
       geo_codes

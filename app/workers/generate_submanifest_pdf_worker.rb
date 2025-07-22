@@ -1,6 +1,6 @@
 class GenerateSubmanifestPdfWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(email_ids, company_id, user_id, submanifest_id)
     company = Company.find(company_id)

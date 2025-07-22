@@ -39,5 +39,6 @@
   <p><%= facebox_link_to content_tag(:span, 'Register'), {:url => new_extension_path(extension_type: @extension_type), :method => :get}, :class => "button"  unless params[:extension_type]=="Interface Mapping" %></p>
 <% end %>
 <% content_for(:jq) do -%>
-  $('.datatable').DataTable( {"dom":'lfrtp'} );
+  <%# $('.datatable').DataTable( {"dom":'lfrtp'} ); %>
+  $('#extensions_table').DataTable({ "dom": 'lfrtp' });
 <% end -%>

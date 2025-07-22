@@ -28,6 +28,8 @@
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
     <xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>
+    <xsl:variable name="invoice-total-amount" select="sum(transport-orders/transport-order/invoice-total-amount)"/>
+
  <div class="primary">
     <table class="invisible_table" > 
       <tr style="font-size:10px;"><td><b>MAHINDRA LOGISTICS LIMITED</b></td></tr>
@@ -243,11 +245,12 @@
 	<td><xsl:value-of select='substring(product-category-name, string-length(product-category-name) - 13)'/></td>
         <td><xsl:value-of select='substring(inventory-reference, string-length(inventory-reference) - 7)'/></td>
         <td><xsl:value-of select='../../consignee-city'/></td>
+        <td><xsl:value-of select='../../invoice-total-amount'/></td>
     <!--    <td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td> -->
         <!-- <td style="text-align: right;">
           <xsl:value-of select="following-sibling::lr-charges/charge"/>
         </td> -->
-        <td style="text-align: right;">
+        <!-- <td style="text-align: right;">
           <xsl:choose>
             <xsl:when test="forward_transportation_charges_per_unit">
               <xsl:value-of select="forward_transportation_charges_per_unit"/>
@@ -259,7 +262,7 @@
               <xsl:value-of select="rate"/>
             </xsl:otherwise>
           </xsl:choose>
-        </td>
+        </td> -->
       </tr>
     </xsl:for-each>
    </xsl:for-each>
@@ -268,7 +271,8 @@
 
     <tr style="font-size:8.5px;">
       <td style="border-top: solid 1.2px #fff;"><b>Total</b></td>
-      <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-freight-charges, "##,##0.00")'/></td>
+      <!--<td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-freight-charges, "##,##0.00")'/></td> -->
+      <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($invoice-total-amount, "##,##0.00")'/></td>
     </tr>
     <!--<xsl:choose>
       <xsl:when test="other-charge != '' and other-charge !='0.0'">
@@ -333,7 +337,7 @@ Forward Charge.</span></p> -->
   <p style="font-size: 7pt; line-height: 1.3em;"><b>'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover
     notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.<br/>
     'I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to
-    transport of goods supplied by us during the Financial year 2022-2023 under forward charge'.</b></p>
+    transport of goods supplied by us during the Financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge'.</b></p>
   <br/>
   For <b>MAHINDRA LOGISTICS LIMITED.</b><br/><br/><br/><br/>
   (Authorised Signatory)<br/>

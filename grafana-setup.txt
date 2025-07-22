@@ -1,0 +1,135 @@
+Brannch = bhartee-qa-upgrade/gafana_metric
+=====================================
+find process taking more cpu/memory
+ps aux --sort=-%mem | head -15
+ps aux --sort=-%cpu | head -15
+cd ~
+wget https://github.com/prometheus/prometheus/releases/download/v2.52.0/prometheus-2.52.0.linux-amd64.tar.gz
+tar xvf prometheus-2.52.0.linux-amd64.tar.gz
+cd prometheus-2.52.0.linux-amd64
+
+2. Run Prometheus
+
+./prometheus --config.file=prometheus.yml
+Start the exporter server before running your app
+bundle exec prometheus_exporter
+
+sudo apt install prometheus
+
+promtool check config /etc/prometheus/prometheus.yml
+
+
+Install Grafana
+sudo apt-get install -y software-properties-common
+sudo add-apt-repository "deb https://packages.grafana.com/oss/deb stable main"
+wget -q -O - https://packages.grafana.com/gpg.key | sudo apt-key add -
+sudo apt-get update
+sudo apt-get install grafana
+
+
+sudo systemctl start grafana-server
+sudo systemctl enable grafana-server
+=====
+if we want to make it as service
+Create file: /etc/systemd/system/prometheus.service
+
+[Unit]
+Description=Prometheus
+After=network.target
+
+[Service]
+User=YOUR_USERNAME
+ExecStart=/home/YOUR_USERNAME/prometheus-2.52.0.linux-amd64/prometheus \
+  --config.file=/home/YOUR_USERNAME/prometheus-2.52.0.linux-amd64/prometheus.yml \
+  --storage.tsdb.path=/home/YOUR_USERNAME/prometheus-2.52.0.linux-amd64/data
+
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+===========================
+sudo systemctl daemon-reexec
+sudo systemctl daemon-reload
+sudo systemctl start prometheus
+sudo systemctl enable prometheus
+=============================
+Install Node Exporter
+wget https://github.com/prometheus/node_exporter/releases/download/v1.8.0/node_exporter-1.8.0.linux-amd64.tar.gz
+tar xvf node_exporter-1.8.0.linux-amd64.tar.gz
+cd node_exporter-1.8.0.linux-amd64
+./node_exporter
+
+
+Prometheus: http://localhost:9090
+
+Grafana: http://localhost:3000  ### update port /etc/grafana/grafana.ini if needed 
+
+
+You can import prebuilt dashboards from Grafana.com Dashboards. For Node Exporter:
+
+Go to: Dashboards → Import
+
+Use Dashboard ID: 1860 (Node Exporter Full)
+
+Select your Prometheus data source
+===================Install Loki and Promtail
+
+# Loki
+wget https://github.com/grafana/loki/releases/download/v2.9.4/loki-linux-amd64.zip
+unzip loki-linux-amd64.zip
+chmod +x loki-linux-amd64
+mv loki-linux-amd64 /usr/local/bin/loki
+
+# Promtail
+wget https://github.com/grafana/loki/releases/download/v2.9.4/promtail-linux-amd64.zip
+unzip promtail-linux-amd64.zip
+chmod +x promtail-linux-amd64
+mv promtail-linux-amd64 /usr/local/bin/promtail
+=================
+For QA :
+sudo a2enmod proxy
+sudo a2enmod proxy_http
+
+Enable The mod_proxy module (and possibly mod_proxy_http) is not enabled in your Apache configuration. Without it, ProxyPass directives are not recognized.
+
+sudo systemctl restart apache2
+
+sudo apachectl configtest
+
+## File sudo nano /etc/apache2/sites-enabled/shipx.conf
+Add this block inside the <VirtualHost *:443> or corresponding HTTPS block:
+
+
+# Expose Prometheus Metrics Endpoint
+ProxyPass /metrics http://127.0.0.1:9394/metrics
+ProxyPassReverse /metrics http://127.0.0.1:9394/metrics
+
+### GRafana
+ProxyPass /grafana http://127.0.0.1:3030/
+ProxyPassReverse /grafana http://127.0.0.1:3030/
+
+sudo a2enmod proxy
+sudo a2enmod proxy_http
+sudo systemctl reload apache2
+===============================
+If Prometheus and Grafana are consuming high CPU and memory :
+Reduce Number of Targets or Metrics
+Scrape only essential targets
+Avoid scraping exporters that produce huge, unnecessary metrics
+Increase Scrape Interval your prometheus.yml:
+=================================
+In /etc/grafana/grafana.ini, under [server], update as:
+
+RequestHeader set X-Forwarded-Proto "https"
+RequestHeader set X-Forwarded-Port "443"
+root_url = https://logifreight.mllqa.com/grafana
+serve_from_sub_path = true
+==================NOte
+We need to verify /etc/apache2/sites-enabled/shipx.conf
+and /etc/grafana/grafana.ini from QA ENV
+===============================
+pass Chnage: sudo grafana-cli admin reset-admin-password Mll@123
+==================================
+
+
+

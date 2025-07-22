@@ -622,7 +622,22 @@ module ChargeCalculation
                       total_freight.to_f
                     end
     # Calculate the rateable charge
-    rateable_charge = (lr_weight.to_f / trip_weight.to_f) * total_freight
+    if invoice_value_billing?
+
+      Rails.logger.info "Billing logic: [LR ID: #{self.id}] Billing logic type is Invoice Value is: #{self&.contract&.billing_logic_type}"
+      lr_invoice_values = self&.consignment_invoices&.pluck(:invoice_value).map { |i| i.to_f }.inject(:+)
+      Rails.logger.info "Billing logic: Total LR invoice value: #{lr_invoice_values&.inspect}"
+      trip_invoice = self&.manifests&.last.lrs.map{|i| i.consignment_invoices.map{|j| j.invoice_value}}
+      Rails.logger.info "Billing logic: Total Trip invoice value1: #{trip_invoice&.inspect}"
+      
+      trip_invoice_values = trip_invoice.flatten.map { |i| i.to_f }.inject(:+)
+      Rails.logger.info "Billing logic: Total Trip invoice value2: #{trip_invoice_values&.inspect}"
+      Rails.logger.info "Billing logic: Total freight: #{total_freight&.inspect}"
+      
+      rateable_charge = (lr_invoice_values.to_f / trip_invoice_values.to_f ) * total_freight
+    else
+      rateable_charge = (lr_weight.to_f / trip_weight.to_f) * total_freight
+    end
     Rails.logger.info "#{'-' * 20}valid_contracts:#{valid_contracts.inspect} rateable_charge:#{rateable_charge.inspect}#{'-' * 20} "
     # Construct the nested hash with the desired structure
     rateable_contents = {
@@ -632,6 +647,10 @@ module ChargeCalculation
       }
     }
     return rateable_contents
+  end
+
+  def invoice_value_billing?
+    self&.contract.present? && self&.contract&.billing_logic_type == "Invoice Value"
   end
 
   # def find_valid_contracts_for_rate

@@ -233,6 +233,11 @@ class SapProvision
   def manage_sell_based_buy_side_provision_for(lr, cost_challan=nil)
     Rails.logger.info "SAP Provision Inside manage_sell_based_buy_side_provision_for lr : #{lr.inspect}, cost_challan : #{cost_challan.inspect}"
     cost_pd = lr.current_provision_detail.try(:reload).try(:cost_provision_detail)
+
+    if cost_pd.blank? or cost_pd.nil?
+      cost_pd = lr.provision_details&.last.try(:cost_provision_detail).try(:transport_order).try(:current_provision_detail)
+    end
+
     Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} Cost PDS [#{cost_pd.try(:transport_order).try(:provision_details).to_a.map{|pd| "#{pd.id} | #{pd.status}"}.join(', ')}] Manage Buy Side Provision started for Lr --> #{Time.now}"
     if SapProvision.can_create_provision?(cost_pd)
       Rails.logger.info "SAP Provision: TO ID #{lr.id} status--> #{lr.state} PD #{cost_pd.try(:id)} status #{cost_pd.try(:status)} Created Buy Side Provision started for Lr --> #{Time.now}"
@@ -381,9 +386,7 @@ class SapProvision::Create
           if active_revenue.present?
             if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
               Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker--- line 383 #{active_revenue.inspect}")
-              ProvisionDetailPostDataWorker
-                .set(queue: 'provisionpost', wait_until: 2.minutes.from_now)
-                .perform_async(active_revenue.id, active_revenue.class.name)
+              ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_revenue.id, active_revenue.class.name)           
             else
               Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
               active_revenue.send_later_with_options({queue: 'provisionpost', run_at: 2.minutes.since}, :post_data)
@@ -432,12 +435,10 @@ class SapProvision::Create
         if active_cost.present?
           active_revenue.update_attributes({linked_detail_id: active_cost.id})
           active_cost.update_attributes({linked_detail_id: active_revenue.id})          
-          unless active_revenue.created?
+          unless active_revenue.created? ## Commented
             if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
               Rails.logger.info("SapProvision::Create---create_mll_provision---ProvisionDetailPostDataWorker---")
-              ProvisionDetailPostDataWorker
-                .set(queue: 'provisionpost')
-                .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+              ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_cost.id, active_cost.class.name)            
             else
               Rails.logger.info("SapProvision::Create---create_mll_provision---DelayedJob---")
               active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -468,7 +469,7 @@ class SapProvision::Create
         Rails.logger.info "SAP Provision: TO ID #{cost_contributer.id} (#{cost_contributer.transport_order_reference}) PD #{cost.try(:id)} status #{cost.try(:status)} --> #{Time.now}"
         if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
           Rails.logger.info("SapProvision::Create---create_mll_network_provision---ProvisionDetailPostDataWorker---")
-          ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_at(2.minutes.from_now, cost.id, cost.class.name)
+          ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_cost.id, active_cost.class.name)        
         else
           Rails.logger.info("SapProvision::Create---create_mll_network_provision---DelayedJob---")
           cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -574,9 +575,7 @@ class SapProvision::Revise
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_REVISE)
         if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
           Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
-          ProvisionDetailPostDataWorker
-            .set(queue: 'provisionpost')
-            .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+          ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, current_pd.id, current_pd.class.name)        
         else
           Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
           current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -598,9 +597,7 @@ class SapProvision::Revise
       Rails.logger.info "SAP Provision 0011"
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
         Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
-        ProvisionDetailPostDataWorker
-          .set(queue: 'provisionpost')
-          .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+        ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, current_pd.id, current_pd.class.name)      
       else
         Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
         current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -610,9 +607,7 @@ class SapProvision::Revise
       current_pd.generate_provision_detail_event!({description: "Auto Retrigger"})
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
         Rails.logger.info("SapProvision::Revise---revise_provision---ProvisionDetailPostDataWorker---")
-        ProvisionDetailPostDataWorker
-          .set(queue: 'provisionpost')
-          .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+        ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, current_pd.id, current_pd.class.name)      
       else
         Rails.logger.info("SapProvision::Revise---revise_provision---DelayedJob---")
         current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -645,9 +640,7 @@ class SapProvision::Close
         current_pd.update_attributes(status: ProvisionDetail::REQUEST_FOR_CLOSE)
         if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
           Rails.logger.info("SapProvision::Close---close_provision---ProvisionDetailPostDataWorker---")
-          ProvisionDetailPostDataWorker
-            .set(queue: 'provisionpost')
-            .perform_at(2.minutes.from_now, current_pd.id, current_pd.class.name)
+          ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, current_pd.id, current_pd.class.name)
         else
           Rails.logger.info("SapProvision::Close---close_provision---DelayedJob---")
           current_pd.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)

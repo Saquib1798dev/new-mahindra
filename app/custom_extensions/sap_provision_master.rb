@@ -426,7 +426,15 @@ class SapProvisionMaster
       b = Time.at(Time.now - a).utc.strftime "%M:%S"
       response_hash = JSON.parse(res.body.presence || "{}").to_h
       #notify_users("PROVISION REV", revise_json, response_hash)
-      doc_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_NO").presence || ""
+      # doc_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_NO").presence || ""
+      success_message = response_hash["Record"].find { |r| r["MSG_TYP"] == "S" }
+      if success_message.present?
+        doc_no = success_message["REVERSAL_DOC_NO"].presence || ""
+      else
+        error_message = response_hash["Record"].find { |r| r["MSG_TYP"] == "E" }
+        message = error_message["MESSAGE"]
+        doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
+      end
       odn_no = response_hash.try(:[],"Record").try(:first).try(:[], "REVERSAL_DOC_ODN").presence || ""
       Rails.logger.info("SAP Revise Response: #{response_hash}")
       if doc_no.to_i.zero?
@@ -474,9 +482,7 @@ class SapProvisionMaster
       @provision_detail.revenue_provision_detail.update_attributes(linked_detail_id: active_cost.id)
       if SidekiqWorker.is_worker_active?(ProvisionDetailPostDataWorker)
         Rails.logger.info("SapProvisionMaster---create_a_new_provision---ProvisionDetailPostDataWorker--- in create new provision")
-        ProvisionDetailPostDataWorker
-          .set(queue: 'provisionpost')
-          .perform_at(2.minutes.from_now, active_cost.id, active_cost.class.name)
+        ProvisionDetailPostDataWorker.set(queue: 'provisionpost').perform_in(2.minutes, active_cost.id, active_cost.class.name)     
       else
         Rails.logger.info("SapProvisionMaster---create_a_new_provision---DelayedJob---")
         active_cost.send_later_with_options({ queue: 'provisionpost', run_at: 2.minutes.since }, :post_data)
@@ -516,6 +522,7 @@ class SapProvisionMaster
       if doc_no.to_i.zero?
         message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS")&.detect{|msg| msg["MSG_SNO"] == 0}.try(:[], "MESSAGE")
         doc_no = message&.match(/Document (.*?)\/.*already/).try(:[], 1)
+        fisc_year = message&.match(/Document .*?\/.*?\/(\d{4}) already/)&.captures&.first
       end
       generate_general_event("SAP Provision :: SAP -> Received DOC_NUM: #{doc_no}") if response_hash.present? && !doc_no.to_i.zero?
       update_csv_file(revenue_json, doc_no, b)

@@ -39,7 +39,8 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 				end
 			else
 				Rails.logger.info("delayed job for file email_bulk_invoices delayed job and not sidekiq")
-				Invoice.send_later(:email_bulk_invoices, params[:bulk_invoice_manage], current_company_id, current_user) if params[:bulk_invoice_manage][:invoice_list_ids].present?
+				# Invoice.send_later(:email_bulk_invoices, params[:bulk_invoice_manage], current_company_id, current_user) if params[:bulk_invoice_manage][:invoice_list_ids].present?
+				Invoice.send_later_with_options({ queue: 'addnl' }, :email_bulk_invoices, params[:bulk_invoice_manage], current_company_id, current_user) if params[:bulk_invoice_manage][:invoice_list_ids].present?
 			end
   		respond_to do |format|
 			format.json{render json: {message: "#{params[:bulk_invoice_manage][:invoice_list_ids].size}"}, status: :ok}

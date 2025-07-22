@@ -2,7 +2,7 @@
 class CustomNotificationMailerWorker
     include Sidekiq::Worker
   
-    sidekiq_options queue: 'custom_mail'
+    sidekiq_options queue: 'addnl'
   
     def perform(company_id, email_ids, subject, html_content)
       company = Company.find(company_id)

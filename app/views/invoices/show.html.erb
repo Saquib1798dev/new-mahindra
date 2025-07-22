@@ -131,7 +131,8 @@
           <strong>Billing Cycle:</strong> <%= billing_cycle_name(@invoice.billing_cycle_code) %> (<%= billing_period(@invoice.billing_cycle_code) %>)<br/>
           <strong>Invoice Group:</strong> <%= invoice_group_or_facility_name(@invoice, @invoice_type) %><br/>
           <strong>Contract name:</strong> <%= checking_contract(@invoice).name if checking_contract(@invoice).present? %><%= " (#{checking_contract(@invoice).id})" if checking_contract(@invoice).present? %><br/>
-          <strong>Internal Order#:</strong> <%= checking_contract(@invoice).try(:internal_order).number if (checking_contract(@invoice).present? && checking_contract(@invoice).try(:internal_order).present?) %><br/>
+          <strong>Internal Order#: </strong><%= internal_order_number_for(@invoice) %>
+          <%#= checking_contract(@invoice).try(:internal_order).number if (checking_contract(@invoice).present? && checking_contract(@invoice).try(:internal_order).present?) %><br/>
           <% unless @type == Invoice::INVOICE_TYPE_NEGATIVE_NOTE%>
           <strong>Tax Service: </strong><%= @invoice.invoice_provided_service_option.try(:name)%> <%= facebox_link_to image_tag("edit.png", :alt => 'Edit', :title => params[:type] == "customer" ? 'Override Tax Service' : 'Override Tax Service/Cost Center', :class => 'tipsy_tag', :id => 'overridden_service'), :url => edit_invoice_service_invoice_path(@invoice, :type => @invoice_type), :method => :get if @invoice.editable? && can_see_options?(@invoice, current_company) if has_privilege?(:can_override_invoice_service) && ((@invoice_type == CUSTOMER && has_privilege?(:view_customer_invoices) && has_privilege?(:can_edit_customer_invoice)) || (@invoice_type == VENDOR && has_privilege?(:view_vendor_invoices) && has_privilege?(:can_edit_vendor_invoice)) ||(@invoice_type == INTERNAL && has_privilege?(:view_internal_invoices) && has_privilege?(:can_edit_vendor_invoice)))%>
           <% end %>
