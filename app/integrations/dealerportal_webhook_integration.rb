@@ -78,8 +78,10 @@ class DealerportalWebhookIntegration
     send_webhook(payload: payload, type: :success)
   end
 
-  def self.send_failure(failed_lrs, message = "Trip creation failed")
+  def self.send_failure(failed_lrs, trip, message = "Trip creation failed")
     payload = {
+      trip_number: trip.number,
+      indent_number: trip.reference_number,
       message: message,
       failed_lr_numbers: failed_lrs|| ["Not persisted"]
     }
