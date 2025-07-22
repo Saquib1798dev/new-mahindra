@@ -6649,7 +6649,7 @@ end
     raise StandardError, "Errors occurred during LR confirmation: #{error_list.join('; ')}" unless error_list.empty?
   end
 
-  def send_success_webhook_fallback
+  def send_success_webhook
     DealerportalWebhookIntegration.send_success(self)
   end
 
