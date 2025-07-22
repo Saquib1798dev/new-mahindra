@@ -4179,6 +4179,14 @@ class Manifest < ActiveRecord::Base
         else
           new_eta = new_eta + count.day if plus_one_flag && new_eta.present?
           fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+          Rails.logger.info("facility code: #{fc_key}")
+          Rails.logger.info("========== final count if #{count} #{ (lr.try(:current_eta) + count.day).strftime("%A")}=========")
+          if (lr.try(:current_eta) + count.day).strftime("%A") == "Sunday"
+            count = count + 1
+
+            fc_eta_data[fc_key] = {lr: [lr.id], new_eta: new_eta, index: count}
+            Rails.logger.info("==========Final count if sunday #{count} now #{(lr.try(:current_eta) + count.day)} #{(lr.try(:current_eta) + count.day).strftime("%A")}=========")
+          end
           count = count + 1
         end
       end
