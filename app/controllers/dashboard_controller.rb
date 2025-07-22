@@ -234,7 +234,7 @@ Rails.logger.info "########## dashboard after messages #{current_user.email} #{T
               flash[:success] =  "Recompute Request submitted for processing. Please check status after some time." 
               if SidekiqWorker.is_worker_active?(AsyncRequestProcessRequestWorker)
                 Rails.logger.info("DashboardController---bulk_recompute---AsyncRequestProcessRequestWorker---")
-                AsyncRequestProcessRequestWorker.set(queue: 'async').perform_async(@async_request.id, current_user.id)
+                AsyncRequestProcessRequestWorker.set(queue: 'addnl').perform_async(@async_request.id, current_user.id)
               else
                 Rails.logger.info("DashboardController---bulk_recompute---DelayedJob---")
                 @async_request.send_later_with_options({queue: 'async'}, :process_request, current_user)
