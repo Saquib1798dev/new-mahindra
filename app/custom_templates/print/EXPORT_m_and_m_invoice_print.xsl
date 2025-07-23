@@ -267,7 +267,14 @@
 	    <xsl:otherwise>
 	      <xsl:if test="@type='Lr'">
 	        <tr style="font-size:8px;">
-	          <td><xsl:value-of select='number'/> / <xsl:value-of select='product-invoice-number'/></td>
+	          <td><xsl:value-of select='number'/> / <xsl:choose>
+              <xsl:when test="normalize-space(delivery-order-number) != ''">
+                <xsl:value-of select="delivery-order-number"/>
+              </xsl:when>
+              <xsl:otherwise>
+                <xsl:value-of select="lr-product-invoice-number"/>
+              </xsl:otherwise>
+            </xsl:choose></td>
 	          <td><xsl:value-of select='invoice-date'/></td>
 	          <td><xsl:value-of select='number'/></td>
 	          <td><xsl:value-of select='dispatch-date'/></td>
