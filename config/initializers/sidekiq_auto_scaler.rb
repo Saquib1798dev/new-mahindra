@@ -143,7 +143,15 @@ class SidekiqAutoScaler
 end
 
 # Reset the counter each baseline boot
-SidekiqAutoScaler.redis.del("#{SidekiqAutoScaler::REDIS_PREFIX}:temp_counter") unless SidekiqAutoScaler.in_temp?
+# Reset the counter only when this process **is** the Sidekiq server.
+# If Redis is momentarily unreachable we swallow the error so Rails can finish booting.
+if defined?(Sidekiq) && Sidekiq.server?
+  begin
+    SidekiqAutoScaler.redis.del("#{SidekiqAutoScaler::REDIS_PREFIX}:temp_counter")
+  rescue Redis::BaseConnectionError => e
+    Sidekiq.logger.warn("[AutoScaler] Redis unavailable during boot: #{e.class} #{e.message}") if defined?(Sidekiq)
+  end
+end
 
 # -------- middleware hook --------------------------------------------
 class AutoScalingMiddleware
