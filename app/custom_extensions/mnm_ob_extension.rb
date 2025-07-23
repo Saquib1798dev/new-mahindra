@@ -38,12 +38,23 @@ class MnmObExtension
       #sidekiq delayed job change
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
       #this is the condition
+      #add the logic for the #I1763 send the invoice to sftp
+      vendor_id   = invoice&.vendor&.id
+      customer_id = invoice&.customer&.id
+      excluded_vendors = extension.map { |e| e.company.name }
+
+      should_perform = !excluded_vendors.include?(vendor_name) || (
+        vendor_id == 485033 &&
+        [489048, 489339, 489089].include?(customer_id) #note QA[ id: 489048, name: "AUTO SECTOR OUTBOUND", id: 489339, name: "FARM EQUIPMENT SECTOR",id: 489089, name: "SWARAJ DIVISION"]
+      )
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
-        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        # InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if should_perform
       else
         Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
-        send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        # send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        send_later(:send_invoice_pdf, invoice) if should_perform
       end
     end
     Rails.logger.info "======== MnmObExtension ======3==="
