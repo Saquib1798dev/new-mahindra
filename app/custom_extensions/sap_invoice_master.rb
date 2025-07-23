@@ -535,7 +535,7 @@ class SapInvoiceMaster
     return @internal_order if defined?(@internal_order)
 
     contract = invoice&.contract
-
+    transport_order = invoice&.transport_orders&.first
     if contract&.original_shipper_group_id.present? && contract&.group_data.present?
       group_data = JSON.parse(contract.group_data)
       shipper_id = transport_order&.shipper&.id
