@@ -40,12 +40,12 @@ class MnmObExtension
       #this is the condition
       #add the logic for the #I1763 send the invoice to sftp
       vendor_id   = invoice&.vendor&.id
-      customer_name = invoice&.customer&.id
+      customer_id = invoice&.customer&.id
       excluded_vendors = extension.map { |e| e.company.name }
 
       should_perform = !excluded_vendors.include?(vendor_name) || (
         vendor_id == 485033 &&
-        [489048, 489339, 489089].include?(customer_name) #note QA[ id: 489048, name: "AUTO SECTOR OUTBOUND", id: 489339, name: "FARM EQUIPMENT SECTOR",id: 489089, name: "SWARAJ DIVISION"]
+        [489048, 489339, 489089].include?(customer_id) #note QA[ id: 489048, name: "AUTO SECTOR OUTBOUND", id: 489339, name: "FARM EQUIPMENT SECTOR",id: 489089, name: "SWARAJ DIVISION"]
       )
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
