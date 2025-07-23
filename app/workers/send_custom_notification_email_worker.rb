@@ -12,6 +12,6 @@ class SendCustomNotificationEmailWorker
       subject,
       body,
       attachments
-    ).deliver_later
+    ).deliver_now
   end
 end
