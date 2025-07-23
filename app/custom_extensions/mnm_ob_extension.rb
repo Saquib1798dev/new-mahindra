@@ -38,12 +38,23 @@ class MnmObExtension
       #sidekiq delayed job change
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
       #this is the condition
+      #add the logic for the #I1763 send the invoice to sftp
+      vendor_name   = invoice&.vendor&.name
+      customer_name = invoice&.customer&.name
+      excluded_vendors = extension.map { |e| e.company.name }
+
+      should_perform = !excluded_vendors.include?(vendor_name) || (
+        vendor_name == "MLL M&M OUTBOUND" &&
+        ["AUTO SECTOR OUTBOUND", "FARM EQUIPMENT SECTOR", "SDOB"].include?(customer_name)
+      )
       if SidekiqWorker.is_worker_active?(InvoicePdfWorker)
         Rails.logger.info("after the if statement-InvoicePdfWorker-xxxx")
-        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        # InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        InvoicePdfWorker.perform_async(invoice.id, invoice.class) if should_perform
       else
         Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
-        send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        # send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
+        send_later(:send_invoice_pdf, invoice) if should_perform
       end
     end
     Rails.logger.info "======== MnmObExtension ======3==="
