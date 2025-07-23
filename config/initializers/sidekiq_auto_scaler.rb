@@ -1,11 +1,6 @@
 # frozen_string_literal: true
 #
-# Dynamic Sidekiq autoscaler
-# Spawns temp workers (tag temp-instance-TIMESTAMP) when
-#   • ≥90 % of baseline threads busy
-#   • default queue latency > 10 s
-#   • RAM usage < 85 %
-#   • Redis still has spare client slots
+# Dynamic Sidekiq autoscaler – temp-worker counter version (Ruby 2.4)
 #
 require 'sidekiq/api'
 require 'redis'
@@ -13,26 +8,25 @@ require 'logger'
 require 'fileutils'
 
 class SidekiqAutoScaler
-  # ----------------- tunables -----------------
-  TEMP_TAG            = 'temp-instance'
+  # -------- tunables --------------------------------------------------
+  TEMP_TAG            = 'temp-instance'.freeze
   BASE_CONCURRENCY    = ENV.fetch('SIDEKIQ_TEMP_THREADS', 20).to_i
-  #REDIS_BUFFER        = 200      # connections to keep free
-  RAM_CEILING_PCT     = 85       # do not spawn if RAM ≥ this %
-  LATENCY_THRESHOLD   = 10       # seconds
-  BUSY_THRESHOLD_PCT  = 90       # threads busy %
-  LAUNCH_COOLDOWN_SEC = 30       # seconds between spawns
-  REDIS_PREFIX        = 'sidekiq_scaler'
-  LD_PRELOAD_JEMALLOC = '/usr/lib/x86_64-linux-gnu/libjemalloc.so.2'
-  RESERVE_PCT = 0.05 
-  # ----------------- derived paths ------------
-  APP_ROOT  = Rails.root.to_s
-  YML_CONF  = File.join(APP_ROOT, 'config', 'sidekiq_autoscaling.yml')
-  BUNDLE_BIN = '/home/shipx/.rbenv/shims/bundle'
-  LOG_FILE  = File.join(APP_ROOT, 'log', 'sidekiq_temp.log')
+  RAM_CEILING_PCT     = 85
+  LATENCY_THRESHOLD   = 5
+  BUSY_THRESHOLD_PCT  = 90
+  LAUNCH_COOLDOWN_SEC = 30
+  REDIS_PREFIX        = 'sidekiq_scaler'.freeze
+  RESERVE_PCT         = 0.05
+  MAX_TEMP_PROCS      = 4            # hard cap (optional)
+
+  # -------- derived paths ---------------------------------------------
+  APP_ROOT   = Rails.root.to_s
+  YML_CONF   = File.join(APP_ROOT, 'config','sidekiq', 'sidekiq_autoscaling.yml')
+  BUNDLE_BIN = ENV['BUNDLE_BIN'] || `which bundle`.strip
+  LOG_FILE   = File.join(APP_ROOT, 'log', 'sidekiq_temp.log')
 
   class << self
-    # ------------- helpers --------------------
-# ------------- helpers --------------------
+    # -------- helpers -------------------------------------------------
     def redis
       @redis ||= Redis.current
     end
@@ -41,33 +35,37 @@ class SidekiqAutoScaler
       ENV['SIDEKIQ_TEMP_INSTANCE'] == '1'
     end
 
+    def temp_index
+      (ENV['SIDEKIQ_TEMP_INDEX'] || 0).to_i
+    end
+
     def inline_mode?
       defined?(Sidekiq::Testing) && Sidekiq::Testing.inline?
     end
 
     def logger
-      defined?(Rails) ? Rails.logger : (@logger ||= Logger.new($stdout))
+      @logger ||= Logger.new(File.join(APP_ROOT, 'log', 'autoscaler_debug.log'))
     end
 
-    # ------------- capacity -------------------
+    # -------- capacity -----------------------------------------------
     def redis_headroom_threads
       max  = redis.config('GET', 'maxclients')[1].to_i
       curr = redis.info('clients')['connected_clients'].to_i
-
-      reserve = (max * RESERVE_PCT).floor  # dynamic buffer
+      reserve = (max * RESERVE_PCT).floor
       free    = [max - curr - reserve, 0].max
-
-      pool = BASE_CONCURRENCY + 5
+      pool    = BASE_CONCURRENCY + 5
       (free / pool) * BASE_CONCURRENCY
     rescue StandardError
       0
     end
 
     def ram_headroom_threads
-      m = `free -m`.match(/Mem:\s+(\d+)\s+(\d+)/)
+      out = `free -m`
+      m   = out.match(/Mem:\s+(\d+)\s+(\d+)/) ||            # standard layout
+            out.match(/Mem:\s+total\s+used.*\n\s*(\d+)\s+(\d+)/)
       return 0 unless m
 
-      used, total = m[1, 2].map(&:to_f)
+      total, used = m[1, 2].map(&:to_f)      # ← fixed order
       return 0 if (used / total) * 100 >= RAM_CEILING_PCT
 
       free_mb = total * (RAM_CEILING_PCT / 100.0) - used
@@ -76,11 +74,12 @@ class SidekiqAutoScaler
       0
     end
 
+
     def max_extra_processes
       ([redis_headroom_threads, ram_headroom_threads].min / BASE_CONCURRENCY).floor
     end
 
-    # ------------- live-load checks -----------
+    # -------- live-load checks ---------------------------------------
     def saturated?
       ps    = Sidekiq::ProcessSet.new
       busy  = ps.sum { |p| p['busy'].to_i }
@@ -96,30 +95,35 @@ class SidekiqAutoScaler
       Sidekiq::ProcessSet.new.count { |p| p['tag']&.start_with?(TEMP_TAG) }
     end
 
-    # ------------- decision -------------------
     def should_scale?
       return false if inline_mode? || in_temp?
+      return false if temp_count >= MAX_TEMP_PROCS
       saturated? && backlog? && temp_count < max_extra_processes
     end
 
-    # ------------- spawn ----------------------
+    # -------- spawn ---------------------------------------------------
     def spawn_temp
       return unless should_scale?
-
-      # 5-second redis lock to avoid races
       return unless redis.set("#{REDIS_PREFIX}:lock", 1, nx: true, ex: 5)
       return if redis.exists?("#{REDIS_PREFIX}:launching")
 
       redis.setex("#{REDIS_PREFIX}:launching", LAUNCH_COOLDOWN_SEC, 1)
 
+      # incremental id for this burst worker
+      instance_no = redis.incr("#{REDIS_PREFIX}:temp_counter")
+
+      # optional GC compact for baseline before forking
+      GC.start(full_mark: true, immediate_sweep: true, immediate_mark: true)
+      GC.compact if GC.respond_to?(:compact)
+
       env = {
         'SIDEKIQ_TEMP_INSTANCE' => '1',
-        'RAILS_ENV'             => Rails.env,
-        'LD_PRELOAD'            => LD_PRELOAD_JEMALLOC
+        'SIDEKIQ_TEMP_INDEX'    => instance_no.to_s,
+        'RAILS_ENV'             => Rails.env
       }.map { |k, v| "#{k}=#{v}" }.join(' ')
 
-      tag = "#{TEMP_TAG}-#{Time.now.to_i}"
-      FileUtils.touch(LOG_FILE) rescue nil # ensure log file exists
+      tag = "#{TEMP_TAG}-#{instance_no}-#{Time.now.to_i}"
+      FileUtils.touch(LOG_FILE) rescue nil
 
       cmd = <<~BASH.squish
         cd #{APP_ROOT} &&
@@ -138,7 +142,10 @@ class SidekiqAutoScaler
   end
 end
 
-# ------------ middleware hook ------------
+# Reset the counter each baseline boot
+SidekiqAutoScaler.redis.del("#{SidekiqAutoScaler::REDIS_PREFIX}:temp_counter") unless SidekiqAutoScaler.in_temp?
+
+# -------- middleware hook --------------------------------------------
 class AutoScalingMiddleware
   def call(*)
     SidekiqAutoScaler.spawn_temp if SidekiqAutoScaler.should_scale?
@@ -146,6 +153,6 @@ class AutoScalingMiddleware
   end
 end
 
-Sidekiq.configure_server do |cfg|
-  cfg.server_middleware { |chain| chain.add AutoScalingMiddleware }
+Sidekiq.configure_server do |config|
+  config.server_middleware { |chain| chain.add AutoScalingMiddleware }
 end
