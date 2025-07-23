@@ -1254,6 +1254,7 @@ class Invoice < ActiveRecord::Base
     xml.tag!("lr-inventory-reference",rec.contents.map(&:inventory_reference).join(', ')) if rec.is_a?(Lr)
     xml.tag!("date-of-delivery", TranstechHelper.notify_date_without_time(Lr.where(id:rec&.contents&.first&.lr_id)&.first&.delivered_at)) if rec.is_a?(Lr)#new
     xml.tag!("lr-product-category-name", rec.respond_to?(:lr_contents) ? rec.lr_contents&.first&.product_category_name : nil) if rec.is_a?(Lr)#new
+    xml.tag!("delivery-order-number", rec.respond_to?(:lr_contents) ? rec.lr_contents&.first&.delivery_order_number : nil) if rec.is_a?(Lr)#new
 
     if inner_level.blank?
       xml.tag!("other-charge", TranstechHelper.notify_price(rec.other_charge))
