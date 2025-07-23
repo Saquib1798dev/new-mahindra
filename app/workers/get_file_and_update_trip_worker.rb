@@ -1,6 +1,6 @@
 class GetFileAndUpdateTripWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'load_planner'
+  sidekiq_options queue: 'addnl'
 
   def perform(lane_id, file_name, retry_count)
     lane = Lane.find_by(id: lane_id)

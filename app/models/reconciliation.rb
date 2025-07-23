@@ -189,7 +189,7 @@ class Reconciliation < ActiveRecord::Base
     # self.send_later(:recompute!)
     if SidekiqWorker.is_worker_active?(ReconciliationRecomputeWorker)
       Rails.logger.info("Reconciliation---offline_recompute---ReconciliationRecomputeWorker---")
-      ReconciliationRecomputeWorker.set(queue: 'default_recompute').perform_async(self.id)
+      ReconciliationRecomputeWorker.set(queue: 'addnl').perform_async(self.id)
     else
       Rails.logger.info("Reconciliation---offline_recompute---DelayedJob---")
       self.send_later_with_options({queue: 'default_recompute'}, :recompute!)

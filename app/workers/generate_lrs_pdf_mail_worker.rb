@@ -1,7 +1,6 @@
 # app/workers/generate_lrs_pdf_mail_worker.rb
 class GenerateLrsPdfMailWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :mailers        # use :default if you don't separate queues
 
   # JSON-safe arguments only
   # email_ids → array of strings

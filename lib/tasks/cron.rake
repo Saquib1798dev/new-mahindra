@@ -428,7 +428,7 @@ namespace :cron do
           unless in_queue
             if SidekiqWorker.is_worker_active?(ConsignmentInvoiceExtendEwayValidityWorker)
               Rails.logger.info("Cron---eway_bill_validity_extension---ConsignmentInvoiceExtendEwayValidityWorker")
-              ConsignmentInvoiceExtendEwayValidityWorker.set(queue: 'eway', wait_until: _run_at).perform_async(ci.id)
+              ConsignmentInvoiceExtendEwayValidityWorker.set(queue: 'cygnet', wait_until: _run_at).perform_async(ci.id)
             else
               Rails.logger.info("Cron---eway_bill_validity_extension---DelayedJob")
               ci.send_later_with_options({queue: 'eway', run_at: _run_at}, :create_eway_record_for_extending_validity)

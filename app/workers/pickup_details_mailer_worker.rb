@@ -1,7 +1,6 @@
 # app/workers/pickup_details_mailer_worker.rb
 class PickupDetailsMailerWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :mailer   # change if you have a dedicated :mailers queue
 
   def perform(user_id, challan_id, manifest_id)
     user     = User.find_by(id: user_id)

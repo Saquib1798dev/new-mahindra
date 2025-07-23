@@ -1,7 +1,6 @@
 # app/workers/ba_mailer_worker.rb
 class BaMailerWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :mailers     # use your mailers queue if you have one
 
   # We pass only IDs + raw strings
   def perform(proc_req_id, service_provider_id, ba_email, ba_name)

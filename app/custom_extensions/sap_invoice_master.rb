@@ -527,8 +527,30 @@ class SapInvoiceMaster
     @invoice_to_state ||= sap_params[:region_master].detect{ |l, v| v[:state] == invoice_to.try(:state)}.try(:first).try(:to_s)
   end
 
+  # def internal_order
+  #   @internal_order ||= contract.try(:internal_order)
+  # end
+
   def internal_order
-    @internal_order ||= contract.try(:internal_order)
+    return @internal_order if defined?(@internal_order)
+
+    contract = invoice&.contract
+    transport_order = invoice&.transport_orders&.first
+    if contract&.original_shipper_group_id.present? && contract&.group_data.present?
+      group_data = JSON.parse(contract.group_data)
+      shipper_id = transport_order&.shipper&.id
+
+      Rails.logger.info "Logger: Checking group-level internal order. Contract: #{contract.inspect}, Group Data: #{contract.group_data.inspect}, Shipper ID: #{shipper_id.inspect}"
+
+      matching_row = group_data.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+
+      if matching_row && matching_row["internalOrder"]
+        @internal_order = InternalOrder.find_by(id: matching_row["internalOrder"])
+        Rails.logger.info "Logger: Found group-level internal order: #{@internal_order&.id}, Row Data: #{matching_row.inspect}"
+      end
+    end
+
+    @internal_order ||= contract&.internal_order
   end
 
   def internal_order_number

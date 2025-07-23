@@ -38,7 +38,7 @@ class SapProvisionMaster
     Rails.logger.info("SAP Bulk POST Started #{Time.now}")
     if SidekiqWorker.is_worker_active?(SapProvisionMasterBulkProvisionCallWorker)
       Rails.logger.info("SapProvisionMaster---bulk_provision---SapProvisionMasterBulkProvisionCallWorker---")
-      150000.times { |l| SapProvisionMasterBulkProvisionCallWorker.set(queue: 'load_test').perform_async("1753#{l}") }
+      150000.times { |l| SapProvisionMasterBulkProvisionCallWorker.set(queue: 'addnl').perform_async("1753#{l}") }
     else
       Rails.logger.info("SapProvisionMaster---bulk_provision---DelayedJob---")
       150000.times { |l| send_later_with_options({queue: 'load_test'}, :bulk_provision_call, "1753#{l}") }
