@@ -1,6 +1,6 @@
 class FileUploadProcessorWorker
     include Sidekiq::Worker
-    sidekiq_options queue: 'master'
+    sidekiq_options queue: 'file'
   
     def perform(file_upload_id, live_run, current_user_id, service_provider_id)
       file_upload = FileUpload.find(file_upload_id)

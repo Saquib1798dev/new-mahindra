@@ -1,7 +1,6 @@
 # app/workers/quote_summary_to_ops_worker.rb
 class QuoteSummaryToOpsWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :mailers        # or :default if you don’t use a mailers queue
 
   # Pass only JSON-safe args: quote_id (integer) and recipients (array of strings)
   def perform(quote_id, recipients)

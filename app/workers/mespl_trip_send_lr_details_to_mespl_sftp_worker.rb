@@ -1,7 +1,7 @@
 class MesplTripSendLrDetailsToMesplSftpWorker
   include Sidekiq::Worker
 
-  sidekiq_options queue: :mespl
+  sidekiq_options queue: :addnl
 
   def perform(record_id, record_class, task_hash, retry_count)
     record = record_class.constantize.find_by(id: record_id)
