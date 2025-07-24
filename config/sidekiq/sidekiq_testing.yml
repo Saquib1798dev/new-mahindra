@@ -1,46 +1,46 @@
 :concurrency: 30
-# 1) Put fastest / user-facing queues first, weight 3-4
+
+# 1) Put fastest / user-facing queues first, weight 3–4
 :queues:
-  - [default,        4]   # typical web-triggered jobs
-  - [mailers,        4]   # user mails often feel “real time”
-  - [event,          3]   # notifications / callbacks?
-  - [async,          2]   # small IO jobs
+  - [default,         4]  # typical web-triggered jobs
+  - [mailers,         4]  # user mails often feel “real time”
+  - [event,           3]  # notifications / callbacks?
+  - [async,           2]  # small IO jobs
 
 # 2) Medium queues
-  - [custom_mail,    2]
-  - [file,           2]
-  - [master,         2]
-  - [provision,      2]
-  - [provisionpost,  2]
-  - [addnl,          2]
+  - [custom_mail,     2]
+  - [file,            2]
+  - [master,          2]
+  - [provision,       2]
+  - [provisionpost,   2]
+  - [addnl,           2]
 
-# 3) Heavy / bulk queues weight 1-2, later in list
-  - [invoicepdf,     1]   # PDF generation = CPU + RAM
-  - [reports,        1]   # long SQL + PDF
+# 3) Heavy / bulk queues, weight 1–2, later in list
+  - [invoicepdf,      1]  # PDF generation = CPU + RAM
+  - [reports,         1]  # long SQL + PDF
   - [default_recompute, 1]
-  - [compute_eta,    1]
-  - [eway,           1]
-  - [rfp,            1]
-  - [mespl,          1]
-  - [load_planner,   1]
-  - [load_test,      1]   # test floods shouldn't win
+  - [compute_eta,     1]
+  - [eway,            1]
+  - [rfp,             1]
+  - [mespl,           1]
+  - [load_planner,    1]
+  - [load_test,       1]  # test floods shouldn't win
 
-
-# Redis connection (QA)
+# Redis connection
 :redis:
-  :url:  redis://logifreight.redis.cache.windows.net:6380/1
-  :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
-  :ssl: true
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
+    :ssl: true
 
   dev:
     :url: "redis://logifreight.redis.cache.windows.net:6380/0"
-    :password: '3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc='
+    :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
     :ssl: true
 
-
-
-#upgrade fast 
-#addnl 
-#cygnet slower 
-#provision
-#provisionpost
+# Notes:
+# - upgrade fast
+# - addnl
+# - cygnet slower
+# - provision
+# - provisionpost
