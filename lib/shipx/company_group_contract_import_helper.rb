@@ -156,8 +156,11 @@ module CompanyGroupContractImportHelper
       populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
       Rails.logger.info "Logger 3 -> modify_group_data #{data[:billing_logic_type].inspect}"
       data[:internal_order_id] = InternalOrder.where(number: data[:internal_order_number])&.last&.id if data[:internal_order_number].present?
-      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from].present?
-      data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to_id]}") }&.id if data[:invoice_to].present?
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data.inspect}"
+      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from_id].present?
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data[:invoice_from_id]}"
+      data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to_id]}") }&.id if data[:invoice_to_id].present?
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data[:invoice_to_id]}"
       return data 
     end
 
