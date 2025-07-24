@@ -121,7 +121,9 @@ def get_or_create_contract(sp, data, contract_type = nil)
 end
 
 def populate_invoice_from_and_to_facility(sp, data)
+  Rails.logger.info "Step 1: Starting populate_invoice_from_and_to_facility with data: #{data.inspect}"
   data[:invoice_from_id] = get_facility_by_id_or_code_or_name(sp, data[:invoice_from]).try(:id)
+  Rails.logger.info "Step 2: Starting populate_invoice_from_and_to_facility with data: #{data[:invoice_from_id]}"
   customer = sp.primary_customers.find_by_code(normalize_name(data[:customer_code]))
   data[:invoice_to_id] = get_facility_by_id_or_code_or_name(customer, data[:invoice_to]).try(:id) if customer.present?
   internal_order = (customer.present? && data[:internal_order_number].present? ? sp.find_valid_customer_internal_order({customer_id: customer.id, number: data[:internal_order_number]}).last : nil)
