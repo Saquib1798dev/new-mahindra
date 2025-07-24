@@ -153,14 +153,16 @@ module CompanyGroupContractImportHelper
       data[:company_group] =  data[:shippers].any? { |shipper| shipper.id == data[:shipper].first.id }
       Rails.logger.info "Logger 2 -> modify_group_data #{data[:company_group].inspect}"
       data[:billing_logic_type] = data[:billing_logic_type] if data[:billing_logic_type].present?
-      populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
-      Rails.logger.info "Logger 3 -> modify_group_data #{data[:billing_logic_type].inspect}"
+      Rails.logger.info "Logger 3.0 -> modify_group_data bhartee sahare sonu sahare#{data.inspect} ---#{data[:invoice_from_id]} ----#{data[:invoice_from_id]}---#{data[:invoice_from]}-----#{data[:invoice_to]}"
+      data = populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
+      Rails.logger.info "Logger 3.1 -> modify_group_data bhartee sahare sonu sahare #{data.inspect} ---#{data[:invoice_from_id]} ----#{data[:invoice_from_id]}---#{data[:invoice_from]}-----#{data[:invoice_to]}"
       data[:internal_order_id] = InternalOrder.where(number: data[:internal_order_number])&.last&.id if data[:internal_order_number].present?
       Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data.inspect}"
-      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from_id].present?
-      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data[:invoice_from_id]}"
+      # data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from_id].present?
+      data[:invoice_from_id] =  sp.facility_list_with_code.find { |name, id| name.include?(data[:invoice_from].to_s) }&.last if data[:invoice_from]
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare#{data[:invoice_from_id]}"
       data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to_id]}") }&.id if data[:invoice_to_id].present?
-      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data[:invoice_to_id]}"
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare #{data[:invoice_to_id]}"
       return data 
     end
 

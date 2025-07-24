@@ -134,6 +134,7 @@ def populate_invoice_from_and_to_facility(sp, data)
     data[:profit_center] ||= internal_order.try(:profit_center)
     data[:business_area] ||= internal_order.try(:business_area)
   end
+  return data
 end
 
 def get_facility_by_id_or_code_or_name(company, term)
