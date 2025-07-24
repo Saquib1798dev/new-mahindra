@@ -148,16 +148,16 @@ module CompanyGroupContractImportHelper
       data[:contract] = Contract.where(name: data[:name]).last
       data[:original_shipper_group_id] =  CompanyGroup.where("name = ?", data[:original_customer_group_code])&.last&.id  if data[:original_customer_group_code].present?
       data[:shippers] = CompanyGroup.find(data[:original_shipper_group_id]).companies if data[:original_shipper_group_id]
-      data[:shipper] = Company.where(name: "3M INDIA LIMITED")
+      data[:shipper] = Company.where(name: data["shipper"])
       Rails.logger.info "Logger 1 -> modify_group_data #{data[:shippers].inspect}"
       data[:company_group] =  data[:shippers].any? { |shipper| shipper.id == data[:shipper].first.id }
       Rails.logger.info "Logger 2 -> modify_group_data #{data[:company_group].inspect}"
       data[:billing_logic_type] = data[:billing_logic_type] if data[:billing_logic_type].present?
-      Rails.logger.info "Logger 3 -> modify_group_data #{data[:billing_logic_type].inspect}"
       populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
+      Rails.logger.info "Logger 3 -> modify_group_data #{data[:billing_logic_type].inspect}"
       data[:internal_order_id] = InternalOrder.where(number: data[:internal_order_number])&.last&.id if data[:internal_order_number].present?
-      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from]}") }&.last&.id if data[:invoice_from].present?
-      data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to]}") }&.id if data[:invoice_to].present?
+      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from].present?
+      data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to_id]}") }&.id if data[:invoice_to].present?
       return data 
     end
 
