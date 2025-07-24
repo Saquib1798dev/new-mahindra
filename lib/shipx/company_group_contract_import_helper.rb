@@ -161,7 +161,7 @@ module CompanyGroupContractImportHelper
       # data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from_id].present?
       data[:invoice_from_id] =  sp.facility_list_with_code.find { |name, id| name.include?(data[:invoice_from].to_s) }&.last if data[:invoice_from]
       Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare#{data[:invoice_from_id]}"
-      data[:invoice_to_id] = sp.facility_list_with_code.find { |name, id| name.include?(data[:invoice_to].to_s) }&.last if data[:invoice_to]
+      data[:invoice_to_id] = data[:shipper].facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to_id]}") }&.id if data[:invoice_to_id].present?
       Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare #{data[:invoice_to_id]}"
       return data 
     end
