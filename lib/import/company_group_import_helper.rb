@@ -263,7 +263,7 @@ def add_or_modify_contract(sp, lane_service, data, current_company = nil, contra
 end
 
   def update_contract_data(sp, data, current_company = nil, contract_type)
-    Rails.logger.info "Entered update_contract_data"
+    Rails.logger.info "Entered update_contract_data #{data[:billing_logic_type]}"
     Rails.logger.info "Contract: #{data[:contract]&.id} - #{data[:contract]&.name}"
     contract = data[:contract]
     return unless contract.present? 
@@ -318,11 +318,12 @@ end
     hash = Hash.new.tap do |hash|
       if data[:original_shipper_group_id].present?
         hash[:original_shipper_group_id] = data[:original_shipper_group_id]
+        hash[:billing_logic_type] = "Weight"
         hash[:group_data] = updated_group_data_json
       end
     end
     contract.update(hash) if contract.present?
-    Rails.logger.info "Contract updated with group_data: #{contract.id}"
+    Rails.logger.info "Contract updated with group_data: #{contract}"
   end
 
 def is_ftl_service?(service_name, sp)
