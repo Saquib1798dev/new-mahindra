@@ -260,10 +260,13 @@ def add_or_modify_contract(sp, lane_service, data, current_company = nil, contra
 end
 
   def update_contract_data(sp, data, current_company = nil, contract_type)
+    Rails.logger.info "Entered update_contract_data"
+    Rails.logger.info "Contract: #{data[:contract]&.id} - #{data[:contract]&.name}"
     contract = data[:contract]
     return unless contract.present? 
     group_data = data[:contract].group_data.present? ? JSON.parse(data[:contract].group_data) : {}
-    # ✅ Clean up empty rows first
+    Rails.logger.info "Existing group_data keys: #{group_data.keys}"
+    # Clean up empty rows first
     group_data.delete_if do |key, row|
       row["rowId"] == "row-" &&
       row["invoiceOrderFrom"].blank? &&
@@ -273,16 +276,18 @@ end
     end
 
     shipper_id = data[:shipper].first.id
-    row_id = "row-#{shipper_id}"
+    row_id = "row-#{shipper_id}-#{data[:internal_order_id]}"
+    Rails.logger.info "Calculated row_id: #{row_id}"
+    # found_key = nil
 
-    found_key = nil
-
-    group_data.each do |key, row|
-      if row["rowId"] == row_id
-        found_key = key
-        break
-      end
-    end
+    # group_data.each do |key, row|
+    #   if row["rowId"] == row_id
+    #     found_key = key
+    #     break
+    #   end
+    # end
+    found_key = group_data.find { |_, row| row["rowId"] == row_id }&.first
+    Rails.logger.info "Found matching row key: #{found_key || 'None'}"
 
     # Prepare new row data
     new_row = {
@@ -294,12 +299,14 @@ end
     }
 
     if found_key
-      # ✅ Update existing row
+      # Update existing row
       group_data[found_key] = new_row
+      Rails.logger.info "Updated existing group_data at key #{found_key}"
     else
       # ➕ Add new row with next index
       next_index = group_data.keys.map(&:to_i).max.to_i + 1
       group_data[next_index.to_s] = new_row
+      Rails.logger.info "Inserted new group_data at index #{next_index}"
     end
 
     # Finally, convert it back to JSON
@@ -312,6 +319,7 @@ end
       end
     end
     contract.update(hash) if contract.present?
+    Rails.logger.info "Contract updated with group_data: #{contract.id}"
   end
 
 def is_ftl_service?(service_name, sp)

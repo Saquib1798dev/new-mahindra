@@ -33,13 +33,20 @@ module CompanyGroupContractImportHelper
 
     def update_company_group_on_contract(data, creator, sp, pc, current_user_id, contract_type = nil)
       begin
+        Rails.logger.info "Step 1: Starting update_company_group_on_contract with data: #{data.inspect}"
         shipx_customer = pc.try(:shipx_customer).presence || sp.try(:shipx_customer).presence || sp
+        Rails.logger.info "shipx_customer resolved as: #{shipx_customer.inspect}"
         modify_group_data(data, creator, sp, pc, current_user_id, shipx_customer, contract_type)
+        Rails.logger.info "Step 2: After modify_group_data, data: #{data.inspect}"
         current_user = User.where(id: current_user_id).last
+        Rails.logger.info "Step 3: Current user found: #{current_user&.id}, Company: #{current_user&.employed_by&.id}"
         validate_group_data(data, shipx_customer, sp, creator, pc, contract_type)
+        Rails.logger.info "Step 4: Validation passed"
         update_contract_data(sp,data, current_user.try(:employed_by), contract_type)
+        Rails.logger.info "Step 5: update_contract_data complete"
       rescue Exception => ex
         error_message = ex.present? && ex.message || "Exception during import "
+        Rails.logger.error "Exception occurred: #{error_message}"
         puts "#{@counter}|Error|#{difftime(Time.current , @t0)}"
         raise IndividualRecordError.new(error_message)  #to roll back this record
       end
@@ -151,12 +158,12 @@ module CompanyGroupContractImportHelper
       data[:internal_order_id] = InternalOrder.where(number: data[:internal_order_number])&.last&.id if data[:internal_order_number].present?
       data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from]}") }&.last&.id if data[:invoice_from].present?
       data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to]}") }&.id if data[:invoice_to].present?
+      return data 
     end
 
     def validate_group_data(data,shipx_customer, sp=nil, creator, pc, contract_type)
-      errors=[]
       errors = []
-
+      Rails.logger.info "validate_group_data errors start#{errors}"
       # Checking mandatory fields
       errors << "Contract Name is mandatory" if data[:contract].blank?
       errors << "Group id is mandatory" if data[:original_shipper_group_id].blank?
@@ -165,7 +172,7 @@ module CompanyGroupContractImportHelper
       errors << "Internal Order Number is mandatory" if data[:internal_order_id].blank?
       errors << "Invoice from is mandatory" if data[:invoice_from_id].blank?
       errors << "Invoice to is mandatory" if data[:invoice_to_id].blank?
-
+      Rails.logger.info "validate_group_data errors ending #{errors}"
       errors
     end
 

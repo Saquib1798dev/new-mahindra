@@ -111,6 +111,7 @@ class CompanyGroupContractImport < BaseImport
            }
 
   def freight_contract_create_or_update(primary_hash, data_object, live_run, sheet_name = nil)
+    Rails.logger.info "freight_contract_create_or_update bhartee sahare #{sheet_name}"
     if sheet_name.eql? "CompanyGroup"
       attrs   = data_object[:header].except(:missing_value_fields).with_indifferent_access
       pc      = ServiceProvider.find_by_code(attrs[:customer_code]) if !@service_provider.shipx_customer? && 
