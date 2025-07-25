@@ -324,8 +324,8 @@
       <td style="text-align: right;"><xsl:value-of select='charges/cgst-tax/amount'/></td>
     </tr>
     <tr style="font-size:8.5px;">
-      <td><b>SGST (Service Tax)&#160;<xsl:value-of select='charges/cgst-tax/sgst-percentage'/>%</b></td>
-      <td style="text-align: right;"><xsl:value-of select='charges/cgst-tax/amount'/></td>
+      <td><b>SGST (Service Tax)&#160;<xsl:value-of select='charges/sgst-tax/sgst-percentage'/>%</b></td>
+      <td style="text-align: right;"><xsl:value-of select='charges/sgst-tax/amount'/></td>
     </tr>
    </xsl:when>
       </xsl:choose>
@@ -365,7 +365,7 @@ Forward Charge.</span></p> -->
     transport of goods supplied by us during the Financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge'.</b></p>
   <br/>
   For <b>MAHINDRA LOGISTICS LIMITED.</b><br/><br/><br/><br/>
-  (Authorised Signatory)<br/>
+  (Authorised Signatory)<br/><br/>
   <p style="font-size: 9pt; width:400px;">
     <b>Head Office address : </b><!--<xsl:value-of select="service-provider-address-text"/>-->Mahindra Logistics Limited 10th Floor, Arena Space, Plot No.20, JVLR Road, Near Majas Bus Depot, Jogeshwari (East), Mumbai - 400060<br/>
   </p>
