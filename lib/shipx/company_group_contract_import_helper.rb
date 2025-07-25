@@ -1,6 +1,8 @@
 require "#{Rails.root.to_s}/lib/import/base_import.rb"
 require "#{Rails.root.to_s}/lib/import/lane_import_helper.rb"
 require "#{Rails.root.to_s}/lib/import/company_group_import_helper.rb"
+require "#{Rails.root.to_s}/lib/import/contract_import_helper.rb"
+
 
 module CompanyGroupContractImportHelper
   class << self
@@ -82,7 +84,9 @@ module CompanyGroupContractImportHelper
       data[:invoice_to_id] = nil if contract_type == GENERAL_CONTRACT
       data[:invoice_from_id] = nil if contract_type == GENERAL_CONTRACT
       populate_pod_accounting_and_bill_facility(sp, data)
+      Rails.logger.info "Billing Cycle Period from input: #{data[:billing_cycle_period].inspect}"
       data[:billing_cycle_period] = data[:billing_cycle_period].presence || Contract::BILLING_CYCLE_PERIOD_MONTHLY
+      Rails.logger.info "Billing Cycle Period from input: #{data[:billing_cycle_period].inspect}"
       data[:provided_service_option_id] = get_provided_service_option_id(sp, data[:service_name])
       data[:is_contract_lane] = true
       data[:creator] = creator
