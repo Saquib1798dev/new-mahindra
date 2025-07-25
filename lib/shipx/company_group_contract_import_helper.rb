@@ -69,6 +69,7 @@ module CompanyGroupContractImportHelper
     end
 
     def modify_data(data, creator, sp, pc=nil, current_user_id=nil, shipx_customer=nil, contract_type=nil)
+      Rails.logger.info "modify_data contract data ->  #{data.inspect}---#{data[:billing_cycle_period]}"
       unless is_attached_vehicle_contract?(data)
         populate_origin_coordinate(pc.present? ? pc : sp, data)
         populate_destination_coordinate(pc.present? ? pc : sp, data)
@@ -136,8 +137,8 @@ module CompanyGroupContractImportHelper
       data[:rating_category] = data[:rating_category].presence
       data[:is_lane_match_external] = ["y", "yes", "true"].include?(data[:is_lane_match_external].to_s.downcase)
       data[:is_rateable_units_external] = ["y", "yes", "true"].include?(data[:is_rateable_units_external].to_s.downcase)
-      hash[:when_to_invoice]         = convert_when_to_invoice_string(data[:when_to_invoice]) if data[:when_to_invoice].present? || contract.nil?
-      hash[:when_to_provision]       = convert_when_to_provision_string(data[:when_to_provision]) if data[:when_to_provision].present? || contract.nil?
+      data[:when_to_invoice]         = convert_when_to_invoice_string(data[:when_to_invoice]) if data[:when_to_invoice].present? || contract.nil?
+      data[:when_to_provision]       = convert_when_to_provision_string(data[:when_to_provision]) if data[:when_to_provision].present? || contract.nil?
       # Rails.logger.info "Logger 1 -> modify_data #{data.inspect}"
       # data[:original_shipper_id] = pc.primary_customers.find_by_code(data[:original_customer_code]).try(:id) if pc.present? && pc.shipx_customer? && data[:original_customer_code].present?
       # # data[:original_shipper_group_id] = CompanyGroupCompany.includes(:company_group).references(:company_group).where(parent_id: sp.id).where("company_groups.name = ?", data[:original_customer_group_code]).last&.company_group_id if data[:original_customer_group_code].present?
