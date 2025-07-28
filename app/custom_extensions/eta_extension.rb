@@ -61,7 +61,7 @@ class EtaExtension
       Rails.logger.info("---initially #{fc_key}--#{lr.try(:current_eta)}---#{ lr.try(:current_eta)&.strftime("%A")}-")
       unless sorted_facility.keys.include?(fc_key)
         sorted_facility[fc_key] = count
-        Rails.logger.info("========== final count if #{count} #{ (lr.try(:current_eta) + count.day)&.strftime("%A")}=========")
+          Rails.logger.info("========== final count if #{count} #{lr.try(:current_eta)&.strftime("%A")}=========")
         if lr.current_eta.present? && (lr.try(:current_eta) + count.day)&.strftime("%A") == "Sunday"
           count = count + 1
           sorted_facility[fc_key] = count
