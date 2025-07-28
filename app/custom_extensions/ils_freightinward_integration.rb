@@ -38,7 +38,7 @@ private
     records = lrs.map do |lr|
       {
         "LR_Number" => lr&.number,
-        "Dispatch_Consignment_No" => fetch_trip_sheet_number(invoice,lr),
+        "Dispatch_Consignment_No" => fetch_trip_sheet_number(invoice,lr), ## Need to discuss with Varghese
         "Consignee_Code" => lr&.consignee_company&.code,
         "Vendor_Invoice_Number" => lr&.invoice&.vendor_invoice_number,
         "Invoice_Date" => lr&.invoice.invoice_date&.strftime("%Y-%m-%d"),
@@ -64,8 +64,10 @@ private
 
   def fetch_trip_sheet_number(invoice,lr)
     if invoice&.transport_orders.count == 1
+      Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice")
       return ""
     else
+      Rails.logger.info("IlsFreightinwardIntegration: Inside multiple trip for one invoice")
       return lr&.manifests&.last&.number
     end
   end
@@ -73,9 +75,9 @@ private
   def invoice_attachment(lr)
     begin
       attachment = lr&.invoice&.attachments&.where(attachable_type: "Invoice")&.last
-      return unless attachment&.document&.url
+      return unless attachment&.document&.path
 
-      full_url = "#{request&.base_url}#{attachment&.document&.url}"
+      full_url = "#{request&.base_url}#{attachment&.document&.path}"
       Rails.logger.info("IlsFreightinwardIntegration: Invoice attachment URL: #{full_url}")
       full_url
     rescue => e
@@ -87,20 +89,22 @@ private
   def pod_attachment(lr)
     begin
       attachment = lr&.attachments&.where(document_type: "EPOD")&.last
-      return unless attachment&.document&.url
+      return unless attachment&.document&.path
 
-      full_url = "#{request.base_url}#{attachment.document.url}"
-      Rails.logger.info("IlsFreightinwardIntegration: POD attachment URL: #{full_url}")
-      full_url
+      actual_file_path = Rails.root.join("public/system", attachment.document.path.gsub(%r{^.*attachments}, "attachments"))
+      Rails.logger.info("IlsFreightinwardIntegration: POD attachment path: #{actual_file_path}")
+
+      return actual_file_path if File.exist?(actual_file_path)
     rescue => e
       Rails.logger.error("IlsFreightinwardIntegration: Error fetching POD attachment: #{e.message}")
-      nil
+      return nil
     end
   end
 
   def convert_pdf_to_base64(url)
     begin
-      file_content = URI.open(url).read
+      return nil if url.blank?
+      file_content = open(url).read
       base64_encoded = Base64.strict_encode64(file_content)
       Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded.bytesize} bytes")
       base64_encoded
