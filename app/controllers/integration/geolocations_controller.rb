@@ -67,6 +67,15 @@ class Integration::GeolocationsController < Integration::IntegrationsController
       if manifest.present?
          # validate location id
         check_location_id_from_trip(manifest, location_id)
+
+        # validate equipment id
+        check_equipment_id(manifest, equipment_id)
+
+        # validate GPS unit id
+        check_gps_unit_id(manifest, gps_unit_id)
+
+        # validate GPS vendor
+        check_gps_vendor(gps_vendor)
       else
         error_message("Shipment_Id not found")
       end
@@ -76,6 +85,26 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
     # validate event code
     # check_event_code(event_code)
+  end
+
+  def check_gps_vendor(gps_vendor)
+    error_message("Entered wrong GpsVendor") unless gps_vendor == "MMI"
+  end
+
+  def check_gps_unit_id(manifest, gps_unit_id)
+    if gps_unit_id.present?
+      error_message("GPSUnitID doesn't matched with trip's challan") unless manifest.challan&.gps_device&.identifier == gps_unit_id
+    else
+      error_message("GPSUnitID is blank")
+    end
+  end
+
+  def check_equipment_id(manifest, equipment_id)
+    if equipment_id.present?
+      error_message("Equipment_Id doesn't matched with trip") unless manifest.vehicle_number == equipment_id
+    else
+      error_message("Equipment_Id is blank")
+    end
   end
 
   def check_location_id_from_trip(manifest, location_id)
