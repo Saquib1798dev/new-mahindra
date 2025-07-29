@@ -1,4 +1,4 @@
-:concurrency: 30
+:concurrency: 25
 
 # 1) Put fastest / user-facing queues first, weight 3–4
 :queues:
@@ -9,8 +9,8 @@
 
 # 2) Medium queues
   - [custom_mail,     2]
-  - [file,            2]
-  - [master,          2]
+  #- [file,            2]
+  #- [master,          2]
   - [provision,       2]
   - [provisionpost,   2]
   - [addnl,           2]
