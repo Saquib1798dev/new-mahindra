@@ -3,18 +3,30 @@ class Integration::GeolocationsController < Integration::IntegrationsController
   #ssl_required  :track
 
   def track
+    Rails.logger.error("inside track")
     tracking_impl_klass = params[:track_type] == "lr" ? ptl_tracking_impl_klass : gps_impl_klass
+    Rails.logger.error("tracking_impl_klass #{tracking_impl_klass}")
     raise APIError.new(message: "Unknown source", status: APIError::RecordInvalid, code: "API00021") unless tracking_impl_klass.present?
     params[:user] = current_user
-    tracking_impl_klass.new(current_company).record_location(params)
+    is_invalid = check_validations(params)
 
-    respond_to do |format|
-      if tracking_impl_klass.to_s == "InfotrackGpsIntegration"
-        format.json { render json: { success: success_message }.as_json }
-      else
-	format.json { render json: { success: success_message }.as_json }
-        format.xml  { render xml: success_message.to_xml(root: :success) }
-	format.any  { render json: { success: success_message }.as_json }
+    if is_invalid.present?
+      respond_to do |format|
+        format.xml  { render xml: error_message(is_invalid[:message]).to_xml(root: :error) }
+        format.json { render json: { error: error_message(is_invalid[:message]) }.as_json }
+        format.any  { render json: { error: error_message(is_invalid[:message]) }.as_json }
+      end
+    else
+      tracking_impl_klass.new(current_company).record_location(params)
+
+      respond_to do |format|
+        if tracking_impl_klass.to_s == "InfotrackGpsIntegration"
+          format.json { render json: { success: success_message }.as_json }
+        else
+  	      format.json { render json: { success: success_message }.as_json }
+          format.xml  { render xml: success_message.to_xml(root: :success) }
+  	      format.any  { render json: { success: success_message }.as_json }
+        end
       end
     end
   end
@@ -23,6 +35,10 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
   def success_message
     { message: "succesfully recorded geolocation" }
+  end
+
+  def error_message(message)
+    { message: message }
   end
 
   def gps_impl_klass
@@ -37,4 +53,37 @@ class Integration::GeolocationsController < Integration::IntegrationsController
     current_user.try(:employed_by)
   end
 
+  def check_validations(params)
+    trip_no = params["TransmissionDetails"]["Shipment"]["Shipment_Id"]
+    location_id = params["TransmissionDetails"]["Shipment"]["Stops"]["Stop"]["Location_Id"]
+    event_code = params["TransmissionDetails"]["Shipment"]["Events"]["Event"]["EventCode"]
+    equipment_id = params["TransmissionDetails"]["Shipment"]["Equipment"]["Equipment_Id"]
+    gps_unit_id = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSUnitID"]
+    gps_vendor = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSVendor"]
+
+    if trip_no.present?
+      manifest = Manifest.find_by_number(trip_no)
+
+      if manifest.present?
+         # validate location id
+        check_location_id_from_trip(manifest, location_id)
+      else
+        error_message("Shipment_Id not found")
+      end
+    else
+      error_message("Shipment_Id is blank")
+    end
+
+    # validate event code
+    # check_event_code(event_code)
+  end
+
+  def check_location_id_from_trip(manifest, location_id)
+    if location_id.present?
+      lr = manifest.lrs.select{|lr| lr.consignor_address_id == location_id || lr.consignee_address_id == location_id }
+      error_message("Location_Id doesn't matched with trip LR's") unless lr.present?
+    else
+      error_message("Location_Id is blank")
+    end
+  end
 end
