@@ -77,12 +77,14 @@ private
       attachment = lr&.invoice&.attachments&.where(attachable_type: "Invoice")&.last
       return unless attachment&.document&.path
 
-      full_url = "#{request&.base_url}#{attachment&.document&.path}"
-      Rails.logger.info("IlsFreightinwardIntegration: Invoice attachment URL: #{full_url}")
-      full_url
+      # full_url = "#{request&.base_url}#{attachment&.document&.path}"
+      actual_file_path = Rails.root.join("public/system", attachment.document.path.gsub(%r{^.*attachments}, "attachments"))
+      Rails.logger.info("IlsFreightinwardIntegration: Invoice attachment URL: #{actual_file_path}")
+
+      return actual_file_path if File.exist?(actual_file_path)
     rescue => e
       Rails.logger.error("IlsFreightinwardIntegration: Error fetching invoice attachment: #{e.message}")
-      nil
+      return nil
     end
   end
 
