@@ -3,8 +3,8 @@ Migration::Application.configure do
 
   # The production environment is meant for finished, "live" apps.
   # Code is not reloaded between requests
-  Rails.logger = Logger.new(STDOUT)
-  Rails.logger.level = Logger::DEBUG
+  # Rails.logger = Logger.new(STDOUT)
+  # Rails.logger.level = Logger::DEBUG
   
   config.cache_classes = true
 
