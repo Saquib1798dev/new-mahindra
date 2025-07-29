@@ -12,9 +12,9 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
     if is_invalid.present?
       respond_to do |format|
-        format.xml  { render xml: error_message(is_invalid[:message]).to_xml(root: :error) }
-        format.json { render json: { error: error_message(is_invalid[:message]) }.as_json }
-        format.any  { render json: { error: error_message(is_invalid[:message]) }.as_json }
+        format.xml  { render xml: error_message(is_invalid).to_xml(root: :error) }
+        format.json { render json: { error: error_message(is_invalid) }.as_json }
+        format.any  { render json: { error: error_message(is_invalid) }.as_json }
       end
     else
       tracking_impl_klass.new(current_company).record_location(params)
@@ -54,6 +54,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
   end
 
   def check_validations(params)
+    errors = []
     trip_no = params["TransmissionDetails"]["Shipment"]["Shipment_Id"]
     location_id = params["TransmissionDetails"]["Shipment"]["Stops"]["Stop"]["Location_Id"]
     event_code = params["TransmissionDetails"]["Shipment"]["Events"]["Event"]["EventCode"]
@@ -66,53 +67,53 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
       if manifest.present?
          # validate location id
-        check_location_id_from_trip(manifest, location_id)
+        errors << check_location_id_from_trip(manifest, location_id)
 
         # validate equipment id
-        check_equipment_id(manifest, equipment_id)
+        errors << check_equipment_id(manifest, equipment_id)
 
         # validate GPS unit id
-        check_gps_unit_id(manifest, gps_unit_id)
+        errors << check_gps_unit_id(manifest, gps_unit_id)
 
         # validate GPS vendor
-        check_gps_vendor(gps_vendor)
+        errors << check_gps_vendor(gps_vendor)
       else
-        error_message("Shipment_Id not found")
+        errors << "Shipment_Id not found"
       end
     else
-      error_message("Shipment_Id is blank")
+      errors << "Shipment_Id is blank"
     end
-
+    errors.compact.join(", ")
     # validate event code
     # check_event_code(event_code)
   end
 
   def check_gps_vendor(gps_vendor)
-    error_message("Entered wrong GpsVendor") unless gps_vendor == "MMI"
+    "Entered wrong GpsVendor" unless gps_vendor == "MMI"
   end
 
   def check_gps_unit_id(manifest, gps_unit_id)
     if gps_unit_id.present?
-      error_message("GPSUnitID doesn't matched with trip's challan") unless manifest.challan&.gps_device&.identifier == gps_unit_id
+      "GPSUnitID doesn't matched with trip's challan" unless manifest.challan&.gps_device&.identifier == gps_unit_id
     else
-      error_message("GPSUnitID is blank")
+      "GPSUnitID is blank"
     end
   end
 
   def check_equipment_id(manifest, equipment_id)
     if equipment_id.present?
-      error_message("Equipment_Id doesn't matched with trip") unless manifest.vehicle_number == equipment_id
+      "Equipment_Id doesn't matched with trip" unless manifest.vehicle_number == equipment_id
     else
-      error_message("Equipment_Id is blank")
+      "Equipment_Id is blank"
     end
   end
 
   def check_location_id_from_trip(manifest, location_id)
     if location_id.present?
       lr = manifest.lrs.select{|lr| lr.consignor_address_id == location_id || lr.consignee_address_id == location_id }
-      error_message("Location_Id doesn't matched with trip LR's") unless lr.present?
+      "Location_Id doesn't matched with trip LR's" unless lr.present?
     else
-      error_message("Location_Id is blank")
+      "Location_Id is blank"
     end
   end
 end
