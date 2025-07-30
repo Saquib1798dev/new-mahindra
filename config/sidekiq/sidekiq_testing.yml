@@ -1,4 +1,4 @@
-:concurrency: 30
+:concurrency: 35
 
 # 1) Put fastest / user-facing queues first, weight 3–4
 :queues:
