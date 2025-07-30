@@ -110,6 +110,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
   def check_location_id_from_trip(manifest, location_id)
     if location_id.present?
+      location_id = location_id.to_i
       lr = manifest.lrs.select{|lr| lr.consignor_address_id == location_id || lr.consignee_address_id == location_id }
       "Location_Id doesn't matched with trip LR's" unless lr.present?
     else
