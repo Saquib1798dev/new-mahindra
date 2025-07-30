@@ -32,13 +32,14 @@ class MnmObExtension
       else
         []
       end
-    unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && (invoice&.shipper_id.eql?489048)
+    unless (manifests.any? { |manifest| manifest&.truck_category&.name&.casecmp('CONVOY')&.zero? }) && [489048, 489339, 489089].include?(invoice&.shipper_id) #old code (invoice&.shipper_id.eql?489048)
       extension = Extension.where(extension_point_type:"Property Extension", extension_point: 'invoice_extended_properties', class_name:"MnmObExtension", method_name: "send_invoice_pdf")
       invoice.try(:sign_invoice_pdf, creator, creator.try(:company_id))
       #sidekiq delayed job change
       Rails.logger.info("before the if statement-InvoicePdfWorker-xxxx")
       #this is the condition
       #add the logic for the #I1763 send the invoice to sftp
+      vendor_name = invoice&.vendor&.name
       vendor_id   = invoice&.vendor&.id
       customer_id = invoice&.customer&.id
       excluded_vendors = extension.map { |e| e.company.name }
