@@ -2,7 +2,7 @@ class FileUploadProcessorWorker
   include Sidekiq::Worker
   sidekiq_options queue: :file, retry: 2, backtrace: true
 
-  LOCK_TTL = 1.hour.to_i
+  LOCK_TTL = 2.hour.to_i
 
   def perform(file_upload_id, live_run = true, current_user_id = nil, service_provider_id = nil)
     got_lock = acquire_lock(file_upload_id)
