@@ -13,6 +13,7 @@ class AutoDispatch
 	end
 
 	def auto_dispatch_shipment(event)
+		Rails.logger.info("inside auto_dispatch_shipment event: #{event.inspect}")
 		eventable = event.eventable
 		if eventable.is_a?(TransportOrder)
 			user = eventable.creator
@@ -42,7 +43,11 @@ class AutoDispatch
 				dispatch_lr_params = build_lr_dispatch_params(event, lr_disptach_facility_id)
 				auto_dispatch_lr(eventable, dispatch_lr_params, trip)
 			end
-			if trip.get_first_pickup_lrs.include?(eventable) && !trip.dispatched?
+			Rails.logger.info("mytrip #{trip.id}")
+			Rails.logger.info("eventable number #{eventable&.number}")
+			Rails.logger.info("manifest_stops #{trip.manifest_stops}")
+			Rails.logger.info("manifest_stops #{trip.manifest_stops.count}")
+			if !trip.dispatched? #trip.get_first_pickup_lrs.include?(eventable)
 				dispatch_trip_params = build_trip_dispatch_params(event, trip_dispatch_fc_id)
 				auto_disptach_trip(trip, dispatch_trip_params)
 			end
