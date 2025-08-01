@@ -23,6 +23,7 @@ class DmsIntegration
 
   def notify_dms(event)
     Rails.logger.info "dmschecking: #{event.event_type}"
+    #here
     @event = event.presence
     @lr = @event.try(:eventable)
     #return if @lr.events.where("description like ?", "DMS trigger 2 passed").present?
@@ -34,7 +35,7 @@ class DmsIntegration
         ConsignmentInvoiceNotificationWorker.perform_async(ci.id, @event.event_type)
       else
         Rails.logger.info("DmsIntegration: fallback to DelayedJob for CI #{ci.id}")
-        DmsIntegration.new.send_later(:notify_ci, ci, @event.event_type)
+        send_later(:notify_ci, ci, @event.event_type)
       end
     end
     
