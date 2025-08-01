@@ -9850,19 +9850,19 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
-      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days.zero?
+      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days&.zero?
       transit_hours = 0
     end
 
     if delivery_calendar.blank? || delivery_calendar.not_working?
-      start_time + (transit_days.zero? ? transit_hours.hours : transit_days.days)
+      start_time + (transit_days&.zero? ? transit_hours.hours : transit_days&.days)
     else
-      if transit_days.zero?
+      if transit_days&.zero?
         atime = start_time + transit_hours.hours
         atime = delivery_calendar.opening_time_on_date(atime + 1.day) while !delivery_calendar.open_on_day?(atime)
         atime
       else
-        atime = start_time + transit_days.days
+        atime = start_time + transit_days&.days
         atime = atime + 1.day while !delivery_calendar.open_on_day?(atime)
         delivery_calendar.closing_time_on_date(atime)
       end
@@ -9877,8 +9877,12 @@ end
     current_time = current_time.in_time_zone if current_time.present?
     destination = destination_coordinate
     company = service_provider if company.blank?
+    Rails.logger.info("Lr: #{self.inspect} origin_coordinate #{origin_coordinate} ")
+    Rails.logger.info("Lr: #{self.inspect} current_time #{current_time} ")
+    Rails.logger.info("Lr: #{self.inspect} destination #{destination} ")
+    Rails.logger.info("Lr: #{self.inspect} tc_id #{tc_id} ")
     new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
-    no_of_days = (new_eta.to_date - current_time.to_date).to_i
+    no_of_days = new_eta&.to_date.present? && current_time&.to_date.present? ? (new_eta&.to_date - current_time&.to_date).to_i : 1
      Rails.logger.info("#{no_of_days} no_of_days #{self.id}")
     no_of_days
   end
