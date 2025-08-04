@@ -35,10 +35,12 @@ class AutoDispatch
 			if trip.invalid_lr_present?
 				trip.lrs.each do |lr|
 					errors = eventable.first_step_common_errors
-					reasons << "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}" if errors.present?
+					error_message = "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}"
+					generate_failed_event(lr, [error_message])
+					reasons << error_message if errors.present?
 				end
 			end
-			return generate_failed_event(eventable, reasons) if reasons.any?
+			return if reasons.any?
 			unless eventable.dispatched?
 				dispatch_lr_params = build_lr_dispatch_params(event, lr_disptach_facility_id)
 				auto_dispatch_lr(eventable, dispatch_lr_params, trip)
