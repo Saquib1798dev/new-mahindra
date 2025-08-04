@@ -160,7 +160,7 @@ private
   def send_error_email(response_body)
     users = sap_params[:ils_freight_inward][:email_ids]
     Rails.logger.error "IlsFreightinwardIntegration: email ids: #{users}"
-    if SidekiqWorker.is_worker_active?(IlsAttachmentsEmailWorker)
+    if SidekiqWorker.is_worker_active?(IlsFreightinwardWorker)
       Rails.logger.info("IlsFreightinwardIntegration: IlsAttachmentsEmailWorker---")
       IlsFreightinwardWorker.perform_async(users, response_body)
     else
