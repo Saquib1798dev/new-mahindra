@@ -9,12 +9,14 @@ class IlsFreightinwardIntegration
 
   def sap_params
     return @sap_params if @sap_params
-      begin
-        _params = YAML.load_file('app/custom_extensions/ils_integration_params.yml')
-      rescue
-        Rails.logger.info("##########IlsFreightinwardIntegration: Unable to load IlsFreightinwardIntegration sap integration (SAP-PARAMS) config")
-        _params = Hash.new
-      end
+
+    begin
+      _params = YAML.load_file('app/custom_extensions/ils_integration_params.yml')
+    rescue
+      Rails.logger.info("##########IlsFreightinwardIntegration: Unable to load IlsFreightinwardIntegration sap integration (SAP-PARAMS) config")
+      _params = {}
+    end
+
     @sap_params = _params
   end
   
