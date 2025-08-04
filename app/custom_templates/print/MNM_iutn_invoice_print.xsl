@@ -324,7 +324,7 @@
         <!--<td><center><xsl:value-of select='substring-before(weight-per-unit,".")'/></center></td>--> <!--old code #I1675 -->
         <td><xsl:choose>
           <xsl:when test='substring-before(weight-per-unit,".") = "0"'>
-            <xsl:value-of select="weight-per-unit"/>
+            <xsl:value-of select="format-number(number(weight-per-unit), '0.00')"/>
           </xsl:when>
           <xsl:otherwise>
             <xsl:value-of select='substring-before(weight-per-unit,".")'/>
