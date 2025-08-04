@@ -9,12 +9,14 @@ class IlsFreightinwardIntegration
 
   def sap_params
     return @sap_params if @sap_params
-      begin
-        _params = YAML.load_file('app/custom_extensions/ils_integration_params.yml')
-      rescue
-        Rails.logger.info("##########IlsFreightinwardIntegration: Unable to load IlsFreightinwardIntegration sap integration (SAP-PARAMS) config")
-        _params = Hash.new
-      end
+
+    begin
+      _params = YAML.load_file('app/custom_extensions/ils_integration_params.yml')
+    rescue
+      Rails.logger.info("##########IlsFreightinwardIntegration: Unable to load IlsFreightinwardIntegration sap integration (SAP-PARAMS) config")
+      _params = {}
+    end
+
     @sap_params = _params
   end
   
@@ -40,19 +42,19 @@ private
 
     records = lrs.map do |lr|
       {
-        "LR_Number" => lr&.number,
-        "Dispatch_Consignment_No" => fetch_trip_sheet_number(invoice,lr), ## Need to discuss with Varghese
+        "LR_Number" => fetch_lr_number(invoice,lr),
+        "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
         "Consignee_Code" => lr&.consignee_company&.code,
-        "Vendor_Invoice_Number" => lr&.invoice&.vendor_invoice_number,
+        "Vendor_Invoice_Number" => lr&.invoice&.number, ###cust_invoice_number
         "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d"),
 
-        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s,
+        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s, ##cust_invoice_number
         "Freight_Charge" => lr&.invoice&.freight_charge,
         "Tax_Amount" => lr&.service_tax.to_f,
 
-        "Misellaneous_Charge" => lr&.invoice.charges["miscellaneous_charge"]&.dig(:amount) || 0,
-        "Detention_Charge" => lr&.invoice.charges["detention_charge"]&.dig(:amount) || 0,
-        "Loading_charge" => lr&.invoice.charges["loading_charge"]&.dig(:amount) || 0,
+        "Misellaneous_Charge" => lr&.invoice.charges["miscellaneous_charge"]&.dig(:amount) || "",
+        "Detention_Charge" => lr&.invoice.charges["detention_charge"]&.dig(:amount) || "",
+        "Loading_charge" => lr&.invoice.charges["loading_charge"]&.dig(:amount) || "",
 
         "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)),
         "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))
@@ -66,13 +68,13 @@ private
     }
   end
 
-  def fetch_trip_sheet_number(invoice,lr)
-    if invoice&.transport_orders.count == 1
+  def fetch_lr_number(invoice,lr)
+    if invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count == 1
       Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice")
       return ""
     else
       Rails.logger.info("IlsFreightinwardIntegration: Inside multiple trip for one invoice")
-      return lr&.manifests&.last&.number
+      return lr&.number
     end
   end
 
@@ -158,7 +160,7 @@ private
   def send_error_email(response_body)
     users = sap_params[:ils_freight_inward][:email_ids]
     Rails.logger.error "IlsFreightinwardIntegration: email ids: #{users}"
-    if SidekiqWorker.is_worker_active?(IlsAttachmentsEmailWorker)
+    if SidekiqWorker.is_worker_active?(IlsFreightinwardWorker)
       Rails.logger.info("IlsFreightinwardIntegration: IlsAttachmentsEmailWorker---")
       IlsFreightinwardWorker.perform_async(users, response_body)
     else
