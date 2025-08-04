@@ -58,6 +58,7 @@ private
         "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))
       }
     end
+    Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records&.inspect}")
     {
       "root" => {
         "records" => records
@@ -80,7 +81,6 @@ private
       attachment = lr&.invoice&.attachments&.where(attachable_type: "Invoice")&.last
       return unless attachment&.document&.path
 
-      # full_url = "#{request&.base_url}#{attachment&.document&.path}"
       actual_file_path = Rails.root.join("public/system", attachment.document.path.gsub(%r{^.*attachments}, "attachments"))
       Rails.logger.info("IlsFreightinwardIntegration: Invoice attachment URL: #{actual_file_path}")
 
