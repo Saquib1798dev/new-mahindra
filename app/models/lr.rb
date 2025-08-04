@@ -3529,8 +3529,10 @@ extend Memoist
   end
 
   def assign_service_lane
+    Rails.logger.info("inside assign_service_lane #{self.id}")
     Lr.transaction do
       _service_lanes = get_service_lane
+       Rails.logger.info("inside _service_lanes #{_service_lanes.present?}")
       if _service_lanes.present?
         self.draft_lr = true if read_attribute(:number).blank?
         self.service_lane = _service_lanes.first
@@ -9871,7 +9873,7 @@ end
 
   def calculate_eta_by_using_google_api(start_time)
     Rails.logger.info("inside calculate_eta_by_using_google_api")
-    tc_id = truck_category_id
+    tc_id = truck_category_id || manifests&.first&.truck_category_id || manifests&.first&.challan&.truck_category_id
     company = shipx_customer
     current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
     current_time = current_time.in_time_zone if current_time.present?
