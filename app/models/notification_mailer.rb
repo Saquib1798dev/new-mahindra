@@ -28,7 +28,7 @@ class NotificationMailer < ActionMailer::Base
 
   def ils_freightinward_email(user, res)
     @response = res
-    mail(:to => user, :from => "mllintgr@emailmahindralogistics.com", :subject => "#{Rails.env}  Mahindra Logifreight IlsFreightinwardIntegration sync failure: #{Date.today.strftime('%Y-%m-%d')}"
+    mail(:to => user, :from => "#{ENV['MLLIT_EMAIL']}", :subject => "#{Rails.env}  Mahindra Logifreight IlsFreightinwardIntegration sync failure: #{Date.today.strftime('%Y-%m-%d')}"
       )
   end
 
