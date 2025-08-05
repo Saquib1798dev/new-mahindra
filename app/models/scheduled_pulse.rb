@@ -44,10 +44,10 @@ class ScheduledPulse < ActiveRecord::Base
 
   def send_email_to_users_offline
     if SidekiqWorker.is_worker_active?(SendEmailToUsersWorker)
-      Rails.logger.info("▶ Sidekiq active - queuing SendEmailToUsersWorker for #{self.class}(#{self.id})")
+      Rails.logger.info("Sidekiq active - queuing SendEmailToUsersWorker for #{self.class}(#{self.id})")
       SendEmailToUsersWorker.perform_async(self.class.name, self.id)
     else
-      Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for send_email_to_users on #{self.class}(#{self.id})")
+      Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for send_email_to_users on #{self.class}(#{self.id})")
       self.send_later(:send_email_to_users)
     end    
   end

@@ -132,7 +132,7 @@ class BaPortalIntegrator
 
     if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
       # Log for Sidekiq execution
-      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      Rails.logger.info("custom-extension-ba_portal_integrator sidekiq---SendCustomNotificationEmailWorker---")
       
       # Enqueue job with Sidekiq
       SendCustomNotificationEmailWorker.perform_async(
