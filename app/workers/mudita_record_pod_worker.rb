@@ -1,5 +1,6 @@
 class MuditaRecordPodWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_id, final_pod_data, curr_user_id)
     lr = Lr.find_by(id: lr_id)

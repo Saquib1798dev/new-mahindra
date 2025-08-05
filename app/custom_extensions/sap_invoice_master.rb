@@ -82,7 +82,7 @@ class SapInvoiceMaster
     body = content.join('<br/>') # Don't use `.html_safe` here for Sidekiq
     
     if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
-      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      Rails.logger.info("custom-extension-sap_invoice_master sidekiq---SendCustomNotificationEmailWorker---")
     
       SendCustomNotificationEmailWorker.perform_async(
         "Company",           # Class name as string

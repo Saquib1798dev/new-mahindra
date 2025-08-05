@@ -1,5 +1,6 @@
 class UpdateAttachmentVerificationStatusWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(attachment_id, is_pdf)
     attachment = Attachment.find_by(id: attachment_id)

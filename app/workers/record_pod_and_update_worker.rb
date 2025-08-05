@@ -1,5 +1,6 @@
 class RecordPodAndUpdateWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(transport_order_id, requestable_id, requestable_class, delivery_attrs)
     transport_order = TransportOrder.find_by(id: transport_order_id)

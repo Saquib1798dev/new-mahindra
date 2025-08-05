@@ -55,7 +55,7 @@ class SapIntegrator
     users = User.where(email: mail_ids)
     valid_emails = (mail_ids - users.map(&:email)) + users.select{|u| !u.is_disabled? && u.notify_by_email}.map(&:email)
     if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
-      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      Rails.logger.info("custom-extension-sap_integrator sidekiq---SendCustomNotificationEmailWorker---")
     
       SendCustomNotificationEmailWorker.perform_async(
         "Company",                              # Class name as string
@@ -164,7 +164,7 @@ class SapIntegrator
     body = content.join('<br/>') # Do not use `.html_safe` here for Sidekiq
     
     if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
-      Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+      Rails.logger.info("custom-extension-sap_integrator sidekiq---SendCustomNotificationEmailWorker---")
     
       SendCustomNotificationEmailWorker.perform_async(
         "Company",          # Object class name as string

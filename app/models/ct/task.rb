@@ -392,7 +392,7 @@ class Ct::Task < ActiveRecord::Base
       self.sub_tasks.each { |sub_task|
         sub_task.update_attributes!({is_open: false, closed_at: Time.current})
         if SidekiqWorker.is_worker_active?(SetupTrackingWorker)
-          Rails.logger.info("▶ Sidekiq active - queuing SetupTrackingWorker for #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
+          Rails.logger.info("Sidekiq active - queuing SetupTrackingWorker for #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
           SetupTrackingWorker.perform_async(
             'Ct::Task',
             sub_task.sub_trackable.id,
@@ -401,7 +401,7 @@ class Ct::Task < ActiveRecord::Base
             self.tracking_rule
           )
         else
-          Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for setup_tracking on #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
+          Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for setup_tracking on #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
           Ct::Task.send_later(:setup_tracking, sub_task.sub_trackable, next_task_dispatch_time, self.tracking_rule)
         end        
       }
@@ -777,10 +777,10 @@ def self.fetch_tasks(opts)
     return nil unless can_auto_track?
     Ct::Task.transaction do
       if SidekiqWorker.is_worker_active?(AutoTrackWorker)
-        Rails.logger.info("▶ Sidekiq active - queuing AutoTrackWorker for #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq active - queuing AutoTrackWorker for #{self.class}(#{self.id})")
         AutoTrackWorker.perform_async(self.class.name, self.id)
       else
-        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for auto_track on #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for auto_track on #{self.class}(#{self.id})")
         self.send_later(:auto_track)
       end      
       self.update_attributes!(status: IN_PROGRESS)

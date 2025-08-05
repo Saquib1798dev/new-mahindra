@@ -1,5 +1,6 @@
 class TriggerGpsReachedDestinationEventWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(record_id, record_class)
     return unless record_id && record_class

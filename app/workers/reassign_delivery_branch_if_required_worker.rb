@@ -1,5 +1,6 @@
 class ReassignDeliveryBranchIfRequiredWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_id, eventable_id, eventable_class)
     lr = Lr.find_by(id: lr_id)

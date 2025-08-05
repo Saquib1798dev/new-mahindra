@@ -1,6 +1,7 @@
 # app/workers/bulk_invoice_email_worker.rb
 class BulkInvoiceEmailWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'addnl'
 
   def perform(bulk_invoice_params, company_id, user_id)
     company = Company.find(company_id)

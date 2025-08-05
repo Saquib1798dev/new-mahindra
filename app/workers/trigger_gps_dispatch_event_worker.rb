@@ -1,5 +1,6 @@
 class TriggerGpsDispatchEventWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(challan_id, event_id, event_class)
     challan = Challan.find_by(id: challan_id)
