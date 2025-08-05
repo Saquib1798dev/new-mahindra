@@ -1,5 +1,6 @@
 class ManageSellBasedBuySideProvisionWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'provision'
 
   def perform(lr_id)
     lr = Lr.find_by(id: lr_id)

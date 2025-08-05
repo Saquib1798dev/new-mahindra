@@ -1,5 +1,6 @@
 class IlsFreightinwardWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(users, response_body)
     Rails.logger.info("IlsFreightinwardIntegration: calling IlsFreightinwardWorker")

@@ -1,7 +1,7 @@
 
 class TriggerAnalyticsToWorker
   include Sidekiq::Worker
-  #sidekiq_options queue: 'default'
+  sidekiq_options queue: 'default'
 
   def perform(to_id)
     transport_order = TransportOrder.find_by(id: to_id)

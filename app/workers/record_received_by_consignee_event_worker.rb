@@ -1,5 +1,6 @@
 class RecordReceivedByConsigneeEventWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(record_id, class_name, facility_id, facility_class_name, user_id, event_time, description)
     record = class_name.constantize.find_by(id: record_id)

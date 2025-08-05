@@ -1,5 +1,6 @@
 class SignInvoicePdfWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(invoice_id, user_id, company_id)
     invoice = Invoice.find_by_id(invoice_id)

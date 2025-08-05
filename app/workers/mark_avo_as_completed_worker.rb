@@ -1,5 +1,6 @@
 class MarkAvoAsCompletedWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(challan_id, avo_id, percentage_challans)
     challan = Challan.find_by(id: challan_id)

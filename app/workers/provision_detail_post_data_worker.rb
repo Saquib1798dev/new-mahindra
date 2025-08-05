@@ -1,5 +1,6 @@
 class ProvisionDetailPostDataWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'provisionpost'
 
   def perform(record_id, record_class)
     Rails.logger.info("[ProvisionDetailPostDataWorker] Triggered with ID=#{record_id}, Class=#{record_class}")

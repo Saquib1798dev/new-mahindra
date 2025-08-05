@@ -1,5 +1,6 @@
 class RecordClosureDataOnStopWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(record_owner_id, record_owner_class, planned_stop_id, closure_time, close_delay_reason_id)
     record_owner = record_owner_class.constantize.find_by(id: record_owner_id)

@@ -1,7 +1,7 @@
 # app/workers/send_email_to_users_worker.rb
 class SendEmailToUsersWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'default'  # Change to :notifications or custom queue if needed
+  sidekiq_options queue: 'default'
 
   def perform(record_class, record_id)
     Rails.logger.info("SendEmailToUsersWorker started for #{record_class}(#{record_id})")

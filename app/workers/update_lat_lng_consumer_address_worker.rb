@@ -1,5 +1,6 @@
 class UpdateLatLngConsumerAddressWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_id, should_update)
     lr = Lr.find_by(id: lr_id)

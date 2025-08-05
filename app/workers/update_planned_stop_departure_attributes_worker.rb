@@ -1,6 +1,7 @@
 # app/workers/update_planned_stop_departure_attributes_worker.rb
 class UpdatePlannedStopDepartureAttributesWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(manifest_id, planned_stop_id, user_id, reason_id, facility_id, facility_class, event_time)
     manifest = Manifest.find_by(id: manifest_id)
