@@ -50,7 +50,7 @@ private
 
         "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s, ##cust_invoice_number
         "Freight_Charge" => lr&.invoice&.freight_charge,
-        "Tax_Amount" => lr&.service_tax.to_f,
+        "Tax_Amount" => lr&.service_tax&.to_f,
 
         "Misellaneous_Charge" => lr&.invoice.charges["miscellaneous_charge"]&.dig(:amount) || "",
         "Detention_Charge" => lr&.invoice.charges["detention_charge"]&.dig(:amount) || "",
@@ -141,14 +141,15 @@ private
     http_sap.read_timeout = 10
     request_sap = Net::HTTP::Post.new(@sap_url)
     request_sap.basic_auth(@username, @password)
-    request_sap.body = ils_request_json
+    request_sap["Content-Type"] = "application/json"
+    request_sap.body = ils_request_json&.to_json
     Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&.inspect}"
     http_sap.request(request_sap)
   end
 
   def handle_sap_response(response)
     parsed_sap_response = JSON.parse(response&.body || "{}")
-    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response.inspect}"
+    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response&.inspect}"
     if response.is_a?(Net::HTTPSuccess) || response.code == "200"
       Rails.logger.error "IlsFreightinwardIntegration: Success response from SAP: #{response&.body}"
     else
