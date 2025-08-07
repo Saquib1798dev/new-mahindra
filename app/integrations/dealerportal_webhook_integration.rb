@@ -61,14 +61,12 @@ class DealerportalWebhookIntegration
               {
                 delivery_order_number: invoice.delivery_order_number,
                 invoice_number: invoice.invoice_number,
-                # product_list: lr.lr_contents
-                #                 .where(consignment_invoice_id: invoice.id)
-                #                 .map do |content|
-                #   {
-                #     product_code: content.product_name,
-                #     product_count: content.package_count
-                #   }
-                # end
+                product_list: lr.lr_contents.map do |content|
+                  {
+                    product_code: content&.product_name,
+                    product_count: content&.units
+                  }
+                end
               }
             end
           }
@@ -80,10 +78,11 @@ class DealerportalWebhookIntegration
 
   def self.send_failure(failed_lrs, trip, message = "Trip creation failed")
     payload = {
+      status: 'failure',
       trip_number: trip.number,
       indent_number: trip.reference_number,
       message: message,
-      failed_lr_numbers: failed_lrs|| ["Not persisted"]
+      failed_lrs: failed_lrs|| ["Not persisted"]
     }
     Rails.logger.info "send_failure payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :failure)
