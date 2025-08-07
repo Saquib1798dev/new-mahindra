@@ -51,27 +51,28 @@ class DealerportalWebhookIntegration
     payload = {
       trip_number: trip.number,
       indent_number: trip.reference_number,
-        status: 'success',
-        lr_details: trip.lrs.map do |lr|
-          {
-            lr_number: lr.number,
-            consignor_code: lr.consignor_company&.code,
-            consignee_code: lr.consignee_company&.code,
-            invoice_details: lr.consignment_invoices.map do |invoice|
-              {
-                delivery_order_number: invoice.delivery_order_number,
-                invoice_number: invoice.invoice_number,
-                product_list: lr.lr_contents.map do |content|
-                  {
-                    product_code: content&.product_name,
-                    product_count: content&.units
-                  }
-                end
-              }
-            end
-          }
-        end
+      status: 'success',
+      lr_details: trip.lrs.map do |lr|
+        {
+          lr_number: lr.number,
+          consignor_code: lr.consignor_company&.code,
+          consignee_code: lr.consignee_company&.code,
+          invoice_details: lr.consignment_invoices.map do |invoice|
+            {
+              delivery_order_number: invoice.delivery_order_number,
+              invoice_number: invoice.invoice_number
+            }
+          end,
+          product_list: lr.lr_contents.map do |content|
+            {
+              product_code: content&.product_name,
+              product_count: content&.units
+            }
+          end
+        }
+      end
     }
+
     Rails.logger.info "send_success payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :success)
   end
