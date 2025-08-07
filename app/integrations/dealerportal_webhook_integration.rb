@@ -6,7 +6,7 @@ class DealerportalWebhookIntegration
   WEBHOOK_URL = "https://dealerportal.mllqa.com/api/public/indent/updateConsignments"
   AUTH_TOKEN = "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da"
 
-  def dealerportal_webhook_params
+  def self.dealerportal_webhook_params
     begin
       _params = YAML.load_file('app/custom_extensions/dealerportal_webhook_params.yml')
     rescue
@@ -17,13 +17,13 @@ class DealerportalWebhookIntegration
     dealer_params
   end
 
-  def api_key
+  def self.api_key
     api_key ||= dealerportal_webhook_params[:auth_token]
     Rails.logger.info("DealerApp: No Authentication token present.") unless api_key.present?
     api_key
   end
 
-  def api_url
+  def self.api_url
     url ||= dealerportal_webhook_params[:url]
     Rails.logger.info("DealerApp: No Url specified.") unless url.present?
     url
@@ -61,14 +61,14 @@ class DealerportalWebhookIntegration
               {
                 delivery_order_number: invoice.delivery_order_number,
                 invoice_number: invoice.invoice_number,
-                product_list: lr.lr_contents
-                                .where(consignment_invoice_id: invoice.id)
-                                .map do |content|
-                  {
-                    product_code: content.product_name,
-                    product_count: content.package_count
-                  }
-                end
+                # product_list: lr.lr_contents
+                #                 .where(consignment_invoice_id: invoice.id)
+                #                 .map do |content|
+                #   {
+                #     product_code: content.product_name,
+                #     product_count: content.package_count
+                #   }
+                # end
               }
             end
           }
