@@ -568,25 +568,22 @@ class Integration::TripsController < Integration::IntegrationsController
     } if validation_failed
 
     # STEP 2: Save each LR
-    validation_results.each do |sequence, lr_params|
-      result = validate_and_save_lr(lr_params, @manifest)
-      Rails.logger.info "Save each lr result #{result.inspect}"
-      if result[:success]
-        successful_lrs << result[:consignment]
-      else
-        sequences_lrs_payload[sequence] = { errors: result[:error] }
-        validation_failed = true
-        break  # Stop on first failure
-      end
+    validation_results.values.each_with_index do |lr_params, index|
+      Rails.logger.info "Starting validation for row #{index + 1}"
 
-      if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
-        sequences_lrs_payload[sequence] = {
-          errors: @lr_cons_inv.errors.to_hash(true)
-        }
-        validation_failed = true
-        break
+      result = validate_and_save_lr(lr_params, @manifest)
+
+      Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
+
+      if result.present?
+       successful_lrs << result[:consignment]
       else
-        successful_lrs << @lr_cons_inv unless successful_lrs.include?(@lr_cons_inv)
+       Rails.logger.error "Validation failed for row #{index + 1}"
+       sequences_lrs_payload[(index + 1).to_s] = { errors: result[:error] }
+         return {
+           success_lrs: successful_lrs,
+           failed_lrs: sequences_lrs_payload
+         }
       end
     end
 
