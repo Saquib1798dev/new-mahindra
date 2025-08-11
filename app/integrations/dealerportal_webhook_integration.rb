@@ -33,6 +33,7 @@ class DealerportalWebhookIntegration
   def self.send_success(trip)
     payload = {
       data: {
+        trip_number: trip.number,
         indent_id: trip.reference_number,
         status: "success",
         lr_details: trip.lrs.map do |lr|
