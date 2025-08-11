@@ -718,7 +718,7 @@ class Integration::TripsController < Integration::IntegrationsController
          ### END Assign invoice in trip API
         ### Save consignment
 
-        if @consignment.save!
+        if @consignment.save
           Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
