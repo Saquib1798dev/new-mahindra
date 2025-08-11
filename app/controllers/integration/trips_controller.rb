@@ -767,7 +767,6 @@ class Integration::TripsController < Integration::IntegrationsController
       # Raise with LR number for clarity
       raise ActiveRecord::Rollback, 
           "ConsignmentInvoice validation failed for LR #{@consignment.lr_number}: #{@lr_cons_inv.errors.full_messages.join(', ')}"
-  end
     end
   end
 
