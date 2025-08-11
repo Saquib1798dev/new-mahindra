@@ -58,14 +58,14 @@ class EtaExtension
       lr = trip_stop.transport_order
       fc_key = fc.facility_ref1.present? ? fc.facility_ref1 : fc.code
 
-      Rails.logger.info("---initially #{fc_key}--#{lr.try(:current_eta)}---#{ lr.try(:current_eta).strftime("%A")}-")
+      Rails.logger.info("---initially #{fc_key}--#{lr.try(:current_eta)}---#{ lr.try(:current_eta)&.strftime("%A")}-")
       unless sorted_facility.keys.include?(fc_key)
         sorted_facility[fc_key] = count
-        Rails.logger.info("========== final count if #{count} #{ (lr.try(:current_eta) + count.day).strftime("%A")}=========")
-        if (lr.try(:current_eta) + count.day).strftime("%A") == "Sunday"
+          Rails.logger.info("========== final count if #{count} #{lr.try(:current_eta)&.strftime("%A")}=========")
+        if lr.current_eta.present? && (lr.try(:current_eta) + count.day)&.strftime("%A") == "Sunday"
           count = count + 1
           sorted_facility[fc_key] = count
-          Rails.logger.info("==========Final count if sunday #{count} now #{(lr.try(:current_eta) + count.day)} #{(lr.try(:current_eta) + count.day).strftime("%A")}=========")
+          Rails.logger.info("==========Final count if sunday #{count} now #{(lr.try(:current_eta) + count.day)} #{(lr.try(:current_eta) + count.day)&.strftime("%A")}=========")
         end
 
         count = count + 1

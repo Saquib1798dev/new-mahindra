@@ -1,5 +1,6 @@
 class CheckPgStatusWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(record_id, class_name, flag)
     klass = class_name.safe_constantize

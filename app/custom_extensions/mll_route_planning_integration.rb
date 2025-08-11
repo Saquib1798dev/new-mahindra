@@ -71,7 +71,7 @@ class MllRoutePlanningIntegration
         attachments = Hash.new
         attachments[file_name] = File.read("/tmp/#{file_name}")
         if SidekiqWorker.is_worker_active?(SendCustomNotificationEmailWorker)
-            Rails.logger.info("custom-extension-ba_notifier sidekiq---SendCustomNotificationEmailWorker---")
+            Rails.logger.info("custom-extension-mll_route_planning_integration sidekiq---SendCustomNotificationEmailWorker---")
           
             SendCustomNotificationEmailWorker.perform_async(
               "Lr",                                     # Class name as string

@@ -1,5 +1,6 @@
 class LrNumberUtilizationReportWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_range_id, company_id, lr_range_params)
     lr_range = LrRange.find(lr_range_id)

@@ -1,7 +1,7 @@
 # app/workers/dph_recompute_for_worker.rb
 class DphRecomputeForWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'default'  # or :recompute if you'd like to isolate it
+  sidekiq_options queue: 'default'
 
   def perform(record_class, record_id, revision_dates)
     Rails.logger.info("DphRecomputeForWorker started for #{record_class}(#{record_id})")

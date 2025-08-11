@@ -232,7 +232,7 @@ class Contract < ActiveRecord::Base
         rules.map{|r| r.delete}
       end
       if SidekiqWorker.is_worker_active?(DphRecomputeForWorker)
-        Rails.logger.info("▶ Sidekiq active - queuing DphRecomputeForWorker for #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq active - queuing DphRecomputeForWorker for #{self.class}(#{self.id})")
       
         DphRecomputeForWorker.perform_async(
           self.class.name,
@@ -240,7 +240,7 @@ class Contract < ActiveRecord::Base
           revision_dates
         )
       else
-        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for dph_recompute_for on #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for dph_recompute_for on #{self.class}(#{self.id})")
       
         self.send_later(:dph_recompute_for, revision_dates)
       end

@@ -1,7 +1,7 @@
 # app/workers/prepare_pods_zip_worker.rb
 class PreparePodsZipWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :default     # change to :docs or :files if you have such a queue
+  sidekiq_options queue: :default
 
   def perform(invoice_id)
     invoice = Invoice.find_by(id: invoice_id)

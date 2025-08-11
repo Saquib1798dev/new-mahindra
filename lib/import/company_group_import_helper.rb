@@ -121,7 +121,9 @@ def get_or_create_contract(sp, data, contract_type = nil)
 end
 
 def populate_invoice_from_and_to_facility(sp, data)
+  Rails.logger.info "Step 1: Starting populate_invoice_from_and_to_facility with data: #{data.inspect}"
   data[:invoice_from_id] = get_facility_by_id_or_code_or_name(sp, data[:invoice_from]).try(:id)
+  Rails.logger.info "Step 2: Starting populate_invoice_from_and_to_facility with data: #{data[:invoice_from_id]}"
   customer = sp.primary_customers.find_by_code(normalize_name(data[:customer_code]))
   data[:invoice_to_id] = get_facility_by_id_or_code_or_name(customer, data[:invoice_to]).try(:id) if customer.present?
   internal_order = (customer.present? && data[:internal_order_number].present? ? sp.find_valid_customer_internal_order({customer_id: customer.id, number: data[:internal_order_number]}).last : nil)
@@ -132,6 +134,7 @@ def populate_invoice_from_and_to_facility(sp, data)
     data[:profit_center] ||= internal_order.try(:profit_center)
     data[:business_area] ||= internal_order.try(:business_area)
   end
+  return data
 end
 
 def get_facility_by_id_or_code_or_name(company, term)
@@ -260,10 +263,13 @@ def add_or_modify_contract(sp, lane_service, data, current_company = nil, contra
 end
 
   def update_contract_data(sp, data, current_company = nil, contract_type)
+    Rails.logger.info "Entered update_contract_data #{data[:billing_logic_type]}"
+    Rails.logger.info "Contract: #{data[:contract]&.id} - #{data[:contract]&.name}"
     contract = data[:contract]
     return unless contract.present? 
     group_data = data[:contract].group_data.present? ? JSON.parse(data[:contract].group_data) : {}
-    # ✅ Clean up empty rows first
+    Rails.logger.info "Existing group_data keys: #{group_data.keys}"
+    # Clean up empty rows first
     group_data.delete_if do |key, row|
       row["rowId"] == "row-" &&
       row["invoiceOrderFrom"].blank? &&
@@ -273,16 +279,18 @@ end
     end
 
     shipper_id = data[:shipper].first.id
-    row_id = "row-#{shipper_id}"
+    row_id = "row-#{shipper_id}-#{data[:internal_order_id]}"
+    Rails.logger.info "Calculated row_id: #{row_id}"
+    # found_key = nil
 
-    found_key = nil
-
-    group_data.each do |key, row|
-      if row["rowId"] == row_id
-        found_key = key
-        break
-      end
-    end
+    # group_data.each do |key, row|
+    #   if row["rowId"] == row_id
+    #     found_key = key
+    #     break
+    #   end
+    # end
+    found_key = group_data.find { |_, row| row["rowId"] == row_id }&.first
+    Rails.logger.info "Found matching row key: #{found_key || 'None'}"
 
     # Prepare new row data
     new_row = {
@@ -294,12 +302,14 @@ end
     }
 
     if found_key
-      # ✅ Update existing row
+      # Update existing row
       group_data[found_key] = new_row
+      Rails.logger.info "Updated existing group_data at key #{found_key}"
     else
       # ➕ Add new row with next index
       next_index = group_data.keys.map(&:to_i).max.to_i + 1
       group_data[next_index.to_s] = new_row
+      Rails.logger.info "Inserted new group_data at index #{next_index}"
     end
 
     # Finally, convert it back to JSON
@@ -308,10 +318,12 @@ end
     hash = Hash.new.tap do |hash|
       if data[:original_shipper_group_id].present?
         hash[:original_shipper_group_id] = data[:original_shipper_group_id]
+        hash[:billing_logic_type] = "Weight"
         hash[:group_data] = updated_group_data_json
       end
     end
     contract.update(hash) if contract.present?
+    Rails.logger.info "Contract updated with group_data: #{contract}"
   end
 
 def is_ftl_service?(service_name, sp)

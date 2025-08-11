@@ -1,5 +1,6 @@
 class LrSynchronizeFromPrimaryLrWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_id, lr_class, eta_changed)
     lr = lr_class.constantize.find_by(id: lr_id)

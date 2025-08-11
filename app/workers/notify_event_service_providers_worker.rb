@@ -1,6 +1,7 @@
 class NotifyEventServiceProvidersWorker
   include Sidekiq::Worker
   include EventBaseNotifier
+  sidekiq_options queue: 'default'
 
   def perform(class_name, event_id)
     event = Event.find_by(id: event_id)

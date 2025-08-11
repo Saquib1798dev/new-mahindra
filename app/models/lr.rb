@@ -293,8 +293,8 @@ extend Memoist
   validates_presence_of     :delivered_to_contact_name, :if => Proc.new { |r| (r.state_changed? || r.delivered_to_contact_name_was.present?) && r.state == 'delivered'}, :message => '^Delivered to contact must be provided'
   validates_presence_of     :delivered_at, :if => Proc.new { |r| r.state == 'delivered'}, :message => '^Delivery time must be provided'
   validates_presence_of     :truck_category_id, :if => Proc.new { |r| r.is_full_load == 'true' || r.is_full_load == true}, :message => '^Invalid/blank Truck Category'
-  # validate                  :invoice_number_should_be_unique_check
-  validate :invoice_number_should_be_unique_check, unless: :skip_invoice_validation_active?
+  validate                  :invoice_number_should_be_unique_check # due to the vihan they need the invoice number validation
+  # validate :invoice_number_should_be_unique_check, unless: :skip_invoice_validation_active?
   validate                  :invoice_number_size_validation
   validates_numericality_of :volumetric_weight_input, allow_nil: true
   validate                  :validate_billable_weight
@@ -3529,8 +3529,10 @@ extend Memoist
   end
 
   def assign_service_lane
+    Rails.logger.info("inside assign_service_lane #{self.id}")
     Lr.transaction do
       _service_lanes = get_service_lane
+       Rails.logger.info("inside _service_lanes #{_service_lanes.present?}")
       if _service_lanes.present?
         self.draft_lr = true if read_attribute(:number).blank?
         self.service_lane = _service_lanes.first
@@ -9850,19 +9852,19 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
-      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days.zero?
+      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days&.zero?
       transit_hours = 0
     end
 
     if delivery_calendar.blank? || delivery_calendar.not_working?
-      start_time + (transit_days.zero? ? transit_hours.hours : transit_days.days)
+      start_time + (transit_days&.zero? ? transit_hours.hours : transit_days&.days)
     else
-      if transit_days.zero?
+      if transit_days&.zero?
         atime = start_time + transit_hours.hours
         atime = delivery_calendar.opening_time_on_date(atime + 1.day) while !delivery_calendar.open_on_day?(atime)
         atime
       else
-        atime = start_time + transit_days.days
+        atime = start_time + transit_days&.days
         atime = atime + 1.day while !delivery_calendar.open_on_day?(atime)
         delivery_calendar.closing_time_on_date(atime)
       end
@@ -9871,14 +9873,18 @@ end
 
   def calculate_eta_by_using_google_api(start_time)
     Rails.logger.info("inside calculate_eta_by_using_google_api")
-    tc_id = truck_category_id
+    tc_id = truck_category_id || manifests&.first&.truck_category_id || manifests&.first&.challan&.truck_category_id
     company = shipx_customer
     current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
     current_time = current_time.in_time_zone if current_time.present?
     destination = destination_coordinate
     company = service_provider if company.blank?
+    Rails.logger.info("Lr: #{self.inspect} origin_coordinate #{origin_coordinate} ")
+    Rails.logger.info("Lr: #{self.inspect} current_time #{current_time} ")
+    Rails.logger.info("Lr: #{self.inspect} destination #{destination} ")
+    Rails.logger.info("Lr: #{self.inspect} tc_id #{tc_id} ")
     new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
-    no_of_days = (new_eta.to_date - current_time.to_date).to_i
+    no_of_days = new_eta&.to_date.present? && current_time&.to_date.present? ? (new_eta&.to_date - current_time&.to_date).to_i : 1
      Rails.logger.info("#{no_of_days} no_of_days #{self.id}")
     no_of_days
   end

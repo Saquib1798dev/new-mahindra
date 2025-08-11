@@ -1,6 +1,6 @@
 class SetDocumentationWorker
     include Sidekiq::Worker
-    #sidekiq_options queue: 'default'
+    sidekiq_options queue: 'default'
   
     def perform(quote_id)
       quote = Quote.find_by(id: event_id)

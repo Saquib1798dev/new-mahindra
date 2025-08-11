@@ -1,5 +1,6 @@
 class LrUpdateWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(lr_id, user_id, manifest_id)
     lr = Lr.find_by(id: lr_id)

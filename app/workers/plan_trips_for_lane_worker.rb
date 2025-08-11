@@ -1,5 +1,6 @@
 class PlanTripsForLaneWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(service_provider_id, service_provider_class, lane_id, truck_category_list, date, slot)
     service_provider = service_provider_class.constantize.find_by(id: service_provider_id)

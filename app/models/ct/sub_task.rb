@@ -20,7 +20,7 @@ class Ct::SubTask < ActiveRecord::Base
     Ct::SubTask.transaction do
       update_attributes!({is_open: false, closed_at: Time.current})
       if SidekiqWorker.is_worker_active?(SetupTrackingWorker)
-        Rails.logger.info("▶ Sidekiq active - queuing SetupTrackingWorker for #{self.sub_trackable.class}(#{self.sub_trackable.id})")  
+        Rails.logger.info("Sidekiq active - queuing SetupTrackingWorker for #{self.sub_trackable.class}(#{self.sub_trackable.id})")  
         SetupTrackingWorker.perform_async(
           'Ct::Task',
           self.sub_trackable.id,
@@ -29,7 +29,7 @@ class Ct::SubTask < ActiveRecord::Base
           self.task.tracking_rule
         )
       else
-        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for Ct::Task.setup_tracking with #{self.sub_trackable.class}(#{self.sub_trackable.id})")
+        Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for Ct::Task.setup_tracking with #{self.sub_trackable.class}(#{self.sub_trackable.id})")
         Ct::Task.send_later(:setup_tracking, self.sub_trackable, Time.current, self.task.tracking_rule)
       end      
       if task.sub_tasks.where(is_open: true).count.zero?

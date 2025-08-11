@@ -1,5 +1,6 @@
 class NotifyRequestBookedWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(quote_id, event_id, retry_flag)
     quote = Quote.find_by(id: quote_id)

@@ -1,5 +1,6 @@
 class TransportOrderExtensionSendPtlDispatchRequestWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(transport_order_extension_id, challan_id)
     toe = TransportOrderExtension.find_by(id: transport_order_extension_id)

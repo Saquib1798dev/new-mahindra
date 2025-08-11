@@ -398,6 +398,7 @@ class FileUpload < ActiveRecord::Base
 
     error_file_name = File.join(ERROR_FILE_DIR, "err.#{document_base_name}.csv")
     @error_file = File.open(error_file_name, 'a')
+    #@error_file = File.open(error_file_name, 'w')
     @error_list = []
 
     @public_error_file_name="#{document_base_name.split(/_(.+)/)[1]}_#{Time.current.strftime("%Y%m%d")}_#{rand(999999)}_#{id}.csv"

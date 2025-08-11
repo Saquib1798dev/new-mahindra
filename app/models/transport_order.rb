@@ -981,9 +981,16 @@ class TransportOrder < ActiveRecord::Base
         unit_charge = charge
       # Apply detention charge (split across LRs)
       else
-        # All other charges split across LRs
+        # All other charges split across LRs #equally logic
+        # total = charges["#{item&.description}"].to_f
+        # new_charge = (total / lr_count)
+
+        #weight logic detention
+        lr_contents = self.lr_contents
+        lr_weight = self.weight
+        trip_weight = (trip_order.weight_measure.eql? "Tonnes") ? trip_order.weight * 1000 : trip_order.weight
         total = charges["#{item&.description}"].to_f
-        new_charge = (total / lr_count)
+        new_charge = (lr_weight.to_f / trip_weight.to_f) * total
       end
 
       if item&.description&.to_s.downcase == "freight_charge" && charges&.dig("freight_charge")

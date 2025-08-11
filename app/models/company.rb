@@ -1004,7 +1004,7 @@ class Company < ActiveRecord::Base
         # using first in next statement means one can't pass multiple users in facility from API
         user_attributes = facility_attributes[:users_attributes].present? ? facility_attributes.delete(:users_attributes).first : {}
         user_attributes = facility_attributes[:facility_users_attributes] if user_attributes.blank?
-        user_attributes = user_attributes.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
+        user_attributes = user_attributes&.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
         user_attributes = {} if user_attributes.blank? # if user tag is also present in the xml
       else
         facility_attributes = params[:facilities_attributes]["0"]

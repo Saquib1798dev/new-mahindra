@@ -1,5 +1,6 @@
 class AddAndUnloadTrailerByScanWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(manifest_class, manifest_id, lr_id, user_id, package_label = '', scan_mode = 'all')
     manifest = manifest_class.constantize.find_by(id: manifest_id)

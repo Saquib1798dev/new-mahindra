@@ -1,6 +1,6 @@
 class AssignServiceLaneWorker
     include Sidekiq::Worker
-    #sidekiq_options queue: 'default'
+    sidekiq_options queue: 'default'
   
     def perform(lr_id)
       lr = Lr.find_by(id: lr_id)

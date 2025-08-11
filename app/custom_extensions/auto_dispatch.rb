@@ -13,6 +13,7 @@ class AutoDispatch
 	end
 
 	def auto_dispatch_shipment(event)
+		Rails.logger.info("inside auto_dispatch_shipment event: #{event.inspect}")
 		eventable = event.eventable
 		if eventable.is_a?(TransportOrder)
 			user = eventable.creator
@@ -34,15 +35,21 @@ class AutoDispatch
 			if trip.invalid_lr_present?
 				trip.lrs.each do |lr|
 					errors = eventable.first_step_common_errors
-					reasons << "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}" if errors.present?
+					error_message = "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}"
+					generate_failed_event(lr, [error_message])
+					reasons << error_message if errors.present?
 				end
 			end
-			return generate_failed_event(eventable, reasons) if reasons.any?
+			return if reasons.any?
 			unless eventable.dispatched?
 				dispatch_lr_params = build_lr_dispatch_params(event, lr_disptach_facility_id)
 				auto_dispatch_lr(eventable, dispatch_lr_params, trip)
 			end
-			if trip.get_first_pickup_lrs.include?(eventable) && !trip.dispatched?
+			Rails.logger.info("mytrip #{trip.id}")
+			Rails.logger.info("eventable number #{eventable&.number}")
+			Rails.logger.info("manifest_stops #{trip.manifest_stops}")
+			Rails.logger.info("manifest_stops #{trip.manifest_stops.count}")
+			if !trip.dispatched? #trip.get_first_pickup_lrs.include?(eventable)
 				dispatch_trip_params = build_trip_dispatch_params(event, trip_dispatch_fc_id)
 				auto_disptach_trip(trip, dispatch_trip_params)
 			end
