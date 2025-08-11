@@ -3582,6 +3582,8 @@ class Company < ActiveRecord::Base
   end
 
   def average_kms_per_day(truck_category_id)
+    # note:
+    # previously code: truck_category_id.blank? && default_average_kms_per_day.blank? Because of this condition, it was not taking the company’s default_average_kms_per_day. so changed || to this &&
     return if truck_category_id.blank? && default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
