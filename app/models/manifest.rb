@@ -2578,6 +2578,10 @@ class Manifest < ActiveRecord::Base
     dispatch_event.present?
   end
 
+  def can_from_19_trip?(user)
+    dispatch_event.present?
+  end
+
   def can_print_manifest?(user)
     lrs.size > 0 && sub_manifests_for_user(user).present?
   end

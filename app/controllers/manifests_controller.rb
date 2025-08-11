@@ -42,7 +42,7 @@
 class ManifestsController < DesktopController
   before_action :service_provider_login_required
   before_action :only => [:index, :show, :edit, :update, :cancel, :update_manifest, :unload, :unloading_sheet_print,
-                          :trip_print, :search, :from_remove_lrs, :remove_lrs, :dispatch_form, :dispatch_update,
+                          :trip_print, :form_19_print, :search, :from_remove_lrs, :remove_lrs, :dispatch_form, :dispatch_update,
                           :loading_sheet_print, :old_lr_sort, :lr_sort, :record_lr_scanning, :record_complete_scan_for_manifest_stop, :manifest_print, :picklist_print, :eway_bills_details_print, :unload_summary_print, :fetch_summary_data] {|c| c.authorize_filter(:manage_manifests) }
   before_action :only => [:force_add_lr] {|c| c.authorize_filter(:can_force_add_consignment_to_manifest) }
   before_action :only => [:new, :create] {|c| c.authorize_filter(:can_create_trip) }
@@ -64,7 +64,7 @@ class ManifestsController < DesktopController
                                                 :unload, :unloadable_consignments_list,
                                                 :overridable_consignments_list, :unload_lrs, :map, :route_map,
                                                 :route_plan, :sort, :edit, :update, :cancel, :dispatch_form, :confirm_before_dispatch,
-                                                :dispatch_update, :manifest_print, :picklist_print, :product_details_print, :trip_print, :packages,
+                                                :dispatch_update, :manifest_print, :picklist_print, :product_details_print, :trip_print, :form_19_print, :packages,
                                                 :force_unload, :change_destination_facility, :change_lr_destination_facility, 
                                                 :force_unload_lrs, :loading_sheet_print, :unloading_sheet_print, :get_all_events,
                                                 :schedule, :update_manifest, :lrs_label_print, :crossdock_print,:draft_lrs,:confirm_draft_lrs,
@@ -1007,6 +1007,12 @@ class ManifestsController < DesktopController
   end
 
   def trip_print
+    @manifest.generate_barcode
+    print_template_name = @manifest.trip_print_template(current_company)
+    render_print(print_template_name, @manifest.trip_print_xml, [@manifest.service_provider_id].compact)
+  end
+
+  def form_19_print
     @manifest.generate_barcode
     print_template_name = @manifest.trip_print_template(current_company)
     render_print(print_template_name, @manifest.trip_print_xml, [@manifest.service_provider_id].compact)
