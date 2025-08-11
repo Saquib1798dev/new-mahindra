@@ -307,6 +307,7 @@ module ManifestsHelper
     arr << 'crossdock_print'        if manifest.can_print_crossdock_print?(user)
     arr << 'eway_bills_details_print' if manifest.can_print_eway_bills_details_print?(user)
     arr << 'unload_summary_print'   if manifest.can_print_unload_summary?(user)
+    arr << 'form_19_print'          if manifest.can_from_19_trip?(user)
     arr
   end
 

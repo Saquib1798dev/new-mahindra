@@ -1858,6 +1858,7 @@ Migration::Application.routes.draw do
       get :picklist_print
       get :product_details_print
       get :trip_print
+      get :form_19_print
       get :fetch_ba_list
       get :draft_lrs
       get :get_deps_incidents
