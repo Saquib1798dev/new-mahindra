@@ -3582,7 +3582,7 @@ class Company < ActiveRecord::Base
   end
 
   def average_kms_per_day(truck_category_id)
-    return if truck_category_id.blank? || default_average_kms_per_day.blank?
+    return if truck_category_id.blank? && default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
   end
