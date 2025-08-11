@@ -166,7 +166,8 @@ private
       IlsFreightinwardWorker.perform_async(users, response_body)
     else
       Rails.logger.info("IlsFreightinwardIntegration: -delayed-job---")
-      NotificationMailer.delay.ils_freightinward_email(users, response_body)
+      # NotificationMailer.delay.ils_freightinward_email(users, response_body)
+      NotificationMailer.ils_freightinward_email(users, response_body).deliver_later(queue: :addnl)
     end
     Rails.logger.error "IlsFreightinwardIntegration: Sending error email with response: #{response_body}"
   end
