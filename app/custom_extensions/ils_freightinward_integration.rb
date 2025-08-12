@@ -72,9 +72,9 @@ private
         "Freight_Charge" => lr&.invoice&.freight_charge,
         "Tax_Amount" => lr&.service_tax&.to_f,
 
-        "Misellaneous_Charge" => lr&.invoice.charges["miscellaneous_charge"]&.dig(:amount) || "",
-        "Detention_Charge" => lr&.invoice.charges["detention_charge"]&.dig(:amount) || "",
-        "Loading_charge" => lr&.invoice.charges["loading_charge"]&.dig(:amount) || "",
+        "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
+        "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "",
+        "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "",
 
         "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)),
         "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))
