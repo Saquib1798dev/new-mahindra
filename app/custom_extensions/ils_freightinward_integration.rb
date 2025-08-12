@@ -38,9 +38,29 @@ class IlsFreightinwardIntegration
 private
 
   def generate_invoice_json(invoice)
-    lrs = invoice&.transport_orders || []
+    # lrs = invoice&.transport_orders || []
+    # @lrs = invoice&.transport_orders.select { |order| order.is_a?(Lr) }
+    
+    if invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }.present?
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }&.last
+      Rails.logger.info("IlsFreightinwardIntegration: Inside TripOrder")
+      @lrs = manifest&.lrs
+    elsif  invoice&.transport_orders.select { |order| order.is_a?(Lr) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Lr")
+      @lrs = invoice&.transport_orders.select { |order| order.is_a?(Lr) }
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Manifest) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Manifest")
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(Manifest) }&.last
+      @lrs = manifest&.lrs
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Challan) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Challan")
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(Challan) }&.last&.requestable
+      @lrs = manifest&.lrs
+    end
 
-    records = lrs.map do |lr|
+    Rails.logger.info("IlsFreightinwardIntegration: inside generate_invoice_json method lrs:  #{@lrs&.inspect}")
+
+    records = @lrs.map do |lr|
       {
         "LR_Number" => fetch_lr_number(invoice,lr),
         "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
