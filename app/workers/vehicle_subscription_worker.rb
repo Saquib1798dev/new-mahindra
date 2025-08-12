@@ -1,6 +1,6 @@
 class VehicleSubscriptionWorker
     include Sidekiq::Worker
-    #sidekiq_options queue: 'default'
+    sidekiq_options queue: 'default'
   
     def perform(vehicle_id, service_provider_id, service_receiver_id)
       vehicle = Vehicle.find_by(id: vehicle_id)

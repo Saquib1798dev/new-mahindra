@@ -1,5 +1,6 @@
 class ComputeRateAndSaveWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(chargeable_type, chargeable_id)
     chargeable_class = find_chargeable_class(chargeable_type)

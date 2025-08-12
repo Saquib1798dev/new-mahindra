@@ -1,6 +1,7 @@
 class AddAndLoadTrailerByScanWorker
   include Sidekiq::Worker
-
+  sidekiq_options queue: 'default'
+  
   def perform(manifest_class, manifest_id, lr_id, package_label, user_id, lat, lng, scan_mode = nil, source = 'Mobile2App')
     manifest = manifest_class.constantize.find_by(id: manifest_id)
     lr = Lr.find_by(id: lr_id)

@@ -1,6 +1,6 @@
 class DriverSubscriptionWorker
     include Sidekiq::Worker
-    #sidekiq_options queue: 'driver_subscription'
+    sidekiq_options queue: 'default'
   
     def perform(driver_id, company_id, service_provider_id)
       driver = Driver.find_by(id: driver_id)

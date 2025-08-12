@@ -1,6 +1,10 @@
 require "#{Rails.root.to_s}/lib/import/base_import.rb"
 require "#{Rails.root.to_s}/lib/import/lane_import_helper.rb"
 require "#{Rails.root.to_s}/lib/import/company_group_import_helper.rb"
+require "#{Rails.root.to_s}/lib/import/contract_import_helper.rb"
+include TranstechHelper
+include AdditionalCharges
+
 
 module CompanyGroupContractImportHelper
   class << self
@@ -33,13 +37,20 @@ module CompanyGroupContractImportHelper
 
     def update_company_group_on_contract(data, creator, sp, pc, current_user_id, contract_type = nil)
       begin
+        Rails.logger.info "Step 1: Starting update_company_group_on_contract with data: #{data.inspect}"
         shipx_customer = pc.try(:shipx_customer).presence || sp.try(:shipx_customer).presence || sp
+        Rails.logger.info "shipx_customer resolved as: #{shipx_customer.inspect}"
         modify_group_data(data, creator, sp, pc, current_user_id, shipx_customer, contract_type)
+        Rails.logger.info "Step 2: After modify_group_data, data: #{data.inspect}"
         current_user = User.where(id: current_user_id).last
+        Rails.logger.info "Step 3: Current user found: #{current_user&.id}, Company: #{current_user&.employed_by&.id}"
         validate_group_data(data, shipx_customer, sp, creator, pc, contract_type)
+        Rails.logger.info "Step 4: Validation passed"
         update_contract_data(sp,data, current_user.try(:employed_by), contract_type)
+        Rails.logger.info "Step 5: update_contract_data complete"
       rescue Exception => ex
         error_message = ex.present? && ex.message || "Exception during import "
+        Rails.logger.error "Exception occurred: #{error_message}"
         puts "#{@counter}|Error|#{difftime(Time.current , @t0)}"
         raise IndividualRecordError.new(error_message)  #to roll back this record
       end
@@ -58,6 +69,7 @@ module CompanyGroupContractImportHelper
     end
 
     def modify_data(data, creator, sp, pc=nil, current_user_id=nil, shipx_customer=nil, contract_type=nil)
+      Rails.logger.info "modify_data contract data ->  #{data.inspect}---#{data[:billing_cycle_period]}"
       unless is_attached_vehicle_contract?(data)
         populate_origin_coordinate(pc.present? ? pc : sp, data)
         populate_destination_coordinate(pc.present? ? pc : sp, data)
@@ -75,7 +87,9 @@ module CompanyGroupContractImportHelper
       data[:invoice_to_id] = nil if contract_type == GENERAL_CONTRACT
       data[:invoice_from_id] = nil if contract_type == GENERAL_CONTRACT
       populate_pod_accounting_and_bill_facility(sp, data)
+      Rails.logger.info "Billing Cycle Period from input: #{data[:billing_cycle_period].inspect}"
       data[:billing_cycle_period] = data[:billing_cycle_period].presence || Contract::BILLING_CYCLE_PERIOD_MONTHLY
+      Rails.logger.info "Billing Cycle Period from input: #{data[:billing_cycle_period].inspect}"
       data[:provided_service_option_id] = get_provided_service_option_id(sp, data[:service_name])
       data[:is_contract_lane] = true
       data[:creator] = creator
@@ -123,6 +137,8 @@ module CompanyGroupContractImportHelper
       data[:rating_category] = data[:rating_category].presence
       data[:is_lane_match_external] = ["y", "yes", "true"].include?(data[:is_lane_match_external].to_s.downcase)
       data[:is_rateable_units_external] = ["y", "yes", "true"].include?(data[:is_rateable_units_external].to_s.downcase)
+      data[:when_to_invoice]         = convert_when_to_invoice_string(data[:when_to_invoice]) if data[:when_to_invoice].present? || contract.nil?
+      data[:when_to_provision]       = convert_when_to_provision_string(data[:when_to_provision]) if data[:when_to_provision].present? || contract.nil?
       # Rails.logger.info "Logger 1 -> modify_data #{data.inspect}"
       # data[:original_shipper_id] = pc.primary_customers.find_by_code(data[:original_customer_code]).try(:id) if pc.present? && pc.shipx_customer? && data[:original_customer_code].present?
       # # data[:original_shipper_group_id] = CompanyGroupCompany.includes(:company_group).references(:company_group).where(parent_id: sp.id).where("company_groups.name = ?", data[:original_customer_group_code]).last&.company_group_id if data[:original_customer_group_code].present?
@@ -141,22 +157,27 @@ module CompanyGroupContractImportHelper
       data[:contract] = Contract.where(name: data[:name]).last
       data[:original_shipper_group_id] =  CompanyGroup.where("name = ?", data[:original_customer_group_code])&.last&.id  if data[:original_customer_group_code].present?
       data[:shippers] = CompanyGroup.find(data[:original_shipper_group_id]).companies if data[:original_shipper_group_id]
-      data[:shipper] = Company.where(name: "3M INDIA LIMITED")
+      data[:shipper] = Company.where(name: data["shipper"])
       Rails.logger.info "Logger 1 -> modify_group_data #{data[:shippers].inspect}"
       data[:company_group] =  data[:shippers].any? { |shipper| shipper.id == data[:shipper].first.id }
       Rails.logger.info "Logger 2 -> modify_group_data #{data[:company_group].inspect}"
       data[:billing_logic_type] = data[:billing_logic_type] if data[:billing_logic_type].present?
-      Rails.logger.info "Logger 3 -> modify_group_data #{data[:billing_logic_type].inspect}"
-      populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
+      Rails.logger.info "Logger 3.0 -> modify_group_data bhartee sahare sonu sahare#{data.inspect} ---#{data[:invoice_from_id]} ----#{data[:invoice_from_id]}---#{data[:invoice_from]}-----#{data[:invoice_to]}"
+      data = populate_invoice_from_and_to_facility(sp, data) if contract_type != GENERAL_CONTRACT
+      Rails.logger.info "Logger 3.1 -> modify_group_data bhartee sahare sonu sahare #{data.inspect} ---#{data[:invoice_from_id]} ----#{data[:invoice_from_id]}---#{data[:invoice_from]}-----#{data[:invoice_to]}"
       data[:internal_order_id] = InternalOrder.where(number: data[:internal_order_number])&.last&.id if data[:internal_order_number].present?
-      data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from]}") }&.last&.id if data[:invoice_from].present?
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare#{data.inspect}"
+      # data[:invoice_from_id] = sp.facilities.select(&:is_invoice_facility?).select { |facility| facility.code&.include?("#{data[:invoice_from_id]}") }&.last&.id if data[:invoice_from_id].present?
+      data[:invoice_from_id] =  sp.facility_list_with_code.find { |name, id| name.include?(data[:invoice_from].to_s) }&.last if data[:invoice_from]
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare#{data[:invoice_from_id]}"
       data[:invoice_to_id] = data[:shipper].first.facilities.select(&:is_invoice_facility?).detect { |facility| facility.code.include?("#{data[:invoice_to]}") }&.id if data[:invoice_to].present?
+      Rails.logger.info "Logger 4 -> modify_group_data bhartee sahare sonu sahare #{data[:invoice_to_id]}"
+      return data 
     end
 
     def validate_group_data(data,shipx_customer, sp=nil, creator, pc, contract_type)
-      errors=[]
       errors = []
-
+      Rails.logger.info "validate_group_data errors start#{errors}"
       # Checking mandatory fields
       errors << "Contract Name is mandatory" if data[:contract].blank?
       errors << "Group id is mandatory" if data[:original_shipper_group_id].blank?
@@ -165,7 +186,7 @@ module CompanyGroupContractImportHelper
       errors << "Internal Order Number is mandatory" if data[:internal_order_id].blank?
       errors << "Invoice from is mandatory" if data[:invoice_from_id].blank?
       errors << "Invoice to is mandatory" if data[:invoice_to_id].blank?
-
+      Rails.logger.info "validate_group_data errors ending #{errors}"
       errors
     end
 
@@ -446,6 +467,24 @@ module CompanyGroupContractImportHelper
      end
     
       raise IndividualRecordError.new(errors.join(", ")) if errors.present?
+    end
+
+    def convert_when_to_invoice_string(str)
+      case str.try(:downcase)
+      when 'delivered with pod' then Contract::WHEN_TO_INVOICE_OPTION_DELIVERED_WITH_POD
+      when 'delivered with pod commercial' then Contract::WHEN_TO_INVOICE_OPTION_DELIVERED_WITH_POD_COMMERCIAL
+      when 'received by consignee' then Contract::WHEN_TO_INVOICE_OPTION_RECEIVED_BY_CONSIGNEE
+      when nil then Contract::WHEN_TO_INVOICE_OPTION_DELIVERED
+      else str.try(:downcase)
+      end
+    end
+
+    def convert_when_to_provision_string(str)
+      case str.try(:downcase)
+      when 'delivered with pod' then Contract::WHEN_TO_PROVISION_OPTION_DELIVERED_WITH_POD
+      when nil then Contract::WHEN_TO_PROVISION_OPTION_DELIVERED
+      else str.try(:downcase)
+      end
     end
   end
 end

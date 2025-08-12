@@ -1,5 +1,6 @@
 class QuoteResponseMailerWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(response_id, recipients, link, user_id, base_url)
     response = Response.find(response_id)

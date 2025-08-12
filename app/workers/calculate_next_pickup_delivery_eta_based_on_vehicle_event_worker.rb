@@ -1,5 +1,6 @@
 class CalculateNextPickupDeliveryEtaBasedOnVehicleEventWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(event_id, first_pickup)
     event = Event.find_by(id: event_id)

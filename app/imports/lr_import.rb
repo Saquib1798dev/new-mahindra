@@ -99,11 +99,31 @@ class LrImport < BaseImport
     creator_company.present? && creator_company.get_vendor_id_for(sanitize_xlsx_str(id_or_code), name, false)
   end
 
-  def get_service_option_id(code)
+  def get_service_option_id_old(code)
     return nil if code.blank?
     _pso = provided_service_options.select { |ps| ps.name.match(Regexp.new(Regexp.escape(sanitize_xlsx_str(code).to_s.strip.gsub(/\s+/, " ")).gsub(/\\ /, "\\s+"), true)) }.compact
     _pso = _pso.select{|ps| ps.name.downcase == code.downcase} if _pso.size > 1
     _pso.size == 1 ? _pso.first.id : nil
+  end
+
+  # this was the new code added when the service option found the multiple not handle the condition # occur in only oubound
+  def get_service_option_id(code)
+    return nil if code.blank?
+    _pso = provided_service_options.select { |ps| ps.name.match(Regexp.new(Regexp.escape(sanitize_xlsx_str(code).to_s.strip.gsub(/\s+/, " ")).gsub(/\\ /, "\\s+"), true)) }.compact
+    if creator_company&.id.in?([461511, 2])
+      _pso = _pso.select{|ps| ps.name.downcase == code.downcase} if _pso.size > 1
+      matched_id = _pso.size == 1 ? _pso.first.id : nil
+      Rails.logger.info "if Creator Company: #{creator_company&.id}, _pso : #{_pso.inspect}"
+    else
+      # If multiple match, filter by exact service_option name
+      if _pso.size > 1
+        _pso = _pso.select { |ps| ps.service_option.name.downcase == code.downcase }
+      end
+      matched_id = _pso.size == 1 ? _pso.first.service_option_id : nil
+      Rails.logger.info "else Creator Company: #{creator_company&.id}, _pso : #{_pso.inspect}"
+    end
+    Rails.logger.info ">>> get_service_option_id Input: #{code.inspect}, Matched ID: #{matched_id}, Matched Options: #{_pso.map { |ps| ps.service_option.name }.inspect}"
+    matched_id
   end
 
   def get_vehicle_category(name)

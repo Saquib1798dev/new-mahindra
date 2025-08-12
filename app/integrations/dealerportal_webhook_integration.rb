@@ -6,7 +6,7 @@ class DealerportalWebhookIntegration
   WEBHOOK_URL = "https://dealerportal.mllqa.com/api/public/indent/updateConsignments"
   AUTH_TOKEN = "edb53ea6bf5d5fef8afd1407edefa17c6079dbd29527bb9e97add985acaf55da"
 
-  def dealerportal_webhook_params
+  def self.dealerportal_webhook_params
     begin
       _params = YAML.load_file('app/custom_extensions/dealerportal_webhook_params.yml')
     rescue
@@ -17,13 +17,13 @@ class DealerportalWebhookIntegration
     dealer_params
   end
 
-  def api_key
+  def self.api_key
     api_key ||= dealerportal_webhook_params[:auth_token]
     Rails.logger.info("DealerApp: No Authentication token present.") unless api_key.present?
     api_key
   end
 
-  def api_url
+  def self.api_url
     url ||= dealerportal_webhook_params[:url]
     Rails.logger.info("DealerApp: No Url specified.") unless url.present?
     url
@@ -51,39 +51,39 @@ class DealerportalWebhookIntegration
     payload = {
       trip_number: trip.number,
       indent_number: trip.reference_number,
-        status: 'success',
-        lr_details: trip.lrs.map do |lr|
-          {
-            lr_number: lr.number,
-            consignor_code: lr.consignor_company&.code,
-            consignee_code: lr.consignee_company&.code,
-            invoice_details: lr.consignment_invoices.map do |invoice|
-              {
-                delivery_order_number: invoice.delivery_order_number,
-                invoice_number: invoice.invoice_number,
-                product_list: lr.lr_contents
-                                .where(consignment_invoice_id: invoice.id)
-                                .map do |content|
-                  {
-                    product_code: content.product_name,
-                    product_count: content.package_count
-                  }
-                end
-              }
-            end
-          }
-        end
+      status: 'success',
+      lr_details: trip.lrs.map do |lr|
+        {
+          lr_number: lr.number,
+          consignor_code: lr.consignor_company&.code,
+          consignee_code: lr.consignee_company&.code,
+          invoice_details: lr.consignment_invoices.map do |invoice|
+            {
+              delivery_order_number: invoice.delivery_order_number,
+              invoice_number: invoice.invoice_number
+            }
+          end,
+          product_list: lr.lr_contents.map do |content|
+            {
+              product_code: content&.product_name,
+              product_count: content&.units
+            }
+          end
+        }
+      end
     }
+
     Rails.logger.info "send_success payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :success)
   end
 
   def self.send_failure(failed_lrs, trip, message = "Trip creation failed")
     payload = {
+      status: 'failure',
       trip_number: trip.number,
       indent_number: trip.reference_number,
       message: message,
-      failed_lr_numbers: failed_lrs|| ["Not persisted"]
+      failed_lrs: failed_lrs|| ["Not persisted"]
     }
     Rails.logger.info "send_failure payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :failure)

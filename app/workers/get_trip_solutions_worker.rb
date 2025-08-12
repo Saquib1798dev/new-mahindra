@@ -1,6 +1,7 @@
 class GetTripSolutionsWorker
   include Sidekiq::Worker
-
+  sidekiq_options queue: 'default'
+  
   def perform(job_id, lane, manifest_date)
     job = TripJob.find_by(id: job_id)
     return unless job.present?

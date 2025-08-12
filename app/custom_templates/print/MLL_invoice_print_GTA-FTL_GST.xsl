@@ -35,6 +35,7 @@
       <xsl:with-param name="invoicename" select='"Original for Recipient"'/>
     </xsl:apply-templates>
     <div class="clear"></div>
+    <p style="page-break-before: always;"/>
     <xsl:apply-templates mode="first-page" select=".">
       <xsl:with-param name="invoicename" select='"Duplicate for Supplier"'/>
     </xsl:apply-templates>
@@ -42,48 +43,50 @@
 
     <xsl:variable name="customername" select="customer-name" />
 
-    <p style="page-break-before: always;" />
+    <!--<p style="page-break-before: always;" />-->
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
     <!--<xsl:variable name="total-charges" select="sum(transport-orders/transport-order/total-charge)"/>-->
     <xsl:variable name="total-charges" select="(*/../total-charge)"/>
 
-    <xsl:apply-templates mode="second-page-heading" select="."/>
-    <xsl:for-each select="transport-orders/transport-order">
+    <div class="chapter">
+      <xsl:apply-templates mode="second-page-heading" select="."/>
+      <xsl:for-each select="transport-orders/transport-order">
 
-      <xsl:apply-templates mode="second-page-details" select=".">
-        <xsl:with-param name="pos" select="position()"/>
-        <xsl:with-param name="consignor" select="$customername"/>
-      </xsl:apply-templates>
-      <xsl:if test= "position() = last()">
-        <table class="visible_table" style="width:190%">
-          <tr style="font-size:7.5px;">
-            <!--<td colspan = "14" style="text-align:right; width: 400px;  word-break: break-all;">-->
-            <td style="text-align:right; word-break: break-all;"><b>Total</b></td>
+        <xsl:apply-templates mode="second-page-details" select=".">
+          <xsl:with-param name="pos" select="position()"/>
+          <xsl:with-param name="consignor" select="$customername"/>
+        </xsl:apply-templates>
+        <xsl:if test= "position() = last()">
+          <table class="visible_table" style="width:190%">
+            <tr style="font-size:7.5px;">
+              <!--<td colspan = "14" style="text-align:right; width: 400px;  word-break: break-all;">-->
+              <td style="text-align:right; word-break: break-all;"><b>Total</b></td>
 
-            <xsl:for-each select="../../charges">
+              <xsl:for-each select="../../charges">
 
-              <xsl:for-each select="*">
-                <xsl:if test="is-tax-line = 'false'">
-                  <td style="text-align:right; width:59px;  word-break: break-all;"><b><xsl:value-of select="format-number(translate(number(amount), 'aN', '0'), '##,##0.00')"/></b></td>
-                </xsl:if>
+                <xsl:for-each select="*">
+                  <xsl:if test="is-tax-line = 'false'">
+                    <td style="text-align:right; width:59px;  word-break: break-all;"><b><xsl:value-of select="format-number(translate(number(amount), 'aN', '0'), '##,##0.00')"/></b></td>
+                  </xsl:if>
+                </xsl:for-each>
+
               </xsl:for-each>
 
-            </xsl:for-each>
+              <td style="text-align:right; width:60px;  word-break: break-all;"><b><xsl:value-of select='format-number($total-charges, "##,##0.00")'/></b></td>
+            </tr>
+          </table>
+        </xsl:if>
 
-            <td style="text-align:right; width:60px;  word-break: break-all;"><b><xsl:value-of select='format-number($total-charges, "##,##0.00")'/></b></td>
-          </tr>
-        </table>
-      </xsl:if>
-
-      <xsl:if test= "position() = last()">
-        <p style="text-align: right">---- END ----</p>
-      </xsl:if>
-    </xsl:for-each>
+        <xsl:if test= "position() = last()">
+          <p style="text-align: right">---- END ----</p>
+        </xsl:if>
+      </xsl:for-each>
+    </div>
 
     <style>
-
+      <!--
       @media print{@page {size: landscape}}
       .first
       { width: 100%;
@@ -93,7 +96,7 @@
       -webkit-transform: rotate(-90deg);
       -moz-transform:rotate(-90deg);
       filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
-      }
+      } -->
     </style>
   </xsl:template>
 
@@ -325,8 +328,50 @@
         4. This being a GTA service, the relevant Goods & Services Tax is to be paid by the recipient of service directly into the Government Treasury.<br/>
         5. We declare, input tax credit on inputs, capital goods and input services, used for supply of transporation of Goods by Road, has not been taken under the provisions of the Goods and Services Tax.
       </p><br/><!--<br/>-->
+      <style>
+        /* CSS styles */
+        .declaration-content {
+          font-size: 9.4pt;
+        }
+
+        .declaration{
+          font-size: 9.4pt;
+        }
+
+        .head-offc-address{
+          font-size: 9pt;
+        }
+
+        .terms-condition-content{
+          font-size: 7.4pt;
+          width: 92%;
+        }
+
+        .total-charges{
+          font-size: 7.4pt;
+        }
+
+        @page landscape{
+          size: a4 landscape;
+        }
+
+        @media print {
+
+          .header {
+            <!-- padding: 30px; -->
+          }
+
+          .chapter{
+            page: landscape;
+            width: 80%;
+            height: 820px;
+            padding: 80px 70px 70px 100px;
+          }  
+        }
+
+      </style>
       <b>Declaration :</b><br/>
-      <p style="font-size: 9.4pt;">'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.
+      <p class="declaration" style="font-size: 9.4pt;">'I/We hereby declare that though our aggregate turnover in any preceding financial year from 2017-18 onwards is more than the aggregate turnover notified under sub-rule (4) of rule 48, we are not required to prepare an invoice in terms of the provisions of the said sub-rule'.
       </p>
       <p style="font-size: 9.4pt;">"I/we have taken registration under the CGST Act 2017 and have exercised the option to pay tax on services of Goods Transport Agency in relation to transport of goods supplied by us during the Financial year <xsl:value-of select='invoice-date-fin-year'/> under forward charge"
       </p><br/>

@@ -568,25 +568,22 @@ class Integration::TripsController < Integration::IntegrationsController
     } if validation_failed
 
     # STEP 2: Save each LR
-    validation_results.each do |sequence, lr_params|
-      result = validate_and_save_lr(lr_params, @manifest)
-      Rails.logger.info "Save each lr result #{result.inspect}"
-      if result[:success]
-        successful_lrs << result[:consignment]
-      else
-        sequences_lrs_payload[sequence] = { errors: result[:error] }
-        validation_failed = true
-        break  # Stop on first failure
-      end
+    validation_results.values.each_with_index do |lr_params, index|
+      Rails.logger.info "Starting validation for row #{index + 1}"
 
-      if @lr_cons_inv.present? && @lr_cons_inv.errors.present?
-        sequences_lrs_payload[sequence] = {
-          errors: @lr_cons_inv.errors.to_hash(true)
-        }
-        validation_failed = true
-        break
+      result = validate_and_save_lr(lr_params, @manifest)
+
+      Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
+
+      if result.present?
+       successful_lrs << result[:consignment]
       else
-        successful_lrs << @lr_cons_inv unless successful_lrs.include?(@lr_cons_inv)
+       Rails.logger.error "Validation failed for row #{index + 1}"
+       sequences_lrs_payload[(index + 1).to_s] = { errors: result[:error] }
+         return {
+           success_lrs: successful_lrs,
+           failed_lrs: sequences_lrs_payload
+         }
       end
     end
 
@@ -725,6 +722,7 @@ class Integration::TripsController < Integration::IntegrationsController
           Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
+          @consignment.assign_service_lane
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?

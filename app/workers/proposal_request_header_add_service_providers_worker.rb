@@ -1,5 +1,6 @@
 class ProposalRequestHeaderAddServiceProvidersWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'addnl'
 
   def perform(header_id, lane_id, sp_ids)
     header = ProposalRequestHeader.find_by(id: header_id)

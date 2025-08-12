@@ -1,7 +1,7 @@
 # app/workers/manifest_lr_worker.rb
 class ManifestLrWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :default   # change to :mailers or :docs if you have those
+  sidekiq_options queue: :default
 
   # Note: keep arguments JSON-safe
   def perform(manifest_id, params_hash, user_id)
