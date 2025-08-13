@@ -3,7 +3,8 @@ class PlusOneDayWorker
   sidekiq_options queue: :default
 
   def perform(event_id)
-    event = Event.find_by(id: event_id)
+    event = Event.find(id: event_id)
+    Rails.logger.info "PlusOneDayWorker >>>> #{event.inspect}"
     return unless event
 
     EtaExtension.new.plus_one_day(event)
