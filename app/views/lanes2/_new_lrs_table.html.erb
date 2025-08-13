@@ -6,8 +6,9 @@
         <tr>
           <th class="{sorter: false} noprint"><input type="checkbox" id="select_all"/></th>
           <th>Number</th>
-          <th>Consignor</th>
-          <th>Consignee</th>
+          <th>Do no:</th>
+          <th>Inv no:</th>
+          <th>Inv ref no:</th>
           <th class="{sorter: false} noprint">Info</th> <!-- ➕ Column Header -->
         </tr>
       </thead>
@@ -27,8 +28,9 @@
                   <i class="fa fa-exclamation tipsy_tag lrs_table_package_indicate" title="All the Package Labels not created" style="color:orange; display: none;"></i>
                 <% end %>
               </td>
-              <td><%= my_h lr.consignor_company_name %> / <%= my_h lr.consignor_address.try(:name) %></td>
-              <td><%= my_h lr.consignee_company_name %> / <%= my_h lr.consignee_address.try(:name) %></td>
+              <td style="white-space: normal; word-break: break-word;"><%= lr.consignment_invoice&.pluck(:delivery_order_number)&.join(', ') %></td>
+              <td style="white-space: normal; word-break: break-word;"><%= lr.invoice_number %></td>
+              <td style="white-space: normal; word-break: break-word;"><%= lr.contents&.pluck(:inventory_reference)&.join(', ') %></td>
 
               <!-- ➕ Button at Last Column -->
               <td class="expand-button-cell">
@@ -39,9 +41,8 @@
             <!-- Expandable Row -->
             <tr class="lr-details-row" style="display: none;">
               <td colspan="5" class="lr-details-container">
-                  <strong>Do no:</strong> <%= lr.consignment_invoice.pluck(:delivery_order_number).join(', ') %><br>
-                  <strong>Inv ref no:</strong> <%= lr.contents.pluck(:inventory_reference).join(', ') %><br>
-                  <strong>Inv no:</strong> <%= lr.invoice_number %>
+                  <strong>Consignor:</strong> <%= my_h lr.consignor_company_name %> / <%= my_h lr.consignor_address&.try(:name) %><br>
+                  <strong>Consignee:</strong><%= my_h lr.consignee_company_name %> / <%= my_h lr.consignee_address&.try(:name) %>
               </td>
             </tr>
           <% end %>
