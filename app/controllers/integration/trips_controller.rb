@@ -575,7 +575,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
       Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
 
-      if result.present?
+      if result[:success]
        successful_lrs << result[:consignment]
       else
        Rails.logger.error "Validation failed for row #{index + 1}"
@@ -710,12 +710,18 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Start Assign invoice in trip API
+        invoice_errors = []
         if @consignments_data.present?
-          @consignments_data.each do |consignment_data|
-            create_consignment_invoice(consignment_data)
+          @consignments_data&.each do |consignment_data|
+            result = create_consignment_invoice(consignment_data)
+            invoice_errors << result[:error] unless result[:success]
           end
         end
-         ### END Assign invoice in trip API
+
+        if invoice_errors.any?
+          return { success: false, error: invoice_errors }
+        end
+        ### END Assign invoice in trip API
         ### Save consignment
 
         if @consignment.save
@@ -738,7 +744,6 @@ class Integration::TripsController < Integration::IntegrationsController
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       render_error(message: "Lr validation failed", data: combine_error_msg) and return
     end
-    return @consignment
   end
 
   def create_consignment_invoice(consignment_data)
@@ -765,8 +770,11 @@ class Integration::TripsController < Integration::IntegrationsController
     else
       Rails.logger.error "Rendering error response:#{@lr_cons_inv.errors.full_messages.inspect}"
       # Raise with LR number for clarity
-      raise ActiveRecord::Rollback, 
-          "ConsignmentInvoice validation failed for LR #{@consignment.lr_number}: #{@lr_cons_inv.errors.full_messages.join(', ')}"
+      Rails.logger.error("[INVOICE CREATE] Failed for LR #{@consignment&.number}: #{@lr_cons_inv.errors.full_messages.inspect}")
+      return {
+        success: false,
+        error: @lr_cons_inv.errors.full_messages
+      }
     end
   end
 
