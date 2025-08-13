@@ -34,7 +34,7 @@ class DealerportalWebhookIntegration
     payload = {
       data: {
         trip_number: trip&.number,
-        indent_id: trip&.reference_number,
+        indent_number: trip&.reference_number,
         status: "success",
         lr_details: trip&.lrs.map do |lr|
           {
@@ -51,7 +51,7 @@ class DealerportalWebhookIntegration
               if lr.lr_contents.present?
                 invoice_hash[:product_list] = lr&.lr_contents.map do |content|
                   {
-                    product_code: content&.product_name,
+                    product_code: content&.product&.name,
                     product_count: content&.units
                   }
                 end
