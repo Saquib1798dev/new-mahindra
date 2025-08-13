@@ -4,7 +4,7 @@ class SendSuccessWebhookWorker
   sidekiq_options queue: 'default'
 
   def perform(trip_id)
-    Rails.logger.info "bhartee sahare #{trip_id.id}"
+    Rails.logger.info "SendSuccessWebhookWorker #{trip_id.id}"
     trip = Manifest.find_by(id: trip_id)
     return unless trip.present?
 
