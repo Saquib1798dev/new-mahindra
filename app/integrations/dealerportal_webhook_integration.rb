@@ -51,7 +51,7 @@ class DealerportalWebhookIntegration
               if lr.lr_contents.present?
                 invoice_hash[:product_list] = lr&.lr_contents.map do |content|
                   {
-                    product_code: content&.product_name,
+                    product_code: content&.product&.name,
                     product_count: content&.units
                   }
                 end
