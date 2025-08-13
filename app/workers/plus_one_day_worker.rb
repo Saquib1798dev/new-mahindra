@@ -6,6 +6,6 @@ class PlusOneDayWorker
     event = Event.find_by(id: event_id)
     return unless event
 
-    event.plus_one_day
+    EtaExtension.new.plus_one_day(event)
   end
 end

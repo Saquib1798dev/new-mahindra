@@ -6,6 +6,6 @@ class RecomputeDistanceAndHoursForChallanWorker
     challan = Challan.find_by(id: challan_id)
     return unless challan
 
-    challan.recompute_distance_and_hours
+    challan.send(:recompute_distance_and_hours)
   end
 end

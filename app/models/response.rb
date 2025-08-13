@@ -816,7 +816,7 @@ class Response < ActiveRecord::Base
 
   def service_lanes(type=:all, purpose=:nil)
     return [] unless service_provider && provided_service_option
-    return service_provider.service_lanes_for(provided_service_option.transit_provided_service_option_id, request, type, purpose).sort_by(&:lane_priority)
+    return service_provider.service_lanes_for(provided_service_option.transit_provided_service_option_id, request, type, purpose).reject { |l| l.lane_priority.nil? }.sort_by(&:lane_priority)
   end
 
   protected
