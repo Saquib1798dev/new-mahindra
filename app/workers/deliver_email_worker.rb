@@ -1,7 +1,7 @@
 class DeliverEmailWorker
   include Sidekiq::Worker
-  sidekiq_options queue: :mailers
-
+  sidekiq_options queue: 'default'
+  
   def perform(event_id, company_role_type, grouped_emails)
     event = Event.find_by(id: event_id)
     return unless event

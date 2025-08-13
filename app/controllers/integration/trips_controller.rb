@@ -728,6 +728,7 @@ class Integration::TripsController < Integration::IntegrationsController
           Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
+          @consignment.assign_service_lane
           return @consignment
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
@@ -1895,7 +1896,22 @@ class Integration::TripsController < Integration::IntegrationsController
           end
           
           @challan.create_general_event(description: "Via API: Challan details have been added successfully.")
-          NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
+          if SidekiqWorker.is_worker_active?(PickupDetailsMailerWorker)
+            Rails.logger.info "pickup_mailer: using Sidekiq worker"
+            PickupDetailsMailerWorker.perform_async(
+              current_user.id,
+              @challan.id,
+              @trip.id
+            )
+          else
+            Rails.logger.info "pickup_mailer: Sidekiq unavailable → falling back to DelayedJob"
+            NotificationMailer.delay.pickup_details_for_user(
+              current_user,
+              @challan,
+              @trip
+            )
+          end
+          #NotificationMailer.delay.pickup_details_for_user(current_user, @challan, @trip)
           render_success(message: "Challan created successfully", data: @challan)
         else
           render_error(message: "Failed To Save Challan")
@@ -2068,7 +2084,25 @@ class Integration::TripsController < Integration::IntegrationsController
               facility, is_primary_facility = ApplicationController.helpers.contact_facility(sp_response)
               ba_email = facility&.contact_user_email
               ba_name = facility&.contact_user_name
-              NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
+              if SidekiqWorker.is_worker_active?(BaMailerWorker)
+                Rails.logger.info "BA email → queued in Sidekiq"
+                BaMailerWorker.perform_async(
+                  @procurement_request.id,
+                  service_provider.id,
+                  ba_email,
+                  ba_name
+                )
+              else
+                Rails.logger.info "BA email → Sidekiq unavailable, falling back to DelayedJob"
+                NotificationMailer.delay.send_email_to_ba(
+                  @procurement_request,
+                  service_provider,
+                  ba_email,
+                  ba_name
+                )
+              end
+
+              #NotificationMailer.delay.send_email_to_ba(@procurement_request, service_provider, ba_email, ba_name)
               @requestable.create_general_event({
                 description: "BA: #{service_provider&.name} added.",
                 creator_id: current_user.id

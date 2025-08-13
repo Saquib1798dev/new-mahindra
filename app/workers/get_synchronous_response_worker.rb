@@ -1,5 +1,6 @@
 class GetSynchronousResponseWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(eway_api_id, change_response, response)
     response = OpenStruct.new(response: response) if change_response

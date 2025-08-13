@@ -3529,8 +3529,10 @@ extend Memoist
   end
 
   def assign_service_lane
+    Rails.logger.info("inside assign_service_lane #{self.id}")
     Lr.transaction do
       _service_lanes = get_service_lane
+       Rails.logger.info("inside _service_lanes #{_service_lanes.present?}")
       if _service_lanes.present?
         self.draft_lr = true if read_attribute(:number).blank?
         self.service_lane = _service_lanes.first
@@ -9727,6 +9729,8 @@ end
 
   # called from before_save
   def set_expected_pickup_and_eta
+    Rails.logger.info("inside set_expected_pickup_and_eta")
+    Rails.logger.info("#{self.id} inside set_expected_pickup_and_eta")
     # 1. default ready_for_pickup_at
     set_ready_for_pickup_at_if_required
 
@@ -9836,6 +9840,9 @@ end
   end
 
   def calculate_eta(start_time, transit_times, delivery_calendar)
+    Rails.logger.info("inside calculate_eta")
+    Rails.logger.info("#{self.id} calculate_eta")
+    Rails.logger.info("#{start_time} start_time")
     # transit_times in format [transit_days1, transit_hours1], [transit_days2, transit_hours2],...]
 
     is_in_hours = transit_times.map(&:last).detect{ |th| th.to_i > 0 } #if one of the time is in hours, we will convert all to hours
@@ -9845,23 +9852,41 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
-      transit_days = 1 if transit_days.zero?
+      transit_days = calculate_eta_by_using_google_api(start_time) if transit_days&.zero?
       transit_hours = 0
     end
 
     if delivery_calendar.blank? || delivery_calendar.not_working?
-      start_time + (transit_days.zero? ? transit_hours.hours : transit_days.days)
+      start_time + (transit_days&.zero? ? transit_hours.hours : transit_days&.days)
     else
-      if transit_days.zero?
+      if transit_days&.zero?
         atime = start_time + transit_hours.hours
         atime = delivery_calendar.opening_time_on_date(atime + 1.day) while !delivery_calendar.open_on_day?(atime)
         atime
       else
-        atime = start_time + transit_days.days
+        atime = start_time + transit_days&.days
         atime = atime + 1.day while !delivery_calendar.open_on_day?(atime)
         delivery_calendar.closing_time_on_date(atime)
       end
     end
+  end
+
+  def calculate_eta_by_using_google_api(start_time)
+    Rails.logger.info("inside calculate_eta_by_using_google_api")
+    tc_id = truck_category_id || manifests&.first&.truck_category_id || manifests&.first&.challan&.truck_category_id
+    company = shipx_customer
+    current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
+    current_time = current_time.in_time_zone if current_time.present?
+    destination = destination_coordinate
+    company = service_provider if company.blank?
+    Rails.logger.info("Lr: #{self.inspect} origin_coordinate #{origin_coordinate} ")
+    Rails.logger.info("Lr: #{self.inspect} current_time #{current_time} ")
+    Rails.logger.info("Lr: #{self.inspect} destination #{destination} ")
+    Rails.logger.info("Lr: #{self.inspect} tc_id #{tc_id} ")
+    new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
+    no_of_days = new_eta&.to_date.present? && current_time&.to_date.present? ? (new_eta&.to_date - current_time&.to_date).to_i : 1
+     Rails.logger.info("#{no_of_days} no_of_days #{self.id}")
+    no_of_days
   end
 
   def delivered_at_should_be_valid

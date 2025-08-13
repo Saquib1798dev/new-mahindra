@@ -1,7 +1,7 @@
 # app/workers/generate_company_pdf_worker.rb
 class GenerateCompanyPdfWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(company_id, user_id, email_ids, file_type, attachment_as_link, lr_numbers)
     company = Company.find_by(id: company_id)

@@ -859,11 +859,12 @@ $(document).ready(function() {
 
 
         $.each(selectedData, function(index, data) {
+          const selectedShipper = data.shippers.find(shipper => shipper.selected) || data.shippers[0];
           var row = `
             <tr id="${data.rowId}">
               <td>
                 <input type="hidden" name="shipper_ids[]" value="${data.rowId.replace('row-', '')}">
-                ${data.shippers.find(shipper => shipper.selected).name}
+                ${selectedShipper.name}
               </td>`;
           if (!isVendor) {
             row += `

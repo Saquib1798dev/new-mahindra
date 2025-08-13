@@ -1,6 +1,6 @@
 class CreateCostRevenueRequestWorker
     include Sidekiq::Worker
-    #sidekiq_options queue: 'default'
+    sidekiq_options queue: 'default'
   
     def perform(requestable_class, requestable_id)
       requestable = requestable_class.constantize.find_by(id: requestable_id)

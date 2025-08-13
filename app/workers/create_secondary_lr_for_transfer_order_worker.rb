@@ -1,5 +1,6 @@
 class CreateSecondaryLrForTransferOrderWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'  
 
   def perform(klass, object_id, lr_id)
     object = klass.constantize.find_by(id: object_id)

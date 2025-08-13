@@ -425,11 +425,10 @@ namespace :cron do
           puts "validity extension: Skipping since eway ownership of delivery_ba #{ci.id}" if flag
           next if flag
           puts "validity extension: Skipping since Extension Job already in queue for #{ci.id}" if in_queue
-          ci.send_later_with_options({queue: 'eway', run_at: _run_at}, :create_eway_record_for_extending_validity) 
           unless in_queue
             if SidekiqWorker.is_worker_active?(ConsignmentInvoiceExtendEwayValidityWorker)
               Rails.logger.info("Cron---eway_bill_validity_extension---ConsignmentInvoiceExtendEwayValidityWorker")
-              ConsignmentInvoiceExtendEwayValidityWorker.set(queue: 'eway', wait_until: _run_at).perform_async(ci.id)
+              ConsignmentInvoiceExtendEwayValidityWorker.set(queue: 'cygnet', wait_until: _run_at).perform_async(ci.id)
             else
               Rails.logger.info("Cron---eway_bill_validity_extension---DelayedJob")
               ci.send_later_with_options({queue: 'eway', run_at: _run_at}, :create_eway_record_for_extending_validity)
@@ -462,7 +461,7 @@ namespace :cron do
         each do |sp|
           if SidekiqWorker.is_worker_active?(NotificationMailerSendAdvancedReportWorker)
             Rails.logger.info("Cron---execute_scheduled_pulse---NotificationMailerSendAdvancedReportWorker---")
-            NotificationMailerSendAdvancedReportWorker.set(queue: 'reports').perform_async(sp.id)
+            NotificationMailerSendAdvancedReportWorker.set(queue: 'addnl').perform_async(sp.id)
           else
             Rails.logger.info("Cron---execute_scheduled_pulse---DelayedJob---")
             NotificationMailer.send_later_with_options({queue: 'reports'}, :send_advanced_report, sp)

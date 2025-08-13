@@ -1,5 +1,6 @@
 class GetPodImageWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(company_id, company_class_name, lr_id, lr_class_name)
     lr = lr_class_name.constantize.find_by(id: lr_id)

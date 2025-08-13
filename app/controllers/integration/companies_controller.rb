@@ -75,7 +75,12 @@ class Integration::CompaniesController < Integration::IntegrationsController
         contracts: @contracts.map do |contract|
           {
             name: contract&.name,
-            internal_order_number: contract&.internal_order&.number
+            internal_order_number: contract&.internal_order&.number,
+            created_at: contract&.created_at,
+            is_taxable: contract&.is_taxable,
+            when_to_invoice: contract&.when_to_invoice,
+            when_to_provision: contract&.when_to_provision,
+            billing_cycle_period: contract&.billing_cycle_period
           }
         end
       }, status: :ok

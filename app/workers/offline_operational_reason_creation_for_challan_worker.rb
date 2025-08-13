@@ -1,5 +1,6 @@
 class OfflineOperationalReasonCreationForChallanWorker
   include Sidekiq::Worker
+  sidekiq_options queue: 'default'
 
   def perform(eventable_id, eventable_class, challan_id, challan_or_id, challan_or_class)
     eventable = eventable_class.safe_constantize&.find_by(id: eventable_id)

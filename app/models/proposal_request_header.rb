@@ -24,10 +24,10 @@ class ProposalRequestHeader < ActiveRecord::Base
   def mark_closed_offline
     unless closed
       if SidekiqWorker.is_worker_active?(MarkClosedWorker)
-        Rails.logger.info("▶ Sidekiq active - queuing MarkClosedWorker for #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq active - queuing MarkClosedWorker for #{self.class}(#{self.id})")
         MarkClosedWorker.perform_async(self.class.name, self.id)
       else
-        Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for mark_closed on #{self.class}(#{self.id})")
+        Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for mark_closed on #{self.class}(#{self.id})")
         self.send_later(:mark_closed)
       end
     end    
@@ -98,7 +98,7 @@ class ProposalRequestHeader < ActiveRecord::Base
   def add_service_providers_offline!(lane, sp_ids)
     if SidekiqWorker.is_worker_active?(ProposalRequestHeaderAddServiceProvidersWorker)
       Rails.logger.info("ProposalRequestHeader---add_service_providers_offline!---ProposalRequestHeaderAddServiceProvidersWorker---")
-      ProposalRequestHeaderAddServiceProvidersWorker.set(queue: 'rfp').perform_async(self.id, lane.id, sp_ids)
+      ProposalRequestHeaderAddServiceProvidersWorker.set(queue: 'addnl').perform_async(self.id, lane.id, sp_ids)
     else
       Rails.logger.info("ProposalRequestHeader---add_service_providers_offline!---DelayedJob---")
       self.send_later_with_options({queue: 'rfp'}, :add_service_providers, lane, sp_ids)

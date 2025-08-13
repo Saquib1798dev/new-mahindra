@@ -1,10 +1,10 @@
 # app/workers/generate_consignment_pdf_worker.rb
 class GeneratePdfSendMailConsignmentWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'custom_mail'
+  sidekiq_options queue: 'addnl'
 
   def perform(consignment_id, email_ids, company_id, user_id, print_format_name, base_template = nil)
-    consignment = Consignment.find_by(id: consignment_id)
+    consignment = TransportOrder.find_by(id: consignment_id)
     return unless consignment
 
     company = Company.find_by(id: company_id)

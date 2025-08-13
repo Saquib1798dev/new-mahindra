@@ -1004,7 +1004,7 @@ class Company < ActiveRecord::Base
         # using first in next statement means one can't pass multiple users in facility from API
         user_attributes = facility_attributes[:users_attributes].present? ? facility_attributes.delete(:users_attributes).first : {}
         user_attributes = facility_attributes[:facility_users_attributes] if user_attributes.blank?
-        user_attributes = user_attributes.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
+        user_attributes = user_attributes&.map { |user| user.values.first["user_attributes"] } if user_attributes.blank?
         user_attributes = {} if user_attributes.blank? # if user tag is also present in the xml
       else
         facility_attributes = params[:facilities_attributes]["0"]
@@ -2966,6 +2966,7 @@ class Company < ActiveRecord::Base
   end
 
   def eta_from_intransit(current_coordinate, current_time, destination, truck_category_id, distance=0, stop_points=[])
+     Rails.logger.info("inside company eta_from_intransit")
     return unless current_coordinate.present? && current_time.present? && 
                       destination.present? && curvature.to_f > 0
 
@@ -2976,10 +2977,12 @@ class Company < ActiveRecord::Base
       destination_latlng = [destination.try(:lat).try(:to_f), destination.try(:lng).try(:to_f)] 
       stop_points -= destination_latlng
       distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
+      Rails.logger.info("inside if eta_from_intransit distance #{distance} & trip_details #{trip_details.inspect}")
       delta = distance.to_f / avg_speed
     else
       point_distance = current_coordinate.p2p_distance_to(destination)
       distance = point_distance + distance
+      Rails.logger.info("inside else eta_from_intransit distance #{distance}")
       delta = distance.to_f * curvature / avg_speed
     end
     delta = delta.ceil()
@@ -3405,6 +3408,10 @@ class Company < ActiveRecord::Base
   def facility_list_with_code_and_gst_no
     facilities.select(&:is_invoice_facility?).map { |f| ["#{f.name}(#{f.code})--#{f.gst_no}", f.id] }.unshift(["--Select facility--", nil])
   end
+
+  def facility_list_with_code
+    facilities.select(&:is_invoice_facility?).map { |f| ["#{f.name}(#{f.code})", f.id] }.unshift(["--Select facility--", nil])
+  end
   
   def search_consignment_by_number(number)
     return nil unless number.present?
@@ -3582,7 +3589,9 @@ class Company < ActiveRecord::Base
   end
 
   def average_kms_per_day(truck_category_id)
-    return if truck_category_id.blank? || default_average_kms_per_day.blank?
+    # note:
+    # previously code: truck_category_id.blank? && default_average_kms_per_day.blank? Because of this condition, it was not taking the company’s default_average_kms_per_day. so changed || to this &&
+    return if truck_category_id.blank? && default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
   end

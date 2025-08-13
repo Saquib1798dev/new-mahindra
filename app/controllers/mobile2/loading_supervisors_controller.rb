@@ -270,7 +270,24 @@ def email
       email_ids = [params[:email_ids]].flatten
       if params[:type].present? 
          TransportOrder.transaction do 
-          @document.delay.generate_pdf_and_send_all_lrs_email(email_ids, current_company, current_user)
+          safe_emails = Array(email_ids).map(&:to_s)  # JSON-friendly
+          if SidekiqWorker.is_worker_active?(GenerateLrsPdfMailWorker)
+            Rails.logger.info "generate_lrs_pdf_mail → Sidekiq queue"
+            GenerateLrsPdfMailWorker.perform_async(
+              @document.id,           # challan_id
+              safe_emails,
+              current_company.id,
+              current_user.id
+            )
+          else
+            Rails.logger.info "generate_lrs_pdf_mail → fallback DelayedJob"
+            @document.delay.generate_pdf_and_send_all_lrs_email(
+              email_ids,
+              current_company,
+              current_user
+            )
+          end
+          #@document.delay.generate_pdf_and_send_all_lrs_email(email_ids, current_company, current_user)
         end
       else
          TransportOrder.transaction do 

@@ -133,7 +133,14 @@ class GraphhopperRoutePlanningIntegration
     elsif response_hash.is_a?(Hash) && response_hash["status"] == "processing"
     	Rails.logger.info("Graphhopper Route Planning is processing.")
     	job_id = response_hash["job_id"]
-    	self.send_later_at(2.minute.since, :get_trip_solutions, job_id, lane, manifest_date)
+			if SidekiqWorker.is_worker_active?(GetTripSolutionsWorker)
+				Rails.logger.info("GraphhopperRoutePlanningIntegration---process_response_to_create_trips---GetTripSolutionsWorker")
+				GetTripSolutionsWorker.perform_in(2.minutes, job_id, lane, manifest_date)
+			else
+				Rails.logger.info("GraphhopperRoutePlanningIntegration---process_response_to_create_trips---DelayedJob")
+				self.send_later_at(2.minute.since, :get_trip_solutions, job_id, lane, manifest_date)
+			end
+    	# self.send_later_at(2.minute.since, :get_trip_solutions, job_id, lane, manifest_date)
         nil
     else
     	Rails.logger.info(message: "Graphhopper Route Planning Failed") 
