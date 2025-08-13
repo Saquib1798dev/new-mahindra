@@ -728,6 +728,7 @@ class Integration::TripsController < Integration::IntegrationsController
           Rails.logger.info "Kuber lr save: #{@consignment.inspect}"
           @trip.update_attributes(actual_count: @trip.actual_count + 1 )
           @consignment.reload
+          return @consignment
         else
           append_error(@trip, "errors_#{rand(100..999)}", @consignment_error[:message]) if !@consignment_error.present? && @trip.procurement_type == MATERIAL_INDENT && validation_errors.present?
           if @trip.procurement_type != MATERIAL_INDENT && @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
