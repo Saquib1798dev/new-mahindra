@@ -575,7 +575,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
       Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
 
-      if result[:success]
+      unless result[:error]
        successful_lrs << result[:consignment]
       else
        Rails.logger.error "Validation failed for row #{index + 1}"
@@ -710,15 +710,15 @@ class Integration::TripsController < Integration::IntegrationsController
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if params[:lr][:consignee_address_id].present?
         @consignment.consignee_address_id = params[:lr][:consignee_address_id]  if @consignee_facility.present?
         ### Start Assign invoice in trip API
-        invoice_errors = []
+        invoice_errors = nil
         if @consignments_data.present?
           @consignments_data&.each do |consignment_data|
             result = create_consignment_invoice(consignment_data)
-            invoice_errors << result[:error] unless result[:success]
+            invoice_errors = result[:error] unless result[:success]
           end
         end
 
-        if invoice_errors.any?
+        if invoice_errors
           return { success: false, error: invoice_errors }
         end
         ### END Assign invoice in trip API
