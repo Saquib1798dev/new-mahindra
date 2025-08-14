@@ -2966,18 +2966,29 @@ class Company < ActiveRecord::Base
   end
 
   def eta_from_intransit(current_coordinate, current_time, destination, truck_category_id, distance=0, stop_points=[])
-     Rails.logger.info("inside company eta_from_intransit")
+    Rails.logger.info("inside company eta_from_intransit")
     return unless current_coordinate.present? && current_time.present? && 
                       destination.present? && curvature.to_f > 0
 
-    avg_speed = average_kms_per_day(truck_category_id)
-    return unless avg_speed.to_f  > 0
+    if id == 485033
+      avg_speed = average_kms_per_day(truck_category_id)
+      Rails.logger.info("inside company eta_from_intransit #{company.name} : #{avg_speed}")
+      return unless avg_speed.to_f  > 0
+    end
+
     if compute_google_based_eta?
       origin_latlng = current_coordinate.try(:latlng)
       destination_latlng = [destination.try(:lat).try(:to_f), destination.try(:lng).try(:to_f)] 
       stop_points -= destination_latlng
       distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
       Rails.logger.info("inside if eta_from_intransit distance #{distance} & trip_details #{trip_details.inspect}")
+
+      avg_speed = if [461511, 2].include?(id)
+                    distance.to_f > 50 ? 420 : 300
+                  else
+                    avg_speed
+                  end
+      Rails.logger.info("inside company eta_from_intransit #{company.name} : #{avg_speed}")
       delta = distance.to_f / avg_speed
     else
       point_distance = current_coordinate.p2p_distance_to(destination)
