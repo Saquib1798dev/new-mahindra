@@ -575,7 +575,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
       Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
 
-      if result[:success]
+      unless result[:error]
        successful_lrs << result[:consignment]
       else
        Rails.logger.error "Validation failed for row #{index + 1}"
