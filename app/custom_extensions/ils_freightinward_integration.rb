@@ -133,7 +133,7 @@ private
       return nil if url.blank?
       file_content = open(url).read
       base64_encoded = Base64.strict_encode64(file_content)
-      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded&.bytesize} bytes")
+      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded&.inspect} bytes")
       return base64_encoded
     rescue OpenURI::HTTPError => e
       Rails.logger.error("IlsFreightinwardIntegration: HTTP error while downloading PDF: #{e.message}")
