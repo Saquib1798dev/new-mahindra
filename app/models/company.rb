@@ -2972,7 +2972,7 @@ class Company < ActiveRecord::Base
 
     if id == 485033
       avg_speed = average_kms_per_day(truck_category_id)
-      Rails.logger.info("inside company eta_from_intransit #{company.name} : #{avg_speed}")
+      Rails.logger.info("inside company eta_from_intransit #{self.name} : #{avg_speed}")
       return unless avg_speed.to_f  > 0
     end
 
@@ -2988,7 +2988,7 @@ class Company < ActiveRecord::Base
                   else
                     avg_speed
                   end
-      Rails.logger.info("inside company eta_from_intransit #{company.name} : #{avg_speed}")
+      Rails.logger.info("inside company eta_from_intransit #{self.name} : #{avg_speed}")
       delta = distance.to_f / avg_speed
     else
       point_distance = current_coordinate.p2p_distance_to(destination)
