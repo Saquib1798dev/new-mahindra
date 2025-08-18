@@ -65,19 +65,19 @@ private
         "LR_Number" => fetch_lr_number(invoice,lr),
         "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
         "Consignee_Code" => lr&.consignee_company&.code,
-        "Vendor_Invoice_Number" => lr&.invoice&.number, ###cust_invoice_number
-        "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d"),
+        "Vendor_Invoice_Number" => lr&.invoice&.number || "" , ###cust_invoice_number
+        "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d") || "" ,
 
-        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s, ##cust_invoice_number
-        "Freight_Charge" => lr&.invoice&.freight_charge,
-        "Tax_Amount" => lr&.service_tax&.to_f,
+        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s || "", ##cust_invoice_number
+        "Freight_Charge" => lr&.invoice&.freight_charge  || "",
+        "Tax_Amount" => lr&.service_tax&.to_f  || "",
 
         "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
         "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "",
         "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "",
 
-        "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)),
-        "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))
+        "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)) || "",
+        "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))  || ""
       }
     end
     Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records&.inspect}")
