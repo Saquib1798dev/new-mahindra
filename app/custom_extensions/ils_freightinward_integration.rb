@@ -162,7 +162,7 @@ private
     request_sap = Net::HTTP::Post.new(@sap_url)
     request_sap.basic_auth(@username, @password)
     request_sap["Content-Type"] = "application/json"
-    request_sap.body = ils_request_json
+    request_sap.body = ils_request_json.to_json
     Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&.inspect}"
     http_sap.request(request_sap)
   end
