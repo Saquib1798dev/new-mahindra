@@ -7,7 +7,7 @@ class AssignServiceWorker
     if transport_order
       transport_order.assign_service_lane
     else
-      Rails.logger.error "AssignServiceWorker: Failed to find transport_order with ID: #{transport_order_id}"
+      Rails.logger.error "AssignServiceWorker: Failed to find transport_order with ID: #{to_id}"
     end
   rescue StandardError => e
     Rails.logger.error "AssignServiceWorker: Error - #{e.message}"
