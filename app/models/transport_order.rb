@@ -2953,10 +2953,8 @@ class TransportOrder < ActiveRecord::Base
     
     #sidekiq
     if SidekiqWorker.is_worker_active?(UpdateExtnWorker)
-      Rails.logger.info("transport_order.rb---update_extn_attr_offline---UpdateExtnWorker---")
       UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     else
-      Rails.logger.info("transport_order.rb---update_extn_attr_offline---DelayedJob---")
       send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     end 
   end
