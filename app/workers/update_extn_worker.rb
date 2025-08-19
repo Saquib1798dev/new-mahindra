@@ -7,7 +7,7 @@ class UpdateExtnWorker
         if transport_order
         transport_order.update_extn_attr(refresh)
         else
-        Rails.logger.error "UpdateExtnWorker: Failed to find transport_order with ID: #{to_id}"
+        Rails.logger.error "UpdateExtnWorker: Failed to find transport_order with ID: #{transport_order&.id}"
         end
     rescue StandardError => e
         Rails.logger.error "UpdateExtnWorker: Error - #{e.message}"
