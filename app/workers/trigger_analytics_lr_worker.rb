@@ -20,7 +20,7 @@ class TriggerAnalyticsLrWorker
   sidekiq_options queue: 'default'
 
   def perform(lr_id)
-    lr = Lr.find_by(id: lr_id)
+    lr = Lr.find(lr_id)
     lr.trigger_analytics_jobs_for_related_models_for_lr
   rescue StandardError => e
     Rails.logger.error "TriggerAnalyticsJobsWorker: Error occurred - #{e.message}"
