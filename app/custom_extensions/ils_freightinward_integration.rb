@@ -80,7 +80,7 @@ private
         "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))  || ""
       }
     end
-    Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records&.inspect}")
+    Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records}")
     {
       "root" => {
         "records" => records
@@ -133,7 +133,7 @@ private
       return nil if url.blank?
       file_content = open(url).read
       base64_encoded = Base64.strict_encode64(file_content)
-      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded&.inspect} bytes")
+      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded} bytes")
       return base64_encoded
     rescue OpenURI::HTTPError => e
       Rails.logger.error("IlsFreightinwardIntegration: HTTP error while downloading PDF: #{e.message}")
@@ -163,13 +163,13 @@ private
     request_sap.basic_auth(@username, @password)
     request_sap["Content-Type"] = "application/json"
     request_sap.body = ils_request_json.to_json
-    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&.inspect}"
+    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&}"
     http_sap.request(request_sap)
   end
 
   def handle_sap_response(response)
     parsed_sap_response = JSON.parse(response&.body || "{}")
-    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response&.inspect}"
+    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response}"
     if response.is_a?(Net::HTTPSuccess) || response.code == "200"
       Rails.logger.error "IlsFreightinwardIntegration: Success response from SAP: #{response&.body}"
     else
