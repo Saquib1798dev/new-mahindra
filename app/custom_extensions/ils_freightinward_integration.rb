@@ -174,7 +174,7 @@ private
       Rails.logger.error "IlsFreightinwardIntegration: Success response from SAP: #{response&.body}"
     else
       Rails.logger.error "IlsFreightinwardIntegration: Error making request to SAP: #{response&.body}"
-      send_error_email(parsed_sap_response)
+      # send_error_email(parsed_sap_response)
     end
   end
 
