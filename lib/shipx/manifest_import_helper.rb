@@ -89,12 +89,19 @@ module ManifestImportHelper
 
 		def dispatch_trip(occurred_at, current_user)
 			Manifest.transaction do
+				Rails.logger.info "Planner Import >>> compute_rates>> manifest: #{@manifest.inspect} challan: #{@manifest&.challan&.inspect}"
+				fresh_manifest = Manifest.find_by(id: @manifest.id)
+				if fresh_manifest
+				  @manifest = fresh_manifest
+				else
+				  Rails.logger.warn "Manifest #{@manifest&.id} not found during reload — keeping stale object."
+				end
 				facility_ids = current_user.facility_ids
 				# event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
 				event_location_facility_id = check_dispatch_pending_facilities(facility_ids).to_a.first
-				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest.can_be_dispatched?(facility_ids)
+				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest&.can_be_dispatched?(facility_ids)
 				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
-				compute_rates(current_user) if @manifest.invalid_lr_present?
+				compute_rates(current_user) if @manifest&.invalid_lr_present?
 
 				raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid) if @manifest.invalid_lr_present?
 		    event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
@@ -128,6 +135,9 @@ module ManifestImportHelper
 
 		def compute_rates(current_user)
 			Manifest.transaction do
+        @manifest.reload
+        @manifest&.challan&.reload if @manifest&.challan&.present?
+        Rails.logger.info "Planner Import >>> compute_rates>> manifest: #{@manifest.inspect} challan: #{@manifest&.challan&.inspect}"
 				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
 					@manifest.confirm_before_dispatch(current_user)
 					@manifest.reload

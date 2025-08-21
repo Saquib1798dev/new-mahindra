@@ -758,8 +758,10 @@ class TransportOrder < ActiveRecord::Base
             line_items = get_charge_line_items.select { |line_item| line_item.description ==  RatingRule::FREIGHT_CHARGE || line_item.rating_rule_id.present? || self.is_a?(SuppServiceOrderBill) }
             if line_items.blank?
               line_item_array = build_charge_line_items(build_from_rating_rule=false, self.base_charge, rules_and_contents_map)
-                set_total_charge(line_item_array)
-              save!
+              set_total_charge(line_item_array)
+              # save!
+              Rails.logger.info "planner import issue >>>> #{self.inspect}"
+              self.save!
               Rails.logger.info "Saved with new charge lines: #{line_item_array.inspect}"
               create_revision_if_required!(line_item_array)
             elsif (self.base_charge.present? && contract.present? && rules_and_contents_map.present? && !is_rate_copied_from_response?) || (self.is_a?(SuppServiceOrderBill) && contract.present?)
