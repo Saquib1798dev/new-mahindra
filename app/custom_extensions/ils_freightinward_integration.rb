@@ -163,7 +163,7 @@ private
     request_sap.basic_auth(@username, @password)
     request_sap["Content-Type"] = "application/json"
     request_sap.body = ils_request_json.to_json
-    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&}"
+    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body}"
     http_sap.request(request_sap)
   end
 
