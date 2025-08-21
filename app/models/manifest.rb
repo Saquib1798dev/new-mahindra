@@ -3532,11 +3532,13 @@ class Manifest < ActiveRecord::Base
   end
 
   def update_manifest_lr_status(dispatched_at=Time.current, lr_id=nil)
+    Rails.logger.info "planner import >>>update_manifest_lr_status>>>> lr_id: #{lr_id} self: #{self.inspect} #{self.manifest_lrs.inspect}"
     mlrs = lr_id.nil? ? self.manifest_lrs : self.manifest_lrs.where(lr_id: lr_id)
+    Rails.logger.info "planner import >>> update_manifest_lr_status >>> #{mlrs.inspect}"
     dispatched_at = Time.zone.parse(dispatched_at.to_s) unless dispatched_at.is_a?(Time)
     dispatched_at = Time.current if dispatched_at.blank?
     mlrs.each do |mlr|
-      if ManifestLr::LOADED_STATUS_LIST.include?(mlr.status) && mlr.lr.confirmed?
+      if ManifestLr::LOADED_STATUS_LIST.include?(mlr.status) && mlr&.lr&.confirmed?
         mlr.status = ManifestLr::STATUS_DISPATCHED
         mlr.dispatched_at = dispatched_at
         mlr.save!
