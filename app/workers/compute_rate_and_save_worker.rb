@@ -22,7 +22,12 @@ class ComputeRateAndSaveWorker
   end
 
   def find_chargeable(chargeable_class, chargeable_id)
-    chargeable_class.find_by(id: chargeable_id)
+    begin
+      chargeable_class.find(chargeable_id)
+    rescue ActiveRecord::RecordNotFound => e
+      Rails.logger.error("#{chargeable_class} not found with this id : #{chargeable_id}")
+      raise
+    end
   end
 
   def compute_and_save_rate(chargeable)

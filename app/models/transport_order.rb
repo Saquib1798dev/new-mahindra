@@ -1772,7 +1772,7 @@ class TransportOrder < ActiveRecord::Base
 
     if SidekiqWorker.is_worker_active?(GenerateInvoiceWorker)
       Rails.logger.info("TransportOrder---generate_invoice_offline---GenerateInvoiceWorker---")
-      GenerateInvoiceWorker.perform_async(self.id, service_date)
+      GenerateInvoiceWorker.perform_in(10.seconds,self.id, service_date)
     else
       Rails.logger.info("TransportOrder---generate_invoice_offline---DelayedJob---")
       self.send_later(:generate_invoice, service_date)

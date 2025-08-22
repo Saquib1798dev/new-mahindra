@@ -134,7 +134,7 @@ class RevisionRequestHeader < ActiveRecord::Base
 							if so.customer_supplementary_service_order_bill.present?
 								customer_bill = so.customer_supplementary_service_order_bill
 								if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
-								  ComputeRateAndSaveWorker.perform_async(customer_bill.class.name, customer_bill.id)
+								  ComputeRateAndSaveWorker.perform_in(1.minute,customer_bill&.class.name, customer_bill&.id)
 								else
 								  so.customer_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
 								end
@@ -142,7 +142,7 @@ class RevisionRequestHeader < ActiveRecord::Base
 							if so.vendor_supplementary_service_order_bill.present?
                 vendor_order_bill = so.vendor_supplementary_service_order_bill
                 if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
-                  ComputeRateAndSaveWorker.perform_async(vendor_order_bill.class.name, vendor_order_bill.id) 
+                  ComputeRateAndSaveWorker.perform_in(1.minute,vendor_order_bill.class.name, vendor_order_bill.id)
                 else
                   so.vendor_supplementary_service_order_bill&.send_later(:compute_rate_and_save) 
                 end
