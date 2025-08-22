@@ -2458,7 +2458,7 @@ class Challan < TransportOrder
         self.save!
         if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
           Rails.logger.info("challan---DeleteRecomputeChargesWorker---")
-          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          DeleteRecomputeChargesWorker.perform_in(10.seconds, self.class.name, self.id)
           Rails.logger.info("challan---delete_and_recompute_charges---")
         else
           self.send_later(:delete_and_recompute_charges)
@@ -2488,7 +2488,7 @@ class Challan < TransportOrder
           lr.transport_order_extension.try(:update_attributes!, {compute_charges: true}) 
           if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
             Rails.logger.info("lrchallan---DeleteRecomputeChargesWorker---")
-            DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+            DeleteRecomputeChargesWorker.perform_in(10.seconds, lr.class.name, lr.id)
             Rails.logger.info("lrchallan---delete_and_recompute_charges---")
           else
             lr.send_later(:delete_and_recompute_charges)
