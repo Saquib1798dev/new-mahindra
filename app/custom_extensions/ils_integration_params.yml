@@ -3,10 +3,10 @@
   :client_id: "sb-34904054-aa25-44ce-8a27-bfed41710605!b141155|it-rt-mamdevuat-o55cwsdo!b117912"
   :client_secret: "0785d12e-ba1f-43d0-94b6-ab5ec2db79b3$rTD5OCGfMNm_ozFFu-jYlY7qwADlA7g8r5hE-oIOIb4="
   :api_url: "https://mamdevuat-o55cwsdo.it-cpi018-rt.cfapps.eu10-003.hana.ondemand.com/http/API_Logistic"
-  :sap_user_name: "POAPIUSER2"
-  :sap_password: "P@ssw0rd$584$"
-  :trip_sap_url: "https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/trip_details"
-  :lr_sap_url: "https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/lr_details"
+  :sap_user_name: "POAPIUSER"
+  :sap_password: "Mahindra@123"
+  :trip_sap_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/trip_details"
+  :lr_sap_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/lr_details"
   :trip_json_url: "https://logifreight.mahindralogistics.com"
   :email_ids: ["#{ENV['MLLIT_EMAIL']}"]
 :ils_freight_inward:
