@@ -53,11 +53,11 @@ module TemplateHelper
     end
 
     def customizable_print_templates
-      ['lr_print', 'internal_lr_print','mobile_lr_print', 'mobile_internal_lr_print', 'internal_lr_pod_print', 'lr_picklist_print', 'invoice_print', 'delivery_manifest_print', 'trip_print', 'pickup_manifest_print', 'line_haul_manifest_print',
+      ['lr_print', 'internal_lr_print','mobile_lr_print', 'mobile_internal_lr_print', 'internal_lr_pod_print', 'lr_picklist_print', 'invoice_print', 'delivery_manifest_print', 'trip_print', 'form_19_print' 'pickup_manifest_print', 'line_haul_manifest_print',
        'labels_print', 'manifest_picklist_print', 'gate_pass_print', 'pickup_loading_sheet_print', 'line_haul_loading_sheet_print', 'lrs_label_print',
        'delivery_loading_sheet_print', 'challan_print', 'payment_print', 'manifest_crossdock_print','pickup_and_delivery_manifest_print',
        'pickup_and_delivery_loading_sheet_print', 'response_print', 'service_order_print', 'delivery_unloading_sheet_print', 'pickup_unloading_sheet_print', 'line_haul_unloading_sheet_print', 'eway_bills_details_print', 
-       'delivery_unload_summary_print', 'pickup_unload_summary_print', 'line_haul_unload_summary_print', 'lr_ugc_notice_print'].sort
+       'delivery_unload_summary_print', 'pickup_unload_summary_print', 'line_haul_unload_summary_print', 'lr_ugc_notice_print', 'form_19_print'].sort
     end
 
     def template_format_names(template_name, company_ids, select_option = true)
