@@ -7027,7 +7027,9 @@ end
     return unless challan.present?
     #return if service_option.try(:service).try(:name).in?("Convoy-Rail")
     #updated code chaged here
-    service_names = ["Convoy-Rail", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE"]
+    # service_names = ["Convoy-Rail", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE"]
+    service_names = ["Convoy-Rail","Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE", "RAIL"]
+    Rails.logger.info "check_for_existing_active_challans >>> service_names #{service_option.try(:service).inspect} manifests: #{self.inspect}"
     return if service_option.try(:service).try(:name).in?(service_names)
   
     #return if service_option.try(:service).try(:name).in?("Convoy-Rail","Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE")
