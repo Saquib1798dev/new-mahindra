@@ -7899,6 +7899,7 @@ extend Memoist
 
   def first_step_common_errors(skip_eway_check=false)
     _errors = []
+    _errors << 'Buy side Charge is Blank' unless first_step_vendor_charge_is_valid?
     _errors << 'Invoice# is Blank' unless can_print_lr?
     _errors << 'Invoice Value Blank' unless check_consignment_invoice_data
     _errors << 'Service Lane is Blank' unless first_step_service_lane_is_valid?
