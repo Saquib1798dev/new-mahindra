@@ -2017,7 +2017,6 @@ class Manifest < ActiveRecord::Base
 
 
   def form_19_print_xml(current_user=nil, print_type=:dispatch, type=:added)
-    binding.pry
     _lr_content_proc = Proc.new do |op, rec2|
       rec2.additional_ref_with_config.each do |key, values| 
         op[:builder].tag!(key.gsub(/[ ,_\/]/, '-'), values["value"])
