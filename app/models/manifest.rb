@@ -3085,10 +3085,9 @@ class Manifest < ActiveRecord::Base
     elsif challan&.holds.present?
       "Challan is on Hold."
     else
-       errs = "Invalid Lr is present"
-       lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
-       errs << ", "+ lr_level_error.join(",") if lr_level_error.present?
-       errs
+      lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
+      lr_level_error << ", "+ lr_level_error.join(",") if lr_level_error.present?
+      lr_level_error
     end
   end
 
