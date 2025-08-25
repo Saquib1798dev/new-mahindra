@@ -88,7 +88,7 @@ class CustomTemplate < ActiveRecord::Base
        'labels_print', 'manifest_picklist_print', 'gate_pass_print', 'pickup_loading_sheet_print', 'line_haul_loading_sheet_print', 'lrs_label_print',
        'delivery_loading_sheet_print', 'challan_print', 'payment_print', 'manifest_crossdock_print','pickup_and_delivery_manifest_print', 
        'pickup_and_delivery_loading_sheet_print', 'response_print', 'delivery_unloading_sheet_print', 'pickup_unloading_sheet_print', 'line_haul_unloading_sheet_print', 'eway_bills_details_print', 
-       'delivery_unload_summary_print', 'pickup_unload_summary_print', 'line_haul_unload_summary_print', 'lr_ugc_notice_print', 'product_details_print'].sort
+       'delivery_unload_summary_print', 'pickup_unload_summary_print', 'line_haul_unload_summary_print', 'lr_ugc_notice_print', 'product_details_print', 'form_19_print'].sort
     end
 
     def customizable_terms

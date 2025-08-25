@@ -1013,9 +1013,8 @@ class ManifestsController < DesktopController
   end
 
   def form_19_print
-    @manifest.generate_barcode
-    print_template_name = @manifest.trip_print_template(current_company)
-    render_print(print_template_name, @manifest.trip_print_xml, [@manifest.service_provider_id].compact)
+    print_template_name = @manifest.form_19_print_template(current_company)
+    render_print(print_template_name, @manifest.form_19_print_xml, [@manifest.service_provider_id].compact)
   end
 
   # for printing sub manifests

@@ -1,0 +1,76 @@
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output method="html"/>
+
+  <!-- Template for manifest -->
+  <xsl:template match="manifest">
+    <div style="page-break-before: always;">
+      <table class="visible_table" border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse; width:100%;">
+
+        <!-- FORM 19 Header -->
+        <tr>
+          <td colspan="12" style="text-align:center; font-weight:bold; font-size:18px;">FORM 19</td>
+        </tr>
+        <tr>
+          <td colspan="12" style="text-align:center; font-weight:bold;">[Refer Rule 43]</td>
+        </tr>
+        <tr>
+          <td colspan="12" style="text-align:center; font-weight:bold;">
+            REGISTER TO BE MAINTAINED BY HOLDER OF TRADE CERTIFICATE
+          </td>
+        </tr>
+
+        <!-- Column Headers -->
+        <tr>
+          <td><b>Consignor Name and Address</b></td>
+          <td><b>Date</b></td>
+          <td><b>Dealer’s name and address</b></td>
+          <td><b>Trade certificate number</b></td>
+          <td><b>Description of motor vehicle</b></td>
+          <td><b>Chassis number of Motor Vehicle</b></td>
+          <td><b>Purpose for which vehicle sent out or brought</b></td>
+          <td><b>Driver’s name, licence No. and address</b></td>
+          <td><b>Hours of leaving premises</b></td>
+          <td><b>Hours of return/reach destination</b></td>
+          <td><b>Mileage covered</b></td>
+          <td><b>Signature & designation</b></td>
+        </tr>
+
+        <!-- Column Numbers -->
+        <tr>
+          <td align="center">(1)</td>
+          <td align="center">(1A)</td>
+          <td align="center">(2)</td>
+          <td align="center">(3)</td>
+          <td align="center">(3A)</td>
+          <td align="center">(4)</td>
+          <td align="center">(5)</td>
+          <td align="center">(6)</td>
+          <td align="center">(7)</td>
+          <td align="center">(8)</td>
+          <td align="center">(9)</td>
+          <td align="center">(10)</td>
+        </tr>
+
+        <!-- Loop through all lrs/lr -->
+        <xsl:for-each select="lrs/lr">
+          <tr>
+            <td><xsl:value-of select="consignor-company-name"/>, </td>
+            <td><xsl:value-of select="../../manifest-date"/></td>
+            <td><xsl:value-of select="consignee-company-name"/>,</td>
+            <td><xsl:value-of select="../../pickup-vehicle-number"/></td>
+            <td><xsl:value-of select="product-description"/></td>
+            <td><xsl:value-of select="lr-inventory-reference"/></td>
+            <td>For proceeding to or returning from an exhibition of motor vehicles or any place at which the vehicle is to be or has been offered for sale</td>
+            <td><xsl:value-of select="../../driver-name"/>(<xsl:value-of select="../../driver-mobile-number"/>)</td>
+            <td><xsl:value-of select="../../manifest-dispatch-date"/></td>
+            <td><xsl:value-of select="display-original-eta"/></td>
+            <td><xsl:value-of select="distance-in-kms" /></td>
+            <td></td>
+          </tr>
+        </xsl:for-each>
+
+      </table>
+    </div>
+  </xsl:template>
+
+</xsl:stylesheet>
