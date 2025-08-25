@@ -1772,7 +1772,7 @@ class TransportOrder < ActiveRecord::Base
 
     if SidekiqWorker.is_worker_active?(GenerateInvoiceWorker)
       Rails.logger.info("TransportOrder---generate_invoice_offline---GenerateInvoiceWorker---")
-      GenerateInvoiceWorker.perform_async(self.id, service_date)
+      GenerateInvoiceWorker.perform_in(10.seconds,self.id, service_date)
     else
       Rails.logger.info("TransportOrder---generate_invoice_offline---DelayedJob---")
       self.send_later(:generate_invoice, service_date)
@@ -2955,10 +2955,8 @@ class TransportOrder < ActiveRecord::Base
     
     #sidekiq
     if SidekiqWorker.is_worker_active?(UpdateExtnWorker)
-      Rails.logger.info("transport_order.rb---update_extn_attr_offline---UpdateExtnWorker---")
       UpdateExtnWorker.perform_async(self.id,refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     else
-      Rails.logger.info("transport_order.rb---update_extn_attr_offline---DelayedJob---")
       send_later(:update_extn_attr, refresh) unless (Rails.application.config.disable_transport_order_extn_attrs || self.supplementary_service_order_bill?) && default_extn_attrs?
     end 
   end
@@ -3984,7 +3982,7 @@ class TransportOrder < ActiveRecord::Base
       else
         if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
           Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
-          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          DeleteRecomputeChargesWorker.perform_in(10.seconds, self.class.name, self.id)
           Rails.logger.info("transportorder---delete_and_recompute_charges---")
         else
           self.send_later(:delete_and_recompute_charges)
@@ -4091,7 +4089,7 @@ class TransportOrder < ActiveRecord::Base
         response.charge_line_items.map(&:destroy)
         if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
           Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
-          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          DeleteRecomputeChargesWorker.perform_in(10.seconds, self.class.name, self.id)
           Rails.logger.info("transportorder---delete_and_recompute_charges---")
         else
           self.send_later(:delete_and_recompute_charges)
@@ -5981,7 +5979,7 @@ class TransportOrder < ActiveRecord::Base
     if requestable
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("transportorder---DeleteRecomputeChargesWorker---")
-        parent_lrs.each { |lr| DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id) if lr.apply_cost_plus_charges? }
+        parent_lrs.each { |lr| DeleteRecomputeChargesWorker.perform_in(10.seconds, lr.class.name, lr.id) if lr.apply_cost_plus_charges? }
         Rails.logger.info("transportorder---delete_and_recompute_charges---")
       else
         parent_lrs.each { |lr| lr.send_later(:delete_and_recompute_charges) if lr.apply_cost_plus_charges? }

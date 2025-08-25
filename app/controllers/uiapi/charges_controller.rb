@@ -8,7 +8,7 @@ class Uiapi::ChargesController < Uiapi::UiapisController
   def recompute
     if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
       Rails.logger.info("charges-controller---DeleteRecomputeChargesWorker---")
-      DeleteRecomputeChargesWorker.perform_async(@chargeable.class.name, @chargeable.id)
+      DeleteRecomputeChargesWorker.perform_in(10.seconds, @chargeable.class.name, @chargeable.id)
       Rails.logger.info("charges-controller---delete_and_recompute_charges---")
     else
       @chargeable.send_later(:delete_and_recompute_charges)

@@ -961,7 +961,7 @@ class Lanes2Controller < DesktopController
       end
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("lanes2-controller---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, lr.class.name, lr.id)
         Rails.logger.info("lanes2-controller---delete_and_recompute_charges---")
       else
         lr.send_later(:delete_and_recompute_charges)

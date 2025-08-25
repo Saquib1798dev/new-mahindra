@@ -297,7 +297,7 @@ class ChargesController < DesktopController
     if params[:delete_charge].present?
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("charges-controller---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, @chargeable.class.name, @chargeable.id)
         Rails.logger.info("charges-controller---delete_and_recompute_charges---")
       else
         @chargeable.send_later(:delete_and_recompute_charges)
@@ -306,7 +306,7 @@ class ChargesController < DesktopController
     else
       if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
         Rails.logger.info("charges-controller---ComputeRateAndSaveWorker---")
-        ComputeRateAndSaveWorker.perform_async(@chargeable.class.name, @chargeable.id)
+        ComputeRateAndSaveWorker.perform_in(1.minute,@chargeable.class.name, @chargeable.id)
         Rails.logger.info("charges-controller---delayed-job---")
       else
         @chargeable.send_later(:compute_rate_and_save)

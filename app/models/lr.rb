@@ -5790,7 +5790,7 @@ extend Memoist
         self.automatic_charge_computation_required!
         if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
           Rails.logger.info("lr---DeleteRecomputeChargesWorker---")
-          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          DeleteRecomputeChargesWorker.perform_in(10.seconds, self.class.name, self.id)
           Rails.logger.info("lr---delete_and_recompute_charges---")
         else
           self.send_later(:delete_and_recompute_charges)
