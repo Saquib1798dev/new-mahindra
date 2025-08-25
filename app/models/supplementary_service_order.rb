@@ -581,13 +581,13 @@ class SupplementaryServiceOrder < ActiveRecord::Base
     return unless facility_id_previously_changed?
     if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
       Rails.logger.info("supplementary---DeleteRecomputeChargesWorker---")
-      DeleteRecomputeChargesWorker.perform_async(customer_supplementary_service_order_bill.class.name, customer_supplementary_service_order_bill.id) if customer_supplementary_service_order_bill.present?
-      DeleteRecomputeChargesWorker.perform_async(vendor_supplementary_service_order_bill.class.name, vendor_supplementary_service_order_bill.id) if vendor_supplementary_service_order_bill.present?
+      DeleteRecomputeChargesWorker.perform_in(10.seconds, customer_supplementary_service_order_bill.class.name, customer_supplementary_service_order_bill.id) if customer_supplementary_service_order_bill.present?
+      DeleteRecomputeChargesWorker.perform_in(10.seconds, vendor_supplementary_service_order_bill.class.name, vendor_supplementary_service_order_bill.id) if vendor_supplementary_service_order_bill.present?
       Rails.logger.info("supplementary---delete_and_recompute_charges---")
     else
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("challan---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(customer_supplementary_service_order_bill.class.name, customer_supplementary_service_order_bill.id)  if customer_supplementary_service_order_bill.present?
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, customer_supplementary_service_order_bill.class.name, customer_supplementary_service_order_bill.id)  if customer_supplementary_service_order_bill.present?
         Rails.logger.info("challan---delete_and_recompute_charges---")
       else
         customer_supplementary_service_order_bill.send_later(:delete_and_recompute_charges)  if customer_supplementary_service_order_bill.present?
@@ -595,7 +595,7 @@ class SupplementaryServiceOrder < ActiveRecord::Base
 
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("challan---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(vendor_supplementary_service_order_bill.class.name, vendor_supplementary_service_order_bill.id) if vendor_supplementary_service_order_bill.present?
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, vendor_supplementary_service_order_bill.class.name, vendor_supplementary_service_order_bill.id) if vendor_supplementary_service_order_bill.present?
         Rails.logger.info("challan---delete_and_recompute_charges---")
       else
         vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges)  if vendor_supplementary_service_order_bill.present?
@@ -800,7 +800,7 @@ class SupplementaryServiceOrder < ActiveRecord::Base
       vendor_bill.save!
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("supplementary---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(self.vendor_supplementary_service_order_bill.class.name, self.vendor_supplementary_service_order_bill.id)
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, self.vendor_supplementary_service_order_bill.class.name, self.vendor_supplementary_service_order_bill.id)
         Rails.logger.info("supplementary---delete_and_recompute_charges---")
       else
         self.vendor_supplementary_service_order_bill.send_later(:delete_and_recompute_charges)

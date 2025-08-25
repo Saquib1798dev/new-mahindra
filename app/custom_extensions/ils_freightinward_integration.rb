@@ -38,29 +38,49 @@ class IlsFreightinwardIntegration
 private
 
   def generate_invoice_json(invoice)
-    lrs = invoice&.transport_orders || []
+    # lrs = invoice&.transport_orders || []
+    # @lrs = invoice&.transport_orders.select { |order| order.is_a?(Lr) }
+    
+    if invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }.present?
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }&.last
+      Rails.logger.info("IlsFreightinwardIntegration: Inside TripOrder")
+      @lrs = manifest&.lrs
+    elsif  invoice&.transport_orders.select { |order| order.is_a?(Lr) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Lr")
+      @lrs = invoice&.transport_orders.select { |order| order.is_a?(Lr) }
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Manifest) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Manifest")
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(Manifest) }&.last
+      @lrs = manifest&.lrs
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Challan) }.present?
+      Rails.logger.info("IlsFreightinwardIntegration: Inside Challan")
+      manifest = invoice&.transport_orders.select { |order| order.is_a?(Challan) }&.last&.requestable
+      @lrs = manifest&.lrs
+    end
 
-    records = lrs.map do |lr|
+    Rails.logger.info("IlsFreightinwardIntegration: inside generate_invoice_json method lrs:  #{@lrs&.inspect}")
+
+    records = @lrs.map do |lr|
       {
         "LR_Number" => fetch_lr_number(invoice,lr),
         "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
         "Consignee_Code" => lr&.consignee_company&.code,
-        "Vendor_Invoice_Number" => lr&.invoice&.number, ###cust_invoice_number
-        "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d"),
+        "Vendor_Invoice_Number" => lr&.invoice&.number || "" , ###cust_invoice_number
+        "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d") || "" ,
 
-        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s, ##cust_invoice_number
-        "Freight_Charge" => lr&.invoice&.freight_charge,
-        "Tax_Amount" => lr&.service_tax&.to_f,
+        "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s || "", ##cust_invoice_number
+        "Freight_Charge" => lr&.invoice&.freight_charge  || "",
+        "Tax_Amount" => lr&.service_tax&.to_f  || "",
 
-        "Misellaneous_Charge" => lr&.invoice.charges["miscellaneous_charge"]&.dig(:amount) || "",
-        "Detention_Charge" => lr&.invoice.charges["detention_charge"]&.dig(:amount) || "",
-        "Loading_charge" => lr&.invoice.charges["loading_charge"]&.dig(:amount) || "",
+        "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
+        "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "",
+        "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "",
 
-        "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)),
-        "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))
+        "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)) || "",
+        "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))  || ""
       }
     end
-    Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records&.inspect}")
+    Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records}")
     {
       "root" => {
         "records" => records
@@ -113,7 +133,7 @@ private
       return nil if url.blank?
       file_content = open(url).read
       base64_encoded = Base64.strict_encode64(file_content)
-      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded&.bytesize} bytes")
+      Rails.logger.info("IlsFreightinwardIntegration: Base64 PDF size: #{base64_encoded} bytes")
       return base64_encoded
     rescue OpenURI::HTTPError => e
       Rails.logger.error("IlsFreightinwardIntegration: HTTP error while downloading PDF: #{e.message}")
@@ -142,19 +162,19 @@ private
     request_sap = Net::HTTP::Post.new(@sap_url)
     request_sap.basic_auth(@username, @password)
     request_sap["Content-Type"] = "application/json"
-    request_sap.body = ils_request_json&.to_json
-    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body&.inspect}"
+    request_sap.body = ils_request_json.to_json
+    Rails.logger.info "IlsFreightinwardIntegration: Request body to SAP : #{request_sap&.body}"
     http_sap.request(request_sap)
   end
 
   def handle_sap_response(response)
     parsed_sap_response = JSON.parse(response&.body || "{}")
-    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response&.inspect}"
+    Rails.logger.info "IlsFreightinwardIntegration: SAP API Response: #{parsed_sap_response}"
     if response.is_a?(Net::HTTPSuccess) || response.code == "200"
       Rails.logger.error "IlsFreightinwardIntegration: Success response from SAP: #{response&.body}"
     else
       Rails.logger.error "IlsFreightinwardIntegration: Error making request to SAP: #{response&.body}"
-      send_error_email(parsed_sap_response)
+      # send_error_email(parsed_sap_response)
     end
   end
 
@@ -166,7 +186,8 @@ private
       IlsFreightinwardWorker.perform_async(users, response_body)
     else
       Rails.logger.info("IlsFreightinwardIntegration: -delayed-job---")
-      NotificationMailer.delay.ils_freightinward_email(users, response_body)
+      # NotificationMailer.delay.ils_freightinward_email(users, response_body)
+      NotificationMailer.ils_freightinward_email(users, response_body).deliver_later(queue: :addnl)
     end
     Rails.logger.error "IlsFreightinwardIntegration: Sending error email with response: #{response_body}"
   end

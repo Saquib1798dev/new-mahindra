@@ -1,5 +1,5 @@
 # config/initializers/prometheus_exporter.rb
-# unless Rails.env == "testing"
+unless Rails.env == "testing"
   require 'prometheus_exporter/middleware'
   require 'prometheus_exporter/instrumentation'
   require 'prometheus_exporter/instrumentation/delayed_job'
@@ -30,4 +30,4 @@
   Rails.logger.info "Booting via:  #{HOST_NAME}, #{$PROGRAM_NAME}, #{RAILS_PROCESS_TYPE}, #{ARGV}"
   PrometheusExporter::Instrumentation::Process.start(type: "#{RAILS_PROCESS_TYPE}", labels: { host_name: "#{HOST_NAME}" })
   PrometheusExporter::Instrumentation::DelayedJob.register_plugin
-# end
+end

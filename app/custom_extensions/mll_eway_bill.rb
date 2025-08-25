@@ -31,7 +31,7 @@ class MLLEwayBill
   def check_mnm_ob_eway_bill_required(params)
     ci = params[:ci]
     @lr = ci.lr
-    services = ["TRAILER-TRAILER", "Own Power-SURFACE", "Truck-Truck"]
+    services = ["TRAILER-TRAILER", "Own Power-SURFACE", "Truck-Truck", "Convoy_Rail-TRAIN"]
     #services += ["FTL-Normal", "FTL-Premium", "FTL-Network", "FTL-Supply-Normal", "FTL-VehicleHire"] if @lr.shipper_id == 98594
     Rails.logger.info "MLLEwayBill: lr_id: #{ci.lr_id}, invoice_value: #{ci.invoice_value}. eway_bill_number: #{ci.eway_bill_number}"
     return false unless services.include?(ci.try(:lr).try(:provided_service_option).try(:name)) #Eway bill is required only for MLLN

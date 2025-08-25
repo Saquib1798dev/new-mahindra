@@ -177,7 +177,7 @@
             :state: "Andhra Pradesh"
             :code: "AP22"
 
-:customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
+:customer_invoice_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
 #:customer_invoice_url: "https://mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/CustomerBilling"
-:revise_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
-:provision_url: "https://POAPIUSER:Mahindra%40123@mllhecqa.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"
+:revise_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/Reversal_CP_CI_RR"
+:provision_url: "https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision"

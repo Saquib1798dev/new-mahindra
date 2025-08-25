@@ -24,7 +24,7 @@ class CreateSecondaryForTransfer
       lr.update_attributes!(:consignee_address_id => nil)
       if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
         Rails.logger.info("extensions---DeleteRecomputeChargesWorker---")
-        DeleteRecomputeChargesWorker.perform_async(lr.class.name, lr.id)
+        DeleteRecomputeChargesWorker.perform_in(10.seconds, lr.class.name, lr.id)
         Rails.logger.info("extensions---delete_and_recompute_charges---")
       else
         lr.send_later(:delete_and_recompute_charges)

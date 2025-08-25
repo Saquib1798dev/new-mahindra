@@ -5790,7 +5790,7 @@ extend Memoist
         self.automatic_charge_computation_required!
         if SidekiqWorker.is_worker_active?(DeleteRecomputeChargesWorker)
           Rails.logger.info("lr---DeleteRecomputeChargesWorker---")
-          DeleteRecomputeChargesWorker.perform_async(self.class.name, self.id)
+          DeleteRecomputeChargesWorker.perform_in(10.seconds, self.class.name, self.id)
           Rails.logger.info("lr---delete_and_recompute_charges---")
         else
           self.send_later(:delete_and_recompute_charges)
@@ -7899,6 +7899,7 @@ extend Memoist
 
   def first_step_common_errors(skip_eway_check=false)
     _errors = []
+    _errors << 'Buy side Charge is Blank' unless first_step_vendor_charge_is_valid?
     _errors << 'Invoice# is Blank' unless can_print_lr?
     _errors << 'Invoice Value Blank' unless check_consignment_invoice_data
     _errors << 'Service Lane is Blank' unless first_step_service_lane_is_valid?

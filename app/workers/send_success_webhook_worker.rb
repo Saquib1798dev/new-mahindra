@@ -4,7 +4,9 @@ class SendSuccessWebhookWorker
   sidekiq_options queue: 'default'
 
   def perform(trip_id)
-    trip = Trip.find_by(id: trip_id)
+    Rails.logger.info "SendSuccessWebhookWorker 0 >>>>>>>>>>>> #{trip_id}"
+    trip = Manifest.find_by(id: trip_id)
+    Rails.logger.info "SendSuccessWebhookWorker 1 >>>>>>>>>> #{trip.inspect}"
     return unless trip.present?
 
     DealerportalWebhookIntegration.send_success(trip)

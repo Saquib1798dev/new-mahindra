@@ -59,7 +59,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Revenue BatchID: #{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
+        res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(revenue_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Revenue BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")
@@ -81,7 +81,7 @@ class SapProvisionMaster
       x=Time.now
       begin
         Rails.logger.info("SAP Provision Cost BatchID: 9#{number} | started at: #{x}")
-        res = HttpSender.new("https://POAPIUSER2:P%40ssw0rd%24584%24@mllhecprod.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
+        res = HttpSender.new("https://POAPIUSER:Mahindra%40123@mllhecdev.mahindralogistics.com:44302/RESTAdapter/api/RevenueRecognition_CostProvision").post_json(cost_json)
         time_taken = Time.now - x
         doc = JSON.parse(res.body.presence || '{}').to_h.try(:[],'Record').try(:select) {|r| r.try(:[], "MESSAGE_DETAILS").try(:map) {|m| m.try(:[], "MSG_SNO")}.include?(605) }.try(:first).try(:[], "PROVISION_DOC_NUM")
         Rails.logger.info("SAP Provision Cost BatchID: 2002#{number} | DocNo.: #{doc}   | Time: #{time_taken}")

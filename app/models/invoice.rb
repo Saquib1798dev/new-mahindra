@@ -2176,7 +2176,8 @@ class Invoice < ActiveRecord::Base
     URI.join(ShipxConfig::CURRENT_HOST_NAME_HTTPS, signed_pdf_attachment&.document_url).to_s  if signed_pdf_attachment.present? &&  ShipxConfig::CURRENT_HOST_NAME_HTTPS.present?
   end
 
-  def generate_pdf(print_xml, companies)
+  # this was the old method because it not write the file properly
+  def generate_pdf_old(print_xml, companies)
     
     file_name = "#{number.presence || shipx_reference.presence || 'invoice'}.pdf"
     file_name = file_name.gsub(/\//, "_")
@@ -2186,6 +2187,44 @@ class Invoice < ActiveRecord::Base
       file << pdf_file
     end
     unsigned_pdf
+  end
+
+  # this was the new code we wrote added and tested successfully in prod
+  def generate_pdf(print_xml, companies)
+    Rails.logger.info("[PDF] Starting PDF generation for number=#{number} shipx_reference=#{shipx_reference}")
+
+    file_name = "#{number.presence || shipx_reference.presence || 'invoice'}.pdf"
+    file_name = file_name.gsub(/[^0-9A-Za-z.\-]/, "_")
+    Rails.logger.debug("[PDF] Sanitized file name: #{file_name}")
+
+    Rails.logger.info("[PDF] Calling PdfHelper.generate_pdf...")
+    pdf_binary = PdfHelper.generate_pdf(print_template, print_xml, companies, print_group, invoice_date)
+    Rails.logger.info("[PDF] PdfHelper.generate_pdf completed")
+
+    if pdf_binary.nil? || !pdf_binary.is_a?(String)
+      Rails.logger.error("[PDF] PDF generation returned invalid data: #{pdf_binary.inspect}")
+      raise "PDF generation failed"
+    end
+
+    if !pdf_binary.start_with?('%PDF')
+      Rails.logger.error("[PDF] Generated file does not start with '%PDF'. First 50 chars: #{pdf_binary[0..50]}")
+      raise "Invalid PDF data"
+    end
+
+    unsigned_pdf_path = Rails.root.join('tmp', file_name)
+    Rails.logger.info("[PDF] Saving PDF to: #{unsigned_pdf_path}")
+
+    begin
+      File.open(unsigned_pdf_path, 'wb') do |file|
+        file.write(pdf_binary.force_encoding('ASCII-8BIT'))
+      end
+      Rails.logger.info("[PDF] PDF saved successfully at #{unsigned_pdf_path}")
+    rescue => e
+      Rails.logger.error("[PDF] Failed to save PDF: #{e.message}")
+      raise
+    end
+
+    unsigned_pdf_path
   end
 
   def sign_invoice_pdf(current_user, current_company_id)

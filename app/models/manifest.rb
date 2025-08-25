@@ -3183,10 +3183,9 @@ class Manifest < ActiveRecord::Base
     elsif challan&.holds.present?
       "Challan is on Hold."
     else
-       errs = "Invalid Lr is present"
-       lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
-       errs << ", "+ lr_level_error.join(",") if lr_level_error.present?
-       errs
+      lr_level_error = self.lrs.map{|lr| lr.first_step_common_errors }
+      lr_level_error << ", "+ lr_level_error.join(",") if lr_level_error.present?
+      lr_level_error
     end
   end
 
@@ -3630,11 +3629,13 @@ class Manifest < ActiveRecord::Base
   end
 
   def update_manifest_lr_status(dispatched_at=Time.current, lr_id=nil)
+    Rails.logger.info "planner import >>>update_manifest_lr_status>>>> lr_id: #{lr_id} self: #{self.inspect} #{self.manifest_lrs.inspect}"
     mlrs = lr_id.nil? ? self.manifest_lrs : self.manifest_lrs.where(lr_id: lr_id)
+    Rails.logger.info "planner import >>> update_manifest_lr_status >>> #{mlrs.inspect}"
     dispatched_at = Time.zone.parse(dispatched_at.to_s) unless dispatched_at.is_a?(Time)
     dispatched_at = Time.current if dispatched_at.blank?
     mlrs.each do |mlr|
-      if ManifestLr::LOADED_STATUS_LIST.include?(mlr.status) && mlr.lr.confirmed?
+      if ManifestLr::LOADED_STATUS_LIST.include?(mlr.status) && mlr&.lr&.confirmed?
         mlr.status = ManifestLr::STATUS_DISPATCHED
         mlr.dispatched_at = dispatched_at
         mlr.save!
@@ -7124,7 +7125,8 @@ end
     return unless challan.present?
     #return if service_option.try(:service).try(:name).in?("Convoy-Rail")
     #updated code chaged here
-    service_names = ["Convoy-Rail", "Convoy-Rail-CONVOY-TRAIN", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE"]
+    service_names = ["Convoy-Rail", "Convoy-Rail-CONVOY-TRAIN", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE", "RAIL"]
+    # service_names = ["Convoy-Rail", "Own Power", "TRI_P", "TRI_P-CONV_OY", "Own Power-SURFACE"]
     Rails.logger.info "check_for_existing_active_challans >>> service_names #{service_option.try(:service).inspect} manifests: #{self.inspect}"
     return if service_option.try(:service).try(:name).in?(service_names)
   

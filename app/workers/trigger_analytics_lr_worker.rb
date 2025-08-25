@@ -18,11 +18,17 @@
 class TriggerAnalyticsLrWorker
   include Sidekiq::Worker
   sidekiq_options queue: 'default'
-
+ 
   def perform(lr_id)
+    Rails.logger.info "inside TriggerAnalyticsLrWorker #{lr_id}"
     lr = Lr.find_by(id: lr_id)
-    lr.trigger_analytics_jobs_for_related_models_for_lr
+    if lr
+      Rails.logger.info "TriggerAnalyticsLrWorker: Found lr with ID: #{lr&.id}"
+      lr.trigger_analytics_jobs_for_related_models_for_lr
+    else
+      Rails.logger.error "TriggerAnalyticsLrWorker: Failed to find lr with ID: #{lr_id}"
+    end
   rescue StandardError => e
-    Rails.logger.error "TriggerAnalyticsJobsWorker: Error occurred - #{e.message}"
+    Rails.logger.error "TriggerAnalyticsLrWorker: Error occurred - #{e.message}"
   end
 end

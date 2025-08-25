@@ -26,7 +26,7 @@ class Ct::SubTask < ActiveRecord::Base
           self.sub_trackable.id,
           self.sub_trackable.class.name,
           Time.current.iso8601,
-          self.task.tracking_rule
+          self.task.tracking_rule&.id
         )
       else
         Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for Ct::Task.setup_tracking with #{self.sub_trackable.class}(#{self.sub_trackable.id})")

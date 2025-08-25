@@ -1,17 +1,24 @@
 # app/workers/setup_tracking_worker.rb
 class SetupTrackingWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'default'  # Change to :tracking or custom if needed
+  sidekiq_options queue: :tracking, retry: 7, backtrace: true
 
-  def perform(task_class, sub_trackable_id, sub_trackable_type, dispatch_time, tracking_rule)
-    Rails.logger.info("SetupTrackingWorker started for #{sub_trackable_type}(#{sub_trackable_id})")
+  # Prefer epoch for time; use find_by for tolerance
+  def perform(task_class, sub_trackable_id, sub_trackable_type, dispatch_time, tracking_rule_id)
+    Rails.logger.info("SetupTrackingWorker start: #{sub_trackable_type}(#{sub_trackable_id})")
 
     sub_trackable = sub_trackable_type.constantize.find_by(id: sub_trackable_id)
-    if sub_trackable
-      task_class.constantize.setup_tracking(sub_trackable, Time.zone.parse(dispatch_time), tracking_rule)
-      Rails.logger.info("SetupTrackingWorker completed for #{sub_trackable_type}(#{sub_trackable_id})")
-    else
-      Rails.logger.warn("SetupTrackingWorker: #{sub_trackable_type}(#{sub_trackable_id}) not found")
+    unless sub_trackable
+      Rails.logger.warn("SetupTrackingWorker: missing #{sub_trackable_type}(#{sub_trackable_id})")
+      return
     end
+
+    tracking_rule = Ct::TrackingRule.find_by(id: tracking_rule_id)
+    dispatched_at =Time.zone.parse(dispatch_time)
+
+    task_klass = task_class.constantize
+    task_klass.setup_tracking(sub_trackable, dispatched_at, tracking_rule)
+
+    Rails.logger.info("SetupTrackingWorker done: #{sub_trackable_type}(#{sub_trackable_id})")
   end
 end

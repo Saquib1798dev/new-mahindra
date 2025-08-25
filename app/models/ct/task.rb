@@ -398,7 +398,7 @@ class Ct::Task < ActiveRecord::Base
             sub_task.sub_trackable.id,
             sub_task.sub_trackable.class.name,
             next_task_dispatch_time.iso8601,
-            self.tracking_rule
+            self.tracking_rule&.id
           )
         else
           Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for setup_tracking on #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
@@ -415,10 +415,10 @@ class Ct::Task < ActiveRecord::Base
           self.trackable.id,
           self.trackable.class.name,
           next_task_dispatch_time.iso8601,
-          self.tracking_rule
+          self.tracking_rule&.id
         )
       else
-        Rails.logger.info("🔁 Sidekiq inactive - using Delayed Job for Ct::Task.setup_tracking with #{self.trackable.class}(#{self.trackable.id})")
+        Rails.logger.info("Sidekiq inactive - using Delayed Job for Ct::Task.setup_tracking with #{self.trackable.class}(#{self.trackable.id})")
       
         Ct::Task.send_later(:setup_tracking, self.trackable, next_task_dispatch_time, self.tracking_rule)
       end      

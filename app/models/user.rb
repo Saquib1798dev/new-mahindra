@@ -1739,23 +1739,8 @@ class User < ActiveRecord::Base
       query = query.where("company_group_id = ?", company_group_lane_id)
     end
 
-    # 🔍 Apply full-text search via Xapian
     if searched_lane.present?
-      begin
-        xapian_search = ActsAsXapian::Search.new([Lane], searched_lane)
-        matching_ids = xapian_search.results.map { |r| r[:model].id }.uniq
-
-        if matching_ids.any?
-          query = query.where(id: matching_ids)
-        else
-          # Return records by using like query
-          query = query.where("name like ?", "%#{searched_lane}%")
-        end
-      rescue => e
-        Rails.logger.error("Xapian search failed: #{e.message}")
-        # cross checking if xapian failed then we are using like query 
-        query = query.where("name like ?", "%#{searched_lane}%")
-      end
+      query = query.where("name like ?", "%#{searched_lane}%")
     end
 
     query = query.where(origin_coordinate_id: org_coordinates) if org_coordinates.present?

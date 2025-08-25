@@ -31,47 +31,60 @@ class DealerportalWebhookIntegration
 
 
   def self.send_success(trip)
-    # payload = {
-    #   trip_number: trip.number,
-    #   indent_number: trip.reference_number,
-    #   lrs: trip.lrs.map do |lr|
-    #     {
-    #       lr_number: lr&.number,
-    #       consignor_code: lr&.consignor_company&.code,
-    #       consignee_code: lr&.consignee_company&.code,
-    #       consignor: lr&.consignor_name,
-    #       consignee: lr&.consignee_name,
-    #       invoice_number: lr&.consignment_invoices&.pluck(:invoice_number),
-    #       do_number: lr&.consignment_invoices&.pluck(:delivery_order_number),
-    #       product_code: lr&.lr_content&.pluck(:product_name),
-    #       product_count: lr&.lr_content&.count
-    #     }
-    #   end
-    # }
     payload = {
-      trip_number: trip.number,
-      indent_number: trip.reference_number,
-      status: 'success',
-      lr_details: trip.lrs.map do |lr|
+      trip_number: trip&.number,
+      indent_number: trip&.reference_number,
+      status: "success",
+      lr_details: trip&.lrs.map do |lr|
         {
-          lr_number: lr.number,
-          consignor_code: lr.consignor_company&.code,
-          consignee_code: lr.consignee_company&.code,
-          invoice_details: lr.consignment_invoices.map do |invoice|
-            {
-              delivery_order_number: invoice.delivery_order_number,
-              invoice_number: invoice.invoice_number
+          lr_number: lr&.number,
+          consignor_code: lr&.consignor_company&.code,
+          consignee_code: lr&.consignee_company&.code,
+          invoice_details: lr&.consignment_invoices.map do |invoice|
+            invoice_hash = {
+              delivery_order_number: invoice&.delivery_order_number || "",
+              invoice_number: invoice&.invoice_number || ""
             }
-          end,
-          product_list: lr.lr_contents.map do |content|
-            {
-              product_code: content&.product_name,
-              product_count: content&.units
-            }
+
+            # Only add product_list if lr_contents present for this LR
+            if lr.lr_contents.present?
+              invoice_hash[:product_list] = lr&.lr_contents.map do |content|
+                {
+                  product_code: content&.product&.name,
+                  product_count: content&.units
+                }
+              end
+            end
+
+            invoice_hash
           end
         }
       end
     }
+    # payload = {
+    #   trip_number: trip.number,
+    #   indent_number: trip.reference_number,
+    #   status: 'success',
+    #   lr_details: trip.lrs.map do |lr|
+    #     {
+    #       lr_number: lr.number,
+    #       consignor_code: lr.consignor_company&.code,
+    #       consignee_code: lr.consignee_company&.code,
+    #       invoice_details: lr.consignment_invoices.map do |invoice|
+    #         {
+    #           delivery_order_number: invoice.delivery_order_number,
+    #           invoice_number: invoice.invoice_number
+    #         }
+    #       end,
+    #       product_list: lr.lr_contents.map do |content|
+    #         {
+    #           product_code: content&.product_name,
+    #           product_count: content&.units
+    #         }
+    #       end
+    #     }
+    #   end
+    # }
 
     Rails.logger.info "send_success payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :success)
@@ -80,8 +93,8 @@ class DealerportalWebhookIntegration
   def self.send_failure(failed_lrs, trip, message = "Trip creation failed")
     payload = {
       status: 'failure',
-      trip_number: trip.number,
-      indent_number: trip.reference_number,
+      trip_number: trip&.number,
+      indent_number: trip&.reference_number,
       message: message,
       failed_lrs: failed_lrs|| ["Not persisted"]
     }
