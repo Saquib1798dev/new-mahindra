@@ -5447,7 +5447,7 @@ extend Memoist
   end
 
   def sec_tro_or_last_delivery_lane_manifest
-   sec_tro = challan.presence || last_delivery_lane_manifest.try(:challan).presence || self
+   sec_tro = challan.presence || manifests&.last&.challan.presence || last_delivery_lane_manifest.try(:challan).presence || self
    sec_tro.is_a?(VehicleOrder) && sec_tro.secondary_transport_orders.last.presence || sec_tro
   end
 
