@@ -132,10 +132,12 @@ _proc = Proc.new do |op, rec|
           op[:builder].tag!("product-count", lr&.manifests&.first&.contents&.count)
           op[:builder].tag!("lr-consignor-facility-code", lr.consignor_facility_code) #new_lp
           op[:builder].tag!("lr-consignor-facility-name", lr.consignor_facility_name) #new_lp
+          op[:builder].tag!("lr-moment-type", lr&.consignor_address&.facility_category&.name) #new_pfizer
+          op[:builder].tag!("lr-location-type", lr&.notes) #new_pfizer
           op[:builder].tag!("lr-delivery-date", TranstechHelper.notify_date_without_time(lr.try(:delivered_at))) #new_lp
           op[:builder].tag!("lr-product-invoice-number", lr.invoice_number) #new_lp
           op[:builder].tag!("lr-inventory-reference", content&.inventory_reference) #new_lp
-          op[:builder].tag!("lr-trip-number", lr&.manifests&.first&.number) #new for iutn
+          op[:builder].tag!("lr-trip-number", lr&.manifests&.first&.number) #new for iutn #new_pfizer
           op[:builder].tag!("lr-consignor-company-name", lr.try(:consignor_company_name))
 	  op[:builder].tag!("consignee-company-name", lr.try(:consignee_company_name))
           op[:builder].tag!("total-charges", lr.try(:total_charges))
