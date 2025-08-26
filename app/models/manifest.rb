@@ -2074,6 +2074,8 @@ class Manifest < ActiveRecord::Base
       op[:builder].tag!('distance-in-kms', distance)
       op[:builder].tag!('lr-inventory-reference', rec&.contents&.first&.inventory_reference)
       op[:builder].tag!('products-count', rec.try(:display_lr_contents)&.count)
+      op[:builder].tag!('product-description', rec&.lr_contents&.first&.product&.description)
+      op[:builder].tag!('product-category', rec&.lr_contents&.first&.product&.product_category&.name)
       rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
    end
 
@@ -2677,7 +2679,7 @@ class Manifest < ActiveRecord::Base
   end
 
   def can_from_19_trip?(user)
-    dispatch_event.present?
+    dispatch_event.present? && service_option.try(:service).try(:name).in?("TRI_P-CONV_OY")
   end
 
   def can_print_manifest?(user)
