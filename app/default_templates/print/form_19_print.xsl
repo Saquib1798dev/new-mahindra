@@ -28,11 +28,11 @@
           <td><b>Description of motor vehicle</b></td>
           <td><b>Chassis number of Motor Vehicle</b></td>
           <td><b>Purpose for which vehicle sent out or brought</b></td>
-          <td><b>Driver’s name, licence No. and address</b></td>
-          <td><b>Hours of leaving premises</b></td>
-          <td><b>Hours of return/reach destination</b></td>
-          <td><b>Mileage covered</b></td>
-          <td><b>Signature & designation</b></td>
+          <td><b>Driver’s name, licence No. and address and whether he is the employee of the holder of trade certificate</b></td>
+          <td><b>Hours of leaving premises by the vehicle</b></td>
+          <td><b>Hours of return to premises or reaching destination by the vehicle</b></td>
+          <td><b>Mileage covered between the hours noted in columns (6) and (7)</b></td>
+          <td><b>Signature and designation of the person authorised by the holder</b></td>
         </tr>
 
         <!-- Column Numbers -->
