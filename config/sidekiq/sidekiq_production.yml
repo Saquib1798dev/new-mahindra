@@ -2,7 +2,7 @@
 :queues:
   - [default, 50]                 # 1st
   - [addnl,   25]                 # 2nd
-  - [delete-recompute-charges, 12]
+  - [delete_recompute_charges, 12]
   - [provision, 9]
   - [reports, 8]
   - [provisionpost, 8]

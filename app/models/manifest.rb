@@ -4789,7 +4789,6 @@ class Manifest < ActiveRecord::Base
         TriggerGpsDispatchEventWorker.perform_async(
           challan.id,
           challan.class.name,
-          dispatch_event.id,
           dispatch_event.class.name
         )
       else
@@ -4835,7 +4834,6 @@ class Manifest < ActiveRecord::Base
             TriggerGpsDispatchEventWorker.perform_async(
               challan.id,
               challan.class.name,
-              dispatch_event.id,
               dispatch_event.class.name
             )
           else
@@ -6284,7 +6282,7 @@ end
   def send_later_analytics_jobs_for_related_models
     if SidekiqWorker.is_worker_active?(TriggerAnalyticsJobsWorker)
       Rails.logger.info("Manifest---send_later_analytics_jobs_for_related_models---TriggerAnalyticsJobsWorker---")
-      TriggerAnalyticsJobsWorker.perform_async(self.id)
+      TriggerAnalyticsJobsWorker.perform_in(20.seconds, self.id)
     else
       Rails.logger.info("Manifest---send_later_analytics_jobs_for_related_models---DelayedJob---")
       self.send_later(:trigger_analytics_jobs_for_related_models)

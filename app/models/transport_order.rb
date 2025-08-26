@@ -2515,7 +2515,7 @@ class TransportOrder < ActiveRecord::Base
     #testcase 1
     if SidekiqWorker.is_worker_active?(AssignServiceWorker)
       Rails.logger.info("transport_order.rb---AssignServiceWorker---")
-      AssignServiceWorker.perform_async(self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
+      AssignServiceWorker.perform_in(20.seconds, self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
     else
       Rails.logger.info("transport_order.rb---assign_service_lane---")
       self.send_later :assign_service_lane if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
@@ -4098,7 +4098,7 @@ class TransportOrder < ActiveRecord::Base
         if self.is_a?(Lr)
           if SidekiqWorker.is_worker_active?(AssignServiceLaneWorker)
             Rails.logger.info("TransportOrder---update_service_provider!---AssignServiceLaneWorker---")
-            AssignServiceLaneWorker.perform_async(self.id)
+            AssignServiceWorker.perform_in(20.seconds, self.id)
           else
             Rails.logger.info("TransportOrder---update_service_provider!---DelayedJob---")
             self.send_later(:assign_service_lane)
@@ -4895,7 +4895,7 @@ class TransportOrder < ActiveRecord::Base
     if SidekiqWorker.is_worker_active?(TriggerAnalyticsToWorker)
       Rails.logger.info("transport_order.rb---TriggerAnalyticsWorker---#{self.id}")
       # TriggerAnalyticsToWorker.perform_async(self.id)
-      TriggerAnalyticsToWorker.perform_in(1.minute, self.id)
+      TriggerAnalyticsToWorker.perform_in(2.minute, self.id)
     else
       Rails.logger.info("transport_order.rb---trigger_analytics_jobs_for_related_models_for_lr---")
       self.send_later(:trigger_analytics_jobs_for_related_models_for_to)

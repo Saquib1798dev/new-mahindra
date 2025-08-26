@@ -1,6 +1,6 @@
 class RefreshDetentionDaysWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'default'
+  sidekiq_options queue: 'refresh_detention_days'
 
   def perform(record_id)
     record = TransportOrder.find_by(id: record_id)

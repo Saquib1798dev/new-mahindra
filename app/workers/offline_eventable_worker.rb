@@ -7,7 +7,7 @@ class OfflineEventableWorker
       if event.present?
         event.offline_eventable_updates
       else
-        Rails.logger.error "OfflineEventableUpdatesWorker: Record not found for ID: #{record_id}"
+        Rails.logger.error "OfflineEventableUpdatesWorker: Record not found for ID: #{event_id}"
       end
     rescue StandardError => e
       Rails.logger.error "OfflineEventableUpdatesWorker: Error occurred - #{e.message}"

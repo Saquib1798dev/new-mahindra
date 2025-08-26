@@ -281,7 +281,7 @@ class Event < ActiveRecord::Base
     
     if SidekiqWorker.is_worker_active?(OfflineEventableWorker)
       Rails.logger.info("event---GeneratePdfSendMailWorker---")
-      OfflineEventableWorker.perform_async(self.id)
+      OfflineEventableWorker.perform_in(10.seconds, self.id)
     else
       Rails.logger.info("event---offline_eventable_updates---")
       send_later :offline_eventable_updates
