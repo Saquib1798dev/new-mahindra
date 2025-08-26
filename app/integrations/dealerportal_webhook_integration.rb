@@ -40,51 +40,68 @@ class DealerportalWebhookIntegration
           lr_number: lr&.number,
           consignor_code: lr&.consignor_company&.code,
           consignee_code: lr&.consignee_company&.code,
-          invoice_details: lr&.consignment_invoices.map do |invoice|
-            invoice_hash = {
-              delivery_order_number: invoice&.delivery_order_number || "",
-              invoice_number: invoice&.invoice_number || ""
-            }
-
-            # Only add product_list if lr_contents present for this LR
-            if lr.lr_contents.present?
-              invoice_hash[:product_list] = lr&.lr_contents.map do |content|
-                {
-                  product_code: content&.product&.name,
-                  product_count: content&.units
-                }
-              end
+          invoice_details: if lr.consignment_invoices.present?
+            lr.consignment_invoices.map do |invoice|
+              {
+                delivery_order_number: invoice&.delivery_order_number || "",
+                invoice_number: invoice&.invoice_number || "",
+                product_list: lr.lr_contents.map do |content|
+                  {
+                    product_code: content&.product&.name,
+                    product_count: content&.units
+                  }
+                end
+              }
             end
-
-            invoice_hash
+          else
+            [
+              {
+                delivery_order_number: "",
+                invoice_number: "",
+                product_list: lr.lr_contents.map do |content|
+                  {
+                    product_code: content&.product&.name,
+                    product_count: content&.units
+                  }
+                end
+              }
+            ]
           end
         }
       end
     }
+
     # payload = {
-    #   trip_number: trip.number,
-    #   indent_number: trip.reference_number,
-    #   status: 'success',
-    #   lr_details: trip.lrs.map do |lr|
+    #   trip_number: trip&.number,
+    #   indent_number: trip&.reference_number,
+    #   status: "success",
+    #   lr_details: trip&.lrs.map do |lr|
     #     {
-    #       lr_number: lr.number,
-    #       consignor_code: lr.consignor_company&.code,
-    #       consignee_code: lr.consignee_company&.code,
-    #       invoice_details: lr.consignment_invoices.map do |invoice|
-    #         {
-    #           delivery_order_number: invoice.delivery_order_number,
-    #           invoice_number: invoice.invoice_number
+    #       lr_number: lr&.number,
+    #       consignor_code: lr&.consignor_company&.code,
+    #       consignee_code: lr&.consignee_company&.code,
+    #       invoice_details: lr&.consignment_invoices.map do |invoice|
+    #         invoice_hash = {
+    #           delivery_order_number: invoice&.delivery_order_number || "",
+    #           invoice_number: invoice&.invoice_number || ""
     #         }
-    #       end,
-    #       product_list: lr.lr_contents.map do |content|
-    #         {
-    #           product_code: content&.product_name,
-    #           product_count: content&.units
-    #         }
+
+    #         # Only add product_list if lr_contents present for this LR
+    #         if lr.lr_contents.present?
+    #           invoice_hash[:product_list] = lr&.lr_contents.map do |content|
+    #             {
+    #               product_code: content&.product&.name,
+    #               product_count: content&.units
+    #             }
+    #           end
+    #         end
+
+    #         invoice_hash
     #       end
     #     }
     #   end
     # }
+    
 
     Rails.logger.info "send_success payload: #{payload.inspect}"
     send_webhook(payload: payload, type: :success)
