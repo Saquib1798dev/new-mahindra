@@ -27,6 +27,7 @@
   - [load_planner,    1]
   - [load_test,       1]  # test floods shouldn't win
   - [delete_recompute_charges,       1] 
+  - [refresh_detention_days,          1]  # very slow, external API
 # Redis connection
 :redis:
   qa:
