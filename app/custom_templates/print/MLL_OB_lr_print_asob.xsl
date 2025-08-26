@@ -232,7 +232,7 @@
         PIN <xsl:value-of select="consignee-pin"/>.
       </td>
       <td></td>
-      <td style="width: 8%;">
+<!--       <td style="width: 8%;">
         <strong>BA code</strong><br/>
         <strong>BA name</strong><br/>
         <strong>From</strong><br/>
@@ -243,6 +243,26 @@
          <xsl:value-of select="substring(delivery-ba-name,0,20)"/><br/>
          <xsl:value-of select="consignor-city"/><br/>
          <xsl:value-of select="consignee-city"/><br/>
+      </td> -->
+      <td colspan="2" style="width: 35%;">
+        <table class="invisible_table" style="width:100%">
+          <tr>
+            <td style="width:30%; vertical-align: top;"><strong>BA code</strong></td>
+            <td style="width:70%;"><xsl:value-of select="substring(delivery-ba-code,0,20)"/></td>
+          </tr>
+          <tr>
+            <td style="vertical-align: top;"><strong>BA name</strong></td>
+            <td><xsl:value-of select="substring(delivery-ba-name,0,30)"/></td>
+          </tr>
+          <tr>
+            <td style="vertical-align: top;"><strong>From</strong></td>
+            <td><xsl:value-of select="consignor-city"/></td>
+          </tr>
+          <tr>
+            <td style="vertical-align: top;"><strong>To</strong></td>
+            <td><xsl:value-of select="consignee-city"/></td>
+          </tr>
+        </table>
       </td>
       <td></td>
     </tr>
