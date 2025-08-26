@@ -9860,7 +9860,7 @@ end
         total_eta_date_with_time = calculate_eta_by_using_google_api(start_time)
         Rails.logger.info("#{self.id} total_eta_date_with_time #{total_eta_date_with_time}")
         transit_days = total_eta_date_with_time[0]
-        transit_hours = transit_days = total_eta_date_with_time[1]
+        transit_hours = total_eta_date_with_time[1]
       end
     end
 
