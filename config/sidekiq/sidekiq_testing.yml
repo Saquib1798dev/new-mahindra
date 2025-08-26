@@ -5,7 +5,8 @@
   - [default,         4]  # typical web-triggered jobs
   - [mailers,         4]  # user mails often feel “real time”
   - [event,           3]  # notifications / callbacks?
-  - [async,           2]  # small IO jobs
+  - [async,           2]
+  - [delete_recompute_charges,       2]   # small IO jobs
 
 # 2) Medium queues
   - [custom_mail,     2]
@@ -25,7 +26,7 @@
   - [mespl,           1]
   - [load_planner,    1]
   - [load_test,       1]  # test floods shouldn't win
-
+  - [delete_recompute_charges,       1] 
 # Redis connection
 :redis:
   qa:
