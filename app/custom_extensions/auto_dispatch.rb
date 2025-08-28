@@ -33,11 +33,15 @@ class AutoDispatch
 			reasons << "Lr Dispatch branch not matched with event branch." if eventable.consignor_address_id != lr_disptach_facility_id
 
 			if trip.invalid_lr_present?
-				trip.lrs.each do |lr|
-					errors = eventable.first_step_common_errors
-					error_message = "Lr #{lr.number} having errors: #{errors.uniq.join(", ")}"
-					generate_failed_event(lr, [error_message])
-					reasons << error_message if errors.present?
+				trip&.lrs&.each do |lr|
+					next if lr&.number != eventable&.number
+
+					errors = eventable&.first_step_common_errors
+					if errors.present?
+						error_message = "Lr #{eventable&.number} having errors: #{errors&.uniq&.join(", ")}"
+						generate_failed_event(eventable, [error_message])
+						reasons << error_message
+					end
 				end
 			end
 			return if reasons.any?
@@ -49,7 +53,7 @@ class AutoDispatch
 			Rails.logger.info("eventable number #{eventable&.number}")
 			Rails.logger.info("manifest_stops #{trip.manifest_stops}")
 			Rails.logger.info("manifest_stops #{trip.manifest_stops.count}")
-			if !trip.dispatched? #trip.get_first_pickup_lrs.include?(eventable)
+			if eventable&.dispatched? && !trip&.dispatched? #trip.get_first_pickup_lrs.include?(eventable)
 				dispatch_trip_params = build_trip_dispatch_params(event, trip_dispatch_fc_id)
 				auto_disptach_trip(trip, dispatch_trip_params)
 			end
