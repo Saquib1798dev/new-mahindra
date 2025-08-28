@@ -9865,7 +9865,7 @@ end
     end
 
     if delivery_calendar.blank? || delivery_calendar.not_working?
-      start_time + (transit_days&.zero? ? transit_hours.hours : transit_days&.days)
+      start_time + (transit_days&.zero? ? transit_hours.hours :  transit_days&.days + transit_hours&.hours)
     else
       if transit_days&.zero?
         atime = start_time + transit_hours&.hours
