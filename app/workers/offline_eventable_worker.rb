@@ -3,13 +3,10 @@ class OfflineEventableWorker
     sidekiq_options queue: 'default'
   
     def perform(event_id)
-      event = Event.find_by(id: event_id)
-      if event.present?
-        event.offline_eventable_updates
-      else
-        Rails.logger.error "OfflineEventableUpdatesWorker: Record not found for ID: #{event_id}"
-      end
-    rescue StandardError => e
-      Rails.logger.error "OfflineEventableUpdatesWorker: Error occurred - #{e.message}"
+      event = Event.find(event_id)
+      event.offline_eventable_updates
+    rescue ActiveRecord::RecordNotFound => e
+      Rails.logger.error "OfflineEventableWorker: Event not found id=#{event_id} (#{e.class}: #{e.message})"
+      raise
     end
 end

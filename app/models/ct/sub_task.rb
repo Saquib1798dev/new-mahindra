@@ -21,7 +21,8 @@ class Ct::SubTask < ActiveRecord::Base
       update_attributes!({is_open: false, closed_at: Time.current})
       if SidekiqWorker.is_worker_active?(SetupTrackingWorker)
         Rails.logger.info("Sidekiq active - queuing SetupTrackingWorker for #{self.sub_trackable.class}(#{self.sub_trackable.id})")  
-        SetupTrackingWorker.perform_async(
+        SetupTrackingWorker.perform_in(
+          10.seconds,
           'Ct::Task',
           self.sub_trackable.id,
           self.sub_trackable.class.name,

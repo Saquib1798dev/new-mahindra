@@ -393,7 +393,8 @@ class Ct::Task < ActiveRecord::Base
         sub_task.update_attributes!({is_open: false, closed_at: Time.current})
         if SidekiqWorker.is_worker_active?(SetupTrackingWorker)
           Rails.logger.info("Sidekiq active - queuing SetupTrackingWorker for #{sub_task.sub_trackable.class}(#{sub_task.sub_trackable.id})")
-          SetupTrackingWorker.perform_async(
+          SetupTrackingWorker.perform_in(
+            10.seconds,
             'Ct::Task',
             sub_task.sub_trackable.id,
             sub_task.sub_trackable.class.name,
@@ -408,9 +409,10 @@ class Ct::Task < ActiveRecord::Base
       self.reason_for_closing = reason
       self.update_attributes!({status: CLOSED, closed_at: Time.current, closing_reason_code_id: closing_reason_code_id})
       if SidekiqWorker.is_worker_active?(SetupTrackingWorker)
-        Rails.logger.info("▶ Sidekiq active - enqueuing SetupTrackingWorker for #{self.trackable.class}(#{self.trackable.id})")
+        Rails.logger.info("Sidekiq active - enqueuing SetupTrackingWorker for #{self.trackable.class}(#{self.trackable.id})")
       
-        SetupTrackingWorker.perform_async(
+        SetupTrackingWorker.perform_in(
+          10.seconds,
           'Ct::Task',
           self.trackable.id,
           self.trackable.class.name,

@@ -1,10 +1,12 @@
 class InvoicePdfWorker
-    include Sidekiq::Worker
-    sidekiq_options queue: 'addnl'
+  include Sidekiq::Worker
+  sidekiq_options queue: 'generate-invoice'
     
   def perform(i_id, i_class)
-    invoice = i_class.constantize.find_by(id: i_id)
+    invoice = i_class.constantize.find(id)
     MnmObExtension.new.send_invoice_pdf(invoice)
+  rescue ActiveRecord::RecordNotFound => e
+    Rails.logger.error "InvoicePdfWorker: Not found ID=#{i_id}"
+    raise  # re-raise so Sidekiq marks as failed (no silent swallow)
   end 
 end
-  
