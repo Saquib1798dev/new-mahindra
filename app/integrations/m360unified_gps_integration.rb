@@ -89,7 +89,9 @@ class M360unifiedGpsIntegration
   end
 
   def record_location(params)
+    Rails.logger.error("inside record location params #{params.inspect}")
     shipment_params = params.try(:[], "TransmissionDetails").try(:[], "Shipment")
+    Rails.logger.error("inside record shipment_params #{shipment_params.inspect}")
     data = GeoLocation.new(company, shipment_params)
     PhoneGeolocation.create!(gps_device_id: data.gps_device_id,
                               gps_device_identifier: data.gps_identifier,

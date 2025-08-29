@@ -13,7 +13,8 @@ class AutoDispatch
 	end
 
 	def auto_dispatch_shipment(event)
-		Rails.logger.info("inside auto_dispatch_shipment event: #{event.inspect}")
+		Rails.logger.info("inside auto_dispatch_shipment event: #{event&.inspect}")
+		Rails.logger.info("inside auto_dispatch_shipment id: #{event&.eventable_id}")
 		eventable = event.eventable
 		if eventable.is_a?(TransportOrder)
 			user = eventable.creator

@@ -28,7 +28,7 @@ class PhoneGeolocation < ActiveRecord::Base
     if (!event_location.blank? || !event_location_facility.try(:print_name).blank?)
       if SidekiqWorker.is_worker_active?(RecordEventWorker)
         Rails.logger.info("▶ Sidekiq active - enqueuing RecordEventWorker for #{self.class}(#{self.id})")
-        RecordEventWorker.perform_async(self.class.name, self.id, re_record)
+        RecordEventWorker.perform_in(30.second, self.class.name, self.id, re_record)
       else
         Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for record_event on #{self.class}(#{self.id})")
         self.send_later(:record_event, re_record)
@@ -41,6 +41,7 @@ class PhoneGeolocation < ActiveRecord::Base
     if !eventable.respond_to?(:can_record_tracking_update?) || eventable.can_record_tracking_update?(logged_at, event_type)
       if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && eventable.get_extension_flag_for_lr_level_event
         valid_lrs = get_eventable_for_event_based_on_location_id
+        Rails.logger.info("inside record event valid_lrs #{valid_lrs&.inspect}")
         valid_lrs.each do |lr|
           generate_event_from_phone_geolocation(lr)
         end
