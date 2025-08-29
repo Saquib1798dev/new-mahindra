@@ -17,6 +17,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
         format.any  { render json: { error: error_message(is_invalid) }.as_json }
       end
     else
+      Rails.logger.error("inside else current_company #{current_company&.id} params #{params.inspect}")
       tracking_impl_klass.new(current_company).record_location(params)
 
       respond_to do |format|
