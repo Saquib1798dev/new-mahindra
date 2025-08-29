@@ -10,5 +10,5 @@ class AssignServiceWorker
   rescue ActiveRecord::RecordNotFound => e
     Rails.logger.error "AssignServiceWorker: Not found ID=#{to_id} (#{e.class}: #{e.message})"
     raise  # re-raise so Sidekiq marks as failed (no silent swallow)
-
+  end 
 end
