@@ -486,14 +486,14 @@
           </xsl:choose>
         </td>
         <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="$consignor"/></font></td>
-        <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="lr-trip-number" /></font></td>
+        <td style="width:65px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></font></td>
         <td style="width:80px;  word-break: break-all;">
           <xsl:if test= "type != 'TripOrder' and type != 'AttachedVehicleOrder'">
             <xsl:value-of select='number'/>
           </xsl:if>
         </td>
-        <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="lr-moment-type" /></font></td>
-        <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="lr-location-type" /></font></td>
+        <td style="width:65px;  word-break: break-all;"><xsl:value-of select="lr-moment-type" /></font></td>
+        <td style="width:65px;  word-break: break-all;"><xsl:value-of select="lr-location-type" /></font></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select="ready-for-pickup-at" /></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select='product-invoice-number'/></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select="delivered-at" /></td>

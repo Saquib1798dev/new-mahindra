@@ -169,6 +169,9 @@ class ProductWiseInvoiceXml
     xml.tag!("service-option", rec.try(:provided_service_option).try(:name))
     xml.tag!("comments", rec.delivered_at.present? && rec.eta.present? ? (rec.delivered_at > rec.eta ? "Delayed" : "Ontime") : "-")
     xml.tag!("ref-1", rec.ref1)
+    xml.tag!("lr-moment-type", rec&.consignor_address&.facility_category&.name) #new_pfizer
+    xml.tag!("lr-location-type", rec&.notes) #new_pfizer
+    xml.tag!("lr-trip-number", rec&.manifests&.first&.number) #new for iutn #new_pfizer
 
     if inner_level.blank?
       xml.tag!("other-charge", TranstechHelper.notify_price(rec.other_charge))
