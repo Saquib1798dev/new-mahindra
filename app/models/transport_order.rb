@@ -4309,7 +4309,8 @@ class TransportOrder < ActiveRecord::Base
         if chained.respond_to?(:record_pod_event!)
           if SidekiqWorker.is_worker_active?(RecordPodEventWorker)
             Rails.logger.info("TransportOrder---propagate_pod_event!---RecordPodEventWorker---")
-            RecordPodEventWorker.perform_async(
+            RecordPodEventWorker.perform_in(
+              20.seconds,
               chained.id,
               chained.class.name,
               facility.id,

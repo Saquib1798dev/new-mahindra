@@ -3,9 +3,10 @@ class RefreshDetentionDaysWorker
   sidekiq_options queue: 'refresh_detention_days'
 
   def perform(record_id)
-    record = TransportOrder.find_by(id: record_id)
-    return unless record
-
+    record = TransportOrder.find(id: record_id)
     record.refresh_detention_days
+  rescue ActiveRecord::RecordNotFound => e
+    Rails.logger.error "RefreshDetentionDaysWorker: Not found ID=#{record_id} (#{e.class}: #{e.message})"
+    raise
   end
 end
