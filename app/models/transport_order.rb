@@ -4237,8 +4237,9 @@ class TransportOrder < ActiveRecord::Base
     if event_type != Event::EPOD_COPY_RECEIVED && self.is_a?(Lr) && self.can_record_pod?
       if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
         Rails.logger.info("TransportOrder---record_pod_event!---UpdatePodRecordStatusWorker---")
-        UpdatePodRecordStatusWorker.perform_async(
-          self.id,
+        UpdatePodRecordStatusWorker.perform_in(
+          20.seconds,
+          self&.id,
           user_id,
           emr.id
         )

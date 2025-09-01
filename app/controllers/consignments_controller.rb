@@ -1943,9 +1943,10 @@ class ConsignmentsController < DesktopController
           if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
             Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
           
-            UpdatePodRecordStatusWorker.perform_async(
-              consignment.class.name,
-              consignment.id,
+            UpdatePodRecordStatusWorker.perform_in(
+              20.seconds,
+              consignment&.class&.name,
+              consignment&.id,
               current_user.try(:id),
               params[:lr][:event_master_record_id],
               params[:lr][:location_id],                    # optional location ID
@@ -2818,9 +2819,10 @@ class ConsignmentsController < DesktopController
     if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
       Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
     
-      UpdatePodRecordStatusWorker.perform_async(
-        consignment.class.name,
-        consignment.id,
+      UpdatePodRecordStatusWorker.perform_in(
+        20.seconds,
+        consignment&.class&.name,
+        consignment&.id,
         current_user.id,
         event_params[:event_master_record_id],
         event_params[:event_location_facility_id],
