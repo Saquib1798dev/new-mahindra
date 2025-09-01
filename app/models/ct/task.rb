@@ -414,10 +414,10 @@ class Ct::Task < ActiveRecord::Base
         SetupTrackingWorker.perform_in(
           10.seconds,
           'Ct::Task',
-          self.trackable.id,
-          self.trackable.class.name,
+          self&.trackable&.id,
+          self&.trackable&.class&.name,
           next_task_dispatch_time.iso8601,
-          self.tracking_rule&.id
+          self&.tracking_rule&.id
         )
       else
         Rails.logger.info("Sidekiq inactive - using Delayed Job for Ct::Task.setup_tracking with #{self.trackable.class}(#{self.trackable.id})")
