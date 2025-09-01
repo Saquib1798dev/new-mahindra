@@ -81,6 +81,7 @@ _proc = Proc.new do |op, rec|
         op[:builder].tag!("product-description", content.product_description)
         op[:builder].tag!("inventory-reference", content.inventory_reference)
         op[:builder].tag!("delivery-order-number", content.delivery_order_number)
+        op[:builder].tag!("lr-trip-number", lr&.manifests&.first&.number) #new for iutn #new_pfizer
         lr = content.try(:lr_id).present? ? Lr.where(id: content.lr_id).first : nil
         @main_challan_charge_line_items = lr&.manifests&.first&.challan&.get_charge_line_items&.select { |c| c.description == "freight_charge" } 
         if @filtered_charges.present?
@@ -413,6 +414,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("is-ftl", rec.is_full_load?)
       xml.tag!("id", rec.id)
       xml.tag!("product-invoice-number", rec.invoice_number)
+      xml.tag!("lr-trip-number", rec.manifests.first.try(:number))
       # xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
       xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.respond_to?(:invoice_date) ? rec.invoice_date : nil))
       xml.tag!("postion", @xml_loop_increment += 1)
@@ -488,6 +490,7 @@ xml.tag!("used-kms", rec.free_and_used_kms[1].to_f.round(2))
           xml.tag!("trip-number", rec.requestable.number) if rec.is_a?(Challan) && rec.requestable.is_a?(Manifest)
           xml.tag!("number-of-packages", rec.try(:number_of_packages))
           xml.tag!("chasis-number", rec.vehicle.try(:chasis_number))
+          xml.tag!("lr-trip-number", rec.manifests.first.try(:number))
         elsif rec.type != "SuppServiceOrderBill"
           pro_challan_last = rec.procurement_challans.last
           xml.tag!("vehicle-number", pro_challan_last.try(:vehicle).try(:registration_number))
