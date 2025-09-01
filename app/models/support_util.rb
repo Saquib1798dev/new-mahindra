@@ -99,7 +99,7 @@ require 'open-uri'
 
           if SidekiqWorker.is_worker_active?(AssignServiceLaneWorker)
             if transport_order.is_a?(Lr)
-              AssignServiceWorker.perform_in(20.seconds, transport_order.id)
+              AssignServiceWorker.perform_in(20.seconds, transport_order&.id)
             end
           else
             transport_order.send_later(:assign_service_lane) if transport_order.is_a?(Lr)
