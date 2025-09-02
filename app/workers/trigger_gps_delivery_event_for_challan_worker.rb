@@ -6,7 +6,7 @@ class TriggerGpsDeliveryEventForChallanWorker
     challan = Challan.find(challan_id)
     challan.trigger_gps_delivery_event
   rescue ActiveRecord::RecordNotFound => e
-    Rails.logger.error "TriggerGpsDeliveryEventForChallanWorker: Not found ID=#{chall   an_id} (#{e.class}: #{e.message})"
+    Rails.logger.error "TriggerGpsDeliveryEventForChallanWorker: Not found ID=#{challan_id} (#{e.class}: #{e.message})"
     raise  # re-raise so Sidekiq marks as failed (no silent swallow)                                                  
   end
 end
