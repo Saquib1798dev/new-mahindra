@@ -3511,9 +3511,11 @@ class Manifest < ActiveRecord::Base
   def dispatch!(dispatch_attributes={})
     Manifest.transaction do
       _lrs = added_lrs.select { |lr| !lr.delivered? && !lr.canceled? && lr.confirmed? }
-      _lrs.each do |lr|
-        is_out_for_pickup? ? lr.record_out_for_pickup_event(dispatch_attributes) : 
-                             lr.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id)
+      if reference_number.blank?
+        _lrs.each do |lr|
+          is_out_for_pickup? ? lr.record_out_for_pickup_event(dispatch_attributes) : 
+                               lr.dispatch!(dispatch_attributes, create_event=true, manifest_id=self.id)
+        end
       end
       TripOrder.transfer_lrs_charges_to_trip_order!(self, dispatch_attributes[:occurred_at]) if lane.trip_level_billing? && parent_trip_id.blank?
       self.trip_order.update_attributes(state: TransportOrder::DISPATCHED) if self.trip_order.present? && self.trip_order.state == TransportOrder::CREATED
@@ -3632,6 +3634,8 @@ class Manifest < ActiveRecord::Base
 
   def update_manifest_lr_status(dispatched_at=Time.current, lr_id=nil)
     Rails.logger.info "planner import >>>update_manifest_lr_status>>>> lr_id: #{lr_id} self: #{self.inspect} #{self.manifest_lrs.inspect}"
+    return if lr_id.nil? && reference_number.present?
+
     mlrs = lr_id.nil? ? self.manifest_lrs : self.manifest_lrs.where(lr_id: lr_id)
     Rails.logger.info "planner import >>> update_manifest_lr_status >>> #{mlrs.inspect}"
     dispatched_at = Time.zone.parse(dispatched_at.to_s) unless dispatched_at.is_a?(Time)
