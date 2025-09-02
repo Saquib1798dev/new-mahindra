@@ -21,7 +21,7 @@
 
         <!-- Column Headers -->
         <tr>
-          <td><b>Consignor Name and Address</b></td>
+          <td><b>Source name and address</b></td>
           <td><b>Date</b></td>
           <td><b>Dealer’s name and address</b></td>
           <td><b>Trade certificate number</b></td>
@@ -37,6 +37,7 @@
 
         <!-- Column Numbers -->
         <tr>
+          <td align="center"></td>
           <td align="center">(1)</td>
           <td align="center">(1A)</td>
           <td align="center">(2)</td>
@@ -48,7 +49,6 @@
           <td align="center">(7)</td>
           <td align="center">(8)</td>
           <td align="center">(9)</td>
-          <td align="center">(10)</td>
         </tr>
 
         <!-- Loop through all lrs/lr -->
