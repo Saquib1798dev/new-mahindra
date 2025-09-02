@@ -4786,10 +4786,11 @@ class Manifest < ActiveRecord::Base
     if challan.is_a?(Challan) && challan.try(:gps_device).present? && dispatch_event.present?
       if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
         Rails.logger.info("Manifest---google_api_trip_distance_old---TriggerGpsDispatchEventWorker---")
-        TriggerGpsDispatchEventWorker.perform_async(
-          challan.id,
-          challan.class.name,
-          dispatch_event.class.name
+        TriggerGpsDispatchEventWorker.perform_in(
+          20.seconds,
+          challan&.id,
+          challan&.class&.name,
+          dispatch_event&.class&.name
         )
       else
         Rails.logger.info("Manifest---google_api_trip_distance_old---DelayedJob---")
@@ -4831,10 +4832,11 @@ class Manifest < ActiveRecord::Base
         if challan.is_a?(Challan) && challan.try(:gps_device).present? && !_retry && dispatch_event.present?
           if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
             Rails.logger.info("Manifest---google_api_trip_distance---TriggerGpsDispatchEventWorker---")
-            TriggerGpsDispatchEventWorker.perform_async(
-              challan.id,
-              challan.class.name,
-              dispatch_event.class.name
+            TriggerGpsDispatchEventWorker.perform_in(
+              20.seconds,
+              challan&.id,
+              challan&.class&.name,
+              dispatch_event&.class&.name
             )
           else
             Rails.logger.info("Manifest---google_api_trip_distance---DelayedJob---")

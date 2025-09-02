@@ -1430,7 +1430,8 @@ class Lane < CoordinatePair
   end
 
   def all_origin_schedules
-    stop_schedules.find_all_by_stop_type(StopSchedule::ORIGIN)
+    #stop_schedules.find_all_by_stop_type(StopSchedule::ORIGIN)
+    stop_schedules.where(stop_type: StopSchedule::ORIGIN)
   end
 
   def origin_schedule(schedule_code=nil)
