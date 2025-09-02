@@ -3446,7 +3446,7 @@ class Manifest < ActiveRecord::Base
       TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED) if lane.trip_level_billing?
       if can_record_google_api_distance? && SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
         Rails.logger.info("Manifest---confirm_before_dispatch---GoogleApiTripDistanceWorker---")
-        GoogleApiTripDistanceWorker.perform_async(self.id, true, true)
+        GoogleApiTripDistanceWorker.perform_in(20.seconds, self.id, true, true)
       elsif can_record_google_api_distance?
         Rails.logger.info("Manifest---confirm_before_dispatch---DelayedJob---")
         self.send_later(:google_api_trip_distance, true, true)
@@ -3520,7 +3520,7 @@ class Manifest < ActiveRecord::Base
       if can_record_google_api_distance?
         if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
           Rails.logger.info("Manifest---dispatch!---GoogleApiTripDistanceWorker---")
-          GoogleApiTripDistanceWorker.perform_async(self.id)
+          GoogleApiTripDistanceWorker.perform_in(20.seconds, self.id)
         else
           Rails.logger.info("Manifest---dispatch!---DelayedJob---")
           self.send_later(:google_api_trip_distance)
@@ -4628,7 +4628,7 @@ class Manifest < ActiveRecord::Base
           if can_record_google_api_distance?
             if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
               Rails.logger.info("Manifest---dispatch!---GoogleApiTripDistanceWorker---")
-              GoogleApiTripDistanceWorker.perform_async(self.id)
+              GoogleApiTripDistanceWorker.perform_in(20.seconds, self.id)
             else
               Rails.logger.info("Manifest---dispatch!---DelayedJob---")
               self.send_later(:google_api_trip_distance)
