@@ -9823,9 +9823,12 @@ end
     transit_times = [ main_ls, pick_ls, delivery_ls ].compact.map { |ls| ls.transit_time_for(tc_id, self) }
 
     # find delivery calendar 
+    calendar = provided_service_option&.calendar
+    provided_service_option_cal = calendar&.company_id.present? ? calendar : nil
+
     delivery_calendar = delivery_branch_delivery_calendar.presence ||
-      serviced_state_delivery_calendar.presence ||
-      provided_service_option&.calendar
+      serviced_state_delivery_calendar.presence || provided_service_option_cal
+
 
     calculate_eta(eta_base_date, transit_times, delivery_calendar)
   end
