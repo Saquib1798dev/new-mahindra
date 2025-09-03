@@ -2037,7 +2037,7 @@ class Manifest < ActiveRecord::Base
                   :volumetric_weight_in_kgs, :ref1, :ref2, :invoice_number, :volumetric_weight_in_tonnes, :chargable_weight_in_kgs,
                   :chargable_weight_in_tonnes, :weight_per_cft, :weight_per_cft_from_contract, :cod_amount, :balance_to_pay_amount,
                   :delivery_order_numbers, :original_shipper_name, :serving_facility_code, :is_in_direct_delivery_sub_manifest, :serving_facility_at_origin_name,
-                  :serving_facility_at_destination_name, :serving_facility_at_origin_code, :serving_facility_at_destination_code, :display_original_eta, :total_charge]
+                  :serving_facility_at_destination_name, :serving_facility_at_origin_code, :serving_facility_at_destination_code, :display_original_eta_with_time, :total_charge]
 
     
     lr_content_methods = [:product_name, :units, :unit_type, :units_delivered, :product_id, :length, :width, :height, :actual_product_name, :product_description, :uom, :inventory_reference, :delivery_order_number, :secondary_service_provider]
@@ -2074,13 +2074,14 @@ class Manifest < ActiveRecord::Base
       op[:builder].tag!('distance-in-kms', distance)
       op[:builder].tag!('lr-inventory-reference', rec&.contents&.first&.inventory_reference)
       op[:builder].tag!('products-count', rec.try(:display_lr_contents)&.count)
+      op[:builder].tag!('product-name', rec&.lr_contents&.first&.product&.name)
       op[:builder].tag!('product-description', rec&.lr_contents&.first&.product&.description)
       op[:builder].tag!('product-category', rec&.lr_contents&.first&.product&.product_category&.name)
       rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
    end
 
    _mnf_proc = Proc.new do |op, rec|
-      op[:builder].tag!('manifest-dispatch-date',TranstechHelper.notify_date_without_time(rec.first_dispatch_date))
+      op[:builder].tag!('manifest-dispatch-date',TranstechHelper.notify_date(rec&.events.where(event_type: "DISPATCHED").last&.occurred_at))
       op[:builder].tag!('manifest-date',TranstechHelper.notify_date_without_time(manifest_date))
       op[:builder].tag!('date',TranstechHelper.notify_date(Time.current))
       op[:builder].tag!('date-ts',Time.current&.iso8601)
