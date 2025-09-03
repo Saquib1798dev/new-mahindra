@@ -51,7 +51,9 @@
         <% end %>
       </tbody>
     </table>
-    <%= will_paginate @lrs, param_name: :lrs_page %>
+    <% unless params[:lrs].present? && params[:lrs][:numbers].present? %>
+      <%= will_paginate @lrs, param_name: :lrs_page %>
+    <% end %>
   </div>
   <div class="Right" style="width: 48%; float:right;">
     <table class="zebra data tablesorter" id="manifest_table">
@@ -132,6 +134,18 @@
 <% end -%>
 
 <script>
+  let lastChecked = null;
+  document.querySelectorAll(".radio-theme").forEach(radio => {
+    radio.addEventListener("click", function(e) {
+      if (lastChecked === this) {
+        this.checked = false;   // uncheck if same clicked again
+        lastChecked = null;
+      } else {
+        lastChecked = this;     // store last checked
+      }
+    });
+  });
+
   $(document).on('change', '.manifest-radio', function () {
     const manifestId = $(this).val();
     const newAction = `/manifests/${manifestId}/add_lrs`;
