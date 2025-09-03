@@ -442,6 +442,7 @@ class Lanes2Controller < DesktopController
   def new_planner_content
     get_lane
     @lrs = @lane.all_eligible_lrs(current_user).sort_by(&:created_at).reverse
+
     if params[:lrs].present? && params[:lrs][:numbers].present?
       searched_lr = params["lrs"][:numbers].strip.split(/\s*[,;]\s* | \s{2,} | \t | [\r\n]+ /x)
       @lrs = case params[:theme]
@@ -454,9 +455,10 @@ class Lanes2Controller < DesktopController
              when 'Inv No.'
                @lrs.select{|lr| (lr.invoice_number.to_s.split(",").map(&:strip) & searched_lr).any?}
              end
+    else
+      @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
     end
 
-    @lrs = @lrs.paginate(page: params[:lrs_page], per_page: 10)
     @manifests = @lane.active_manifests.sort_by(&:created_at).reverse
     @manifest_count = @manifests.count
     if params[:trip_number].present?
