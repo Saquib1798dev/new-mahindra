@@ -103,6 +103,19 @@
           -moz-transform:rotate(-90deg);
           filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
         }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          table-layout: fixed;   /* forces equal column widths */
+        }
+
+        th, td {
+          border: 1px solid #000;
+          padding: 4px;
+          text-align: center;
+          word-wrap: break-word;   /* ensures text doesn’t overflow */
+        }
+
     </style> -->
   </xsl:template>
 
@@ -638,5 +651,6 @@
       </xsl:if>
     </xsl:for-each>
   </xsl:template>
+
 </xsl:stylesheet>
 
