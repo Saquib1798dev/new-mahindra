@@ -352,7 +352,8 @@ class ResponseHandler
       elsif response[:status].present? && CygnetEwayBillIntegration::INCOMPLETE_STATUS.include?(response[:status])
         if SidekiqWorker.is_worker_active?(GetSynchronousResponseWorker)
           Rails.logger.info("CygnetEwayBillIntegration::ResponseHandler---handle_response---GetSynchronousResponseWorker---")
-          GetSynchronousResponseWorker.perform_in(2.minutes, @eway_api.id, true, response)
+          payload = serialize_for_sidekiq(res_obj) 
+          GetSynchronousResponseWorker.perform_in(2.minutes, @eway_api.id, payload)
         else
           Rails.logger.info("CygnetEwayBillIntegration::ResponseHandler---handle_response---DelayedJob---")
           @eway_api.send_later_at(2.minute.since, :get_synchronous_response, OpenStruct.new(response: response))
@@ -379,6 +380,19 @@ class ResponseHandler
           build_structured_response(response, nil, true, data[:validUpto], data[:distance], data[:documentNumber], filter_data_json, data[:transporterName], data[:transporterId])
         end
       end
+    end
+  end
+
+  def serialize_for_sidekiq(obj)
+    case obj
+    when OpenStruct                     then serialize_for_sidekiq(obj.to_h)
+    when Hash                           then obj.transform_values { |v| serialize_for_sidekiq(v) }
+    when Array                          then obj.map { |v| serialize_for_sidekiq(v) }
+    when Time, Date, DateTime           then obj.iso8601
+    when String, Numeric, TrueClass, FalseClass, NilClass
+      obj
+    else
+      obj.respond_to?(:as_json) ? obj.as_json : obj.to_s
     end
   end
 

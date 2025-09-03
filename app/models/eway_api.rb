@@ -185,17 +185,31 @@ class EwayApi < ActiveRecord::Base
 
   def process_api_response(res_obj)
     return unless res_obj.present?
-
     if eway_impl_klass.respond_to?(:asynchronous_response?) && eway_impl_klass.asynchronous_response?(api_process_type)
       if SidekiqWorker.is_worker_active?(GetSynchronousResponseWorker)
         Rails.logger.info("EwayApi---process_api_response---GetSynchronousResponseWorker---")
-        GetSynchronousResponseWorker.perform_in(1.minute, self.id, false, res_obj)
+        payload = serialize_for_sidekiq(res_obj) 
+        GetSynchronousResponseWorker.perform_in(1.minute, self.id, payload)
       else
         Rails.logger.info("EwayApi---process_api_response---DelayedJob---")
         self.send_later_at(1.minute.since, :get_synchronous_response, res_obj)
       end
     else
       update_eway_response(res_obj)
+    end
+  end
+
+
+  def serialize_for_sidekiq(obj)
+    case obj
+    when OpenStruct                     then serialize_for_sidekiq(obj.to_h)
+    when Hash                           then obj.transform_values { |v| serialize_for_sidekiq(v) }
+    when Array                          then obj.map { |v| serialize_for_sidekiq(v) }
+    when Time, Date, DateTime           then obj.iso8601
+    when String, Numeric, TrueClass, FalseClass, NilClass
+      obj
+    else
+      obj.respond_to?(:as_json) ? obj.as_json : obj.to_s
     end
   end
 
