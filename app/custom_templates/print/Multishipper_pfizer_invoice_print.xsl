@@ -543,78 +543,58 @@
 
         <td style="text-align: right; width:60px;  word-break: break-all;"><xsl:value-of select="format-number($totalcharge, '#0.00')" /></td>
       </tr>
-    </table>
+      <xsl:for-each select="lrs/lr">
+      <tr keep-together.within-page="always" style="font-size:7.5px;">
+        <td style="width:15px;  word-break: break-all;"></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></td>
+        <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="$consignor"/></font></td>
+        <td style="width:80px;  word-break: break-all;"><xsl:value-of select='number'/></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-moment-type" /></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-location-type" /></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="created-at" /></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select='product-invoice-number'/></td>
+        <td style="width:60px;  word-break: break-all; text-align: center;"></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select='vehicle-number'/></td>
+        <td style="width:60px;  word-break: break-all;"></td>
+        <td style="width:80px;  word-break: break-all;"><xsl:value-of select='consignor-city'/></td>
+        <td style="width:80px;  word-break: break-all;"><xsl:value-of select='consignee-city'/></td>
+        <td style="width:80px;  word-break: break-all;"><font style="font-size: 7.5px;"><xsl:value-of select='consignee-company-name'/></font></td>
+        <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="substring-before(product-name,':')" /></font></td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select='service-option'/></td>
+        <td style="width:15px;  word-break: break-all; text-align: right;"><xsl:value-of select='number-of-packages'/></td>
+        <td style="width:40px; word-break: break-all; text-align: right;"><xsl:value-of select="format-number(weight-in-kgs, '#0.00')"/></td>
+        <td style="text-align: right; width:50px;  word-break: break-all;">
+          <xsl:choose>
+            <xsl:when test="rating-rule-freight-charge = 0">
+              <xsl:variable name="billable-weight" select="rating-rule-higher-unit-limit"/>
+              <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
+            </xsl:when>
+            <xsl:otherwise>
 
-    <xsl:if test= "postion mod 20 = 0">
-      <xsl:choose>
-        <xsl:when test= "$max mod 20 &lt; 10">
-          <p style="text-align: right">
-            Page <xsl:value-of select="ceiling(postion div 20)"/> of <xsl:value-of select="ceiling($max div 20)"/>
-          </p>
-        </xsl:when>
-        <xsl:otherwise>
-          <p style="text-align: right">
-            Page <xsl:value-of select="round(postion div 20)"/> of <xsl:value-of select="round($max div 20)"/>
-          </p>
-        </xsl:otherwise>
-      </xsl:choose>
-      <p style="page-break-before: always;" />
-      <xsl:apply-templates mode="second-page-heading" select="../../."/>
-    </xsl:if>
-    <xsl:for-each select="lrs/lr">
-      <table class="visible_table" style="width:190%;">
-        <tr keep-together.within-page="always" style="font-size:7.5px;">
-          <td style="width:15px;  word-break: break-all;"></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></td>
-          <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="$consignor"/></font></td>
-          <td style="width:80px;  word-break: break-all;"><xsl:value-of select='number'/></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-moment-type" /></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-location-type" /></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="created-at" /></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select='product-invoice-number'/></td>
-          <td style="width:60px;  word-break: break-all; text-align: center;"></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select='vehicle-number'/></td>
-          <td style="width:60px;  word-break: break-all;"></td>
-          <td style="width:80px;  word-break: break-all;"><xsl:value-of select='consignor-city'/></td>
-          <td style="width:80px;  word-break: break-all;"><xsl:value-of select='consignee-city'/></td>
-          <td style="width:80px;  word-break: break-all;"><font style="font-size: 7.5px;"><xsl:value-of select='consignee-company-name'/></font></td>
-          <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="substring-before(product-name,':')" /></font></td>
-          <td style="width:60px;  word-break: break-all;"><xsl:value-of select='service-option'/></td>
-          <td style="width:15px;  word-break: break-all; text-align: right;"><xsl:value-of select='number-of-packages'/></td>
-          <td style="width:40px; word-break: break-all; text-align: right;"><xsl:value-of select="format-number(weight-in-kgs, '#0.00')"/></td>
-          <td style="text-align: right; width:50px;  word-break: break-all;">
-            <xsl:choose>
-              <xsl:when test="rating-rule-freight-charge = 0">
-                <xsl:variable name="billable-weight" select="rating-rule-higher-unit-limit"/>
-                <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
-              </xsl:when>
-              <xsl:otherwise>
+              <xsl:choose>
+                <xsl:when test="$freight-charge &gt; rating-rule-min-charge">
+                  <xsl:variable name="billable-weight" select="$freight-charge div rating-rule-freight-charge"/>
+                  <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
+                </xsl:when>
+                <xsl:otherwise>
+                  <xsl:variable name="billable-weight" select="rating-rule-min-charge div rating-rule-freight-charge"/>
+                  <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
+                </xsl:otherwise>
+              </xsl:choose>
 
-                <xsl:choose>
-                  <xsl:when test="$freight-charge &gt; rating-rule-min-charge">
-                    <xsl:variable name="billable-weight" select="$freight-charge div rating-rule-freight-charge"/>
-                    <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
-                  </xsl:when>
-                  <xsl:otherwise>
-                    <xsl:variable name="billable-weight" select="rating-rule-min-charge div rating-rule-freight-charge"/>
-                    <xsl:value-of select="translate(number(format-number($billable-weight, '#0.00')), 'aN', '0')"/>
-                  </xsl:otherwise>
-                </xsl:choose>
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
 
-              </xsl:otherwise>
-            </xsl:choose>
-          </td>
-
-          <xsl:for-each select="../../../../charges">
-            <xsl:for-each select="*">
-              <xsl:if test="is-tax-line = 'false'">
-                <td style="width:60px;  word-break: break-all; text-align: center;"></td>
-              </xsl:if>
-            </xsl:for-each>
+        <xsl:for-each select="../../../../charges">
+          <xsl:for-each select="*">
+            <xsl:if test="is-tax-line = 'false'">
+              <td style="width:60px;  word-break: break-all; text-align: center;"></td>
+            </xsl:if>
           </xsl:for-each>
-          <td style="width:60px;  word-break: break-all; text-align: center;"></td>
-        </tr>
-      </table>
+        </xsl:for-each>
+        <td style="width:60px;  word-break: break-all; text-align: center;"></td>
+      </tr>
 
       <xsl:if test= "postion mod 20 = 0">
         <xsl:choose>
@@ -633,7 +613,26 @@
         <p style="page-break-before: always;" />
         <xsl:apply-templates mode="second-page-heading" select="../../../../."/>
       </xsl:if>
-    </xsl:for-each>
+      </xsl:for-each>
+    </table>
+
+    <xsl:if test= "postion mod 20 = 0">
+      <xsl:choose>
+        <xsl:when test= "$max mod 20 &lt; 10">
+          <p style="text-align: right">
+            Page <xsl:value-of select="ceiling(postion div 20)"/> of <xsl:value-of select="ceiling($max div 20)"/>
+          </p>
+        </xsl:when>
+        <xsl:otherwise>
+          <p style="text-align: right">
+            Page <xsl:value-of select="round(postion div 20)"/> of <xsl:value-of select="round($max div 20)"/>
+          </p>
+        </xsl:otherwise>
+      </xsl:choose>
+      <p style="page-break-before: always;" />
+      <xsl:apply-templates mode="second-page-heading" select="../../."/>
+    </xsl:if>
+    
   </xsl:template>
 
 </xsl:stylesheet>
