@@ -63,7 +63,7 @@
             <td>For proceeding to or returning from an exhibition of motor vehicles or any place at which the vehicle is to be or has been offered for sale</td>
             <td><xsl:value-of select="../../driver-name"/>(<xsl:value-of select="../../driver-mobile-number"/>)</td>
             <td><xsl:value-of select="../../manifest-dispatch-date"/></td>
-            <td><xsl:value-of select="display-original-eta"/></td>
+            <td><xsl:value-of select="display-original-eta-with-time"/></td>
             <td><xsl:value-of select="distance-in-kms" /></td>
             <td></td>
           </tr>
@@ -71,6 +71,20 @@
 
       </table>
     </div>
+
+    <style>
+
+      @media print{@page {size: landscape}}
+      .first
+      { width: 100%;
+      height: 820px;
+      padding: 70px 0px 0px 100px;
+      <!--border: solid 1px #000;-->
+      -webkit-transform: rotate(-90deg);
+      -moz-transform:rotate(-90deg);
+      filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
+      }
+    </style>
   </xsl:template>
 
 </xsl:stylesheet>
