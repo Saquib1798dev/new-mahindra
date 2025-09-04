@@ -2982,6 +2982,7 @@ class Company < ActiveRecord::Base
                     stop_points -= destination_latlng
                     distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
                     Rails.logger.info("inside if eta_from_intransit distance #{distance} & trip_details #{trip_details.inspect}")
+                    return if distance.nil?
 
                     delta = if [461511, 2].include?(id)
                               if distance > 420
