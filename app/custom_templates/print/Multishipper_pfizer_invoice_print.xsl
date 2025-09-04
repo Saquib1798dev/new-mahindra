@@ -412,10 +412,9 @@
     <table class="visible_table" style="width:190%;">
       <tr style="font-size:7.5px;">
         <td style="width:15px;  word-break: break-all;"><b>Sr. No</b></td>
-        <td style="width:50px;  word-break: break-all;"><b>GCN#</b></td>
+        <td style="width:60px;  word-break: break-all;"><b>Trip No</b></td>
         <td style="width:65px;  word-break: break-all;"><b>Name of Consignor</b></td>
         <td style="width:80px;  word-break: break-all;"><b>Lr#/VHC#</b></td>
-        <td style="width:60px;  word-break: break-all;"><b>Trip No</b></td>
         <td style="width:60px;  word-break: break-all;"><b>Moment Type</b></td>
         <td style="width:60px;  word-break: break-all;"><b>Location Type</b></td>
         <td style="width:60px;  word-break: break-all;"><b>Booking Date</b></td>
@@ -456,30 +455,13 @@
     <table class="visible_table" style="width:190%;">
       <tr keep-together.within-page="always" style="font-size:7.5px;">
         <td style="width:15px;  word-break: break-all;"><xsl:value-of select="$pos"/></td>
-        <td style="width:50px;  word-break: break-all;">
-          <xsl:choose>
-            <xsl:when test="type = 'AttachedVehicleOrder'">
-              <xsl:choose>
-                <xsl:when test="number != ''">
-                  <xsl:value-of select='number'/>
-                </xsl:when>
-                <xsl:otherwise>
-                  <xsl:value-of select='id'/>
-                </xsl:otherwise>
-              </xsl:choose>
-            </xsl:when>
-            <xsl:otherwise>
-              <xsl:value-of select='trip-number'/>
-            </xsl:otherwise>
-          </xsl:choose>
-        </td>
+        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></td>
         <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="consignor-company-name"/></font></td>
         <td style="width:80px;  word-break: break-all;">
           <xsl:if test= "type != 'TripOrder' and type != 'AttachedVehicleOrder'">
             <xsl:value-of select='number'/>
           </xsl:if>
         </td>
-        <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-moment-type" /></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-location-type" /></td>
         <td style="width:60px;  word-break: break-all;"><xsl:value-of select="ready-for-pickup-at" /></td>
@@ -581,11 +563,13 @@
     </xsl:if>
     <xsl:for-each select="lrs/lr">
       <table class="visible_table" style="width:190%;">
-        <tr style="font-size:7.5px;" keep-together.within-page="always">
+        <tr keep-together.within-page="always" style="font-size:7.5px;">
           <td style="width:15px;  word-break: break-all;"></td>
-          <td style="width:50px;  word-break: break-all;"></td>
+          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-trip-number" /></td>
           <td style="width:65px"><font style="font-size: 7.5px;"><xsl:value-of select="$consignor"/></font></td>
           <td style="width:80px;  word-break: break-all;"><xsl:value-of select='number'/></td>
+          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-moment-type" /></td>
+          <td style="width:60px;  word-break: break-all;"><xsl:value-of select="lr-location-type" /></td>
           <td style="width:60px;  word-break: break-all;"><xsl:value-of select="created-at" /></td>
           <td style="width:60px;  word-break: break-all;"><xsl:value-of select='product-invoice-number'/></td>
           <td style="width:60px;  word-break: break-all; text-align: center;"></td>
