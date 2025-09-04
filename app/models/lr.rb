@@ -4956,6 +4956,10 @@ extend Memoist
     TranstechHelper.notify_date_without_time(actual_original_eta).presence || ""
   end
 
+  def display_original_eta_with_time
+    TranstechHelper.notify_date(actual_original_eta).presence || ""
+  end
+
   def consignee_phone
     TranstechHelper.normalize_phone(read_attribute(:consignee_phone), false, read_attribute(:consignee_country_code))
   end

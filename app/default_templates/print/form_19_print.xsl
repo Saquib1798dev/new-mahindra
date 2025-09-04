@@ -58,7 +58,7 @@
             <td><xsl:value-of select="../../manifest-date"/></td>
             <td><xsl:value-of select="consignee-company-name"/>, <xsl:value-of select="consignee-address-line1"/></td>
             <td><xsl:value-of select="../../pickup-vehicle-number"/></td>
-            <td><xsl:value-of select="product-description"/>(<xsl:value-of select="product-category"/>)</td>
+            <td><xsl:value-of select="product-name"/>(<xsl:value-of select="product-category"/>)</td>
             <td><xsl:value-of select="lr-inventory-reference"/></td>
             <td>For proceeding to or returning from an exhibition of motor vehicles or any place at which the vehicle is to be or has been offered for sale</td>
             <td><xsl:value-of select="../../driver-name"/>(<xsl:value-of select="../../driver-mobile-number"/>)</td>
