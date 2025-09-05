@@ -2055,7 +2055,6 @@ class Manifest < ActiveRecord::Base
       op[:builder].tag!('secondary-service-provider-code',secondary_service_provider.try(:code))
       op[:builder].tag!('vehicle-number',vehicle_number)
       op[:builder].tag!('truck-category-name', truck_category_name)
-
     end
 
       if reached_dest_time.present?
@@ -2077,6 +2076,7 @@ class Manifest < ActiveRecord::Base
       op[:builder].tag!('product-name', rec&.lr_contents&.first&.product&.name)
       op[:builder].tag!('product-description', rec&.lr_contents&.first&.product&.description)
       op[:builder].tag!('product-category', rec&.lr_contents&.first&.product&.product_category&.name)
+      op[:builder].tag!('consignor-company-address', rec&.consignor_address.try(:name))
       rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
    end
 
