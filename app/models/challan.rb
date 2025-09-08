@@ -369,8 +369,8 @@ class Challan < TransportOrder
   def trigger_gps_delivery_event
     return if skip_gps_device_delivery?
     response = gps_device.try(:send_delivery_event, self)
-    if response.present?
-      distance = response[:trip_distance].to_f
+    if response.present? && response.is_a?(Hash)
+      distance = response[:trip_distance].to_f 
       update_gps_distance(distance) if distance > 0
     end
   end
