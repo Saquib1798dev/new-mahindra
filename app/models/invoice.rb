@@ -1227,6 +1227,7 @@ class Invoice < ActiveRecord::Base
 
   def transport_order_level_xml(xml, rec, inner_level=nil)
     xml.tag!("lr-trip-number", rec.respond_to?(:manifests) ? rec.manifests&.first&.number : nil) # new for iutn #new_pfizer
+    xml.tag!("lr-vehicle-number", rec.respond_to?(:manifests) ? rec.manifests&.first&.vehicle_number : nil) # new for iutn #new_pfizer
     xml.tag!("lr-moment-type", rec&.consignor_address&.facility_category&.name) #new_pfizer
     xml.tag!("lr-location-type", rec&.notes) #new_pfizer
     xml.tag!("type", rec.type)
