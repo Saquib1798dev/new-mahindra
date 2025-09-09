@@ -3189,10 +3189,10 @@ extend Memoist
       if (self.manifests.size == 1 && self.manifests.last.delivery?)
         if SidekiqWorker.is_worker_active?(LrUpdateChallanWorker)
           Rails.logger.info("Lr---update_challan_origin_and_destination_offline---LrUpdateChallanWorker---")
-          LrUpdateChallanWorker.perform_async(self.id, self.manifests.last.challan.id)
+          LrUpdateChallanWorker.perform_async(self.id, self.manifests&.last&.challan&.id)
         else
           Rails.logger.info("Lr---update_challan_origin_and_destination_offline---DelayedJob---")
-          self.send_later(:update_challan, self.manifests.last.challan)
+          self.send_later(:update_challan, self.manifests&.last&.challan)
         end
       end
     end
