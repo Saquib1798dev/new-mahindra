@@ -2076,7 +2076,12 @@ class Manifest < ActiveRecord::Base
       op[:builder].tag!('product-name', rec&.lr_contents&.first&.product&.name)
       op[:builder].tag!('product-description', rec&.lr_contents&.first&.product&.description)
       op[:builder].tag!('product-category', rec&.lr_contents&.first&.product&.product_category&.name)
-      op[:builder].tag!('consignor-company-address', rec&.consignor_address.try(:name))
+      op[:builder].tag!('consignor-comp-name', rec&.consignor_address.try(:name))
+      op[:builder].tag!('consignor-code', rec&.consignor_address.try(:code))
+      op[:builder].tag!('consignor-address1',  "#{rec&.consignor_address_line1} #{rec&.consignor_city}-#{rec&.consignor_pin}, #{rec&.consignor_state}")
+      op[:builder].tag!('consignee-comp-name', rec&.consignee_address.try(:name))
+      op[:builder].tag!('consignee-code', rec&.consignee_address.try(:code))
+      op[:builder].tag!('consignee-address1',  "#{rec&.consignee_address_line1}, #{rec&.consignee_city}-#{rec&.consignee_pin}, #{rec&.consignee_state}")
       rec.display_lr_contents.to_xml(builder: op[:builder], skip_instruct: true, only: {}, methods: lr_content_methods, procs:[_lr_content_proc])
    end
 
