@@ -54,9 +54,9 @@
         <!-- Loop through all lrs/lr -->
         <xsl:for-each select="lrs/lr">
           <tr>
-            <td><xsl:value-of select="consignor-company-address"/>- <xsl:value-of select="consignor-company-name"/>, <xsl:value-of select="consignor-address-line1"/></td>
+            <td><xsl:value-of select="consignor-code"/>- <xsl:value-of select="consignor-comp-name"/>, <xsl:value-of select="consignor-address1"/></td>
             <td><xsl:value-of select="../../manifest-date"/></td>
-            <td><xsl:value-of select="consignee-company-name"/>, <xsl:value-of select="consignee-address-line1"/></td>
+            <td><xsl:value-of select="consignee-code"/>- <xsl:value-of select="consignee-comp-name"/>, <xsl:value-of select="consignee-address1"/></td>
             <td><xsl:value-of select="../../pickup-vehicle-number"/></td>
             <td><xsl:value-of select="product-name"/>(<xsl:value-of select="product-category"/>)</td>
             <td><xsl:value-of select="lr-inventory-reference"/></td>
