@@ -2514,7 +2514,7 @@ class TransportOrder < ActiveRecord::Base
   def assign_service_lane_offline
     #testcase 1
     if SidekiqWorker.is_worker_active?(AssignServiceWorker)
-      Rails.logger.info("transport_order.rb---AssignServiceWorker---")
+      Rails.logger.info("transport_order.rb---AssignServiceWorker---#{self&.id}")
       AssignServiceWorker.perform_in(20.seconds, self.id) if service_provider && confirmed? && self.respond_to?(:assign_service_lane)
     else
       Rails.logger.info("transport_order.rb---assign_service_lane---")
