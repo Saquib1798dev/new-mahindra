@@ -455,7 +455,7 @@ namespace :cron do
     puts "Update invoices for extend validity: Running updates as User ##{current_user.id} (#{current_user.try(:email)})"
 
     lr_ids.each do |lr_number|
-      lr = Lr.find_by(number: lr_number)
+      lr = Lr.find_by(id: lr_number)
 
       if lr.nil?
         puts "Update invoices for extend validity: No LR found for number #{lr_number}"
