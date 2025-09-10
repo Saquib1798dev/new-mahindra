@@ -39,7 +39,7 @@ class LrImport < BaseImport
              'provided_service_option_id' => {title: 'Service', mandatory: true, modifier: proc{|i, x,v| i.get_service_option_id(x)}},
              'special_service_id'        => {title: 'Special Service', submodel: 'special_service_lines', line: true, sub_primary: true, modifier: proc{|i,x,v| i.get_special_service_id(x, v['provided_service_option_id'])}},
              'ready_for_pickup_at'       => {title: 'LRDate',type: :datetime},
-             'weight'                    => {title: 'ActualWeight', accumulate: true},
+             'weight'                    => {title: 'ActualWeight', accumulate: false},
              'weight_measure'            => {title: 'WeightUOM', modifier: proc{|i,x,v| i.get_weight_uom(x)}},
              'volumetric_weight_input'   => {title: 'BillableWeight', accumulate: true},
              'volumetric_weight_input_measure'   => {title: 'BillableWeightUOM', modifier: proc{|i,x,v| i.get_volumetric_weight_uom(x, v['weight_measure'])}},
