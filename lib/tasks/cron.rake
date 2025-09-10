@@ -440,6 +440,63 @@ namespace :cron do
     log_end_time "execution of validity extension"
   end
 
+  desc "Update invoices for extend validity EwayApi records"
+  task update_invoices_eway_bill_validity: :environment do
+    lr_ids = EwayApi.where(
+      api_process_type: EwayApi::API_TYPE_EXTEND_VALIDITY,
+      api_state: EwayApi::STATE_UNPROCESSED,
+      created_at: Date.today.beginning_of_day..Date.today.end_of_day
+    ).pluck(:lr_id)
+
+    puts "Update invoices for extend validity: EwayApi start: #{Time.now}"
+    puts "Update invoices for extend validity: Found #{lr_ids&.size} LR(s) to update"
+
+    current_user = User.find(1021299)
+    puts "Update invoices for extend validity: Running updates as User ##{current_user.id} (#{current_user.try(:email)})"
+
+    lr_ids.each do |lr_number|
+      lr = Lr.find_by(number: lr_number)
+
+      if lr.nil?
+        puts "Update invoices for extend validity: No LR found for number #{lr_number}"
+        next
+      end
+
+      params_lr = { ref1: lr&.ref1, ref2: lr&.ref2 }
+
+      lr.consignment_invoices.each_with_index do |inv, idx|
+        key = "DO#{inv.delivery_order_number}"
+        params_lr[key] ||= {}
+        params_lr[key][idx.to_s] = {
+          "invoice_number"              => inv.invoice_number,
+          "invoice_date"                => inv.invoice_date.strftime("%d-%b-%Y"),
+          "invoice_value"               => inv.invoice_value.to_s,
+          "cod_amount"                  => inv.cod_amount.to_s,
+          "pickable_units"              => inv.pickable_units.to_s,
+          "weight"                      => inv.weight.to_s,
+          "weight_measure"              => inv.weight_measure.to_s,
+          "volumetric_weight"           => inv.volumetric_weight.to_s,
+          "consolidate_eway_bill_number"=> inv.consolidate_eway_bill_number.to_s,
+          "eway_bill_number"            => inv.eway_bill_number.to_s,
+          "eway_bill_expiry_date"       => inv.eway_bill_expiry_date.to_s,
+          "added_by"                    => "manual",
+          "eway_bill_status"            => inv.eway_bill_status || "not_required",
+          "exempt_eway_bill_process"    => inv.exempt_eway_bill_process.to_s
+        }
+      end
+
+      ci_attrs = params_lr.except(:ref1, :ref2, "ref1", "ref2")
+
+      begin
+        lr.ci_updations(ci_attrs, current_user)
+        puts "Update invoices for extend validity: invoices for LR ##{lr.number} (id=#{lr.id})"
+      rescue => e
+        puts "Update invoices for extend validity: Failed to update LR ##{lr.number} (id=#{lr.id}) - #{e.message}"
+      end
+    end
+    puts "Update invoices for extend validity EwayApi end: #{Time.now}"
+  end
+
   desc "Auto Recompute Eta"
   task auto_recompute_eta: :environment do |t|
     log_start_time "execution of eta auto-recomputation"
