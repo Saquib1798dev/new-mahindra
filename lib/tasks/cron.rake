@@ -495,6 +495,7 @@ namespace :cron do
       end
     end
     puts "Update invoices for extend validity EwayApi end: #{Time.now}"
+    Delayed::Job.where(queue:"cygnet").where("last_error like '%E-way Bill can be extended before & after 8 hours%'").map{|i| i.destroy }
   end
 
   desc "Auto Recompute Eta"
