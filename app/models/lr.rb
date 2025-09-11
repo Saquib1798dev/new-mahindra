@@ -1293,7 +1293,7 @@ extend Memoist
 
   def can_request_rto?
     return false if return_reason_code.present? || (parent_lr.present? && parent_lr.request_rto?)
-    _can_request_rto = !request_rto? && (outsourced_lr.blank? || !outsourced_lr.service_provider.try(:shipx_customer?)) && !(has_active_manifest? && !(active_manifest.line_haul? || active_manifest.delivery? || active_manifest.try(:lane).try(:is_service_lane?)))
+    _can_request_rto = !request_rto? && (outsourced_lr.blank? || !outsourced_lr&.service_provider.try(:shipx_customer?)) && !(has_active_manifest? && !(active_manifest&.line_haul? || active_manifest&.delivery? || active_manifest.try(:lane).try(:is_service_lane?)))
     _can_request_rto && ((parent_lr.present? && parent_lr.split?) || (!created? || (current_location_facility_id == consignor_address_id ? manifests.present? : true)))
   end
 
@@ -1859,7 +1859,7 @@ extend Memoist
   end
 
   def last_active_manifest_lr
-    self.manifest_lrs.select { |ml| !ml.unloaded?}.last
+    self.manifest_lrs&.select { |ml| !ml.unloaded?}&.last
   end
 
   def has_active_manifest?
@@ -5921,19 +5921,19 @@ extend Memoist
   end
 
   def active_manifests
-    @active_manifests ||= active_manifest_lrs.map(&:manifest)
+    @active_manifests ||= active_manifest_lrs&.map(&:manifest)
   end
 
   def active_pickup_manifest
-    active_manifests.select(&:pickup?).last
+    active_manifests&.compact&.select(&:pickup?)&.last
   end
 
   def active_delivery_manifest
-    active_manifests.select(&:delivery?).last
+    active_manifests&.compact&.select(&:delivery?)&.last
   end
 
   def active_manifest
-    active_manifests.last
+    active_manifests&.last
   end
 
   def active_manifest_lrs(bulk_unload=nil)
@@ -5950,7 +5950,7 @@ extend Memoist
   end
 
   def has_non_dispatched_manifest?
-    active_manifests.detect{ |m| !m.dispatched? }.present?
+    active_manifests&.compact&.detect{ |m| !m.dispatched? }.present?
   end
 
   def valid_attributes_event_description
