@@ -381,7 +381,7 @@ end
   end
 
   def search_lrs_for(number, _type)
-    _results = TransportOrder.where(number: number).uncanceled.all
+    _results = TransportOrder.where(number: number).all
     quick_search_results_filter(_type, _results)
   end
 
