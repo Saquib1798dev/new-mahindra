@@ -855,13 +855,11 @@ class ConsignmentsController < DesktopController
 
     params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain&.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
  
-    if M360unifiedGpsIntegration.new(current_company).record_location(params)
-      flash[:notice] = "Processing in vehicle left"
-      redirect_to consignment_path(@consignment)
-    else
-      flash[:error] = "Failed to vehicle left"
-      redirect_to consignment_path(@consignment)
-    end
+    @scanning_audits = @consignment.try(:consignment_scanning_audits).preload(:user, :manifest, :facility)
+
+    M360unifiedGpsIntegration.new(current_company).record_location(params)
+    flash[:notice] = "Processing in vehicle left"
+    render :action => @consignment.dispatched? ? 'show_dispatched' : 'show_created'
   end
 
   def cancel

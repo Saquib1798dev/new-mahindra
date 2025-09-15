@@ -41,10 +41,12 @@ Consignment: &nbsp;&nbsp;<b style="font-size:24px;"><%= @consignment.number %><%
     <% end %>
     <% facility_ids = current_user.facility_ids %>
     <% @manifest = @consignment&.manifests&.last %>
-    <% unless @consignment.service_provider != 485033 %>
-      <% if  @manifest.present? && (@manifest&.procurement_type == "Material Indent" && @manifest&.can_be_dispatched?(facility_ids) || transloading_trip_can_be_dispatched?(@manifest)) -%>
+    <% if @consignment.service_provider != 485033 %>
+      <% if  @manifest.present? && (@manifest&.procurement_type == "Material Indent" && (@manifest&.can_be_dispatched?(facility_ids) || !@consignment.dispatched?) || transloading_trip_can_be_dispatched?(@manifest)) -%>
         <% unless !@manifest&.is_out_for_pickup? && @manifest&.invalid_lr_present? && !@manifest&.draft_consignments_present? || @manifest&.vehicle_is_on_hold? || @manifest&.holds.present? || @manifest&.challan&.holds.present? || (@manifest&.gate_check_in_required?(current_user) && @manifest&.gate_check_in_not_recorded?) %>
-          <%= facebox_link_to image_tag('truck_small.png', :alt => 'Vehicle left', :title => 'Vehicle left') , :url => vehicle_left_consignment_path(@consignment), :method => :get %>
+          <%= link_to image_tag('truck_small.png', alt: 'Vehicle left', title: 'Vehicle left'),
+            vehicle_left_consignment_path(@consignment),
+            method: :get %>
         <% end %>
       <% end -%>
     <% end %>
