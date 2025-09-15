@@ -262,7 +262,7 @@ class Lanes2Controller < DesktopController
       flash[:error] = e.message
     end
     if params[:page_type] == "new_trip"
-      redirect_to new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane.id)
+      redirect_to new_planner_content_service_provider_lanes2_path(service_provider_id: current_company, id: @lane.id, page_type: params[:page_type])
     else
       redirect_to lrs_lanes2_path(@lane)
     end
