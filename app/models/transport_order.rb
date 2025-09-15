@@ -4853,7 +4853,7 @@ class TransportOrder < ActiveRecord::Base
     if freight_charge_lines.present?
       billed_weights = freight_charge_lines.map do |fcl|
         next unless Request::ROAD_WEIGHT_MEASURES.include?(fcl.unit_measure)
-        units = fcl.is_minimum_charge? && fcl.rating_rule&.minimum_units.presence || fcl.units
+        units = fcl.is_minimum_charge? && fcl.rating_rule&.minimum_units.presence || weight #fcl.units
         TranstechHelper.convert_weight(fcl.unit_measure, units, Lr::KGS)
       end.compact
       billed_weights.present? ? billed_weights.map(&:to_f).sum.to_f : 0.0
