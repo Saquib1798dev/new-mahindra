@@ -39,6 +39,15 @@ Consignment: &nbsp;&nbsp;<b style="font-size:24px;"><%= @consignment.number %><%
     <% if ( shipper? && @consignment.can_shipper_assign_vehicle? )%>
         <%= link_to image_tag('truck.png', :alt => 'Assign Vehicle', :title => 'Assign Vehicle', :class => 'tipsy_tag') ,  add_vehicle_details_consignment_path(@consignment) %>
     <% end %>
+    <% facility_ids = current_user.facility_ids %>
+    <% @manifest = @consignment&.manifests&.last %>
+    <% unless @consignment.service_provider != 485033 %>
+      <% if  @manifest.present? && (@manifest&.procurement_type == "Material Indent" && @manifest&.can_be_dispatched?(facility_ids) || transloading_trip_can_be_dispatched?(@manifest)) -%>
+        <% unless !@manifest&.is_out_for_pickup? && @manifest&.invalid_lr_present? && !@manifest&.draft_consignments_present? || @manifest&.vehicle_is_on_hold? || @manifest&.holds.present? || @manifest&.challan&.holds.present? || (@manifest&.gate_check_in_required?(current_user) && @manifest&.gate_check_in_not_recorded?) %>
+          <%= facebox_link_to image_tag('truck_small.png', :alt => 'Vehicle left', :title => 'Vehicle left') , :url => vehicle_left_consignment_path(@consignment), :method => :get %>
+        <% end %>
+      <% end -%>
+    <% end %>
     <%if (service_provider? || ( shipper? && !@consignment.service_provider.shipx_customer?)) && @consignment.can_be_dispatched? && check_for_dispatch(@consignment)%>
       <%if @consignment.is_full_load? && has_privilege?(:can_dispatch_ftl_consignments)%>
         <%= dispatch_events_link(@consignment) %>

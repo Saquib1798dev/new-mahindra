@@ -66,7 +66,11 @@
     <%= facebox_link_to image_tag('round-clock.png', :alt => 'Schedule', :title => 'Schedule', :class => 'tipsy_tag'), url: schedule_manifest_path(@manifest), method: :get  %>
     <% unless @manifest.closed?  %>
       <%= facebox_link_to image_tag('warehouse_dock.png', alt: 'Record Docked event', title: 'Record Docked Event', class: 'tipsy_tag'), url: record_dock_form_manifest_path(@manifest), method: :get if !@manifest.completed? && @manifest.vehicle_no.present? %>
-      <%= confirm_or_unconfirm_before_dispatch_link(@manifest) %>
+      <% if @manifest.procurement_type == "Material Indent" && @manifest.service_provider != 485033 %>
+        <%= image_tag('circle_check.png', :alt => 'Confirm', :title => "Confirm to Dispatch is not allowed becuase of material indent", :class => 'tipsy_tag') %>
+      <% else %>
+        <%= confirm_or_unconfirm_before_dispatch_link(@manifest) %>
+      <% end %>
       <% if @manifest.line_haul? && @manifest.manifest_deps_packages.present? && (@manifest.can_be_dispatched?(facility_ids) || transloading_trip_can_be_dispatched?(@manifest))%>
       <%= image_tag('right.png', :alt => 'Dispatch', :title => "Pending DEPS Verification", :class => 'tipsy_tag') %>
       <%  else %>
@@ -74,7 +78,11 @@
           <% if !@manifest.is_out_for_pickup? && @manifest.invalid_lr_present? && !@manifest.draft_consignments_present? || @manifest.vehicle_is_on_hold? || @manifest.holds.present? || @manifest.challan&.holds.present? || (@manifest.gate_check_in_required?(current_user) && @manifest.gate_check_in_not_recorded?) %>
             <%= image_tag('right.png', :alt => 'Dispatch', :title => @manifest.first_step_trip_errors(current_user), :class => 'tipsy_tag') %>
           <% else %>
-            <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(@manifest), :method => :get %>
+            <% if @manifest.procurement_type == "Material Indent" && @manifest.service_provider != 485033 %>
+              <%= image_tag('right.png', :alt => 'Dispatch', :title => "Dispatch is not allowed becuase of material indent", :class => 'tipsy_tag') %>
+            <% else %>
+              <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(@manifest), :method => :get %>
+            <% end %>
           <% end %>
         <% end -%>
       <% end %>

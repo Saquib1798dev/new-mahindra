@@ -1757,6 +1757,7 @@ Migration::Application.routes.draw do
       get :get_deps_incidents
       get :add_pods
       get :cancel_form
+      get :vehicle_left
       get :record_delivery
       get :challan_based_record_delivery
       get :edit_service

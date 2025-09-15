@@ -35,23 +35,7 @@ class ConsignmentsController < DesktopController
   before_action :set_menu,                            :only   => [:record_event, :event_update, :remove_hold_status,
                                                                   :edit_hold_status, :edit_secondary_service_provider]
   before_action :set_menu_on_company_type,            :only   => [:index]
-  before_action :get_consignment,                     :only   => [:show,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :edit, :update, :print, :print_picklist, :print_labels, :print_partial_package_labels, :record_event, :event_update,
-                                                                  :attach_doc, :doc_update, :record_pickup, :pickup_update, :pickup_attempt,
-                                                                  :record_delivery, :delivery_update, :new_facility_pair, :email, :email_form,
-                                                                  :create_facility_pair,:update_products_in_confirm,:edit_products_in_confirm, :cancel, :cancel_form, :edit_service, :exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill,
-                                                                  :cancel_secondary_form, :cancel_secondary,:split_lrs,:confirm_split_lr,
-                                                                  :delete_content, :edit_eta, :update_eta,:remove_dos,:confirm_remove_dos,
-                                                                  :edit_barcoded_items, :update_barcoded_items, :delete_barcoded_item, :get_package_items, :delete_package_item, :delete_all_package_items, :add_package_item, :create_package_item,
-                                                                  :record_pick_details, :pick_details_update, :unpick, :add_multiple_package_items, :create_multiple_package_items,
-                                                                  :service_update, :edit_pickup, :update_pickup,:get_all_events, :transaction_messages,
-                                                                  :edit_secondary_service_provider, :update_secondary_service_provider, :update_service_lane, :dispatch_form, :edit_payment_mode, :update_payment_mode,
-                                                                  :edit_delivered_consignment, :update_edited_consignment, :record_location, :update_recorded_location, :confirm_lr_form, :confirm_lr, :confirm_lr_form_new, :confirm_lr_new, :fetch_ba_list, :new_additional_lr, :create_additional_lr,
-                                                                  :last_five_events, :draft_lr_details, :move_delivery_orders, :edit_shipper, :update_shipper, :close_form, :close, :fetch_ba_list_new,
-                                                                  :record_return, :return_update, :split_form, :split, :consolidate_split_lr_form, :consolidate, :request_rto_form, :request_rto, :edit_delivery_or_dispatch_date, :update_delivery_or_dispatch_date, :edit_delay_reason,
-                                                                  :update_delay_reason, :remove_last_mile_child_lr, :edit_lr_number,:edit_notes,:update_notes,:update_lr_number, :map , :add_vehicle_details , :update_vehicle_details, :edit_consignment_description, :update_consignment_description, :edit_consignment_type, :update_consignment_type,
-                                                                  :nullify_master_package_labels_for_all_package_items, :print_master_package_labels,:get_internal_consignment_pods, :add_pods, :print_pods, :remove_cod_form, :remove_cod, :trigger_eway_bill_validation, :trigger_eway_bill_for_single_ci, :weight_volume_details_for_lr, :feedback_details, :deps_incident_form, :deps_incident, :get_deps_incidents,
-                                                                  :edit_branch_form, :update_branch, :edit_tracking_mobile_number, :update_tracking_mobile_number, :consolidate_draft_lr_form, :consolidate_draft_lrs,
-  :refresh_ewb_ownership, :get_package_label_print_layout, :edit_consignment_risk_at, :update_consignment_risk_at, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill, :ugc_notice_print]
+  before_action :get_consignment,                     :only   => [:show,:edit_consignor_details,:update_consignor_details,:edit_consignee_detail,:update_consignee_detail, :edit, :update, :print, :print_picklist, :print_labels, :print_partial_package_labels, :record_event, :event_update,:attach_doc, :doc_update, :record_pickup, :pickup_update, :pickup_attempt, :record_delivery, :delivery_update, :new_facility_pair, :email, :email_form, :create_facility_pair,:update_products_in_confirm,:edit_products_in_confirm, :cancel, :cancel_form, :edit_service, :exempt_eway_bill_process, :submit_exemption, :update_exemption_for_eway_bill, :undo_exempt_eway_bill, :cancel_secondary_form, :cancel_secondary,:split_lrs,:confirm_split_lr, :delete_content, :edit_eta, :update_eta,:remove_dos,:confirm_remove_dos, :edit_barcoded_items, :update_barcoded_items, :delete_barcoded_item, :get_package_items, :delete_package_item, :delete_all_package_items, :add_package_item, :create_package_item, :record_pick_details, :pick_details_update, :unpick, :add_multiple_package_items, :create_multiple_package_items, :service_update, :edit_pickup, :update_pickup,:get_all_events, :transaction_messages, :edit_secondary_service_provider, :update_secondary_service_provider, :update_service_lane, :dispatch_form, :edit_payment_mode, :update_payment_mode, :edit_delivered_consignment, :update_edited_consignment, :record_location, :update_recorded_location, :confirm_lr_form, :confirm_lr, :confirm_lr_form_new, :confirm_lr_new, :fetch_ba_list, :new_additional_lr, :create_additional_lr, :last_five_events, :draft_lr_details, :move_delivery_orders, :edit_shipper, :update_shipper, :close_form, :close, :fetch_ba_list_new, :record_return, :return_update, :split_form, :split, :consolidate_split_lr_form, :consolidate, :request_rto_form, :request_rto, :edit_delivery_or_dispatch_date, :update_delivery_or_dispatch_date, :edit_delay_reason, :update_delay_reason, :remove_last_mile_child_lr, :edit_lr_number,:edit_notes,:update_notes,:update_lr_number, :map , :add_vehicle_details , :update_vehicle_details, :edit_consignment_description, :update_consignment_description, :edit_consignment_type, :update_consignment_type, :nullify_master_package_labels_for_all_package_items, :print_master_package_labels,:get_internal_consignment_pods, :add_pods, :print_pods, :remove_cod_form, :remove_cod, :trigger_eway_bill_validation, :trigger_eway_bill_for_single_ci, :weight_volume_details_for_lr, :feedback_details, :deps_incident_form, :deps_incident, :get_deps_incidents, :edit_branch_form, :update_branch, :edit_tracking_mobile_number, :update_tracking_mobile_number, :consolidate_draft_lr_form, :consolidate_draft_lrs, :refresh_ewb_ownership, :get_package_label_print_layout, :edit_consignment_risk_at, :update_consignment_risk_at, :consignment_invoice_exempt_eway_bill, :consignment_invoice_undo_exempt_eway_bill, :ugc_notice_print, :vehicle_left]
   before_action :get_master_consignment,              :only   => [:edit_hold_status, :update_hold_status, :edit_invoice, :edit_ewaybill, :invoice_update, :invoice_update_in_ci,
                                                                   :edit_delivery_appointment, :update_delivery_appointment, :master_to_pay_info, :remove_hold_status, :edit_do_number, :do_number_update_in_ci]
   protect_from_forgery                                :except => [:compute_charge]
@@ -858,6 +842,25 @@ class ConsignmentsController < DesktopController
     else
       flash[:notice] = "Sorry, this consignment can't be canceled."
       redirect_to_referer_or_default consignments_path
+    end
+  end
+
+  def vehicle_left
+    domain = @consignment&.service_provider
+    manifest = @consignment&.manifests&.last
+    equipment_id = manifest&.vehicle_number
+    event_date_time = Time.current.strftime("%Y%m%d%H%M%S")
+    gps_unit_id = manifest&.challan&.gps_device&.identifier
+    location_id = @consignment&.consignor_address_id
+
+    params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain&.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
+ 
+    if M360unifiedGpsIntegration.new(current_company).record_location(params)
+      flash[:notice] = "Processing in vehicle left"
+      redirect_to consignment_path(@consignment)
+    else
+      flash[:error] = "Failed to vehicle left"
+      redirect_to consignment_path(@consignment)
     end
   end
 
