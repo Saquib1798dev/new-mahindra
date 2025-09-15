@@ -86,8 +86,8 @@
     <xsl:variable name="total-loading-charges" select="sum(transport-orders/transport-order/charges/loading-charge)"/>
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
     <xsl:variable name="total-lr-charges" select="sum(transport-orders/transport-order/charges/lr-charge)"/>
-
-    <xsl:variable name="total-charges-sum" select="$total-freight-charges + $total-loading-charges + $total-unloading-charge + $total-delivery-charges + $total-detention-charge + $total-additional-stop-charge + $total-miscellaneous-charges + $total-other-penalty + $delayed-placement-penalty + $delayed-pickup-penalty + $pod-delivery-delay-penalty + $damage-penalty + $shortage-penalty + $total-lr-charges + $total-documentation-charge"/>
+    <xsl:variable name="total-pickup-charges" select="sum(transport-orders/transport-order/charges/pickup-charge)"/>
+    <xsl:variable name="total-charges-sum" select="$total-freight-charges + $total-loading-charges + $total-unloading-charge + $total-delivery-charges + $total-detention-charge + $total-additional-stop-charge + $total-miscellaneous-charges + $total-other-penalty + $delayed-placement-penalty + $delayed-pickup-penalty + $pod-delivery-delay-penalty + $damage-penalty + $shortage-penalty + $total-lr-charges + $total-documentation-charge + $total-pickup-charges"/>
 
     <xsl:variable name="igst-charge-amount" select="igst-amount"/>
     <xsl:variable name="igst-percentage" select="igst-percentage"/>
@@ -410,6 +410,16 @@
             (<xsl:value-of select="$total-documentation-charge"/>)
           </xsl:if> </td>
         <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-documentation-charge, "##,##0.00")'/></td>
+      </tr>
+    </xsl:if>
+
+    <xsl:if test="$total-pickup-charges != 0">
+      <tr style="font-size:8.5px;">
+        <td style="border-top: solid 1.2px #fff;">Pickup Charge
+          <xsl:if test="$total-pickup-charges!=''">
+            (<xsl:value-of select="$total-pickup-charges"/>)
+          </xsl:if> </td>
+        <td style="text-align: right; width: 90px;  border-top: solid 1.2px #fff;"><xsl:value-of select='format-number($total-pickup-charges, "##,##0.00")'/></td>
       </tr>
     </xsl:if>
 
