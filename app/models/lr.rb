@@ -10217,7 +10217,7 @@ end
   # Dynamically define methods like contents_weight_in_kgs, contents_weight_in_ton, etc.
   Request::ROAD_WEIGHT_MEASURES.each do |to_measure|
     define_method("contents_weight_in_#{to_measure.downcase}") do
-      lr.lr_contents
+      lr_contents
         .select { |c| c.weight_input.present? || (c.units.present? && c.unit_weight.present?) }
         .map do |c|
           from_measure = c.weight_measure.presence || c.unit_weight_measure.presence || "Kgs"
