@@ -846,7 +846,6 @@ class ConsignmentsController < DesktopController
   end
 
   def vehicle_left
-   binding.pry
     domain = @consignment.service_provider
     manifest = @consignment.manifests.last
     equipment_id = manifest.vehicle_number
@@ -856,7 +855,13 @@ class ConsignmentsController < DesktopController
 
     params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
  
-    M360unifiedGpsIntegration.new(current_company).record_location(params)
+    if M360unifiedGpsIntegration.new(current_company).record_location(params)
+      flash[:notice] = "Processing in vehicle left"
+      redirect_to consignment_path(@consignment)
+    else
+      flash[:error] = "Failed to vehicle left"
+      redirect_to consignment_path(@consignment)
+    end
   end
 
   def cancel

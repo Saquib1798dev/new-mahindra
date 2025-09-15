@@ -9296,10 +9296,7 @@ end
 
     lr_ids_for_manifest = [id, outsourced_lr.try(:id)].compact
     lr_ids_for_manifest += [child_lr_ids, outsourced_lr.try(:child_lr_ids)].flatten.compact if outsourced_lr.is_a?(Lr) && state == Lr::REQUEST_RTO
-    @last_tracking_event = [Event.where(eventable_type: 'TransportOrder').
-          where(eventable_id: chained_ids.compact).
-          where(event_type: EXTERNAL_TRACKING_EVENT_TYPES + [Event::DISPATCHED]).
-          order('occurred_at').last,
+    @last_tracking_event = [Event.where(eventable_type: 'TransportOrder').where(eventable_id: chained_ids.compact).where(event_type: EXTERNAL_TRACKING_EVENT_TYPES + [Event::DISPATCHED]). order('occurred_at ASC, id ASC').last,
      Manifest.tracking_events_for(lr_ids_for_manifest, external_tracking=true).order('occurred_at').last,
      ManifestLr.where(lr_id: lr_ids_for_manifest).where(status:  [ManifestLr::STATUS_UNLOADED_WITH_ERROR, ManifestLr::STATUS_UNLOADED]).order(:unloaded_at).last.try(:unload_event)
     ].compact&.sort_by{|e| e.occurred_at.presence || e.created_at}.last.presence || nil
