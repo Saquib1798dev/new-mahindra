@@ -34,12 +34,12 @@
     <div class="card-body" id="sca">
       <p id="all_sca"></p>
       <div id="">
-      <% unless @scanning_audits.empty? %>
+      <% unless @scanning_audits&.empty? %>
       <table class="invisible_table data zebra">
         <thead>
         <tr><th>Trip#</th><th>Scanned At</th><th>Scanned By</th><th>Scanned Time</th><th>Status</th></tr>
         <tbody>
-        <% @scanning_audits.each do |cs| %>
+        <% @scanning_audits&.each do |cs| %>
           <tr>
             <td><%= cs&.manifest&.number %></td>
             <td><%= cs&.scanned_at_facility_name%></td>
