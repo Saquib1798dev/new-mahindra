@@ -846,14 +846,14 @@ class ConsignmentsController < DesktopController
   end
 
   def vehicle_left
-    domain = @consignment.service_provider
-    manifest = @consignment.manifests.last
-    equipment_id = manifest.vehicle_number
+    domain = @consignment&.service_provider
+    manifest = @consignment&.manifests&.last
+    equipment_id = manifest&.vehicle_number
     event_date_time = Time.current.strftime("%Y%m%d%H%M%S")
-    gps_unit_id = manifest.challan&.gps_device&.identifier
-    location_id = @consignment.consignor_address_id
+    gps_unit_id = manifest&.challan&.gps_device&.identifier
+    location_id = @consignment&.consignor_address_id
 
-    params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
+    params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain&.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
  
     if M360unifiedGpsIntegration.new(current_company).record_location(params)
       flash[:notice] = "Processing in vehicle left"
