@@ -3,7 +3,7 @@ class SetDocumentationWorker
     sidekiq_options queue: 'default'
   
     def perform(quote_id)
-      quote = Quote.find_by(id: event_id)
+      quote = Quote.find_by(id: quote_id)
       if quote
         quote.set_documentation_attributes
       else
