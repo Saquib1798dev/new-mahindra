@@ -853,13 +853,83 @@ class ConsignmentsController < DesktopController
     gps_unit_id = manifest&.challan&.gps_device&.identifier
     location_id = @consignment&.consignor_address_id
 
-    params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain&.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>"26168", "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
+    params.merge!({ "TransmissionDetails"=> {"Shipment"=> { "Domain_Name"=>domain&.name, "Equipment"=> { "Equipment_Id"=>equipment_id }, "Events"=> { "Event"=> { "EventCode"=>"vehicle left", "EventDateTime"=>event_date_time } }, "GPSDetails"=> { "GPSUnitID"=>gps_unit_id, "GPSVendor"=>"MMI" }, "Shipment_Id"=>manifest.number, "Stops"=> {"Stop"=> { "Location_Id"=>location_id } } } } })
  
     @scanning_audits = @consignment.try(:consignment_scanning_audits).preload(:user, :manifest, :facility)
 
-    M360unifiedGpsIntegration.new(current_company).record_location(params)
-    flash[:notice] = "Processing in vehicle left"
-    render :action => @consignment.dispatched? ? 'show_dispatched' : 'show_created'
+    is_invalid = check_validations(params)
+
+    if is_invalid.present?
+      flash[:notice] = is_invalid
+    else
+      M360unifiedGpsIntegration.new(current_company).record_location(params)
+      flash[:notice] = "Processing in vehicle left, please check after sometime"
+    end
+
+    redirect_to consignment_path(@consignment)
+  end
+
+  def check_validations(params)
+    errors = []
+    trip_no = params["TransmissionDetails"]["Shipment"]["Shipment_Id"]
+    location_id = params["TransmissionDetails"]["Shipment"]["Stops"]["Stop"]["Location_Id"]
+    event_code = params["TransmissionDetails"]["Shipment"]["Events"]["Event"]["EventCode"]
+    equipment_id = params["TransmissionDetails"]["Shipment"]["Equipment"]["Equipment_Id"]
+    gps_unit_id = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSUnitID"]
+    gps_vendor = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSVendor"]
+
+    if trip_no.present?
+      manifest = Manifest.find_by_number(trip_no)
+
+      if manifest.present?
+         # validate location id
+        errors << check_location_id_from_trip(manifest, location_id)
+
+        # validate equipment id
+        errors << check_equipment_id(manifest, equipment_id)
+
+        # validate GPS unit id
+        errors << check_gps_unit_id(manifest, gps_unit_id)
+
+        # validate GPS vendor
+        errors << check_gps_vendor(gps_vendor)
+      else
+        errors << "Shipment_Id not found"
+      end
+    else
+      errors << "Shipment_Id is blank"
+    end
+    errors.compact.join(", ")
+  end
+
+  def check_gps_vendor(gps_vendor)
+    "Entered wrong GpsVendor" unless gps_vendor == "MMI"
+  end
+
+  def check_gps_unit_id(manifest, gps_unit_id)
+    if gps_unit_id.present?
+      "GPSUnitID doesn't matched with trip's challan" unless manifest.challan&.gps_device&.identifier == gps_unit_id
+    else
+      "GPSUnitID is blank"
+    end
+  end
+
+  def check_equipment_id(manifest, equipment_id)
+    if equipment_id.present?
+      "Equipment_Id doesn't matched with trip" unless manifest.vehicle_number == equipment_id
+    else
+      "Equipment_Id is blank"
+    end
+  end
+
+  def check_location_id_from_trip(manifest, location_id)
+    if location_id.present?
+      location_id = location_id.to_i
+      lr = manifest.lrs.select{|lr| lr.consignor_address_id == location_id || lr.consignee_address_id == location_id }
+      "Location_Id doesn't matched with trip LR's" unless lr.present?
+    else
+      "Location_Id is blank"
+    end
   end
 
   def cancel
