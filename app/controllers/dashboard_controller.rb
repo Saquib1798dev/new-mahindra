@@ -191,7 +191,7 @@ Rails.logger.info "########## dashboard after messages #{current_user.email} #{T
     company_id = @contract_type == "VENDOR" ? params[:ven_id] : params[:cus_id]
     company = Company.find_by_id(company_id)
 
-    contracts = company.fetch_contract_list(@contract_type, current_company)
+    contracts = company&.fetch_contract_list(@contract_type, current_company)
     render json: {contracts: contracts}
   end
 
