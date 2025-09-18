@@ -1,0 +1,10 @@
+:concurrency: 5
+:queues:
+  - [offline, 100]           # only this queue; high weight so imports don▒~V~R~@~Yt starve
+:verbose: true
+
+:redis:
+  qa:
+    :url: "redis://logifreight.redis.cache.windows.net:6380/1"
+    :password: "3L5o01lxbtljFLWgMMjjt6OEqmak3mClOAzCaPArfAc="
+    :ssl: true

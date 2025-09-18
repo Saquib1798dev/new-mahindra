@@ -1,6 +1,6 @@
 class GenerateInvoiceWorker
   include Sidekiq::Worker
-  sidekiq_options queue: 'default', retry: 5
+  sidekiq_options queue: 'generate-invoice', retry: 5
 
   def perform(transport_order_id, service_date)
     begin

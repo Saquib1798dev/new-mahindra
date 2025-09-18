@@ -1,8 +1,0 @@
-:concurrency: 10
-:queues:
-  - [refresh_detention_days, 100]           # only this queue; high weight so imports don▒~V~R~@~Yt starve
-:verbose: true
-
-redis:
-  production:
-    url: "rediss://:j9eJ2NIw3rkmUJcxQ14s3mm5oHlsFfsvNAzCaIwstWQ=@Logifreight-Prod.redis.cache.windows.net:6380"

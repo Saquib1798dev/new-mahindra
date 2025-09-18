@@ -1,6 +1,6 @@
 class OfflineEventableWorker
     include Sidekiq::Worker
-    sidekiq_options queue: 'default'
+    sidekiq_options queue: 'offline'
   
     def perform(event_id)
       event = Event.find(event_id)
