@@ -78,6 +78,25 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
         # validate GPS vendor
         errors << check_gps_vendor(gps_vendor)
+
+        # validate BA assigned or not
+        errors << check_ba_assigned?(manifest)
+
+        # validate vehicle assigned or not
+        errors << check_vehicle_Assigned?(manifest)
+
+        # validate lrs on trip
+        if manifest.invalid_lr_present?
+          manifest&.lrs&.each do |lr|
+            Rails.logger.error("validate lrs on trip  #{lr.inspect}")
+            next if lr&.consignor_address_id != location_id&.to_i
+
+            errors << check_validate_lrs(lr)
+          end
+        end
+
+        # validate vehicle is already in active for another trip
+        errors << check_already_active_vehicle(manifest)
       else
         errors << "Shipment_Id not found"
       end
@@ -95,7 +114,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
   def check_gps_unit_id(manifest, gps_unit_id)
     if gps_unit_id.present?
-      "GPSUnitID doesn't matched with trip's challan" unless manifest.challan&.gps_device&.identifier == gps_unit_id
+      "GPSUnitID doesn't matched with trip's challan" unless manifest&.challan&.gps_device&.identifier == gps_unit_id
     else
       "GPSUnitID is blank"
     end
@@ -103,7 +122,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
   def check_equipment_id(manifest, equipment_id)
     if equipment_id.present?
-      "Equipment_Id doesn't matched with trip" unless manifest.vehicle_number == equipment_id
+      "Equipment_Id doesn't matched with trip" unless manifest&.vehicle_number == equipment_id
     else
       "Equipment_Id is blank"
     end
@@ -112,10 +131,35 @@ class Integration::GeolocationsController < Integration::IntegrationsController
   def check_location_id_from_trip(manifest, location_id)
     if location_id.present?
       location_id = location_id.to_i
-      lr = manifest.lrs.select{|lr| lr.consignor_address_id == location_id || lr.consignee_address_id == location_id }
+      lr = manifest&.lrs&.select{|lr| lr&.consignor_address_id == location_id || lr&.consignee_address_id == location_id }
       "Location_Id doesn't matched with trip LR's" unless lr.present?
     else
       "Location_Id is blank"
+    end
+  end
+
+  def check_ba_assigned?(manifest)
+    "BA not assigned" unless manifest.procurement_request.present? && manifest&.procurement_request&.booked_response.present?
+  end
+
+  def check_vehicle_Assigned?(manifest)
+    "Vehicle not assigned" unless manifest&.challan.present? && manifest&.challan&.vehicle_id.present?
+  end
+
+  def check_validate_lrs(lr)
+    Rails.logger.error("inside check validate lr #{lr&.inspect}")
+    errors = lr&.first_step_common_errors
+    Rails.logger.error("inside errors  #{errors.inspect}")
+    "Lr #{lr&.number} having errors: #{errors&.uniq&.join(", ")}" if errors.present?
+  end
+
+  def check_already_active_vehicle(manifest)
+    challan = manifest&.challan
+    active_challans = challan&.active_challans_for_vehicle unless manifest&.outsourced_delivery?
+
+    if active_challans.present?
+      requestable_numbers = active_challans&.map(&:procured_for)&.compact&.uniq.join(", ")
+      "Already trip(s) active for vehicle: #{requestable_numbers}"
     end
   end
 end
