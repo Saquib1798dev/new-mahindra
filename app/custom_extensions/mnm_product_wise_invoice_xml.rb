@@ -414,7 +414,7 @@ freight_charge = content.lr.freight_charge_lines.select{ |l| l.try(:rating_rule)
       xml.tag!("is-ftl", rec.is_full_load?)
       xml.tag!("id", rec.id)
       xml.tag!("product-invoice-number", rec.invoice_number)
-      xml.tag!("lr-trip-number", rec.manifests.first.try(:number))
+      xml.tag!("lr-trip-number", rec.respond_to?(:manifests) ? rec.manifests&.first&.number : nil) # new for iutn #new_pfizer
       # xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.invoice_date))
       xml.tag!('invoice-date', TranstechHelper.notify_date_without_time(rec.respond_to?(:invoice_date) ? rec.invoice_date : nil))
       xml.tag!("postion", @xml_loop_increment += 1)
