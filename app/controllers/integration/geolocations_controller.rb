@@ -78,6 +78,22 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
         # validate GPS vendor
         errors << check_gps_vendor(gps_vendor)
+
+        # validate BA assigned or not
+        errors << check_ba_assigned?(manifest)
+
+        # validate vehicle assigned or not
+        errors << check_vehicle_Assigned?(manifest)
+
+        # validate lrs on trip
+        if manifest.invalid_lr_present?
+          manifest&.lrs&.each do |lr|
+            Rails.logger.error("validate lrs on trip  #{lr.inspect}")
+            next if lr.consignor_address_id != location_id.to_i
+
+            errors << check_validate_lrs(lr)
+          end
+        end
       else
         errors << "Shipment_Id not found"
       end
@@ -117,5 +133,20 @@ class Integration::GeolocationsController < Integration::IntegrationsController
     else
       "Location_Id is blank"
     end
+  end
+
+  def check_ba_assigned?(manifest)
+    "BA not assigned" unless manifest.procurement_request.present? && manifest.procurement_request.booked_response.present?
+  end
+
+  def check_vehicle_Assigned?(manifest)
+    "Vehicle not assigned" unless manifest.challan.present? && manifest.challan.vehicle_id.present?
+  end
+
+  def check_validate_lrs(lr)
+    Rails.logger.error("inside check validate lr #{lr.inspect}")
+    errors = lr&.first_step_common_errors
+    Rails.logger.error("inside errors  #{errors.inspect}")
+    "Lr #{lr&.number} having errors: #{errors&.uniq&.join(", ")}" if errors.present?
   end
 end
