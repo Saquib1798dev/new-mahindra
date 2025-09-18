@@ -3432,7 +3432,7 @@ class Manifest < ActiveRecord::Base
 
   def confirm_draft_request_creation(provided_service_option,truck_category_id,company)
     origin_input = "#{origin_facility.city}, #{origin_facility.state}"
-    req = Quote.new(:service_option_id=> provided_service_option.service_option_id,
+    req = Quote.new(:service_option_id=> provided_service_option&.service_option_id,
                       :origin_input=> origin_input,
                       :truck_category_id => truck_category_id,
                       :number_of_trucks_required => 1,
