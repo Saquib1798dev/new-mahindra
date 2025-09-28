@@ -3,6 +3,22 @@
 
 <xsl:template match="/invoice">
 <xsl:apply-templates mode="first-page" select="."/>
+  <p style="page-break-before: always"/>
+      <br/>
+      <table class="invisible_table">
+      <tr>
+        <xsl:for-each select="transport-orders/transport-order">
+        <td>
+          <xsl:if test="pod-attachment != ''">
+          <img src = "{pod-attachment}" width="675px" height="1000px"></img><br/><br/>
+          <p style="font-size: 13pt ;">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+                                       &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+                                      <b> <xsl:value-of select='lr-number'/> : <xsl:value-of select='pod-file-name'/></b></p>
+          </xsl:if>
+        </td>
+        </xsl:for-each>
+      </tr>
+    </table>
 
 <!--  <p style="page-break-before: always"/>
     <xsl:variable name="total-freight-charges" select="sum(transport-orders/transport-order/charges/freight-charge)"/>
