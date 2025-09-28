@@ -8,16 +8,32 @@
       <table class="invisible_table">
       <tr>
         <xsl:for-each select="transport-orders/transport-order">
-        <td>
-          <xsl:if test="pod-attachment != ''">
-          <img src = "{pod-attachment}" width="675px" height="1000px"></img><br/><br/>
-          <p style="font-size: 13pt ;">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
-                                       &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
-                                      <b> <xsl:value-of select='lr-number'/> : <xsl:value-of select='pod-file-name'/></b></p>
-          </xsl:if>
-        </td>
+          <td>
+            <xsl:choose>
+
+              <!-- Case 1: Direct Lr -->
+              <xsl:when test="@type='Lr' and string(pod-attachment) != ''">
+                <img src="{pod-attachment}" width="675px" height="1000px"></img><br/><br/>
+                <p style="font-size: 13pt;">
+                  <b><xsl:value-of select="lr-number"/> : <xsl:value-of select="pod-file-name"/></b>
+                </p>
+              </xsl:when>
+
+              <!-- Case 2: TripOrder with nested lrs/lr -->
+              <xsl:when test="@type='TripOrder'">
+                <xsl:for-each select="lrs/lr[string(pod-attachment) != '']">
+                  <img src="{pod-attachment}" width="675px" height="1000px"></img><br/><br/>
+                  <p style="font-size: 13pt;">
+                    <b><xsl:value-of select="lr-number"/> : <xsl:value-of select="pod-file-name"/></b>
+                  </p>
+                </xsl:for-each>
+              </xsl:when>
+
+            </xsl:choose>
+          </td>
         </xsl:for-each>
       </tr>
+
     </table>
 
 <!--  <p style="page-break-before: always"/>
