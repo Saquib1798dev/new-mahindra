@@ -66,7 +66,8 @@ class LocalDigitalSignatureAdapter
     pdf = Origami::PDF.read(inputfile)
 
     # page = pdf.get_page(pdf.pages.size) #sign on the last page
-    page = (additional_info[:customer]&.code&.eql?("IUTN")) ? pdf.get_page(pdf.pages.size) : pdf.get_page(1) # only solve in iutn
+    #page = (additional_info[:customer]&.code&.eql?("IUTN")) ? pdf.get_page(pdf.pages.size) : pdf.get_page(1) # only solve in iutn
+    page = (["IUTN", "FESOB"].include?(additional_info[:customer]&.code)) ? pdf.get_page(pdf.pages.size) : pdf.get_page(1) # only solve in iutn, fesob
     Rails.logger.info "Logger for the pages >> method: sign_pdf >> page_size: #{pdf.pages.size} customer: #{additional_info[:customer]&.inspect}"
 
     contact, signedby, location = extract_signature_details(additional_info, cert)
@@ -78,7 +79,8 @@ class LocalDigitalSignatureAdapter
     height = 100.0
     x = page.MediaBox[2].to_f - width 
     # y = height
-    y = (additional_info[:customer]&.code&.eql?("IUTN")) ? 6.0 : height
+    # y = (additional_info[:customer]&.code&.eql?("IUTN")) ? 6.0 : height
+    y =  (["IUTN", "FESOB"].include?(additional_info[:customer]&.code)) ? 6.0 : height
     size = 8
     Rails.logger.info "Using x: #{x}, y: #{y}, MediaBox: #{page.MediaBox.inspect}"
     caption="Signed By: #{signedby}\nLocation: #{location}\nDate: #{date} "
