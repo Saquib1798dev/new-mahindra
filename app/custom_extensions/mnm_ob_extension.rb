@@ -53,11 +53,12 @@ class MnmObExtension
         # InvoicePdfWorker.perform_async(invoice.id, invoice.class) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
         InvoicePdfWorker.perform_in(30.seconds, invoice.id, invoice.class) if should_perform
       else
-        Rails.logger.info("after the else statement-delayed-job-send-invoice-pdf-xxxx")
+        Rails.logger.info(" bharteedevi 2 after the else statement-delayed-job-send-invoice-pdf-xxxx")
         # send_later(:send_invoice_pdf, invoice) if !extension.map{|e| e.company.name}.include?(invoice&.vendor&.name) || (invoice&.vendor&.name == "MLL M&M OUTBOUND" && invoice&.customer.name == "AUTO SECTOR OUTBOUND")
         # send_later(:send_invoice_pdf, invoice) if should_perform
         # MnmObExtension.send_later(:send_invoice_pdf, invoice&.id) if should_perform
-        MnmObExtension.delay.send_invoice_pdf(invoice.id) if should_perform
+        MnmObExtension.new.delay.send_invoice_pdf(invoice.id) if should_perform
+        Rails.logger.info(" bharteedevi 1 after the else statement-delayed-job-send-invoice-pdf-xxxx")
       end
     end
     Rails.logger.info "======== MnmObExtension ======3==="
