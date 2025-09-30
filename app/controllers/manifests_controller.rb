@@ -1552,7 +1552,8 @@ end
      redirect_to  manifest_path(@manifest.id)
   end
 
-  def bulk_unload_consignment
+  # bulk unload taking time, if we unload 93 lrs at a time in rail feature(prod issue)
+  def bulk_unload_consignment_old_method
     puts "Bulk Unloading started !"
     params[:unload_action] = "Unload"
     params[:pickup_at_time] = Time.now.strftime("%d-%b-%Y %I:%M %p")
@@ -1583,6 +1584,43 @@ end
     @manifests
     render :action => 'index'
   end
+
+  # used batching for the bulk unload consignment for the quick unload.
+  def bulk_unload_consignment
+    puts "Bulk Unloading started!"
+    params[:unload_action] = "Unload"
+    params[:pickup_at_time] = Time.now.strftime("%d-%b-%Y %I:%M %p")
+    params[:bulk_unload] = true
+
+    manifest_ids = params[:manifest_ids]
+    m_id = Manifest.find(manifest_ids.first)
+    @lane = m_id.lane
+
+    puts "*** Bulk unloading for MANIFEST IDS: #{manifest_ids} ***"
+
+    batch_size = 10  # adjust as needed
+    manifest_ids.each_slice(batch_size) do |batch|
+      if SidekiqWorker.is_worker_active?(ManifestLrWorker)
+        safe_params =
+          if params.is_a?(ActionController::Parameters)
+            params.permit!.to_h
+          else
+            params.to_h
+          end
+        Rails.logger.info "manifest_lr → Sidekiq queue (batch of #{batch.size})"
+        ManifestLrWorker.perform_async(batch, safe_params, current_user&.id)
+      else
+        Rails.logger.info "manifest_lr → fallback DelayedJob (batch of #{batch.size})"
+        m1 = ManifestsController.new
+        m1.delay.manifest_lr(batch, params, current_user)
+      end
+    end
+
+    flash[:notice] = "Unloading is in progress!"
+    @manifests = Manifest.where(status: Manifest::ACTIVE, lane_id: @lane.id).paginate(per_page: DEFAULT_BULK_UNLOAD_SIZE, page: params[:page])
+    render :action => 'index'
+  end
+
 
   def bulk_unload_mrs(manifest_id,params,user=nil)
     puts "---------IN Bulk Unload MRS : ----m_id : #{manifest_id}-------- #{params}-------------------------"
