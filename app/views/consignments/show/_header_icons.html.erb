@@ -41,7 +41,8 @@ Consignment: &nbsp;&nbsp;<b style="font-size:24px;"><%= @consignment.number %><%
     <% end %>
     <% facility_ids = current_user.facility_ids %>
     <% @manifest = @consignment&.manifests&.last %>
-    <% if @consignment.service_provider != 485033 %>
+    <% invisible_vehicle_left_btn = @consignment&.events&.where(event_type: ["VEHICLE_LEFT", "DISPATCHED"])&.pluck(:event_type)&.uniq&.count == 2 %>
+    <% if @consignment.service_provider != 485033 && !invisible_vehicle_left_btn %>
       <% if  @manifest.present? && (@manifest&.procurement_type == "Material Indent" && (@manifest&.can_be_dispatched?(facility_ids) || !@consignment.dispatched?) || transloading_trip_can_be_dispatched?(@manifest)) -%>
         <% unless !@manifest&.is_out_for_pickup? && @manifest&.invalid_lr_present? && !@manifest&.draft_consignments_present? || @manifest&.vehicle_is_on_hold? || @manifest&.holds.present? || @manifest&.challan&.holds.present? || (@manifest&.gate_check_in_required?(current_user) && @manifest&.gate_check_in_not_recorded?) %>
           <%= link_to image_tag('truck_small.png', alt: 'Vehicle left', title: 'Vehicle left'),
