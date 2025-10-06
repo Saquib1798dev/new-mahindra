@@ -578,6 +578,7 @@ extend Memoist
 
   def force_cancel!(attrs={})
     Lr.transaction do
+        attrs = (attrs || {})
         # deconsolidate! if child_lrs.present?
         _invoice = invoice
         update_attributes!(attrs.merge(state: CANCELED, current_location_facility_id: nil, is_closed: true, invoice_id: nil))
