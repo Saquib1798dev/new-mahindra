@@ -720,10 +720,20 @@ class ContractsController < DesktopController
     @contract_distances.compact.flatten
   end
 
+  # def remove_unchecked_contract_distances(attrs)
+  #   attrs[:contract_distances_attributes].each do |a|
+  #     attrs[:contract_distances_attributes].delete(a.first) if a.last[:is_checked] == '0'
+  #     delete_checked_contract_distance(a.last[:id]) if a.last[:is_checked] == '0' && a.last[:id].present? 
+  #   end
+  #   return attrs
+  # end
+
   def remove_unchecked_contract_distances(attrs)
+    attrs = attrs.with_indifferent_access
     attrs[:contract_distances_attributes].each do |a|
-      attrs[:contract_distances_attributes].delete(a.first) if a.last[:is_checked] == '0'
-      delete_checked_contract_distance(a.last[:id]) if a.last[:is_checked] == '0' && a.last[:id].present? 
+      dist = a.last.with_indifferent_access
+      attrs[:contract_distances_attributes].delete(a.first) if dist[:is_checked] == '0'
+      delete_checked_contract_distance(dist[:id]) if dist[:is_checked] == '0' && dist[:id].present? 
     end
     return attrs
   end

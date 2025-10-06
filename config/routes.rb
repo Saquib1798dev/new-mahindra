@@ -709,7 +709,7 @@ Migration::Application.routes.draw do
       get :activate_form
       put :activate
       get :configure_distance
-      put :update_configuration
+      patch :update_configuration
       get :get_all_events
     end
     collection do
