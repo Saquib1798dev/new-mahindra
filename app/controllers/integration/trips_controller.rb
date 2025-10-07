@@ -11,7 +11,7 @@ class Integration::TripsController < Integration::IntegrationsController
   #before_filter :only => [:create_lr ] {|c| c.api_authorize_filter(:execute_consignment_manage_apis) }
   before_action :get_service_provider, only: [:create_trips]
   before_action :set_default_format, only: [:create_trips]
-  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice", "collective_create_trips"]
+  EVENT_STATUSES = ["create_trip","get_trip_details","assign_vehicle_driver","assign_consignment_invoice", "collective_create_trips", "assign_invoice_without_product_validation"]
   MATERIAL_INDENT= "Material Indent"
 
   def find
@@ -84,6 +84,8 @@ class Integration::TripsController < Integration::IntegrationsController
         assign_consignment_invoice
     elsif event_action == "collective_create_trips"
       process_trip_creation_with_transaction(indifferent_params)
+    elsif event_action == "assign_invoice_without_product_validation"
+      assign_invoice_without_product_validation
     end
   end
 
@@ -1056,6 +1058,39 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
+  def assign_invoice_without_product_validation
+    indifferent_params = params.with_indifferent_access
+    return false unless indifferent_params[:event_action] == "assign_invoice_without_product_validation"
+    lr = Lr.where(number: indifferent_params[:lr][:number]).last
+    ActiveRecord::Base.transaction do
+        @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last  if indifferent_params[:manifest].present?
+        if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
+          indifferent_params[:consignment_invoices].each do |consignment_invoice|
+          ConsignmentInvoice.transaction do
+              cons_inv = lr.consignment_invoices.new(consignment_invoice)
+              cons_inv.eway_bill_status = "not_required"
+              cons_inv.added_by = "api"
+              cons_inv.creator_id = current_user.id if current_user.id.present?
+              # lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
+              lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
+              lr.save(validate:false)
+              service_provider_id = lr.service_provider&.id
+              if cons_inv.save
+                params[:lr][:lr_contents_attributes].each do |lc|
+                  product_result  = add_update_delete_product_without_validation_in_lr(lr,lc, service_provider_id)
+                end
+              else
+                render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
+              end
+            end
+          end
+            render_trip_challan_lr_response(@manifest) and return
+        else
+          render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
+        end
+    end
+  end
+
   def add_update_delete_product_in_lr(lr,lc)
     # lr_con_attrs = params[:lr][:lr_contents_attributes]
     lr_con = lc
@@ -1083,16 +1118,52 @@ class Integration::TripsController < Integration::IntegrationsController
     end
   end
 
-  def lr_content_create(lr,lr_con_attr)
-      lr.lr_contents.create(
-        product_id: lr_con_attr[:product_id],
-        product_name: lr_con_attr[:product_name],
-        units: lr_con_attr[:units],
-        uom: lr_con_attr[:uom],
-        unit_type: lr_con_attr[:unit_type],
-        inventory_reference: lr_con_attr[:inventory_reference]
-      )
-      lr.update_invoice_number!
+  def add_update_delete_product_without_validation_in_lr(lr, lr_con, service_provider_id)
+    errors = validate_lr_content(lr_con)
+
+    if errors.any?
+      render_error(message: "LR Content Validation failed: #{errors.join(', ')}") and return
+    end
+
+    event = lr_con.delete(:lr_content_event)
+
+    if ["update", "delete"].include?(event) && lr.lr_contents.where(id: lr_con[:id]).last.nil?
+      render_error(message: "Given LR Content Id not found: #{lr_con[:id]}") and return
+    end
+
+    case event
+    when "create"
+      lr_content_create(lr, lr_con_attr, service_provider_id: service_provider.id, skip_validation: true)
+    when "update"
+      if (existing = lr.lr_contents.where(id: lr_con[:id]).last)
+        lr_content_update(existing, lr_con)
+      end
+    when "delete"
+      if (existing = lr.lr_contents.where(id: lr_con[:id]).last)
+        existing.destroy
+      end
+    else
+      render_error(message: "Invalid LR content event: #{event}")
+    end
+  end
+
+
+  def lr_content_create(lr, lr_con_attr, service_provider_id: nil, skip_validation: false)
+    # If skipping validation, load default product_id
+    if skip_validation && service_provider_id.present?
+      lr_con_attr[:product_id] = load_default_product_id(service_provider_id)
+    end
+
+    lr.lr_contents.create(
+      product_id: lr_con_attr[:product_id],
+      product_name: lr_con_attr[:product_name],
+      units: lr_con_attr[:units],
+      uom: lr_con_attr[:uom],
+      unit_type: lr_con_attr[:unit_type],
+      inventory_reference: lr_con_attr[:inventory_reference]
+    )
+
+    lr.update_invoice_number!
   end
 
   def lr_content_update(existing_content,lr_con_attr)
@@ -2253,6 +2324,18 @@ class Integration::TripsController < Integration::IntegrationsController
     raise ShipxException.new("Cancel Trips is not valid to cancel: #{@manifest.number}, #{ref}", trip) unless @manifest.cancelable?
     invalid_lrs = @manifest.lrs.uncanceled.select{|lr| !((lr.created? || lr.pickup_recorded?) && lr.requestable.blank?) }
     raise ShipxException.new("Cancel Trips, Unable to Cancel Lrs: #{invalid_lrs.map{|lr| {number: lr.number, ref1: lr.ref1, invoice_number: lr.invoice_number}}}", self) if invalid_lrs.present?
+  end
+
+  def load_default_product_id(service_provider_id)
+    config = YAML.load_file(Rails.root.join("config", "assign_invoice_params.yml"))[Rails.env]
+    case service_provider_id
+    when 461511
+      config["inbound_default_product_id"]
+    when 485033
+      config["outbound_default_product_id"]
+    else
+      config["mll_default_product_id"]
+    end
   end
 
 end

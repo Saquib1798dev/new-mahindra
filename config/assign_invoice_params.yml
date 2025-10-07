@@ -1,0 +1,12 @@
+development:
+  mll_default_product_id: 151356
+  inbound_default_product_id: 151357
+  outbound_default_product_id: 149998
+testing:
+  mll_default_product_id: 151356
+  inbound_default_product_id: 151357
+  outbound_default_product_id: 149998
+production:
+  mll_default_product_id:
+  inbound_default_product_id:
+  outbound_default_product_id:
