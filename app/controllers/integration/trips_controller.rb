@@ -1133,7 +1133,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
     case event
     when "create"
-      lr_content_create(lr, lr_con_attr, service_provider_id: service_provider.id, skip_validation: true)
+      lr_content_create(lr, lr_con, service_provider_id: service_provider_id, skip_validation: true)
     when "update"
       if (existing = lr.lr_contents.where(id: lr_con[:id]).last)
         lr_content_update(existing, lr_con)
