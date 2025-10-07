@@ -1945,7 +1945,7 @@ class Integration::TripsController < Integration::IntegrationsController
           @challan.compute_rate_offline
           @challan.create_and_propagate!(true)
           #test case 1
-          
+          @challan.send(:process_attached_vehicle)
           #sidekiq
           if @vehicle.present?
             if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
@@ -2042,6 +2042,7 @@ class Integration::TripsController < Integration::IntegrationsController
           # No need to reload and use create_and_propagate! in a transaction
           @challan.create_and_propagate!(true)
           #test case 1
+          @challan.send(:process_attached_vehicle)
           #@vehicle.send_later(:vehicle_subscription, [service_provider&.id, @trip&.shipper_id]) if @vehicle.present?
           if @vehicle.present?
             if SidekiqWorker.is_worker_active?(VehicleSubscriptionWorker)
