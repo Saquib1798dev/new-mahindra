@@ -35,7 +35,7 @@ class Uiapi::BulkInvoiceManageController < Uiapi::UiapisController
 			if SidekiqWorker.is_worker_active?(BulkInvoiceEmailWorker) 
 				Rails.logger.info("after the statement-BulkInvoiceEmailWorker-xxxx")
 				if params[:bulk_invoice_manage][:invoice_list_ids].present?
-					BulkInvoiceEmailWorker.perform_async(params[:bulk_invoice_manage], current_company_id, current_user.id)
+					BulkInvoiceEmailWorker.perform_async(params[:bulk_invoice_manage].to_unsafe_h, current_company_id, current_user.id)
 				end
 			else
 				Rails.logger.info("delayed job for file email_bulk_invoices delayed job and not sidekiq")
