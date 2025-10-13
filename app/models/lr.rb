@@ -1559,7 +1559,12 @@ extend Memoist
       # deconsolidate! if child_lrs.present?
       active_manifest_lrs.map { |mlr| mlr.unload!(self.delivered_at - 10.seconds, consignee_address_id) }
       _consignee_address_id = self.parent_lr.present? && (self.parent_lr.request_rto? || self.parent_lr.rto?) ? consignor_address_id : consignee_address_id
-      manifests.map { |m| m.auto_close_on_unload?(_consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
+      if manifests.present? && manifests&.last&.lrs&.select{|lr| lr.delivered?}.count == manifests&.last&.lrs&.count
+        manifests.map { |m| m.close_if_all_lrs_are_delivered!(consignee_address_id) }
+      else
+        manifests.map { |m| m.auto_close_on_unload?(_consignee_address_id) && m.close_if_all_lrs_are_delivered!(consignee_address_id) }
+      end
+
       _toe_attrs = {delivered_through: delivered_through.presence || DEFAULT_DELIVERED_THROUGH}
       _toe_attrs[:delivery_verification_code] = rand(10**5..10**6-1).to_s if shipper.try(:delivery_verification_required?)
       self.create_or_update_transport_order_extension!(_toe_attrs)

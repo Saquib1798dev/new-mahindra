@@ -129,7 +129,7 @@ class AutoDispatch
 			:occurred_at=>event&.occurred_at || Time.current,
 			:reported_by=>"",
 			:dispatch_delay_reason_id=>"",
-			:description=>"AUTO Dispached"
+			:description=>"AUTO Dispatched"
 		}
 	end
 
@@ -142,7 +142,7 @@ class AutoDispatch
 			:occurred_at=>event&.occurred_at || Time.current,
 			:reported_by=>"",
 			:dispatch_delay_reason_id=>"",
-			:description=>"AUTO Dispached"
+			:description=>"AUTO Dispatched"
 		}
 	end
 
