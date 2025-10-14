@@ -1,0 +1,4 @@
+:concurrency: 5
+:queues:
+  - [master, 10]           # only this queue; high weight so imports don’t starve
+:verbose: true 
