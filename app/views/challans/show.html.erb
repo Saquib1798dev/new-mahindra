@@ -76,7 +76,11 @@
             <% _title = _requestable.first_step_trip_errors(current_user).present? ? _requestable.first_step_trip_errors(current_user) : "Invalid LR present" %>
             <%= image_tag('right.png', :alt => 'Dispatch', :title => _title , :class => 'tipsy_tag') %>
           <% else %>
-            <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(_requestable), :method => :get %>
+            <% if _requestable.procurement_type == "Material Indent" && _requestable.service_provider != 485033 %>
+              <%= image_tag('right.png', :alt => 'Dispatch', :title => "Dispatch is not allowed becuase of material indent", :class => 'tipsy_tag') %>
+            <% else %>
+              <%= facebox_link_to image_tag('right.png', :alt => 'Dispatch', :title => 'Dispatch', :class => 'tipsy_tag') , :url => dispatch_form_manifest_path(_requestable), :method => :get %>
+            <% end %>
           <% end %>
       <%end%>
     <%end%>
