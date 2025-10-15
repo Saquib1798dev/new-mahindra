@@ -44,6 +44,7 @@ class PhoneGeolocation < ActiveRecord::Base
         Rails.logger.info("inside record event valid_lrs #{valid_lrs&.inspect}")
         valid_lrs.each do |lr|
           generate_event_from_phone_geolocation(lr)
+          sleep 30
         end
       else
         generate_event_from_phone_geolocation
