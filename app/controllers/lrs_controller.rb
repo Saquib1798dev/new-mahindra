@@ -157,8 +157,9 @@
 
 class LrsController < DesktopController
   before_action :get_booked_service_provider_response
+  skip_before_action :get_booked_service_provider_response, only: [:manully_cancel_lrs, :cancel_form]
   before_action :set_menu_to_bookings
-  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle]
+  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle,:manully_cancel_lrs, :cancel_form ]
   before_action :check_access_for_multiple_lrs_create, only: [:new_lrs, :create_lrs]
   filter_access_to [:new, :create]
 
@@ -262,6 +263,49 @@ class LrsController < DesktopController
       flash[:error] = "Vehicle can only be assigned for FTL requests."
       redirect_to bookings_path
     end
+  end
+
+  def cancel_form
+  end
+
+  def manully_cancel_lrs
+    lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+    results = []
+    byebug
+    lr_ids.each do |id|
+      begin
+        lr = Lr.find_by(id: id)
+        if lr.present?
+          params_data = {
+            "reason_for_canceling" => "694",
+            "transport_order_extension_attributes" => {
+              "reason_for_canceling_text" => "Other",
+              "id" => lr.transport_order_extension.try(:id)
+            },
+            "reason_for_canceling_additional_text" => "Canceling Not Used Lr"
+          }
+
+          if lr.cancel!(params_data)
+            results << "LR #{id}: Successfully canceled."
+          else
+            mlr = ManifestLr.find_by(lr_id: lr.id)
+            if mlr
+              mlr.update(lr_id: nil)
+              results << "LR #{id}: Successfully Cancel lr and updated ManifestLr updated."
+            else
+              results << "LR #{id}: Cancel failed and ManifestLr not found."
+            end
+          end
+        else
+          results << "LR #{id}: ❌ Not found."
+        end
+      rescue => e
+        results << "LR #{id}: 💥 Error - #{e.message}"
+      end
+    end
+
+    flash[:notice] = results.join("<br>").html_safe
+    redirect_to cancel_lr_form_path
   end
 
   private
