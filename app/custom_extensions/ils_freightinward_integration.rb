@@ -88,6 +88,8 @@ private
       }
     end
     Rails.logger.info("IlsFreightinwardIntegration: generate_invoice_json #{records}")
+    Rails.logger.info("IlsFreightinwardIntegration: invoice_attachment1 path: #{invoice_attachment(lr)}")
+    Rails.logger.info("IlsFreightinwardIntegration: invoice_attachment2 path: #{invoice_attachment(lr)}")
     {
       "root" => {
         "records" => records
