@@ -842,8 +842,14 @@ class SapProvisionMaster
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{contract.inspect}---#{group_data.inspect}---#{shipper_id.inspect}"
     matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
    #this is error 
-    internal_order = matching_row["internalOrder"]
-    internal_order_id = InternalOrder.find(internal_order)&.id
+    # internal_order = matching_row["internalOrder"]
+    # internal_order_id = InternalOrder.find(internal_order)&.id
+    # handle nil value
+    if matching_row.present? && matching_row["internalOrder"].present?
+      internal_order_id = InternalOrder.find_by(id: matching_row["internalOrder"])&.id
+    else
+      internal_order_id = nil
+    end
     Rails.logger.info "Logger 5 fetch_io_for_company_group_shipper submethod -> Provision: for the company group level: #{internal_order_id.inspect}----#{matching_row.inspect}"
     return internal_order_id
   end
