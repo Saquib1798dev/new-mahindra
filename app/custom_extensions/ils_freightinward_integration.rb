@@ -38,9 +38,6 @@ class IlsFreightinwardIntegration
 private
 
   def generate_invoice_json(invoice)
-    # lrs = invoice&.transport_orders || []
-    # @lrs = invoice&.transport_orders.select { |order| order.is_a?(Lr) }
-    
     if invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }.present?
       manifest = invoice&.transport_orders.select { |order| order.is_a?(TripOrder) }&.last
       Rails.logger.info("IlsFreightinwardIntegration: Inside TripOrder")
@@ -57,13 +54,16 @@ private
       manifest = invoice&.transport_orders.select { |order| order.is_a?(Challan) }&.last&.requestable
       @lrs = manifest&.lrs
     end
-
+    customer_ref_number = invoice.transport_orders.map { |t| t.invoice&.customer_ref_number }.reject { |v| v.blank? }.uniq
+    @lrs = customer_ref_number.present? && customer_ref_number&.count == 1 ? [@lrs.first].compact : @lrs
+    
     Rails.logger.info("IlsFreightinwardIntegration: inside generate_invoice_json method lrs:  #{@lrs&.inspect}")
 
     records = @lrs.map do |lr|
       {
         "LR_Number" => fetch_lr_number(invoice,lr),
-        "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
+        # "Dispatch_Consignment_No" => lr&.manifests&.last&.number,
+        "Dispatch_Consignment_No" => invoice&.customer_ref_number,
         "Consignee_Code" => lr&.consignee_company&.code,
         "Vendor_Invoice_Number" => lr&.invoice&.number || "" , ###cust_invoice_number
         "Invoice_Date" => lr&.invoice&.invoice_date&.strftime("%Y-%m-%d") || "" ,
@@ -71,11 +71,18 @@ private
         "Total_Recievable" => lr&.invoice&.total_invoice_amount.to_s || "", ##cust_invoice_number
         "Freight_Charge" => lr&.invoice&.freight_charge  || "",
         "Tax_Amount" => lr&.service_tax&.to_f  || "",
+        #### Charges
+        "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",## Collection charge in excel
+        "GDS_charges_Veh" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
+        "Delayed_del_chrg_day" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
+        "Delivery_charges" => lr&.invoice&.charges&.dig("delivery_charge", :amount) || "", ##done
+        "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "", ##done
+        "Storage_Godwn_charge" => lr&.invoice&.charges&.dig("storage_charge", :amount) || "", ##done
+        "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "", ##done
+        "Statistical_LR_charg" => lr&.invoice&.charges&.dig("statistical_charge", :amount) || "", ##STATISTICAL_CHARGE in excel
+        "Unloading_Charge" => lr&.invoice&.charges&.dig("unloading_charge", :amount) || "", ## done
 
-        "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
-        "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "",
-        "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "",
-
+        #### Attachments
         "Attachment1" => convert_pdf_to_base64(invoice_attachment(lr)) || "",
         "Attachment2" => convert_pdf_to_base64(pod_attachment(lr))  || ""
       }
@@ -89,13 +96,24 @@ private
   end
 
   def fetch_lr_number(invoice,lr)
+    customer_ref_number = invoice.transport_orders.map { |t| t.invoice&.customer_ref_number }.reject { |v| v.blank? }.uniq
     if invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count == 1
-      Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice")
-      return ""
+      Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice :#{invoice&.inspect}, lr :#{lr&.inspect}")
+      return lr&.number || ""
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count > 1 && customer_ref_number > 1
+      Rails.logger.info("IlsFreightinwardIntfegration: Inside elsif loop multiple trip for one invoice: #{invoice&.inspect}, lr: #{lr&.inspect}")
+      return invoice&.transport_orders&.first&.number || ""
     else
-      Rails.logger.info("IlsFreightinwardIntegration: Inside multiple trip for one invoice")
-      return lr&.number
+      Rails.logger.info("IlsFreightinwardIntegration: Inside else loop invoice :#{invoice&.inspect}, lr :#{lr&.inspect}")
+      return lr&.number || ""
     end
+    # if invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count == 1
+    #   Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice")
+    #   return ""
+    # else
+    #   Rails.logger.info("IlsFreightinwardIntegration: Inside multiple trip for one invoice")
+    #   return lr&.number
+    # end
   end
 
   def invoice_attachment(lr)
