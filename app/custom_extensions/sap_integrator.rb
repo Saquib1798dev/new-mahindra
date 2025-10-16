@@ -40,7 +40,7 @@ class SapIntegrator
       attrs[:holds_list] = attrs[:status] == "open" ? {hold: {hold_type: "Commercial Hold", hold_state: false}} : {hold: {hold_type: "Commercial Hold", hold_state: true}}
       params << attrs
     end
-    Rails.logger.info("\ Internal Order: Modified Params --> #{params}")
+    Rails.logger.info("SAP Internal Order: Modified Params --> #{params}")
     r_sap_params[:params].delete("Record")
     r_sap_params[:params][:reprocessable] = "true"
     r_sap_params[:params][:internal_orders] = params.size == 1 ? params.first : params
@@ -207,7 +207,7 @@ class SapIntegrator
   # end
 
   def get_value_for_internal_order(value, shipx_key)
-    Rails.logger.info("get_value_for_internal_order START shipx_key=#{shipx_key.inspect}, value=#{value.inspect} (#{value.class})")
+    Rails.logger.info("get_value_for_internal_order START shipx_key=#{shipx_key&.inspect}, value=#{value&.inspect} (#{value&.class})")
 
     case shipx_key
     when :vendor_id
@@ -224,15 +224,15 @@ class SapIntegrator
       return result
 
     when :provided_service_name
-      Rails.logger.debug("Handling provided_service_name mapping for value=#{value.inspect}")
+      Rails.logger.debug("Handling provided_service_name mapping for value=#{value&.inspect}")
 
       val =
         case value
         when Array
-          Rails.logger.debug("Value is Array: taking first element #{value.first.inspect}")
+          Rails.logger.debug("Value is Array: taking first element #{value&.first&.inspect}")
           value.first
         when Hash
-          Rails.logger.debug("Value is Hash: taking first value #{value.values.first.inspect}")
+          Rails.logger.debug("Value is Hash: taking first value #{value&.values&.first.inspect}")
           value.values.first
         else
           Rails.logger.debug("Value is scalar: using as-is #{value.inspect}")
@@ -249,7 +249,7 @@ class SapIntegrator
       }
 
       mapped_value = mapping[val.to_s]
-      Rails.logger.debug("Mapped provided_service_name=#{mapped_value.inspect} for val=#{val.inspect}")
+      Rails.logger.debug("Mapped provided_service_name=#{mapped_value&.inspect} for val=#{val&.inspect}")
       return mapped_value.presence || "FTL"
 
     when :delivery_address
@@ -261,7 +261,7 @@ class SapIntegrator
           v.to_s
         end
       end.join(',')
-      Rails.logger.debug("Final delivery_address=#{result.inspect}")
+      Rails.logger.debug("Final delivery_address=#{result&.inspect}")
       return result
 
     else
