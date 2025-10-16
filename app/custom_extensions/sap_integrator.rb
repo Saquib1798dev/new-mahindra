@@ -24,6 +24,8 @@ class SapIntegrator
     sap_params.each do |s_params|
       attrs = {}
       s_params.each do |k, v|
+        Rails.logger.info("translate_internal_order_request 1 --> #{s_params}")
+        Rails.logger.info("translate_internal_order_request 2 --> #{sap_attributes}")
         sap_attributes[:internal_order].each do |sap_key, shipx_key|
           attrs[shipx_key] = get_value_for_internal_order(v, shipx_key) if sap_key == k.to_s.to_sym
         end
@@ -38,7 +40,7 @@ class SapIntegrator
       attrs[:holds_list] = attrs[:status] == "open" ? {hold: {hold_type: "Commercial Hold", hold_state: false}} : {hold: {hold_type: "Commercial Hold", hold_state: true}}
       params << attrs
     end
-    Rails.logger.info("SAP Internal Order: Modified Params --> #{params}")
+    Rails.logger.info("\ Internal Order: Modified Params --> #{params}")
     r_sap_params[:params].delete("Record")
     r_sap_params[:params][:reprocessable] = "true"
     r_sap_params[:params][:internal_orders] = params.size == 1 ? params.first : params
@@ -128,7 +130,7 @@ class SapIntegrator
       facility = Facility.find_by_code(s_params[:CUST_CODE])
       if facility.present?
         attrs[:facilities_attributes].first["id"] = facility.try(:id)
-	attrs[:facilities_attributes].first["is_invoice_facility"] = facility.try(:is_invoice_facility)
+        attrs[:facilities_attributes].first["is_invoice_facility"] = facility.try(:is_invoice_facility)
         attrs[:facilities_attributes].first["is_ship_from_address"] = facility.try(:is_ship_from_address)
         attrs[:facilities_attributes].first["is_ship_to_address"] = facility.try(:is_ship_to_address)
         attrs[:facilities_attributes].first["is_invoice_facility"] = facility.try(:is_invoice_facility)
@@ -193,13 +195,79 @@ class SapIntegrator
 
   private
 
+  # def get_value_for_internal_order(value, shipx_key)
+  #   Rails.logger.info("inside get_value_for_internal_order 1: #{value}, #{shipx_key}")
+  #   Rails.logger.error("get_value_for_internal_order 2 shipx_key=#{shipx_key.inspect}, value=#{value.inspect} (#{value.class})")
+  #   return "2" if shipx_key == :vendor_id
+  #   return "Transportaion" if shipx_key == :service_category_name
+  #   return (value.to_s.include?("REL") ? "open" : "closed") if shipx_key == :status
+  #   return {"AIR" => "HNS-Air", "FTL" => "FTL", "PTL" => "PTL-RAIL", "RAIL" => "RAIL", "Surface Exprs" => "Express-Surface", "Dedicated" => "FTL"}[value.to_s].presence || "FTL" if shipx_key == :provided_service_name
+  #   return value.to_a.map{|v| v["DELIVERY_ADDRESS"].presence || ''}.flatten.join(',') if shipx_key == :delivery_address
+  #   return value.to_s #We may be have some logic to update because they wont pass excatly our data field or may eb default value should be handle
+  # end
+
   def get_value_for_internal_order(value, shipx_key)
-    return "2" if shipx_key == :vendor_id
-    return "Transportaion" if shipx_key == :service_category_name
-    return (value.to_s.include?("REL") ? "open" : "closed") if shipx_key == :status
-    return {"AIR" => "HNS-Air", "FTL" => "FTL", "PTL" => "PTL-RAIL", "RAIL" => "RAIL", "Surface Exprs" => "Express-Surface", "Dedicated" => "FTL"}[value.to_s].presence || "FTL" if shipx_key == :provided_service_name
-    return value.to_a.map{|v| v["DELIVERY_ADDRESS"].presence || ''}.flatten.join(',') if shipx_key == :delivery_address
-    return value.to_s #We may be have some logic to update because they wont pass excatly our data field or may eb default value should be handle
+    Rails.logger.info("get_value_for_internal_order START shipx_key=#{shipx_key.inspect}, value=#{value.inspect} (#{value.class})")
+
+    case shipx_key
+    when :vendor_id
+      Rails.logger.debug("Returning fixed vendor_id value: '2'")
+      return "2"
+
+    when :service_category_name
+      Rails.logger.debug("Returning fixed service_category_name value: 'Transportaion'")
+      return "Transportaion"
+
+    when :status
+      result = value.to_s.include?("REL") ? "open" : "closed"
+      Rails.logger.debug("Derived status=#{result} from value=#{value}")
+      return result
+
+    when :provided_service_name
+      Rails.logger.debug("Handling provided_service_name mapping for value=#{value.inspect}")
+
+      val =
+        case value
+        when Array
+          Rails.logger.debug("Value is Array: taking first element #{value.first.inspect}")
+          value.first
+        when Hash
+          Rails.logger.debug("Value is Hash: taking first value #{value.values.first.inspect}")
+          value.values.first
+        else
+          Rails.logger.debug("Value is scalar: using as-is #{value.inspect}")
+          value
+        end
+
+      mapping = {
+        "AIR" => "HNS-Air",
+        "FTL" => "FTL",
+        "PTL" => "PTL-RAIL",
+        "RAIL" => "RAIL",
+        "Surface Exprs" => "Express-Surface",
+        "Dedicated" => "FTL"
+      }
+
+      mapped_value = mapping[val.to_s]
+      Rails.logger.debug("Mapped provided_service_name=#{mapped_value.inspect} for val=#{val.inspect}")
+      return mapped_value.presence || "FTL"
+
+    when :delivery_address
+      Rails.logger.debug("Handling delivery_address for value=#{value.inspect}")
+      result = Array(value).map do |v|
+        if v.is_a?(Hash)
+          v["DELIVERY_ADDRESS"].presence || ''
+        else
+          v.to_s
+        end
+      end.join(',')
+      Rails.logger.debug("Final delivery_address=#{result.inspect}")
+      return result
+
+    else
+      Rails.logger.debug("Default return: converting value to string")
+      return value.to_s
+    end
   end
 
   def get_value_for_company(value, shipx_key, attrs={})
