@@ -27,22 +27,16 @@ class ManifestLrWorker
   include Sidekiq::Worker
 
   # Now manifest_ids can be an array
-  def perform(manifest_ids, params_hash, user_id)
-    user = User.find_by(id: user_id)
-    return unless user
-
-    safe_params = params_hash.deep_symbolize_keys
-
-    manifest_ids.each do |manifest_id|
-      manifest = Manifest.find_by(id: manifest_id)
-      next unless manifest
-
-      # Call the controller method
+   def perform(manifest_ids, params_hash, user_id)
+    Array(manifest_ids).each do |id|
       m1_instance = ManifestsController.new
-      # Make sure method is public
-      m1_instance.singleton_class.class_eval { public :manifest_lr }
+      manifest    = Manifest.find_by(id: id)
+      user        = User.find_by(id: user_id)
+      next unless manifest && user
 
-      m1_instance.manifest_lr(manifest_id, safe_params, user)
+      #m1_instance.manifest_lr(id, params_hash, user)
+      m1_instance.send(:manifest_lr, id, params_hash, user)
     end
   end
+
 end

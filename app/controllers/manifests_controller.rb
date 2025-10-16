@@ -1597,7 +1597,7 @@ end
     @lane = m_id.lane
 
     puts "*** Bulk unloading for MANIFEST IDS: #{manifest_ids} ***"
-
+    Rails.logger.info "*** Bulk unloading for MANIFEST IDS: #{manifest_ids} ***"
     batch_size = 10  # adjust as needed
     manifest_ids.each_slice(batch_size) do |batch|
       if SidekiqWorker.is_worker_active?(ManifestLrWorker)
@@ -1608,11 +1608,17 @@ end
             params.to_h
           end
         Rails.logger.info "manifest_lr → Sidekiq queue (batch of #{batch.size})"
-        ManifestLrWorker.perform_async(batch, safe_params, current_user&.id)
+        # ManifestLrWorker.perform_async(batch, safe_params, current_user&.id)
+        batch.each do |manifest_id|
+          ManifestLrWorker.perform_async([manifest_id], safe_params, current_user&.id)
+        end
       else
         Rails.logger.info "manifest_lr → fallback DelayedJob (batch of #{batch.size})"
+        # m1.delay.manifest_lr(batch, params, current_user)
         m1 = ManifestsController.new
-        m1.delay.manifest_lr(batch, params, current_user)
+        batch.each do |manifest_id|
+          m1.delay.manifest_lr(manifest_id, params, current_user)
+        end
       end
     end
 
@@ -1624,6 +1630,7 @@ end
 
   def bulk_unload_mrs(manifest_id,params,user=nil)
     puts "---------IN Bulk Unload MRS : ----m_id : #{manifest_id}-------- #{params}-------------------------"
+    Rails.logger.info "---------IN Bulk Unload MRS : ----m_id : #{manifest_id}-------- #{params}-------------------------"
     @manifest = Manifest.find manifest_id
     unloaded_at_facility = Facility.find_by_id(params[:manifest][:unloaded_at_facility_id]) if params[:manifest][:unloaded_at_facility_id].present?
     unload_time = params[:manifest][:unload_time].presence
@@ -1727,6 +1734,7 @@ end
 
   def manifest_lr(manifest_id,params,user)
     puts "MANIFEST ID : #{manifest_id}"
+    Rails.logger.info "MANIFEST ID : #{manifest_id}"
     manifest = Manifest.find manifest_id
     params[:id] = manifest.id
     params[:manifest] = {unloaded_at_facility_id: manifest.final_destination_facility_id,unload_time: Time.now.strftime("%d-%b-%Y %I:%M %p")}
@@ -1735,13 +1743,16 @@ end
       check_lr = Lr.find lr
       unless ManifestLr::UNLOADED_STATUS_LIST.include?(check_lr.manifest_lrs.first.status)
         puts "LR ID : #{lr}"
+        Rails.logger.info "LR ID : #{lr}"
         ok_ids = [lr.id]
         params[:consignments] = {ok: ok_ids, loading_finished_at: {"#{lr.id}" => Time.now.strftime("%d-%b-%Y %I:%M %p")}}
         puts "CHECK PARAMS BEFORE SENDING TO BULK UNLOAD: #{params}"
+        Rails.logger.info "CHECK PARAMS BEFORE SENDING TO BULK UNLOAD: #{params}"
         bulk_unload_mrs(manifest_id, params,user)
       end
     end
   end
+
   def include_arr
     [ :consignor_address, :consignee_address, :holds, :consignment_invoice, :lr_contents,
       { outsourced_from_lr: [:holds, :shipper] }, :current_location_facility, :provided_service, 
