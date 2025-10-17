@@ -74,10 +74,10 @@ private
         #### Charges
         "Misellaneous_Charge" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",## Collection charge in excel
         "GDS_charges_Veh" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
-        "Delayed_del_chrg_day" => lr&.invoice&.charges&.dig("miscellaneous_charge", :amount) || "",
+        "Delayed_del_chrg_day" => "",
         "Delivery_charges" => lr&.invoice&.charges&.dig("delivery_charge", :amount) || "", ##done
         "Detention_Charge" => lr&.invoice&.charges&.dig("detention_charge", :amount) || "", ##done
-        "Storage_Godwn_charge" => lr&.invoice&.charges&.dig("storage_charge", :amount) || "", ##done
+        "Storage_Godwn_charge" => "", ##done
         "Loading_charge" => lr&.invoice&.charges&.dig("loading_charge", :amount) || "", ##done
         "Statistical_LR_charg" => lr&.invoice&.charges&.dig("statistical_charge", :amount) || "", ##STATISTICAL_CHARGE in excel
         "Unloading_Charge" => lr&.invoice&.charges&.dig("unloading_charge", :amount) || "", ## done
