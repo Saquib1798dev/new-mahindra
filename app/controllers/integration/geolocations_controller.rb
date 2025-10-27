@@ -155,11 +155,14 @@ class Integration::GeolocationsController < Integration::IntegrationsController
 
   def check_already_active_vehicle(manifest)
     challan = manifest&.challan
-    active_challans = challan&.active_challans_for_vehicle unless manifest&.outsourced_delivery?
 
-    if active_challans.present?
-      requestable_numbers = active_challans&.map(&:procured_for)&.compact&.uniq.join(", ")
-      "Already trip(s) active for vehicle: #{requestable_numbers}"
+    if challan.present? && challan.is_a?(Challan)
+      active_challans = challan&.active_challans_for_vehicle unless manifest&.outsourced_delivery?
+
+      if active_challans.present?
+        requestable_numbers = active_challans&.map(&:procured_for)&.compact&.uniq.join(", ")
+        "Already trip(s) active for vehicle: #{requestable_numbers}"
+      end
     end
   end
 end
