@@ -968,7 +968,7 @@ class ConsignmentsController < DesktopController
 
   def check_already_active_vehicle(manifest)
     challan = manifest&.challan
-    if challan.present?
+    if challan.present? && challan.is_a?(Challan)
       active_challans = challan&.active_challans_for_vehicle unless manifest&.outsourced_delivery? 
 
       if active_challans.present?
