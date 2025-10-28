@@ -77,7 +77,7 @@ class Integration::GeolocationsController < Integration::IntegrationsController
         errors << check_gps_unit_id(manifest, gps_unit_id)
 
         # validate GPS vendor
-        errors << check_gps_vendor(gps_vendor)
+        errors << check_gps_vendor(manifest, gps_vendor)
 
         # validate BA assigned or not
         errors << check_ba_assigned?(manifest)
@@ -108,8 +108,8 @@ class Integration::GeolocationsController < Integration::IntegrationsController
     # check_event_code(event_code)
   end
 
-  def check_gps_vendor(gps_vendor)
-    "Entered wrong GpsVendor" unless gps_vendor == "MMI"
+  def check_gps_vendor(manifest, gps_vendor)
+    "Entered wrong GpsVendor" unless gps_vendor == manifest&.challan&.gps_device&.service_provider&.code
   end
 
   def check_gps_unit_id(manifest, gps_unit_id)
