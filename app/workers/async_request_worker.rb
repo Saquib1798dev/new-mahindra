@@ -10,4 +10,3 @@ class AsyncRequestWorker
     async_request.process_request(user)
   end
 end
-#       end

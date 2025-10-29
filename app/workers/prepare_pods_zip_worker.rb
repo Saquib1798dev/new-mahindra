@@ -4,14 +4,10 @@ class PreparePodsZipWorker
   sidekiq_options queue: :default
 
   def perform(invoice_id)
-    invoice = Invoice.find_by(id: invoice_id)
-
-    unless invoice
-      Rails.logger.warn "PreparePodsZipWorker: invoice #{invoice_id} not found"
-      return
-    end
-
-    # run the original method
+    invoice = Invoice.find(invoice_id)
     invoice.prepare_pods_zip
+  rescue ActiveRecord::RecordNotFound => e
+    Rails.logger.error "PreparePodsZipWorker: Not found ID=#{invoice_id} (#{e.class}: #{e.message})"
+    raise
   end
 end
