@@ -13,6 +13,5 @@ class BaMailerWorker
                          "(pr: #{proc_req_id}, sp: #{service_provider_id}) " \
                          "(#{e.class}: #{e.message})"     
       raise
-    end
   end
 end
