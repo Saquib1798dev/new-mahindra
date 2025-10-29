@@ -2233,6 +2233,11 @@ class Invoice < ActiveRecord::Base
   def sign_invoice_pdf(current_user, current_company_id)
     raise ShipxException.new("Digital signature adapter is not configured", self) unless digital_signature_adapter.present?
 
+    # If company is FESOB, use special sign-before-POD logic
+    if customer&.code.to_s.casecmp('fesob').zero?
+      Rails.logger.info("[FESOB MODE] Using custom signing logic for company code = fesob")
+      return sign_invoice_pdf_fesob(current_user, current_company_id)
+    end
 
     if current_user.has_privilege?('sign_invoice') && can_digitally_sign?
       print_xml, companies = xml_and_companies_for_invoice_print(current_company_id, include_pod_zip_in_email=false)
@@ -2263,6 +2268,81 @@ class Invoice < ActiveRecord::Base
         File.delete(signed_pdf) 
       end
       File.delete(unsigned_pdf) if unsigned_pdf && File.exist?(unsigned_pdf)
+    end
+  end
+
+  # Sub-method for FESOB: Signs invoice before POD section
+  def sign_invoice_pdf_fesob(current_user, current_company_id)
+    if current_user.has_privilege?('sign_invoice') && can_digitally_sign?
+      Rails.logger.info("[FESOB][STEP 1] Generating XML for invoice")
+      print_xml, companies = xml_and_companies_for_invoice_print(current_company_id, include_pod_zip_in_email=false)
+      raise ShipxException.new("Invoice XML not generated", self) unless print_xml.present?
+
+      Rails.logger.info("[FESOB][STEP 2] Generating unsigned invoice PDF")
+      unsigned_invoice_pdf = generate_pdf(print_xml, companies)
+      raise ShipxException.new("Invoice PDF generation failed", self) unless unsigned_invoice_pdf.present? && File.exist?(unsigned_invoice_pdf)
+
+      # Detect POD split
+      Rails.logger.info("[FESOB][STEP 3] Detecting where invoice ends and POD starts")
+      pod_nodes = Nokogiri::XML(print_xml).xpath('//pod-attachment')
+      pdf = CombinePDF.load(unsigned_invoice_pdf)
+      total_pages = pdf.pages.count
+      invoice_end_page = [total_pages - pod_nodes.count, 1].max
+      Rails.logger.info("[FESOB][STEP 3] Total pages: #{total_pages}, Invoice ends at: #{invoice_end_page}")
+
+      # Split PDF
+      invoice_pdf = CombinePDF.new
+      pod_pdf = CombinePDF.new
+      pdf.pages.each_with_index { |page, i| i < invoice_end_page ? invoice_pdf << page : pod_pdf << page }
+
+      invoice_part_path = Rails.root.join("tmp", "invoice_part_#{SecureRandom.hex(4)}.pdf").to_s
+      pod_part_path = Rails.root.join("tmp", "pod_part_#{SecureRandom.hex(4)}.pdf").to_s
+      invoice_pdf.save(invoice_part_path)
+      pod_pdf.save(pod_part_path)
+      Rails.logger.info("[FESOB][STEP 4] Split complete: invoice=#{invoice_part_path}, pod=#{pod_part_path}")
+
+      # Sign only invoice part
+      additional_info = { user: current_user, reference: number, document_type: "INVOICE", customer: customer }
+      signed_invoice_pdf = digital_signature_adapter.sign_pdf(invoice_part_path, additional_info)
+      raise ShipxException.new("Signed invoice PDF not generated", self) unless signed_invoice_pdf.present? && File.exist?(signed_invoice_pdf)
+
+      Rails.logger.info("[FESOB][STEP 5] Invoice part signed: #{signed_invoice_pdf}")
+
+      # Merge signed + pod
+      final_pdf = CombinePDF.new
+      final_pdf << CombinePDF.load(signed_invoice_pdf)
+      final_pdf << CombinePDF.load(pod_part_path) if File.exist?(pod_part_path)
+
+      final_pdf_path = Rails.root.join("tmp", "final_invoice_with_pods_#{SecureRandom.hex(4)}.pdf").to_s
+      final_pdf.save(final_pdf_path)
+      Rails.logger.info("[FESOB][STEP 6] Final merged PDF saved at #{final_pdf_path}")
+
+      # Attach
+      delete_signed_pdf_attachments
+      attachment = self.attachments.build(document_type: Attachment::DIGITAL_SIGNED_DOCUMENT_TYPE, document: File.open(final_pdf_path))
+      if attachment.save!
+        generate_invoice_event!({ event_type: Event::GENERAL, description: "Invoice PDF signed (before PODs)." })
+        DocumentSignAudit.create(
+          attachment_id: attachment.id,
+          adapter_name: digital_signature_adapter&.class&.name,
+          certificate_used: digital_certificate_file_name,
+          date_signed: Date.today,
+          creator_id: current_user&.id,
+          updater_id: current_user&.id
+        )
+        Rails.logger.info("[FESOB][STEP 7] Final merged PDF attached successfully")
+      else
+        Rails.logger.error("[FESOB][STEP 7] Failed to attach final merged PDF")
+        generate_invoice_event!({ event_type: Event::GENERAL, description: "Error attaching signed PDF" })
+      end
+
+      # Cleanup
+      [unsigned_invoice_pdf, signed_invoice_pdf, invoice_part_path, pod_part_path, final_pdf_path].compact.each do |f|
+        File.delete(f) if File.exist?(f)
+        Rails.logger.info("[FESOB][CLEANUP] Deleted temporary file: #{f}")
+      end
+
+      Rails.logger.info("[FESOB COMPLETED] Signature placed before POD section successfully.")
     end
   end
 
