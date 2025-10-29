@@ -59,8 +59,10 @@
   <p class="bigger_font">Contract Lane: <%= @chargeable.contract_lane %><%= "(#{@chargeable.rating_rule_id})" if @chargeable.rating_rule_id.present? %></p>
 <% end %>
 <% if @chargeable.is_a?(Lr) || @chargeable.is_a?(Challan)%>
-  <p class="bigger_font">OPA Distance: <%= @chargeable.try(:pickup_distance)%>Km</p>
-  <p class="bigger_font">ODA Distance: <%= @chargeable.try(:delivery_distance)%>Km</p>
+  <p class="bigger_font">OPA Distance: <%= @chargeable.try(:pickup_distance)%> Km</p>
+  <p class="bigger_font">ODA Distance: <%= @chargeable.try(:delivery_distance)%> Km</p>
+  <p class="bigger_font">Actual Distance: <%= @chargeable.try(:fetch_actual_distance) %> Km</p>
+  <p class="bigger_font">Google Distance: <%= @chargeable.try(:fetch_google_distance) %> Km</p>
 <% end %>
 <br />
 </div>
