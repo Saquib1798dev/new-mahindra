@@ -1061,33 +1061,41 @@ class Integration::TripsController < Integration::IntegrationsController
   def assign_invoice_without_product_validation
     indifferent_params = params.with_indifferent_access
     return false unless indifferent_params[:event_action] == "assign_invoice_without_product_validation"
+
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
     ActiveRecord::Base.transaction do
-        @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last  if indifferent_params[:manifest].present?
-        if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
-          indifferent_params[:consignment_invoices].each do |consignment_invoice|
-          ConsignmentInvoice.transaction do
-              cons_inv = lr.consignment_invoices.new(consignment_invoice)
-              cons_inv.eway_bill_status = "not_required"
-              cons_inv.added_by = "api"
-              cons_inv.creator_id = current_user.id if current_user.id.present?
-              # lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-              lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
-              lr.save(validate:false)
-              service_provider_id = lr.service_provider&.id
-              if cons_inv.save
-                params[:lr][:lr_contents_attributes].each do |lc|
-                  product_result  = add_update_delete_product_without_validation_in_lr(lr,lc, service_provider_id)
-                end
-              else
-                render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")  and return
-              end
+      @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last if indifferent_params[:manifest].present?
+
+      unless @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.number)
+        return render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}")
+      end
+
+      indifferent_params[:consignment_invoices].each do |consignment_invoice|
+        ConsignmentInvoice.transaction do
+          cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          cons_inv.eway_bill_status = "not_required"
+          cons_inv.added_by = "api"
+          cons_inv.creator_id = current_user.id if current_user.id.present?
+
+          lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
+          lr.save(validate: false)
+          service_provider_id = lr.service_provider&.id
+
+          unless cons_inv.save
+            return render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")
+          end
+
+          params[:lr][:lr_contents_attributes].each do |lc|
+            result = add_update_delete_product_without_validation_in_lr(lr, lc, service_provider_id)
+            if result[:error]
+              raise ActiveRecord::Rollback
+              return render_error(message: result[:error])
             end
           end
-            render_trip_challan_lr_response(@manifest) and return
-        else
-          render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}") and return
         end
+      end
+
+      render_trip_challan_lr_response(@manifest)
     end
   end
 
@@ -1120,15 +1128,12 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def add_update_delete_product_without_validation_in_lr(lr, lr_con, service_provider_id)
     errors = validate_lr_content(lr_con)
-
-    if errors.any?
-      render_error(message: "LR Content Validation failed: #{errors.join(', ')}") and return
-    end
+    return { error: "LR Content Validation failed: #{errors.join(', ')}" } if errors.any?
 
     event = lr_con.delete(:lr_content_event)
 
     if ["update", "delete"].include?(event) && lr.lr_contents.where(id: lr_con[:id]).last.nil?
-      render_error(message: "Given LR Content Id not found: #{lr_con[:id]}") and return
+      return { error: "Given LR Content Id not found: #{lr_con[:id]}" }
     end
 
     case event
@@ -1143,10 +1148,11 @@ class Integration::TripsController < Integration::IntegrationsController
         existing.destroy
       end
     else
-      render_error(message: "Invalid LR content event: #{event}")
+      return { error: "Invalid LR content event: #{event}" }
     end
-  end
 
+    { success: true }
+  end
 
   def lr_content_create(lr, lr_con_attr, service_provider_id: nil, skip_validation: false)
     # If skipping validation, load default product_id
