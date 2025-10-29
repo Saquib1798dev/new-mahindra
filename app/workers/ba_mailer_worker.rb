@@ -5,15 +5,14 @@ class BaMailerWorker
 
   # We pass only IDs + raw strings
   def perform(proc_req_id, service_provider_id, ba_email, ba_name)
-    procurement_request = ProcurementRequest.find_by(id: proc_req_id)
-    service_provider    = ServiceProvider.find_by(id: service_provider_id)
-
-    unless procurement_request && service_provider
-      Rails.logger.warn "BaMailerWorker: missing records " \
-                        "(pr: #{proc_req_id}, sp: #{service_provider_id})"
-      return
-    end
-
+    procurement_request = Request.find(proc_req_id)
+    service_provider    = ServiceProvider.find(service_provider_id)
     NotificationMailer.send_email_to_ba(procurement_request, service_provider, ba_email, ba_name).deliver_now
+  rescue ActiveRecord::RecordNotFound => e
+      Rails.logger.error "BaMailerWorker: Record not found " \
+                         "(pr: #{proc_req_id}, sp: #{service_provider_id}) " \
+                         "(#{e.class}: #{e.message})"     
+      raise
+    end
   end
 end

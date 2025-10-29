@@ -4239,7 +4239,8 @@ class TransportOrder < ActiveRecord::Base
         Rails.logger.info("TransportOrder---record_pod_event!---UpdatePodRecordStatusWorker---")
         UpdatePodRecordStatusWorker.perform_in(
           20.seconds,
-          self&.id,
+          self.class.name,
+          self.id,
           user_id,
           emr.id
         )
@@ -4310,12 +4311,14 @@ class TransportOrder < ActiveRecord::Base
         if chained.respond_to?(:record_pod_event!)
           if SidekiqWorker.is_worker_active?(RecordPodEventWorker)
             Rails.logger.info("TransportOrder---propagate_pod_event!---RecordPodEventWorker---")
+            return Rails.logger.warn("RecordPodEvent: skip — chained is nil")  unless chained
+            return Rails.logger.warn("RecordPodEvent: skip — facility is nil") unless facility
             RecordPodEventWorker.perform_in(
               20.seconds,
-              chained.id,
-              chained.class.name,
-              facility.id,
-              facility.class.name,
+              chained&.id,
+              chained&.class.name,
+              facility&.id,
+              facility&.class.name,
               user_id,
               description,
               event_type
