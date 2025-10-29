@@ -46,12 +46,21 @@
         <% end %>
         <tr>
           <td><b>OPA Distance:</b></td>
-          <td><%= @consignment.try(:pickup_distance) %>Km</td>
+          <td><%= @consignment.try(:pickup_distance) %> Km</td>
         </tr>
         <tr>
           <td><b>ODA Distance:</b></td>
-          <td><%= @consignment.try(:delivery_distance) %>Km</td>
+          <td><%= @consignment.try(:delivery_distance) %> Km</td>
         </tr>
+        <tr>
+          <td><b>Actual Distance:</b></td>
+          <td><%= @consignment.try(:fetch_actual_distance) %> Km</td>
+        </tr>
+        <tr>
+          <td><b>Google Distance:</b></td>
+          <td><%= @consignment.try(:fetch_google_distance) %> Km</td>
+        </tr>
+
       </tbody></table>      
       <div id="collapse-pickup" class="collapse" aria-labelledby="heading-pickup">
         <!-- Below mentioned are all hidden default -->
