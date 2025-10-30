@@ -157,9 +157,9 @@
 
 class LrsController < DesktopController
   before_action :get_booked_service_provider_response
-  skip_before_action :get_booked_service_provider_response, only: [:manully_cancel_lrs, :cancel_form]
+  skip_before_action :get_booked_service_provider_response, only: [:manully_cancel_lrs, :cancel_lrs]
   before_action :set_menu_to_bookings
-  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle,:manully_cancel_lrs, :cancel_form ]
+  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle,:manully_cancel_lrs, :cancel_lrs ]
   before_action :check_access_for_multiple_lrs_create, only: [:new_lrs, :create_lrs]
   filter_access_to [:new, :create]
 
@@ -265,11 +265,11 @@ class LrsController < DesktopController
     end
   end
 
-  def cancel_form
+  def cancel_lrs
   end
 
   def manully_cancel_lrs
-    if current_user.has_privilege?(:manully_cancle_lrs)
+    if current_user.has_privilege?(:cancle_manully_lr)  ## current_user.has_privilege?(:cancle_manully_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
       results = []
       lr_ids.each do |id|
@@ -297,15 +297,16 @@ class LrsController < DesktopController
               end
             end
           else
-            results << "LR #{id}: ❌ Not found."
+            results << "LR #{id}: Not found."
           end
         rescue => e
-          results << "LR #{id}: 💥 Error - #{e.message}"
+          results << "LR #{id}: Error - #{e.message}"
         end
       end
       flash[:notice] = results.join("<br>").html_safe
-      redirect_to cancel_lr_form_path
+      redirect_to(request.referer || root_path )
     else
+      redirect_to(request.referer || root_path )
       flash[:notice] = "Permission Denied"
     end
   end
