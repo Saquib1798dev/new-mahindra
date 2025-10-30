@@ -1,0 +1,11 @@
+<h2>Cancel LRs</h2>
+
+<%= form_tag cancel_lr_path, method: :post do %>
+  <div>
+    <label for="lr_ids">Enter LR IDs (comma-separated):</label><br>
+    <%= text_area_tag :lr_ids, nil, rows: 3, cols: 50, placeholder: "e.g. 72635194, 72635195" %>
+  </div>
+  <br>
+  <%= submit_tag "Run Cancel Script", class: "btn btn-primary" %>
+<% end %>
+
