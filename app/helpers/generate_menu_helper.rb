@@ -52,6 +52,7 @@ module GenerateMenuHelper
       build_custom_menu(session[:user_token], menu) if has_privilege?(:can_view_custom_menu)
       menu << ["Execute", mobile2_dashboard_path] if has_privilege?(:can_view_mobile_functionality)
       menu << generate_sub_menu("Settings", profile_user_path(current_user))
+      menu << ["Bulk Actions", cancel_lr_form_path]
       #session[:menu] = menu
     #end
     #session[:menu]

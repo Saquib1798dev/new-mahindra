@@ -269,7 +269,9 @@ class LrsController < DesktopController
   end
 
   def manully_cancel_lrs
-    if current_user.has_privilege?(:cancle_manully_lr)  ## current_user.has_privilege?(:cancle_manully_lr)
+    # Clear Rails cache before running anything
+    Rails.cache.clear
+    if current_user.has_privilege?(:cancle_manully_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
       results = []
       lr_ids.each do |id|

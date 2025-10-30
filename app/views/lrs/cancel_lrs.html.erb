@@ -1,11 +1,53 @@
-<h2>Cancel LRs</h2>
+<h2 id="page-title">Bulk Action</h2>
+<%
+  # Get only privileges under "Bulk Actions" that the current user is allowed to use
+  available_privileges = CompanyPrivilege
+                           .where(privilege_classification: "Bulk Actions")
+                           .select(:name, :description)
+                           .select { |p| current_user.has_privilege?(p.name.to_sym) }
+%>
 
 <%= form_tag cancel_lr_path, method: :post do %>
   <div>
-    <label for="lr_ids">Enter LR IDs (comma-separated):</label><br>
-    <%= text_area_tag :lr_ids, nil, rows: 3, cols: 50, placeholder: "e.g. 72635194, 72635195" %>
+    <label for="action_type">Select Action:</label><br>
+
+    <%= select_tag :action_type,
+          options_from_collection_for_select(
+            available_privileges,
+            :name,
+            :description
+          ),
+          include_blank: "Select Action",
+          id: "action_type",
+          class: "form-control",
+          style: "width: 250px;" %>
   </div>
+
   <br>
-  <%= submit_tag "Run Cancel Script", class: "btn btn-primary" %>
+
+  <div>
+    <label for="lr_ids">Enter LR IDs (comma-separated):</label><br>
+    <%= text_area_tag :lr_ids, nil,
+          rows: 3,
+          cols: 50,
+          placeholder: "e.g. 72635194, 72635195",
+          class: "form-control" %>
+  </div>
+
+  <br>
+
+  <%= submit_tag "Run Script", class: "btn btn-primary" %>
 <% end %>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const select = document.getElementById("action_type");
+    const title = document.getElementById("page-title");
+
+    select.addEventListener("change", function() {
+      const selectedText = select.options[select.selectedIndex].text;
+      title.textContent = selectedText || "Cancel LRs";
+    });
+  });
+</script>
 
