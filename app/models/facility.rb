@@ -1127,7 +1127,7 @@ class Facility < ActiveRecord::Base
     elsif coordinate.blank? || address_updated?
       if SidekiqWorker.is_worker_active?(CreateOrUpdateCoordinateWorker)
         Rails.logger.info("Facility---create_or_update_coordinate_offline---CreateOrUpdateCoordinateWorker---")
-        CreateOrUpdateCoordinateWorker.perform_async(self.id, self.class.name)
+        CreateOrUpdateCoordinateWorker.perform_in(10.seconds, self.id, self.class.name)
       else
         Rails.logger.info("Facility---create_or_update_coordinate_offline---Delayjob---")
         # self.send_later :create_or_update_coordinate ### Comment code

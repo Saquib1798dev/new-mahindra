@@ -76,7 +76,7 @@ class Admin::ServiceProvidersController < DesktopController
       env = AppRequestConcern.env_url_keyword || Rails.env
       if SidekiqWorker.is_worker_active?(ServiceProviderActivatedWorker)
         Rails.logger.info("Admin::ServiceProvidersController---approve---ServiceProviderActivatedWorker---")
-        ServiceProviderActivatedWorker.perform_async(service_provider_user.id, service_provider_user.password, env)
+        ServiceProviderActivatedWorker.perform_in(10.seconds, service_provider_user.id, service_provider_user.password, env)
       else
         Rails.logger.info("Admin::ServiceProvidersController---approve---DelayedJob---")
         NotificationMailer.delay.service_provider_activated(service_provider_user, service_provider_user.password, env)
