@@ -7,7 +7,7 @@
                            .select { |p| current_user.has_privilege?(p.name.to_sym) }
 %>
 
-<%= form_tag cancel_lr_path, method: :post do %>
+<%= form_tag bulk_actions_path, method: :post do %>
   <div>
     <label for="action_type">Select Action:</label><br>
 
@@ -36,7 +36,7 @@
 
   <br>
 
-  <%= submit_tag "Run Script", class: "btn btn-primary" %>
+  <%= submit_tag "Run", class: "btn btn-primary" %>
 <% end %>
 
 <script>
