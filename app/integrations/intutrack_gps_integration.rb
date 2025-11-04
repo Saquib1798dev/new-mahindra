@@ -135,7 +135,7 @@ class IntutrackGpsIntegration
   end
 
   def send_consent_request(challan)
-    Consent.new(challan).try(:transmit)
+    IntutrackGpsIntegration::Consent.new(challan).try(:transmit)
   end
 
   def send_update_request(challan)
@@ -551,7 +551,7 @@ class IntutrackGpsIntegration::Consent
     return unless consent_url.present?
 
     if driver_mobile.blank?
-      Rails.logger.info "Intu: can't fetch Consent: #{Time.current} #{challan.try(:id)} #{gps_shipment_id}"
+      Rails.logger.info "Intu: can't fetch Consent: #{Time.current} #{challan.try(:id)}"
       return
     end
     Rails.logger.info "Intu: Fetching Consent: #{Time.current} #{challan.try(:id)} #{driver_mobile} #{consent_url}"
