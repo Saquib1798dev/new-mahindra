@@ -346,7 +346,7 @@ class Integration::CompaniesController < Integration::IntegrationsController
       if company.is_a?(ServiceProvider)
         if SidekiqWorker.is_worker_active?(ServiceProviderActivatedWorker)
           Rails.logger.info("Integration::CompaniesController---notify_user_login---ServiceProviderActivatedWorker---")
-          ServiceProviderActivatedWorker.perform_async(user.id, user.password, env)
+          ServiceProviderActivatedWorker.perform_in(10.seconds, user.id, user.password, env)
         else
           Rails.logger.info("Integration::CompaniesController---notify_user_login---DelayedJob---")
           NotificationMailer.delay.service_provider_activated(user, user.password, env)

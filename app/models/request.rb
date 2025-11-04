@@ -760,7 +760,7 @@ puts "Loading request.rb inside"
         #sidekiq
         if SidekiqWorker.is_worker_active?(GetAndAssignServiceLaneWorker)
           Rails.logger.info("request---GetAndAssignServiceLaneWorker---")
-          GetAndAssignServiceLaneWorker.perform_async(response.id) if quote?
+          GetAndAssignServiceLaneWorker.perform_in(15.seconds, response.id) if quote?
         else
           Rails.logger.info("request---get_and_assign_service_lane---")
           response.send_later(:get_and_assign_service_lane) if quote?
