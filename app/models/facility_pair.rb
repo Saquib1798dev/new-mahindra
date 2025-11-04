@@ -49,7 +49,7 @@ class FacilityPair < CoordinatePair
     Facility.find(f_id) if f_id
   end
 
-  def update_google_distance(company_id, origin_lat_long, desti_lat_long)
+  def compute_and_save_google_distance(company_id, origin_lat_long, desti_lat_long)
     company = Company.find company_id
     google_distance = company.google_api_distance(origin_lat_long, desti_lat_long)[0]
     update(google_distance: google_distance)

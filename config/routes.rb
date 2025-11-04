@@ -1758,6 +1758,7 @@ Migration::Application.routes.draw do
       get :add_pods
       get :cancel_form
       get :vehicle_left
+      get :update_google_distance
       get :record_delivery
       get :challan_based_record_delivery
       get :edit_service

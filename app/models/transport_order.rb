@@ -313,22 +313,15 @@ class TransportOrder < ActiveRecord::Base
     end
   end
 
-  def fetch_actual_distance
+  def fetch_facility_pair
     facility_id = consignor_address&.id
     if facility_id.present?
       facility_coordinate_id = Facility.find(facility_id)&.coordinate&.try(:id)
       if facility_coordinate_id.present?
-        facility_pair = FacilityPair.where("origin_coordinate_id = ? or destination_coordinate_id = ?", facility_coordinate_id, facility_coordinate_id)
-        actual_distance = facility_pair.where(name: "#{consignor_city} to #{consignee_city}")&.first&.map_distance&.to_f
+        facility_pairs = FacilityPair.where("origin_coordinate_id = ? or destination_coordinate_id = ?", facility_coordinate_id, facility_coordinate_id)
+        facility_pair = facility_pairs.where(name: "#{consignor_city} to #{consignee_city}")&.first
       end
     end
-    actual_distance.present? ? actual_distance : 0.0
-  end
-
-  def fetch_google_distance
-    origin_lat_long = consignor_address&.coordinate&.latlng
-    desti_lat_long = consignee_address&.coordinate&.latlng
-    google_distance = service_provider.google_api_distance(origin_lat_long, desti_lat_long)[0]
   end
 
   def shipper_name

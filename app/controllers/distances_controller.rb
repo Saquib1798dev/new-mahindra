@@ -28,7 +28,7 @@ class DistancesController < DesktopController
         UpdateGoogleDistanceWorker.perform_async(current_company.id, origin_lat_long, desti_lat_long, @facility_pair.id)
       else
         Rails.logger.info("DJ ---UpdateGoogleDistanceWorker--- #{@facility_pair.id}")
-        @facility_pair.send_later(:update_google_distance, current_company, origin_lat_long, desti_lat_long)
+        @facility_pair.send_later(:compute_and_save_google_distance, current_company, origin_lat_long, desti_lat_long)
       end
       flash[:notice] = "Successfully created distance."
       redirect_to distances_path(:facility_id => @facility.id)
