@@ -80,6 +80,38 @@
           filter:progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
         }
     </style> -->
+    <br/>
+    <table class="invisible_table">
+      <tr>
+        <xsl:for-each select="transport-orders/transport-order">
+          <td>
+            <xsl:choose>
+
+              <!-- Case 1: Direct Lr -->
+              <xsl:when test="@type='Lr' and string(pod-attachment) != ''">
+                <img src="{pod-attachment}" width="800px" height="1200px"></img><br/><br/>
+                <p style="font-size: 13pt;">
+                  <b><xsl:value-of select="lr-number"/> : <xsl:value-of select="pod-file-name"/></b>
+                </p>
+              </xsl:when>
+
+              <!-- Case 2: TripOrder with nested lrs/lr -->
+              <xsl:when test="@type='TripOrder'">
+                <xsl:for-each select="lrs/lr[string(pod-attachment) != '']">
+                  <p style="page-break-before: always"/>
+                  <img src = "{pod-attachment}" width="800px" height="1200px"></img><br/><br/>
+                  <p style="font-size: 13pt ;">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+                                       &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+                                      <b> <xsl:value-of select='lr-number'/> : <xsl:value-of select='pod-file-name'/></b></p>
+                </xsl:for-each>
+
+              </xsl:when>
+
+            </xsl:choose>
+          </td>
+        </xsl:for-each>
+      </tr>
+    </table>
   </xsl:template>
 
   <!--"first-page"-->
@@ -253,6 +285,7 @@
           </tr>
         </xsl:if>          
       </table>
+
       <br/>
       <div class="clear"></div>
       <b class="total-charges">Rupees : </b><u class="total-charges"><xsl:value-of select='total-charge-in-words'/></u><br/>
