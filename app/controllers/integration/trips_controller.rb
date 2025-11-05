@@ -744,9 +744,9 @@ class Integration::TripsController < Integration::IntegrationsController
     else
       error_message = @manifest.manifest_lrs.map { |i| i.errors.full_messages }.try(:flatten)
       combine_error_msg = error_message << @consignment.errors.full_messages   if @consignment.present?
-      combine_error_msg = combine_error_msg << @cons_inv.errors.full_messages if @cons_inv.errors.present?
+      #combine_error_msg = combine_error_msg << @cons_inv.errors.full_messages if @cons_inv.errors.present?
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
-      render_error(message: "Lr validation failed", data: combine_error_msg) and return
+      return { message: "Lr validation failed", data: combine_error_msg }
     end
   end
 
