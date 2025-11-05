@@ -6724,12 +6724,25 @@ end
           next
         end
 
+        # Skip if LR already confirmed (based on events)
+        if lr&.events&.exists?(event_type: "CONFIRMED")
+          Rails.logger.info("Skipping LR #{lr.id} — already confirmed (event_type: CONFIRMED), number: #{lr.number}")
+          next
+        end
+
         number = params["#{lr_id}_number".to_sym]
         weight = params["#{lr_id}_weight".to_sym]
         units = params["#{lr_id}_units".to_sym]
         eway_bill_number = params["#{lr_id}_eway_bill_number".to_sym]
         consolidate_eway_bill_number = params["#{lr_id}_consolidate_eway_bill_number".to_sym]
         eway_expiry_date = params["#{lr_id}_eway_expiry_date".to_sym]
+
+        # Prevent duplicate LR number generation
+        if number.present? && Lr.exists?(number: number)
+          Rails.logger.warn("Duplicate LR number detected: #{number} (LR ID: #{lr_id})")
+          error_list << "Duplicate LR number: #{number} for LR ID #{lr_id}"
+          next
+        end
 
         attrs_hash = {
           number: number,
