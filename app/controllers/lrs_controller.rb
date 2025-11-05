@@ -157,9 +157,9 @@
 
 class LrsController < DesktopController
   before_action :get_booked_service_provider_response
-  skip_before_action :get_booked_service_provider_response, only: [:manully_cancel_lrs, :cancel_lrs]
+  skip_before_action :get_booked_service_provider_response, only: [:manully_cancel_lrs, :cancel_lrs, :bulk_actions]
   before_action :set_menu_to_bookings
-  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle,:manully_cancel_lrs, :cancel_lrs ]
+  before_action :get_lr, :except => [:new, :create, :new_lrs, :create_lrs, :record_event, :event_update, :assign_vehicle, :update_vehicle,:manully_cancel_lrs, :cancel_lrs, :bulk_actions ]
   before_action :check_access_for_multiple_lrs_create, only: [:new_lrs, :create_lrs]
   filter_access_to [:new, :create]
 
@@ -268,8 +268,35 @@ class LrsController < DesktopController
   def cancel_lrs
   end
 
+  def bulk_actions
+    if params[:action_type].blank?
+      flash[:notice] = "Please select an action type"
+      redirect_back(fallback_location: root_path) and return
+    end
+
+    if params[:lr_ids].blank?
+      flash[:notice] = "Please enter IDs"
+      redirect_back(fallback_location: root_path) and return
+    end
+
+    case params[:action_type]
+    when "bulk_dispatch_trips"
+      bulk_dispatch_trips
+    when "cancle_manully_lr"
+      manully_cancel_lrs
+    else
+      flash[:notice] = "Invalid action type"
+      redirect_back(fallback_location: root_path)
+    end
+  end
+
+  private
+
+
   def manully_cancel_lrs
-    if current_user.has_privilege?(:cancle_manully_lr)  ## current_user.has_privilege?(:cancle_manully_lr)
+    # Clear Rails cache before running anything
+    Rails.cache.clear
+    if current_user.has_privilege?(:cancle_manully_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
       results = []
       lr_ids.each do |id|
@@ -311,7 +338,74 @@ class LrsController < DesktopController
     end
   end
 
-  private
+  def bulk_dispatch_trips
+    Rails.cache.clear
+    if current_user&.has_privilege?(:bulk_dispatch_trips)
+      begin
+        trip_ids = params[:lr_ids]
+        trips = Manifest.where(number: trip_ids)
+
+        if trips.blank?
+          flash[:error] = "No trips found for the provided IDs."
+          redirect_to(request.referer || root_path )
+        end
+        dispatched_count = 0
+        skipped_count = 0
+        error_messages = []
+
+        trips.each do |trip|
+          begin
+            ev = trip.events.where(event_type: "DISPATCHED").first
+            if ev.present?
+              dispatched_attributes = {
+                event_master_record_id: 11,
+                description: ev.description,
+                event_location_facility_id: ev.event_location_facility_id,
+                event_location: ev.event_location,
+                reported_by: ev.reported_by,
+                creator_id: ev.creator_id,
+                occurred_at: ev.occurred_at
+              }
+
+              trip.lrs.each do |lr|
+                if lr.state == "created"
+                  lr.dispatch!(dispatched_attributes)
+                  dispatched_count += 1
+                else
+                  skipped_count += 1
+                end
+              end
+            else
+              error_messages << "No DISPATCHED event found for Trip ##{trip&.id}"
+            end
+          rescue => e
+            Rails.logger.error("Error dispatching Trip ##{trip&.id}: #{e.message}")
+            error_messages << "Trip ##{trip&.id} failed: #{e.message}"
+          end
+        end
+
+        if dispatched_count > 0
+          flash[:notice] = "Successfully dispatched #{dispatched_count} LRs. Skipped #{skipped_count}."
+        end
+
+        if error_messages.any?
+          flash[:error] = error_messages.join(", ")
+        end
+
+      rescue => e
+        Rails.logger.error("dispatch_trips: Unexpected error - #{e.message}")
+        flash[:error] = "Unexpected error occurred: #{e.message}"
+      end
+    else
+      redirect_to(request.referer || root_path )
+      flash[:notice] = "Permission Denied"
+    end
+  end
+
+  def exemption_eway_bill
+    Rails.cache.clear
+    return "Hello"
+  end
 
   def get_booked_service_provider_response
     @quote = Quote.find(params[:quote_id]) 

@@ -9,7 +9,9 @@ require 'sidekiq-statistic'
 
 Migration::Application.routes.draw do
 
-  post 'lrs/cancel', to: 'lrs#manully_cancel_lrs', as: :cancel_lr
+  # post 'lrs/cancel', to: 'lrs#manully_cancel_lrs', as: :cancel_lr
+  # post 'lrs/cancel', to: 'lrs#bulk_dispatch_trips'
+  post 'lrs/bulk_actions', to: 'lrs#bulk_actions', as: :bulk_actions
   get  'lrs/cancel_lrs', to: 'lrs#cancel_lrs', as: :cancel_lr_form
 
   get "delivery_feedbacks/feedback"
