@@ -917,10 +917,10 @@ class ConsignmentsController < DesktopController
         # validate vehicle is already in active for another trip
         errors << check_already_active_vehicle(manifest)        
       else
-        errors << "Shipment_Id not found"
+        errors << "Shipment id not found"
       end
     else
-      errors << "Shipment_Id is blank"
+      errors << "Shipment id is blank"
     end
     errors.compact.join(", ")
   end
@@ -939,9 +939,9 @@ class ConsignmentsController < DesktopController
 
   def check_equipment_id(manifest, equipment_id)
     if equipment_id.present?
-      "Equipment_Id doesn't matched with trip" unless manifest&.vehicle_number == equipment_id
+      "Equipment id doesn't matched with trip" unless manifest&.vehicle_number == equipment_id
     else
-      "Equipment_Id is blank"
+      "Equipment id is blank"
     end
   end
 
@@ -949,9 +949,9 @@ class ConsignmentsController < DesktopController
     if location_id.present?
       location_id = location_id.to_i
       lr = manifest.lrs.select{|lr| lr&.consignor_address_id == location_id || lr.consignee_address_id == location_id }
-      "Location_Id doesn't matched with trip LR's" unless lr.present?
+      "Location id doesn't matched with trip LR's" unless lr.present?
     else
-      "Location_Id is blank"
+      "Location id is blank"
     end
   end
 
@@ -970,7 +970,7 @@ class ConsignmentsController < DesktopController
       lrs = lrs&.select{|lr| Time.now.to_date < lr&.ready_for_pickup_at&.to_date }
       "Vehicle left cannot be done before LR creation date" if lrs.present?
     else
-      "Location_Id is blank"
+      "Location Id is blank"
     end
   end
 
