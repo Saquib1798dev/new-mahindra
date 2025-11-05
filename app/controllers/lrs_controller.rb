@@ -269,10 +269,24 @@ class LrsController < DesktopController
   end
 
   def bulk_actions
-    return unless params[:action_type].present?
+    if params[:action_type].blank?
+      flash[:notice] = "Please select an action type"
+      redirect_back(fallback_location: root_path) and return
+    end
+
+    if params[:lr_ids].blank?
+      flash[:notice] = "Please enter IDs"
+      redirect_back(fallback_location: root_path) and return
+    end
+
     case params[:action_type]
-    when "bulk_dispatch_trips" then bulk_dispatch_trips
-    when "cancle_manully_lr"   then manully_cancel_lrs
+    when "bulk_dispatch_trips"
+      bulk_dispatch_trips
+    when "cancle_manully_lr"
+      manully_cancel_lrs
+    else
+      flash[:notice] = "Invalid action type"
+      redirect_back(fallback_location: root_path)
     end
   end
 

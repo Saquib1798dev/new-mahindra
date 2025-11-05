@@ -1,6 +1,5 @@
 <h2 id="page-title">Bulk Action</h2>
 <%
-  # Get only privileges under "Bulk Actions" that the current user is allowed to use
   available_privileges = CompanyPrivilege
                            .where(privilege_classification: "Bulk Actions")
                            .select(:name, :description)
@@ -10,29 +9,29 @@
 <%= form_tag bulk_actions_path, method: :post do %>
   <div>
     <label for="action_type">Select Action:</label><br>
-
     <%= select_tag :action_type,
           options_from_collection_for_select(
             available_privileges,
             :name,
-            :description
+            :description,
+            params[:action_type] # ← retain selected value after refresh
           ),
           include_blank: "Select Action",
           id: "action_type",
           class: "form-control",
           style: "width: 250px;" %>
-  </div>
 
-  <br>
+    <br>
 
-  <div>
-    <label for="lr_ids">Enter LR IDs (comma-separated):</label><br>
-    <%= text_area_tag :lr_ids, nil,
-          rows: 3,
-          cols: 50,
-          placeholder: "e.g. 72635194, 72635195",
-          class: "form-control" %>
-  </div>
+    <div>
+      <label id="lr_label" for="lr_ids">Enter LR IDs (comma-separated):</label><br>
+      <%= text_area_tag :lr_ids, params[:lr_ids],
+            rows: 3,
+            cols: 50,
+            placeholder: "e.g. 72635194, 72635195",
+            class: "form-control" %>
+    </div>
+
 
   <br>
 
@@ -41,13 +40,30 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {
-    const select = document.getElementById("action_type");
-    const title = document.getElementById("page-title");
+  const select = document.getElementById("action_type");
+  const title = document.getElementById("page-title");
+  const lrLabel = document.getElementById("lr_label");
+  const lrTextArea = document.getElementById("lr_ids");
 
-    select.addEventListener("change", function() {
-      const selectedText = select.options[select.selectedIndex].text;
-      title.textContent = selectedText || "Cancel LRs";
-    });
+  function updateUI() {
+    const selectedValue = select.value;
+    const selectedText = select.options[select.selectedIndex]?.text;
+
+    title.textContent = selectedText || "Bulk Action";
+
+    if (selectedValue === "cancle_manully_lr") {
+      lrLabel.textContent = "Enter LR IDs (comma-separated):";
+      lrTextArea.placeholder = "e.g. 72635194, 72635195";
+    } else if (selectedValue === "bulk_dispatch_trips") {
+      lrLabel.textContent = "Enter Manifest IDs (comma-separated):";
+      lrTextArea.placeholder = "e.g. 14552, 14553";
+    } else {
+      lrLabel.textContent = "Enter IDs (comma-separated):";
+      lrTextArea.placeholder = "e.g. 123, 124";
+    }
+  }
+
+  select.addEventListener("change", updateUI);
+    updateUI(); // ← run once on load to reflect previous selection
   });
 </script>
-
