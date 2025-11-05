@@ -21,6 +21,15 @@ class DistancesController < DesktopController
     params[:facility_pair][:destination_coordinate_id] = params[:facility_pair][:destination_coordinate_id].present? ? Facility.find(params[:facility_pair][:destination_coordinate_id]).coordinate.id : @facility_coordinate_id
     @facility_pair = @facility_pair.build(params[:facility_pair])
     if @facility_pair.save
+      origin_lat_long = @facility_pair.origin_coordinate.latlng
+      desti_lat_long = @facility_pair.destination_coordinate.latlng
+      if SidekiqWorker.is_worker_active?(UpdateGoogleDistanceWorker)
+        Rails.logger.info("sidekiq ---UpdateGoogleDistanceWorker--- #{@facility_pair.id}")
+        UpdateGoogleDistanceWorker.perform_async(current_company.id, origin_lat_long, desti_lat_long, @facility_pair.id)
+      else
+        Rails.logger.info("DJ ---UpdateGoogleDistanceWorker--- #{@facility_pair.id}")
+        @facility_pair.send_later(:compute_and_save_google_distance, current_company, origin_lat_long, desti_lat_long)
+      end
       flash[:notice] = "Successfully created distance."
       redirect_to distances_path(:facility_id => @facility.id)
     else
