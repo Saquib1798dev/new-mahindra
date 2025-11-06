@@ -1064,7 +1064,12 @@ class Integration::TripsController < Integration::IntegrationsController
 
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
     ActiveRecord::Base.transaction do
-      @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last if indifferent_params[:manifest].present?
+
+      if indifferent_params[:manifest].present? && indifferent_params[:manifest][:number].present?
+        @manifest = Manifest.where(number: indifferent_params[:manifest][:number]).last
+      else
+        @manifest = lr&.manifests.last
+      end
 
       unless @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.number)
         return render_error(message: "Requested Lr number Manifest number are not associated : #{lr.try(:number)}, #{indifferent_params[:lr][:number]}, #{indifferent_params[:manifest][:number]}")
