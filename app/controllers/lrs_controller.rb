@@ -274,10 +274,10 @@ class LrsController < DesktopController
       redirect_back(fallback_location: root_path) and return
     end
 
-    if params[:lr_ids].blank?
-      flash[:notice] = "Please enter IDs"
-      redirect_back(fallback_location: root_path) and return
-    end
+    # if params[:lr_ids].blank?
+    #   flash[:notice] = "Please enter IDs"
+    #   redirect_back(fallback_location: root_path) and return
+    # end
 
     case params[:action_type]
     when "bulk_dispatch_trips"
@@ -286,7 +286,7 @@ class LrsController < DesktopController
       manully_cancel_lrs
     else
       flash[:notice] = "Invalid action type"
-      redirect_back(fallback_location: root_path)
+      redirect_to(request.referer || root_path) and return
     end
   end
 
@@ -294,47 +294,68 @@ class LrsController < DesktopController
 
 
   def manully_cancel_lrs
-    # Clear Rails cache before running anything
     Rails.cache.clear
+
     if current_user.has_privilege?(:cancle_manully_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
-      results = []
+      if lr_ids.blank?
+        flash[:error] = "No LR IDs provided."
+        redirect_to(request.referer || root_path) and return
+      end
+
+      success_ids = []
+      failed_ids = []
+      error_messages = []
+
       lr_ids.each do |id|
         begin
           lr = Lr.find_by(id: id)
-          if lr.present?
-            params_data = {
-              "reason_for_canceling" => "694",
-              "transport_order_extension_attributes" => {
-                "reason_for_canceling_text" => "Other",
-                "id" => lr.transport_order_extension.try(:id)
-              },
-              "reason_for_canceling_additional_text" => "Canceling Not Used Lr"
-            }
 
-            if lr.cancel!(params_data)
-              results << "LR #{id}: Successfully canceled."
-            else
-              mlr = ManifestLr.find_by(lr_id: lr.id)
-              if mlr
-                mlr.update(lr_id: nil)
-                results << "LR #{id}: Successfully Cancel lr and updated ManifestLr updated."
-              else
-                results << "LR #{id}: Cancel failed and ManifestLr not found."
-              end
-            end
-          else
-            results << "LR #{id}: Not found."
+          if lr.blank?
+            failed_ids << id
+            error_messages << "LR #{id}: Not found."
+            next
           end
+
+          params_data = {
+            "reason_for_canceling" => "694",
+            "transport_order_extension_attributes" => {
+              "reason_for_canceling_text" => "Other",
+              "id" => lr.transport_order_extension.try(:id)
+            },
+            "reason_for_canceling_additional_text" => "Canceling Not Used Lr"
+          }
+
+          if lr.cancel!(params_data)
+            success_ids << id
+          else
+            mlr = ManifestLr.find_by(lr_id: lr.id)
+            if mlr
+              mlr.update(lr_id: nil)
+              success_ids << id
+            else
+              failed_ids << id
+              error_messages << "LR #{id}: Cancel failed and ManifestLr not found."
+            end
+          end
+
         rescue => e
-          results << "LR #{id}: Error - #{e.message}"
+          failed_ids << id
+          error_messages << "LR #{id}: Error - #{e.message}"
+          Rails.logger.error("manully_cancel_lrs: LR #{id} failed - #{e.message}")
         end
       end
-      flash[:notice] = results.join("<br>").html_safe
-      redirect_to(request.referer || root_path )
+
+      flash[:notice] = []
+      flash[:notice] << "Successfully canceled #{success_ids.size} LRs: #{success_ids.join(', ')}." if success_ids.any?
+      flash[:error] = "Failed to cancel #{failed_ids.size} LRs: #{failed_ids.join(', ')}." if failed_ids.any?
+      flash[:error] += "#{error_messages.join('<br>')}".html_safe if error_messages.any?
+
+      redirect_to(request.referer || root_path)
+
     else
-      redirect_to(request.referer || root_path )
       flash[:notice] = "Permission Denied"
+      redirect_to(request.referer || root_path)
     end
   end
 
@@ -343,8 +364,7 @@ class LrsController < DesktopController
     if current_user&.has_privilege?(:bulk_dispatch_trips)
       begin
         trip_ids = params[:lr_ids]
-        trips = Manifest.where(number: trip_ids)
-
+        trips = Manifest.where(id: trip_ids)
         if trips.blank?
           flash[:error] = "No trips found for the provided IDs."
           redirect_to(request.referer || root_path )
@@ -397,7 +417,7 @@ class LrsController < DesktopController
         flash[:error] = "Unexpected error occurred: #{e.message}"
       end
     else
-      redirect_to(request.referer || root_path )
+      redirect_to(request.referer)
       flash[:notice] = "Permission Denied"
     end
   end
