@@ -194,7 +194,8 @@
       </td>
       <td></td>
       <td style="width: 8%;">
-	<strong>BA code</strong><br/>
+	      <strong>BA code</strong><br/>
+        <strong>BA name</strong><br/>
         <strong>From</strong><br/>
         <strong>To</strong><br/>
         <xsl:if test="service-provider-id != ''"><strong>Hub Code</strong></xsl:if><br>
@@ -204,6 +205,7 @@
           <xsl:when test= "delivery-ba-code != ''"><xsl:value-of select="delivery-ba-code"/></xsl:when>
           <xsl:otherwise><xsl:value-of select="substring(delivery-ba-name,0,20)"/></xsl:otherwise>
         </xsl:choose><br/>
+        <xsl:value-of select="substring(delivery-ba-name,0,20)"/><br/>
         <xsl:value-of select="consignor-city"/><br/>
         <xsl:value-of select="consignee-city"/><br/>
         <xsl:if test="service-provider-id != ''">
