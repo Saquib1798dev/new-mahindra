@@ -286,7 +286,7 @@ class LrsController < DesktopController
       manully_cancel_lrs
     else
       flash[:notice] = "Invalid action type"
-      redirect_back(fallback_location: root_path)
+      redirect_to(request.referer || root_path) and return
     end
   end
 
@@ -364,8 +364,7 @@ class LrsController < DesktopController
     if current_user&.has_privilege?(:bulk_dispatch_trips)
       begin
         trip_ids = params[:lr_ids]
-        trips = Manifest.where(number: trip_ids)
-
+        trips = Manifest.where(id: trip_ids)
         if trips.blank?
           flash[:error] = "No trips found for the provided IDs."
           redirect_to(request.referer || root_path )
@@ -418,7 +417,7 @@ class LrsController < DesktopController
         flash[:error] = "Unexpected error occurred: #{e.message}"
       end
     else
-      redirect_to(request.referer || root_path )
+      redirect_to(request.referer)
       flash[:notice] = "Permission Denied"
     end
   end
