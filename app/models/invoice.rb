@@ -2234,10 +2234,11 @@ class Invoice < ActiveRecord::Base
     raise ShipxException.new("Digital signature adapter is not configured", self) unless digital_signature_adapter.present?
 
     # If company is FESOB, use special sign-before-POD logic
-    if customer&.code.to_s.casecmp('fesob').zero?
-      Rails.logger.info("[FESOB MODE] Using custom signing logic for company code = fesob")
-      return sign_invoice_pdf_fesob(current_user, current_company_id)
-    end
+    # revert the fesob logic due to the digital sign valid issue.
+    # if customer&.code.to_s.casecmp('fesob').zero?
+    #   Rails.logger.info("[FESOB MODE] Using custom signing logic for company code = fesob")
+    #   return sign_invoice_pdf_fesob(current_user, current_company_id)
+    # end
 
     if current_user.has_privilege?('sign_invoice') && can_digitally_sign?
       print_xml, companies = xml_and_companies_for_invoice_print(current_company_id, include_pod_zip_in_email=false)
