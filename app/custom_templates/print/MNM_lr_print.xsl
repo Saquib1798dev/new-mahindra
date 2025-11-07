@@ -110,14 +110,16 @@
       <td style="width: 13%; border-right: none; border-bottom:none; border-left:none;">
         <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
           <strong>Vehicle No.:</strong><br/>
-          <strong>Vehicle Type.:</strong>
+          <strong>Vehicle Type.:</strong><br/>
+          <strong>Dispatch date:</strong>
         </xsl:if>
       </td>
         <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
           <xsl:if test="dispatch-date!=''">
               <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
                 <xsl:value-of select="trip-vehicle-number"/><br/>
-                <xsl:value-of select="trip-truck-category"/>
+                <xsl:value-of select="trip-truck-category"/><br/>
+                <xsl:value-of select="dispatch-date"/>
               </xsl:if>
           </xsl:if>
         </td>
@@ -222,6 +224,13 @@
         </xsl:if>
       </td>
     </tr>
+  </table>
+  <table class="invisible_table">
+    <tr>
+      <td style="width: 20%;"><strong>Shipper Name / Bill to Party:</strong><br/></td>
+      <td><xsl:value-of select="shipper-name"/></td>
+    </tr>
+
     <!--<tr>
       <td><b>Tin No:</b></td>
       <td><xsl:value-of select="tin-consignor"/></td>
@@ -241,7 +250,7 @@
             <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
               <xsl:choose>
                 <xsl:when test= "shipper-type != 'Shipper'">
-                  <xsl:value-of select="shipper-type"/>
+                  <!--<xsl:value-of select="shipper-type"/>-->
                 </xsl:when>
                 <xsl:otherwise>Consignor</xsl:otherwise>
               </xsl:choose>
