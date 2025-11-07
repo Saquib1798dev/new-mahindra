@@ -271,13 +271,8 @@ class LrsController < DesktopController
   def bulk_actions
     if params[:action_type].blank?
       flash[:notice] = "Please select an action type"
-      redirect_back(fallback_location: root_path) and return
+      redirect_to(request.referer || root_path) and return
     end
-
-    # if params[:lr_ids].blank?
-    #   flash[:notice] = "Please enter IDs"
-    #   redirect_back(fallback_location: root_path) and return
-    # end
 
     case params[:action_type]
     when "bulk_dispatch_trips"
@@ -335,7 +330,6 @@ class LrsController < DesktopController
               success_ids << id
             else
               failed_ids << id
-              error_messages << "LR #{id}: Cancel failed and ManifestLr not found."
             end
           end
 
@@ -350,9 +344,7 @@ class LrsController < DesktopController
       flash[:notice] << "Successfully canceled #{success_ids.size} LRs: #{success_ids.join(', ')}." if success_ids.any?
       flash[:error] = "Failed to cancel #{failed_ids.size} LRs: #{failed_ids.join(', ')}." if failed_ids.any?
       flash[:error] += "#{error_messages.join('<br>')}".html_safe if error_messages.any?
-
       redirect_to(request.referer || root_path)
-
     else
       flash[:notice] = "Permission Denied"
       redirect_to(request.referer || root_path)
@@ -362,19 +354,27 @@ class LrsController < DesktopController
   def bulk_dispatch_trips
     Rails.cache.clear
     if current_user&.has_privilege?(:bulk_dispatch_trips)
-      begin
-        trip_ids = params[:lr_ids]
-        trips = Manifest.where(id: trip_ids)
-        if trips.blank?
-          flash[:error] = "No trips found for the provided IDs."
-          redirect_to(request.referer || root_path )
-        end
-        dispatched_count = 0
-        skipped_count = 0
-        error_messages = []
+      trip_ids = params[:lr_ids]
+      if trip_ids.blank?
+        flash[:error] = "No LR IDs provided."
+        redirect_to(request.referer || root_path) and return
+      end
+      trips = Manifest.where(id: trip_ids)
+      # dispatched_count = 0
+      # skipped_count = 0
+      # error_messages = []
+
+      success_ids = 0
+      failed_ids = 0
+      error_messages = []
 
         trips.each do |trip|
           begin
+            if trip.blank?
+              failed_ids << trip&.id
+              error_messages << "LR #{failed_ids}: Not found."
+              next
+            end
             ev = trip.events.where(event_type: "DISPATCHED").first
             if ev.present?
               dispatched_attributes = {
@@ -390,9 +390,9 @@ class LrsController < DesktopController
               trip.lrs.each do |lr|
                 if lr.state == "created"
                   lr.dispatch!(dispatched_attributes)
-                  dispatched_count += 1
+                  success_ids += 1
                 else
-                  skipped_count += 1
+                  failed_ids += 1
                 end
               end
             else
@@ -403,23 +403,24 @@ class LrsController < DesktopController
             error_messages << "Trip ##{trip&.id} failed: #{e.message}"
           end
         end
-
-        if dispatched_count > 0
-          flash[:notice] = "Successfully dispatched #{dispatched_count} LRs. Skipped #{skipped_count}."
+        if success_ids > 0
+          flash[:notice] = "Successfully dispatched #{success_ids} LRs. Skipped #{failed_ids}."
         end
 
         if error_messages.any?
-          flash[:error] = error_messages.join(", ")
+          flash[:notice] = error_messages.join(", ")
         end
-
-      rescue => e
-        Rails.logger.error("dispatch_trips: Unexpected error - #{e.message}")
-        flash[:error] = "Unexpected error occurred: #{e.message}"
-      end
+      flash[:notice] = []
+      flash[:notice] << "Trip ids not found #{trip_ids} ." if trips.count == 0
+      flash[:notice] << "Successfully canceled #{success_ids} LRs." if success_ids > 0
+      flash[:notice] << "Successfully canceled #{failed_ids} LRs." if failed_ids > 0
+      flash[:notice] += "#{error_messages.join('<br>')}".html_safe if error_messages.any?
+      flash[:notice] = flash[:notice].first
+      redirect_to(request.referer || root_path)
     else
-      redirect_to(request.referer)
       flash[:notice] = "Permission Denied"
-    end
+      redirect_to(request.referer || root_path)
+     end
   end
 
   def exemption_eway_bill
