@@ -845,6 +845,7 @@ class SapProvisionMaster
     # internal_order = matching_row["internalOrder"]
     # internal_order_id = InternalOrder.find(internal_order)&.id
     # handle nil value
+    matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{lr.shipper_id}-") } if matching_row.nil?
     if matching_row.present? && matching_row["internalOrder"].present?
       internal_order_id = InternalOrder.find_by(id: matching_row["internalOrder"])&.id
     else
