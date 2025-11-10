@@ -573,7 +573,7 @@ class Integration::TripsController < Integration::IntegrationsController
     validation_results.values.each_with_index do |lr_params, index|
       Rails.logger.info "Starting validation for row #{index + 1}"
 
-      result = validate_and_save_lr(lr_params, @manifest)
+      result = validate_and_save_lr_collective_trips(lr_params, @manifest)
 
       Rails.logger.info "Result for row #{index + 1}: result: #{result.inspect}"
 
@@ -617,9 +617,12 @@ class Integration::TripsController < Integration::IntegrationsController
   def validate_and_save_lr(params,manifest)
 
     @manifest = manifest
+    unless @manifest.allow_lr_creation?
+      return { success: false, error: "Manifest does not allow LR creation" }
+    end
     params[:lr] = params.dup
     @consignments_data = params[:lr].delete(:consignment_invoices)
-    if @manifest.present? && @manifest.allow_lr_creation?
+    if @manifest.present?# && @manifest.allow_lr_creation?
       @consignment = @manifest.build_consignment_for_static_route
       params[:lr][:belongs_to_generic_trip] = @manifest.is_generic_trip?
       params[:lr][:consignment_type] = params[:lr][:toe][:consignment_type]
@@ -747,6 +750,124 @@ class Integration::TripsController < Integration::IntegrationsController
       #combine_error_msg = combine_error_msg << @cons_inv.errors.full_messages if @cons_inv.errors.present?
       combine_error_msg = combine_error_msg.is_a?(Array) ? combine_error_msg.flatten : combine_error_msg      
       return { message: "Lr validation failed", data: combine_error_msg }
+    end
+  end
+
+  def validate_and_save_lr_collective_trips(params, manifest)
+    @manifest = manifest
+    unless @manifest.present?
+      return { success: false, error: "Manifest not found" }
+    end
+    unless @manifest.allow_lr_creation?
+      return { success: false, error: "Manifest does not allow LR creation" }
+    end
+
+    # --- Step 1: Prepare LR Params ---
+    params[:lr] = params.dup
+    lr_params = params[:lr]
+    @consignments_data = lr_params.delete(:consignment_invoices)
+
+    lr_params[:belongs_to_generic_trip] = @manifest.is_generic_trip?
+    lr_params[:consignment_type] = lr_params[:toe][:consignment_type] if lr_params[:toe].present?
+    lr_params[:risk_at] = lr_params[:toe][:consignment_type] if lr_params[:toe].present?
+    lr_params[:should_generate_lr_number] = true
+    lr_params[:payment_mode] = "to_bill"
+    lr_params[:is_pickup_from_door] = true
+    lr_params[:is_drop_to_door] = true
+    lr_params[:is_full_load] = true
+    lr_params[:volumetric_weight_input_measure] = current_company.default_weight_measure
+    lr_params[:volumetric_weight_input] = lr_params[:volumetric_weight_input].to_f if lr_params[:volumetric_weight_input].present?
+    lr_params[:manifest_dispatched_at] = @manifest.dispatch_time if @manifest.respond_to?(:dispatch_time)
+
+    # --- Step 2: Build Consignment ---
+    @consignment = current_company.lrs.build(lr_params)
+    @consignment.skip_invoice_validation = true
+    @consignment.skip_duplicate_invoice_check = true
+
+    # --- Step 3: Consignor Address Info ---
+    if @consignment && @consignment.consignor_address.present?
+      addr = @consignment.consignor_address
+      lr_params[:consignor_city] = addr.city
+      lr_params[:consignor_state] = addr.state
+      lr_params[:consignor_pin] = addr.pin
+      lr_params[:consignor_name] = addr.contact_user_name
+      lr_params[:consignor_phone] = addr.contact_user_phone
+      lr_params[:consignor_company_id] = addr.company_id
+      lr_params[:consignor_company_name] = addr.company.try(:name)
+    end
+
+    # --- Step 4: Consignee Address Info ---
+    if @consignment && @consignment.consignee_address.present?
+      addr = @consignment.consignee_address
+      lr_params[:consignee_city] = addr.city
+      lr_params[:consignee_state] = addr.state
+      lr_params[:consignee_pin] = addr.pin
+      lr_params[:consignee_name] = addr.contact_user_name
+      lr_params[:consignee_phone] = addr.contact_user_phone
+      lr_params[:consignee_company_id] = addr.company_id
+      lr_params[:consignee_company_name] = addr.company.try(:name)
+    end
+
+    # --- Step 5: Handle Missing Addresses ---
+    if lr_params[:consignor_address_id].blank?
+      consignor_result = if_consignor_address_not_provided(lr_params)
+      if consignor_result.present?
+        @consignment.consignor_address_id = consignor_result[:facility].id if consignor_result[:facility]
+        if consignor_result[:error_message].present?
+          @cons_message = consignor_result[:error_message].to_s.gsub(/[\[\]\"]/, '').split(',')
+        end
+      end
+    end
+
+    if lr_params[:consignee_address_id].blank?
+      consignee_result = if_consignee_address_not_provided(lr_params)
+      if consignee_result.present?
+        @consignment.consignee_address_id = consignee_result[:facility].id if consignee_result[:facility]
+        if consignee_result[:error_message].present?
+          @cons_message = consignee_result[:error_message].to_s.gsub(/[\[\]\"]/, '').split(',')
+        end
+      end
+    end
+
+    # --- Step 6: Attach Consignment Invoices ---
+    if @consignments_data.present?
+      invoice_errors = []
+      @consignments_data.each do |consignment_data|
+        result = create_consignment_invoice(consignment_data)
+        invoice_errors << result[:error] unless result[:success]
+      end
+      if invoice_errors.any?
+        return { success: false, error: invoice_errors.flatten }
+      end
+    end
+
+    # --- Step 7: Save Inside Transaction ---
+    begin
+      Manifest.transaction do
+        @consignment_error = @consignment.for_api_create_and_add_to_manifest!(@manifest, lr_params[:lr_dispatch_date])
+        @consignment.update_invoice_number!
+        @consignment.create_or_update_transport_order_extension!(lr_params[:toe])
+        check_box_based_lr_unload
+
+        if @consignment.save
+          Rails.logger.info "Kuber LR saved: #{@consignment.inspect}"
+          @consignment.reload
+          @consignment.assign_service_lane
+          return { success: true, lr: @consignment }
+        else
+          error_msgs = []
+          if @consignment_error.is_a?(Hash) && @consignment_error[:message].present?
+            error_msgs << @consignment_error[:message]
+          end
+          if @consignment.errors.any?
+            error_msgs.concat(@consignment.errors.full_messages)
+          end
+          return { success: false, error: error_msgs.flatten.uniq }
+        end
+      end
+    rescue => e
+      Rails.logger.error "LR creation failed: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
+      return { success: false, error: "LR creation failed: #{e.message}" }
     end
   end
 
