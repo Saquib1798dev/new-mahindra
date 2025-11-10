@@ -1,5 +1,5 @@
 class PhoneGeolocation < ActiveRecord::Base
-  GPS_TRACKING_EVENTS = [Event::VEHICLE_REACHED, Event::VEHICLE_LEFT, Event::IN_TRANSIT, Event::NO_NEW_UPDATE]
+  GPS_TRACKING_EVENTS = [Event::VEHICLE_REACHED, Event::VEHICLE_LEFT, Event::IN_TRANSIT, Event::NO_NEW_UPDATE, Event::REACHED_DESTINATION]
   TRANSPORTER_EVENTS = [Event::OUT_FOR_DELIVERY, Event::OUT_FOR_PICKUP]
   ALL_TRACKABLE_EVENTS = GPS_TRACKING_EVENTS + TRANSPORTER_EVENTS
 
@@ -39,7 +39,7 @@ class PhoneGeolocation < ActiveRecord::Base
   def record_event(re_record=false)
     return unless eventable.present? && (!event_recorded? || re_record)
     if !eventable.respond_to?(:can_record_tracking_update?) || eventable.can_record_tracking_update?(logged_at, event_type)
-      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED].include?(event_type) && eventable.is_a?(Manifest) && eventable.get_extension_flag_for_lr_level_event
+      if [Event::VEHICLE_LEFT, Event::VEHICLE_REACHED, Event::REACHED_DESTINATION].include?(event_type) && eventable.is_a?(Manifest) && eventable.get_extension_flag_for_lr_level_event
         valid_lrs = get_eventable_for_event_based_on_location_id
         Rails.logger.info("inside record event valid_lrs #{valid_lrs&.inspect}")
         valid_lrs.each do |lr|

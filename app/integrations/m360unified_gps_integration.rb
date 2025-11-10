@@ -160,6 +160,7 @@ class M360unifiedGpsIntegration::GeoLocation
     when enroute_update? then Event::IN_TRANSIT
     when way_point? then Event::IN_TRANSIT
     when vehicle_left? then Event::VEHICLE_LEFT
+    when reached_destination? then Event::REACHED_DESTINATION
     else Event::VEHICLE_REACHED
     end
   end
@@ -235,6 +236,10 @@ class M360unifiedGpsIntegration::GeoLocation
   
   def vehicle_left?
     event_code.present? && event_code.downcase == 'vehicle left'
+  end
+
+  def reached_destination?
+    event_code.present? && event_code.downcase == 'reached destination'
   end
 
   def stop
