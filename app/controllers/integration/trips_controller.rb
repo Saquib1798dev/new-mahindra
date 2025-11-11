@@ -1203,13 +1203,17 @@ class Integration::TripsController < Integration::IntegrationsController
           cons_inv.added_by = "api"
           cons_inv.creator_id = current_user.id if current_user.id.present?
 
-          lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
-          lr.save(validate: false)
+          # lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
+          # lr.save(validate: false)
           service_provider_id = lr.service_provider&.id
 
           unless cons_inv.save
             return render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")
           end
+
+          lr.reload
+          invoice_numbers = lr.consignment_invoices.pluck(:invoice_number).join(',')
+          lr.update_columns(invoice_number: invoice_numbers) # update without validations
 
           params[:lr][:lr_contents_attributes].each do |lc|
             result = add_update_delete_product_without_validation_in_lr(lr, lc, service_provider_id)
