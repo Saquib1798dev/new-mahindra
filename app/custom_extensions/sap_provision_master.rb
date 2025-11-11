@@ -712,7 +712,7 @@ class SapProvisionMaster
       shipper_id = @transport_order&.shipper_id
       group_data_json = JSON.parse(group_data)
       matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
-      matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{lr.shipper_id}-") } if matching_row.nil?
+      matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{shipper_id}-") } if matching_row.nil?
       invoice_to_id = matching_row["invoiceOrderTo"]
       invoice_to_facility_id = Facility.find_by(id: invoice_to_id)
       Rails.logger.info "Logger 3 >> for the invoice to #{invoice_to_facility_id.inspect}"
@@ -846,7 +846,7 @@ class SapProvisionMaster
     # internal_order = matching_row["internalOrder"]
     # internal_order_id = InternalOrder.find(internal_order)&.id
     # handle nil value
-    matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{lr.shipper_id}-") } if matching_row.nil?
+    matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{shipper_id}-") } if matching_row.nil?
     if matching_row.present? && matching_row["internalOrder"].present?
       internal_order_id = InternalOrder.find_by(id: matching_row["internalOrder"])&.id
     else
