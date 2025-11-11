@@ -712,6 +712,7 @@ class SapProvisionMaster
       shipper_id = @transport_order&.shipper_id
       group_data_json = JSON.parse(group_data)
       matching_row = group_data_json.values.find { |row| row["rowId"] == "row-#{shipper_id}" }
+      matching_row = group_data_json.values.find { |row| row["rowId"].include?("row-#{lr.shipper_id}-") } if matching_row.nil?
       invoice_to_id = matching_row["invoiceOrderTo"]
       invoice_to_facility_id = Facility.find_by(id: invoice_to_id)
       Rails.logger.info "Logger 3 >> for the invoice to #{invoice_to_facility_id.inspect}"
