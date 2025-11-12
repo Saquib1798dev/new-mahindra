@@ -273,7 +273,6 @@ class LrsController < DesktopController
       flash[:notice] = "Please select an action type"
       redirect_to(request.referer || root_path) and return
     end
-
     case params[:action_type]
     when "bulk_dispatch_trips"
       bulk_dispatch_trips
@@ -294,7 +293,7 @@ class LrsController < DesktopController
     if current_user.has_privilege?(:cancle_manully_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
       if lr_ids.blank?
-        flash[:error] = "No LR IDs provided."
+        flash[:error] = "No LR Number's provided."
         redirect_to(request.referer || root_path) and return
       end
 
@@ -304,11 +303,11 @@ class LrsController < DesktopController
 
       lr_ids.each do |id|
         begin
-          lr = Lr.find_by(id: id)
+          lr = Lr.find_by(number: id)
 
           if lr.blank?
             failed_ids << id
-            error_messages << "LR #{id}: Not found."
+            # error_messages << "LR #{id}: Not found."
             next
           end
 
