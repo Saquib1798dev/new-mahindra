@@ -60,6 +60,8 @@
           <td><b>Google Distance:</b></td>
           <% if ![nil, 0.0].include?@consignment&.fetch_facility_pair&.google_distance&.to_f %>
             <td><%= @consignment&.fetch_facility_pair&.google_distance&.to_f || 0.0 %> Km</td>
+          <% elsif @consignment&.google_api_distance.present? %>
+            <td><%= @consignment&.google_api_distance %></td>
           <% else %>
             <td><%= link_to "Get", update_google_distance_consignment_path(@consignment) %>
             </td>
