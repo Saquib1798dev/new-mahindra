@@ -902,7 +902,7 @@ class ConsignmentsController < DesktopController
         errors << check_vehicle_Assigned?(manifest)
 
         # validate if ready for pickupdate is greator or not with vehicle left event
-        errors << check_pickup_date_from_trip(manifest, location_id)
+        errors << check_pickup_date_from_trip(manifest)
 
         # validate lrs on trip
         if manifest.invalid_lr_present?
@@ -963,15 +963,9 @@ class ConsignmentsController < DesktopController
     "Vehicle not assigned" unless manifest&.challan.present? && manifest&.challan&.vehicle_id.present?
   end
 
-  def check_pickup_date_from_trip(manifest, location_id)
-    if location_id.present?
-      location_id = location_id.to_i
-      lrs = manifest.lrs.select{|lr| lr&.consignor_address_id == location_id || lr.consignee_address_id == location_id }
-      lrs = lrs&.select{|lr| Time.now.to_date < lr&.ready_for_pickup_at&.to_date }
-      "Vehicle left cannot be done before LR creation date" if lrs.present?
-    else
-      "Location Id is blank"
-    end
+  def check_pickup_date_from_trip(manifest)
+    lrs = manifest.lrs.select{|lr| Time.now.to_date < (lr.lr_date.presence || lr.created_at).to_date  }
+    "Vehicle left cannot be done before LR creation date, Please check these lrs: #{lrs.pluck(:number).join(',')}" if lrs.present?
   end
 
   def check_validate_lrs(lr)
