@@ -465,7 +465,7 @@ namespace :cron do
       params_lr = { ref1: lr&.ref1, ref2: lr&.ref2 }
 
       lr.consignment_invoices.each_with_index do |inv, idx|
-        key = "DO#{inv.delivery_order_number}"
+        key = inv.delivery_order_number.to_s
         params_lr[key] ||= {}
         params_lr[key][idx.to_s] = {
           "invoice_number"              => inv.invoice_number,
