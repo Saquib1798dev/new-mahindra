@@ -133,7 +133,8 @@
       <td style="width: 13%; border-right: none; border-bottom:none; border-left:none;">
         <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
           <strong>Vehicle No.:</strong><br/>
-          <strong>Vehicle Type.:</strong>
+          <strong>Vehicle Type.:</strong><br/>
+          <strong>Dispatch date:</strong>
         </xsl:if>
       </td>
     <!--  <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
@@ -147,14 +148,16 @@
        <xsl:when test="vehicle-number != '' or vehicle-category != ''">
       <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
           <xsl:value-of select="vehicle-number"/><br/>
-          <xsl:value-of select="vehicle-category"/>
+          <xsl:value-of select="vehicle-category"/><br/>
+          <xsl:value-of select="dispatch-date"/>
       </td>
         </xsl:when>
         <xsl:otherwise>
       <td style="border-right: none; border-bottom:none; border-left:none; width: 15%;" colspan="2">
         <xsl:if test="display-service-name != 'HNS-Air-Normal' or display-service-name != 'HNS-Air-Premium'">
           <xsl:value-of select="vehicle-number-display"/><br/>
-          <xsl:value-of select="truck-category"/>
+          <xsl:value-of select="truck-category"/><br/>
+          <xsl:value-of select="dispatch-date"/>
         </xsl:if>
       </td>
       </xsl:otherwise>
@@ -287,6 +290,12 @@
         <xsl:value-of select="trip-challan-number" /><br/>
       </td>
       <td></td>
+    </tr>
+  </table>
+  <table class="invisible_table">
+    <tr>
+      <td style="width: 20%;"><strong>Shipper Name / Bill to Party:</strong><br/></td>
+      <td><xsl:value-of select="shipper-name"/></td>
     </tr>
     <!--<tr>
       <td><b>Tin No:</b></td>
