@@ -283,7 +283,7 @@ class Response < ActiveRecord::Base
       #sidekiq
       if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
         Rails.logger.info("response---ComputeRateAndSaveWorker---")
-        ComputeRateAndSaveWorker.perform_in(1.minute, self.class.name, self.id)
+        ComputeRateAndSaveWorker.perform_in(30.seconds, self.class.name, self.id)
       else
         Rails.logger.info("response---compute_rate_and_save---")
         self.send_later_at(1.minutes.since, :compute_rate_and_save)
