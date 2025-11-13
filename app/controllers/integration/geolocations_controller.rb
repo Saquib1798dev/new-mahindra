@@ -62,6 +62,18 @@ class Integration::GeolocationsController < Integration::IntegrationsController
     equipment_id = params["TransmissionDetails"]["Shipment"]["Equipment"]["Equipment_Id"]
     gps_unit_id = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSUnitID"]
     gps_vendor = params["TransmissionDetails"]["Shipment"]["GPSDetails"]["GPSVendor"]
+    event_time = params["TransmissionDetails"]["Shipment"]["Events"]["Event"]["EventDateTime"]
+
+    if event_time.present?
+      begin
+        Time.zone.parse(event_time)
+      rescue ArgumentError => e
+        Rails.logger.error("Invalid event_time format: #{event_time} — #{e.message}")
+        errors << "Invalid event time format: #{event_time}"
+      end
+    else
+      errors << "Event date time is blank"
+    end
 
     if trip_no.present?
       manifest = Manifest.find_by_number(trip_no)
@@ -86,7 +98,9 @@ class Integration::GeolocationsController < Integration::IntegrationsController
         errors << check_vehicle_Assigned?(manifest)
 
         # validate if ready for pickupdate is greator or not with vehicle left event
-        errors << check_pickup_date_from_trip(manifest)
+        errors << check_pickup_date_from_trip(manifest, event_time)
+
+        errors << "Future Events cannot be recorded" if Time.zone.parse(event_time).to_date > Time.now.to_date
 
         # validate lrs on trip
         if manifest.invalid_lr_present?
@@ -141,8 +155,8 @@ class Integration::GeolocationsController < Integration::IntegrationsController
     end
   end
 
-  def check_pickup_date_from_trip(manifest)
-      lrs = manifest&.lrs&.select{|lr| Time.now.to_date < (lr.lr_date.presence || lr.created_at).to_date }
+  def check_pickup_date_from_trip(manifest, event_time)
+      lrs = manifest&.lrs&.select{|lr| Time.zone.parse(event_time).to_date < (lr.lr_date.presence || lr.created_at).to_date }
       "Vehicle left cannot be done before LR creation date, Please check these lrs: #{lrs.pluck(:number).join(',')}" if lrs.present?
   end
 
