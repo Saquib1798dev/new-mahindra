@@ -278,6 +278,8 @@ class LrsController < DesktopController
       bulk_dispatch_trips
     when "cancle_manully_lr"
       manully_cancel_lrs
+    when "manully_create_secondary_challan"
+      manully_create_secondary_challan
     else
       flash[:notice] = "Invalid action type"
       redirect_to(request.referer || root_path) and return
@@ -359,10 +361,6 @@ class LrsController < DesktopController
         redirect_to(request.referer || root_path) and return
       end
       trips = Manifest.where(id: trip_ids)
-      # dispatched_count = 0
-      # skipped_count = 0
-      # error_messages = []
-
       success_ids = 0
       failed_ids = 0
       error_messages = []
@@ -420,6 +418,75 @@ class LrsController < DesktopController
       flash[:notice] = "Permission Denied"
       redirect_to(request.referer || root_path)
      end
+  end
+
+  def manully_create_secondary_challan
+    Rails.cache.clear
+    unless current_user&.has_privilege?(:bulk_dispatch_trips)
+      flash[:notice] = "Permission Denied"
+      redirect_to(request.referer || root_path) and return
+    end
+
+    trip_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+    if trip_ids.blank?
+      flash[:error] = "No Manifest IDs provided."
+      redirect_to(request.referer || root_path) and return
+    end
+
+    success_count = 0
+    failed_count = 0
+    error_messages = []
+
+    trip_ids.each do |id|
+      begin
+        manifest = Manifest.find_by(id: id)
+        if manifest.blank?
+          failed_count += 1
+          error_messages << "Manifest ##{id} not found."
+          next
+        end
+
+        event = manifest.events.where(event_type: Event::DISPATCHED).last
+        if event.blank?
+          failed_count += 1
+          error_messages << "No DISPATCHED event found for Manifest ##{id}."
+          next
+        end
+
+        manifest.lrs.each do |lr|
+          begin
+            user_id = event.creator_id
+            facility_id = event.event_location_facility_id || manifest.origin_facility_id
+            dispatch_time = event.occurred_at
+            secondary_service_provider = manifest.secondary_service_provider
+
+            lr.create_lastmile_transport_order!(
+              user_id,
+              facility_id,
+              secondary_service_provider,
+              dispatch_time
+            )
+            success_count += 1
+          rescue => e
+            failed_count += 1
+            error_messages << "LR ##{lr.id} failed: #{e.message}"
+            Rails.logger.error("Error creating secondary challan for LR ##{lr.id}: #{e.message}")
+          end
+        end
+      rescue => e
+        failed_count += 1
+        error_messages << "Manifest ##{id} failed: #{e.message}"
+        Rails.logger.error("Error processing Manifest ##{id}: #{e.message}")
+      end
+    end
+
+    flash[:notice] = []
+    flash[:notice] << "Successfully created #{success_count} last-mile transport orders." if success_count > 0
+    flash[:notice] << "Failed to create #{failed_count} transport orders." if failed_count > 0
+    flash[:notice] << error_messages.join('<br>') if error_messages.any?
+    flash[:notice] = flash[:notice].join('<br>').html_safe
+
+    redirect_to(request.referer || root_path)
   end
 
   def exemption_eway_bill
