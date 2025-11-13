@@ -1163,7 +1163,7 @@ class Quote < Request
 
         if SidekiqWorker.is_worker_active?(ComputeRateAndSaveWorker)
           Rails.logger.info("quote-model---ComputeRateAndSaveWorker---")
-          ComputeRateAndSaveWorker.perform_in(1.minute, lr.class.name, lr.id) if flag && draft_lrs && compute_charge
+          ComputeRateAndSaveWorker.perform_in(30.seconds, lr.class.name, lr.id) if flag && draft_lrs && compute_charge
         else
           Rails.logger.info("quote---compute_rate_and_save---")
           lr.send_later_at(1.minutes.since, :compute_rate_and_save) if flag && draft_lrs && compute_charge
