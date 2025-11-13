@@ -88,72 +88,120 @@ module ManifestImportHelper
 		end
 
 		def dispatch_trip(occurred_at, current_user)
+			start_time = Time.current
+			Rails.logger.info "[1] [#{start_time}] >>> ENTER dispatch_trip | Manifest: #{@manifest&.id}"
 			Manifest.transaction do
-				Rails.logger.info "Planner Import >>> compute_rates>> manifest: #{@manifest.inspect} challan: #{@manifest&.challan&.inspect}"
+				Rails.logger.info "[1.1] Reload manifest and challan"
+				Rails.logger.info "Planner Import >>> dispatch_trip>> manifest: #{@manifest.inspect} challan: #{@manifest&.challan&.inspect}"
+				Rails.logger.info "[1.1.1] Before reload Manifest: #{@manifest.inspect}"
 				fresh_manifest = Manifest.find_by(id: @manifest.id)
 				if fresh_manifest
 				  @manifest = fresh_manifest
+				  Rails.logger.info "[1.1.2] Manifest reloaded successfully: #{@manifest.id}"
 				else
-				  Rails.logger.warn "Manifest #{@manifest&.id} not found during reload — keeping stale object."
+				  Rails.logger.warn "[1.1.3] Manifest #{@manifest&.id} not found during reload — keeping stale object."
 				end
 				facility_ids = current_user.facility_ids
+				Rails.logger.info "[1.2] Facility IDs: #{facility_ids}"
 				# event_location_facility_id = @manifest.try(:dispatch_pending_facilities, facility_ids).to_a.first
 				event_location_facility_id = check_dispatch_pending_facilities(facility_ids).to_a.first
+				Rails.logger.info "[1.3] Event facility id: #{event_location_facility_id}"
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest&.can_be_dispatched?(facility_ids)
-				confirm_before_dispatch_in_import(current_user) if @manifest.can_be_confirm?
-				compute_rates(current_user) if @manifest&.invalid_lr_present?
-
-				raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid) if @manifest.invalid_lr_present?
+				Rails.logger.info "[1.4] Manifest #{@manifest.id} can be dispatched"
+				if @manifest.can_be_confirm?
+					Rails.logger.info "[1.5] Manifest can be confirmed — running"
+					confirm_before_dispatch_in_import(current_user)
+				end
+				if @manifest&.invalid_lr_present?
+					Rails.logger.info "[1.6] Manifest #{@manifest.id} has invalid LR(s) — calling dispatch_trip"
+					compute_rates(current_user) 
+				end
+				if @manifest.invalid_lr_present?
+					Rails.logger.error "[1.7] Manifest still has invalid LR(s): #{@manifest.first_step_trip_errors}"
+					raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid)
+				end
+				Rails.logger.info "[1.8] Creating dispatch event for Manifest #{@manifest.id}"
 		    event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
 		    							event_type: "DISPATCHED", event_location_facility_id: event_location_facility_id, occurred_at: occurred_at,
 		                  reported_by: current_user.try(:name), description: @manifest.notes}
 		    event_hash[:seal_number] = rand(1..10000) if @manifest.seal_number_required?
 		    @manifest.dispatch(event_hash)
 			end
+		  Rails.logger.info "[1.9] <<< EXIT dispatch_trip | Manifest: #{@manifest.id} | Total time: #{(Time.current - start_time).round(2)}s"
 		end
 
 		def confirm_before_dispatch_in_import(current_user)
+			start_time = Time.current
+  		Rails.logger.info "[2] [#{start_time}] >>> ENTER confirm_before_dispatch_in_import | Manifest: #{@manifest.id}"
 			Manifest.transaction do
-				TripOrder.transfer_lrs_charges_to_trip_order!(@manifest, Time.now, TransportOrder::CREATED) if @manifest.lane.trip_level_billing?
+				Rails.logger.info "[2.1] Checking trip level billing"
+				if @manifest.lane.trip_level_billing?
+					Rails.logger.info "[2.1.1] Trip level billing TRUE — transferring LRs to TripOrder"
+					TripOrder.transfer_lrs_charges_to_trip_order!(@manifest, Time.now, TransportOrder::CREATED)
+				end
+				Rails.logger.info "[2.2] Checking Google API distance eligibility"
 				if @manifest.can_record_google_api_distance?
 					if SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
 						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---GoogleApiTripDistanceWorker---")
+						Rails.logger.info "[2.2.1] Enqueueing GoogleApiTripDistanceWorker for Manifest #{@manifest.id}"
 						GoogleApiTripDistanceWorker.perform_async(@manifest.id, true, true)
 					else
 						Rails.logger.info("ManifestImportHelper---confirm_before_dispatch_in_import---DelayedJob---")
+						Rails.logger.info "[2.2.2] Scheduling delayed job for google_api_trip_distance"
 						@manifest.send_later(:google_api_trip_distance, true, true)
 					end
 				end
+				Rails.logger.info "[2.3] Handling outsourced delivery"
 				@manifest.handle_outsourced_delivery({created_id: current_user.try(:id), occurred_at: Time.current}) if @manifest.outsourced_delivery? && @manifest.secondary_service_provider.present?
+				Rails.logger.info "[2.4] Auto-generate stops if required"
 				@manifest.auto_generate_manifest_stops if @manifest.auto_generate_manifest_stops?
+				Rails.logger.info "[2.5] Processing attached vehicle"
 				@manifest.challan.try(:process_attached_vehicle) unless @manifest.challan.try(:delivered?) || @manifest.challan.is_a?(Lr)
+				Rails.logger.info "[2.6] Creating CONFIRMED event"
 				@manifest.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::CONFIRMED).try(:id), :event_location => current_user.try(:facility).try(:name), :occurred_at => Time.current,:description => "Confirmed the Trip to Dispatch")
 				@manifest.is_confirmed = true
 				@manifest.save!
 			end
+			Rails.logger.info "[2.7] <<< EXIT confirm_before_dispatch_in_import | Manifest: #{@manifest.id} | Total time: #{(Time.current - start_time).round(2)}s"
 		end
 
 		def compute_rates(current_user)
+			start_time = Time.current
+  		Rails.logger.info "[3] [#{start_time}] >>> ENTER compute_rates | Manifest: #{@manifest.id}"
 			Manifest.transaction do
+				Rails.logger.info "[3.1] Reloading manifest and challan"
         @manifest.reload
         @manifest&.challan&.reload if @manifest&.challan&.present?
         Rails.logger.info "Planner Import >>> compute_rates>> manifest: #{@manifest.inspect} challan: #{@manifest&.challan&.inspect}"
+        Rails.logger.info "[3.2] Trip level billing check"
 				if @lane.trip_level_billing? && @manifest.trip_order_id.blank?
+					Rails.logger.info "[3.2.1] Trip-level billing TRUE — confirming before dispatch"
 					@manifest.confirm_before_dispatch(current_user)
 					@manifest.reload
+					Rails.logger.info "[3.2.2] TripOrder present — computing rate"
 					@manifest.trip_order.compute_rate_online if @manifest.trip_order.present?
 				else
+					Rails.logger.info "[3.3] LR-level computation start"
 					@challan.process_attached_vehicle if @challan.attached_vehicle_id.present? && @challan.attached_vehicle_order_id.blank?
 					@manifest.lrs.each do |lr|
-						lr.compute_rate_and_save if lr.contract_id.blank? && lr.automatic_charge_computation_required?
+						Rails.logger.info "[3.3.1] Processing LR #{lr.number} (id: #{lr.id})"
+						if lr.contract_id.blank? && lr.automatic_charge_computation_required?
+							lr.compute_rate_and_save
+							Rails.logger.info "[3.3.1.1] LR #{lr.id} rate computed successfully in #{(Time.current - start_lr_time).round(2)}s"
+						end
+						Rails.logger.info "[3.3.2] Secondary challan found for LR #{lr.id} (id: #{sec_challan.id})"
 						sec_challan = lr.secondary_transport_order
 						sec_challan.compute_rate_and_save if sec_challan.present? && sec_challan.contract_id.blank? && sec_challan.automatic_charge_computation_required?
 					end
 				end
-				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank? 
+				Rails.logger.info "[3.4] Challan-level computation"
+				@challan.compute_rate_and_save if @challan.contract_id.blank? && @challan.attached_vehicle_id.blank?
+				Rails.logger.info "[3.4.1] Challan #{@challan.id} rate computed"
         @manifest.reload
+        Rails.logger.info "[3.5] Reload manifest and challan after computation"
         @manifest.challan.reload if @manifest.challan.present?
 			end
+			Rails.logger.info "[3.8] <<< EXIT compute_rates | Manifest: #{@manifest.id} | Total time: #{(Time.current - start_time).round(2)}s"
 		end
 
                 def is_trip_type_valid?(trip_type, company)
