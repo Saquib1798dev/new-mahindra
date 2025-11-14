@@ -274,10 +274,11 @@ class ContractsController < DesktopController
     end
   end
 
-   def inheritable_contracts_list
-    contract_list = current_company.inheritable_contract_list(nil,params)
-    render :json=> { data: contract_list  }
-   end
+    def inheritable_contracts_list
+      current_contract = Contract.find params[:current_contract_id] if params[:current_contract_id].present?
+      contract_list = current_company.inheritable_contract_list(nil,params)
+      render :json=> { data: contract_list, currently_inheritate_from_contract: current_contract.present? ? current_contract.inherited_from_contract : {} }
+    end
 
    def get_all_events
     @events = Hold.all_events(@contract, current_user)

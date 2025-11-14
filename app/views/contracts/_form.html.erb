@@ -103,7 +103,7 @@
     </tr>
     <tr>
       <td><%= f.label :start_date %></td>
-      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime", disabled: params[:action] == "edit" && @contract.inherited_from_contract.present? %></td>
+      <td><%= f.text_field :start_date, :value => formatted_date2(f.object.start_date), :class => "datetime" %></td>
     </tr>
     <tr>
       <td><%= f.label :end_date %></td>
@@ -208,10 +208,10 @@
         freight_display = "style=display:table-row;"
       end
     %>
-    
+
     <tr class="freight_inherited_from_contract" <%=freight_display%> >
         <td><%= f.label :inherited_from_contract_id, "Freight charges inherited from" %></td>
-        <td><%= f.select :inherited_from_contract_id, inheritable_freight_contracts ,{}, {class: "chosen"} %></td>
+        <td><%= f.select :inherited_from_contract_id, inheritable_freight_contracts , { selected: @contract.inherited_from_contract_id }, {class: "chosen"} %></td>
       </tr>
 
     <tr class="additional_inherited_from_contract">
@@ -235,7 +235,7 @@
       <tr>
         <td><%= f.label :is_cost_plus_model, 'Cost Plus Model' %></td>
         <td><%#= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
-           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: (@contract.inherited_from_contract.present? ? true : false)}, "true", "false" %>
+           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: (@contract.inherited_from_contract.present? ? true : false)}%>
 
           [In cost plus model, procurement charges would be visible to customer]
         </td>
@@ -621,6 +621,19 @@ $('#contract_inherited_from_contract_id').change(function(){
     $("#original_shipper_id_chosen").css("display", "none");
     $("#original_shipper_group_id_chosen").css("display", "block");
   })
+
+$(document).ready(function() {
+  $("form").submit(function(event) {
+    var startDate = new Date($(".datetime[name='contract[start_date]']").val());
+    var a = "<%= @contract.inherited_from_contract.present? ? @contract.inherited_from_contract.start_date.in_time_zone("Asia/Kolkata").strftime("%a %b %d %Y %H:%M:%S GMT%z") : "" %>"
+    var b = new Date(a); // converting string into date
+    if (b > startDate) {
+      alert("Start Date of inheritate contract doesn't matched with current contract");
+       event.preventDefault();
+       return false; 
+    }
+  });
+});
 
 <%# Start date should be less than end date %>
 $(document).ready(function() {
