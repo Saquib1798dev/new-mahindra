@@ -235,7 +235,7 @@
       <tr>
         <td><%= f.label :is_cost_plus_model, 'Cost Plus Model' %></td>
         <td><%#= f.check_box :is_cost_plus_model, {:id => 'is_cost_plus_model'}, "true", "false" %>
-           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: (@contract.inherited_from_contract.present? ? true : false)}%>
+           <%= f.check_box :is_cost_plus_model, { id: 'is_cost_plus_model', disabled: @contract.inherited_from_contract } %>
 
           [In cost plus model, procurement charges would be visible to customer]
         </td>
@@ -577,13 +577,11 @@ $('#contract_inherited_from_contract_id').change(function(){
   {
     $('#hide_or_show_weight_per_cft').show();
     $('#rounding_logic_hide_or_show').show();
-    $('#is_cost_plus_model').prop('disabled', false).prop('checked', false);
   }
   else
   {
     $('#hide_or_show_weight_per_cft').hide();
     $('#rounding_logic_hide_or_show').hide();
-    $('#is_cost_plus_model').prop('disabled', true).prop('checked', true);
   }
  }
    $(document).ready(function() {
