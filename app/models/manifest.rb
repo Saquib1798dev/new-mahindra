@@ -6716,13 +6716,26 @@ end
 
     lr_ids.each do |lr_id|
       begin
-        lr = Lr.find_by_id(lr_id)
+        lr = Lr.lock.find_by_id(lr_id)
 
         unless lr
           Rails.logger.warn("LR not found for id: #{lr_id}")
           error_list << "LR not found for ID #{lr_id}"
           next
         end
+
+        # Prevent duplicate LR number generation
+        if lr&.number&.present?
+          Rails.logger.warn("Duplicate LR number creation detected: #{number} (LR ID: #{lr_id})")
+          error_list << "Duplicate LR creation number: #{number} for LR ID #{lr_id}"
+          next
+        end
+
+        # # Skip if LR already confirmed (based on events)
+        # if lr&.events&.exists?(event_type: "CONFIRMED")
+        #   Rails.logger.info("Skipping LR #{lr.id} — already confirmed (event_type: CONFIRMED), number: #{lr.number}")
+        #   next
+        # end
 
         number = params["#{lr_id}_number".to_sym]
         weight = params["#{lr_id}_weight".to_sym]
