@@ -3439,14 +3439,6 @@ extend Memoist
         new_weight_in_kgs = contents_weight_in_kgs
         self.weight, self.weight_measure = content_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
       end
-      if (weight_changed? || volume_changed?) && manifests.present?
-        m_challan = manifests.first.challan
-        m_lane = manifests.first.lane
-        if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
-          m_challan.recompute_weight_based_on_lrs
-        end
-      end
-
     end
   end
 
