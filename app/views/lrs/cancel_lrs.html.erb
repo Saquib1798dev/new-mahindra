@@ -1,9 +1,8 @@
 <h2 id="page-title">Bulk Action</h2>
 <%
-  available_privileges = CompanyPrivilege
-                           .where(privilege_classification: "Bulk Actions")
-                           .select(:name, :description)
-                           .select { |p| current_user.has_privilege?(p.name.to_sym) }
+  available_privileges = CompanyPrivilege.where(privilege_classification: "Bulk Actions").select(:name, :description)
+  available_privileges = available_privileges.to_a.select { |p| current_user.has_privilege?(p.name.to_sym) }
+  available_privileges = available_privileges.map { |p| [p.name, p.description] }
 %>
 
 <%= form_tag bulk_actions_path, method: :post do %>
