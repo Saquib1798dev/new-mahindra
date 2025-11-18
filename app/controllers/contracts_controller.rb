@@ -220,20 +220,12 @@ class ContractsController < DesktopController
     if @display_query.present? && @display_query.length > 3
         rating_rules = RatingRule.eager_load([:lane]).where(contract_id: params[:id]).where(charge_type: RatingRule::FREIGHT_CHARGE).where("coordinate_pairs.name like ?", "%#{@display_query}%").limit(DEFAULT_SEARCH_PAGE_SIZE)
         if rating_rules.blank?
-          begin
             query = "(reference1:"
             query += "#{params[:id]})"
             query = query +" AND (#{@display_query})"
             search = ActsAsXapian::Search.new([RatingRule], query, :limit => DEFAULT_SEARCH_PAGE_SIZE, :sort_by_ascending => false)
             rating_rules = search.results.collect { |result| result[:model] }.compact.presence
             rating_rules = RatingRule.where(charge_type: RatingRule::FREIGHT_CHARGE).where(id: rating_rules.to_a.compact.flatten.map(&:id))
-          rescue RuntimeError => e
-            if e.message.include?("Xapian database not opened")
-              # Log the error and return an empty array
-              logger.error("Xapian index not available: #{e.message}")
-              rating_rules = []
-            end
-          end
         end
     else
         rating_rules =[]
