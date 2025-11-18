@@ -295,6 +295,7 @@ class LrsController < DesktopController
     Rails.cache.clear
     if current_user.has_privilege?(:cancel_manually_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+      Rails.logger.info("manully_cancel_lrs:: #{lr_ids}")
       if lr_ids.blank?
         flash[:error] = "No LR Number's provided."
         redirect_to(request.referer || root_path) and return
@@ -431,6 +432,7 @@ class LrsController < DesktopController
     end
 
     trip_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+    Rails.logger.info("manully_create_secondary_challan:: #{trip_ids}")
     if trip_ids.blank?
       flash[:error] = "No Manifest IDs provided."
       redirect_to(request.referer || root_path) and return
@@ -486,7 +488,7 @@ class LrsController < DesktopController
     flash[:notice] = []
     flash[:notice] << "Successfully created #{success_count} last-mile transport orders." if success_count > 0
     flash[:notice] << "Failed to create #{failed_count} transport orders." if failed_count > 0
-    flash[:notice] << error_messages.join('<br>') if error_messages.any?
+    flash[:notice] << error_messages&.join(" ")  if error_messages.any?
     flash[:notice] = flash[:notice].join('<br>').html_safe
 
     redirect_to(request.referer || root_path)
