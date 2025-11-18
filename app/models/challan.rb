@@ -643,28 +643,28 @@ class Challan < TransportOrder
     end
   end
 
-  # def recompute_weight_based_on_lrs
-  #   Challan.transaction do
-  #     return unless requestable.is_a?(Request)
+  def recompute_weight_based_on_lrs
+    Challan.transaction do
+      return unless requestable.is_a?(Request)
 
-  #     case requestable_for_billing
-  #     when Lr       then ch_lrs = [requestable_for_billing]
-  #     when Manifest then ch_lrs = requestable_for_billing.lrs
-  #     else               ch_lrs = []
-  #     end
+      case requestable_for_billing
+      when Lr       then ch_lrs = [requestable_for_billing]
+      when Manifest then ch_lrs = requestable_for_billing.lrs
+      else               ch_lrs = []
+      end
 
-  #     return if ch_lrs.blank?
+      return if ch_lrs.blank?
 
-  #     wt_measure      = weight_measure.presence || ch_lrs.first.weight_measure
-  #     total_weight    = ch_lrs.sum { |lr| lr.send("weight_in_#{wt_measure.downcase}").to_f }
-  #     number_of_items = ch_lrs.sum { |lr| lr.number_of_packages.to_f }
+      wt_measure      = weight_measure.presence || ch_lrs.first.weight_measure
+      total_weight    = ch_lrs.sum { |lr| lr.send("weight_in_#{wt_measure.downcase}").to_f }
+      number_of_items = ch_lrs.sum { |lr| lr.number_of_packages.to_f }
 
-  #     _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
-  #     [self, _trip_order].compact.each do |_to|
-  #       _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
-  #     end
-  #   end
-  # end
+      _trip_order = requestable_for_billing.is_a?(Manifest) ? requestable_for_billing.trip_order : nil
+      [self, _trip_order].compact.each do |_to|
+        _to.update_attributes!(weight_measure: wt_measure, weight: total_weight, extn_attrs: nil, number_of_pieces: "#{number_of_items.to_i} Items")
+      end
+    end
+  end
 
   def populate_vehicle_utilization!
     return unless record_utilization? &&

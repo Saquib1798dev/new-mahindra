@@ -260,7 +260,6 @@ extend Memoist
   after_update                :process_lat_lng_consumer_address, :if => Proc.new {|l| l.send(:consignor_address_changed?) || l.send(:consignee_address_changed?) }
   after_update                :recompute_weight_and_volume_on_all_trips, if: Proc.new{|_lr| !_lr.new_record? && (_lr.weight_changed? || _lr.volume_changed?) }
   after_update                :update_weight_and_volume_on_secondary_transport_order, if: Proc.new{|_lr| !_lr.new_record? && (_lr.weight_changed? || _lr.volume_changed?) }
-  after_update                :update_weight_on_trip_challan
   after_update                :update_consignment_type, if: Proc.new{|_lr| _lr.consignment_type.blank?}
   before_update :update_invoice_customer, :if => Proc.new { |t|  t.consignor_company_id_changed? || t.consignee_company_id_changed? || t.consignor_address_id_changed? || t.consignee_address_id_changed? }
   #=============================================#
@@ -3438,22 +3437,7 @@ extend Memoist
         self.weight, self.weight_measure = invoice_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
       else
         new_weight_in_kgs = contents_weight_in_kgs
-        Rails.logger.info("recompute_weight_if_required:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
         self.weight, self.weight_measure = content_weight_in_default_measure if (weight_in_kgs - new_weight_in_kgs.to_f).abs > 0.001
-      end
-    end
-  end
-
-  def update_weight_on_trip_challan
-    unless secondary_transport_order.present?
-      Rails.logger.info("update_weight_on_trip_challan:: id: #{id}, weight_changed?: #{weight_changed?}, volume_changed?: #{volume_changed?}, manifests: #{manifests.present?}, weight_was: #{weight_was.to_f}, weight: #{weight.to_f}")
-      if (weight_changed? || volume_changed?) && manifests.present?
-        m_challan = manifests.first.challan
-        m_lane = manifests.first.lane
-        if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
-          Rails.logger.info("update_weight_on_trip_challan:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
-          m_challan.recompute_weight_based_on_lrs
-        end
       end
     end
   end
@@ -3484,14 +3468,6 @@ extend Memoist
         _manifest.planned_stops.each do |_stop|
           _manifest.recompute_weight_and_volume_for_stop(_stop)
         end
-      end
-    end
-    if (weight_changed? || volume_changed?) && manifests.present?
-      m_challan = manifests.first.challan
-      m_lane = manifests.first.lane
-      if !m_lane.is_outsourced_delivery_lane && !m_lane.trip_level_billing && m_challan.present?
-        Rails.logger.info("recompute_weight_and_volume_on_all_trips:: id: #{id}, self.weight: #{self.weight}, new_weight_in_kgs: #{contents_weight_in_kgs.to_f}, weight_in_kgs: #{weight_in_kgs.to_f}")
-        m_challan.recompute_weight_based_on_lrs
       end
     end
   end
@@ -10265,28 +10241,12 @@ end
     }
   end
 
-  # Request::ROAD_WEIGHT_MEASURES.each do |to_measure|
-  #   define_method("contents_weight_in_#{to_measure.downcase}") {
-  #     lr_contents.map do |c|
-  #       TranstechHelper.convert_weight(c.weight_measure.presence || c.unit_weight_measure.presence || 'Kgs', c.weight_input.presence || (c.units.to_f * c.unit_weight.to_f), to_measure) if c.weight_input.present? || (c.units.present? && c.unit_weight.present?)
-  #     end.compact.sum.to_f
-  #   }
-  # end
-
-  # Dynamically define methods like contents_weight_in_kgs, contents_weight_in_ton, etc.
   Request::ROAD_WEIGHT_MEASURES.each do |to_measure|
-    define_method("contents_weight_in_#{to_measure.downcase}") do
-      lr_contents
-        .select { |c| c.weight_input.present? || (c.units.present? && c.unit_weight.present?) }
-        .map do |c|
-          from_measure = c.weight_measure.presence || c.unit_weight_measure.presence || "Kgs"
-          raw_weight   = c.weight_input.presence || (c.units.to_f * c.unit_weight.to_f)
-          TranstechHelper.convert_weight(from_measure, raw_weight, to_measure)
-        end
-        .compact
-        .sum
-        .to_f
-    end
+    define_method("contents_weight_in_#{to_measure.downcase}") {
+      lr_contents.map do |c|
+        TranstechHelper.convert_weight(c.weight_measure.presence || c.unit_weight_measure.presence || 'Kgs', c.weight_input.presence || (c.units.to_f * c.unit_weight.to_f), to_measure) if c.weight_input.present? || (c.units.present? && c.unit_weight.present?)
+      end.compact.sum.to_f
+    }
   end
 
   Request::ROAD_WEIGHT_MEASURES.each do |to_measure|
