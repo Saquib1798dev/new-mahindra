@@ -269,6 +269,8 @@ class LrsController < DesktopController
   end
 
   def bulk_actions
+    Rails.cache.clear
+    Rails.logger.info("bulk_actions: #{params[:action_type]}")
     if params[:action_type].blank?
       flash[:notice] = "Please select an action type"
       redirect_to(request.referer || root_path) and return
@@ -276,7 +278,7 @@ class LrsController < DesktopController
     case params[:action_type]
     when "bulk_dispatch_trips"
       bulk_dispatch_trips
-    when "cancle_manully_lr"
+    when "cancel_manually_lr"
       manully_cancel_lrs
     when "manully_create_secondary_challan"
       manully_create_secondary_challan
@@ -291,9 +293,9 @@ class LrsController < DesktopController
 
   def manully_cancel_lrs
     Rails.cache.clear
-
-    if current_user.has_privilege?(:cancle_manully_lr)
+    if current_user.has_privilege?(:cancel_manually_lr)
       lr_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+      Rails.logger.info("manully_cancel_lrs:: #{lr_ids}")
       if lr_ids.blank?
         flash[:error] = "No LR Number's provided."
         redirect_to(request.referer || root_path) and return
@@ -356,6 +358,7 @@ class LrsController < DesktopController
     Rails.cache.clear
     if current_user&.has_privilege?(:bulk_dispatch_trips)
       trip_ids = params[:lr_ids]
+      Rails.logger.info("bulk_dispatch_trips lrs: #{trip_ids}")
       if trip_ids.blank?
         flash[:error] = "No LR IDs provided."
         redirect_to(request.referer || root_path) and return
@@ -393,7 +396,7 @@ class LrsController < DesktopController
                 end
               end
             else
-              error_messages << "No DISPATCHED event found for Trip ##{trip&.id}"
+            error_messages << "DISPATCHED Event not found for this Trip: ##{trip&.id}"
             end
           rescue => e
             Rails.logger.error("Error dispatching Trip ##{trip&.id}: #{e.message}")
@@ -411,7 +414,8 @@ class LrsController < DesktopController
       flash[:notice] << "Trip ids not found #{trip_ids} ." if trips.count == 0
       flash[:notice] << "Successfully canceled #{success_ids} LRs." if success_ids > 0
       flash[:notice] << "Successfully canceled #{failed_ids} LRs." if failed_ids > 0
-      flash[:notice] += "#{error_messages.join('<br>')}".html_safe if error_messages.any?
+      Rails.logger.info("Error message: #{error_messages&.inspect}")
+      flash[:notice] << error_messages&.join(" ")  if error_messages.any?
       flash[:notice] = flash[:notice].first
       redirect_to(request.referer || root_path)
     else
@@ -428,6 +432,7 @@ class LrsController < DesktopController
     end
 
     trip_ids = params[:lr_ids].to_s.split(',').map(&:strip).map(&:to_i)
+    Rails.logger.info("manully_create_secondary_challan:: #{trip_ids}")
     if trip_ids.blank?
       flash[:error] = "No Manifest IDs provided."
       redirect_to(request.referer || root_path) and return
@@ -483,7 +488,7 @@ class LrsController < DesktopController
     flash[:notice] = []
     flash[:notice] << "Successfully created #{success_count} last-mile transport orders." if success_count > 0
     flash[:notice] << "Failed to create #{failed_count} transport orders." if failed_count > 0
-    flash[:notice] << error_messages.join('<br>') if error_messages.any?
+    flash[:notice] << error_messages&.join(" ")  if error_messages.any?
     flash[:notice] = flash[:notice].join('<br>').html_safe
 
     redirect_to(request.referer || root_path)
