@@ -352,6 +352,7 @@ class LrsController < DesktopController
       flash[:notice] = "Permission Denied"
       redirect_to(request.referer || root_path)
     end
+    Rails.cache.clear
   end
 
   def bulk_dispatch_trips
@@ -422,11 +423,12 @@ class LrsController < DesktopController
       flash[:notice] = "Permission Denied"
       redirect_to(request.referer || root_path)
      end
+    Rails.cache.clear
   end
 
   def manully_create_secondary_challan
     Rails.cache.clear
-    unless current_user&.has_privilege?(:bulk_dispatch_trips)
+    unless current_user&.has_privilege?(:manully_create_secondary_challan)
       flash[:notice] = "Permission Denied"
       redirect_to(request.referer || root_path) and return
     end
@@ -490,13 +492,8 @@ class LrsController < DesktopController
     flash[:notice] << "Failed to create #{failed_count} transport orders." if failed_count > 0
     flash[:notice] << error_messages&.join(" ")  if error_messages.any?
     flash[:notice] = flash[:notice].join('<br>').html_safe
-
-    redirect_to(request.referer || root_path)
-  end
-
-  def exemption_eway_bill
     Rails.cache.clear
-    return "Hello"
+    redirect_to(request.referer || root_path)
   end
 
   def get_booked_service_provider_response
