@@ -1,25 +1,24 @@
 <h2 id="page-title">Bulk Action</h2>
 <%
-  available_privileges = CompanyPrivilege.where(privilege_classification: "Bulk Actions").select(:name, :description)
-  available_privileges = available_privileges.to_a.select { |p| current_user.has_privilege?(p.name.to_sym) }
-  available_privileges = available_privileges.map { |p| [p.name, p.description] }
+  available_privileges =
+    CompanyPrivilege.where(privilege_classification: "Bulk Actions").select(:name, :description).to_a.select { |p| current_user.has_privilege?(p.name.to_sym) }
 %>
+
 
 <%= form_tag bulk_actions_path, method: :post do %>
   <div>
     <label for="action_type">Select Action:</label><br>
-    <%= select_tag :action_type,
-          options_from_collection_for_select(
-            available_privileges,
-            :name,
-            :description,
-            params[:action_type] # ← retain selected value after refresh
-          ),
-          include_blank: "Select Action",
-          id: "action_type",
-          class: "form-control",
-          style: "width: 250px;" %>
-
+<%= select_tag :action_type,
+      options_from_collection_for_select(
+        available_privileges,
+        :name,
+        :description,
+        params[:action_type]
+      ),
+      include_blank: "Select Action",
+      id: "action_type",
+      class: "form-control",
+      style: "width: 250px;" %>
     <br>
 
     <div>
