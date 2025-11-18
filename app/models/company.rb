@@ -2966,59 +2966,25 @@ class Company < ActiveRecord::Base
   end
 
   def eta_from_intransit(current_coordinate, current_time, destination, truck_category_id, distance=0, stop_points=[])
-    Rails.logger.info("inside company eta_from_intransit")
     return unless current_coordinate.present? && current_time.present? && 
                       destination.present? && curvature.to_f > 0
 
-    if id == 485033
-      avg_speed = average_kms_per_day(truck_category_id)
-      Rails.logger.info("inside company eta_from_intransit #{self.name} : #{avg_speed}")
-      return unless avg_speed.to_f  > 0
+    avg_speed = average_kms_per_day(truck_category_id)
+    return unless avg_speed.to_f  > 0
+    if compute_google_based_eta?
+      origin_latlng = current_coordinate.try(:latlng)
+      destination_latlng = [destination.try(:lat).try(:to_f), destination.try(:lng).try(:to_f)] 
+      stop_points -= destination_latlng
+      distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
+      delta = distance.to_f / avg_speed
+    else
+      point_distance = current_coordinate.p2p_distance_to(destination)
+      distance = point_distance + distance
+      delta = distance.to_f * curvature / avg_speed
     end
-
-    final_delta = if compute_google_based_eta?
-                    origin_latlng = current_coordinate.try(:latlng)
-                    destination_latlng = [destination.try(:lat).try(:to_f), destination.try(:lng).try(:to_f)] 
-                    stop_points -= destination_latlng
-                    distance, trip_details = google_api_distance(origin_latlng, destination_latlng, stop_points)
-                    Rails.logger.info("inside if eta_from_intransit distance #{distance} & trip_details #{trip_details.inspect}")
-                    return if distance.nil?
-
-                    delta = if [461511, 2].include?(id)
-                              if distance > 420
-                                delta = distance.to_f / 420 # for days
-                                delta = (delta.to_f > 0) ? current_time + delta.to_f.days : nil
-                                Rails.logger.info("inside if distance > 420  #{distance} & delta is #{delta}")
-                                delta
-                              else
-                                # if hrs is more then it will be counting in next day
-                                delta = distance.to_f / 35 # for hrs
-                                delta = distance.to_f / 25 if distance < 50 # for hrs
-                                delta = (delta.to_f > 0) ? current_time + delta.to_f.hours : nil
-                                Rails.logger.info("inside else distance < 420  #{distance} & delta is #{delta}")
-                                delta
-                              end
-                            else
-                              delta = distance.to_f / avg_speed
-                              delta = (delta.to_f > 0) ? current_time + delta.to_f.days : nil
-                              Rails.logger.info("inside else company #{id} < 420  #{distance} & delta is #{delta}")
-                              delta
-                            end
-                    Rails.logger.info("inside company eta_from_intransit #{self.name} : #{avg_speed}")
-                    # delta = delta.ceil()
-                    Rails.logger.info("inside if eta_from_intransit final delta is #{delta}")
-                    delta
-                  else
-                    point_distance = current_coordinate.p2p_distance_to(destination)
-                    distance = point_distance + distance
-                    Rails.logger.info("inside else eta_from_intransit distance #{distance}")
-                    delta = distance.to_f * curvature / avg_speed
-                    delta = delta.ceil()
-                    delta = (delta.to_f > 0) ? current_time + delta.to_f.days : nil
-                    delta
-                  end
-
-    return final_delta
+    delta = delta.ceil()
+    delta = (delta.to_f > 0) ? current_time + delta.to_f.days : nil
+    return delta
   end
 
   def google_api_distance(current_coordinate, destination, stop_points=[])
@@ -3620,9 +3586,7 @@ class Company < ActiveRecord::Base
   end
 
   def average_kms_per_day(truck_category_id)
-    # note:
-    # previously code: truck_category_id.blank? && default_average_kms_per_day.blank? Because of this condition, it was not taking the company’s default_average_kms_per_day. so changed || to this &&
-    return if truck_category_id.blank? && default_average_kms_per_day.blank?
+    return if truck_category_id.blank? || default_average_kms_per_day.blank?
     ServicedTruckCategory.where(service_provider_id: self.id, truck_category_id: truck_category_id).includes(:truck_category).first.try(:average_kms_per_day) ||
       default_average_kms_per_day.to_f
   end

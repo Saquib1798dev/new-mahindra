@@ -9805,12 +9805,8 @@ end
     # transit_times in format [transit_days1, transit_hours1], [transit_days2, transit_hours2],...]
     transit_times = [ main_ls, pick_ls, delivery_ls ].compact.map { |ls| ls.transit_time_for(tc_id, self) }
 
-    # find delivery calendar 
-    calendar = provided_service_option&.calendar
-    provided_service_option_cal = calendar&.company_id.present? ? calendar : nil
-
     delivery_calendar = delivery_branch_delivery_calendar.presence ||
-      serviced_state_delivery_calendar.presence || provided_service_option_cal
+      serviced_state_delivery_calendar.presence || provided_service_option&.calendar
 
 
     calculate_eta(eta_base_date, transit_times, delivery_calendar)
@@ -9827,9 +9823,6 @@ end
   end
 
   def calculate_eta(start_time, transit_times, delivery_calendar)
-    Rails.logger.info("inside calculate_eta")
-    Rails.logger.info("#{self.id} calculate_eta")
-    Rails.logger.info("#{start_time} start_time")
     # transit_times in format [transit_days1, transit_hours1], [transit_days2, transit_hours2],...]
 
     is_in_hours = transit_times.map(&:last).detect{ |th| th.to_i > 0 } #if one of the time is in hours, we will convert all to hours
@@ -9839,64 +9832,23 @@ end
       transit_hours = transit_times.map{ |td, th| ( td.to_i * 24 ) + th.to_i }.sum
     else
       transit_days = transit_times.map(&:first).map(&:to_i).sum
+      transit_days = 1 if transit_days.zero?
       transit_hours = 0
-
-      # calulating total no of days & time (hrs + minutes + seconds)
-      if transit_days&.zero?
-        total_eta_date_with_time = calculate_eta_by_using_google_api(start_time)
-        Rails.logger.info("#{self.id} total_eta_date_with_time #{total_eta_date_with_time}")
-        transit_days = total_eta_date_with_time[0]
-        transit_hours = total_eta_date_with_time[1]
-      end
     end
 
     if delivery_calendar.blank? || delivery_calendar.not_working?
-      start_time + (transit_days&.zero? ? transit_hours.hours :  transit_days&.days + transit_hours&.hours)
+      start_time + (transit_days&.zero? ? transit_hours.hours : transit_days&.days)
     else
       if transit_days&.zero?
         atime = start_time + transit_hours&.hours
         atime = delivery_calendar.opening_time_on_date(atime + 1.day) while !delivery_calendar.open_on_day?(atime)
         atime
       else
-        Rails.logger.info("#{self.id} after calculated start_time #{start_time}")
-        Rails.logger.info("#{self.id} after calculated transit_days #{transit_days.days}")
-        Rails.logger.info("#{self.id} after calculated transit_hours #{transit_hours.hours}")
-        atime = start_time + transit_days&.days + transit_hours&.hours
+        atime = start_time + transit_days&.days
         atime = atime + 1.day while !delivery_calendar.open_on_day?(atime)
         delivery_calendar.closing_time_on_date(atime)
       end
     end
-  end
-
-  def calculate_eta_by_using_google_api(start_time)
-    Rails.logger.info("inside calculate_eta_by_using_google_api")
-    tc_id = truck_category_id || manifests&.first&.truck_category_id || manifests&.first&.challan&.truck_category_id
-    company = shipx_customer
-    current_time = start_time.present? && start_time.is_a?(String) ? Time.zone.parse(start_time) : start_time
-    current_time = current_time.in_time_zone if current_time.present?
-    destination = destination_coordinate
-    company = service_provider if company.blank?
-    Rails.logger.info("Lr: #{self.inspect} origin_coordinate #{origin_coordinate} ")
-    Rails.logger.info("Lr: #{self.inspect} current_time #{current_time} ")
-    Rails.logger.info("Lr: #{self.inspect} destination #{destination} ")
-    Rails.logger.info("Lr: #{self.inspect} tc_id #{tc_id} ")
-    new_eta = company.eta_from_intransit(origin_coordinate, current_time, destination, tc_id)
-    Rails.logger.info("#{new_eta} new_eta #{self.id}")
-    new_eta = new_eta&.to_date.present? && current_time&.to_date.present? ? (new_eta - current_time).to_i : 1
-
-    total_days = (new_eta / 1.day).to_i # counting total days
-    leftover_seconds = new_eta % 1.day
-
-    hours = (leftover_seconds / 1.hour).to_i
-    minutes = (leftover_seconds % 1.hour / 1.minute).to_i
-    seconds = (leftover_seconds % 1.minute).to_i
-
-    # merge minutes & deconds into fractional hours
-    total_hours = hours + (minutes / 60.0) + (seconds / 3600.0) # counting total hours + minutes + seconds
-
-    Rails.logger.info("#{total_days} total_days #{self.id}")
-    Rails.logger.info("#{total_hours} total_hours #{self.id}")
-    [total_days, total_hours]
   end
 
   def delivered_at_should_be_valid
