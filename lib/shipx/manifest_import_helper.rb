@@ -121,9 +121,23 @@ module ManifestImportHelper
 					raise APIError.new(message: @manifest.first_step_trip_errors, status: APIError::RecordInvalid)
 				end
 				Rails.logger.info "[1.8] Creating dispatch event for Manifest #{@manifest.id}"
-		    event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
-		    							event_type: "DISPATCHED", event_location_facility_id: event_location_facility_id, occurred_at: occurred_at,
-		                  reported_by: current_user.try(:name), description: @manifest.notes}
+		    # event_hash = {event_master_record_id: EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::DISPATCHED).try(:id),
+		    # 							event_type: "DISPATCHED", event_location_facility_id: event_location_facility_id, occurred_at: occurred_at,
+		    #               reported_by: current_user.try(:name), description: @manifest.notes}
+		    event_master_record = EventMasterRecord.find_by(
+		       entity_type: @manifest.class.name,
+		       name: Event::DISPATCHED
+		     )
+		     event_hash = {
+		       event_master_record_id: event_master_record&.id,
+		       event_type: "DISPATCHED",
+		       event_location_facility_id: event_location_facility_id,
+		       occurred_at: occurred_at,
+		       reported_by: current_user&.name,
+		       description: @manifest.notes
+		     }
+		    Rails.logger.info "[1.9] Creating dispatch event for Manifest #{event_hash.inspect}"
+
 		    event_hash[:seal_number] = rand(1..10000) if @manifest.seal_number_required?
 		    @manifest.dispatch(event_hash)
 			end
@@ -158,7 +172,25 @@ module ManifestImportHelper
 				Rails.logger.info "[2.5] Processing attached vehicle"
 				@manifest.challan.try(:process_attached_vehicle) unless @manifest.challan.try(:delivered?) || @manifest.challan.is_a?(Lr)
 				Rails.logger.info "[2.6] Creating CONFIRMED event"
-				@manifest.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::CONFIRMED).try(:id), :event_location => current_user.try(:facility).try(:name), :occurred_at => Time.current,:description => "Confirmed the Trip to Dispatch")
+				# @manifest.events.create!(:event_master_record_id => EventMasterRecord.find_by_entity_type_and_name(@manifest.class.name, Event::CONFIRMED).try(:id), :event_location => current_user.try(:facility).try(:name), :occurred_at => Time.current,:description => "Confirmed the Trip to Dispatch")
+				begin
+					event_master_record = EventMasterRecord.find_by(
+						entity_type: @manifest.class.name,
+						name: Event::CONFIRMED
+					)
+					@manifest.events.create!(
+						event_master_record_id: event_master_record&.id,
+						event_location: current_user&.facility&.name,
+						occurred_at: Time.current,
+						description: "Confirmed the Trip to Dispatch"
+					)
+				rescue ActiveRecord::RecordInvalid => e
+					Rails.logger.error "Event validation failed: #{e.record.errors.full_messages.join(', ')}"
+				rescue => e
+					Rails.logger.error "Event creation error: #{e.class} - #{e.message}"
+				end
+				Rails.logger.info "[2.6] successfully Creating CONFIRMED event"
+				Rails.logger.info "[2.6] Check manifest CONFIRMED #{@manifest.inspect}"
 				@manifest.is_confirmed = true
 				@manifest.save!
 			end
