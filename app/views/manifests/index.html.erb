@@ -76,7 +76,7 @@
   <% if @manifests.present? %>
     <% for manifest in @manifests %>
       <tr id="manifest_<%=manifest.id%>" class="<%=cycle('odd', 'even')%>">
-        <% if manifest.lane.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
+        <% if manifest&.lane&.is_delivery_lane == false and manifest&.lrs&.present? and manifest.manifest_lrs.map(&:status).any? { |status| status == "dispatched" } %>
           <td><input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>"></td>
         <% else %>
           <td> <input type="checkbox" class="manifest-checkbox" name="manifest_ids[]" value="<%= manifest.id %>" disabled></td>
