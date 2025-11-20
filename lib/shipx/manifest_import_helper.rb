@@ -108,7 +108,7 @@ module ManifestImportHelper
 				Rails.logger.info "[1.3] Event facility id: #{event_location_facility_id}"
 				raise APIError.new(message: "Unable to Dispatch", status: APIError::RecordInvalid) unless @manifest&.can_be_dispatched?(facility_ids)
 				Rails.logger.info "[1.4] Manifest #{@manifest.id} can be dispatched"
-				if @manifest.can_be_confirm?
+				if @manifest&.can_be_confirm?
 					Rails.logger.info "[1.5] Manifest can be confirmed — running"
 					confirm_before_dispatch_in_import(current_user)
 				end
@@ -477,7 +477,7 @@ module ManifestImportHelper
 		end
 
     def can_add_to_manifest?(lr, manifest)
-      lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest.dispatched? && manifest.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
+      lr.consignment_holds.detect { |ch| ch.stop_action?(:add_to_manifest, manifest: manifest) }.blank? && (!lr.outsourced_lr_pending? || (manifest.lane_consider_draft_lr? && lr.unconfirmed?)) && !manifest&.dispatched? && manifest&.lane.try(:provided_service_options).include?(lr.try(:provided_service_option))
     end
 
     def check_dispatch_pending_facilities(sp_facility_ids=[])
