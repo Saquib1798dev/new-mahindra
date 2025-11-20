@@ -219,7 +219,7 @@ module ManifestImportHelper
 						Rails.logger.info "[3.3.1] Processing LR #{lr.number} (id: #{lr.id})"
 						if lr.contract_id.blank? && lr.automatic_charge_computation_required?
 							lr.compute_rate_and_save
-							Rails.logger.info "[3.3.1.1] LR #{lr.id} rate computed successfully in #{(Time.current - start_lr_time).round(2)}s"
+							Rails.logger.info "[3.3.1.1] LR #{lr.id} rate computed successfully in #{(Time.current - start_time).round(2)}s"
 						end
 						Rails.logger.info "[3.3.2] Secondary challan found for LR #{lr.id} (id: #{sec_challan.id})"
 						sec_challan = lr.secondary_transport_order
