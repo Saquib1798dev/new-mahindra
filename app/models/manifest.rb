@@ -7296,7 +7296,8 @@ end
     generate_manifest_event({event_type: Event::CREATED, description: "#{self.class.name} - #{self.number} #{Event::CREATED}"})
   end
 
-  def generate_manifest_event(attrs={})
+  # Old dynamic finder (no longer supported in Rails 5)
+  def generate_manifest_event_old_code(attrs={})
     self.events.create!(:event_type => attrs[:event_type].presence || Event::GENERAL,
                       :description => attrs[:description].presence || nil,
                       :event_master_record_id => EventMasterRecord.find_by_entity_type_and_name("Manifest", attrs[:event_type].presence || Event::GENERAL).try(:id),
@@ -7304,6 +7305,26 @@ end
                       :updater_id => self.creator.try(:id),
                       :occurred_at => attrs[:occurred_at].presence || Time.current,
                       :event_location_facility_id => attrs[:event_location_facility_id].presence || nil)
+  end
+
+  # New Rails-5 style syntax
+  def generate_manifest_event(attrs = {})
+    event_type = attrs[:event_type].presence || Event::GENERAL
+
+    event_master_record = EventMasterRecord.find_by(
+      entity_type: "Manifest",
+      name: event_type
+    )
+
+    self.events.create!(
+      event_type: event_type,
+      description: attrs[:description].presence,
+      event_master_record_id: event_master_record.try(:id),
+      creator_id: self.creator.try(:id),
+      updater_id: self.creator.try(:id),
+      occurred_at: attrs[:occurred_at].presence || Time.current,
+      event_location_facility_id: attrs[:event_location_facility_id].presence
+    )
   end
 
   def set_origin_and_destination_facilities
