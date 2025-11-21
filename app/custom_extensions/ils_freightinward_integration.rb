@@ -96,11 +96,11 @@ private
   end
 
   def fetch_lr_number(invoice,lr)
-    customer_ref_number = invoice.transport_orders.map { |t| t.invoice&.customer_ref_number }.reject { |v| v.blank? }.uniq
+    customer_ref_number = invoice.transport_orders.map { |t| t.invoice&.customer_ref_number }&.reject { |v| v.blank? }.uniq
     if invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count == 1
       Rails.logger.info("IlsFreightinwardIntegration: Inside single trip for one invoice :#{invoice&.inspect}, lr :#{lr&.inspect}")
       return lr&.number || ""
-    elsif invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count > 1 && (customer_ref_number.present? && customer_ref_number&.first > 1)
+    elsif invoice&.transport_orders.select { |order| order.is_a?(Lr) }&.count > 1 && (customer_ref_number.present? && customer_ref_number&.count > 1)
       Rails.logger.info("IlsFreightinwardIntfegration: Inside elsif loop multiple trip for one invoice: #{invoice&.inspect}, lr: #{lr&.inspect}")
       return invoice&.transport_orders&.first&.number || ""
     else
