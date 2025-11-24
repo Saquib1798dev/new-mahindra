@@ -76,6 +76,19 @@ elsif Rails.env.development?
     config.server_middleware do |chain|
       chain.add SidekiqJobLogger
     end
+    begin
+      sidekiq_db_config = YAML.load_file(Rails.root.join("config", "development_sidekiq_database.yml"))[Rails.env]
+      ActiveRecord::Base.establish_connection(sidekiq_db_config)
+      Rails.logger.info "Sidekiq connected to custom DB: #{sidekiq_db_config['database']}"
+      Rails.logger.info "[SIDEKIQ-DB] Loaded from: sidekiq_database.yml"
+      Rails.logger.info "[SIDEKIQ-DB] Connected DB: #{sidekiq_db_config['database']}"
+      Rails.logger.info "[SIDEKIQ-DB] Host: #{sidekiq_db_config['host']}"
+      Rails.logger.info "[SIDEKIQ-DB] User: #{sidekiq_db_config['username']}"
+      Rails.logger.info "[SIDEKIQ-DB] User: #{sidekiq_db_config['pool']}"
+    rescue => e
+      Rails.logger.error "Sidekiq DB connection error: #{e.message}"
+    end
+
     # Use specific Redis configuration for development from a YAML file (if needed)
     config.redis = YAML.load_file(Rails.root.join('config', 'sidekiq', 'sidekiq_development.yml'))
     # Sidekiq::Logging.logger = Logger.new(File.join(Rails.root, 'log', 'sidekiq_development.log'))
@@ -98,6 +111,18 @@ elsif Rails.env == 'testing'
       config.server_middleware do |chain|
         chain.add SidekiqJobLogger
       end
+    begin
+      sidekiq_db_config = YAML.load_file(Rails.root.join("config", "testing_sidekiq_database.yml"))[Rails.env]
+      ActiveRecord::Base.establish_connection(sidekiq_db_config)
+      Rails.logger.info "Sidekiq connected to custom DB: #{sidekiq_db_config['database']}"
+      Rails.logger.info "[SIDEKIQ-DB] Loaded from: sidekiq_database.yml"
+      Rails.logger.info "[SIDEKIQ-DB] Connected DB: #{sidekiq_db_config['database']}"
+      Rails.logger.info "[SIDEKIQ-DB] Host: #{sidekiq_db_config['host']}"
+      Rails.logger.info "[SIDEKIQ-DB] User: #{sidekiq_db_config['username']}"
+      Rails.logger.info "[SIDEKIQ-DB] User: #{sidekiq_db_config['pool']}"
+    rescue => e
+      Rails.logger.error "Sidekiq DB connection error: #{e.message}"
+    end
       # Explicitly load the YAML configuration file
       redis_config_path = Rails.root.join('config', 'sidekiq', 'sidekiq_testing.yml')
     
