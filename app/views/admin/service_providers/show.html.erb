@@ -85,7 +85,8 @@
   <ul>
     <%unless @service_provider.subscribed_privileges.blank?%>
       <div class="accordion">
-        <% CompanyPrivilege.find_all_by_description(@service_provider.subscribed_privileges).group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value| %>
+        <%# CompanyPrivilege.find_all_by_description(@service_provider.subscribed_privileges).group_by(&:privilege_classification).sort_by(&:to_s).each do |key, value| %>
+        <% CompanyPrivilege.where(description: @service_provider.subscribed_privileges).group_by(&:privilege_classification).sort_by { |key, _| key.to_s }.each do |key, value| %>
           <h4><%= key.to_s.blank? ? "Others" : key.to_s %></h4>
           <div class="pane">
             <%for val in value%>
