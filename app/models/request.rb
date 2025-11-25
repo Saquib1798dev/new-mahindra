@@ -785,6 +785,7 @@ puts "Loading request.rb inside"
       Quote.transaction do
         flag = true
         current_booked_response = booked_service_provider_response
+        service_provider = booked_service_provider_response&.service_provider
         if current_booked_response.present?
           flag = current_booked_response.update_attributes!(:status => Response::REJECTED, :is_booked => false, 
                                                             :reason_for_reject => reason_for_reject,
@@ -799,13 +800,11 @@ puts "Loading request.rb inside"
         self.is_booked = false
         flag = flag && self.save!
         emr = EventMasterRecord.where(entity_type: "Manifest",name: "GENERAL").last
-        self.requestable.events.create!(:creator_id => current_user.id,
-                          :event_master_record_id => emr.try(:id),
-                          :occurred_at => Time.now,
-                          :location_type => 'event_facility',
-                          :event_location_facility_id => current_user.facility.try(:id),
-                          :event_location => current_user.facility.try(:name),
-                          :description => "Response rejected/canceled (Vehicle not placed)")
+        self.requestable.create_general_event({
+                description: "BA: #{service_provider&.name} rejected/canceled (Vehicle not placed).",
+                creator_id: current_user.id
+              })
+        status = true
         return flag
       end
     end
