@@ -798,7 +798,14 @@ puts "Loading request.rb inside"
         end
         self.is_booked = false
         flag = flag && self.save!
-
+        emr = EventMasterRecord.where(entity_type: "Manifest",name: "GENERAL").last
+        self.requestable.events.create!(:creator_id => current_user.id,
+                          :event_master_record_id => emr.try(:id),
+                          :occurred_at => Time.now,
+                          :location_type => 'event_facility',
+                          :event_location_facility_id => current_user.facility.try(:id),
+                          :event_location => current_user.facility.try(:name),
+                          :description => "Response rejected/canceled (Vehicle not placed)")
         return flag
       end
     end
