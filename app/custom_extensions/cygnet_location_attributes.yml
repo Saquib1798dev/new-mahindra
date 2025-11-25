@@ -30,8 +30,10 @@
     :gstin: "30AAFCM2530H1Z1"
     :location_name: "Mahindra Logistics Limited-GOA"
   :"GUJARAT":
-    :gstin: "24AAFCM2530H1ZU"
-    :location_name: "Mahindra Logistics Limited-GUJARAT"
+    :gstin: "24AACPH8447G002"
+    :location_name: "Cygnet_MLL"
+    # :gstin: "24AAFCM2530H1ZU"
+    # :location_name: "Mahindra Logistics Limited-GUJARAT"
   :"HARYANA":
     :gstin: "06AAFCM2530H1ZS"
     :location_name: "Mahindra Logistics Limited-HARYANA"
