@@ -801,7 +801,7 @@ puts "Loading request.rb inside"
         flag = flag && self.save!
         emr = EventMasterRecord.where(entity_type: "Manifest",name: "GENERAL").last
         self.requestable.create_general_event({
-                description: "BA: #{service_provider&.name} Response rejected/canceled (Vehicle not placed).",
+                description: "BA: #{service_provider&.name} rejected/canceled (Vehicle not placed).",
                 creator_id: current_user.id
               })
         status = true
