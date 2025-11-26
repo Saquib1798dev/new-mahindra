@@ -792,7 +792,8 @@ puts "Loading request.rb inside"
                                                             :reason_for_reject_additional_text => reason_for_reject_additional_text
                                                            )
           if procurement_request?
-            transport_orders.select { |to| to.response_id == current_booked_response.id }.map(&:destroy)
+            # Commenting this line prevents the TransportOrder (and its linked Challan) from being deleted, allowing the BA creation flow to work correctly after rejection.#I2007
+            # transport_orders.select { |to| to.response_id == current_booked_response.id }.map(&:destroy)
             remove_vehicle
             market_vehicle_auths.select { |mva| mva.request_id == self.id }.map(&:destroy)
           end
