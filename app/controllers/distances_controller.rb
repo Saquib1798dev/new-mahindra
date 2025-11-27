@@ -4,6 +4,9 @@ class DistancesController < DesktopController
   before_action :management_or_manage_permission
 
   def index
+    if params[:q].present?
+      @facility_pair = @facility_pair.joins("INNER JOIN coordinates AS destination_coordinates ON destination_coordinates.id = coordinate_pairs.destination_coordinate_id INNER JOIN facilities ON facilities.id = destination_coordinates.coordinatable_id AND destination_coordinates.coordinatable_type = 'Facility' INNER JOIN companies ON companies.id = facilities.company_id AND destination_coordinates.coordinatable_type = 'Facility'").where("companies.name LIKE :search OR companies.code LIKE :search", search: "%#{params[:q]}%")
+    end
     @facility_pair = @facility_pair.paginate :page => params[:page], :per_page => 30
     @is_self       = @current_company_id == @facility.try(:company).try(:id)
   end
