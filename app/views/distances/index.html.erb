@@ -3,7 +3,21 @@
 <% else %>
   <%= tabnav :customer_facility %>
 <% end %>
-<p class="bigger_font">Distance of <strong><%= @facility.full_name %></strong></p>
+<div class="secondary float_right">
+
+</div>
+<div style="display: flex; align-items: center; gap: 15px;">
+  <div class="bigger_font" style="float:right; width: 70%;">
+    Distance of <strong><%= @facility.full_name %></strong>
+  </div>
+  <div style="float:right; width: 25%;">
+    <%= form_tag distances_path(facility_id: params[:facility_id]), method: :get, id: "search" do %>
+      <%=  hidden_field_tag :facility_id,  params[:facility_id] %>
+      <%= text_field_tag :q, params[:q], id: "search_text_field" %>
+      <%= submit_tag 'search', id: "search_submit" %>
+    <% end %>
+  </div>
+</div>
 <% if @facility_pair.empty? %>
   <p class="bigger_font"> No distance found, <%= facebox_link_to "add one", :url => new_distance_path(:facility_id => @facility.id), :method => :get, :html => {:class => "highlight"} %></p>
 <% else %>
