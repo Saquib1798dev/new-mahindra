@@ -650,6 +650,54 @@ end
            render :action => 'reject_booked_response'
         end
       elsif @quote.reject_booked_response(@reason_for_reject_code, @reason_for_reject_code)
+        if @quote&.requestable&.reference_number.present?
+          @requestable = @quote&.requestable
+          @trip = @requestable
+
+          if @requestable.is_a?(Manifest) || @requestable.is_a?(Lr)
+            @procurement_request = @requestable.procurement_request
+          elsif @requestable.is_a?(Quote)
+            @procurement_request = @requestable.procurement_requests.compact.uniq
+            @manifest = Manifest.find_by_id(params[:trip_id].to_i) if params[:trip_id].present?
+            @procurement_request = @manifest.present? ? @procurement_request.last : @procurement_request.first
+          elsif @requestable.is_a?(VehicleOrder)
+            @procurement_request = @requestable.procurement_request
+          end
+          if @procurement_request.try(:requires_reprocurement?) && !@manifest.present?
+            @procurement_request.destroy
+            @procurement_request = nil
+            @requestable.reload
+          end
+          @procurement_request = @requestable.build_new_procurement_request if @procurement_request.blank?
+          @procurement_request.can_request_create_responses = false
+          @procurement_request.current_user = current_user
+          @procurement_request.status = Quote::PROCESSED
+          @procurement_request.is_full_load = true
+
+          Rails.logger.info("Kuber procurement_request for challan:  #{@procurement_request.inspect}")
+
+          @procurement_request.save  ### Save Quote
+
+
+          if @procurement_request.is_a?(Quote) &&  @procurement_request.permissions.blank?
+            @procurement_request.initialize_permissions
+            @procurement_request.permissions.map(&:save)
+          end
+
+          @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
+          @document.service_provider_id = @service_provider.id
+          # @document.save ### Save Challan
+            if @procurement_request.try(:requestable).is_a?(Quote)
+              @document.request_id = @procurement_request.id
+              @document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
+            end
+          @document.build_transport_order_extension.save  ###
+          @trip.update_attributes!(from_challan_id: @document.id)
+          # @procurement_request.save
+          @document.request_id = @procurement_request.id
+          Rails.logger.info("Kuber document for challan:  #{@document.inspect}")
+          @document.save
+        end
         flash[:notice] = "Update successful."
         if params[:from_ba]
            redirect_to booked_responses_quotes_path
