@@ -44,14 +44,14 @@
             </td>
           </tr>
         <% end %>
-        <tr>
-          <td><b>OPA Distance:</b></td>
-          <td><%= @consignment.try(:pickup_distance) %> Km</td>
-        </tr>
-        <tr>
-          <td><b>ODA Distance:</b></td>
-          <td><%= @consignment.try(:delivery_distance) %> Km</td>
-        </tr>
+        <!--<tr>
+              <td><b>OPA Distance:</b></td>
+              <td><%= @consignment.try(:pickup_distance) %> Km</td>
+            </tr>
+            <tr>
+              <td><b>ODA Distance:</b></td>
+              <td><%= @consignment.try(:delivery_distance) %> Km</td>
+            </tr>-->
         <tr>
           <td><b>Actual Distance:</b></td>
           <td><%= @consignment&.fetch_facility_pair&.map_distance&.to_f || 0.0 %> Km</td>
