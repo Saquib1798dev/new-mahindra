@@ -685,7 +685,7 @@ end
           end
 
           @document = @procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
-          @document.service_provider_id = @service_provider.id
+          @document.service_provider_id = @requestable&.service_provider&.id
           # @document.save ### Save Challan
             if @procurement_request.try(:requestable).is_a?(Quote)
               @document.request_id = @procurement_request.id
