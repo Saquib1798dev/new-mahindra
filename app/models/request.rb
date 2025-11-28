@@ -799,34 +799,6 @@ puts "Loading request.rb inside"
         end
         self.is_booked = false
         flag = flag && self.save!
-        self.requestable.create_general_event({
-                description: "BA: #{service_provider&.name} rejected/canceled (Vehicle not placed).",
-                creator_id: current_user.id
-              })
-        status = true
-        procurement_request.reload
-        procurement_request = @requestable.build_new_procurement_request if procurement_request.blank?
-        procurement_request.can_request_create_responses = false
-        procurement_request.current_user = current_user
-        procurement_request.status = Quote::PROCESSED
-        procurement_request.is_full_load = true
-        procurement_request.save
-
-        if procurement_request.is_a?(Quote) && procurement_request.permissions.blank?
-          procurement_request.initialize_permissions
-          procurement_request.permissions.map(&:save)
-        end
-
-        document = procurement_request.is_full_load? ? current_company.challans.new : current_company.outgoing_lrs.new
-        document.service_provider_id = @service_provider.id
-        if @procurement_request.try(:requestable).is_a?(Quote)
-          document.request_id = @procurement_request.id
-          document.all_documents_for_quote_created = @procurement_request.requestable.last_document_for_request?
-        end
-        document.build_transport_order_extension.save
-        @trip.update_attributes!(from_challan_id: document.id)
-        document.request_id = @procurement_request.id
-        document.save
         return flag
       end
     end
