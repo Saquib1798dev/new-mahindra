@@ -3523,7 +3523,7 @@ class Company < ActiveRecord::Base
         self.id
       )
     else
-      Rails.logger.info("🔁 Sidekiq inactive - falling back to Delayed Job for Company(#{self.id})")
+      Rails.logger.info("Sidekiq inactive - falling back to Delayed Job for Company(#{self.id})")
       send_later(:initiate_xapian_reindex_for_relationship_offline)
     end    
   end

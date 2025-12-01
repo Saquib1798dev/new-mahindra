@@ -2646,7 +2646,7 @@ class User < ActiveRecord::Base
         # sso.transmit_new_user
         if SidekiqWorker.is_worker_active?(SSOTransmitNewUserWorker)
           Rails.logger.info("User---send_user_to_sso---SSOTransmitNewUserWorker---")
-          SSOTransmitNewUserWorker.perform_async(self.id,  AppRequestConcern.user_access_token)
+          SSOTransmitNewUserWorker.perform_async(self.id, AppRequestConcern.user_access_token)
         else
           Rails.logger.info("User---send_user_to_sso---DelayedJob---")
           sso.send_later(:transmit_new_user)
