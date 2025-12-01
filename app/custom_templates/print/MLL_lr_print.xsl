@@ -180,7 +180,15 @@
         <strong>Address:</strong>
       </td>
       <td style="width: 35%; height: 55px;">
-        <xsl:value-of select="consignee-company-name" /><br/>
+        <!--<xsl:value-of select="consignee-company-name" /><br/>-->
+        <xsl:choose>
+          <xsl:when test="bmw-consignee-name">
+              <xsl:value-of select="bmw-consignee-name" /><br/>
+          </xsl:when>
+          <xsl:otherwise>
+              <xsl:value-of select="consignee-company-name" /><br/>
+          </xsl:otherwise>
+        </xsl:choose>
         <xsl:value-of select="consignee-address-line1"/>,
         <xsl:value-of select="consignee-address-line2"/>,<!--<br/>-->
         <xsl:if test="consignee-address-line3 != ''">
