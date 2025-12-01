@@ -198,7 +198,7 @@ class ManifestsController < DesktopController
       lr_ids.each_slice(5) do |ids|
         if SidekiqWorker.is_worker_active?(AsyncConfirmDraftLrsWorker)
           Rails.logger.info("manifests-controller---confirm_draft_lrs---AsyncConfirmDraftLrsWorker---")
-          AsyncConfirmDraftLrsWorker.set(queue: 'default').perform_async(@manifest.id, ids, params.to_unsafe_h.deep_symbolize_keys)
+          AsyncConfirmDraftLrsWorker.set(queue: 'default').perform_in(10.seconds, @manifest.id, ids, params.to_unsafe_h.deep_symbolize_keys)
         else
           Rails.logger.info("manifests-controller---confirm_draft_lrs---DelayedJob---")
           @manifest.send_later(:aysnc_confirm_draft_lrs, ids, params.as_json.with_indifferent_access)

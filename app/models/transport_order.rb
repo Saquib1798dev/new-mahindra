@@ -4226,7 +4226,7 @@ class TransportOrder < ActiveRecord::Base
       if SidekiqWorker.is_worker_active?(UpdatePodRecordStatusWorker)
         Rails.logger.info("TransportOrder---record_pod_event!---UpdatePodRecordStatusWorker---")
         UpdatePodRecordStatusWorker.perform_in(
-          20.seconds,
+          15.seconds,
           self.class.name,
           self.id,
           user_id,

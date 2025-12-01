@@ -2090,7 +2090,7 @@ class ConsignmentsController < DesktopController
             Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
           
             UpdatePodRecordStatusWorker.perform_in(
-              20.seconds,
+              15.seconds,
               consignment&.class&.name,
               consignment&.id,
               current_user.try(:id),
@@ -2966,7 +2966,7 @@ class ConsignmentsController < DesktopController
       Rails.logger.info("consignment---UpdatePodRecordStatusWorker---")
     
       UpdatePodRecordStatusWorker.perform_in(
-        20.seconds,
+        15.seconds,
         consignment&.class&.name,
         consignment&.id,
         current_user.id,

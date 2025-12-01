@@ -480,7 +480,7 @@ class Event < ActiveRecord::Base
         lrs = event_type == DISPATCHED ? eventable.added_lrs : eventable.lrs
         if SidekiqWorker.is_worker_active?(UpdateLastEventAtWorker)
           Rails.logger.info("Event---offline_eventable_updates---TriggerGpsReachedDestinationEventWorker---")
-          lrs.select { |lr| !lr.delivered? && !lr.canceled? }.each { |lr| UpdateLastEventAtWorker.perform_in(30.seconds, lr.id) }
+          lrs.select { |lr| !lr.delivered? && !lr.canceled? }.each { |lr| UpdateLastEventAtWorker.perform_in(5.seconds, lr.id) }
         else
           Rails.logger.info("Event---offline_eventable_updates---DelayedJob---")
           lrs.select { |lr| !lr.delivered? && !lr.canceled? }.each { |lr| lr.send_later(:update_last_event_at!) }

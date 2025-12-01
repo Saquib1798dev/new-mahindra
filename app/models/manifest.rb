@@ -390,7 +390,7 @@ class Manifest < ActiveRecord::Base
       end
       if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
         Rails.logger.info("Manifest---unload_lrs---UpdateSubManifestWeightAndVolumeWorker---")
-        UpdateSubManifestWeightAndVolumeWorker.perform_in(30.seconds, self&.id, planned_stop&.id)
+        UpdateSubManifestWeightAndVolumeWorker.perform_in(25.seconds, self&.id, planned_stop&.id)
       else
         Rails.logger.info("Manifest---unload_lrs---DelayedJob---")
         self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
@@ -1156,7 +1156,7 @@ class Manifest < ActiveRecord::Base
   def close!(time=nil, recompute_sub_manifest_wt=true, close_location_id = nil, complete=false, canceled=false, force=false, close_notes=nil)
     return if closed?
     Manifest.transaction do
-      visible_planned_stops.map { |ps| SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker) ? UpdateSubManifestWeightAndVolumeWorker.perform_in(30.seconds, self&.id, ps&.id) : self.send_later(:update_sub_manifest_weight_and_volume, ps) } if recompute_sub_manifest_wt
+      visible_planned_stops.map { |ps| SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker) ? UpdateSubManifestWeightAndVolumeWorker.perform_in(25.seconds, self&.id, ps&.id) : self.send_later(:update_sub_manifest_weight_and_volume, ps) } if recompute_sub_manifest_wt
       remove_attempted_lrs if is_out_for_pickup?
       device_tokens.clear if device_tokens.present? 
       auto_generate_manifest_stops if auto_generate_manifest_stops?
@@ -4526,7 +4526,7 @@ class Manifest < ActiveRecord::Base
     
     if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
       Rails.logger.info("Manifest---unload_manifest_lr_on_split---UpdateSubManifestWeightAndVolumeWorker---")
-      UpdateSubManifestWeightAndVolumeWorker.perform_in(30.seconds, self&.id, planned_stop&.id)
+      UpdateSubManifestWeightAndVolumeWorker.perform_in(25.seconds, self&.id, planned_stop&.id)
     else
       Rails.logger.info("Manifest---unload_manifest_lr_on_split---DelayedJob---")
       self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
@@ -5775,7 +5775,7 @@ class Manifest < ActiveRecord::Base
 
           if SidekiqWorker.is_worker_active?(UpdateSubManifestWeightAndVolumeWorker)
             Rails.logger.info("Manifest---change_mlr_exit_facility---UpdateSubManifestWeightAndVolumeWorker---")
-            UpdateSubManifestWeightAndVolumeWorker.perform_in(30.seconds, self&.id, planned_stop&.id)
+            UpdateSubManifestWeightAndVolumeWorker.perform_in(25.seconds, self&.id, planned_stop&.id)
           else
             Rails.logger.info("Manifest---change_mlr_exit_facility---DelayedJob---")
             self.send_later(:update_sub_manifest_weight_and_volume, planned_stop)
