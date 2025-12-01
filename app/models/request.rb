@@ -799,6 +799,10 @@ puts "Loading request.rb inside"
         end
         self.is_booked = false
         flag = flag && self.save!
+        self.requestable.create_general_event({
+                description: "BA: #{service_provider&.name} rejected/canceled (Vehicle not placed).",
+                creator_id: current_user.id
+              })
         return flag
       end
     end
