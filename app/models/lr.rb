@@ -2827,6 +2827,10 @@ extend Memoist
       unless (rec.try(:state) == "created")
         op[:builder].tag!('lr-dispatch-date', TranstechHelper.notify_date_without_time(rec.dispatch_date))
       end
+      if rec.consignor_company_id.eql?(54377) || rec.consignor_company_name.eql?("BMW INDIA PVT LTD")
+        op[:builder].tag!('bmw-consignee-name', rec&.consignee_facility_name)
+      end
+
       supplementary_service_orders.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[service_orders_proc])
       rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_to_charges], root: 'charges')
       master_lr.consignment_invoice.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_consignment_invoices], root: 'consignment_invoices')
