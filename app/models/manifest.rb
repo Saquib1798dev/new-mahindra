@@ -6725,7 +6725,7 @@ end
         end
 
         # Prevent duplicate LR number generation
-        if lr&.number&.present?
+        if  lr&.number.present? && lr.number != "draft" && lr.number.match?(/\d/)
           Rails.logger.warn("Duplicate LR number creation detected: #{number} (LR ID: #{lr_id})")
           error_list << "Duplicate LR creation number: #{number} for LR ID #{lr_id}"
           next
