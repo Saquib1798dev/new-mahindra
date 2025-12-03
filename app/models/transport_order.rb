@@ -4888,7 +4888,7 @@ class TransportOrder < ActiveRecord::Base
     if SidekiqWorker.is_worker_active?(TriggerAnalyticsToWorker)
       Rails.logger.info("transport_order.rb---TriggerAnalyticsWorker---#{self.id}")
       # TriggerAnalyticsToWorker.perform_async(self.id)
-      TriggerAnalyticsToWorker.perform_in(2.minute, self.id)
+      TriggerAnalyticsToWorker.perform_in(5.minute, self.id)
     else
       Rails.logger.info("transport_order.rb---trigger_analytics_jobs_for_related_models_for_lr---")
       self.send_later(:trigger_analytics_jobs_for_related_models_for_to)

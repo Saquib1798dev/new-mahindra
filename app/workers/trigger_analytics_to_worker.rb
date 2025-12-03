@@ -12,8 +12,5 @@ class TriggerAnalyticsToWorker
   rescue ActiveRecord::RecordNotFound => e
     Rails.logger.error "TriggerAnalyticsToWorker: Not found ID=#{to_id} (#{e.class}: #{e.message})"
     raise e
-  rescue StandardError => e
-    Rails.logger.error "TriggerAnalyticsToWorker: Error for ID=#{to_id} -> #{e.class}: #{e.message})"
-    raise e
   end
 end
