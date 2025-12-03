@@ -321,7 +321,7 @@ class Challan < TransportOrder
         if gps_device.present? && !(requestable.is_a?(Manifest) && requestable.can_record_google_api_distance?)
           if SidekiqWorker.is_worker_active?(TriggerGpsDispatchEventWorker)
             Rails.logger.info("Challan---dispatch!---TriggerGpsDispatchEventWorker---")
-            TriggerGpsDispatchEventWorker.perform_in(20.seconds, self&.id, d_event&.id, d_event&.class&.name)
+            TriggerGpsDispatchEventWorker.perform_in(1.minutes, self&.id, d_event&.id, d_event&.class&.name)
           else
             Rails.logger.info("Challan---dispatch!---DelayedJob---")
             self.send_later(:trigger_gps_dispatch_event, d_event)
