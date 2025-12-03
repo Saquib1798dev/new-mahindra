@@ -337,7 +337,20 @@
       <td><strong>Remarks</strong></td>
     </tr>
     <tr style="height: 40px;">
-        <td><xsl:value-of select='invoice-number'/>&#160;</td>
+        <!--<td><xsl:value-of select='invoice-number'/>&#160;</td>-->
+        <td>
+          <xsl:choose>
+            <xsl:when test="dummy-invoice-number = 'true'">
+              <!-- show blank -->
+              &#160;
+            </xsl:when>
+            <xsl:otherwise>
+              <!-- show actual invoice -->
+              <xsl:value-of select="invoice-number" />
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
+
         <td>
 	  <!--<xsl:for-each select="lr-contents/lr-content/product-name[not(.=preceding::*)]">
             <xsl:value-of select="."/>,&#160;
