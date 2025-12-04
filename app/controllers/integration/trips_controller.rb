@@ -872,36 +872,49 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def create_consignment_invoice(consignment_data)
-    @lr_cons_inv = @consignment.consignment_invoices.new(
-      eway_bill_status: "not_required",
-      added_by: "api",
-      creator_id: current_user.id.presence,
-      delivery_order_number: consignment_data[:delivery_order_number],
-      invoice_number: consignment_data[:invoice_number].to_s,
-      invoice_date: consignment_data[:invoice_date],
-      invoice_value: consignment_data[:invoice_value],
-      cod_amount: consignment_data[:cod_amount],
-      pickable_units: consignment_data[:pickable_units],
-      weight: consignment_data[:weight],
-      weight_measure: consignment_data[:weight_measure],
-      volumetric_weight: consignment_data[:volumetric_weight],
-      eway_bill_number: consignment_data[:eway_bill_number],
-      eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
-    )
-    if @lr_cons_inv.save
-      @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
-      @consignment.save
-      @consignment.reload
-    else
-      Rails.logger.error "Rendering error response:#{@lr_cons_inv.errors.full_messages.inspect}"
-      # Raise with LR number for clarity
-      Rails.logger.error("[INVOICE CREATE] Failed for LR #{@consignment&.number}: #{@lr_cons_inv.errors.full_messages.inspect}")
-      return {
-        success: false,
-        error: @lr_cons_inv.errors.full_messages
-      }
+    return { success: false, error: ["Consignment not persisted"] } unless @consignment&.persisted?
+
+    # Detect dummy invoice if needed
+    # dummy_invoice = @consignment.consignment_invoices.find_by("invoice_number ILIKE ?", '%mlogdum%')
+    dummy_invoice = @consignment.consignment_invoices.where("invoice_number LIKE ?", "%mlogdum%").first
+
+
+    # Wrap only invoice creation in transaction
+    ConsignmentInvoice.transaction do
+      @lr_cons_inv = @consignment.consignment_invoices.new(
+        eway_bill_status: "not_required",
+        added_by: "api",
+        creator_id: current_user.id.presence,
+        delivery_order_number: consignment_data[:delivery_order_number],
+        invoice_number: consignment_data[:invoice_number].to_s,
+        invoice_date: consignment_data[:invoice_date],
+        invoice_value: consignment_data[:invoice_value],
+        cod_amount: consignment_data[:cod_amount],
+        pickable_units: consignment_data[:pickable_units],
+        weight: consignment_data[:weight],
+        weight_measure: consignment_data[:weight_measure],
+        volumetric_weight: consignment_data[:volumetric_weight],
+        eway_bill_number: consignment_data[:eway_bill_number],
+        eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
+      )
+
+      unless @lr_cons_inv.save
+        Rails.logger.error "[INVOICE CREATE] Failed for LR #{@consignment.number}: #{@lr_cons_inv.errors.full_messages.inspect}"
+        return { success: false, error: @lr_cons_inv.errors.full_messages }
+      end
+
+      # Delete dummy invoice only after successful creation
+      dummy_invoice&.destroy
+
+      # Safely update LR invoice_number
+      @consignment.reload if @consignment.persisted?
+      invoice_numbers = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+      @consignment.update_columns(invoice_number: invoice_numbers)
+
+      { success: true }
     end
   end
+
 
   def if_consignor_address_not_provided(params)
     ### Set Static value
