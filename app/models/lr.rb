@@ -2741,17 +2741,21 @@ extend Memoist
     end
 
     _consignment_invoices = Proc.new do |op, rec|
-      op[:builder].tag!('invoice-number', rec.invoice_number)
+      # op[:builder].tag!('invoice-number', rec.invoice_number)
       # true = dummy invoice
       # false = normal invoice
       allowed_ids = [461511]
-      if allowed_ids.include?(service_provider&.id) &&
-        rec.invoice_number.to_s.start_with?("mlogdum")
-        is_dummy = true
-      else
-        is_dummy = false
-      end
+      invoice_numbers = rec.invoice_number.to_s.split(',').map(&:strip)
+
+      # Only consider it dummy if all invoices are dummy AND service provider is allowed
+      is_dummy = allowed_ids.include?(service_provider&.id) &&
+                 invoice_numbers.all? { |inv| inv.start_with?("mlogdum") }
+
+      # For XML: send only non-dummy invoices
+      normal_invoices = invoice_numbers.reject { |inv| inv.start_with?("mlogdum") }.join(', ')
+
       op[:builder].tag!('dummy-invoice-number', is_dummy)
+      op[:builder].tag!('invoice-number', normal_invoices.presence)
 
       op[:builder].tag!('delivery-order-number', rec.delivery_order_number)
       op[:builder].tag!('invoice-date', rec.invoice_date)
@@ -2804,17 +2808,21 @@ extend Memoist
       op[:builder].tag!('total-packages', rec.try(:number_of_pieces))
       op[:builder].tag!('dispatch-date', TranstechHelper.notify_date(rec.try(:dispatch_date)))
       op[:builder].tag!('indent-reference-number', rec.request.try(:invoice_number))
-      op[:builder].tag!('invoice-number', print_invoice_number)
+      # op[:builder].tag!('invoice-number', print_invoice_number)
       # true = dummy invoice
       # false = normal invoice
       allowed_ids = [461511]
-      if allowed_ids.include?(service_provider&.id) &&
-        rec.invoice_number.to_s.start_with?("mlogdum")
-        is_dummy = true
-      else
-        is_dummy = false
-      end
+      invoice_numbers = rec.invoice_number.to_s.split(',').map(&:strip)
+
+      # Only consider it dummy if all invoices are dummy AND service provider is allowed
+      is_dummy = allowed_ids.include?(service_provider&.id) &&
+                 invoice_numbers.all? { |inv| inv.start_with?("mlogdum") }
+
+      # For XML: send only non-dummy invoices
+      normal_invoices = invoice_numbers.reject { |inv| inv.start_with?("mlogdum") }.join(', ')
+
       op[:builder].tag!('dummy-invoice-number', is_dummy)
+      op[:builder].tag!('invoice-number', normal_invoices.presence)
 
       op[:builder].tag!('total-charge-in-words', rec.try(:total_charge_in_words))
       op[:builder].tag!('currency-code', shipx_customer.try(:currency_code))
