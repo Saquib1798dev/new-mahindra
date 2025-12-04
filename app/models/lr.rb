@@ -2745,7 +2745,7 @@ extend Memoist
       # true = dummy invoice
       # false = normal invoice
       allowed_ids = [461511]
-      if allowed_ids.include?(rec&.service_provider&.id) &&
+      if allowed_ids.include?(service_provider&.id) &&
         rec.invoice_number.to_s.start_with?("mlogdum")
         is_dummy = true
       else
@@ -2808,7 +2808,7 @@ extend Memoist
       # true = dummy invoice
       # false = normal invoice
       allowed_ids = [461511]
-      if allowed_ids.include?(rec&.service_provider&.id) &&
+      if allowed_ids.include?(service_provider&.id) &&
         rec.invoice_number.to_s.start_with?("mlogdum")
         is_dummy = true
       else
@@ -2841,7 +2841,7 @@ extend Memoist
       op[:builder].tag!('consignor-gst', bill_to_facility_gst)
       op[:builder].tag!('creator-name', rec.creator&.name)
       op[:builder].tag!('trip-number', lr_print_trip_number(rec))
-      service_provider_id = rec&.service_provider_id
+      service_provider_id = service_provider&.id
       op[:builder].tag!('service-provider-id', service_provider_id.eql?(461511) ? '' : service_provider_id)
       op[:builder].tag!('trip-challan-number', lr_print_trip_challan_number(rec))
       op[:builder].tag!('trip-truck-category',lr_print_trip_vehicle_truck_category(rec))
