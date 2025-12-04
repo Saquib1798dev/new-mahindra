@@ -875,7 +875,9 @@ class Integration::TripsController < Integration::IntegrationsController
     return { success: false, error: ["Consignment not persisted"] } unless @consignment&.persisted?
 
     # Detect dummy invoice if needed
-    dummy_invoice = @consignment.consignment_invoices.find_by("invoice_number ILIKE ?", '%mlogdum%')
+    # dummy_invoice = @consignment.consignment_invoices.find_by("invoice_number ILIKE ?", '%mlogdum%')
+    dummy_invoice = @consignment.consignment_invoices.where("invoice_number LIKE ?", "%mlogdum%").first
+
 
     # Wrap only invoice creation in transaction
     ConsignmentInvoice.transaction do
