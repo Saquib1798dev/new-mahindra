@@ -196,8 +196,18 @@ class SapInvoiceMaster
     b = Time.at(Time.now - a).utc.strftime "%M:%S"
     response_hash = JSON.parse(res.body.presence || "{}").to_h
     Rails.logger.info("SAP Customer Invoice Sim Response: #{response_hash}")
-    message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:last).try(:[], "MESSAGE")
-    message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:first).try(:[], "MESSAGE") if message.blank?
+    # message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:last).try(:[], "MESSAGE")
+    # message = response_hash.try(:[],"Record").try(:first).try(:[], "MESSAGE_DETAILS").try(:to_a).flatten.try(:first).try(:[], "MESSAGE") if message.blank?
+    message = if response_hash.present? && response_hash["Record"].present?
+      record = response_hash["Record"].to_a.first
+        if record && record["MESSAGE_DETAILS"].present?
+          message_details = record["MESSAGE_DETAILS"].to_a
+          message_details.last&.[]("MESSAGE") || message_details.first&.[]("MESSAGE")
+        end
+      end
+    # Default to nil if nothing found
+    message ||= nil
+    Rails.logger.info("SAP Customer Invoice Sim Message: #{message.presence || 'No message received'}")
     generate_general_event("SAP Simulation Response: #{message}") if message.present?
     if SidekiqWorker.is_worker_active?(CsvFileUpdateWorker)
       Rails.logger.info("SapInvoiceMaster---post_simulation---CsvFileUpdateWorker---")
