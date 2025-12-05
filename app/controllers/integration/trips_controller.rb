@@ -1168,7 +1168,7 @@ class Integration::TripsController < Integration::IntegrationsController
           indifferent_params[:consignment_invoices].each do |consignment_invoice|
           ConsignmentInvoice.transaction do
               # 1. Detect dummy invoice in LR
-              dummy_invoice = lr.consignment_invoices.find_by("invoice_number ILIKE ?", "%mlogdum%")
+              dummy_invoice = lr.consignment_invoices.find_by("invoice_number LIKE ?", "%mlogdum%")
               cons_inv = lr.consignment_invoices.new(consignment_invoice)
               cons_inv.eway_bill_status = "not_required"
               cons_inv.added_by = "api"
@@ -1220,7 +1220,7 @@ class Integration::TripsController < Integration::IntegrationsController
       indifferent_params[:consignment_invoices].each do |consignment_invoice|
         ConsignmentInvoice.transaction do
           # 1. Detect dummy invoice (mlogdum)
-          dummy_invoice = lr.consignment_invoices.find_by("invoice_number ILIKE ?", '%mlogdum%')
+          dummy_invoice = lr.consignment_invoices.find_by("invoice_number LIKE ?", '%mlogdum%')
           cons_inv = lr.consignment_invoices.new(consignment_invoice)
           cons_inv.eway_bill_status = "not_required"
           cons_inv.added_by = "api"
