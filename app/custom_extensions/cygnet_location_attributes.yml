@@ -55,9 +55,9 @@
   :"MADHYA PRADESH":
     :gstin: "23AAFCM2530H1ZW"
     :location_name: "Mahindra Logistics Limited-MADHYAPRADESH"
-  :"MAHARASHTRA":
-    :gstin: "27AAFCM2530H1ZO"
-    :location_name: "MAHINDRA LOGISTICS MAHARASHTRA"
+  # :"MAHARASHTRA":
+  #   :gstin: "27AAFCM2530H1ZO"
+  #   :location_name: "MAHINDRA LOGISTICS MAHARASHTRA"
   :"MANIPUR":
     :gstin: "18AAFCM2530H1ZN"
     :location_name: "Mahindra Logistics Limited-ASSAM"
@@ -106,3 +106,7 @@
   :"DEFAULT":
     :gstin: "27AAFCM2530H1ZO"
     :location_name: "Mahindra Logistics Limited-MAHARASHTRA"
+  :"MAHARASHTRA":
+    :gstin: "27AACPH8447G002"
+    :location_name: "Mahindra Mah EINV TEST"
+  
