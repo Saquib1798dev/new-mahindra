@@ -2808,7 +2808,7 @@ extend Memoist
       op[:builder].tag!('total-packages', rec.try(:number_of_pieces))
       op[:builder].tag!('dispatch-date', TranstechHelper.notify_date(rec.try(:dispatch_date)))
       op[:builder].tag!('indent-reference-number', rec.request.try(:invoice_number))
-      # op[:builder].tag!('invoice-number', print_invoice_number)
+      op[:builder].tag!('invoice-number', print_invoice_number)
       # true = dummy invoice
       # false = normal invoice
       allowed_ids = [461511]
