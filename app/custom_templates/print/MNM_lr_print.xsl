@@ -363,10 +363,25 @@
   <xsl:apply-templates mode="barcode_block" select="."/>
   <div class= "primary" style="padding:5px 7px;">
     <strong>Declared Value:</strong>&#160;&#8377;
-    <u>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+    <!--<u>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
     <xsl:if test="consignment-value !=''">
     <xsl:value-of select='format-number(consignment-value, "#0.00")'/>
-    </xsl:if>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</u><br/>
+    </xsl:if>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</u><br/>-->
+    <u>
+      <xsl:choose>
+        <!-- If consignment-value exists -->
+        <xsl:when test="string(consignment-value) != ''">
+          <xsl:value-of select="format-number(consignment-value, '#0.00')" />
+        </xsl:when>
+
+        <!-- Otherwise show SUM of invoice values -->
+        <xsl:otherwise>
+          <xsl:value-of select="format-number(sum(consignment-invoices/consignment-invoice/invoice-value), '#0.00')" />
+        </xsl:otherwise>
+
+      </xsl:choose>
+    </u>
+    <br/>
   <p style="font-size: 7pt;">
     I/We do hereby certify that the above particulars of goods consigned by me/us
     have been correctly entered into and the consignement is booked with
