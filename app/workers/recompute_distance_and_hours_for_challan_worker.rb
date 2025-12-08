@@ -3,9 +3,13 @@ class RecomputeDistanceAndHoursForChallanWorker
   sidekiq_options queue: 'default'
 
   def perform(challan_id)
-    challan = Challan.find_by(id: challan_id)
-    return unless challan
-
-    challan.send(:recompute_distance_and_hours)
+    begin
+      challan = Challan.find(challan_id)
+      challan.send(:recompute_distance_and_hours)
+    rescue ActiveRecord::RecordNotFound
+      logger.error("Challan with ID #{challan_id} not found")
+    rescue StandardError => e
+      logger.error("Error occurred while recomputing distance and hours for Challan #{challan_id}: #{e.message}")
+    end
   end
 end
