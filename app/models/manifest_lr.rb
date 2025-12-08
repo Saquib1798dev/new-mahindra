@@ -48,11 +48,32 @@ class ManifestLr < ActiveRecord::Base
   scope :unloaded_or_being_unloaded, -> {where(status: [STATUS_BEING_UNLOADED, STATUS_UNLOADED, STATUS_UNLOADED_WITH_ERROR])}
 
 
+  before_create :store_old_count
+  after_create :update_challan_consignee_and_consignor
+
   def self.in_another_manifest?(lr_id, current_manifest_id)
     return if lr_id.blank? || current_manifest_id.blank?
     self.where(lr_id: lr_id).
                 where('manifest_id != ?', current_manifest_id).
                 where('status not in (?)', ManifestLr::UNLOADED_STATUS_LIST).exists?
+  end
+
+  def store_old_count
+    @old_count =  manifest&.manifest_lrs&.count
+  end
+
+  def update_challan_consignee_and_consignor
+    Rails.logger.info("inside compare_old_and_new_count")
+    new_count = manifest&.manifest_lrs&.count
+    Rails.logger.info("compare old count #{@old_count} new count #{new_count}")
+
+    # update challan's consignee & consignor if lr added after challan creation
+    if new_count > @old_count
+      origin_id,destination_id = manifest.try(:determine_origin_and_destination)
+      if origin_id.present? && destination_id.present?
+        manifest.challan.update_consignor_and_consignee_address(origin_id,destination_id)
+      end
+    end
   end
 
   def update_return_lr
