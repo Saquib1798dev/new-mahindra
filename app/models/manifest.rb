@@ -6716,11 +6716,12 @@ end
         attrs_hash[:weight_updated_manually] = true if lr.weight != weight
 
         Lr.transaction do
-          lr.lr_contents.first.update_attributes(units: units) if units.present?
+          Rails.logger.info("Inside this method aysnc_confirm_draft_lrs: #{lr&.inspect}")
+          lr.lr_contents&.first&.update_attributes(units: units) if lr&.consignment_invoice&.present? && units.present?
           if lr.consignment_invoice.present?
-            lr.consignment_invoice.first.update_attributes(eway_bill_number: eway_bill_number) if eway_bill_number.present?
-            lr.consignment_invoice.first.update_attributes(consolidate_eway_bill_number: consolidate_eway_bill_number) if consolidate_eway_bill_number.present?
-            lr.consignment_invoice.first.update_attributes(eway_bill_expiry_date: eway_expiry_date) if eway_expiry_date.present?
+            lr.consignment_invoice&.first&.update_attributes(eway_bill_number: eway_bill_number) if eway_bill_number.present?
+            lr.consignment_invoice&.first&.update_attributes(consolidate_eway_bill_number: consolidate_eway_bill_number) if consolidate_eway_bill_number.present?
+            lr.consignment_invoice&.first&.update_attributes(eway_bill_expiry_date: eway_expiry_date) if eway_expiry_date.present?
           else
             Rails.logger.warn("Consignment invoice not found for LR ID #{lr_id}")
           end
