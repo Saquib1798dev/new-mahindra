@@ -70,8 +70,8 @@ class ManifestLr < ActiveRecord::Base
     # update challan's consignee & consignor if lr added after challan creation
     if new_count > @old_count
       origin_id,destination_id = manifest.try(:determine_origin_and_destination)
-      if origin_id.present? && destination_id.present?
-        manifest.challan.update_consignor_and_consignee_address(origin_id,destination_id)
+      if manifest&.challan&.present? && origin_id.present? && destination_id.present?
+        manifest&.challan&.update_consignor_and_consignee_address(origin_id,destination_id)
       end
     end
   end
