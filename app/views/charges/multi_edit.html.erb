@@ -63,11 +63,7 @@
   <p class="bigger_font">ODA Distance: <%= @chargeable.try(:delivery_distance)%> Km</p>-->
   <p class="bigger_font">Actual Distance: <%= @chargeable&.fetch_facility_pair&.map_distance&.to_f || 0.0 %> Km</p>
   <p class="bigger_font">Google Distance:
-    <% if ![nil, 0.0].include?@chargeable&.fetch_facility_pair&.google_distance&.to_f %>
-      <%= @chargeable&.fetch_facility_pair&.google_distance&.to_f || 0.0 %>
-    <% else %>
-      <%= @chargeable&.google_api_distance.present? ? @chargeable&.google_api_distance : 0.0 %>
-    <% end %>
+    <%= @chargeable&.fetch_facility_pair&.google_distance&.to_f || 0.0 %>
   Km</p>
 <% end %>
 <br />
