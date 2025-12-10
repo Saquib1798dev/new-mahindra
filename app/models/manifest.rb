@@ -4759,8 +4759,8 @@ class Manifest < ActiveRecord::Base
         TriggerGpsDispatchEventWorker.perform_in(
           20.seconds,
           challan&.id,
-          challan&.class&.name,
-          dispatch_event&.class&.name
+          dispatch_event&.id,
+          challan&.class&.name
         )
       else
         Rails.logger.info("Manifest---google_api_trip_distance_old---DelayedJob---")
@@ -4805,8 +4805,8 @@ class Manifest < ActiveRecord::Base
             TriggerGpsDispatchEventWorker.perform_in(
               20.seconds,
               challan&.id,
-              challan&.class&.name,
-              dispatch_event&.class&.name
+              dispatch_event&.id,
+              challan&.class&.name
             )
           else
             Rails.logger.info("Manifest---google_api_trip_distance---DelayedJob---")
