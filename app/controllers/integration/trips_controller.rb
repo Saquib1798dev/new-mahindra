@@ -885,7 +885,7 @@ class Integration::TripsController < Integration::IntegrationsController
         eway_bill_status: "not_required",
         added_by: "api",
         creator_id: current_user.id.presence,
-        delivery_order_number: consignment_data[:delivery_order_number],
+        delivery_order_number: consignment_data[:delivery_order_number].presence || nil,
         invoice_number: consignment_data[:invoice_number].to_s,
         invoice_date: consignment_data[:invoice_date],
         invoice_value: consignment_data[:invoice_value],
