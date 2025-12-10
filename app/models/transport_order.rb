@@ -314,13 +314,9 @@ class TransportOrder < ActiveRecord::Base
   end
 
   def fetch_facility_pair
-    facility_id = consignor_address&.id
-    if facility_id.present?
-      facility_coordinate_id = Facility.find(facility_id)&.coordinate&.try(:id)
-      if facility_coordinate_id.present?
-        facility_pairs = FacilityPair.where("origin_coordinate_id = ? or destination_coordinate_id = ?", facility_coordinate_id, facility_coordinate_id)
-        facility_pair = facility_pairs.where(name: "#{consignor_city} to #{consignee_city}")&.first
-      end
+    facility_coordinate_id = consignor_address&.coordinate&.id
+    if facility_coordinate_id.present?
+      facility_pair = FacilityPair.includes(:origin_coordinate, :destination_coordinate).where("(origin_coordinate_id = ? or destination_coordinate_id = ?) AND name = ?", facility_coordinate_id, facility_coordinate_id, "#{consignor_city} to #{consignee_city}")&.first
     end
   end
 
