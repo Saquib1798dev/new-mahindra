@@ -1202,6 +1202,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def assign_invoice_without_product_validation
     indifferent_params = params.with_indifferent_access
+    Rails.logger.info "assign_invoice_without_product_validation >> #{indifferent_params.inspect}"
     return false unless indifferent_params[:event_action] == "assign_invoice_without_product_validation"
 
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
@@ -1221,7 +1222,9 @@ class Integration::TripsController < Integration::IntegrationsController
         ConsignmentInvoice.transaction do
           # 1. Detect dummy invoice (mlogdum)
           dummy_invoice = lr.consignment_invoices.find_by("invoice_number LIKE ?", '%mlogdum%')
-          cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          # cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          cons_inv = lr.consignment_invoices.new(consignment_invoice.transform_values { |v| v.presence })
+          Rails.logger.info "assign_invoice_without_product_validation >> #{cons_inv.inspect}"
           cons_inv.eway_bill_status = "not_required"
           cons_inv.added_by = "api"
           cons_inv.creator_id = current_user.id if current_user.id.present?
