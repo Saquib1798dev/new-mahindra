@@ -252,6 +252,7 @@ extend Memoist
   before_update               :can_be_create_attributes_modified_event?
   before_update               :empty_distance_on_address_change, :if => Proc.new {|l| l.consignor_address_changed? || l.consignee_address_changed? }
   before_update               :update_challan_origin_and_destination_offline
+  after_update                :update_challan_if_lr_origin_destination_changed
   before_update               :reset_serving_facilities_on_update
   before_update               :update_consignor_consumer_address_on_challan, :if => Proc.new {|l| (l.consignor_company_id.blank? || l.consignor_company&.is_consumer?) && l.send(:consignor_address_changed?) }
   before_update               :update_consignee_consumer_address_on_challan, :if => Proc.new {|l| (l.consignee_company_id.blank? || l.consignee_company&.is_consumer?) && l.send(:consignee_address_changed?) }
@@ -3209,6 +3210,14 @@ extend Memoist
 
   def consignee_address_key_attributes_changed?
     consignee_address_id_changed? || consignee_pin_changed? || consignee_city_changed? || consignee_state_changed?
+  end
+
+  def update_challan_if_lr_origin_destination_changed
+    Rails.logger.info("inside update_challan_if_lr_origin_destination_changed")
+    manifest = self.manifests.last
+    if manifest.present?
+      manifest.recompute_consignor_and_consignee_address
+    end
   end
 
   def update_challan_origin_and_destination_offline
