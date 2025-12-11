@@ -3048,9 +3048,11 @@ class Manifest < ActiveRecord::Base
   end
 
   def recompute_consignor_and_consignee_address
+    Rails.logger.info("inside recompute_consignor_and_consignee_address")
     origin_id,destination_id = self.try(:determine_origin_and_destination)
+    Rails.logger.info("recompute_consignor_and_consignee_address origin_id #{origin_id} destination_id #{destination_id}")
     if origin_id.present? && destination_id.present?
-      challan.update_consignor_and_consignee_address(origin_id,destination_id)
+      challan.update_consignor_and_consignee_address(origin_id,destination_id) if challan.present?
       trip_order.update_consignor_and_consignee_address(origin_id,destination_id) if trip_order.present?
     end
   end
