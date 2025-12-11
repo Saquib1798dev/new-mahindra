@@ -140,7 +140,7 @@ class AttachedVehicleOrder < TransportOrder
         free_kms, used_kms, additional_kms = self.distance, 0, 0
         records.each do |date, challans|
           _distance = challans.sum{|_to| corrected_distance(_to).to_f}
-          if contract.calendar_id.present? && !contract.calendar.try(:open_on_day?, date.try(:to_time))
+          if contract&.calendar_id.present? && !contract&.calendar.try(:open_on_day?, date.try(:to_time))
             additional_kms += _distance.to_f
           else
             used_kms += _distance.to_f
