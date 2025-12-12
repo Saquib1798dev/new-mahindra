@@ -1,8 +1,7 @@
 <h3> Consolidation </h3>
 
 <p>
-<a href='<%="/quotes/#{first_request.id}/responses/#{first_request.booked_response.id}"%>'><%="R#{first_request.id} %></a> and 
-<%= # link_to "R#{second_request.id}", quote_response_path(second_request.id, second_request.booked_response) % > were consolidated into 
-# <%=  link_to "R#{consolidated_request.id}", quote_response_path(consolidated_request.id, consolidated_request.booked_response) % >
-%>
+<a href="<%= "/quotes/#{first_request.id}/responses/#{first_request.booked_response.id}" %>">
+  <%= "R#{first_request.id}" %>
+</a>
 </p>
