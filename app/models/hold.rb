@@ -168,7 +168,9 @@ def self.selected_hold_in_use?(attrs)
 	ids = attrs[:hold].select{|k,v| attrs[:hold_type][:ids].map(&:to_s).include?(k.to_s)}
 	return false unless ids.present?
 	parent_object = attrs[:parent_type].classify.constantize.find(attrs[:type_id])
-	holds = self.where("id in (#{ids.values.join(',')})")
+	# holds = self.where("id in (#{ids.values.join(',')})")
+	valid_ids = ids.values.map(&:to_i)
+	holds = self.where(id: valid_ids)
 	return false unless parent_object.present? && parent_object.respond_to?(:ct_tasks)
 	parent_object.ct_tasks.where(hold_id: holds.map(&:id)).where(status: Ct::Task::OPEN).present?
 end
