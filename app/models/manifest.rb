@@ -1537,6 +1537,132 @@ class Manifest < ActiveRecord::Base
   end
 
   def dispatch(event_hash)
+    Rails.logger.info "Dispatch - Start: Trip# #{number}, PID: #{$$}, Event Hash: #{event_hash.inspect} ----> #{DateTime.now}"
+
+    raise ShipxException.new("Trip is on Hold.", self) if holds.present?
+    Rails.logger.info "Dispatch - No holds present"
+
+    raise ShipxException.new("Trip Type Mismatch", self) unless is_trip_type_matched?
+    Rails.logger.info "Dispatch - Trip type matched"
+
+    if is_delay_reason_required?(event_hash) && event_hash.include?("dispatch_delay_reason_id") && event_hash[:dispatch_delay_reason_id].blank?
+      Rails.logger.error "Dispatch - Delay reason missing"
+      raise ShipxException.new("Delay reason should be selected", self)
+    end
+
+    if event_hash[:seal_number].blank? && seal_number_count > 0 && !skip_seal_number_validation?
+      Rails.logger.error "Dispatch - Seal number missing"
+      raise ShipxException.new("Seal Number cannot be blank.", self)
+    end
+
+    if event_hash[:seal_number2].blank? && seal_number_count > 1 && !skip_seal_number_validation?
+      Rails.logger.error "Dispatch - Seal2 number missing"
+      raise ShipxException.new("Seal2 Number cannot be blank.", self)
+    end
+
+    if event_hash[:seal_number2].presence && event_hash[:seal_number] == event_hash[:seal_number2] && !skip_seal_number_validation?
+      Rails.logger.error "Dispatch - Seal numbers not unique"
+      raise ShipxException.new("Seal Numbers should be unique", self)
+    end
+
+    Rails.logger.info "Dispatch - Validating seal numbers against range"
+    validate_seal_number_against_range([event_hash[:seal_number], event_hash[:seal_number2]], event_hash[:event_location_facility_id])
+
+    if !self.pickup? && self.lrs.select(&:created?).detect(&:unconfirmed?).present?
+      Rails.logger.error "Dispatch - Not all consignments confirmed #{self.pickup?}---#{self.lrs.inspect} -- #{self.lrs.select(&:created?).detect(&:unconfirmed?).inspect}----#{self.lrs.select(&:created?)}"
+      raise ShipxException.new("Not all consignments have been confirmed", self)
+    end
+
+    if check_gate_check_out_is_pending(event_hash[:event_location_facility_id].to_i)
+      Rails.logger.error "Dispatch - Gate check out pending at #{vehicle_available_at_facility_name}"
+      raise ShipxException.new("Gate Check Out pending in #{vehicle_available_at_facility_name}", self)
+    end
+
+    last_mile_lr_service_mismatch if self.requires_outsourced_delivery_lr? && secondary_service_provider.present?
+    validate_lr_procurements if delivery?
+    validate_loading_status(event_hash[:event_location_facility_id]) if event_hash[:event_location_facility_id].present?
+
+    check_for_existing_active_challans unless dispatched?
+    confirm_before_dispatch if self.can_be_confirm?
+
+    to_be_picked_lrs = lrs.select { |x| x.to_be_picked? }.map(&:number).join(",")
+    if to_be_picked_lrs.present?
+      Rails.logger.error "Dispatch - Pick info not recorded for consignments: #{to_be_picked_lrs}"
+      raise ShipxException.new("Pick info not recorded for consignment(s) #{to_be_picked_lrs}", self)
+    end
+
+    if manifest_lrs.where(status: ManifestLr::STATUS_BEING_UNLOADED).count.nonzero?
+      Rails.logger.error "Dispatch - Some consignments are being unloaded"
+      raise ShipxException.new("Some consignments are being unloaded", self)
+    end
+
+    Rails.logger.info "Dispatch - Passing all pre-dispatch validations"
+
+    Manifest.transaction do
+      event = self.events.build(event_hash)
+      description = event.seal_number.present? ? "Seal# #{event.seal_number}." : "Trip# #{number}."
+      description += ',' + "Seal2# #{event.seal_number2}." if event.seal_number2.present?
+      event.description = event.description.present? ? "#{description} ( #{event.description} )" : description
+      Rails.logger.info "Dispatch - Event description set: #{event.description}"
+
+      event.save!
+      Rails.logger.info "Dispatch - Event saved successfully: ID #{event.id}"
+
+      if event.try(:event_location_facility).blank?
+        Rails.logger.info "Dispatch - Updating lat/lng for in-transit event"
+        event.update_lat_lng_for_intransit
+      end
+
+      if self.challan.present? && (self.challan.transport_order_extension.consignor_lat_lng.present? || self.challan.transport_order_extension.consignee_lat_lng.present?)
+        Rails.logger.info "Dispatch - Updating farthest lat/lng for challan"
+        self.challan.set_or_update_farthest_lat_lng
+      end
+
+      if event.seal_number.present? || event.seal_number2.present?
+        Rails.logger.info "Dispatch - Setting seal numbers: #{event.seal_number}, #{event.seal_number2}"
+        set_seal_number(event.seal_number, event.seal_number2)
+      end
+
+      if event.try(:event_location_facility).present?
+        planned_stop = visible_planned_stops.where(dispatch_pending: true).where(facility_id: event.event_location_facility_id).first
+        if planned_stop.present?
+          Rails.logger.info "Dispatch - Processing planned stop ID #{planned_stop.id}"
+          update_vehicle_utilization_for(planned_stop)
+          planned_stop.dispatch(event.occurred_at)
+
+          if SidekiqWorker.is_worker_active?(UpdatePlannedStopDepartureAttributesWorker)
+            Rails.logger.info "Dispatch - Performing UpdatePlannedStopDepartureAttributesWorker async"
+            UpdatePlannedStopDepartureAttributesWorker.perform_async(
+              self.id, planned_stop.id, event.creator_id, event_hash[:dispatch_delay_reason_id].to_i,
+              event.try(:event_location_facility)&.id, event.try(:event_location_facility)&.class&.name, event&.occurred_at
+            )
+          else
+            Rails.logger.info "Dispatch - Performing send_later update for planned stop departure attributes"
+            self.send_later(:update_planned_stop_departure_attributes, planned_stop, event.creator, event_hash[:dispatch_delay_reason_id].to_i, event.try(:event_location_facility), event&.occurred_at)
+          end
+
+          Rails.logger.info "Dispatch - Recording dock out for planned stop ID #{planned_stop.id}"
+          self.record_dock_out(planned_stop, event.creator)
+        end
+      end
+
+      if self.challan.present? && challan.request.present? && challan.request.spot_authorization_required?
+        Rails.logger.info "Dispatch - Updating market vehicle authorizations"
+        update_market_vehicle_auths
+      end
+
+      if !is_out_for_pickup?
+        Rails.logger.info "Dispatch - Updating manifest LR status"
+        update_manifest_lr_status(event.occurred_at)
+      end
+
+      Rails.logger.info "Dispatch - Completed successfully for Trip# #{number}"
+      true
+    end
+  end
+
+
+  def dispatch_old(event_hash)
     raise ShipxException.new("Trip is on Hold.", self) if holds.present?
     raise ShipxException.new("Trip Type Mismatch", self) unless is_trip_type_matched?
     raise ShipxException.new("Delay reason should be selected", self) if is_delay_reason_required?(event_hash) &&
@@ -3763,6 +3889,7 @@ class Manifest < ActiveRecord::Base
           Rails.logger.info "----------------bharteesahare---#{data.inspect}-----lr.transport_order_extension.update_attributes-------------#{lr.transport_order_extension.inspect}"
         end
       else
+        Rails.logger.info "bharteesahare >>> transport_order_extension >> #{lrs.inspect}"
         lrs.select(&:automatic_charge_computation_required?).map(&:mark_as_not_rated!)
       end
     end

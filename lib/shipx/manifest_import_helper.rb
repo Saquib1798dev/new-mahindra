@@ -4,7 +4,7 @@ module ManifestImportHelper
 
 	class << self
 
-		def create_manifest_and_lrs(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
+		def create_manifest_and_lrs_old(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
 			current_company = current_user.company
 			Rails.logger.info "Trip Import - Done validation : PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]}  ----> #{DateTime.now}"
 		  Manifest.transaction do
@@ -33,7 +33,71 @@ module ManifestImportHelper
 			end
 		end
 
-		def fetch_or_create_manifest_and_add_lrs(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
+		def create_manifest_and_lrs(trip_attrs, m_stops_attrs = [], lrs_attrs = [], current_user)
+		  current_company = current_user.company
+		  Rails.logger.info "Trip Import - Start validation : PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]}  ----> #{DateTime.now}"
+
+		  Manifest.transaction do
+		    # Create Manifest
+		    @manifest = current_company.manifests.create!(trip_attrs)
+		    Rails.logger.info "Trip Import - Manifest created successfully: PID : #{$$} Trip# - #{@manifest.number}  ----> #{DateTime.now}"
+
+		    unless @lane.vehicle_request_only?
+		      Rails.logger.info "Trip Import - Processing LRs for Manifest: #{@manifest.number} ----> #{DateTime.now}"
+
+		      lrs_attrs.each_with_index do |lr_attrs, index|
+		        Rails.logger.info "Trip Import - Processing LR ##{index + 1}: Attributes before cleanup: #{lr_attrs.inspect}"
+
+		        # Remove unnecessary keys
+		        lr_attrs.delete_if { |k, _| ['consignor_facility_name', 'consignee_facility_name'].include?(k.to_s) }
+		        Rails.logger.info "Trip Import - LR ##{index + 1} Attributes after cleanup: #{lr_attrs.inspect}"
+
+		        lr = current_company.lrs.new(lr_attrs)
+
+		        if lr.consignor_address_id.blank? || lr.consignee_address_id.blank?
+		          _orig, _dest = (lrs_attrs.size > 1 && (lrs_attrs.size - 1) == index) ? 
+		                          [@manifest.final_destination_facility, @manifest.origin_facility] : 
+		                          [@manifest.origin_facility, @manifest.final_destination_facility]
+
+		          lr.consignor_address_id = lr.consignor_address_id.presence || _orig.try(:id)
+		          lr.consignor_company_id = lr.consignor_company_id.presence || _orig.try(:company_id)
+		          lr.consignee_address_id = lr.consignee_address_id.presence || _dest.try(:id)
+		          lr.consignee_company_id = lr.consignee_company_id.presence || _dest.try(:company_id)
+
+		          Rails.logger.info "Trip Import - LR ##{index + 1} addresses assigned: Consignor ID - #{lr.consignor_address_id}, Consignee ID - #{lr.consignee_address_id}"
+		        end
+
+		        if lr.consignor_address_id == lr.consignee_address_id
+		          Rails.logger.error "Trip Import - LR ##{index + 1} Error: Origin and Destination can't be the same"
+		          raise APIError.new(message: "Origin and Destination can't be same", status: APIError::RecordInvalid)
+		        end
+
+		        flag = lr.save!
+		        Rails.logger.info "Trip Import - LR ##{index + 1} saved successfully: ID - #{lr.id}" if flag
+
+		        if flag
+		          @manifest.add_lrs_with_exception([lr.id], lr.consignor_address_id)
+		          Rails.logger.info "Trip Import - LR ##{index + 1} added to Manifest #{@manifest.number} with exception handling"
+		        end
+		      end
+		    else
+		      Rails.logger.info "Trip Import - Vehicle request only, generating manifest stops for #{@manifest.number}"
+		      @manifest.generate_manifest_stops
+		      @manifest.manifest_stops.update_all(is_predefined_stop: true) if @manifest.manifest_stops.present?
+		      Rails.logger.info "Trip Import - Predefined manifest stops updated for #{@manifest.number}"
+
+		      m_stops_attrs.each_with_index do |attrs, index|
+		        @manifest.create_manifest_stops_with_attrs({ stops: attrs })
+		        Rails.logger.info "Trip Import - Manifest stop ##{index + 1} created with attributes: #{attrs.inspect}"
+		      end
+		    end
+
+		    Rails.logger.info "Trip Import - Completed processing for Manifest #{@manifest.number} ----> #{DateTime.now}"
+		  end
+		end
+
+
+		def fetch_or_create_manifest_and_add_lrs_old(trip_attrs, m_stops_attrs=[], lrs_attrs=[], current_user)
 			current_company = current_user.company
 			Rails.logger.info "Planner Import - Done validation : PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]}  ----> #{DateTime.now}"
 		  Manifest.transaction do
@@ -63,6 +127,75 @@ module ManifestImportHelper
 		  	end
 			end
 		end
+
+		def fetch_or_create_manifest_and_add_lrs(trip_attrs, m_stops_attrs = [], lrs_attrs = [], current_user)
+		  current_company = current_user.company
+		  Rails.logger.info "Planner Import - Start validation: PID : #{$$} Trip Ref# - #{trip_attrs[:reference_number]} ----> #{DateTime.now}"
+
+		  Manifest.transaction do
+		    # Try to fetch by ID first
+		    @manifest = current_company.manifests.where(id: trip_attrs[:id]).try(:last)
+		    Rails.logger.info "Planner Import - Fetched Manifest by ID: #{@manifest&.number || 'Not found'}"
+
+		    # Try to fetch by attributes if not found
+		    unless @manifest.present?
+		      search_attrs = trip_attrs.try(:slice, 'reference_number','truck_category_id','lane_id','schedule_code', 'procurement_type', 'service_provider_id')
+		                                .map { |k,v| { k => v.presence || [nil, ""] } }.reduce({}, :merge)
+		      @manifest = current_company.manifests.where(search_attrs).try(:last)
+		      Rails.logger.info "Planner Import - Fetched Manifest by attributes: #{@manifest&.number || 'Not found'}"
+		    end
+
+		    # Check if manifest exists but LRs are invalid
+		    if @manifest.present? && !lrs_attrs.map { |k| k[:lr_id] }.flatten.uniq.reject(&:blank?).present?
+		      Rails.logger.error "Planner Import - Manifest already exists but passed LRs are invalid"
+		      raise APIError.new(message: "Trip Already created but passed Lr info is invalid")
+		    end
+
+		    # Create manifest if not present
+		    unless @manifest.present?
+		      @manifest = current_company.manifests.create!(trip_attrs)
+		      Rails.logger.info "Planner Import - Created new Manifest successfully: #{@manifest.number} ----> #{DateTime.now}"
+		    end
+
+		    if !@lane.vehicle_request_only?
+		      Rails.logger.info "Planner Import - Processing LRs for Manifest #{@manifest.number}"
+		      lrs_attrs.each_with_index do |lr_attrs, index|
+		        next if lr_attrs[:lr_id].blank?
+
+		        Rails.logger.info "Planner Import - Processing LR ##{index + 1} with LR ID: #{lr_attrs[:lr_id]}"
+
+		        if @manifest.manifest_lrs.where(lr_id: lr_attrs[:lr_id]).present?
+		          Rails.logger.error "Planner Import - LR ID #{lr_attrs[:lr_id]} already added to Manifest #{@manifest.number}"
+		          raise APIError.new(message: "Already Added to the trip")
+		        end
+
+		        lr = Lr.find_by_id(lr_attrs[:lr_id])
+		        unless lr.present? && can_add_to_manifest?(lr, @manifest)
+		          Rails.logger.error "Planner Import - Cannot add LR ID #{lr_attrs[:lr_id]} to Manifest #{@manifest.number}: Invalid LR"
+		          raise APIError.new(message: "Unable to add this consignment to trip, Lr Invalid")
+		        end
+
+		        @manifest.add_lrs_with_exception([lr.id], lr.consignor_address_id)
+		        Rails.logger.info "Planner Import - LR ID #{lr.id} added to Manifest #{@manifest.number} successfully"
+		      end
+		    else
+		      Rails.logger.info "Planner Import - Vehicle request only, generating manifest stops for #{@manifest.number}"
+		      @manifest.generate_manifest_stops
+		      if @manifest.manifest_stops.present?
+		        @manifest.manifest_stops.update_all(is_predefined_stop: true)
+		        Rails.logger.info "Planner Import - Updated predefined stops for Manifest #{@manifest.number}"
+		      end
+
+		      m_stops_attrs.each_with_index do |attrs, index|
+		        @manifest.create_manifest_stops_with_attrs({ stops: attrs })
+		        Rails.logger.info "Planner Import - Manifest stop ##{index + 1} created with attributes: #{attrs.inspect}"
+		      end
+		    end
+
+		    Rails.logger.info "Planner Import - Completed processing for Manifest #{@manifest.number} ----> #{DateTime.now}"
+		  end
+		end
+
 
 		def create_challan(attrs, current_user)
 			current_company = current_user.company
