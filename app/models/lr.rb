@@ -9678,7 +9678,7 @@ end
   end
 
   def generate_and_set_lr_number
-    Rails.logger.info "generate_and_set_lr_number >>> bhartee sahare >>> #{self.inspect}"
+    Rails.logger.info "generate_and_set_lr_number >>> generate lr number >>> #{self.inspect}"
     if read_attribute(:number).blank? && self.generate_lr_number?
       self.number = custom_lr_number_from_extension.presence || lr_number_from_range || default_lr_number
       @generated_lr_number = true
