@@ -9396,7 +9396,7 @@ end
   end
 
   def in_delivery_manifest?
-    manifest_lrs.detect { |mlr| !mlr.unloaded? && (mlr.manifest.delivery? || mlr.manifest.try(:lane).try(:is_service_lane?)) && mlr.manifest.dispatched? }.present?
+    manifest_lrs&.detect { |mlr| !mlr&.unloaded? && (mlr&.manifest&.delivery? || mlr&.manifest.try(:lane).try(:is_service_lane?)) && mlr&.manifest&.dispatched? }.present?
   end
 
   def outsourced_delivery_allowed?
