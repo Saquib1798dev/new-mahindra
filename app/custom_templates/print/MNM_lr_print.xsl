@@ -356,7 +356,18 @@
             <xsl:value-of select="."/>,&#160;
 	  </xsl:for-each>-->
         </td>
-        <td style="font-size: 7.5pt;"><xsl:value-of select="number-of-pieces"/></td>
+        <td style="font-size: 7.5pt;">
+          <xsl:choose>
+            <xsl:when test="dummy-invoice-number = 'true'">
+              <!-- show blank -->
+              &#160;
+            </xsl:when>
+            <xsl:otherwise>
+              <!-- show actual invoice -->
+              <xsl:value-of select="number-of-pieces"/>
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
         <td><xsl:value-of select="ref1"/><xsl:if test="ref1 != '' and ref2 != ''">, </xsl:if><xsl:value-of select="ref2"/></td>
     </tr>
   </table>
