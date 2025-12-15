@@ -3577,7 +3577,17 @@ class Manifest < ActiveRecord::Base
 
   def confirm_before_dispatch(user=nil)
     Manifest.transaction do
-      TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED) if lane.trip_level_billing?
+      if lane.trip_level_billing?
+        TripOrder.transfer_lrs_charges_to_trip_order!(self, Time.now, TransportOrder::CREATED)
+      else
+        @manifest.lrs.each do |lr|
+          Rails.logger.info "[3.3.1] Processing LR #{lr.number} (id: #{lr.id})"
+          if lr.contract_id.blank? && lr.automatic_charge_computation_required?
+            lr.compute_rate_and_save
+            Rails.logger.info "[3.3.1.1] LR #{lr.id} rate computed successfully in #{(Time.current - start_time).round(2)}s"
+          end
+        end
+      end
       if can_record_google_api_distance? && SidekiqWorker.is_worker_active?(GoogleApiTripDistanceWorker)
         Rails.logger.info("Manifest---confirm_before_dispatch---GoogleApiTripDistanceWorker---")
         GoogleApiTripDistanceWorker.perform_in(20.seconds, self.id, true, true)
