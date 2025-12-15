@@ -524,12 +524,12 @@ class User < ActiveRecord::Base
           mobile_number,
           false,
           nil,
-          self.shipx_customer.try(:id),
+          self&.shipx_customer.try(:id),
           content_id
         )
       else
         Rails.logger.info("User---send_message---DelayedJob---")
-        self.send_later(:send_sms, sms_content, mobile_number, false, nil, self.shipx_customer.try(:id), content_id)
+        self.send_later(:send_sms, sms_content, mobile_number, false, nil, self&.shipx_customer.try(:id), content_id)
       end
     end
   end
@@ -1908,7 +1908,7 @@ class User < ActiveRecord::Base
   end
 
   def shipx_customer
-    @shipx_customer ||= employed_by.shipx_customer
+    @shipx_customer ||= employed_by&.shipx_customer
   end
 
   def notification_mailer_template_path
@@ -2693,7 +2693,7 @@ class User < ActiveRecord::Base
 
   def password_expiration_interval
     #changes by developer saquib 
-    password_validator.try(:password_expiration_interval).presence || Company.find(self.company_id).shipx_customer&.password_validator.try(:password_expiration_interval).presence
+    password_validator.try(:password_expiration_interval).presence || Company.find(self.company_id)&.shipx_customer&.password_validator.try(:password_expiration_interval).presence
    # password_validator.try(:password_expiration_interval).presence || company&.shipx_customer&.password_validator.try(:password_expiration_interval).presence
   end
 

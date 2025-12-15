@@ -116,7 +116,8 @@ class AttachedVehicleOrder < TransportOrder
     if transport_orders.first.is_a?(Challan)
       _tos = transport_orders
     elsif transport_orders.first.is_a?(Lr) || transport_orders.first.is_a?(TripOrder)
-      avs = AttachedVehicleOrder.where(id: transport_orders.map{|_to| _to.is_a?(TripOrder) ? _to.manifest.try(:challan) : _to.is_a?(Lr) ? _to.procurement_challans : _to.challan}.flatten.compact.map(&:attached_vehicle_order_id).uniq.compact)
+      # avs = AttachedVehicleOrder.where(id: transport_orders.map{|_to| _to.is_a?(TripOrder) ? _to.manifest.try(:challan) : _to.is_a?(Lr) ? _to.procurement_challans : _to.challan}.flatten.compact.map(&:attached_vehicle_order_id).uniq.compact)
+      avs = AttachedVehicleOrder.where(id: transport_orders.flat_map{|to| to.is_a?(TripOrder) ? [to.manifest&.challan] : to.is_a?(Lr) ? to.procurement_challans : to.is_a?(Challan) ? [to] : [to&.challan] }.compact.map(&:attached_vehicle_order_id).uniq)
       _tos = avs.map(&:transport_orders).to_a.flatten.uniq
     else
       _tos = []
@@ -139,7 +140,7 @@ class AttachedVehicleOrder < TransportOrder
         free_kms, used_kms, additional_kms = self.distance, 0, 0
         records.each do |date, challans|
           _distance = challans.sum{|_to| corrected_distance(_to).to_f}
-          if contract.calendar_id.present? && !contract.calendar.try(:open_on_day?, date.try(:to_time))
+          if contract&.calendar_id.present? && !contract&.calendar.try(:open_on_day?, date.try(:to_time))
             additional_kms += _distance.to_f
           else
             used_kms += _distance.to_f

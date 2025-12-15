@@ -872,36 +872,49 @@ class Integration::TripsController < Integration::IntegrationsController
   end
 
   def create_consignment_invoice(consignment_data)
-    @lr_cons_inv = @consignment.consignment_invoices.new(
-      eway_bill_status: "not_required",
-      added_by: "api",
-      creator_id: current_user.id.presence,
-      delivery_order_number: consignment_data[:delivery_order_number],
-      invoice_number: consignment_data[:invoice_number].to_s,
-      invoice_date: consignment_data[:invoice_date],
-      invoice_value: consignment_data[:invoice_value],
-      cod_amount: consignment_data[:cod_amount],
-      pickable_units: consignment_data[:pickable_units],
-      weight: consignment_data[:weight],
-      weight_measure: consignment_data[:weight_measure],
-      volumetric_weight: consignment_data[:volumetric_weight],
-      eway_bill_number: consignment_data[:eway_bill_number],
-      eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
-    )
-    if @lr_cons_inv.save
-      @consignment.invoice_number = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
-      @consignment.save
-      @consignment.reload
-    else
-      Rails.logger.error "Rendering error response:#{@lr_cons_inv.errors.full_messages.inspect}"
-      # Raise with LR number for clarity
-      Rails.logger.error("[INVOICE CREATE] Failed for LR #{@consignment&.number}: #{@lr_cons_inv.errors.full_messages.inspect}")
-      return {
-        success: false,
-        error: @lr_cons_inv.errors.full_messages
-      }
+    return { success: false, error: ["Consignment not persisted"] } unless @consignment&.persisted?
+
+    # Detect dummy invoice if needed
+    # dummy_invoice = @consignment.consignment_invoices.find_by("invoice_number ILIKE ?", '%mlogdum%')
+    dummy_invoice = @consignment.consignment_invoices.where("invoice_number LIKE ?", "%mlogdum%").first
+
+
+    # Wrap only invoice creation in transaction
+    ConsignmentInvoice.transaction do
+      @lr_cons_inv = @consignment.consignment_invoices.new(
+        eway_bill_status: "not_required",
+        added_by: "api",
+        creator_id: current_user.id.presence,
+        delivery_order_number: consignment_data[:delivery_order_number].presence || nil,
+        invoice_number: consignment_data[:invoice_number].to_s,
+        invoice_date: consignment_data[:invoice_date],
+        invoice_value: consignment_data[:invoice_value],
+        cod_amount: consignment_data[:cod_amount],
+        pickable_units: consignment_data[:pickable_units],
+        weight: consignment_data[:weight],
+        weight_measure: consignment_data[:weight_measure],
+        volumetric_weight: consignment_data[:volumetric_weight],
+        eway_bill_number: consignment_data[:eway_bill_number],
+        eway_bill_expiry_date: consignment_data[:eway_bill_expiry_date]
+      )
+
+      unless @lr_cons_inv.save
+        Rails.logger.error "[INVOICE CREATE] Failed for LR #{@consignment.number}: #{@lr_cons_inv.errors.full_messages.inspect}"
+        return { success: false, error: @lr_cons_inv.errors.full_messages }
+      end
+
+      # Delete dummy invoice only after successful creation
+      dummy_invoice&.destroy
+
+      # Safely update LR invoice_number
+      @consignment.reload if @consignment.persisted?
+      invoice_numbers = @consignment.consignment_invoices.pluck(:invoice_number).join(',')
+      @consignment.update_columns(invoice_number: invoice_numbers)
+
+      { success: true }
     end
   end
+
 
   def if_consignor_address_not_provided(params)
     ### Set Static value
@@ -1154,14 +1167,22 @@ class Integration::TripsController < Integration::IntegrationsController
         if @manifest.present? && lr.present? && @manifest.lrs.pluck(:number).include?(lr.try(:number))
           indifferent_params[:consignment_invoices].each do |consignment_invoice|
           ConsignmentInvoice.transaction do
+              # 1. Detect dummy invoice in LR
+              dummy_invoice = lr.consignment_invoices.find_by("invoice_number LIKE ?", "%mlogdum%")
               cons_inv = lr.consignment_invoices.new(consignment_invoice)
               cons_inv.eway_bill_status = "not_required"
               cons_inv.added_by = "api"
               cons_inv.creator_id = current_user.id if current_user.id.present?
+
+              new_invoice_number = params[:consignment_invoices].first[:invoice_number]
+              cons_inv.invoice_number = new_invoice_number
               # lr.invoice_number = params[:consignment_invoices].first[:invoice_number]
-              lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
-              lr.save(validate:false)
+              # lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
               if cons_inv.save
+                dummy_invoice.destroy if dummy_invoice.present?
+                existing_numbers = lr.consignment_invoices.pluck(:invoice_number)
+                lr.invoice_number = existing_numbers.join(",")
+                lr.save(validate:false)
                 params[:lr][:lr_contents_attributes].each do |lc|
                   product_result  = add_update_delete_product_in_lr(lr,lc)
                 end
@@ -1181,6 +1202,7 @@ class Integration::TripsController < Integration::IntegrationsController
 
   def assign_invoice_without_product_validation
     indifferent_params = params.with_indifferent_access
+    Rails.logger.info "assign_invoice_without_product_validation >> #{indifferent_params.inspect}"
     return false unless indifferent_params[:event_action] == "assign_invoice_without_product_validation"
 
     lr = Lr.where(number: indifferent_params[:lr][:number]).last
@@ -1198,19 +1220,25 @@ class Integration::TripsController < Integration::IntegrationsController
 
       indifferent_params[:consignment_invoices].each do |consignment_invoice|
         ConsignmentInvoice.transaction do
-          cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          # 1. Detect dummy invoice (mlogdum)
+          dummy_invoice = lr.consignment_invoices.find_by("invoice_number LIKE ?", '%mlogdum%')
+          # cons_inv = lr.consignment_invoices.new(consignment_invoice)
+          cons_inv = lr.consignment_invoices.new(consignment_invoice.transform_values { |v| v.presence })
+          Rails.logger.info "assign_invoice_without_product_validation >> #{cons_inv.inspect}"
           cons_inv.eway_bill_status = "not_required"
           cons_inv.added_by = "api"
           cons_inv.creator_id = current_user.id if current_user.id.present?
 
           # lr.invoice_number = "#{lr.consignment_invoices.pluck(:invoice_number).join(',')},#{params[:consignment_invoices].first[:invoice_number]}"
           # lr.save(validate: false)
-          service_provider_id = lr.service_provider&.id
 
           unless cons_inv.save
             return render_error(message: "Assign invoice validation failed: #{cons_inv.errors.full_messages.join(', ')}")
           end
 
+          # 4. ONLY NOW delete dummy (because save succeeded)
+          dummy_invoice&.destroy
+          service_provider_id = lr.service_provider&.id
           lr.reload
           invoice_numbers = lr.consignment_invoices.pluck(:invoice_number).join(',')
           lr.update_columns(invoice_number: invoice_numbers) # update without validations

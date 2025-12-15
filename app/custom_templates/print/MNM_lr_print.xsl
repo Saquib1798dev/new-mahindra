@@ -337,23 +337,62 @@
       <td><strong>Remarks</strong></td>
     </tr>
     <tr style="height: 40px;">
-        <td><xsl:value-of select='invoice-number'/>&#160;</td>
+        <!--<td><xsl:value-of select='invoice-number'/>&#160;</td>-->
+        <td>
+          <xsl:choose>
+            <xsl:when test="dummy-invoice-number = 'true'">
+              <!-- show blank -->
+              &#160;
+            </xsl:when>
+            <xsl:otherwise>
+              <!-- show actual invoice -->
+              <xsl:value-of select="invoice-number" />
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
+
         <td>
 	  <!--<xsl:for-each select="lr-contents/lr-content/product-name[not(.=preceding::*)]">
             <xsl:value-of select="."/>,&#160;
 	  </xsl:for-each>-->
         </td>
-        <td style="font-size: 7.5pt;"><xsl:value-of select="number-of-pieces"/></td>
+        <td style="font-size: 7.5pt;">
+          <xsl:choose>
+            <xsl:when test="dummy-invoice-number = 'true'">
+              <!-- show blank -->
+              &#160;
+            </xsl:when>
+            <xsl:otherwise>
+              <!-- show actual invoice -->
+              <xsl:value-of select="number-of-pieces"/>
+            </xsl:otherwise>
+          </xsl:choose>
+        </td>
         <td><xsl:value-of select="ref1"/><xsl:if test="ref1 != '' and ref2 != ''">, </xsl:if><xsl:value-of select="ref2"/></td>
     </tr>
   </table>
   <xsl:apply-templates mode="barcode_block" select="."/>
   <div class= "primary" style="padding:5px 7px;">
     <strong>Declared Value:</strong>&#160;&#8377;
-    <u>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
+    <!--<u>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;
     <xsl:if test="consignment-value !=''">
     <xsl:value-of select='format-number(consignment-value, "#0.00")'/>
-    </xsl:if>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</u><br/>
+    </xsl:if>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</u><br/>-->
+    <u>
+      <xsl:choose>
+        <!-- If consignment-value exists -->
+        <xsl:when test="string(consignment-value) != ''">
+          <xsl:value-of select="format-number(consignment-value, '#0.00')" />
+        </xsl:when>
+
+        <!-- Otherwise show SUM of invoice values -->
+        <xsl:otherwise>
+          <xsl:value-of select="format-number(sum(consignment-invoices/consignment-invoice/invoice-value), '#0.00')" />
+        </xsl:otherwise>
+
+      </xsl:choose>
+    </u>
+    <br/>
   <p style="font-size: 7pt;">
     I/We do hereby certify that the above particulars of goods consigned by me/us
     have been correctly entered into and the consignement is booked with

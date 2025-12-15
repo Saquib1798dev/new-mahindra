@@ -252,6 +252,7 @@ extend Memoist
   before_update               :can_be_create_attributes_modified_event?
   before_update               :empty_distance_on_address_change, :if => Proc.new {|l| l.consignor_address_changed? || l.consignee_address_changed? }
   before_update               :update_challan_origin_and_destination_offline
+  after_update                :update_challan_if_lr_origin_destination_changed
   before_update               :reset_serving_facilities_on_update
   before_update               :update_consignor_consumer_address_on_challan, :if => Proc.new {|l| (l.consignor_company_id.blank? || l.consignor_company&.is_consumer?) && l.send(:consignor_address_changed?) }
   before_update               :update_consignee_consumer_address_on_challan, :if => Proc.new {|l| (l.consignee_company_id.blank? || l.consignee_company&.is_consumer?) && l.send(:consignee_address_changed?) }
@@ -2741,7 +2742,22 @@ extend Memoist
     end
 
     _consignment_invoices = Proc.new do |op, rec|
-      op[:builder].tag!('invoice-number', rec.invoice_number)
+      # op[:builder].tag!('invoice-number', rec.invoice_number)
+      # true = dummy invoice
+      # false = normal invoice
+      allowed_ids = [461511]
+      invoice_numbers = rec.invoice_number.to_s.split(',').map(&:strip)
+
+      # Only consider it dummy if all invoices are dummy AND service provider is allowed
+      is_dummy = allowed_ids.include?(service_provider&.id) &&
+                 invoice_numbers.all? { |inv| inv.start_with?("mlogdum") }
+
+      # For XML: send only non-dummy invoices
+      normal_invoices = invoice_numbers.reject { |inv| inv.start_with?("mlogdum") }.join(', ')
+
+      op[:builder].tag!('dummy-invoice-number', is_dummy)
+      op[:builder].tag!('invoice-number', normal_invoices.presence)
+
       op[:builder].tag!('delivery-order-number', rec.delivery_order_number)
       op[:builder].tag!('invoice-date', rec.invoice_date)
       op[:builder].tag!('invoice-value', rec.invoice_value)
@@ -2794,6 +2810,21 @@ extend Memoist
       op[:builder].tag!('dispatch-date', TranstechHelper.notify_date(rec.try(:dispatch_date)))
       op[:builder].tag!('indent-reference-number', rec.request.try(:invoice_number))
       op[:builder].tag!('invoice-number', print_invoice_number)
+      # true = dummy invoice
+      # false = normal invoice
+      allowed_ids = [461511]
+      invoice_numbers = rec.invoice_number.to_s.split(',').map(&:strip)
+
+      # Only consider it dummy if all invoices are dummy AND service provider is allowed
+      is_dummy = allowed_ids.include?(service_provider&.id) &&
+                 invoice_numbers.all? { |inv| inv.start_with?("mlogdum") }
+
+      # For XML: send only non-dummy invoices
+      normal_invoices = invoice_numbers.reject { |inv| inv.start_with?("mlogdum") }.join(', ')
+
+      op[:builder].tag!('dummy-invoice-number', is_dummy)
+      op[:builder].tag!('invoice-number', normal_invoices.presence)
+
       op[:builder].tag!('total-charge-in-words', rec.try(:total_charge_in_words))
       op[:builder].tag!('currency-code', shipx_customer.try(:currency_code))
       op[:builder].tag!('pickup-request-number', rec.request.try(:number))
@@ -2819,7 +2850,7 @@ extend Memoist
       op[:builder].tag!('consignor-gst', bill_to_facility_gst)
       op[:builder].tag!('creator-name', rec.creator&.name)
       op[:builder].tag!('trip-number', lr_print_trip_number(rec))
-      service_provider_id = rec&.service_provider_id
+      service_provider_id = service_provider&.id
       op[:builder].tag!('service-provider-id', service_provider_id.eql?(461511) ? '' : service_provider_id)
       op[:builder].tag!('trip-challan-number', lr_print_trip_challan_number(rec))
       op[:builder].tag!('trip-truck-category',lr_print_trip_vehicle_truck_category(rec))
@@ -2827,6 +2858,10 @@ extend Memoist
       unless (rec.try(:state) == "created")
         op[:builder].tag!('lr-dispatch-date', TranstechHelper.notify_date_without_time(rec.dispatch_date))
       end
+      if rec.consignor_company_id.eql?(54377) || rec.consignor_company_name.eql?("BMW INDIA PVT LTD")
+        op[:builder].tag!('bmw-consignee-name', rec&.consignee_facility_name)
+      end
+
       supplementary_service_orders.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[service_orders_proc])
       rec.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_to_charges], root: 'charges')
       master_lr.consignment_invoice.to_xml(builder: op[:builder], skip_instruct: true, only: {}, procs:[_consignment_invoices], root: 'consignment_invoices')
@@ -3175,6 +3210,14 @@ extend Memoist
 
   def consignee_address_key_attributes_changed?
     consignee_address_id_changed? || consignee_pin_changed? || consignee_city_changed? || consignee_state_changed?
+  end
+
+  def update_challan_if_lr_origin_destination_changed
+    Rails.logger.info("inside update_challan_if_lr_origin_destination_changed")
+    manifest = self.manifests.last
+    if manifest.present?
+      manifest.recompute_consignor_and_consignee_address
+    end
   end
 
   def update_challan_origin_and_destination_offline
@@ -9353,7 +9396,7 @@ end
   end
 
   def in_delivery_manifest?
-    manifest_lrs.detect { |mlr| !mlr.unloaded? && (mlr.manifest.delivery? || mlr.manifest.try(:lane).try(:is_service_lane?)) && mlr.manifest.dispatched? }.present?
+    manifest_lrs&.detect { |mlr| !mlr&.unloaded? && (mlr&.manifest&.delivery? || mlr&.manifest.try(:lane).try(:is_service_lane?)) && mlr&.manifest&.dispatched? }.present?
   end
 
   def outsourced_delivery_allowed?
@@ -9644,6 +9687,7 @@ end
   end
 
   def generate_and_set_lr_number
+    Rails.logger.info "generate_and_set_lr_number >>> generate lr number >>> #{self.inspect}"
     if read_attribute(:number).blank? && self.generate_lr_number?
       self.number = custom_lr_number_from_extension.presence || lr_number_from_range || default_lr_number
       @generated_lr_number = true
