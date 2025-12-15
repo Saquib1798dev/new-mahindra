@@ -117,7 +117,7 @@ class PodZipAsyncRequest
         if attachment.save!
           if SidekiqWorker.is_worker_active?(ConstructEmailAndSendWorker)
             Rails.logger.info("PodZipAsyncRequest---prepare_pods_zip---ConstructEmailAndSendWorker---")
-            ConstructEmailAndSendWorker.perform_async(@request.id, @current_user.id, params, user_code, attachment&.document_url)
+            ConstructEmailAndSendWorker.perform_in(20.seconds, @request.id, @current_user.id, params, user_code, attachment&.document_url, @request.class.name)
           else
             Rails.logger.info("PodZipAsyncRequest---prepare_pods_zip---DelayedJob---")
             send_later(:construct_email_and_send, @current_user, params, user_code, attachment&.document_url)
